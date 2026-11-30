@@ -76,9 +76,9 @@ object PlayerSettingsGesturesScreen : Screen(), SearchableSettings {
                         100 to "100%",
                         125 to "125%",
                         150 to "150%",
-                        200 to "200%"
+                        200 to "200%",
                     ),
-                    title = "Horizontal Drag Sensitivity"
+                    title = stringResource(TLMR.strings.pref_horizontal_drag_sensitivity_title),
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = gesturePreferences.verticalDragSensitivity(),
@@ -88,9 +88,19 @@ object PlayerSettingsGesturesScreen : Screen(), SearchableSettings {
                         100 to "100%",
                         125 to "125%",
                         150 to "150%",
-                        200 to "200%"
+                        200 to "200%",
                     ),
-                    title = "Vertical Drag Sensitivity"
+                    title = stringResource(TLMR.strings.pref_vertical_drag_sensitivity_title),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = gesturePreferences.enablePinchToZoom(),
+                    title = stringResource(TLMR.strings.pref_gesture_pinch_zoom_title),
+                    subtitle = stringResource(TLMR.strings.pref_gesture_pinch_zoom_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = gesturePreferences.doubleBackUnlock(),
+                    title = stringResource(TLMR.strings.pref_gesture_double_back_unlock_title),
+                    subtitle = stringResource(TLMR.strings.pref_gesture_double_back_unlock_summary),
                 ),
             ),
         )
@@ -151,6 +161,11 @@ object PlayerSettingsGesturesScreen : Screen(), SearchableSettings {
                     title = stringResource(AYMR.strings.pref_player_smooth_seek),
                     subtitle = stringResource(AYMR.strings.pref_player_smooth_seek_summary),
                 ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = gesturePreferences.enableHoldToSpeed(),
+                    title = stringResource(TLMR.strings.pref_gesture_hold_speed_title),
+                    subtitle = stringResource(TLMR.strings.pref_gesture_hold_speed_summary),
+                ),
                 Preference.PreferenceItem.ListPreference(
                     preference = gesturePreferences.defaultHoldSpeed(),
                     entries = persistentMapOf(
@@ -159,9 +174,9 @@ object PlayerSettingsGesturesScreen : Screen(), SearchableSettings {
                         1.75f to "1.75x",
                         2.0f to "2.0x",
                         2.5f to "2.5x",
-                        3.0f to "3.0x"
+                        3.0f to "3.0x",
                     ),
-                    title = "Hold to Speed"
+                    title = stringResource(TLMR.strings.pref_hold_speed_title),
                 ),
             ),
         )

@@ -19,20 +19,20 @@ import eu.kanade.tachiyomi.R
 
 @Composable
 fun DoubleTapSeekTriangles(isForward: Boolean) {
-    val animationDuration = 750L
+    val stepDurationMs = 110
 
     val alpha1 = remember { Animatable(0f) }
     val alpha2 = remember { Animatable(0f) }
     val alpha3 = remember { Animatable(0f) }
 
-    LaunchedEffect(animationDuration) {
+    LaunchedEffect(stepDurationMs) {
         while (true) {
-            alpha1.animateTo(1f, animationSpec = tween((animationDuration / 5).toInt()))
-            alpha2.animateTo(1f, animationSpec = tween((animationDuration / 5).toInt()))
-            alpha3.animateTo(1f, animationSpec = tween((animationDuration / 5).toInt()))
-            alpha1.animateTo(0f, animationSpec = tween((animationDuration / 5).toInt()))
-            alpha2.animateTo(0f, animationSpec = tween((animationDuration / 5).toInt()))
-            alpha3.animateTo(0f, animationSpec = tween((animationDuration / 5).toInt()))
+            alpha1.animateTo(1f, animationSpec = tween(stepDurationMs))
+            alpha2.animateTo(1f, animationSpec = tween(stepDurationMs))
+            alpha3.animateTo(1f, animationSpec = tween(stepDurationMs))
+            alpha1.animateTo(0f, animationSpec = tween(stepDurationMs))
+            alpha2.animateTo(0f, animationSpec = tween(stepDurationMs))
+            alpha3.animateTo(0f, animationSpec = tween(stepDurationMs))
         }
     }
 

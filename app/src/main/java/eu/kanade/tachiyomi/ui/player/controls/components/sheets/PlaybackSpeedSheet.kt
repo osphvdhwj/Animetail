@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -43,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.player.components.PlayerSheet
 import eu.kanade.presentation.player.components.SliderItem
 import eu.kanade.presentation.player.components.SwitchPreference
@@ -113,13 +115,18 @@ fun PlaybackSpeedSheet(
                             trailingIcon = {
                                 Icon(
                                     Icons.Default.Close,
-                                    null,
+                                    contentDescription = "Remove preset",
                                     modifier = Modifier
+                                        .size(20.dp)
                                         .clickable {
+                                            val speedToRemove = it
                                             preferences.speedPresets().set(
-                                                playbackSpeedPresets.minus(it.toFixed(2).toString()),
+                                                playbackSpeedPresets.filterNot { preset ->
+                                                    preset.toFloatOrNull()?.let { p -> kotlin.math.abs(p - speedToRemove) < 0.001f } == true
+                                                }.toSet(),
                                             )
-                                        },
+                                        }
+                                        .padding(2.dp),
                                 )
                             },
                         )

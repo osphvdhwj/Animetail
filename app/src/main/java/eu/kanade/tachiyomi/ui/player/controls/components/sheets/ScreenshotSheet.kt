@@ -26,6 +26,7 @@ import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.components.ActionButton
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
+import java.io.ByteArrayInputStream
 import java.io.InputStream
 
 @Composable
@@ -80,7 +81,10 @@ fun ScreenshotSheet(
                     title = stringResource(MR.strings.action_share),
                     icon = Icons.Outlined.Share,
                     onClick = {
-                        onShare { takeScreenshot(cachePath, showSubtitles)!! }
+                        val bytes = takeScreenshot(cachePath, showSubtitles)?.use { it.readBytes() }
+                        if (bytes != null) {
+                            onShare { ByteArrayInputStream(bytes) }
+                        }
                     },
                 )
                 ActionButton(
@@ -88,7 +92,10 @@ fun ScreenshotSheet(
                     title = stringResource(MR.strings.action_save),
                     icon = Icons.Outlined.Save,
                     onClick = {
-                        onSave { takeScreenshot(cachePath, showSubtitles)!! }
+                        val bytes = takeScreenshot(cachePath, showSubtitles)?.use { it.readBytes() }
+                        if (bytes != null) {
+                            onSave { ByteArrayInputStream(bytes) }
+                        }
                     },
                 )
             }
@@ -115,11 +122,10 @@ fun ScreenshotSheet(
             title = stringResource(MR.strings.confirm_set_image_as_cover),
             modifier = Modifier.fillMaxWidth(fraction = 0.6F).padding(MaterialTheme.padding.medium),
             onConfirmRequest = {
-                onSetAsArt(setArtTypeAs!!) {
-                    takeScreenshot(
-                        cachePath,
-                        showSubtitles,
-                    )!!
+                val artType = setArtTypeAs ?: return@PlayerDialog
+                val bytes = takeScreenshot(cachePath, showSubtitles)?.use { it.readBytes() }
+                if (bytes != null) {
+                    onSetAsArt(artType) { ByteArrayInputStream(bytes) }
                 }
             },
             onDismissRequest = { setArtTypeAs = null },

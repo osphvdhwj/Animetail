@@ -933,10 +933,31 @@ object RustCoreEngine {
 
     @VisibleForTesting
     internal fun parseMpvConfOptionNamesKotlin(conf: String): Array<String> {
-        val regex = Regex("""^(?:--)?([\w-]+)(?:=|$)""", RegexOption.MULTILINE)
         val seen = LinkedHashSet<String>()
-        for (m in regex.findAll(conf)) {
-            seen.add(m.groupValues[1].removePrefix("no-"))
+        var inDefaultSection = true
+        for (rawLine in conf.lineSequence()) {
+            val line = rawLine.trim()
+            if (line.isEmpty() || line.startsWith("#")) continue
+            if (line.startsWith("[") && line.endsWith("]") && line.length >= 2) {
+                val section = line.substring(1, line.length - 1).trim()
+                inDefaultSection = section.equals("default", ignoreCase = true)
+                continue
+            }
+            if (!inDefaultSection) continue
+            val rest = line.removePrefix("--")
+            var len = 0
+            while (len < rest.length) {
+                val ch = rest[len]
+                if (ch in 'a'..'z' || ch in 'A'..'Z' || ch in '0'..'9' || ch == '_' || ch == '-') {
+                    len++
+                } else {
+                    break
+                }
+            }
+            if (len == 0) continue
+            val validBoundary = len == rest.length || rest[len] == '=' || rest[len].isWhitespace()
+            if (!validBoundary) continue
+            seen.add(rest.substring(0, len).removePrefix("no-"))
         }
         return seen.toTypedArray()
     }
@@ -1439,6 +1460,7 @@ object RustCoreEngine {
             "seek_to" -> if (data.trim().toIntOrNull() != null) arrayOf("12", data.trim()) else arrayOf("0")
             "toggle_button" -> arrayOf("13", data)
             "software_keyboard" -> arrayOf("14", data)
+            "show_seek_text" -> arrayOf("15", data)
             else -> arrayOf("0")
         }
     }

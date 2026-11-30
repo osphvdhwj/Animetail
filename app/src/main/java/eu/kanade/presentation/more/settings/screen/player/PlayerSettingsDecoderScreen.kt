@@ -2,15 +2,20 @@
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.SearchableSettings
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.ui.player.Debanding
+import eu.kanade.tachiyomi.ui.player.Decoder
 import eu.kanade.tachiyomi.ui.player.settings.DecoderPreferences
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableMap
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -25,14 +30,39 @@ object PlayerSettingsDecoderScreen : Screen(), SearchableSettings {
         val decoderPreferences = remember { Injekt.get<DecoderPreferences>() }
 
         val tryHw = decoderPreferences.tryHWDecoding()
+        val tryHwEnabled by tryHw.collectAsState()
+        val preferredDecoder = decoderPreferences.preferredDecoder()
         val useGpuNext = decoderPreferences.gpuNext()
         val debanding = decoderPreferences.videoDebanding()
         val yuv420p = decoderPreferences.useYUV420P()
+        val demuxerCacheMb = decoderPreferences.demuxerCacheSizeMb()
 
         return listOf(
             Preference.PreferenceItem.SwitchPreference(
                 preference = tryHw,
                 title = stringResource(AYMR.strings.pref_try_hw),
+            ),
+            Preference.PreferenceItem.ListPreference(
+                preference = preferredDecoder,
+                entries = Decoder.entries.minus(Decoder.SW).associateWith {
+                    it.title
+                }.toImmutableMap(),
+                title = stringResource(TLMR.strings.pref_decoder_mode_title),
+                subtitle = stringResource(TLMR.strings.pref_decoder_mode_summary),
+                enabled = tryHwEnabled,
+            ),
+            Preference.PreferenceItem.ListPreference(
+                preference = demuxerCacheMb,
+                entries = persistentMapOf(
+                    0 to stringResource(TLMR.strings.pref_demuxer_cache_auto),
+                    16 to "16 MB (Low RAM)",
+                    32 to "32 MB",
+                    64 to "64 MB",
+                    128 to "128 MB",
+                    256 to "256 MB",
+                ),
+                title = stringResource(TLMR.strings.pref_demuxer_cache_title),
+                subtitle = stringResource(TLMR.strings.pref_demuxer_cache_summary),
             ),
             Preference.PreferenceItem.SwitchPreference(
                 preference = useGpuNext,
@@ -42,8 +72,11 @@ object PlayerSettingsDecoderScreen : Screen(), SearchableSettings {
             Preference.PreferenceItem.ListPreference(
                 preference = debanding,
                 entries = Debanding.entries.associateWith {
-                    it.name
-                    // stringResource(it.)
+                    when (it) {
+                        Debanding.None -> stringResource(AYMR.strings.pref_debanding_none)
+                        Debanding.CPU -> stringResource(AYMR.strings.pref_debanding_cpu)
+                        Debanding.GPU -> stringResource(AYMR.strings.pref_debanding_gpu)
+                    }
                 }.toImmutableMap(),
                 title = stringResource(AYMR.strings.pref_debanding_title),
             ),

@@ -72,10 +72,11 @@ fun TintedSliderItem(
             Text(valueText)
         }
 
+        val stepCount = (max - min).let { if (it in 1..15) it - 1 else 0 }
         TintedSlider(
             value = value.toFloat(),
             onValueChange = {
-                val newValue = it.toInt()
+                val newValue = kotlin.math.round(it).toInt().coerceIn(min, max)
                 if (newValue != value) {
                     onChange(newValue)
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -83,7 +84,7 @@ fun TintedSliderItem(
             },
             modifier = Modifier.weight(1.5f),
             valueRange = min.toFloat()..max.toFloat(),
-            steps = max - min,
+            steps = stepCount,
             tint = tint,
         )
     }

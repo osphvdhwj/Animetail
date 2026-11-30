@@ -21,6 +21,9 @@ class GesturePreferences(
     fun horizontalDragSensitivity() = preferenceStore.getInt("pref_horizontal_drag_sensitivity", 100)
     fun verticalDragSensitivity() = preferenceStore.getInt("pref_vertical_drag_sensitivity", 100)
     fun defaultHoldSpeed() = preferenceStore.getFloat("pref_default_hold_speed", 2.0f)
+    fun enableHoldToSpeed() = preferenceStore.getBoolean("pref_gesture_hold_speed", true)
+    fun enablePinchToZoom() = preferenceStore.getBoolean("pref_gesture_pinch_zoom", true)
+    fun doubleBackUnlock() = preferenceStore.getBoolean("pref_gesture_double_back_unlock", true)
 
     // Seeking
 

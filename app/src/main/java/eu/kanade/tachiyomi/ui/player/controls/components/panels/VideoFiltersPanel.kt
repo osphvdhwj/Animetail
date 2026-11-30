@@ -116,7 +116,12 @@ fun FiltersCard(
                 ) {
                     Text(text = stringResource(MR.strings.action_reset))
                 }
-                ControlsButton(Icons.Default.Close, onClose)
+                ControlsButton(
+                    icon = Icons.Default.Close,
+                    onClick = onClose,
+                    title = stringResource(MR.strings.action_close),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
             }
         }
         LazyColumn {

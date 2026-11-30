@@ -36,6 +36,13 @@ internal fun Uri.openContentFd(context: Context): String? {
     }
 }
 
+/** Closes a detached native file descriptor returned by [openContentFd] if mpv did not consume it. */
+internal fun closeDetachedFdIfNeeded(resolvedUrl: String?) {
+    if (resolvedUrl == null || !resolvedUrl.startsWith("fdclose://")) return
+    val fd = resolvedUrl.removePrefix("fdclose://").toIntOrNull() ?: return
+    runCatching { ParcelFileDescriptor.adoptFd(fd).close() }
+}
+
 internal fun Uri.resolveUri(context: Context): String? {
     val filepath = when (scheme) {
         "file" -> path

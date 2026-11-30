@@ -5,10 +5,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import eu.kanade.presentation.design.DS
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -16,13 +13,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -32,30 +27,40 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyCombinedClickable
+import eu.kanade.presentation.design.playerFrostedGlass
 import eu.kanade.tachiyomi.animesource.model.TimeStamp
+import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
 fun AniSkipOverlayPill(
     visible: Boolean,
     timeStamp: TimeStamp?,
     onSkipClick: () -> Unit,
+    onSkipLongClick: () -> Unit = {},
+    skipLabel: String? = null,
     modifier: Modifier = Modifier,
 ) {
     AnimatedVisibility(
         visible = visible && timeStamp != null,
-        enter = fadeIn() + scaleIn(initialScale = 0.8f),
-        exit = fadeOut() + scaleOut(targetScale = 0.8f),
+        enter = fadeIn(DS.Motion.fast()) + scaleIn(initialScale = 0.85f, animationSpec = DS.Motion.pop()),
+        exit = fadeOut(DS.Motion.fast()) + scaleOut(targetScale = 0.85f),
         modifier = modifier,
     ) {
-        Surface(
+        val labelText = skipLabel ?: timeStamp?.let {
+            stringResource(AYMR.strings.player_skip_action, it.name)
+        } ?: ""
+
+        Box(
             modifier = Modifier
-                .clip(DS.radiusPill)
-                .clickable(onClick = onSkipClick),
-            shape = DS.radiusPill,
-            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.90f),
-            border = BorderStroke(DS.strokeHairline, MaterialTheme.colorScheme.primary.copy(alpha = 0.40f)),
-            tonalElevation = 6.dp,
-            shadowElevation = 8.dp,
+                .playerFrostedGlass(shape = DS.radiusPill, alpha = 0.66f)
+                .bouncyCombinedClickable(
+                    pressedScale = 0.93f,
+                    onClick = onSkipClick,
+                    onLongClick = onSkipLongClick,
+                ),
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
@@ -65,13 +70,13 @@ fun AniSkipOverlayPill(
                 Box(
                     modifier = Modifier
                         .size(24.dp)
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(DS.radiusSmall)
                         .background(MaterialTheme.colorScheme.primary),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.Default.FastForward,
-                        contentDescription = "Skip OP/ED",
+                        contentDescription = labelText,
                         tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(16.dp),
                     )
@@ -80,12 +85,12 @@ fun AniSkipOverlayPill(
                 Spacer(modifier = Modifier.width(10.dp))
 
                 Text(
-                    text = "Skip ${timeStamp?.name ?: "Intro"}",
+                    text = labelText,
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
                     ),
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    color = Color.White,
                 )
 
                 Spacer(modifier = Modifier.width(6.dp))
@@ -93,7 +98,7 @@ fun AniSkipOverlayPill(
                 Icon(
                     imageVector = Icons.Default.SkipNext,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.primaryContainer,
                     modifier = Modifier.size(18.dp),
                 )
             }

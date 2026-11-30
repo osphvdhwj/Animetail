@@ -60,23 +60,26 @@ class MpvConfig(
         if (advancedPlayerPreferences.mpvUserFiles().get()) {
             storageManager.getScriptsDirectory()?.listFiles()?.forEach { file ->
                 ensureActive()
-                val outFile = scriptsDir()?.createFile(file.name)
-                outFile?.let {
-                    file.openInputStream().copyTo(it.openOutputStream())
+                scriptsDir()?.createFile(file.name)?.let { outFile ->
+                    file.openInputStream().use { input ->
+                        outFile.openOutputStream().use { output -> input.copyTo(output) }
+                    }
                 }
             }
             storageManager.getScriptOptsDirectory()?.listFiles()?.forEach { file ->
                 ensureActive()
-                val outFile = scriptOptsDir()?.createFile(file.name)
-                outFile?.let {
-                    file.openInputStream().copyTo(it.openOutputStream())
+                scriptOptsDir()?.createFile(file.name)?.let { outFile ->
+                    file.openInputStream().use { input ->
+                        outFile.openOutputStream().use { output -> input.copyTo(output) }
+                    }
                 }
             }
             storageManager.getShadersDirectory()?.listFiles()?.forEach { file ->
                 ensureActive()
-                val outFile = shadersDir()?.createFile(file.name)
-                outFile?.let {
-                    file.openInputStream().copyTo(it.openOutputStream())
+                shadersDir()?.createFile(file.name)?.let { outFile ->
+                    file.openInputStream().use { input ->
+                        outFile.openOutputStream().use { output -> input.copyTo(output) }
+                    }
                 }
             }
         }
@@ -137,9 +140,10 @@ class MpvConfig(
 
         storageManager.getFontsDirectory()?.listFiles()?.forEach { font ->
             ensureActive()
-            val outFile = fontsDirectory.createFile(font.name)
-            outFile?.let {
-                font.openInputStream().copyTo(it.openOutputStream())
+            fontsDirectory.createFile(font.name)?.let { outFile ->
+                font.openInputStream().use { input ->
+                    outFile.openOutputStream().use { output -> input.copyTo(output) }
+                }
             }
         }
     }

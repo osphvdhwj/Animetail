@@ -13,6 +13,30 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Added
+- **mpvEx M3 Expressive Player UI Port**: Completely overhauled the video player HUD to match the Material 3 Expressive design from [mpvEx](https://github.com/marlboro-advance/mpvEx).
+  - `ControlsSurface` circular/pill button system with optional frosted glass background (`LocalHidePlayerButtonsBackground`)
+  - `ControlsGroup` for automatic spacing of related circular controls
+  - `FilledControlsButton` for high-emphasis primary actions
+  - Animated squiggly / standard / thick `MpvExSeekbar` with Canvas-drawn wavy sine-wave, A-B loop gold markers, chapter dots, and detached vertical pill thumb
+  - `SeekbarWithTimers` wiring new seekbar with Monospace `VideoTimer`
+  - `SlideToUnlock` pill (200×64dp) replacing the corner lock button — 85% swipe threshold, haptic on unlock, Lock→LockOpen crossfade
+  - `SpeedControlSlider` expandable speed stops bar (0.5×–4×) with `CompactSpeedIndicator` collapsed pill
+  - `SeekPlayerUpdate` HUD overlay ("MM:SS [+00:10]" in Monospace) shown while seeking
+  - `SpeedPlayerUpdate` HUD animating expanded → compact after 1500 ms
+  - Monospace title pill + `basicMarquee` chapter pill in `CurrentChapter` and `TopLeftPlayerControls`
+  - Circular back button in `TopLeftPlayerControls`
+  - Decoder badge pill + quick-cycle tap in `TopRightPlayerControls`
+  - Autoplay switch + Cast/Audio/Subtitle/Quality/More as individual circular buttons in `TopRightPlayerControls`
+  - 56dp Prev/Next + 64dp Play/Pause circular buttons with `CircularProgressIndicator` loading state in `MiddlePlayerControls`
+  - Scrollable bottom-left row: Lock, ScreenRotation, Speed pill, Repeat, A-B text pill, CurrentChapter
+  - Frame Navigation expandable pill (`−1f | Camera | +1f`) in `BottomRightPlayerControls`
+  - Slim 10dp rounded `BrightnessSlider` / `VolumeSlider` with `ControlsSurface` card wrapper
+  - `SeekbarStyle` preference (`Wavy` / `Standard` / `Thick`) in `PlayerPreferences`
+  - `hidePlayerButtonsBackground` ("Minimal HUD") preference toggle in `MoreSheet`
+  - mpvEx-style Sleep Timer header in `MoreSheet` with Quick Presets (15 m / 30 m / 45 m / 60 m)
+  - Dark `mpvExPlayerScheme` (`surfaceContainer #1E1B24`) applied around the whole player controls tree
+
+### Added (previous session)
 - **Unified Frosted Glass & Spring Design System (`DS`)**: Added core `DS` tokens, specular glass surface modifiers (`glassSurface`, `glassIsland`, `glassBento`, `glassPill`, `playerFrostedGlass`), and shared-`MutableInteractionSource` bouncy press helpers (`bouncyPress`, `bouncyClickable`, `bouncyCombinedClickable`) inside `presentation-core` and re-exported in `:app`.
 - **Frosted Dialogs (`AppAlertDialog`)**: Added a unified frosted dialog wrapper (`DS.radiusBento`, hairline border, high-legibility `0.96f` overlay fill) and migrated Browse, History, Library, Updates, Extensions, and Settings list dialogs.
 - **Native Rust Core Engine (`rust/animetail_core` & `RustCoreEngine`)**: Added Rust-backed title canonicalization, fuzzy relevance ranking, natural sorting, entry filtering, video aspect/gesture/A-B loop math, and storage path sanitization packaged as `libanimetail_rust.so` (`arm64-v8a`) with JVM fallback and `RustCoreEngineTest` unit coverage.

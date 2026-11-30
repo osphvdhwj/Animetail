@@ -22,11 +22,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeDown
@@ -46,21 +47,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.design.DS
 import tachiyomi.presentation.core.components.material.padding
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 
 private fun percentage(value: Float, range: ClosedFloatingPointRange<Float>): Float {
-    return ((value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
+    val span = range.endInclusive - range.start
+    if (span <= 0f) return 0f
+    return ((value - range.start) / span).coerceIn(0f, 1f)
 }
 
 private fun percentage(value: Int, range: ClosedRange<Int>): Float {
-    return ((value - range.start).toFloat() / (range.endInclusive - range.start)).coerceIn(0f, 1f)
+    val span = range.endInclusive - range.start
+    if (span <= 0) return 0f
+    return ((value - range.start).toFloat() / span).coerceIn(0f, 1f)
 }
 
 @Composable
@@ -71,10 +76,14 @@ fun VerticalSlider(
     overflowValue: Float? = null,
     overflowRange: ClosedFloatingPointRange<Float>? = null,
 ) {
-    require(range.contains(value)) { "Value must be within the provided range" }
+    val clamped = value.coerceIn(range.start, range.endInclusive)
     VerticalSliderInternal(
-        percentage = percentage(value, range),
-        overflowPercentage = overflowValue?.let { ov -> overflowRange?.let { or -> percentage(ov, or) } },
+        percentage = percentage(clamped, range),
+        overflowPercentage = overflowValue?.let { ov ->
+            overflowRange?.let { or ->
+                percentage(ov.coerceIn(or.start, or.endInclusive), or)
+            }
+        },
         modifier = modifier,
     )
 }
@@ -87,10 +96,17 @@ fun VerticalSlider(
     overflowValue: Int? = null,
     overflowRange: ClosedRange<Int>? = null,
 ) {
-    require(range.contains(value)) { "Value must be within the provided range" }
+    val safeStart = range.start
+    val safeEnd = range.endInclusive.coerceAtLeast(safeStart)
+    val clamped = value.coerceIn(safeStart, safeEnd)
     VerticalSliderInternal(
-        percentage = percentage(value, range),
-        overflowPercentage = overflowValue?.let { ov -> overflowRange?.let { or -> percentage(ov, or) } },
+        percentage = percentage(clamped, safeStart..safeEnd),
+        overflowPercentage = overflowValue?.let { ov ->
+            overflowRange?.let { or ->
+                val oEnd = or.endInclusive.coerceAtLeast(or.start)
+                percentage(ov.coerceIn(or.start, oEnd), or.start..oEnd)
+            }
+        },
         modifier = modifier,
     )
 }
@@ -102,36 +118,38 @@ private fun VerticalSliderInternal(
     overflowPercentage: Float? = null,
 ) {
     Box(
-        modifier = modifier.height(120.dp).aspectRatio(0.45f),
+        modifier = modifier
+            .height(124.dp)
+            .width(10.dp)
+            .clip(RoundedCornerShape(50))
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)),
         contentAlignment = Alignment.BottomCenter,
     ) {
+        val targetHeight by animateFloatAsState(
+            targetValue = percentage.coerceIn(0f, 1f),
+            animationSpec = DS.Motion.fast(),
+            label = "vsliderheight",
+        )
         Box(
-            modifier = modifier
-                .fillMaxWidth(fraction = 0.5f)
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.background),
-            contentAlignment = Alignment.BottomCenter,
-        ) {
-            val targetHeight by animateFloatAsState(percentage, label = "vsliderheight")
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(targetHeight)
+                .clip(RoundedCornerShape(50))
+                .background(MaterialTheme.colorScheme.primary),
+        )
+        if (overflowPercentage != null && overflowPercentage > 0f) {
+            val overflowHeight by animateFloatAsState(
+                targetValue = overflowPercentage.coerceIn(0f, 1f),
+                animationSpec = DS.Motion.fast(),
+                label = "vslideroverflowheight",
+            )
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .fillMaxHeight(targetHeight)
-                    .background(MaterialTheme.colorScheme.tertiary),
+                    .fillMaxHeight(overflowHeight)
+                    .clip(RoundedCornerShape(50))
+                    .background(MaterialTheme.colorScheme.errorContainer),
             )
-            if (overflowPercentage != null) {
-                val overflowHeight by animateFloatAsState(
-                    targetValue = overflowPercentage,
-                    label = "vslideroverflowheight",
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .fillMaxHeight(overflowHeight)
-                        .background(MaterialTheme.colorScheme.errorContainer),
-                )
-            }
         }
     }
 }
@@ -143,32 +161,43 @@ fun BrightnessSlider(
     negativeRange: ClosedFloatingPointRange<Float>,
     modifier: Modifier = Modifier,
 ) {
-    Column(
+    val overflowMax = negativeRange.endInclusive
+    ControlsSurface(
         modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+        shape = RoundedCornerShape(20.dp),
     ) {
-        Text(
-            text = (brightness * 100).toInt().toString(),
-            style = MaterialTheme.typography.bodySmall,
-            textAlign = TextAlign.Center,
-        )
-        VerticalSlider(
-            value = brightness.coerceIn(0f, 1f),
-            range = positiveRange,
-            overflowRange = negativeRange,
-            overflowValue = (-brightness).coerceIn(0f..0.75f),
-        )
-        Icon(
-            imageVector = when (percentage(brightness, positiveRange)) {
-                in -1f..0f -> Icons.Default.ModeNight
-                in 0f..0.3f -> Icons.Default.BrightnessLow
-                in 0.3f..0.6f -> Icons.Default.BrightnessMedium
-                in 0.6f..1f -> Icons.Default.BrightnessHigh
-                else -> Icons.Default.BrightnessMedium
-            },
-            contentDescription = null,
-        )
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+        ) {
+            Text(
+                text = "${(brightness * 100f).roundToInt()}%",
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+            )
+            VerticalSlider(
+                value = brightness.coerceIn(0f, 1f),
+                range = positiveRange,
+                overflowRange = negativeRange,
+                overflowValue = if (brightness < 0f) (-brightness).coerceIn(0f, overflowMax) else 0f,
+            )
+            Icon(
+                imageVector = when {
+                    brightness < 0f -> Icons.Default.ModeNight
+                    brightness <= 0.3f -> Icons.Default.BrightnessLow
+                    brightness <= 0.6f -> Icons.Default.BrightnessMedium
+                    else -> Icons.Default.BrightnessHigh
+                },
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(22.dp),
+            )
+        }
     }
 }
 
@@ -181,56 +210,51 @@ fun VolumeSlider(
     modifier: Modifier = Modifier,
     displayAsPercentage: Boolean = false,
 ) {
-    val percentage = (percentage(volume, range) * 100).roundToInt()
-    Column(
+    val pctFloat = percentage(volume, range)
+    val percentageInt = (pctFloat * 100).roundToInt()
+    val boostVolume = (mpvVolume - 100).coerceAtLeast(0)
+    val (deviceVolumeString, boostVolumeString) = getVolumeSliderText(
+        volume,
+        boostVolume,
+        percentageInt,
+        displayAsPercentage,
+    )
+    ControlsSurface(
         modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+        shape = RoundedCornerShape(20.dp),
     ) {
-        val boostVolume = mpvVolume - 100
-        val (deviceVolumeString, boostVolumeString) = getVolumeSliderText(
-            volume,
-            boostVolume,
-            percentage,
-            displayAsPercentage,
-        )
-        Text(
-            text = deviceVolumeString,
-            style = MaterialTheme.typography.bodySmall,
-            textAlign = TextAlign.Center,
-        )
-        Box {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+        ) {
+            Text(
+                text = if (boostVolumeString.isNotEmpty()) "$deviceVolumeString $boostVolumeString" else deviceVolumeString,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+            )
             VerticalSlider(
-                value = if (displayAsPercentage) percentage else volume,
+                value = if (displayAsPercentage) percentageInt else volume,
                 range = if (displayAsPercentage) 0..100 else range,
                 overflowValue = boostVolume,
                 overflowRange = boostRange,
             )
-
-            Text(
-                text = boostVolumeString,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    shadow = Shadow(
-                        color = Color.Black,
-                        offset = Offset(1f, 1f),
-                        blurRadius = 4f,
-                    ),
-                ),
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
+            Icon(
+                imageVector = when {
+                    percentageInt == 0 -> Icons.AutoMirrored.Default.VolumeOff
+                    percentageInt <= 30 -> Icons.AutoMirrored.Default.VolumeMute
+                    percentageInt <= 60 -> Icons.AutoMirrored.Default.VolumeDown
+                    else -> Icons.AutoMirrored.Default.VolumeUp
+                },
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(22.dp),
             )
         }
-        Icon(
-            imageVector = when (percentage) {
-                0 -> Icons.AutoMirrored.Default.VolumeOff
-                in 0..30 -> Icons.AutoMirrored.Default.VolumeMute
-                in 30..60 -> Icons.AutoMirrored.Default.VolumeDown
-                in 60..100 -> Icons.AutoMirrored.Default.VolumeUp
-                else -> Icons.AutoMirrored.Default.VolumeOff
-            },
-            contentDescription = null,
-        )
     }
 }
 

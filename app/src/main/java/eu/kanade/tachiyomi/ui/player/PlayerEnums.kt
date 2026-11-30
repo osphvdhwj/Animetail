@@ -55,6 +55,12 @@ enum class VideoAspect(val titleRes: StringResource) {
     Stretch(AYMR.strings.video_stretch_screen),
 }
 
+enum class SeekbarStyle(val title: String) {
+    Wavy("Wavy"),
+    Standard("Standard"),
+    Thick("Thick"),
+}
+
 /**
  * Action performed by a button, like double tap or media controls
  */
@@ -79,7 +85,7 @@ enum class CustomKeyCodes(val keyCode: String) {
 }
 
 enum class Decoder(val title: String, val value: String) {
-    AutoCopy("Auto", "auto-copy"),
+    AutoCopy("Auto Copy", "auto-copy"),
     Auto("Auto", "auto"),
     SW("SW", "no"),
     HW("HW", "mediacodec-copy"),
@@ -87,6 +93,7 @@ enum class Decoder(val title: String, val value: String) {
 }
 
 fun getDecoderFromValue(value: String): Decoder {
+    if (value.isBlank()) return Decoder.SW
     return Decoder.entries.firstOrNull { it.value == value } ?: Decoder.Auto
 }
 

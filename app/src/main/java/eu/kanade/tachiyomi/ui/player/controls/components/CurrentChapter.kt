@@ -24,13 +24,14 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmarks
@@ -40,17 +41,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.vivvvek.seeker.Segment
-import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
-import eu.kanade.presentation.design.playerFrostedGlass
+import eu.kanade.presentation.design.bouncyClickable
 import `is`.xyz.mpv.Utils
-import tachiyomi.presentation.core.components.material.padding
 
 @Composable
 fun CurrentChapter(
@@ -58,66 +56,70 @@ fun CurrentChapter(
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {},
 ) {
-    Box(
+    ControlsSurface(
         modifier = modifier
-            .bouncyPress(pressedScale = 0.94f)
-            .playerFrostedGlass(shape = DS.radiusPill, alpha = 0.52f)
-            .clickable(onClick = onClick)
-            .padding(horizontal = MaterialTheme.padding.mediumSmall, vertical = MaterialTheme.padding.small),
+            .height(45.dp)
+            .bouncyClickable(pressedScale = 0.94f, onClick = onClick),
+        shape = RoundedCornerShape(50),
     ) {
-        AnimatedContent(
-            targetState = chapter,
-            transitionSpec = {
-                if (targetState.start > initialState.start) {
-                    (slideInVertically { height -> height } + fadeIn())
-                        .togetherWith(slideOutVertically { height -> -height } + fadeOut())
-                } else {
-                    (slideInVertically { height -> -height } + fadeIn())
-                        .togetherWith(slideOutVertically { height -> height } + fadeOut())
-                }.using(
-                    SizeTransform(clip = false),
-                )
-            },
-            label = "Chapter",
-        ) { currentChapter ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Bookmarks,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .padding(end = MaterialTheme.padding.extraSmall)
-                        .size(16.dp),
-                    tint = MaterialTheme.colorScheme.onBackground,
-                )
-                Text(
-                    text = Utils.prettyTime(currentChapter.start.toInt()),
-                    fontWeight = FontWeight.ExtraBold,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Clip,
-                    color = MaterialTheme.colorScheme.tertiary,
-                )
-                currentChapter.name.let {
+        Box(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            AnimatedContent(
+                targetState = chapter,
+                transitionSpec = {
+                    if (targetState.start > initialState.start) {
+                        (slideInVertically { height -> height } + fadeIn())
+                            .togetherWith(slideOutVertically { height -> -height } + fadeOut())
+                    } else {
+                        (slideInVertically { height -> -height } + fadeIn())
+                            .togetherWith(slideOutVertically { height -> height } + fadeOut())
+                    }.using(
+                        SizeTransform(clip = false),
+                    )
+                },
+                label = "Chapter",
+            ) { currentChapter ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Bookmarks,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
                     Text(
-                        text = Typography.bullet.toString(),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = Utils.prettyTime(currentChapter.start.toInt()),
+                        fontWeight = FontWeight.ExtraBold,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                         maxLines = 1,
-                        color = MaterialTheme.colorScheme.onSurface,
                         overflow = TextOverflow.Clip,
+                        color = MaterialTheme.colorScheme.primary,
                     )
-                    Text(
-                        text = it,
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
+                    if (currentChapter.name.isNotBlank()) {
+                        Text(
+                            text = Typography.bullet.toString(),
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = currentChapter.name,
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Clip,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .widthIn(max = 180.dp)
+                                .basicMarquee(),
+                        )
+                    }
                 }
             }
         }

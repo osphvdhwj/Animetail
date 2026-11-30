@@ -529,4 +529,20 @@
     <string name="player_sheet_ab_loop_set_b">Set end (B)</string>
     <string name="player_sheet_ab_loop_active">Looping A–B</string>
     <string name="player_sheet_ab_loop_clear">Clear loop</string>
+
+    <!-- Player enhancements -->
+    <string name="pref_decoder_mode_title">Default hardware decoder</string>
+    <string name="pref_decoder_mode_summary">Decoder profile selected on startup when hardware decoding is enabled</string>
+    <string name="pref_demuxer_cache_title">Demuxer memory cache</string>
+    <string name="pref_demuxer_cache_summary">Maximum memory buffer reserved for video caching and seeking</string>
+    <string name="pref_demuxer_cache_auto">Auto (device default)</string>
+    <string name="pref_gesture_pinch_zoom_title">Pinch to zoom &amp; pan</string>
+    <string name="pref_gesture_pinch_zoom_summary">Use two fingers to zoom and pan around the video frame</string>
+    <string name="pref_gesture_hold_speed_title">Hold to boost speed</string>
+    <string name="pref_gesture_hold_speed_summary">Long-press while playing to speed up; slide horizontally to adjust rate</string>
+    <string name="pref_gesture_double_back_unlock_title">Double-back to unlock</string>
+    <string name="pref_gesture_double_back_unlock_summary">Press Back twice quickly when controls are locked to unlock them</string>
+    <string name="pref_horizontal_drag_sensitivity_title">Horizontal drag sensitivity</string>
+    <string name="pref_vertical_drag_sensitivity_title">Vertical drag sensitivity</string>
+    <string name="pref_hold_speed_title">Default hold speed</string>
 </resources>

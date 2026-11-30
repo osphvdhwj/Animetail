@@ -4,6 +4,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.ui.player.PlayerOrientation
+import eu.kanade.tachiyomi.ui.player.SeekbarStyle
 import eu.kanade.tachiyomi.ui.player.VideoAspect
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.getEnum
@@ -49,6 +50,8 @@ class PlayerPreferences(
     fun displayVolPer() = preferenceStore.getBoolean("pref_display_vol_as_per", true)
     fun showSystemStatusBar() = preferenceStore.getBoolean("pref_show_system_status_bar", false)
     fun reduceMotion() = preferenceStore.getBoolean("pref_reduce_motion", false)
+    fun seekbarStyle() = preferenceStore.getEnum("pref_player_seekbar_style", SeekbarStyle.Wavy)
+    fun hidePlayerButtonsBackground() = preferenceStore.getBoolean("pref_hide_player_buttons_background", false)
     fun playerTimeToDisappear() = preferenceStore.getInt("pref_player_time_to_disappear", 4000)
     fun panelOpacity() = preferenceStore.getInt("pref_panel_opacity", 60)
 

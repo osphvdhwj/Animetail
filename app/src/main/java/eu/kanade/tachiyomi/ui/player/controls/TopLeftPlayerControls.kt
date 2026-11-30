@@ -1,10 +1,10 @@
 ﻿package eu.kanade.tachiyomi.ui.player.controls
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.MaterialTheme
@@ -12,18 +12,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
-import eu.kanade.presentation.design.playerFrostedGlass
+import eu.kanade.presentation.design.bouncyClickable
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
-import tachiyomi.presentation.core.components.material.padding
+import eu.kanade.tachiyomi.ui.player.controls.components.ControlsGroup
+import eu.kanade.tachiyomi.ui.player.controls.components.ControlsSurface
 
 @Composable
 fun TopLeftPlayerControls(
@@ -32,44 +33,54 @@ fun TopLeftPlayerControls(
     onTitleClick: () -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
+    buttonSize: Dp = 45.dp,
 ) {
-    Row(
-        modifier = modifier
-            .playerFrostedGlass(shape = DS.radiusPill, alpha = 0.50f)
-            .padding(start = 4.dp, end = 16.dp, top = 2.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
-    ) {
+    ControlsGroup(modifier = modifier) {
         ControlsButton(
             icon = Icons.AutoMirrored.Default.ArrowBack,
+            title = "Back",
             onClick = onBackClick,
-            horizontalSpacing = MaterialTheme.padding.small,
+            buttonSize = buttonSize,
         )
-        Column(
-            verticalArrangement = Arrangement.spacedBy(1.dp),
+        ControlsSurface(
             modifier = Modifier
-                .bouncyPress(pressedScale = 0.96f)
-                .clip(DS.radiusMedium)
-                .clickable(onClick = onTitleClick)
-                .padding(vertical = 4.dp, horizontal = 4.dp),
+                .height(buttonSize)
+                .bouncyClickable(pressedScale = 0.96f, onClick = onTitleClick),
+            shape = RoundedCornerShape(50),
         ) {
-            Text(
-                animeTitle,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                color = Color.White,
-                style = MaterialTheme.typography.titleSmall,
-            )
-            if (mediaTitle.isNotBlank()) {
+            Box(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                val titleText = buildAnnotatedString {
+                    withStyle(
+                        SpanStyle(
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                    ) {
+                        append(animeTitle)
+                    }
+                    if (mediaTitle.isNotBlank()) {
+                        withStyle(
+                            SpanStyle(
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
+                                fontWeight = FontWeight.Medium,
+                            ),
+                        ) {
+                            append(" ${Typography.bullet} ")
+                            append(mediaTitle)
+                        }
+                    }
+                }
                 Text(
-                    mediaTitle,
-                    fontSize = 12.sp,
+                    text = titleText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    color = Color.White.copy(alpha = 0.76f),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFamily = FontFamily.Monospace,
+                    ),
+                    modifier = Modifier.basicMarquee(),
                 )
             }
         }

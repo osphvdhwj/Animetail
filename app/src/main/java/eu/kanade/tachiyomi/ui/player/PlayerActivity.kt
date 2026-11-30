@@ -43,8 +43,12 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlin.coroutines.cancellation.CancellationException
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -169,6 +173,9 @@ class PlayerActivity : BaseActivity() {
 
     private var pipReceiver: BroadcastReceiver? = null
     private var httpServer: HttpServer? = null
+    private var setVideoJob: Job? = null
+    private var previousUncaughtHandler: Thread.UncaughtExceptionHandler? = null
+    private var lastLockedBackPressTime = 0L
     private var lastTapTime = 0L
 
     private val noisyReceiver = object : BroadcastReceiver() {
@@ -357,11 +364,20 @@ class PlayerActivity : BaseActivity() {
         setupMediaSession()
         setupPlayerOrientation()
 
-        val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
+        previousUncaughtHandler = Thread.getDefaultUncaughtExceptionHandler()
+        val prevHandler = previousUncaughtHandler
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
-            logcat(LogPriority.ERROR, throwable)
-            defaultHandler?.uncaughtException(thread, throwable)
+            logcat(LogPriority.ERROR) { throwable.stackTraceToString() }
+            prevHandler?.uncaughtException(thread, throwable)
         }
+        onBackPressedDispatcher.addCallback(
+            this,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    handlePlayerBackPressed(this)
+                }
+            },
+        )
 
         viewModel.eventFlow
             .onEach { event ->
@@ -473,11 +489,25 @@ class PlayerActivity : BaseActivity() {
             }
         }
 
-        onNewIntent(this.intent)
+        if (savedInstanceState == null) {
+            onNewIntent(this.intent)
+        }
     }
 
     override fun onDestroy() {
         player.isExiting = true
+        setVideoJob?.cancel()
+        setVideoJob = null
+
+        previousUncaughtHandler?.let {
+            Thread.setDefaultUncaughtExceptionHandler(it)
+            previousUncaughtHandler = null
+        }
+
+        pipReceiver?.let {
+            runCatching { unregisterReceiver(it) }
+            pipReceiver = null
+        }
 
         httpServer?.stop()
         httpServer = null
@@ -493,15 +523,16 @@ class PlayerActivity : BaseActivity() {
         }
 
         if (noisyReceiver.initialized) {
-            unregisterReceiver(noisyReceiver)
+            runCatching { unregisterReceiver(noisyReceiver) }
             noisyReceiver.initialized = false
         }
 
         mpv.removeLogObserver(playerObserver)
         mpv.removeObserver(playerObserver)
+        player.detachMPV()
         if (!isChangingConfigurations) {
-            Thread { runCatching { mpv.close() } }.start()
             viewModel.stopHttpServer()
+            viewModel.closeMpvSafely()
         }
         castManager.cleanup()
 
@@ -515,6 +546,7 @@ class PlayerActivity : BaseActivity() {
         // Mantener sesión Cast activa
         castManager.maintainCastSessionBackground()
         viewModel.saveCurrentEpisodeWatchingProgress()
+        viewModel.clearGestureStates()
 
         updateDiscordRPC(exitingPlayer = false)
 
@@ -523,10 +555,10 @@ class PlayerActivity : BaseActivity() {
             return
         }
 
-        player.isExiting = true
+        player.isExiting = isFinishing
         if (isFinishing) {
             viewModel.deletePendingEpisodes()
-            Thread { runCatching { mpv.command("stop") } }.start()
+            viewModel.pause()
         } else {
             viewModel.pause()
         }
@@ -543,6 +575,7 @@ class PlayerActivity : BaseActivity() {
 
         if (isInPictureInPictureMode && powerManager.isInteractive) {
             viewModel.deletePendingEpisodes()
+            viewModel.pause()
         }
 
         super.onStop()
@@ -550,28 +583,54 @@ class PlayerActivity : BaseActivity() {
 
     @SuppressLint("MissingSuperCall")
     override fun onUserLeaveHint() {
-        if (isPipSupportedAndEnabled && mpv.getPropertyBoolean("pause") == false &&
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S &&
+            isPipSupportedAndEnabled &&
+            mpv.getPropertyBoolean("pause") == false &&
             playerPreferences.pipOnExit().get()
         ) {
-            enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().build())
+            runCatching { enterPictureInPictureMode(createPipParams()) }
         }
         super.onUserLeaveHint()
     }
 
-    @Suppress("DEPRECATION")
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        if (isPipSupportedAndEnabled && mpv.getPropertyBoolean("pause") == false &&
-            playerPreferences.pipOnExit().get()
-        ) {
-            if (viewModel.sheetShown.value == Sheets.None &&
-                viewModel.panelShown.value == Panels.None &&
-                viewModel.dialogShown.value == Dialogs.None
-            ) {
-                enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().build())
+    private fun handlePlayerBackPressed(callback: OnBackPressedCallback) {
+        when {
+            viewModel.dialogShown.value != Dialogs.None -> {
+                viewModel.showDialog(Dialogs.None)
             }
-        } else {
-            super.onBackPressed()
+            viewModel.panelShown.value != Panels.None -> {
+                viewModel.showPanel(Panels.None)
+            }
+            viewModel.sheetShown.value != Sheets.None -> {
+                viewModel.showSheet(Sheets.None)
+            }
+            viewModel.areControlsLocked.value -> {
+                if (gesturePreferences.doubleBackUnlock().get()) {
+                    val now = System.currentTimeMillis()
+                    if (now - lastLockedBackPressTime <= 2000L) {
+                        lastLockedBackPressTime = 0L
+                        viewModel.unlockControls()
+                        viewModel.showControls()
+                        viewModel.playerUpdate.update { PlayerUpdates.ShowText("Unlocked") }
+                    } else {
+                        lastLockedBackPressTime = now
+                        viewModel.showControls()
+                        toast("Press back again to unlock")
+                    }
+                } else {
+                    viewModel.showControls()
+                }
+            }
+            isPipSupportedAndEnabled &&
+                mpv.getPropertyBoolean("pause") == false &&
+                playerPreferences.pipOnExit().get() -> {
+                runCatching { enterPictureInPictureMode(createPipParams()) }
+            }
+            else -> {
+                callback.isEnabled = false
+                onBackPressedDispatcher.onBackPressed()
+                callback.isEnabled = true
+            }
         }
     }
 
@@ -695,9 +754,7 @@ class PlayerActivity : BaseActivity() {
 
     private val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener {
         when (it) {
-            AudioManager.AUDIOFOCUS_LOSS,
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
-            -> {
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
                 val oldRestore = restoreAudioFocus
                 val wasPlayerPaused = mpv.getPropertyBoolean("pause") ?: false
                 viewModel.pause()
@@ -708,10 +765,17 @@ class PlayerActivity : BaseActivity() {
             }
 
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+                val oldRestore = restoreAudioFocus
                 mpv.command("multiply", "volume", "0.5")
                 restoreAudioFocus = {
+                    oldRestore()
                     mpv.command("multiply", "volume", "2")
                 }
+            }
+
+            AudioManager.AUDIOFOCUS_LOSS -> {
+                restoreAudioFocus = {}
+                viewModel.pause()
             }
 
             AudioManager.AUDIOFOCUS_GAIN -> {
@@ -742,8 +806,10 @@ class PlayerActivity : BaseActivity() {
         super.onResume()
 
         viewModel.currentVolume.update {
-            audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).also {
-                if (it < viewModel.maxVolume) viewModel.changeMPVVolumeTo(100)
+            audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).also { sysVol ->
+                if (sysVol < viewModel.maxVolume && viewModel.currentMPVVolume.value > 100) {
+                    viewModel.changeMPVVolumeTo(100)
+                }
             }
         }
     }
@@ -869,7 +935,7 @@ class PlayerActivity : BaseActivity() {
     internal fun onObserverEvent(property: String, value: Double) {
         if (player.isExiting) return
         when (property) {
-            "speed" -> viewModel.playbackSpeed.update { value.toFloat() }
+            "speed" -> viewModel.onMpvSpeedChanged(value.toFloat())
 
             "video-params/aspect" -> if (isPipSupportedAndEnabled) {
                 runCatching {
@@ -950,11 +1016,15 @@ class PlayerActivity : BaseActivity() {
             ),
         )
         builder.setSourceRectHint(pipRect)
-        mpv.getPropertyInt("video-params/h")?.let {
-            val height = it
-            val width = it * (player.getVideoOutAspect() ?: return@let)
-            val rational = Rational(height, width.toInt()).toFloat()
-            if (rational in 0.42..2.38) builder.setAspectRatio(Rational(width.toInt(), height))
+        mpv.getPropertyInt("video-params/h")?.let { height ->
+            val aspect = player.getVideoOutAspect() ?: return@let
+            val width = (height * aspect).toInt()
+            if (height > 0 && width > 0) {
+                val ratio = width.toFloat() / height.toFloat()
+                if (ratio in 0.4184f..2.39f) {
+                    builder.setAspectRatio(Rational(width, height))
+                }
+            }
         }
         return builder.build()
     }
@@ -963,15 +1033,13 @@ class PlayerActivity : BaseActivity() {
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         if (!isInPictureInPictureMode) {
             pipReceiver?.let {
-                unregisterReceiver(pipReceiver)
+                runCatching { unregisterReceiver(it) }
                 pipReceiver = null
             }
         } else {
             setPictureInPictureParams(createPipParams())
+            viewModel.clearGestureStates()
             viewModel.hideControls()
-            viewModel.hideSeekBar()
-            viewModel.isBrightnessSliderShown.update { false }
-            viewModel.isVolumeSliderShown.update { false }
             viewModel.sheetShown.update { Sheets.None }
             pipReceiver = object : BroadcastReceiver() {
                 override fun onReceive(context: Context?, intent: Intent?) {
@@ -1015,7 +1083,7 @@ class PlayerActivity : BaseActivity() {
 
             PlayerOrientation.Landscape -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
 
-            PlayerOrientation.ReverseLandscape -> ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT
+            PlayerOrientation.ReverseLandscape -> ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
 
             PlayerOrientation.SensorLandscape -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         }
@@ -1292,6 +1360,7 @@ class PlayerActivity : BaseActivity() {
             "$option=\"$value\""
         }
 
+        setVideoJob?.cancel()
         if (torrentPreferences.torrServerEnable().get() &&
             (
                 video.videoUrl.startsWith(torrentServerApi.hostUrl) ||
@@ -1299,20 +1368,22 @@ class PlayerActivity : BaseActivity() {
                     video.videoUrl.endsWith("torrent")
                 )
         ) {
-            lifecycleScope.launchIO {
+            setVideoJob = lifecycleScope.launchIO {
                 TorrentServerService.start()
                 torrentLinkHandler(video.videoUrl, video.videoTitle, videoOptions)
             }
         } else {
-            lifecycleScope.launchIO {
+            setVideoJob = lifecycleScope.launchIO {
                 val httpSource = viewModel.currentSource.value as? AnimeHttpSource
                 var videoUrl: String = video.videoUrl
                 if (video.usesHttpServer() && httpSource != null) {
                     val port = try {
-                        httpServer = httpSource.createHttpServer()
-                        httpServer?.start()
-                        httpServer?.listeningPort ?: 0
+                        val server = httpSource.createHttpServer()
+                        httpServer = server
+                        server?.start()
+                        server?.listeningPort ?: 0
                     } catch (e: Exception) {
+                        if (e is CancellationException) throw e
                         logcat(LogPriority.ERROR, e) { "Failed to start http server" }
                         launchUI {
                             toast(AYMR.strings.http_server_start_failure)
@@ -1325,12 +1396,18 @@ class PlayerActivity : BaseActivity() {
                     viewModel.updateVideo(newVideo)
                 }
 
+                ensureActive()
                 val resolvedUrl = parseVideoUrl(videoUrl)
                 if (resolvedUrl == null) {
                     logcat(LogPriority.ERROR) { "Cannot play video: failed to resolve URL for $videoUrl" }
                     withUIContext {
                         toast("Cannot play video: unable to open file")
                     }
+                    return@launchIO
+                }
+
+                if (player.isExiting || isFinishing || isDestroyed) {
+                    closeDetachedFdIfNeeded(resolvedUrl)
                     return@launchIO
                 }
 
@@ -1414,8 +1491,9 @@ class PlayerActivity : BaseActivity() {
         }
         // check if link is from localSource
         if (videoUrl.startsWith("content://")) {
-            val videoInputStream = applicationContext.contentResolver.openInputStream(videoUrl.toUri())
-            val torrent = torrentServerApi.uploadTorrent(videoInputStream!!, title, false)
+            val torrent = applicationContext.contentResolver.openInputStream(videoUrl.toUri())?.use { stream ->
+                torrentServerApi.uploadTorrent(stream, title, false)
+            } ?: return
             val torrentUrl = torrentServerUtils.getTorrentPlayLink(torrent, 0)
 
             mpv.command(
@@ -1539,7 +1617,9 @@ class PlayerActivity : BaseActivity() {
         if (player.isExiting) return
         setMpvOptions()
         setMpvMediaTitle()
-        runOnUiThread { setupPlayerOrientation() }
+        if (!isInPictureInPictureMode) {
+            runOnUiThread { setupPlayerOrientation() }
+        }
         setupChapters()
         setupTracks()
 

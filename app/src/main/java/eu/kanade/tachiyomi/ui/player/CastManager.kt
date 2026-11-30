@@ -101,7 +101,39 @@ class CastManager(
     private var sessionListener: CastSessionListener? = null
     private var castProgressJob: Job? = null
     private var discoveryRetryJob: Job? = null
+    private var qualitySelectionJob: Job? = null
     private var mediaRouterCallback: androidx.mediarouter.media.MediaRouter.Callback? = null
+    private var remoteMediaCallbackSession: CastSession? = null
+    private val remoteMediaCallback = object : RemoteMediaClient.Callback() {
+        override fun onStatusUpdated() {
+            updateCurrentMedia()
+            updateQueueItems()
+        }
+
+        override fun onMetadataUpdated() {
+            updateCurrentMedia()
+            updateQueueItems()
+        }
+
+        override fun onQueueStatusUpdated() {
+            updateQueueItems()
+        }
+
+        override fun onPreloadStatusUpdated() {
+            updateQueueItems()
+        }
+    }
+
+    private fun registerMediaCallback(session: CastSession) {
+        unregisterMediaCallback()
+        session.remoteMediaClient?.registerCallback(remoteMediaCallback)
+        remoteMediaCallbackSession = session
+    }
+
+    private fun unregisterMediaCallback() {
+        remoteMediaCallbackSession?.remoteMediaClient?.unregisterCallback(remoteMediaCallback)
+        remoteMediaCallbackSession = null
+    }
 
     private val isCastApiAvailable: Boolean
         get() = try {
@@ -164,6 +196,12 @@ class CastManager(
 
     fun cleanup() {
         discoveryRetryJob?.cancel()
+        discoveryRetryJob = null
+        castProgressJob?.cancel()
+        castProgressJob = null
+        qualitySelectionJob?.cancel()
+        qualitySelectionJob = null
+        unregisterMediaCallback()
         mediaRouterCallback?.let { mediaRouter.removeCallback(it) }
         mediaRouterCallback = null
         unregisterSessionListener()
@@ -177,30 +215,13 @@ class CastManager(
         startTrackingCastProgress()
         updateCurrentMedia()
         updateQueueItems()
-
-        session.remoteMediaClient?.registerCallback(object : RemoteMediaClient.Callback() {
-            override fun onStatusUpdated() {
-                updateCurrentMedia()
-                updateQueueItems()
-            }
-
-            override fun onMetadataUpdated() {
-                updateCurrentMedia()
-                updateQueueItems()
-            }
-
-            override fun onQueueStatusUpdated() {
-                updateQueueItems()
-            }
-
-            override fun onPreloadStatusUpdated() {
-                updateQueueItems()
-            }
-        })
+        registerMediaCallback(session)
     }
 
     fun onSessionEnded() {
         castProgressJob?.cancel()
+        castProgressJob = null
+        unregisterMediaCallback()
         val lastPosition = getCurrentCastPosition()
         if (lastPosition > 0) viewModel?.updateCastProgress(lastPosition.toFloat() / 1000)
         castSession = null
@@ -216,8 +237,10 @@ class CastManager(
 
     // Quality Selection
     fun handleQualitySelection() {
-        viewModel?.hosterList?.filter { it.isNotEmpty() }
-            ?.onEach { videos ->
+        val vm = viewModel ?: return
+        qualitySelectionJob?.cancel()
+        qualitySelectionJob = vm.hosterList.filter { it.isNotEmpty() }
+            .onEach { videos ->
                 val hasQueueItems = (castSession?.remoteMediaClient?.mediaQueue?.itemCount ?: 0) > 0
                 val hasMultipleQualities = videos.size > 1
 
@@ -225,7 +248,7 @@ class CastManager(
                     loadRemoteMedia()
                 }
             }
-            ?.launchIn(viewModel!!.viewModelScope)
+            .launchIn(vm.viewModelScope)
     }
 
     fun removeQueueItem(itemId: Int) {
@@ -331,12 +354,8 @@ class CastManager(
     }
 
     fun maintainCastSessionBackground() {
-        castSession?.let { session ->
-            if (session.isConnected) {
-                session.remoteMediaClient?.pause()
-                _isPlaying.value = false
-            }
-        }
+        // Remote Cast playback should continue seamlessly when PlayerActivity moves to the background.
+        _isPlaying.value = castSession?.remoteMediaClient?.isPlaying == true
     }
 
     fun updateQueueItems(items: List<MediaQueueItem>? = null) {
@@ -353,6 +372,10 @@ class CastManager(
         _isLoading.value = false
         _castState.value = CastState.DISCONNECTED
         castProgressJob?.cancel()
+        castProgressJob = null
+        qualitySelectionJob?.cancel()
+        qualitySelectionJob = null
+        unregisterMediaCallback()
         castSession = null
     }
 
@@ -360,29 +383,14 @@ class CastManager(
         if (!isCastApiAvailable) return
         try {
             castContext = CastContext.getSharedInstance(context.applicationContext)
-            castSession = castContext?.sessionManager?.currentCastSession
-            if (castSession?.isConnected == true) {
+            val currentSession = castContext?.sessionManager?.currentCastSession
+            castSession = currentSession
+            if (currentSession?.isConnected == true) {
                 updateCastState(CastState.CONNECTED)
                 startTrackingCastProgress()
                 updateQueueItems()
                 updateCurrentMedia()
-
-                castSession?.remoteMediaClient?.registerCallback(
-                    object : RemoteMediaClient.Callback() {
-                        override fun onStatusUpdated() {
-                            updateCurrentMedia()
-                            updateQueueItems()
-                        }
-
-                        override fun onQueueStatusUpdated() {
-                            updateQueueItems()
-                        }
-
-                        override fun onPreloadStatusUpdated() {
-                            updateQueueItems()
-                        }
-                    },
-                )
+                registerMediaCallback(currentSession)
             }
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)

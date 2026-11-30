@@ -193,15 +193,14 @@ sealed class Preference {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager()) {
                         val inputFile = storageManager.getMPVConfigDirectory()
                             ?.createFile(fileName)
-                        inputFile?.openFileDescriptor(context, "rwt")?.fileDescriptor
-                            ?.let {
-                                FileOutputStream(it).bufferedWriter().use { writer ->
-                                    writer.write(value)
-                                }
+                        inputFile?.openFileDescriptor(context, "rwt")?.use { pfd ->
+                            FileOutputStream(pfd.fileDescriptor).bufferedWriter().use { writer ->
+                                writer.write(value)
                             }
-                        preference.set(value)
+                        }
                     }
                 }
+                preference.set(value)
                 true
             },
         ) : PreferenceItem<String>()

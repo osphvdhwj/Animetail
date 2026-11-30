@@ -17,21 +17,33 @@
 
 package eu.kanade.tachiyomi.ui.player.controls
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.PictureInPictureAlt
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.playerFrostedGlass
-import tachiyomi.presentation.core.components.material.padding
+import eu.kanade.presentation.player.components.AniSkipOverlayPill
+import eu.kanade.tachiyomi.animesource.model.TimeStamp
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
+import eu.kanade.tachiyomi.ui.player.controls.components.ControlsGroup
+import eu.kanade.tachiyomi.ui.player.controls.components.ControlsSurface
 import eu.kanade.tachiyomi.ui.player.controls.components.FilledControlsButton
 import eu.kanade.tachiyomi.ui.player.execute
 import eu.kanade.tachiyomi.ui.player.executeLongPress
@@ -50,17 +62,22 @@ fun BottomRightPlayerControls(
     onPipClick: () -> Unit,
     controlsShown: Boolean = true,
     modifier: Modifier = Modifier,
+    buttonSize: Dp = 45.dp,
+    onFrameStep: (Boolean) -> Unit = {},
+    onSnapshotClick: () -> Unit = {},
 ) {
-    Row(
+    var showFramePill by remember { mutableStateOf(false) }
+
+    ControlsGroup(
         modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalSpacing = 6.dp,
     ) {
         if (skipIntroButton != null) {
-            FilledControlsButton(
-                text = skipIntroButton,
-                onClick = onPressSkipIntroButton,
-                onLongClick = {},
+            AniSkipOverlayPill(
+                visible = true,
+                timeStamp = TimeStamp(start = 0.0, end = 0.0, name = skipIntroButton),
+                skipLabel = skipIntroButton,
+                onSkipClick = onPressSkipIntroButton,
             )
         } else if (customButton != null && controlsShown) {
             FilledControlsButton(
@@ -71,24 +88,65 @@ fun BottomRightPlayerControls(
         }
 
         if (controlsShown) {
-            Row(
-                modifier = Modifier
-                    .playerFrostedGlass(shape = DS.radiusPill, alpha = 0.50f)
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (isPipAvailable) {
+            ControlsGroup {
+                AnimatedVisibility(
+                    visible = showFramePill,
+                    enter = expandHorizontally() + fadeIn(),
+                    exit = shrinkHorizontally() + fadeOut(),
+                ) {
+                    ControlsSurface(
+                        modifier = Modifier.height(buttonSize),
+                        shape = RoundedCornerShape(50),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            ControlsButton(
+                                text = "-1f",
+                                onClick = { onFrameStep(false) },
+                                buttonHeight = buttonSize,
+                                useSurface = false,
+                            )
+                            ControlsButton(
+                                icon = Icons.Default.CameraAlt,
+                                title = "Snapshot",
+                                onClick = onSnapshotClick,
+                                onLongClick = { showFramePill = false },
+                                buttonSize = buttonSize,
+                                useSurface = false,
+                            )
+                            ControlsButton(
+                                text = "+1f",
+                                onClick = { onFrameStep(true) },
+                                buttonHeight = buttonSize,
+                                useSurface = false,
+                            )
+                        }
+                    }
+                }
+                if (!showFramePill) {
                     ControlsButton(
-                        Icons.Default.PictureInPictureAlt,
-                        onClick = onPipClick,
-                        horizontalSpacing = MaterialTheme.padding.small,
+                        icon = Icons.Default.CameraAlt,
+                        title = "Frame navigation & snapshot",
+                        onClick = { showFramePill = true },
+                        onLongClick = onSnapshotClick,
+                        buttonSize = buttonSize,
                     )
                 }
-
+                if (isPipAvailable) {
+                    ControlsButton(
+                        icon = Icons.Default.PictureInPictureAlt,
+                        title = "Picture-in-Picture",
+                        onClick = onPipClick,
+                        buttonSize = buttonSize,
+                    )
+                }
                 ControlsButton(
-                    Icons.Default.AspectRatio,
+                    icon = Icons.Default.AspectRatio,
+                    title = "Aspect ratio",
                     onClick = onAspectClick,
-                    horizontalSpacing = MaterialTheme.padding.small,
+                    buttonSize = buttonSize,
                 )
             }
         }

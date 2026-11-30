@@ -129,7 +129,6 @@ fun SubtitleSettingsTypographyCard(
             }
         },
         modifier = modifier.widthIn(max = CARDS_MAX_WIDTH),
-        colors = panelCardsColors(),
     ) {
         Column {
             var isBold by remember { mutableStateOf(mpv.getPropertyBoolean("sub-bold") ?: false) }

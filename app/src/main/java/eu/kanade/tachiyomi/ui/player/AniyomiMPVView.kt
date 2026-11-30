@@ -50,12 +50,21 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
 
     var isExiting = false
 
+    @Volatile
+    private var initializedMpv: MPV? = null
+
     private val mpvOptionNames = RustCoreEngine.parseMpvConfOptionNames(advancedPreferences.mpvConf().get())
 
-    // Set mpv option unless it's present in mpv.conf
+    // Set mpv option unless it's present at top-level in mpv.conf
     private fun setSafeOptionString(name: String, value: String) {
         if (name in mpvOptionNames) return
         mpv?.setOptionString(name, value)
+    }
+
+    /** Detaches the native MPV handle from this view on destroy. */
+    fun detachMPV() {
+        this.mpv = null
+        this.initializedMpv = null
     }
 
     /**
@@ -67,16 +76,34 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
         }
     }
 
+    /** Recomputes and applies the video-filter chain combining YUV420P, CPU deband, and mirror/flip flags. */
+    fun applyVideoFilterChain(mirrorHorizontal: Boolean = false, flipVertical: Boolean = false) {
+        if ("vf" in mpvOptionNames) return
+        val filters = buildList {
+            if (decoderPreferences.useYUV420P().get()) add("format=yuv420p")
+            if (decoderPreferences.videoDebanding().get() == Debanding.CPU) add("gradfun=radius=12")
+            if (mirrorHorizontal) add("hflip")
+            if (flipVertical) add("vflip")
+        }
+        mpv?.setPropertyString("vf", filters.joinToString(","))
+    }
+
     fun init(mpvInst: MPV) {
         this.mpv = mpvInst
+        if (initializedMpv === mpvInst) return
+        initializedMpv = mpvInst
+
         setVo(if (decoderPreferences.gpuNext().get()) "gpu-next" else "gpu")
         mpv?.setPropertyBoolean("pause", true)
         setSafeOptionString("profile", "fast")
-        mpv?.setOptionString("hwdec", if (decoderPreferences.tryHWDecoding().get()) "auto" else "no")
 
-        if (decoderPreferences.useYUV420P().get()) {
-            mpv?.setOptionString("vf", "format=yuv420p")
+        val hwdecValue = if (decoderPreferences.tryHWDecoding().get()) {
+            decoderPreferences.preferredDecoder().get().value
+        } else {
+            Decoder.SW.value
         }
+        setSafeOptionString("hwdec", hwdecValue)
+
         mpv?.setOptionString("msg-level", "all=" + if (networkPreferences.verboseLogging.get()) "v" else "warn")
 
         mpv?.setPropertyBoolean("input-default-bindings", true)
@@ -90,20 +117,26 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
         mpv?.setOptionString("sid", "no")
         mpv?.setOptionString("aid", "no")
 
-        // Limit demuxer cache since the defaults are too high for mobile devices
-        val cacheMegs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) 64 else 32
+        // Limit demuxer cache safely for mobile RAM budgets
+        val configuredMb = decoderPreferences.demuxerCacheSizeMb().get()
+        val cacheMegs = if (configuredMb > 0) {
+            configuredMb.coerceIn(16, 256)
+        } else {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) 64 else 32
+        }
+        val backMegs = (cacheMegs / 2).coerceAtLeast(16)
         setSafeOptionString("demuxer-max-bytes", "${cacheMegs * 1024 * 1024}")
-        setSafeOptionString("demuxer-max-back-bytes", "${cacheMegs * 1024 * 1024}")
+        setSafeOptionString("demuxer-max-back-bytes", "${backMegs * 1024 * 1024}")
 
         val screenshotDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
         screenshotDir.mkdirs()
         mpv?.setOptionString("screenshot-directory", screenshotDir.path)
 
         VideoFilters.entries.forEach {
-            mpv?.setOptionString(it.mpvProperty, it.preference(decoderPreferences).get().toString())
+            setSafeOptionString(it.mpvProperty, it.preference(decoderPreferences).get().toString())
         }
 
-        mpv?.setOptionString("speed", playerPreferences.playerSpeed().get().toString())
+        setSafeOptionString("speed", playerPreferences.playerSpeed().get().toString())
         // workaround for <https://github.com/mpv-player/mpv/issues/14651>
         setSafeOptionString("vd-lavc-film-grain", "cpu")
 
@@ -118,10 +151,16 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
     }
 
     fun postInitOptions() {
-        when (decoderPreferences.videoDebanding().get()) {
-            Debanding.None -> {}
-            Debanding.CPU -> mpv?.setOptionString("vf", "gradfun=radius=12")
-            Debanding.GPU -> mpv?.setOptionString("deband", "yes")
+        val filters = buildList {
+            if (decoderPreferences.useYUV420P().get()) add("format=yuv420p")
+            when (decoderPreferences.videoDebanding().get()) {
+                Debanding.None -> {}
+                Debanding.CPU -> add("gradfun=radius=12")
+                Debanding.GPU -> setSafeOptionString("deband", "yes")
+            }
+        }
+        if (filters.isNotEmpty()) {
+            setSafeOptionString("vf", filters.joinToString(","))
         }
 
         advancedPreferences.playerStatisticsPage().get().let {
@@ -207,13 +246,14 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
         "user-data/aniyomi/seek_to_with_text" to MPV.mpvFormat.MPV_FORMAT_STRING,
         "user-data/aniyomi/launch_int_picker" to MPV.mpvFormat.MPV_FORMAT_STRING,
         "user-data/aniyomi/show_seek_text" to MPV.mpvFormat.MPV_FORMAT_STRING,
+        "user-data/current-anime/intro-length" to MPV.mpvFormat.MPV_FORMAT_INT64,
     )
 
     private fun setupAudioOptions() {
-        mpv?.setOptionString("alang", audioPreferences.preferredAudioLanguages().get())
-        mpv?.setOptionString("audio-delay", (audioPreferences.audioDelay().get() / 1000.0).toString())
-        mpv?.setOptionString("audio-pitch-correction", audioPreferences.enablePitchCorrection().get().toString())
-        mpv?.setOptionString("volume-max", (audioPreferences.volumeBoostCap().get() + 100).toString())
+        setSafeOptionString("alang", audioPreferences.preferredAudioLanguages().get())
+        setSafeOptionString("audio-delay", (audioPreferences.audioDelay().get() / 1000.0).toString())
+        setSafeOptionString("audio-pitch-correction", audioPreferences.enablePitchCorrection().get().toString())
+        setSafeOptionString("volume-max", (audioPreferences.volumeBoostCap().get() + 100).toString())
     }
 
     private fun setupSubtitlesOptions() {

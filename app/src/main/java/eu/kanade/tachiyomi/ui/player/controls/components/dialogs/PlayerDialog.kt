@@ -13,6 +13,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.glassSurface
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.TextButton
 import tachiyomi.presentation.core.i18n.stringResource
@@ -41,8 +43,14 @@ fun PlayerDialog(
         ),
     ) {
         Surface(
-            shape = MaterialTheme.shapes.large,
-            modifier = Modifier.fillMaxWidth(),
+            shape = DS.radiusBento,
+            color = DS.Glass.containerColorOverlay(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .glassSurface(
+                    shape = DS.radiusBento,
+                    containerColor = DS.Glass.containerColorOverlay(),
+                ),
             tonalElevation = 1.dp,
         ) {
             Column(modifier = Modifier.padding(16.dp)) {

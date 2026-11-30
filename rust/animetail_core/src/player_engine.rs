@@ -133,13 +133,26 @@ pub fn session_clear_ab_loop(session_id: i64) {
     }
 }
 
-/// Parses `mpv.conf` text and extracts option names normalized without leading `--` or `no-`.
-/// Matches `^(?:--)?([\w-]+)(?:=|$)` on each line.
+/// Parses `mpv.conf` text and extracts top-level option names normalized without leading `--` or `no-`.
+/// Ignores comments, blank lines, and options scoped inside non-default `[profile]` blocks.
 pub fn parse_mpv_conf_option_names(conf: &str) -> Vec<String> {
     let mut seen = HashSet::new();
     let mut out = Vec::new();
+    let mut in_default_section = true;
+
     for raw_line in conf.lines() {
-        let line = raw_line.trim_end_matches('\r');
+        let line = raw_line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        if line.starts_with('[') && line.ends_with(']') && line.len() >= 2 {
+            let section = line[1..line.len() - 1].trim();
+            in_default_section = section.eq_ignore_ascii_case("default");
+            continue;
+        }
+        if !in_default_section {
+            continue;
+        }
         let rest = line.strip_prefix("--").unwrap_or(line);
         let bytes = rest.as_bytes();
         let mut len = 0usize;
@@ -154,7 +167,8 @@ pub fn parse_mpv_conf_option_names(conf: &str) -> Vec<String> {
         if len == 0 {
             continue;
         }
-        let valid_boundary = len == bytes.len() || bytes[len] == b'=';
+        let valid_boundary =
+            len == bytes.len() || bytes[len] == b'=' || bytes[len].is_ascii_whitespace();
         if !valid_boundary {
             continue;
         }
@@ -554,6 +568,7 @@ pub fn parse_lua_invocation(property: &str, value: &str) -> (i32, Vec<String>) {
         }
         "toggle_button" => (13, vec![trimmed.to_string()]),
         "software_keyboard" => (14, vec![trimmed.to_string()]),
+        "show_seek_text" => (15, vec![trimmed.to_string()]),
         _ => (0, Vec::new()),
     }
 }

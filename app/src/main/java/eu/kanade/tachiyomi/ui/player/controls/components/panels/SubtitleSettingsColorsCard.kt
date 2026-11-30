@@ -86,7 +86,6 @@ fun SubtitleSettingsColorsCard(
             }
         },
         modifier = modifier.widthIn(max = CARDS_MAX_WIDTH),
-        colors = panelCardsColors(),
     ) {
         Column {
             var currentColorType by remember { mutableStateOf(SubColorType.Text) }
@@ -201,9 +200,15 @@ fun resetColors(mpv: MPV, preferences: SubtitlePreferences, type: SubColorType) 
 }
 
 fun getCurrentMPVColor(mpv: MPV, colorType: SubColorType): Int {
-    return mpv.getPropertyString(colorType.property)?.let {
-        android.graphics.Color.parseColor(it.uppercase())
-    }!!
+    val raw = mpv.getPropertyString(colorType.property)?.trim()
+    if (!raw.isNullOrEmpty() && raw.startsWith("#")) {
+        runCatching { return android.graphics.Color.parseColor(raw.uppercase()) }
+    }
+    return when (colorType) {
+        SubColorType.Text -> android.graphics.Color.WHITE
+        SubColorType.Border -> android.graphics.Color.BLACK
+        SubColorType.Background -> android.graphics.Color.TRANSPARENT
+    }
 }
 
 @Composable

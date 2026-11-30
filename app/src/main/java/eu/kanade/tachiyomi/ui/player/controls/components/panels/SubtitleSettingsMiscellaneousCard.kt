@@ -74,7 +74,6 @@ fun SubtitlesMiscellaneousCard(mpv: MPV, modifier: Modifier = Modifier) {
         },
         onExpand = { isExpanded = !isExpanded },
         modifier.widthIn(max = CARDS_MAX_WIDTH),
-        colors = panelCardsColors(),
     ) {
         Column {
             var overrideAssSubs by remember {

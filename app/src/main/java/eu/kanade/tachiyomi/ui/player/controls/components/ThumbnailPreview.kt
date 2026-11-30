@@ -22,13 +22,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -38,6 +40,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.vivvvek.seeker.Segment
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.playerFrostedGlass
 import kotlinx.collections.immutable.ImmutableList
 
 // From https://github.com/MakD/AFinity/blob/master/app/src/main/java/com/makd/afinity/ui/player/components/TrickplayPreview.kt
@@ -51,12 +55,16 @@ fun ThumbnailPreview(
     chapters: ImmutableList<Segment>,
     modifier: Modifier = Modifier,
 ) {
+    var cachedImage by remember { mutableStateOf<ImageBitmap?>(null) }
+    if (image != null) cachedImage = image
+    val activeImage = image ?: cachedImage
+
     val layoutDirection = LocalLayoutDirection.current
     val (previewWidth, previewHeight) =
-        remember(image) {
-            if (image != null) {
-                val width = image.width.toFloat()
-                val height = image.height.toFloat()
+        remember(activeImage) {
+            if (activeImage != null) {
+                val width = activeImage.width.toFloat()
+                val height = activeImage.height.toFloat()
                 val aspectRatio = width / height
 
                 if (aspectRatio < 16f / 9f) {
@@ -76,12 +84,12 @@ fun ThumbnailPreview(
     val endInset = safeDrawingPadding.calculateEndPadding(layoutDirection)
 
     AnimatedVisibility(
-        visible = visible && image != null,
-        enter = fadeIn(),
-        exit = fadeOut(),
+        visible = visible && activeImage != null,
+        enter = fadeIn(DS.Motion.fast()),
+        exit = fadeOut(DS.Motion.fast()),
         modifier = modifier,
     ) {
-        if (image != null) {
+        if (activeImage != null) {
             BoxWithConstraints {
                 val screenWidth = maxWidth
                 val timerWidth = 96.dp // Width + padding.extraSmall
@@ -96,7 +104,7 @@ fun ThumbnailPreview(
                 val targetX = startInset + timerWidth + (seekbarWidth * progress)
 
                 val minX = startInset + 8.dp
-                val maxX = screenWidth - previewWidth - endInset - 8.dp
+                val maxX = (screenWidth - previewWidth - endInset - 8.dp).coerceAtLeast(minX)
 
                 val constrainedX = when {
                     targetX - previewWidth / 2 < minX -> minX
@@ -104,50 +112,45 @@ fun ThumbnailPreview(
                     else -> targetX - previewWidth / 2
                 }
 
-                Card(
+                Box(
                     modifier = Modifier
                         .offset(x = constrainedX)
-                        .size(previewWidth, previewHeight),
-                    colors = CardDefaults.cardColors(containerColor = Color.Black),
-                    shape = RoundedCornerShape(8.dp),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+                        .size(previewWidth, previewHeight)
+                        .playerFrostedGlass(shape = DS.radiusSmall, alpha = 0.72f)
+                        .clip(DS.radiusSmall),
                 ) {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        Image(
-                            bitmap = image,
-                            contentDescription = null,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop,
-                        )
+                    Image(
+                        bitmap = activeImage,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                    )
 
-                        AnimatedContent(
-                            targetState = seekingChapter,
-                            transitionSpec = {
-                                fadeIn(animationSpec = tween(200)) togetherWith
-                                    fadeOut(animationSpec = tween(200)) using
-                                    SizeTransform(clip = false)
-                            },
-                            contentAlignment = Alignment.CenterStart,
-                            modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
-                            label = "ChapterNameAnimation",
-                        ) { chapterName ->
-                            if (chapterName?.name?.isEmpty() == false) {
-                                Box(
-                                    modifier = Modifier.background(
-                                        color = Color.Black.copy(alpha = 0.6f),
-                                        shape = RoundedCornerShape(6.dp),
-                                    )
-                                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                                ) {
-                                    Text(
-                                        text = chapterName.name,
-                                        color = Color.White,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
+                    AnimatedContent(
+                        targetState = seekingChapter,
+                        transitionSpec = {
+                            fadeIn(animationSpec = DS.Motion.fast()) togetherWith
+                                fadeOut(animationSpec = DS.Motion.fast()) using
+                                SizeTransform(clip = false)
+                        },
+                        contentAlignment = Alignment.CenterStart,
+                        modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
+                        label = "ChapterNameAnimation",
+                    ) { chapterName ->
+                        if (chapterName?.name?.isEmpty() == false) {
+                            Box(
+                                modifier = Modifier
+                                    .playerFrostedGlass(shape = DS.radiusSmall, alpha = 0.62f)
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                            ) {
+                                Text(
+                                    text = chapterName.name,
+                                    color = Color.White,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
                         }
                     }

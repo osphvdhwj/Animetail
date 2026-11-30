@@ -19,7 +19,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,7 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import eu.kanade.presentation.theme.TachiyomiTheme
+import eu.kanade.presentation.player.components.PlayerSheet
 import eu.kanade.tachiyomi.ui.player.CastManager
 import eu.kanade.tachiyomi.ui.player.PlayerViewModel
 import kotlinx.coroutines.delay
@@ -62,15 +61,14 @@ fun CastSheet(
         }
     }
 
-    ModalBottomSheet(
+    PlayerSheet(
         onDismissRequest = onDismissRequest,
     ) {
-        TachiyomiTheme {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-            ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+        ) {
                 Text(
                     text = stringResource(TLMR.strings.cast_available_devices),
                     style = MaterialTheme.typography.titleMedium,
@@ -159,7 +157,6 @@ fun CastSheet(
                 }
             }
         }
-    }
 
     if (castState == CastManager.CastState.CONNECTED) {
         if (showQualityDialog) {

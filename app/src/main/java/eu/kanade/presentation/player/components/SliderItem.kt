@@ -73,10 +73,11 @@ fun SliderItem(
             Text(valueText)
         }
 
+        val stepCount = (max - min).let { if (it in 1..15) it - 1 else 0 }
         Slider(
             value = value.toFloat(),
             onValueChange = {
-                val newValue = it.toInt()
+                val newValue = kotlin.math.round(it).toInt().coerceIn(min, max)
                 if (newValue != value) {
                     onChange(newValue)
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -84,7 +85,7 @@ fun SliderItem(
             },
             modifier = Modifier.weight(1.5f),
             valueRange = min.toFloat()..max.toFloat(),
-            steps = max - min,
+            steps = stepCount,
         )
     }
 }

@@ -17,6 +17,7 @@
 
 package eu.kanade.tachiyomi.ui.player.controls
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -29,10 +30,12 @@ import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.design.DS
 import eu.kanade.tachiyomi.ui.player.Panels
 import eu.kanade.tachiyomi.ui.player.controls.components.panels.AudioDelayPanel
 import eu.kanade.tachiyomi.ui.player.controls.components.panels.SubtitleDelayPanel
@@ -40,6 +43,7 @@ import eu.kanade.tachiyomi.ui.player.controls.components.panels.SubtitleSettings
 import eu.kanade.tachiyomi.ui.player.controls.components.panels.VideoFiltersPanel
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import `is`.xyz.mpv.MPV
+import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -50,13 +54,25 @@ fun PlayerPanels(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val playerPreferences = remember { Injekt.get<PlayerPreferences>() }
+    val reduceMotion by playerPreferences.reduceMotion().collectAsState()
+
+    if (panelShown != Panels.None) {
+        BackHandler(onBack = onDismissRequest)
+    }
+
     AnimatedContent(
         targetState = panelShown,
         label = "panels",
         contentAlignment = Alignment.CenterEnd,
         contentKey = { it.name },
         transitionSpec = {
-            fadeIn() + slideInHorizontally { it / 3 } togetherWith fadeOut() + slideOutHorizontally { it / 2 }
+            if (reduceMotion) {
+                fadeIn(DS.Motion.fast()) togetherWith fadeOut(DS.Motion.fast())
+            } else {
+                fadeIn(DS.Motion.fast()) + slideInHorizontally(DS.Motion.emphasized()) { it / 3 } togetherWith
+                    fadeOut(DS.Motion.fast()) + slideOutHorizontally(DS.Motion.emphasized()) { it / 2 }
+            }
         },
         modifier = modifier,
     ) { currentPanel ->
@@ -87,12 +103,12 @@ fun PlayerPanels(
 val CARDS_MAX_WIDTH = 420.dp
 val panelCardsColors: @Composable () -> CardColors = {
     val playerPreferences = remember { Injekt.get<PlayerPreferences>() }
+    val opacity by playerPreferences.panelOpacity().collectAsState()
+    val alpha = (opacity / 100f).coerceIn(0.3f, 1f)
 
     val colors = CardDefaults.cardColors()
     colors.copy(
-        containerColor = MaterialTheme.colorScheme.surface.copy(playerPreferences.panelOpacity().get() / 100f),
-        disabledContainerColor = MaterialTheme.colorScheme.surfaceDim.copy(
-            playerPreferences.panelOpacity().get() / 100f,
-        ),
+        containerColor = MaterialTheme.colorScheme.surface.copy(alpha),
+        disabledContainerColor = MaterialTheme.colorScheme.surfaceDim.copy(alpha),
     )
 }

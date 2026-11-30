@@ -17,12 +17,11 @@
 
 package eu.kanade.tachiyomi.ui.player.controls
 
+import android.content.res.Configuration
+import android.text.format.DateUtils
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -31,16 +30,26 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.ZoomOutMap
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -50,20 +59,25 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
-import eu.kanade.presentation.design.playerFrostedGlass
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyClickable
 import eu.kanade.presentation.more.settings.screen.player.custombutton.getButtons
-import eu.kanade.presentation.player.components.AniSkipOverlayPill
 import eu.kanade.presentation.theme.playerRippleConfiguration
 import eu.kanade.tachiyomi.ui.player.CastManager
+import eu.kanade.tachiyomi.ui.player.Decoder
 import eu.kanade.tachiyomi.ui.player.Dialogs
 import eu.kanade.tachiyomi.ui.player.Panels
 import eu.kanade.tachiyomi.ui.player.PlayerActivity
@@ -74,9 +88,12 @@ import eu.kanade.tachiyomi.ui.player.VideoAspect
 import eu.kanade.tachiyomi.ui.player.cast.components.CastSheet
 import eu.kanade.tachiyomi.ui.player.controls.components.BrightnessOverlay
 import eu.kanade.tachiyomi.ui.player.controls.components.BrightnessSlider
-import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
+import eu.kanade.tachiyomi.ui.player.controls.components.ControlsSurface
+import eu.kanade.tachiyomi.ui.player.controls.components.LocalHidePlayerButtonsBackground
 import eu.kanade.tachiyomi.ui.player.controls.components.NextEpisodeAutoplayCard
+import eu.kanade.tachiyomi.ui.player.controls.components.SeekPlayerUpdate
 import eu.kanade.tachiyomi.ui.player.controls.components.SeekbarWithTimers
+import eu.kanade.tachiyomi.ui.player.controls.components.SlideToUnlock
 import eu.kanade.tachiyomi.ui.player.controls.components.SpeedPlayerUpdate
 import eu.kanade.tachiyomi.ui.player.controls.components.TextPlayerUpdate
 import eu.kanade.tachiyomi.ui.player.controls.components.ThumbnailPreview
@@ -135,6 +152,13 @@ fun PlayerControls(
     val currentChapter by viewModel.currentChapter.collectAsState()
     val indexedChapters by viewModel.chapters.collectAsState()
     val currentBrightness by viewModel.currentBrightness.collectAsState()
+    val nightModeEnabled by viewModel.nightModeEnabled.collectAsState()
+    val videoZoomScale by viewModel.videoZoomScale.collectAsState()
+    val sleepTimerTimeRemaining by viewModel.remainingTime.collectAsState()
+    val abLoopState by viewModel.abLoopState.collectAsState()
+    val loopFileEnabled by viewModel.loopFileEnabled.collectAsState()
+    val mirrorHorizontal by viewModel.mirrorHorizontal.collectAsState()
+    val flipVertical by viewModel.flipVertical.collectAsState()
 
     val playerTimeToDisappear by playerPreferences.playerTimeToDisappear().collectAsState()
     var resetControls by remember { mutableStateOf(true) }
@@ -151,18 +175,57 @@ fun PlayerControls(
         paused,
         isSeeking,
         resetControls,
+        areControlsLocked,
     ) {
-        if (controlsShown && !paused && !isSeeking) {
+        if (controlsShown && (areControlsLocked || (!paused && !isSeeking))) {
             delay(playerTimeToDisappear.toLong())
             viewModel.hideControls()
         }
     }
 
+    val reduceMotion by playerPreferences.reduceMotion().collectAsState()
+    val hideButtonsBackground by playerPreferences.hidePlayerButtonsBackground().collectAsState()
+    val seekbarStyle by playerPreferences.seekbarStyle().collectAsState()
+    val decoder by viewModel.currentDecoder.collectAsState()
+    val isPortrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
+    val buttonSize = if (isPortrait) 48.dp else 45.dp
+
+    val baseScheme = MaterialTheme.colorScheme
+    val isSystemDark = isSystemInDarkTheme()
+    val mpvExPlayerScheme = remember(baseScheme, isSystemDark) {
+        if (isSystemDark) {
+            baseScheme.copy(
+                surfaceContainer = Color(0xFF1E1B24),
+                surfaceContainerHigh = Color(0xFF28232E),
+                surfaceContainerHighest = Color(0xFF332D3B),
+                onSurface = Color.White,
+                outlineVariant = Color(0xFF938F99),
+            )
+        } else {
+            baseScheme.copy(
+                surface = Color(0xFF141218),
+                surfaceContainer = Color(0xFF1E1B24),
+                surfaceContainerHigh = Color(0xFF28232E),
+                surfaceContainerHighest = Color(0xFF332D3B),
+                onSurface = Color.White,
+                onSurfaceVariant = Color(0xFFCAC4D0),
+                outlineVariant = Color(0xFF938F99),
+            )
+        }
+    }
+
     val transparentOverlay by animateFloatAsState(
-        if (controlsShown && !areControlsLocked) .8f else 0f,
-        animationSpec = playerControlsExitAnimationSpec(),
+        targetValue = if (controlsShown && !areControlsLocked) .8f else 0f,
+        animationSpec = if (reduceMotion) DS.Motion.fast() else playerControlsExitAnimationSpec(),
         label = "controls_transparent_overlay",
     )
+
+    // Render dimming + night comfort tint underneath HUD/sheets/dialogs so only the video dims.
+    BrightnessOverlay(
+        brightness = currentBrightness,
+        nightMode = nightModeEnabled,
+    )
+
     GestureHandler(
         viewModel = viewModel,
         interactionSource = interactionSource,
@@ -175,10 +238,12 @@ fun PlayerControls(
         showSeekTime,
         interactionSource,
     )
+    MaterialTheme(colorScheme = mpvExPlayerScheme) {
     CompositionLocalProvider(
         LocalRippleConfiguration provides playerRippleConfiguration,
         LocalPlayerButtonsClickEvent provides { resetControls = !resetControls },
         LocalContentColor provides Color.White,
+        LocalHidePlayerButtonsBackground provides hideButtonsBackground,
     ) {
         CompositionLocalProvider(
             LocalLayoutDirection provides LayoutDirection.Ltr,
@@ -195,6 +260,7 @@ fun PlayerControls(
                         ),
                         alpha = transparentOverlay,
                     )
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
                     .padding(horizontal = MaterialTheme.padding.medium),
             ) {
                 val (
@@ -203,7 +269,7 @@ fun PlayerControls(
                     unlockControlsButton,
                     bottomRightControls, bottomLeftControls,
                     centerControls, thumbnail, seekbar, playerUpdates,
-                    nextEpisodeAutoplay,
+                    nextEpisodeAutoplay, statusBadges,
                 ) = createRefs()
 
                 val hasPreviousEpisode by viewModel.hasPreviousEpisode.collectAsState()
@@ -228,7 +294,6 @@ fun PlayerControls(
                 val volume by viewModel.currentVolume.collectAsState()
                 val mpvVolume by viewModel.currentMPVVolume.collectAsState()
                 val swapVolumeAndBrightness by gesturePreferences.swapVolumeBrightness().collectAsState()
-                val reduceMotion by playerPreferences.reduceMotion().collectAsState()
 
                 LaunchedEffect(volume, mpvVolume, isVolumeSliderShown) {
                     delay(2000)
@@ -325,49 +390,60 @@ fun PlayerControls(
                 }
 
                 val currentPlayerUpdate by viewModel.playerUpdate.collectAsState()
+                val isHoldingSpeed by viewModel.isHoldingSpeed.collectAsState()
                 val aspectRatio by playerPreferences.aspectState().collectAsState()
-                LaunchedEffect(currentPlayerUpdate, aspectRatio) {
-                    if (currentPlayerUpdate is PlayerUpdates.DoubleSpeed || currentPlayerUpdate is PlayerUpdates.None) {
+                LaunchedEffect(currentPlayerUpdate, aspectRatio, isHoldingSpeed) {
+                    if (currentPlayerUpdate is PlayerUpdates.None) return@LaunchedEffect
+                    if (currentPlayerUpdate is PlayerUpdates.DoubleSpeed && isHoldingSpeed) {
                         return@LaunchedEffect
                     }
-                    delay(2000)
-                    viewModel.playerUpdate.update { PlayerUpdates.None }
+                    delay(1800)
+                    if (!isHoldingSpeed || currentPlayerUpdate !is PlayerUpdates.DoubleSpeed) {
+                        viewModel.playerUpdate.update { PlayerUpdates.None }
+                    }
                 }
                 AnimatedVisibility(
-                    currentPlayerUpdate !is PlayerUpdates.None,
+                    visible = currentPlayerUpdate !is PlayerUpdates.None || gestureSeekAmount != null,
                     enter = fadeIn(playerControlsEnterAnimationSpec()),
                     exit = fadeOut(playerControlsExitAnimationSpec()),
                     modifier = Modifier.constrainAs(playerUpdates) {
                         linkTo(parent.start, parent.end)
-                        linkTo(parent.top, parent.bottom, bias = 0.2f)
+                        top.linkTo(parent.top, if (isPortrait) 104.dp else 64.dp)
                     },
                 ) {
-                    when (val update = currentPlayerUpdate) {
-                        is PlayerUpdates.DoubleSpeed -> SpeedPlayerUpdate(update.speed)
-                        is PlayerUpdates.AspectRatio -> TextPlayerUpdate(stringResource(aspectRatio.titleRes))
-                        is PlayerUpdates.ShowText -> TextPlayerUpdate(update.value)
-                        is PlayerUpdates.ShowTextResource -> TextPlayerUpdate(stringResource(update.textResource))
-                        else -> {}
+                    val seekDelta = gestureSeekAmount
+                    if (seekDelta != null) {
+                        SeekPlayerUpdate(
+                            currentTime = seekDelta.first.toFloat(),
+                            delta = seekDelta.second.toFloat(),
+                        )
+                    } else {
+                        when (val update = currentPlayerUpdate) {
+                            is PlayerUpdates.DoubleSpeed -> SpeedPlayerUpdate(
+                                speed = update.speed,
+                                onSpeedChange = { viewModel.updateHoldSpeed(it) },
+                            )
+                            is PlayerUpdates.AspectRatio -> TextPlayerUpdate(stringResource(aspectRatio.titleRes))
+                            is PlayerUpdates.ShowText -> TextPlayerUpdate(update.value)
+                            is PlayerUpdates.ShowTextResource -> TextPlayerUpdate(stringResource(update.textResource))
+                            else -> {}
+                        }
                     }
                 }
 
                 AnimatedVisibility(
-                    controlsShown && areControlsLocked,
-                    enter = fadeIn(),
-                    exit = fadeOut(),
+                    visible = controlsShown && areControlsLocked,
+                    enter = fadeIn(playerControlsEnterAnimationSpec()),
+                    exit = fadeOut(playerControlsExitAnimationSpec()),
                     modifier = Modifier.constrainAs(unlockControlsButton) {
-                        top.linkTo(parent.top, spacing.medium)
-                        start.linkTo(parent.start, spacing.medium)
+                        bottom.linkTo(parent.bottom, spacing.extraLarge)
+                        start.linkTo(parent.start)
+                        end.linkTo(parent.end)
                     },
                 ) {
-                    Box(
-                        modifier = Modifier.playerFrostedGlass(shape = CircleShape, alpha = 0.54f),
-                    ) {
-                        ControlsButton(
-                            Icons.Filled.Lock,
-                            onClick = { viewModel.unlockControls() },
-                        )
-                    }
+                    SlideToUnlock(
+                        onUnlock = { viewModel.unlockControls() },
+                    )
                 }
                 AnimatedVisibility(
                     visible =
@@ -418,6 +494,9 @@ fun PlayerControls(
                     },
                     modifier = Modifier.constrainAs(seekbar) {
                         bottom.linkTo(parent.bottom, spacing.medium)
+                        start.linkTo(parent.start)
+                        end.linkTo(parent.end)
+                        width = Dimension.fillToConstraints
                     },
                 ) {
                     val invertDuration by playerPreferences.invertDuration().collectAsState()
@@ -443,6 +522,10 @@ fun PlayerControls(
                         durationTimerOnCLick = { playerPreferences.invertDuration().set(!invertDuration) },
                         positionTimerOnClick = {},
                         chapters = chapters,
+                        isPlaying = !paused,
+                        seekbarStyle = seekbarStyle,
+                        abLoopA = abLoopState.pointA?.toFloat(),
+                        abLoopB = abLoopState.pointB?.toFloat(),
                     )
                 }
 
@@ -466,7 +549,7 @@ fun PlayerControls(
                         top.linkTo(parent.top, spacing.medium)
                         start.linkTo(parent.start)
                         width = Dimension.fillToConstraints
-                        end.linkTo(topRightControls.start)
+                        end.linkTo(topRightControls.start, spacing.small)
                     },
                 ) {
                     TopLeftPlayerControls(
@@ -474,10 +557,12 @@ fun PlayerControls(
                         mediaTitle = mediaTitle,
                         onTitleClick = { viewModel.showEpisodeListDialog() },
                         onBackClick = onBackPress,
+                        buttonSize = buttonSize,
                     )
                 }
                 // Top right controls
                 val autoPlayEnabled by playerPreferences.autoplayEnabled().collectAsState()
+                val enableCast by playerPreferences.enableCast().collectAsState()
                 val isEpisodeOnline by viewModel.isEpisodeOnline.collectAsState()
                 AnimatedVisibility(
                     controlsShown && !areControlsLocked,
@@ -511,8 +596,97 @@ fun PlayerControls(
                         onMoreLongClick = { viewModel.showPanel(Panels.VideoFilters) },
                         castState = castState,
                         onCastClick = { showCastSheet = true },
-                        isCastEnabled = { playerPreferences.enableCast().get() },
+                        isCastEnabled = { enableCast },
+                        buttonSize = buttonSize,
+                        decoderTitle = decoder.title,
+                        onDecoderClick = {
+                            val entries = Decoder.entries
+                            val next = entries[(entries.indexOf(decoder) + 1) % entries.size]
+                            viewModel.updateDecoder(next)
+                            viewModel.playerUpdate.update {
+                                PlayerUpdates.ShowText("Decoder: ${next.title}")
+                            }
+                        },
                     )
+                }
+
+                // Active feature badges (Zoom reset / Sleep Timer) — only rendered when active
+                val hasZoomBadge = kotlin.math.abs(videoZoomScale - 1f) > 0.03f
+                val hasSleepBadge = sleepTimerTimeRemaining > 0
+                AnimatedVisibility(
+                    visible = controlsShown && !areControlsLocked && (hasZoomBadge || hasSleepBadge),
+                    enter = fadeIn(playerControlsEnterAnimationSpec()),
+                    exit = fadeOut(playerControlsExitAnimationSpec()),
+                    modifier = Modifier.constrainAs(statusBadges) {
+                        top.linkTo(topRightControls.bottom, spacing.small)
+                        end.linkTo(parent.end)
+                    },
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(spacing.small),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (hasZoomBadge) {
+                            ControlsSurface(
+                                shape = RoundedCornerShape(50),
+                                modifier = Modifier.bouncyClickable(
+                                    pressedScale = 0.94f,
+                                    onClick = { viewModel.resetVideoTransform() },
+                                ),
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.ZoomOutMap,
+                                        contentDescription = "Reset zoom",
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                    Text(
+                                        text = "${(videoZoomScale * 100f).toInt()}% • Reset",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = FontFamily.Monospace,
+                                            fontWeight = FontWeight.SemiBold,
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
+                        }
+                        if (hasSleepBadge) {
+                            ControlsSurface(
+                                shape = RoundedCornerShape(50),
+                                modifier = Modifier.bouncyClickable(
+                                    pressedScale = 0.94f,
+                                    onClick = { viewModel.showSheet(Sheets.More) },
+                                ),
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Timer,
+                                        contentDescription = "Sleep timer",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                    Text(
+                                        text = DateUtils.formatElapsedTime(sleepTimerTimeRemaining.toLong()),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = FontFamily.Monospace,
+                                            fontWeight = FontWeight.SemiBold,
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
                 // Bottom right controls
                 val skipIntroButton by viewModel.skipIntroText.collectAsState()
@@ -532,7 +706,7 @@ fun PlayerControls(
                         fadeOut(playerControlsExitAnimationSpec())
                     },
                     modifier = Modifier.constrainAs(bottomRightControls) {
-                        bottom.linkTo(seekbar.top)
+                        bottom.linkTo(seekbar.top, 6.dp)
                         end.linkTo(seekbar.end)
                     },
                 ) {
@@ -559,6 +733,9 @@ fun PlayerControls(
                             )
                         },
                         controlsShown = controlsShown,
+                        buttonSize = buttonSize,
+                        onFrameStep = viewModel::frameStep,
+                        onSnapshotClick = { viewModel.showSheet(Sheets.Screenshot) },
                     )
                 }
 
@@ -575,8 +752,15 @@ fun PlayerControls(
                         isAutoplayDismissed = true
                     },
                     modifier = Modifier.constrainAs(nextEpisodeAutoplay) {
-                        bottom.linkTo(seekbar.top, 12.dp)
-                        end.linkTo(parent.end, 16.dp)
+                        bottom.linkTo(
+                            anchor = if (controlsShown || skipIntroButton != null) {
+                                bottomRightControls.top
+                            } else {
+                                seekbar.top
+                            },
+                            margin = 10.dp,
+                        )
+                        end.linkTo(parent.end)
                     },
                 )
 
@@ -597,10 +781,16 @@ fun PlayerControls(
                         fadeOut(playerControlsExitAnimationSpec())
                     },
                     modifier = Modifier.constrainAs(bottomLeftControls) {
-                        bottom.linkTo(seekbar.top)
-                        start.linkTo(seekbar.start)
+                        if (isPortrait) {
+                            bottom.linkTo(bottomRightControls.top, 6.dp)
+                            start.linkTo(seekbar.start)
+                            end.linkTo(seekbar.end)
+                        } else {
+                            bottom.linkTo(seekbar.top, 6.dp)
+                            start.linkTo(seekbar.start)
+                            end.linkTo(bottomRightControls.start, spacing.small)
+                        }
                         width = Dimension.fillToConstraints
-                        end.linkTo(bottomRightControls.start)
                     },
                 ) {
                     BottomLeftPlayerControls(
@@ -612,6 +802,12 @@ fun PlayerControls(
                             viewModel.mpv.setPropertyDouble("speed", it.toDouble())
                         },
                         onOpenSheet = viewModel::showSheet,
+                        buttonSize = buttonSize,
+                        loopFileEnabled = loopFileEnabled,
+                        onToggleLoopFile = viewModel::toggleLoopFile,
+                        abLoopState = abLoopState,
+                        onToggleABLoop = viewModel::toggleABLoop,
+                        onClearABLoop = viewModel::clearABLoop,
                     )
                 }
 
@@ -639,14 +835,14 @@ fun PlayerControls(
         val hosterState by viewModel.hosterState.collectAsState()
         val expandedState by viewModel.hosterExpandedList.collectAsState()
         val selectedHosterVideoIndex by viewModel.selectedHosterVideoIndex.collectAsState()
-        val decoder by viewModel.currentDecoder.collectAsState()
         val speed by viewModel.playbackSpeed.collectAsState()
-        val sleepTimerTimeRemaining by viewModel.remainingTime.collectAsState()
-        val abLoopState by viewModel.abLoopState.collectAsState()
+        val sleepTimerTimeRemainingSheet by viewModel.remainingTime.collectAsState()
+        val abLoopStateSheet by viewModel.abLoopState.collectAsState()
         val showSubtitles by subtitlePreferences.screenshotSubtitles().collectAsState()
         val currentSource by viewModel.currentSource.collectAsState()
         val showFailedHosters by playerPreferences.showFailedHosters().collectAsState()
         val emptyHosters by playerPreferences.showEmptyHosters().collectAsState()
+        val playerActivity = LocalContext.current as PlayerActivity
 
         PlayerSheets(
             mpv = viewModel.mpv,
@@ -677,14 +873,24 @@ fun PlayerControls(
                 viewModel.unpause()
             },
             decoder = decoder,
-            onUpdateDecoder = viewModel::updateDecoder,
+            onUpdateDecoder = { viewModel.updateDecoder(it) },
             speed = speed,
             onSpeedChange = { viewModel.mpv.setPropertyDouble("speed", it.toFixed(2).toDouble()) },
-            sleepTimerTimeRemaining = sleepTimerTimeRemaining,
+            sleepTimerTimeRemaining = sleepTimerTimeRemainingSheet,
             onStartSleepTimer = viewModel::startTimer,
-            abLoopState = abLoopState,
+            abLoopState = abLoopStateSheet,
             onToggleABLoop = viewModel::toggleABLoop,
             onClearABLoop = viewModel::clearABLoop,
+            loopFileEnabled = loopFileEnabled,
+            onToggleLoopFile = viewModel::toggleLoopFile,
+            mirrorHorizontal = mirrorHorizontal,
+            onToggleMirrorHorizontal = { viewModel.toggleMirrorHorizontal(playerActivity.player) },
+            flipVertical = flipVertical,
+            onToggleFlipVertical = { viewModel.toggleFlipVertical(playerActivity.player) },
+            nightModeEnabled = nightModeEnabled,
+            onToggleNightMode = viewModel::toggleNightMode,
+            onFrameStep = viewModel::frameStep,
+            getMediaInfo = viewModel::getMediaInfoSnapshot,
             buttons = customButtons.getButtons().toImmutableList(),
 
             isLocalSource = currentSource?.id == LocalAnimeSource.ID,
@@ -710,7 +916,6 @@ fun PlayerControls(
             onDismissRequest = { viewModel.showPanel(Panels.None) },
         )
 
-        val activity = LocalContext.current as PlayerActivity
         val dialog by viewModel.dialogShown.collectAsState()
         val anime by viewModel.currentAnime.collectAsState()
         val playlist by viewModel.currentPlaylist.collectAsState()
@@ -726,13 +931,9 @@ fun PlayerControls(
             onFillermarkClicked = viewModel::fillermarkEpisode,
             onEpisodeClicked = {
                 viewModel.showDialog(Dialogs.None)
-                activity.changeEpisode(it)
+                playerActivity.changeEpisode(it)
             },
             onDismissRequest = { viewModel.showDialog(Dialogs.None) },
-        )
-
-        BrightnessOverlay(
-            brightness = currentBrightness,
         )
     }
 
@@ -743,14 +944,9 @@ fun PlayerControls(
             onDismissRequest = { showCastSheet = false },
         )
     }
+    }
 }
 
-fun <T> playerControlsExitAnimationSpec(): FiniteAnimationSpec<T> = tween(
-    durationMillis = 240,
-    easing = FastOutSlowInEasing,
-)
+fun <T> playerControlsExitAnimationSpec(): FiniteAnimationSpec<T> = DS.Motion.emphasized()
 
-fun <T> playerControlsEnterAnimationSpec(): FiniteAnimationSpec<T> = tween(
-    durationMillis = 160,
-    easing = LinearOutSlowInEasing,
-)
+fun <T> playerControlsEnterAnimationSpec(): FiniteAnimationSpec<T> = DS.Motion.fast()

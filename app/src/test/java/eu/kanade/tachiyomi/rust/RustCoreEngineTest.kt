@@ -320,8 +320,18 @@ class RustCoreEngineTest {
     }
 
     @Test
-    fun `parseMpvConfOptionNames strips flags and deduplicates`() {
-        val opts = RustCoreEngine.parseMpvConfOptionNames("# comment\n--no-hwdec\nprofile=gpu-hq\nsub-pos=95\n--sub-pos=80\n")
+    fun `parseMpvConfOptionNames strips flags, ignores inactive profiles, and deduplicates`() {
+        val conf = """
+            # comment
+              --no-hwdec
+            profile = gpu-hq # inline comment
+            [high-quality]
+            demuxer-max-bytes=512M
+            [default]
+            sub-pos=95
+            --sub-pos=80
+        """.trimIndent()
+        val opts = RustCoreEngine.parseMpvConfOptionNames(conf)
         assertEquals(setOf("hwdec", "profile", "sub-pos"), opts)
     }
 

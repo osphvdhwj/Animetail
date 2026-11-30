@@ -29,6 +29,7 @@ import android.media.AudioManager
 import android.net.Uri
 import android.provider.Settings
 import android.util.DisplayMetrics
+import android.util.LruCache
 import android.view.inputmethod.InputMethodManager
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
@@ -88,6 +89,7 @@ import eu.kanade.tachiyomi.ui.player.loader.EpisodeLoader
 import eu.kanade.tachiyomi.ui.player.loader.HosterLoader
 import eu.kanade.tachiyomi.ui.player.network.NetworkStreamRequest
 import eu.kanade.tachiyomi.ui.player.network.NetworkStreamSource
+import eu.kanade.tachiyomi.ui.player.settings.DecoderPreferences
 import eu.kanade.tachiyomi.ui.player.settings.GesturePreferences
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import eu.kanade.tachiyomi.ui.player.utils.AniSkipApi
@@ -155,6 +157,9 @@ import java.io.InputStream
 import java.util.Date
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.abs
+import kotlin.math.log2
+import kotlin.math.pow
 import kotlin.time.Duration.Companion.seconds
 private const val NETWORK_STREAM_ANIME_ID = Long.MIN_VALUE + 101
 private const val NETWORK_STREAM_EPISODE_ID = Long.MIN_VALUE + 102
@@ -179,6 +184,7 @@ class PlayerViewModel(
     private val setAnimeViewerFlags: SetAnimeViewerFlags,
     internal val playerPreferences: PlayerPreferences,
     internal val gesturePreferences: GesturePreferences,
+    internal val decoderPreferences: DecoderPreferences,
     private val basePreferences: BasePreferences,
     private val getCustomButtons: GetCustomButtons,
     private val trackSelect: TrackSelect,
@@ -256,6 +262,18 @@ class PlayerViewModel(
 
     val isLoading = MutableStateFlow(true)
     val playbackSpeed = MutableStateFlow(playerPreferences.playerSpeed().get())
+    val isHoldingSpeed = MutableStateFlow(false)
+    private var preHoldSpeed: Float? = null
+
+    val videoZoomScale = MutableStateFlow(1f)
+    private var videoPanX: Double = 0.0
+    private var videoPanY: Double = 0.0
+
+    val loopFileEnabled = MutableStateFlow(false)
+    val mirrorHorizontal = MutableStateFlow(false)
+    val flipVertical = MutableStateFlow(false)
+    val nightModeEnabled = MutableStateFlow(false)
+    private val mpvClosed = AtomicBoolean(false)
 
     private val _subtitleTracks = MutableStateFlow<List<VideoTrack>>(emptyList())
     val subtitleTracks = _subtitleTracks.asStateFlow()
@@ -304,11 +322,15 @@ class PlayerViewModel(
     val thumbnailImage = _thumbnailImage.asStateFlow()
 
     private val thumbnailInfo = MutableStateFlow<ThumbnailInfo?>(null)
-    private val thumbnailTileCache =
-        object : LinkedHashMap<Int, Bitmap>(4, 0.75f, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, Bitmap>?) = size > 3
-        }
+    // Thread-safe byte-bounded cache (~24 MiB) to prevent OOM & ConcurrentModificationException.
+    private val thumbnailTileCache = object : LruCache<Int, Bitmap>(24 * 1024 * 1024) {
+        override fun sizeOf(key: Int, value: Bitmap): Int = value.allocationByteCount.coerceAtLeast(1)
+    }
     private var thumbnailFetchJob: Job? = null
+    @Volatile
+    private var inFlightThumbnailTileIndex: Int? = null
+    @Volatile
+    private var lastRenderedThumbnailKey: Long = -1L
 
     val duration = MutableStateFlow(0f)
 
@@ -468,11 +490,21 @@ class PlayerViewModel(
     }
 
     fun getDecoder() {
-        _currentDecoder.update { getDecoderFromValue(mpv.getPropertyString("hwdec-current") ?: "") }
+        val current = mpv.getPropertyString("hwdec-current") ?: mpv.getPropertyString("hwdec") ?: ""
+        _currentDecoder.update { getDecoderFromValue(current) }
     }
 
-    fun updateDecoder(decoder: Decoder) {
+    fun updateDecoder(decoder: Decoder, persist: Boolean = true) {
         mpv.setPropertyString("hwdec", decoder.value)
+        _currentDecoder.update { decoder }
+        if (persist) {
+            if (decoder == Decoder.SW) {
+                decoderPreferences.tryHWDecoding().set(false)
+            } else {
+                decoderPreferences.tryHWDecoding().set(true)
+                decoderPreferences.preferredDecoder().set(decoder)
+            }
+        }
     }
 
     val getTrackLanguage: (Int) -> String = {
@@ -694,14 +726,11 @@ class PlayerViewModel(
         )
         val info = thumbInfo.tileInfo.getOrNull(tileIdx)
         if (info != null) {
-            val tileBitmap = thumbnailTileCache[info.imageIndex]
-            if (tileBitmap != null) {
+            val tileBitmap = thumbnailTileCache.get(info.imageIndex)
+            if (tileBitmap != null && !tileBitmap.isRecycled) {
                 createThumbnail(tileBitmap, info)
-            } else {
-                val now = System.currentTimeMillis()
-                if (now - lastThumbnailFetch < 2.seconds.inWholeMilliseconds) return
-                lastThumbnailFetch = now
-
+            } else if (inFlightThumbnailTileIndex != info.imageIndex) {
+                inFlightThumbnailTileIndex = info.imageIndex
                 thumbnailFetchJob?.cancel()
                 thumbnailFetchJob = viewModelScope.launchIO {
                     val source = currentSource.value as? AnimeHttpSource ?: return@launchIO
@@ -710,14 +739,18 @@ class PlayerViewModel(
                         val tileUrl = thumbInfo.imageTileUrls[info.imageIndex]
                         val bitmap = source.getImageTile(tileUrl)
                         if (bitmap != null) {
+                            thumbnailTileCache.put(info.imageIndex, bitmap)
                             withUIContext {
-                                thumbnailTileCache[info.imageIndex] = bitmap
                                 createThumbnail(bitmap, info)
                             }
                         }
                     } catch (e: Exception) {
                         if (e is CancellationException) throw e
                         logcat(LogPriority.ERROR, e) { "Failed to fetch thumbnails tiles" }
+                    } finally {
+                        if (inFlightThumbnailTileIndex == info.imageIndex) {
+                            inFlightThumbnailTileIndex = null
+                        }
                     }
                 }
             }
@@ -725,6 +758,16 @@ class PlayerViewModel(
     }
 
     private fun createThumbnail(tileBitmap: Bitmap, tileInfo: TileInfo) {
+        val key = (tileInfo.imageIndex.toLong() shl 40) or
+            (tileInfo.x.toLong() shl 20) or
+            tileInfo.y.toLong()
+        if (key == lastRenderedThumbnailKey && _thumbnailImage.value != null) return
+        if (tileInfo.x + tileInfo.width > tileBitmap.width ||
+            tileInfo.y + tileInfo.height > tileBitmap.height
+        ) {
+            return
+        }
+        lastRenderedThumbnailKey = key
         val thumbnail = Bitmap.createBitmap(tileBitmap, tileInfo.x, tileInfo.y, tileInfo.width, tileInfo.height)
         _thumbnailImage.update { _ -> thumbnail.asImageBitmap() }
     }
@@ -732,6 +775,7 @@ class PlayerViewModel(
     fun updateIsSeeking(value: Boolean) {
         _isSeeking.update { _ -> value }
         if (!value) {
+            lastRenderedThumbnailKey = -1L
             _thumbnailImage.update { _ -> null }
         }
     }
@@ -800,11 +844,172 @@ class PlayerViewModel(
     }
 
     fun lockControls() {
+        clearGestureStates()
         _areControlsLocked.update { true }
     }
 
     fun unlockControls() {
         _areControlsLocked.update { false }
+    }
+
+    /** Clears transient gesture overlays, speed boosts, and seek previews safely. */
+    fun clearGestureStates() {
+        stopHoldSpeed()
+        gestureSeekAmount.update { null }
+        updateIsSeeking(false)
+        hideSeekBar()
+        isBrightnessSliderShown.update { false }
+        isVolumeSliderShown.update { false }
+        if (playerUpdate.value is PlayerUpdates.DoubleSpeed) {
+            playerUpdate.update { PlayerUpdates.None }
+        }
+    }
+
+    fun onMpvSpeedChanged(newSpeed: Float) {
+        if (!isHoldingSpeed.value) {
+            playbackSpeed.update { newSpeed }
+        }
+    }
+
+    fun startHoldSpeed(holdSpeed: Float) {
+        if (isHoldingSpeed.value) return
+        preHoldSpeed = playbackSpeed.value
+        isHoldingSpeed.update { true }
+        val clamped = holdSpeed.coerceIn(0.25f, 4.0f)
+        mpv.setPropertyDouble("speed", clamped.toDouble())
+        playerUpdate.update { PlayerUpdates.DoubleSpeed(clamped.toDouble()) }
+    }
+
+    fun updateHoldSpeed(holdSpeed: Float) {
+        if (!isHoldingSpeed.value) return
+        val clamped = holdSpeed.coerceIn(0.25f, 4.0f)
+        mpv.setPropertyDouble("speed", clamped.toDouble())
+        playerUpdate.update { PlayerUpdates.DoubleSpeed(clamped.toDouble()) }
+    }
+
+    fun stopHoldSpeed() {
+        if (!isHoldingSpeed.value) return
+        val restoreSpeed = preHoldSpeed ?: playbackSpeed.value
+        isHoldingSpeed.update { false }
+        preHoldSpeed = null
+        mpv.setPropertyDouble("speed", restoreSpeed.toDouble())
+        playbackSpeed.update { restoreSpeed }
+        if (playerUpdate.value is PlayerUpdates.DoubleSpeed) {
+            playerUpdate.update { PlayerUpdates.None }
+        }
+    }
+
+    /**
+     * Applies pinch-to-zoom scale and bounded pan offset in normalized mpv pan coordinates.
+     */
+    fun updateVideoPinchTransform(
+        zoomFactor: Float,
+        panDeltaX: Float,
+        panDeltaY: Float,
+        viewportWidthPx: Float,
+        viewportHeightPx: Float,
+    ) {
+        if (!zoomFactor.isFinite() || zoomFactor <= 0f) return
+        val currentZoomLog = mpv.getPropertyDouble("video-zoom") ?: 0.0
+        val newZoomLog = eu.kanade.tachiyomi.rust.RustCoreEngine.computePinchZoomLog2(
+            currentZoomLog2 = currentZoomLog,
+            zoomFactor = zoomFactor,
+        ).coerceIn(log2(0.5), log2(3.5))
+        val newScale = 2.0.pow(newZoomLog).toFloat()
+        mpv.setPropertyDouble("video-zoom", newZoomLog)
+        videoZoomScale.update { newScale }
+
+        if (newScale <= 1.02f) {
+            if (videoPanX != 0.0 || videoPanY != 0.0) {
+                videoPanX = 0.0
+                videoPanY = 0.0
+                mpv.setPropertyDouble("video-pan-x", 0.0)
+                mpv.setPropertyDouble("video-pan-y", 0.0)
+            }
+        } else if (viewportWidthPx > 1f && viewportHeightPx > 1f) {
+            val maxPan = ((newScale - 1f) / (2f * newScale)).toDouble().coerceIn(0.0, 0.45)
+            videoPanX = (videoPanX + (panDeltaX / viewportWidthPx)).coerceIn(-maxPan, maxPan)
+            videoPanY = (videoPanY + (panDeltaY / viewportHeightPx)).coerceIn(-maxPan, maxPan)
+            mpv.setPropertyDouble("video-pan-x", videoPanX)
+            mpv.setPropertyDouble("video-pan-y", videoPanY)
+        }
+    }
+
+    fun resetVideoTransform() {
+        videoPanX = 0.0
+        videoPanY = 0.0
+        videoZoomScale.update { 1f }
+        runCatching {
+            mpv.setPropertyDouble("video-zoom", 0.0)
+            mpv.setPropertyDouble("video-pan-x", 0.0)
+            mpv.setPropertyDouble("video-pan-y", 0.0)
+        }
+    }
+
+    fun toggleLoopFile() {
+        val next = !loopFileEnabled.value
+        loopFileEnabled.update { next }
+        mpv.setPropertyString("loop-file", if (next) "inf" else "no")
+    }
+
+    fun toggleMirrorHorizontal(mpvView: AniyomiMPVView) {
+        val next = !mirrorHorizontal.value
+        mirrorHorizontal.update { next }
+        mpvView.applyVideoFilterChain(
+            mirrorHorizontal = next,
+            flipVertical = flipVertical.value,
+        )
+    }
+
+    fun toggleFlipVertical(mpvView: AniyomiMPVView) {
+        val next = !flipVertical.value
+        flipVertical.update { next }
+        mpvView.applyVideoFilterChain(
+            mirrorHorizontal = mirrorHorizontal.value,
+            flipVertical = next,
+        )
+    }
+
+    fun toggleNightMode() {
+        nightModeEnabled.update { !it }
+    }
+
+    fun frameStep(forward: Boolean) {
+        if (!paused.value) pause()
+        mpv.command(if (forward) "frame-step" else "frame-back-step")
+    }
+
+    @Immutable
+    data class MediaInfoSnapshot(
+        val resolution: String,
+        val videoCodec: String,
+        val audioCodec: String,
+        val fps: String,
+        val hwDecoder: String,
+        val cacheDurationSec: Int,
+        val pixelFormat: String,
+    )
+
+    fun getMediaInfoSnapshot(): MediaInfoSnapshot {
+        val w = mpv.getPropertyInt("video-params/w") ?: 0
+        val h = mpv.getPropertyInt("video-params/h") ?: 0
+        val res = if (w > 0 && h > 0) "${w}x${h}" else "—"
+        val vCodec = mpv.getPropertyString("video-codec")?.takeIf { it.isNotBlank() } ?: "—"
+        val aCodec = mpv.getPropertyString("audio-codec-name")?.takeIf { it.isNotBlank() } ?: "—"
+        val fpsVal = mpv.getPropertyDouble("estimated-vf-fps") ?: mpv.getPropertyDouble("container-fps") ?: 0.0
+        val fps = if (fpsVal > 0.1) String.format(java.util.Locale.US, "%.2f fps", fpsVal) else "—"
+        val hw = mpv.getPropertyString("hwdec-current")?.takeIf { it.isNotBlank() } ?: "SW"
+        val cacheSec = mpv.getPropertyInt("demuxer-cache-duration") ?: 0
+        val pixFmt = mpv.getPropertyString("video-params/pixelformat")?.takeIf { it.isNotBlank() } ?: "—"
+        return MediaInfoSnapshot(
+            resolution = res,
+            videoCodec = vCodec,
+            audioCodec = aCodec,
+            fps = fps,
+            hwDecoder = hw,
+            cacheDurationSec = cacheSec.coerceAtLeast(0),
+            pixelFormat = pixFmt,
+        )
     }
 
     fun dismissSheet() {
@@ -1104,14 +1309,23 @@ class PlayerViewModel(
      * Reset state when changing episodes
      */
     fun resetState() {
+        clearGestureStates()
+        resetVideoTransform()
+        loopFileEnabled.update { false }
+        mirrorHorizontal.update { false }
+        flipVertical.update { false }
         _pausedState.update { _ -> false }
         _hosterState.update { _ -> emptyList() }
         _hosterList.update { _ -> emptyList() }
         _hosterExpandedList.update { _ -> emptyList() }
         _selectedHosterVideoIndex.update { _ -> Pair(-1, -1) }
-        thumbnailTileCache.clear()
         thumbnailFetchJob?.cancel()
-        lastThumbnailFetch = 0L
+        thumbnailFetchJob = null
+        inFlightThumbnailTileIndex = null
+        lastRenderedThumbnailKey = -1L
+        thumbnailTileCache.evictAll()
+        thumbnailInfo.update { null }
+        _thumbnailImage.update { null }
     }
 
     fun changeEpisode(previous: Boolean, autoPlay: Boolean = false) {
@@ -1191,7 +1405,18 @@ class PlayerViewModel(
         }
     }
 
+    fun closeMpvSafely() {
+        if (mpvClosed.compareAndSet(false, true)) {
+            runCatching { mpv.close() }
+        }
+    }
+
     override fun onCleared() {
+        timerJob?.cancel()
+        thumbnailFetchJob?.cancel()
+        thumbnailTileCache.evictAll()
+        thumbnailInfo.update { null }
+        _thumbnailImage.update { null }
         if (rustSessionId > 0L) {
             eu.kanade.tachiyomi.rust.RustCoreEngine.destroyPlayerSession(rustSessionId)
             rustSessionId = -1L
@@ -1202,6 +1427,7 @@ class PlayerViewModel(
                 downloadManager.addDownloadsToStartOfQueue(listOf(it))
             }
         }
+        closeMpvSafely()
     }
 
     fun updateCastProgress(position: Float) {
@@ -1847,11 +2073,11 @@ class PlayerViewModel(
                         )
                     }
 
-                    // Preload first 2 tilemaps
+                    // Preload first 2 tilemaps safely on IO
                     thumbInfo.imageTileUrls.take(2).forEachIndexed { index, tileUrl ->
                         val bitmap = source.getImageTile(tileUrl)
                         if (bitmap != null) {
-                            thumbnailTileCache[index] = bitmap
+                            thumbnailTileCache.put(index, bitmap)
                         }
                     }
                 }
@@ -2188,36 +2414,45 @@ class PlayerViewModel(
         val episode = currentEpisode.value ?: return
 
         viewModelScope.launchNonCancellable {
-            val result = try {
-                when (artType) {
-                    ArtType.Cover -> anime.editCover(
-                        localAnimeCoverManager,
-                        imageStream(),
-                        updateAnime,
-                        coverCache,
-                    )
+            val isEligible = when (artType) {
+                ArtType.Cover, ArtType.Background -> anime.isLocal() || anime.favorite
+                ArtType.Thumbnail -> anime.isLocal()
+            }
+            val result = if (!isEligible && artType != ArtType.Thumbnail) {
+                SetAsArt.AddToLibraryFirst
+            } else {
+                try {
+                    imageStream().use { stream ->
+                        when (artType) {
+                            ArtType.Cover -> anime.editCover(
+                                localAnimeCoverManager,
+                                stream,
+                                updateAnime,
+                                coverCache,
+                            )
 
-                    ArtType.Background -> anime.editBackground(
-                        localAnimeBackgroundManager,
-                        imageStream(),
-                        updateAnime,
-                        backgroundCache,
-                    )
+                            ArtType.Background -> anime.editBackground(
+                                localAnimeBackgroundManager,
+                                stream,
+                                updateAnime,
+                                backgroundCache,
+                            )
 
-                    ArtType.Thumbnail -> episode.editThumbnail(
-                        anime,
-                        localEpisodeThumbnailManager,
-                        imageStream(),
-                    )
+                            ArtType.Thumbnail -> episode.editThumbnail(
+                                anime,
+                                localEpisodeThumbnailManager,
+                                stream,
+                            )
+                        }
+                    }
+                    if (anime.isLocal() || anime.favorite) {
+                        SetAsArt.Success
+                    } else {
+                        SetAsArt.AddToLibraryFirst
+                    }
+                } catch (_: Exception) {
+                    SetAsArt.Error
                 }
-
-                if (anime.isLocal() || anime.favorite) {
-                    SetAsArt.Success
-                } else {
-                    SetAsArt.AddToLibraryFirst
-                }
-            } catch (e: Exception) {
-                SetAsArt.Error
             }
             eventChannel.send(Event.SetArtResult(result, artType))
         }

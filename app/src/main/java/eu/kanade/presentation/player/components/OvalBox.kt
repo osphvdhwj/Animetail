@@ -45,7 +45,7 @@ object RightSideOvalShape : Shape {
             cubicTo(
                 size.width / 10,
                 0f,
-                -30f,
+                0f,
                 size.height / 2,
                 size.width / 10,
                 size.height,

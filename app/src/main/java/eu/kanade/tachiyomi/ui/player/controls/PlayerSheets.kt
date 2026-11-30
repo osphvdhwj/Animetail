@@ -22,10 +22,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import dev.vivvvek.seeker.Segment
-import eu.kanade.tachiyomi.ui.player.ArtType
 import eu.kanade.tachiyomi.ui.player.ABLoopState
+import eu.kanade.tachiyomi.ui.player.ArtType
 import eu.kanade.tachiyomi.ui.player.Decoder
 import eu.kanade.tachiyomi.ui.player.Panels
+import eu.kanade.tachiyomi.ui.player.PlayerViewModel.MediaInfoSnapshot
 import eu.kanade.tachiyomi.ui.player.PlayerViewModel.VideoTrack
 import eu.kanade.tachiyomi.ui.player.Sheets
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.AudioTracksSheet
@@ -87,6 +88,16 @@ fun PlayerSheets(
     abLoopState: ABLoopState,
     onToggleABLoop: () -> Unit,
     onClearABLoop: () -> Unit,
+    loopFileEnabled: Boolean = false,
+    onToggleLoopFile: () -> Unit = {},
+    mirrorHorizontal: Boolean = false,
+    onToggleMirrorHorizontal: () -> Unit = {},
+    flipVertical: Boolean = false,
+    onToggleFlipVertical: () -> Unit = {},
+    nightModeEnabled: Boolean = false,
+    onToggleNightMode: () -> Unit = {},
+    onFrameStep: (Boolean) -> Unit = {},
+    getMediaInfo: () -> MediaInfoSnapshot? = { null },
     buttons: ImmutableList<CustomButton>,
 
     // Screenshot sheet
@@ -157,7 +168,10 @@ fun PlayerSheets(
         }
 
         Sheets.Chapters -> {
-            if (chapter == null) return
+            if (chapter == null) {
+                onDismissRequest()
+                return
+            }
             ChaptersSheet(
                 chapters = chapters,
                 currentChapter = chapter,
@@ -177,6 +191,16 @@ fun PlayerSheets(
                 abLoopState = abLoopState,
                 onToggleABLoop = onToggleABLoop,
                 onClearABLoop = onClearABLoop,
+                loopFileEnabled = loopFileEnabled,
+                onToggleLoopFile = onToggleLoopFile,
+                mirrorHorizontal = mirrorHorizontal,
+                onToggleMirrorHorizontal = onToggleMirrorHorizontal,
+                flipVertical = flipVertical,
+                onToggleFlipVertical = onToggleFlipVertical,
+                nightModeEnabled = nightModeEnabled,
+                onToggleNightMode = onToggleNightMode,
+                onFrameStep = onFrameStep,
+                getMediaInfo = getMediaInfo,
                 onDismissRequest = onDismissRequest,
                 onEnterFiltersPanel = { onOpenPanel(Panels.VideoFilters) },
                 customButtons = buttons,

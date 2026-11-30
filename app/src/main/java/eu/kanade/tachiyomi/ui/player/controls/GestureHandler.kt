@@ -17,13 +17,17 @@
 
 package eu.kanade.tachiyomi.ui.player.controls
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-// Zoom & drag math delegated to RustCoreEngine
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -40,11 +44,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,9 +62,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.player.components.LeftSideOvalShape
 import eu.kanade.presentation.player.components.RightSideOvalShape
 import eu.kanade.presentation.theme.playerRippleConfiguration
+import eu.kanade.tachiyomi.rust.RustCoreEngine
 import eu.kanade.tachiyomi.ui.player.Panels
 import eu.kanade.tachiyomi.ui.player.PlayerUpdates
 import eu.kanade.tachiyomi.ui.player.PlayerViewModel
@@ -66,8 +75,6 @@ import eu.kanade.tachiyomi.ui.player.controls.components.DoubleTapSeekTriangles
 import eu.kanade.tachiyomi.ui.player.settings.AudioPreferences
 import eu.kanade.tachiyomi.ui.player.settings.GesturePreferences
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
-import eu.kanade.tachiyomi.rust.RustCoreEngine
-import `is`.xyz.mpv.MPV
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
 import tachiyomi.i18n.aniyomi.AYMR
@@ -75,6 +82,9 @@ import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import kotlin.math.abs
+
+private val HOLD_SPEED_OPTIONS = listOf(0.25f, 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 2.5f, 3.0f)
 
 @Composable
 fun GestureHandler(
@@ -96,7 +106,35 @@ fun GestureHandler(
     val isSeekingForwards by viewModel.isSeekingForwards.collectAsState()
     var isDoubleTapSeeking by remember { mutableStateOf(false) }
 
+    val gestureVolumeBrightness by gesturePreferences.gestureVolumeBrightness().collectAsState()
+    val swapVolumeBrightness by gesturePreferences.swapVolumeBrightness().collectAsState()
+    val seekGesture by gesturePreferences.gestureHorizontalSeek().collectAsState()
+    val preciseSeeking by gesturePreferences.playerSmoothSeek().collectAsState()
+    val showSeekbar by gesturePreferences.showSeekBar().collectAsState()
+    val enableHoldToSpeed by gesturePreferences.enableHoldToSpeed().collectAsState()
+    val enablePinchToZoom by gesturePreferences.enablePinchToZoom().collectAsState()
+    val defaultHoldSpeed by gesturePreferences.defaultHoldSpeed().collectAsState()
+    val volumeBoostingCap by audioPreferences.volumeBoostCap().collectAsState()
+
+    val currentVolume by viewModel.currentVolume.collectAsState()
+    val currentMPVVolume by viewModel.currentMPVVolume.collectAsState()
+    val currentBrightness by viewModel.currentBrightness.collectAsState()
+    val haptics = LocalHapticFeedback.current
+
+    var isMultiTouchActive by remember { mutableStateOf(false) }
+    var wasPlayerPausedBeforeDrag by remember { mutableStateOf<Boolean?>(null) }
+
+    val latestControlsShown by rememberUpdatedState(controlsShown)
+    val latestPosition by rememberUpdatedState(position)
+    val latestDuration by rememberUpdatedState(duration)
+    val latestVolume by rememberUpdatedState(currentVolume)
+    val latestMpvVolume by rememberUpdatedState(currentMPVVolume)
+    val latestBrightness by rememberUpdatedState(currentBrightness)
+    val latestIsSeekingForwards by rememberUpdatedState(isSeekingForwards)
+    val latestSeekAmount by rememberUpdatedState(seekAmount)
+
     LaunchedEffect(seekAmount) {
+        if (seekAmount == 0) return@LaunchedEffect
         delay(800)
         isDoubleTapSeeking = false
         viewModel.updateSeekAmount(0)
@@ -105,24 +143,28 @@ fun GestureHandler(
         viewModel.hideSeekBar()
     }
 
-    val gestureVolumeBrightness = gesturePreferences.gestureVolumeBrightness().get()
-    val swapVolumeBrightness by gesturePreferences.swapVolumeBrightness().collectAsState()
-    val seekGesture by gesturePreferences.gestureHorizontalSeek().collectAsState()
-    val preciseSeeking by gesturePreferences.playerSmoothSeek().collectAsState()
-    val showSeekbar by gesturePreferences.showSeekBar().collectAsState()
-    var isLongPressing by remember { mutableStateOf(false) }
-    val currentVolume by viewModel.currentVolume.collectAsState()
-    val currentMPVVolume by viewModel.currentMPVVolume.collectAsState()
-    val currentBrightness by viewModel.currentBrightness.collectAsState()
-    val volumeBoostingCap = audioPreferences.volumeBoostCap().get()
-    val haptics = LocalHapticFeedback.current
+    fun cleanupTransientGestures() {
+        viewModel.stopHoldSpeed()
+        viewModel.gestureSeekAmount.update { null }
+        viewModel.updateIsSeeking(false)
+        viewModel.hideSeekBar()
+        if (wasPlayerPausedBeforeDrag == false) {
+            viewModel.unpause()
+        }
+        wasPlayerPausedBeforeDrag = null
+        isDoubleTapSeeking = false
+        isMultiTouchActive = false
+    }
 
-    fun resetHoldSpeed() {
-        if (isLongPressing) {
-            isLongPressing = false
-            val originalSpeed = viewModel.playbackSpeed.value
-            viewModel.mpv.setPropertyDouble("speed", originalSpeed.toDouble())
-            viewModel.playerUpdate.update { PlayerUpdates.None }
+    LaunchedEffect(areControlsLocked) {
+        if (areControlsLocked) {
+            cleanupTransientGestures()
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            cleanupTransientGestures()
         }
     }
 
@@ -130,23 +172,76 @@ fun GestureHandler(
         modifier = modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeGestures)
-            .pointerInput(Unit) {
+            // 1. Multi-touch pointer arbitration + Pinch-to-Zoom & Pan
+            .pointerInput(areControlsLocked, enablePinchToZoom) {
+                if (areControlsLocked) return@pointerInput
+                awaitEachGesture {
+                    var pinchEngaged = false
+                    var prevDist = 0f
+                    var prevCentroidX = 0f
+                    var prevCentroidY = 0f
+                    do {
+                        val event = awaitPointerEvent()
+                        val pressed = event.changes.filter { it.pressed }
+                        isMultiTouchActive = pressed.size >= 2
+
+                        if (enablePinchToZoom && pressed.size >= 2) {
+                            val zoom = event.calculateZoom()
+                            val pan = event.calculatePan()
+                            val p0 = pressed[0].position
+                            val p1 = pressed[1].position
+                            val dist = kotlin.math.hypot((p1.x - p0.x).toDouble(), (p1.y - p0.y).toDouble()).toFloat()
+                            val cx = (p0.x + p1.x) * 0.5f
+                            val cy = (p0.y + p1.y) * 0.5f
+
+                            if (!pinchEngaged && prevDist > 0f && abs(dist - prevDist) > viewConfiguration.touchSlop * 0.5f) {
+                                pinchEngaged = true
+                            }
+                            if (pinchEngaged) {
+                                viewModel.updateVideoPinchTransform(
+                                    zoomFactor = zoom,
+                                    panDeltaX = pan.x,
+                                    panDeltaY = pan.y,
+                                    viewportWidthPx = size.width.toFloat(),
+                                    viewportHeightPx = size.height.toFloat(),
+                                )
+                                val pct = (viewModel.videoZoomScale.value * 100f).toInt()
+                                viewModel.playerUpdate.update { PlayerUpdates.ShowText("$pct%") }
+                                event.changes.forEach { it.consume() }
+                            }
+                            prevDist = dist
+                            prevCentroidX = cx
+                            prevCentroidY = cy
+                        } else if (pressed.size < 2) {
+                            prevDist = 0f
+                        }
+                    } while (pressed.isNotEmpty())
+                    isMultiTouchActive = false
+                }
+            }
+            // 2. Tap, Double-Tap, Multi-Tap Seek & Long-Press Speed Boost
+            .pointerInput(areControlsLocked, enableHoldToSpeed, defaultHoldSpeed, allowGesturesInPanels, panelShown) {
                 detectTapGestures(
                     onTap = {
-                        if (controlsShown) viewModel.hideControls() else viewModel.showControls()
+                        if (isMultiTouchActive) return@detectTapGestures
+                        if (latestControlsShown) viewModel.hideControls() else viewModel.showControls()
                     },
                     onDoubleTap = {
-                        if (areControlsLocked || isDoubleTapSeeking) return@detectTapGestures
-                        if (it.x > size.width * 3 / 5) {
-                            if (!isSeekingForwards) viewModel.updateSeekAmount(0)
-                            viewModel.handleRightDoubleTap()
-                            isDoubleTapSeeking = true
-                        } else if (it.x < size.width * 2 / 5) {
-                            if (isSeekingForwards) viewModel.updateSeekAmount(0)
-                            viewModel.handleLeftDoubleTap()
-                            isDoubleTapSeeking = true
-                        } else {
-                            viewModel.handleCenterDoubleTap()
+                        if (areControlsLocked || isDoubleTapSeeking || isMultiTouchActive) return@detectTapGestures
+                        when {
+                            it.x > size.width * 3 / 5f -> {
+                                if (!latestIsSeekingForwards) viewModel.updateSeekAmount(0)
+                                viewModel.handleRightDoubleTap()
+                                isDoubleTapSeeking = true
+                            }
+                            it.x < size.width * 2 / 5f -> {
+                                if (latestIsSeekingForwards) viewModel.updateSeekAmount(0)
+                                viewModel.handleLeftDoubleTap()
+                                isDoubleTapSeeking = true
+                            }
+                            else -> {
+                                viewModel.handleCenterDoubleTap()
+                            }
                         }
                     },
                     onPress = {
@@ -154,17 +249,22 @@ fun GestureHandler(
                             viewModel.panelShown.update { Panels.None }
                         }
                         val press = PressInteraction.Press(
-                            it.copy(x = if (it.x > size.width * 3 / 5) it.x - size.width * 0.6f else it.x),
+                            it.copy(x = if (it.x > size.width * 3 / 5f) it.x - size.width * 0.6f else it.x),
                         )
-                        if (!areControlsLocked && isDoubleTapSeeking && seekAmount != 0) {
-                            if (it.x > size.width * 3 / 5) {
-                                if (!isSeekingForwards) viewModel.updateSeekAmount(0)
-                                viewModel.handleRightDoubleTap()
-                            } else if (it.x < size.width * 2 / 5) {
-                                if (isSeekingForwards) viewModel.updateSeekAmount(0)
-                                viewModel.handleLeftDoubleTap()
-                            } else {
-                                viewModel.handleCenterDoubleTap()
+                        if (!areControlsLocked && !isMultiTouchActive && isDoubleTapSeeking && latestSeekAmount != 0) {
+                            when {
+                                it.x > size.width * 3 / 5f -> {
+                                    if (!latestIsSeekingForwards) viewModel.updateSeekAmount(0)
+                                    viewModel.handleRightDoubleTap()
+                                }
+                                it.x < size.width * 2 / 5f -> {
+                                    if (latestIsSeekingForwards) viewModel.updateSeekAmount(0)
+                                    viewModel.handleLeftDoubleTap()
+                                }
+                                else -> {
+                                    isDoubleTapSeeking = false
+                                    viewModel.handleCenterDoubleTap()
+                                }
                             }
                         } else {
                             isDoubleTapSeeking = false
@@ -173,81 +273,82 @@ fun GestureHandler(
                         try {
                             tryAwaitRelease()
                         } finally {
-                            resetHoldSpeed()
+                            viewModel.stopHoldSpeed()
                             interactionSource.emit(PressInteraction.Release(press))
                         }
                     },
                     onLongPress = {
-                        if (areControlsLocked) return@detectTapGestures
-                        if (!isLongPressing) {
+                        if (areControlsLocked || isMultiTouchActive) return@detectTapGestures
+                        if (!viewModel.isHoldingSpeed.value) {
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            if (!viewModel.paused.value) {
-                                isLongPressing = true
-                                val holdSpeed = gesturePreferences.defaultHoldSpeed().get()
-                                viewModel.mpv.setPropertyDouble("speed", holdSpeed.toDouble())
-                                viewModel.playerUpdate.update { PlayerUpdates.DoubleSpeed(holdSpeed.toDouble()) }
-                            } else {
-                                // If paused, use old hold feature (screenshot sheet), NOT 2X
+                            if (!viewModel.paused.value && enableHoldToSpeed) {
+                                viewModel.startHoldSpeed(defaultHoldSpeed)
+                            } else if (viewModel.paused.value) {
                                 viewModel.sheetShown.update { Sheets.Screenshot }
                             }
                         }
                     },
                 )
             }
-            .pointerInput(areControlsLocked) {
-                if (!seekGesture || areControlsLocked) return@pointerInput
-                var startingPosition = position.toInt()
+            // 3. Horizontal Drag (Hold-Speed Slide OR Seek Scrubbing)
+            .pointerInput(areControlsLocked, seekGesture, enableHoldToSpeed, preciseSeeking, showSeekbar) {
+                if (areControlsLocked || (!seekGesture && !enableHoldToSpeed)) return@pointerInput
+                var startingPosition = 0
                 var startingX = 0f
-                var wasPlayerAlreadyPause = false
-                var startingSpeedIndex = 0
-                val speedList = listOf(0.25f, 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 2.5f, 3.0f)
+                var startingSpeedIndex = 3
                 detectHorizontalDragGestures(
-                    onDragStart = {
-                        if (isLongPressing) {
-                            startingX = it.x
-                            val currentSpeed = viewModel.mpv.getPropertyDouble("speed")?.toFloat() ?: 1.0f
-                            startingSpeedIndex = speedList.indices.minByOrNull { idx -> kotlin.math.abs(speedList[idx] - currentSpeed) } ?: 2
-                        } else {
-                            startingPosition = position.toInt()
-                            startingX = it.x
-                            wasPlayerAlreadyPause = viewModel.paused.value
+                    onDragStart = { offset ->
+                        if (isMultiTouchActive) return@detectHorizontalDragGestures
+                        startingX = offset.x
+                        if (viewModel.isHoldingSpeed.value) {
+                            val curSpeed = viewModel.mpv.getPropertyDouble("speed")?.toFloat() ?: defaultHoldSpeed
+                            startingSpeedIndex = HOLD_SPEED_OPTIONS.indices.minByOrNull { idx ->
+                                abs(HOLD_SPEED_OPTIONS[idx] - curSpeed)
+                            } ?: 3
+                        } else if (seekGesture) {
+                            startingPosition = latestPosition.toInt()
+                            wasPlayerPausedBeforeDrag = viewModel.paused.value
                             viewModel.pause()
+                            viewModel.updateIsSeeking(true)
                         }
                     },
                     onDragEnd = {
-                        if (isLongPressing) {
-                            resetHoldSpeed()
+                        if (viewModel.isHoldingSpeed.value) {
+                            viewModel.stopHoldSpeed()
                         } else {
                             viewModel.gestureSeekAmount.update { null }
+                            viewModel.updateIsSeeking(false)
                             viewModel.hideSeekBar()
-                            if (!wasPlayerAlreadyPause) viewModel.unpause()
+                            if (wasPlayerPausedBeforeDrag == false) viewModel.unpause()
+                            wasPlayerPausedBeforeDrag = null
                         }
                     },
                     onDragCancel = {
-                        if (isLongPressing) {
-                            resetHoldSpeed()
+                        if (viewModel.isHoldingSpeed.value) {
+                            viewModel.stopHoldSpeed()
                         } else {
                             viewModel.gestureSeekAmount.update { null }
+                            viewModel.updateIsSeeking(false)
                             viewModel.hideSeekBar()
-                            if (!wasPlayerAlreadyPause) viewModel.unpause()
+                            if (wasPlayerPausedBeforeDrag == false) viewModel.unpause()
+                            wasPlayerPausedBeforeDrag = null
                         }
                     },
                 ) { change, dragAmount ->
-                    if (isLongPressing) {
+                    if (isMultiTouchActive) return@detectHorizontalDragGestures
+                    if (viewModel.isHoldingSpeed.value && enableHoldToSpeed) {
                         val newIndex = RustCoreEngine.evaluateHoldSpeedDrag(
                             startSpeedIdx = startingSpeedIndex,
                             startX = startingX,
                             curX = change.position.x,
-                            speedsLen = speedList.size,
+                            speedsLen = HOLD_SPEED_OPTIONS.size,
                         )
-                        val speed = speedList[newIndex]
-                        viewModel.mpv.setPropertyDouble("speed", speed.toDouble())
-                        viewModel.playerUpdate.update { PlayerUpdates.DoubleSpeed(speed.toDouble()) }
-                    } else {
+                        viewModel.updateHoldSpeed(HOLD_SPEED_OPTIONS[newIndex])
+                    } else if (seekGesture && wasPlayerPausedBeforeDrag != null) {
                         val seekRes = RustCoreEngine.evaluateHorizontalSeekDrag(
                             startPosSec = startingPosition,
-                            currentPosSec = position,
-                            durationSec = duration,
+                            currentPosSec = latestPosition,
+                            durationSec = latestDuration,
                             startX = startingX,
                             curX = change.position.x,
                             dragAmount = dragAmount,
@@ -255,55 +356,55 @@ fun GestureHandler(
                         )
                         if (!seekRes.shouldApply) return@detectHorizontalDragGestures
 
-                        viewModel.gestureSeekAmount.update { _ ->
+                        viewModel.gestureSeekAmount.update {
                             Pair(startingPosition, seekRes.deltaFromStartSec)
                         }
                         viewModel.seekTo(seekRes.targetSec, preciseSeeking)
                         viewModel.updateSeekPos(seekRes.targetSec.toFloat())
-
                         if (showSeekbar) viewModel.showSeekBar()
                     }
                 }
             }
-            .pointerInput(areControlsLocked) {
+            // 4. Vertical Drag (Volume / Brightness sliders)
+            .pointerInput(areControlsLocked, gestureVolumeBrightness, swapVolumeBrightness, volumeBoostingCap) {
                 if (!gestureVolumeBrightness || areControlsLocked) return@pointerInput
                 var startingY = 0f
                 var mpvVolumeStartingY = 0f
-                var originalVolume = currentVolume
-                var originalMPVVolume = currentMPVVolume
-                var originalBrightness = currentBrightness
+                var originalVolume = 0
+                var originalMPVVolume = 100
+                var originalBrightness = 0f
                 detectVerticalDragGestures(
+                    onDragStart = {
+                        if (!viewModel.isHoldingSpeed.value && !isMultiTouchActive) {
+                            startingY = 0f
+                            mpvVolumeStartingY = 0f
+                            originalVolume = latestVolume
+                            originalMPVVolume = latestMpvVolume
+                            originalBrightness = latestBrightness
+                        }
+                    },
                     onDragEnd = {
                         startingY = 0f
-                        if (isLongPressing) resetHoldSpeed()
+                        mpvVolumeStartingY = 0f
                     },
                     onDragCancel = {
                         startingY = 0f
-                        if (isLongPressing) resetHoldSpeed()
-                    },
-                    onDragStart = {
-                        if (!isLongPressing) {
-                            startingY = 0f
-                            mpvVolumeStartingY = 0f
-                            originalVolume = currentVolume
-                            originalMPVVolume = currentMPVVolume
-                            originalBrightness = currentBrightness
-                        }
+                        mpvVolumeStartingY = 0f
                     },
                 ) { change, amount ->
-                    if (isLongPressing) return@detectVerticalDragGestures
+                    if (viewModel.isHoldingSpeed.value || isMultiTouchActive) return@detectVerticalDragGestures
                     val isBrightness = if (swapVolumeBrightness) {
-                        change.position.x > size.width / 2
+                        change.position.x > size.width / 2f
                     } else {
-                        change.position.x < size.width / 2
+                        change.position.x < size.width / 2f
                     }
                     val dragRes = RustCoreEngine.evaluateVerticalDrag(
                         isBrightness = isBrightness,
                         origBrightness = originalBrightness,
                         origVol = originalVolume,
                         origMpvVol = originalMPVVolume,
-                        curVol = currentVolume,
-                        curMpvVol = currentMPVVolume,
+                        curVol = latestVolume,
+                        curMpvVol = latestMpvVolume,
                         maxVol = viewModel.maxVolume,
                         boostCap = volumeBoostingCap,
                         startY = startingY,
@@ -321,7 +422,7 @@ fun GestureHandler(
                         1 -> {
                             if (dragRes.initStartY) {
                                 mpvVolumeStartingY = 0f
-                                originalMPVVolume = currentMPVVolume
+                                originalMPVVolume = latestMpvVolume
                                 startingY = change.position.y
                             }
                             viewModel.changeVolumeTo(dragRes.value.toInt())
@@ -330,24 +431,13 @@ fun GestureHandler(
                         2 -> {
                             if (dragRes.initMpvStartY) {
                                 startingY = 0f
-                                originalVolume = currentVolume
+                                originalVolume = latestVolume
                                 mpvVolumeStartingY = change.position.y
                             }
                             viewModel.changeMPVVolumeTo(dragRes.value.toInt())
                             viewModel.displayVolumeSlider()
                         }
                     }
-                }
-            }
-            .pointerInput(areControlsLocked) {
-                if (areControlsLocked) return@pointerInput
-                detectTransformGestures { _, _, zoom, _ ->
-                    if (zoom == 1f) return@detectTransformGestures
-                    val currentZoomLog = viewModel.mpv.getPropertyDouble("video-zoom") ?: 0.0
-                    viewModel.mpv.setPropertyDouble(
-                        "video-zoom",
-                        RustCoreEngine.computePinchZoomLog2(currentZoomLog, zoom),
-                    )
                 }
             },
     )
@@ -363,38 +453,68 @@ fun DoubleTapToSeekOvals(
     interactionSource: MutableInteractionSource,
     modifier: Modifier = Modifier,
 ) {
-    val alpha by animateFloatAsState(if (amount == 0) 0f else 0.2f, label = "double_tap_animation_alpha")
+    val visible = amount != 0 || text != null
+    var lastSign by remember { mutableIntStateOf(1) }
+    var lastText by remember { mutableStateOf<String?>(null) }
+    var lastAmount by remember { mutableIntStateOf(0) }
+    if (amount != 0) {
+        lastSign = if (amount > 0) 1 else -1
+        lastAmount = amount
+    }
+    if (text != null) {
+        lastText = text
+    } else if (!visible) {
+        lastText = null
+    }
+
+    val isForward = lastSign > 0
+    val alpha by animateFloatAsState(
+        targetValue = if (visible) 0.22f else 0f,
+        animationSpec = DS.Motion.fast(),
+        label = "double_tap_animation_alpha",
+    )
+
     Box(
-        modifier = modifier.fillMaxSize(),
-        contentAlignment = if (amount > 0) Alignment.CenterEnd else Alignment.CenterStart,
+        modifier = modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeGestures),
+        contentAlignment = if (isForward) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
         CompositionLocalProvider(
             LocalRippleConfiguration provides playerRippleConfiguration,
         ) {
-            if (amount != 0 || text != null) {
+            AnimatedVisibility(
+                visible = visible,
+                enter = fadeIn(DS.Motion.fast()),
+                exit = fadeOut(DS.Motion.emphasized()),
+            ) {
                 Box(
                     modifier = Modifier
                         .fillMaxHeight()
-                        .fillMaxWidth(0.4f), // 2 fifths
+                        .fillMaxWidth(0.4f), // 2 fifths matching tap zones
                     contentAlignment = Alignment.Center,
                 ) {
                     if (showOvals) {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .clip(if (amount > 0) RightSideOvalShape else LeftSideOvalShape)
-                                .background(Color.White.copy(alpha))
+                                .clip(if (isForward) RightSideOvalShape else LeftSideOvalShape)
+                                .background(Color.White.copy(alpha = alpha))
                                 .indication(interactionSource, ripple()),
                         )
                     }
                     if (showSeekIcon || showSeekTime) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             if (showSeekIcon) {
-                                DoubleTapSeekTriangles(isForward = amount > 0)
+                                DoubleTapSeekTriangles(isForward = isForward)
                             }
                             if (showSeekTime) {
                                 Text(
-                                    text = text ?: pluralStringResource(AYMR.plurals.seconds, amount, amount),
+                                    text = lastText ?: pluralStringResource(
+                                        AYMR.plurals.seconds,
+                                        lastAmount,
+                                        lastAmount,
+                                    ),
                                     fontSize = 12.sp,
                                     textAlign = TextAlign.Center,
                                     color = Color.White,
@@ -406,21 +526,5 @@ fun DoubleTapToSeekOvals(
             }
         }
     }
-}
-
-fun calculateNewVerticalGestureValue(originalValue: Int, startingY: Float, newY: Float, sensitivity: Float): Int {
-    return originalValue + ((startingY - newY) * sensitivity).toInt()
-}
-
-fun calculateNewVerticalGestureValue(originalValue: Float, startingY: Float, newY: Float, sensitivity: Float): Float {
-    return originalValue + ((startingY - newY) * sensitivity)
-}
-
-fun calculateNewHorizontalGestureValue(originalValue: Int, startingX: Float, newX: Float, sensitivity: Float): Int {
-    return originalValue + ((newX - startingX) * sensitivity).toInt()
-}
-
-fun calculateNewHorizontalGestureValue(originalValue: Float, startingX: Float, newX: Float, sensitivity: Float): Float {
-    return originalValue + ((newX - startingX) * sensitivity)
 }
 

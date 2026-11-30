@@ -1,26 +1,25 @@
 ﻿package eu.kanade.tachiyomi.ui.player.controls
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Subtitles
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.playerFrostedGlass
 import eu.kanade.tachiyomi.ui.player.CastManager
 import eu.kanade.tachiyomi.ui.player.cast.components.CastButton
 import eu.kanade.tachiyomi.ui.player.controls.components.AutoPlaySwitch
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
-import tachiyomi.presentation.core.components.material.padding
+import eu.kanade.tachiyomi.ui.player.controls.components.ControlsGroup
+import eu.kanade.tachiyomi.ui.player.controls.components.ControlsSurface
 
 @Composable
 fun TopRightPlayerControls(
@@ -50,53 +49,68 @@ fun TopRightPlayerControls(
     isCastEnabled: () -> Boolean,
 
     modifier: Modifier = Modifier,
+    buttonSize: Dp = 45.dp,
+    decoderTitle: String? = null,
+    onDecoderClick: () -> Unit = {},
 ) {
-    Row(
-        modifier = modifier
-            .playerFrostedGlass(shape = DS.radiusPill, alpha = 0.50f)
-            .padding(horizontal = 6.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        AutoPlaySwitch(
-            isChecked = autoPlayEnabled,
-            onToggleAutoPlay = onToggleAutoPlay,
-            modifier = Modifier
-                .padding(vertical = MaterialTheme.padding.small, horizontal = MaterialTheme.padding.small)
-                .size(width = 46.dp, height = 24.dp),
-        )
+    ControlsGroup(modifier = modifier) {
+        if (!decoderTitle.isNullOrBlank()) {
+            ControlsButton(
+                text = decoderTitle,
+                onClick = onDecoderClick,
+                onLongClick = onMoreClick,
+                buttonHeight = buttonSize,
+            )
+        }
+        ControlsSurface(
+            modifier = Modifier.height(buttonSize),
+            shape = RoundedCornerShape(50),
+        ) {
+            Box(
+                modifier = Modifier.padding(horizontal = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                AutoPlaySwitch(
+                    isChecked = autoPlayEnabled,
+                    onToggleAutoPlay = onToggleAutoPlay,
+                )
+            }
+        }
         if (isCastEnabled()) {
             CastButton(
                 castState = castState,
                 onClick = onCastClick,
-                modifier = Modifier.padding(horizontal = MaterialTheme.padding.small),
             )
         }
         ControlsButton(
-            icon = Icons.Default.Subtitles,
-            onClick = onSubtitlesClick,
-            onLongClick = onSubtitlesLongClick,
-            horizontalSpacing = MaterialTheme.padding.small,
-        )
-        ControlsButton(
             icon = Icons.Default.Audiotrack,
+            title = "Audio",
             onClick = onAudioClick,
             onLongClick = onAudioLongClick,
-            horizontalSpacing = MaterialTheme.padding.small,
+            buttonSize = buttonSize,
+        )
+        ControlsButton(
+            icon = Icons.Default.Subtitles,
+            title = "Subtitles",
+            onClick = onSubtitlesClick,
+            onLongClick = onSubtitlesLongClick,
+            buttonSize = buttonSize,
         )
         if (isEpisodeOnline == true) {
             ControlsButton(
                 icon = Icons.Default.HighQuality,
+                title = "Quality",
                 onClick = onQualityClick,
                 onLongClick = onQualityClick,
-                horizontalSpacing = MaterialTheme.padding.small,
+                buttonSize = buttonSize,
             )
         }
         ControlsButton(
             icon = Icons.Default.MoreVert,
+            title = "More options",
             onClick = onMoreClick,
             onLongClick = onMoreLongClick,
-            horizontalSpacing = MaterialTheme.padding.small,
+            buttonSize = buttonSize,
         )
     }
 }

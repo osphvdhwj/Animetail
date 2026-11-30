@@ -19,32 +19,36 @@ package eu.kanade.tachiyomi.ui.player.controls
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.ScreenRotation
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.vivvvek.seeker.Segment
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.playerFrostedGlass
+import eu.kanade.tachiyomi.ui.player.ABLoopState
 import eu.kanade.tachiyomi.ui.player.Sheets
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
+import eu.kanade.tachiyomi.ui.player.controls.components.ControlsGroup
 import eu.kanade.tachiyomi.ui.player.controls.components.CurrentChapter
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
-import tachiyomi.i18n.aniyomi.AYMR
-import tachiyomi.presentation.core.components.material.padding
-import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import kotlin.math.abs
+
+private val AB_GOLD = Color(0xFFFFB300)
 
 @Composable
 fun BottomLeftPlayerControls(
@@ -55,52 +59,85 @@ fun BottomLeftPlayerControls(
     onPlaybackSpeedChange: (Float) -> Unit,
     onOpenSheet: (Sheets) -> Unit,
     modifier: Modifier = Modifier,
+    buttonSize: Dp = 45.dp,
+    loopFileEnabled: Boolean = false,
+    onToggleLoopFile: () -> Unit = {},
+    abLoopState: ABLoopState = ABLoopState(),
+    onToggleABLoop: () -> Unit = {},
+    onClearABLoop: () -> Unit = {},
 ) {
     val playerPreferences = remember { Injekt.get<PlayerPreferences>() }
+    val showCurrentChapter by playerPreferences.showCurrentChapter().collectAsState()
 
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ControlsGroup(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
     ) {
-        Row(
-            modifier = Modifier
-                .playerFrostedGlass(shape = DS.radiusPill, alpha = 0.50f)
-                .padding(horizontal = 4.dp, vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        ControlsButton(
+            icon = Icons.Default.LockOpen,
+            title = "Lock controls",
+            onClick = onLockControls,
+            buttonSize = buttonSize,
+        )
+        ControlsButton(
+            icon = Icons.Default.ScreenRotation,
+            title = "Rotate screen",
+            onClick = onCycleRotation,
+            buttonSize = buttonSize,
+        )
+        if (abs(playbackSpeed - 1f) < 0.01f) {
             ControlsButton(
-                Icons.Default.LockOpen,
-                onClick = onLockControls,
-                horizontalSpacing = MaterialTheme.padding.small,
-            )
-            ControlsButton(
-                icon = Icons.Default.ScreenRotation,
-                onClick = onCycleRotation,
-                horizontalSpacing = MaterialTheme.padding.small,
-            )
-            ControlsButton(
-                text = stringResource(AYMR.strings.player_speed, playbackSpeed),
-                onClick = {
-                    val speedList = listOf(0.25f, 0.5f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f)
-                    var idx = speedList.indices.minByOrNull { kotlin.math.abs(speedList[it] - playbackSpeed) } ?: 0
-                    idx = (idx + 1) % speedList.size
-                    val newSpeed = speedList[idx]
-                    onPlaybackSpeedChange(newSpeed)
-                    playerPreferences.playerSpeed().set(newSpeed)
+                icon = Icons.Default.Speed,
+                title = "Playback speed",
+                onClick = { onOpenSheet(Sheets.PlaybackSpeed) },
+                onLongClick = {
+                    onPlaybackSpeedChange(1.0f)
+                    playerPreferences.playerSpeed().set(1.0f)
                 },
-                onLongClick = { onOpenSheet(Sheets.PlaybackSpeed) },
+                buttonSize = buttonSize,
+            )
+        } else {
+            ControlsButton(
+                text = String.format("%.2g×", playbackSpeed),
+                onClick = { onOpenSheet(Sheets.PlaybackSpeed) },
+                onLongClick = {
+                    onPlaybackSpeedChange(1.0f)
+                    playerPreferences.playerSpeed().set(1.0f)
+                },
+                color = MaterialTheme.colorScheme.primary,
+                buttonHeight = buttonSize,
             )
         }
+        ControlsButton(
+            icon = Icons.Default.Repeat,
+            title = "Loop",
+            onClick = onToggleLoopFile,
+            color = if (loopFileEnabled) MaterialTheme.colorScheme.primary else null,
+            buttonSize = buttonSize,
+        )
+        val abLabel = when {
+            abLoopState.pointB != null -> "A↔B"
+            abLoopState.pointA != null -> "A…"
+            else -> "AB"
+        }
+        ControlsButton(
+            text = abLabel,
+            onClick = onToggleABLoop,
+            onLongClick = onClearABLoop,
+            color = if (abLoopState.pointA != null) AB_GOLD else null,
+            buttonHeight = buttonSize,
+        )
         AnimatedVisibility(
-            currentChapter != null && playerPreferences.showCurrentChapter().get(),
-            enter = fadeIn(),
-            exit = fadeOut(),
+            visible = currentChapter != null && showCurrentChapter,
+            enter = fadeIn(DS.Motion.fast()),
         ) {
-            CurrentChapter(
-                chapter = currentChapter!!,
-                onClick = { onOpenSheet(Sheets.Chapters) },
-            )
+            currentChapter?.let {
+                CurrentChapter(
+                    chapter = it,
+                    onClick = { onOpenSheet(Sheets.Chapters) },
+                )
+            }
         }
     }
 }

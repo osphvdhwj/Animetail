@@ -93,7 +93,7 @@ fun SubtitleDelayPanel(
         }
         var speed by remember { mutableFloatStateOf((mpv.getPropertyDouble("sub-speed") ?: 1.0).toFloat()) }
         LaunchedEffect(speed) {
-            if (speed in 0.1f..1f) mpv.setPropertyDouble("sub-speed", speed.toDouble())
+            if (speed in 0.1f..10f) mpv.setPropertyDouble("sub-speed", speed.toDouble())
         }
         LaunchedEffect(delay, secondaryDelay) {
             val finalDelay = (if (affectedSubtitle == SubtitleDelayType.Secondary) secondaryDelay else delay) / 1000.0
@@ -109,14 +109,10 @@ fun SubtitleDelayPanel(
             }
         }
         LaunchedEffect(affectedSubtitle) {
-            (
-                (
-                    mpv.getPropertyDouble(
-                        if (affectedSubtitle == SubtitleDelayType.Both) "sub-delay" else "secondary-sub-delay",
-                    ) ?: 0.0
-                    ) * 1000
-                ).toInt()
-            delay = ((mpv.getPropertyDouble("sub-delay") ?: 0.0) * 1000).toInt()
+            val currentDelay = ((mpv.getPropertyDouble("sub-delay") ?: 0.0) * 1000).roundToInt()
+            val currentSecondaryDelay = ((mpv.getPropertyDouble("secondary-sub-delay") ?: 0.0) * 1000).roundToInt()
+            delay = currentDelay
+            secondaryDelay = currentSecondaryDelay
         }
         SubtitleDelayCard(
             delay = if (affectedSubtitle == SubtitleDelayType.Secondary) secondaryDelay else delay,

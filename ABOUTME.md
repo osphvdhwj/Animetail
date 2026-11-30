@@ -23,9 +23,9 @@ An open-source Android powerhouse unifying media streaming, reading, and trackin
 ---
 
 ### 🛠️ Tech Stack & Skills
-- **Languages**: Kotlin, Java, C++, Python
-- **Android UI**: Jetpack Compose, Material 3 Expressive, Android Views, ViewBinding
-- **Architecture**: Clean Architecture, MVI/MVVM, Flow, Coroutines, Voyager Navigation
+- **Languages**: Kotlin, Java, Rust, C++, Python
+- **Android UI**: Jetpack Compose, Material 3 Expressive + Glassmorphism (`DS`), Android Views, ViewBinding
+- **Architecture**: Clean Architecture, MVI/MVVM, Flow, Coroutines, Voyager Navigation, JNI Rust Core (`animetail_core`)
 - **Networking & Data**: OkHttp, GraphQL, Kotlinx Serialization, Room, SQLite
 - **Media**: MPV Player Native Engine, Coil3, FFmpeg
 

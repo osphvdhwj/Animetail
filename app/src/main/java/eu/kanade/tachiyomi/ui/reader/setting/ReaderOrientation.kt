@@ -11,9 +11,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import dev.icerock.moko.resources.StringResource
 import tachiyomi.i18n.MR
 
-/**
- * Core component for ReaderOrientation within the Animetail presentation and UI layer.
- */
 enum class ReaderOrientation(
     val flag: Int,
     val stringRes: StringResource,

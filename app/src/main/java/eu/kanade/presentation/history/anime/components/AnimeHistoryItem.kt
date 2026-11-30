@@ -1,6 +1,7 @@
 ﻿package eu.kanade.presentation.history.anime.components
 
 import androidx.collection.LruCache
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,22 +15,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -51,6 +49,8 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
 import eu.kanade.presentation.entries.components.ItemCover
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.presentation.util.formatEpisodeNumber
@@ -72,13 +72,9 @@ private data class EpisodeMetadata(
 
 private val episodeMetadataCache = LruCache<Long, EpisodeMetadata>(300)
 private val THUMBNAIL_GRADIENT = Brush.verticalGradient(
-    colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f)),
+    colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.65f)),
 )
 
-/**
- * Modern YouTube-style anime history list item with thumbnail preview, progress bar,
- * and contextual actions (Resume, Favorite, Delete).
- */
 @Composable
 fun AnimeHistoryItem(
     history: AnimeHistoryWithRelations,
@@ -129,11 +125,16 @@ fun AnimeHistoryItem(
     }
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 1.dp,
+        shape = DS.radiusCard,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.78f),
+        border = BorderStroke(
+            width = DS.strokeHairline,
+            color = DS.Glass.borderColor(0.24f),
+        ),
         modifier = modifier
-            .padding(horizontal = 12.dp, vertical = 5.dp)
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .bouncyPress(pressedScale = 0.97f)
+            .clip(DS.radiusCard)
             .clickable(onClick = onClickResume),
     ) {
         Row(
@@ -142,12 +143,11 @@ fun AnimeHistoryItem(
                 .padding(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // YouTube-style Widescreen Video Thumbnail with Duration / Watched Overlay & Red Progress Bar
             Box(
                 modifier = Modifier
-                    .width(112.dp)
-                    .height(72.dp)
-                    .clip(RoundedCornerShape(12.dp)),
+                    .width(68.dp)
+                    .height(94.dp)
+                    .clip(DS.radiusMedium),
             ) {
                 ItemCover.Book(
                     modifier = Modifier.fillMaxSize(),
@@ -155,44 +155,56 @@ fun AnimeHistoryItem(
                     onClick = onClickCover,
                 )
 
-                // Dark vignette gradient for contrast
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(THUMBNAIL_GRADIENT),
                 )
 
-                // YouTube-style Duration / Progress / Watched badge in bottom right corner
+                val lastSeen = lastSecondSeen
+                val totalSec = totalSeconds
                 val durationBadgeText: String? = when {
-                    isSeen -> "✓ Watched"
-                    lastSecondSeen != null && totalSeconds != null && totalSeconds!! > 0L -> {
-                        val remainingSec = (totalSeconds!! - lastSecondSeen!!).coerceAtLeast(0L)
+                    isSeen -> "Watched"
+                    lastSeen != null && totalSec != null && totalSec > 0L -> {
+                        val remainingSec = (totalSec - lastSeen).coerceAtLeast(0L)
                         val remainingMin = TimeUnit.MILLISECONDS.toMinutes(remainingSec)
-                        if (remainingMin > 0) "${remainingMin}m left" else formatProgress(lastSecondSeen!!)
+                        if (remainingMin > 0) "${remainingMin}m left" else formatProgress(lastSeen)
                     }
-                    totalSeconds != null && totalSeconds!! > 0L -> formatProgress(totalSeconds!!)
+                    totalSec != null && totalSec > 0L -> formatProgress(totalSec)
                     else -> null
                 }
 
                 if (durationBadgeText != null) {
                     Surface(
                         shape = RoundedCornerShape(4.dp),
-                        color = Color.Black.copy(alpha = 0.8f),
+                        color = Color.Black.copy(alpha = 0.78f),
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
-                            .padding(bottom = 6.dp, end = 5.dp),
+                            .padding(bottom = if (progressFraction != null) 6.dp else 4.dp, end = 4.dp),
                     ) {
-                        Text(
-                            text = durationBadgeText,
-                            color = if (isSeen) Color(0xFF4CAF50) else Color.White,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
-                        )
+                        ) {
+                            if (isSeen) {
+                                Icon(
+                                    imageVector = Icons.Outlined.DoneAll,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(10.dp),
+                                )
+                            }
+                            Text(
+                                text = durationBadgeText,
+                                color = if (isSeen) MaterialTheme.colorScheme.primary else Color.White,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
                     }
                 }
 
-                // YouTube Signature Red Watch Progress Bar
                 if (progressFraction != null && progressFraction > 0f) {
                     LinearProgressIndicator(
                         progress = { progressFraction },
@@ -200,31 +212,29 @@ fun AnimeHistoryItem(
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
                             .height(3.dp),
-                        color = Color(0xFFFF0000), // YouTube Red
-                        trackColor = Color.White.copy(alpha = 0.3f),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = Color.White.copy(alpha = 0.28f),
                     )
                 }
             }
 
-            // Rich Details Column (Series Title, Episode Tag + Name, Timestamp, Progress Percentage)
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .padding(start = 12.dp, end = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
                     text = history.title,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
 
-                // Episode Number & Episode Title
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = 2.dp),
                 ) {
                     if (history.episodeNumber > -1) {
                         Surface(
@@ -235,16 +245,17 @@ fun AnimeHistoryItem(
                                 text = "EP ${formatEpisodeNumber(history.episodeNumber)}",
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                                 fontSize = 10.sp,
-                                fontWeight = FontWeight.ExtraBold,
+                                fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
                             )
                         }
                         Spacer(modifier = Modifier.width(6.dp))
                     }
 
-                    if (!episodeName.isNullOrBlank()) {
+                    val epName = episodeName
+                    if (!epName.isNullOrBlank()) {
                         Text(
-                            text = episodeName!!,
+                            text = epName,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -253,16 +264,14 @@ fun AnimeHistoryItem(
                     }
                 }
 
-                // Seen timestamp & watch progress percentage
-                val seenAt = remember { history.seenAt?.toTimestampString() ?: "" }
+                val seenAt = remember(history.seenAt) { history.seenAt?.toTimestampString() ?: "" }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = 3.dp),
                 ) {
                     Text(
                         text = seenAt,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.outline,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
                         maxLines = 1,
                     )
 
@@ -271,93 +280,81 @@ fun AnimeHistoryItem(
                             text = " • ${(progressFraction * 100).toInt()}%",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Medium,
+                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                         )
                     }
                 }
             }
 
-            // Modern Actions: Filled Resume Play Button + 3-Dots Menu
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                FilledIconButton(
-                    onClick = onClickResume,
-                    shape = CircleShape,
-                    modifier = Modifier.size(34.dp),
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    ),
+            Box {
+                IconButton(
+                    onClick = { showMenu = true },
+                    modifier = Modifier.size(36.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.PlayArrow,
-                        contentDescription = stringResource(MR.strings.action_resume),
-                        modifier = Modifier.size(18.dp),
+                        imageVector = Icons.Outlined.MoreVert,
+                        contentDescription = stringResource(MR.strings.label_more),
+                        modifier = Modifier.size(20.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
 
-                Box {
-                    IconButton(
-                        onClick = { showMenu = true },
-                        modifier = Modifier.size(32.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.MoreVert,
-                            contentDescription = "Options",
-                            modifier = Modifier.size(18.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-
-                    DropdownMenu(
-                        expanded = showMenu,
-                        onDismissRequest = { showMenu = false },
-                    ) {
-                        if (onMarkSeen != null) {
-                            DropdownMenuItem(
-                                text = { Text(if (isSeen) "Mark as unseen" else "Mark as seen") },
-                                leadingIcon = {
-                                    Icon(
-                                        if (isSeen) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                                        contentDescription = null,
-                                    )
-                                },
-                                onClick = {
-                                    showMenu = false
-                                    onMarkSeen(!isSeen)
-                                },
-                            )
-                        }
-                        if (!history.coverData.isAnimeFavorite) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(MR.strings.add_to_library)) },
-                                leadingIcon = {
-                                    Icon(Icons.Outlined.FavoriteBorder, contentDescription = null)
-                                },
-                                onClick = {
-                                    showMenu = false
-                                    onClickFavorite()
-                                },
-                            )
-                        }
+                DropdownMenu(
+                    expanded = showMenu,
+                    onDismissRequest = { showMenu = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(MR.strings.action_show_manga)) },
+                        leadingIcon = {
+                            Icon(Icons.Outlined.Info, contentDescription = null)
+                        },
+                        onClick = {
+                            showMenu = false
+                            onClickCover()
+                        },
+                    )
+                    if (onMarkSeen != null) {
                         DropdownMenuItem(
-                            text = { Text(stringResource(MR.strings.action_delete)) },
+                            text = { Text(if (isSeen) "Mark as unseen" else "Mark as seen") },
                             leadingIcon = {
                                 Icon(
-                                    Icons.Outlined.Delete,
+                                    if (isSeen) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error,
                                 )
                             },
                             onClick = {
                                 showMenu = false
-                                onClickDelete()
+                                onMarkSeen(!isSeen)
                             },
                         )
                     }
+                    if (!history.coverData.isAnimeFavorite) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(MR.strings.add_to_library)) },
+                            leadingIcon = {
+                                Icon(Icons.Outlined.FavoriteBorder, contentDescription = null)
+                            },
+                            onClick = {
+                                showMenu = false
+                                onClickFavorite()
+                            },
+                        )
+                    }
+                    DropdownMenuItem(
+                        text = { Text(stringResource(MR.strings.action_delete)) },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Outlined.Delete,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                            )
+                        },
+                        onClick = {
+                            showMenu = false
+                            onClickDelete()
+                        },
+                    )
                 }
             }
         }

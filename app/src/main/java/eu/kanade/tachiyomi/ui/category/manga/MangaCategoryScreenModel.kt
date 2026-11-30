@@ -76,6 +76,22 @@ class MangaCategoryScreenModel(
         }
     }
 
+    fun createCategoriesBatch(names: List<String>) {
+        screenModelScope.launch {
+            when (createCategoryWithName.awaitBatch(names)) {
+                is CreateMangaCategoryWithName.Result.InternalError -> _events.send(
+                    MangaCategoryEvent.InternalError,
+                )
+
+                else -> {}
+            }
+        }
+    }
+
+    fun preloadDefaultSeparation() {
+        createCategoriesBatch(tachiyomi.domain.category.model.CategoryPreloadOptions.getDefaultMangaPresets())
+    }
+
     fun hideCategory(category: Category) {
         screenModelScope.launch {
             when (hideCategory.await(category)) {

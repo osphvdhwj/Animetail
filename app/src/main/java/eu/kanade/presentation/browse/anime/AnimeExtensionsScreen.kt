@@ -2,7 +2,7 @@
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +45,8 @@ import eu.kanade.presentation.browse.anime.components.AnimeExtensionIcon
 import eu.kanade.presentation.browse.manga.ExtensionHeader
 import eu.kanade.presentation.browse.manga.ExtensionTrustDialog
 import eu.kanade.presentation.components.WarningBanner
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
 import eu.kanade.presentation.entries.components.DotSeparatorNoSpaceText
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
 import eu.kanade.presentation.util.rememberRequestPackageInstallsPermissionState
@@ -68,12 +70,6 @@ import tachiyomi.presentation.core.util.plus
 import tachiyomi.presentation.core.util.secondaryItemAlpha
 
 @Composable
-/**
- * Screen-level composable hierarchy for AnimeExtensionsScreen.
- *
- * Configures the scaffold, top app bars, scroll behavior,
- * and responsive content layout for this screen.
- */
 fun AnimeExtensionScreen(
     state: AnimeExtensionsViewModel.State,
     contentPadding: PaddingValues,
@@ -179,7 +175,16 @@ private fun AnimeExtensionContent(
                         val action: @Composable RowScope.() -> Unit =
                             if (header.textRes == MR.strings.ext_updates_pending) {
                                 {
-                                    Button(onClick = { onClickUpdateAll() }) {
+                                    val updateInteraction = remember { MutableInteractionSource() }
+                                    Button(
+                                        onClick = { onClickUpdateAll() },
+                                        interactionSource = updateInteraction,
+                                        shape = DS.radiusPill,
+                                        modifier = Modifier.bouncyPress(
+                                            pressedScale = 0.94f,
+                                            interactionSource = updateInteraction,
+                                        ),
+                                    ) {
                                         Text(
                                             text = stringResource(MR.strings.ext_update_all),
                                             style = LocalTextStyle.current.copy(
@@ -212,15 +217,18 @@ private fun AnimeExtensionContent(
                 contentType = { "item" },
                 key = { item ->
                     when (item.extension) {
-                        is AnimeExtension.Untrusted -> "extension-untrusted-${item.hashCode()}"
-                        is AnimeExtension.Installed -> "extension-installed-${item.hashCode()}"
-                        is AnimeExtension.Available -> "extension-available-${item.hashCode()}"
+                        is AnimeExtension.Untrusted -> "extension-untrusted-${item.extension.pkgName}"
+                        is AnimeExtension.Installed -> "extension-installed-${item.extension.pkgName}"
+                        is AnimeExtension.Available -> "extension-available-${item.extension.pkgName}"
                     }
                 },
             ) { item ->
                 AnimeExtensionItem(
                     item = item,
-                    modifier = Modifier.animateItem(),
+                    modifier = Modifier.animateItem(
+                        fadeInSpec = DS.Motion.gentle(),
+                        fadeOutSpec = DS.Motion.fast(),
+                    ),
                     onClickItem = {
                         when (it) {
                             is AnimeExtension.Available -> onInstallExtension(it)
@@ -291,11 +299,7 @@ private fun AnimeExtensionItem(
 ) {
     val (extension, installStep) = item
     BaseBrowseItem(
-        modifier = modifier
-            .combinedClickable(
-                onClick = { onClickItem(extension) },
-                onLongClick = { onLongClickItem(extension) },
-            ),
+        modifier = modifier,
         onClickItem = { onClickItem(extension) },
         onLongClickItem = { onLongClickItem(extension) },
         icon = {
@@ -314,6 +318,7 @@ private fun AnimeExtensionItem(
 
                 val padding by animateDpAsState(
                     targetValue = if (idle) 0.dp else 8.dp,
+                    animationSpec = DS.Motion.emphasized(),
                     label = "iconPadding",
                 )
                 AnimeExtensionIcon(

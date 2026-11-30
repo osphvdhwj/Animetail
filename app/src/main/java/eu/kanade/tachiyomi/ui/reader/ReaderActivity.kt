@@ -128,9 +128,6 @@ import java.io.ByteArrayOutputStream
 import kotlin.time.Duration.Companion.seconds
 
 @Suppress("LargeClass")
-/**
- * Core component for ReaderActivity within the Animetail presentation and UI layer.
- */
 class ReaderActivity : BaseActivity() {
 
     private val graph: AppGraph by lazy { metroGraph() }

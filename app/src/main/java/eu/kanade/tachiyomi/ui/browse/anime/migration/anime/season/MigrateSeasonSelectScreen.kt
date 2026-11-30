@@ -26,12 +26,6 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.source.local.entries.anime.LocalAnimeSource
 
-/**
- * Screen-level composable hierarchy for MigrateSeasonSelectScreen.
- *
- * Configures the scaffold, top app bars, scroll behavior,
- * and responsive content layout for this screen.
- */
 data class MigrateSeasonSelectScreen(
     private val oldAnime: Anime,
     private val anime: Anime,

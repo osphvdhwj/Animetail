@@ -40,9 +40,6 @@ private val defaultModifier = Modifier
     .aspectRatio(1f)
 
 @Composable
-/**
- * Core component for BrowseMangaIcons within the Animetail presentation and UI layer.
- */
 fun MangaSourceIcon(
     source: Source,
     modifier: Modifier = Modifier,

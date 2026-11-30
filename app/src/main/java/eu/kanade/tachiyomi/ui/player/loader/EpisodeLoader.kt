@@ -45,7 +45,10 @@ class EpisodeLoader {
                 }
                 source is AnimeHttpSource -> getHostersOnHttp(episode, source)
                 source is LocalAnimeSource -> getHostersOnLocal(episode)
-                else -> error("source not supported")
+                else -> throw eu.kanade.tachiyomi.ui.player.PlayerViewModel.ExceptionWithStringResource(
+                    "Source not supported or installed: ${source.name}",
+                    tachiyomi.i18n.MR.strings.source_not_installed,
+                )
             }
         }
 

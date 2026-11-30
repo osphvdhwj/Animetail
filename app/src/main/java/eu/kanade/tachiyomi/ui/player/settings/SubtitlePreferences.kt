@@ -19,9 +19,6 @@ import tachiyomi.i18n.tail.TLMR
 
 @Inject
 @SingleIn(AppScope::class)
-/**
- * Core component for SubtitlePreferences within the Animetail presentation and UI layer.
- */
 class SubtitlePreferences(
     private val preferenceStore: PreferenceStore,
 ) {

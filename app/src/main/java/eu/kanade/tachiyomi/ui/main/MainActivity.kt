@@ -20,7 +20,6 @@ import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,13 +33,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.VolunteerActivism
+import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -211,6 +214,14 @@ class MainActivity : BaseActivity() {
 
         super.onCreate(savedInstanceState)
 
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
+
         try {
             com.discord.socialsdk.DiscordSocialSdkInit.setEngineActivity(this)
         } catch (_: Exception) {}
@@ -237,21 +248,24 @@ class MainActivity : BaseActivity() {
             val indexing by downloadCache.isInitializing.collectAsState()
             val indexingAnime by animeDownloadCache.isInitializing.collectAsState()
 
-            val isSystemInDarkTheme = isSystemInDarkTheme()
+            val isLightSurface = MaterialTheme.colorScheme.surface.luminance() > 0.5f
             val statusBarBackgroundColor = when {
                 indexing || indexingAnime -> IndexingBannerBackgroundColor
                 downloadOnly -> DownloadedOnlyBannerBackgroundColor
                 incognito || incognitoAnime -> IncognitoModeBannerBackgroundColor
                 else -> MaterialTheme.colorScheme.surface
             }
-            LaunchedEffect(isSystemInDarkTheme, statusBarBackgroundColor) {
+            LaunchedEffect(isLightSurface, statusBarBackgroundColor) {
                 // Draw edge-to-edge and set system bars color to transparent
-                val lightStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.BLACK)
+                val lightStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
                 val darkStyle = SystemBarStyle.dark(Color.TRANSPARENT)
                 enableEdgeToEdge(
-                    statusBarStyle = if (statusBarBackgroundColor.luminance() > 0.5) lightStyle else darkStyle,
-                    navigationBarStyle = if (isSystemInDarkTheme) darkStyle else lightStyle,
+                    statusBarStyle = if (statusBarBackgroundColor.luminance() > 0.5f) lightStyle else darkStyle,
+                    navigationBarStyle = if (isLightSurface) lightStyle else darkStyle,
                 )
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    window.isNavigationBarContrastEnforced = false
+                }
             }
 
             Navigator(
@@ -306,8 +320,8 @@ class MainActivity : BaseActivity() {
                                 .padding(contentPadding)
                                 .consumeWindowInsets(contentPadding),
                         )
-                        // Draw navigation bar scrim when needed
-                        if (remember { isNavigationBarNeedsScrim() }) {
+                        // Draw navigation bar scrim when needed on non-Home screens
+                        if (navigator.lastItem !is HomeScreen && remember { isNavigationBarNeedsScrim() }) {
                             Spacer(
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
@@ -372,7 +386,11 @@ class MainActivity : BaseActivity() {
                 ShowDonationCampaign()
             }
 
-            var showChangelog by remember { mutableStateOf(didMigration && !BuildConfig.DEBUG) }
+            var showChangelog by remember {
+                mutableStateOf(
+                    eu.kanade.tachiyomi.rust.RustCoreEngine.shouldShowChangelog(didMigration, BuildConfig.DEBUG),
+                )
+            }
             if (showChangelog) {
                 AlertDialog(
                     onDismissRequest = { showChangelog = false },
@@ -399,7 +417,13 @@ class MainActivity : BaseActivity() {
                 val filename = remember(videoUriToImport) { getFileName(context, videoUriToImport) }
                 AlertDialog(
                     onDismissRequest = { pendingVideoUri = null },
-                    title = { Text(text = "🎬 Video File") },
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Outlined.Movie,
+                            contentDescription = null,
+                        )
+                    },
+                    title = { Text(text = "Video File") },
                     text = {
                         Column {
                             Text(text = filename, style = MaterialTheme.typography.bodyMedium)
@@ -422,7 +446,13 @@ class MainActivity : BaseActivity() {
                             context.startActivity(intent)
                             pendingVideoUri = null
                         }) {
-                            Text(text = "▶ Play Video")
+                            Icon(
+                                imageVector = Icons.Filled.PlayArrow,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(text = "Play Video")
                         }
                     },
                 )
@@ -432,7 +462,7 @@ class MainActivity : BaseActivity() {
         val startTime = System.currentTimeMillis()
         splashScreen?.setKeepOnScreenCondition {
             val elapsed = System.currentTimeMillis() - startTime
-            elapsed <= SPLASH_MIN_DURATION || (!ready && elapsed <= SPLASH_MAX_DURATION)
+            eu.kanade.tachiyomi.rust.RustCoreEngine.evaluateSplashKeepOnScreen(elapsed, ready)
         }
         setSplashScreenExitAnimation(splashScreen)
 
@@ -579,9 +609,48 @@ class MainActivity : BaseActivity() {
     }
 
     private fun handleIntentAction(intent: Intent, navigator: Navigator): Boolean {
-        if (intent.type?.startsWith("video/") == true ||
-            (intent.data?.scheme in listOf("content", "file") && eu.kanade.tachiyomi.ui.player.PlayerPermissionHelper.isVideoFile(intent.data?.path))
-        ) {
+        val shortcutKind = when (intent.action) {
+            Constants.SHORTCUT_ANIMELIB -> 1
+            Constants.SHORTCUT_DISCOVER -> 2
+            Constants.SHORTCUT_LIBRARY -> 3
+            Constants.SHORTCUT_MANGA -> 4
+            Constants.SHORTCUT_ANIME -> 5
+            Constants.SHORTCUT_UPDATES -> 6
+            Constants.SHORTCUT_HISTORY -> 7
+            Constants.SHORTCUT_SOURCES -> 8
+            Constants.SHORTCUT_ANIMEEXTENSIONS -> 9
+            Constants.SHORTCUT_EXTENSIONS -> 10
+            Constants.SHORTCUT_DOWNLOADS -> 11
+            Constants.SHORTCUT_ANIME_DOWNLOADS -> 12
+            else -> 0
+        }
+        val act = intent.action.orEmpty()
+        val isCustomSearch = act == INTENT_SEARCH || act == INTENT_ANIMESEARCH
+        val query = if (isCustomSearch) {
+            intent.getStringExtra(INTENT_SEARCH_QUERY).orEmpty()
+        } else {
+            (intent.getStringExtra(SearchManager.QUERY) ?: intent.getStringExtra(Intent.EXTRA_TEXT)).orEmpty()
+        }
+        val filter = intent.getStringExtra(INTENT_SEARCH_FILTER).orEmpty()
+        val searchType = intent.getStringExtra(INTENT_SEARCH_TYPE).orEmpty()
+        val hasVideoExt = eu.kanade.tachiyomi.ui.player.PlayerPermissionHelper.isVideoFile(intent.data?.path)
+
+        val res = eu.kanade.tachiyomi.rust.RustCoreEngine.resolveMainIntent(
+            action = act,
+            mimeType = intent.type.orEmpty(),
+            dataScheme = intent.data?.scheme.orEmpty(),
+            dataHost = intent.data?.host.orEmpty(),
+            dataUri = intent.data?.toString().orEmpty(),
+            hasVideoExt = hasVideoExt,
+            shortcutKind = shortcutKind,
+            hasMangaExtra = intent.extras?.containsKey(Constants.MANGA_EXTRA) == true,
+            hasAnimeExtra = intent.extras?.containsKey(Constants.ANIME_EXTRA) == true,
+            searchQuery = query,
+            searchFilter = filter,
+            searchType = searchType,
+        )
+
+        if (res.opCode == 1) {
             val videoUri = if (intent.action == Intent.ACTION_SEND) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
@@ -609,119 +678,96 @@ class MainActivity : BaseActivity() {
             )
         }
 
-        val tabToOpen = when (intent.action) {
-            Constants.SHORTCUT_ANIMELIB -> HomeScreen.Tab.AnimeLib()
-
-            Constants.SHORTCUT_DISCOVER -> HomeScreen.Tab.Discover
-
-            Constants.SHORTCUT_LIBRARY -> HomeScreen.Tab.Library()
-
-            Constants.SHORTCUT_MANGA -> {
-                val idToOpen = intent.extras?.getLong(Constants.MANGA_EXTRA) ?: return false
-                navigator.popUntilRoot()
-                HomeScreen.Tab.Library(idToOpen)
-            }
-
-            Constants.SHORTCUT_ANIME -> {
-                val idToOpen = intent.extras?.getLong(Constants.ANIME_EXTRA) ?: return false
-                navigator.popUntilRoot()
-                HomeScreen.Tab.AnimeLib(idToOpen)
-            }
-
-            Constants.SHORTCUT_UPDATES -> HomeScreen.Tab.Updates
-
-            Constants.SHORTCUT_HISTORY -> HomeScreen.Tab.History
-
-            Constants.SHORTCUT_SOURCES -> HomeScreen.Tab.Browse(false)
-
-            Constants.SHORTCUT_ANIMEEXTENSIONS -> HomeScreen.Tab.Browse(true, true)
-
-            Constants.SHORTCUT_EXTENSIONS -> HomeScreen.Tab.Browse(true)
-
-            Constants.SHORTCUT_DOWNLOADS -> {
-                navigator.popUntilRoot()
-                HomeScreen.Tab.More(toDownloads = true)
-            }
-
-            Constants.SHORTCUT_ANIME_DOWNLOADS -> {
-                navigator.popUntilRoot()
-                HomeScreen.Tab.More(toDownloads = true)
-            }
-
-            Intent.ACTION_SEARCH, Intent.ACTION_SEND, "com.google.android.gms.actions.SEARCH_ACTION" -> {
-                // If the intent match the "standard" Android search intent
-                // or the Google-specific search intent (triggered by saying or typing "search *query* on *Tachiyomi*" in Google Search/Google Assistant)
-
-                // Get the search query provided in extras, and if not null, perform a global search with it.
-                val query = intent.getStringExtra(SearchManager.QUERY)
-                    ?: intent.getStringExtra(Intent.EXTRA_TEXT)
-
-                if (!query.isNullOrEmpty()) {
+        val tabToOpen = when (res.opCode) {
+            0 -> return false
+            2 -> {
+                if (res.args.firstOrNull() == "1") {
+                    val idToOpen = intent.extras?.getLong(Constants.ANIME_EXTRA) ?: return false
                     navigator.popUntilRoot()
-
-                    val screenType = intent.getStringExtra(INTENT_SEARCH_TYPE).orEmpty()
-                        .ifBlank { "ANIME" }
-                        .let(DeepLinkScreenType::valueOf)
-
-                    when (screenType) {
+                    HomeScreen.Tab.AnimeLib(idToOpen)
+                } else {
+                    HomeScreen.Tab.AnimeLib()
+                }
+            }
+            3 -> HomeScreen.Tab.Discover
+            4 -> {
+                if (res.args.firstOrNull() == "1") {
+                    val idToOpen = intent.extras?.getLong(Constants.MANGA_EXTRA) ?: return false
+                    navigator.popUntilRoot()
+                    HomeScreen.Tab.Library(idToOpen)
+                } else {
+                    HomeScreen.Tab.Library()
+                }
+            }
+            5 -> HomeScreen.Tab.Updates
+            6 -> HomeScreen.Tab.History
+            7 -> HomeScreen.Tab.Browse(
+                res.args.getOrNull(0) == "1",
+                res.args.getOrNull(1) == "1",
+            )
+            8 -> {
+                navigator.popUntilRoot()
+                HomeScreen.Tab.More(toDownloads = true)
+            }
+            9 -> {
+                val stype = res.args.getOrNull(0) ?: "ANIME"
+                val q = res.args.getOrNull(1) ?: ""
+                if (q.isNotEmpty()) {
+                    navigator.popUntilRoot()
+                    when (DeepLinkScreenType.valueOf(stype)) {
                         DeepLinkScreenType.MANGA -> {
-                            navigator.push(GlobalMangaSearchScreen(query))
-                            navigator.push(DeepLinkMangaScreen(query))
+                            navigator.push(GlobalMangaSearchScreen(q))
+                            navigator.push(DeepLinkMangaScreen(q))
                         }
-
                         DeepLinkScreenType.ANIME -> {
-                            navigator.push(GlobalAnimeSearchScreen(query))
-                            navigator.push(DeepLinkAnimeScreen(query))
+                            navigator.push(GlobalAnimeSearchScreen(q))
+                            navigator.push(DeepLinkAnimeScreen(q))
                         }
                     }
                 }
                 null
             }
-
-            INTENT_SEARCH -> { // Used by extensions (url intent handlers)
-                val query = intent.getStringExtra(INTENT_SEARCH_QUERY)
-                if (!query.isNullOrEmpty()) {
-                    val filter = intent.getStringExtra(INTENT_SEARCH_FILTER)
+            10 -> {
+                val q = res.args.getOrNull(0) ?: ""
+                val f = res.args.getOrNull(1)?.ifEmpty { null }
+                if (q.isNotEmpty()) {
                     navigator.popUntilRoot()
-                    navigator.push(GlobalMangaSearchScreen(query, filter))
+                    navigator.push(GlobalMangaSearchScreen(q, f))
                 }
                 null
             }
-
-            INTENT_ANIMESEARCH -> { // Same as above
-                val query = intent.getStringExtra(INTENT_SEARCH_QUERY)
-                if (!query.isNullOrEmpty()) {
-                    val filter = intent.getStringExtra(INTENT_SEARCH_FILTER)
+            11 -> {
+                val q = res.args.getOrNull(0) ?: ""
+                val f = res.args.getOrNull(1)?.ifEmpty { null }
+                if (q.isNotEmpty()) {
                     navigator.popUntilRoot()
-                    navigator.push(GlobalAnimeSearchScreen(query, filter))
+                    navigator.push(GlobalAnimeSearchScreen(q, f))
                 }
                 null
             }
-
-            Intent.ACTION_VIEW -> {
-                // Handling opening of backup files
-                if (intent.data.toString().endsWith(".tachibk")) {
+            12 -> {
+                val uriStr = res.args.getOrNull(0).orEmpty()
+                if (uriStr.isNotEmpty()) {
                     navigator.popUntilRoot()
-                    navigator.push(RestoreBackupScreen(intent.data.toString()))
-                }
-                // Deep link to add manga extension store
-                else if (intent.isAddMangaExtensionStoreIntent()) {
-                    intent.data?.getQueryParameter("url")?.let { repoUrl ->
-                        navigator.popUntilRoot()
-                        navigator.push(ExtensionStoresScreen(isManga = true, url = repoUrl))
-                    }
-                }
-                // Deep link to add anime extension store
-                else if (intent.isAddAnimeExtensionStoreIntent()) {
-                    intent.data?.getQueryParameter("url")?.let { repoUrl ->
-                        navigator.popUntilRoot()
-                        navigator.push(ExtensionStoresScreen(isManga = false, url = repoUrl))
-                    }
+                    navigator.push(RestoreBackupScreen(uriStr))
                 }
                 null
             }
-
-            else -> return false
+            13 -> {
+                intent.data?.getQueryParameter("url")?.let { repoUrl ->
+                    navigator.popUntilRoot()
+                    navigator.push(ExtensionStoresScreen(isManga = true, url = repoUrl))
+                }
+                null
+            }
+            14 -> {
+                intent.data?.getQueryParameter("url")?.let { repoUrl ->
+                    navigator.popUntilRoot()
+                    navigator.push(ExtensionStoresScreen(isManga = false, url = repoUrl))
+                }
+                null
+            }
+            else -> null
         }
 
         if (tabToOpen != null) {
@@ -757,15 +803,6 @@ class MainActivity : BaseActivity() {
 
     // <-- AM
 
-    private fun Intent.isAddMangaExtensionStoreIntent(): Boolean {
-        return (scheme == "tachiyomi" && data?.host == "add-repo") ||
-            (scheme == "mihon" && data?.host == "extension-store")
-    }
-
-    private fun Intent.isAddAnimeExtensionStoreIntent(): Boolean {
-        return (scheme == "animetail" && data?.host == "add-repo") ||
-            (scheme == "animetail" && data?.host == "extension-store")
-    }
     companion object {
         const val INTENT_SEARCH = "eu.kanade.tachiyomi.SEARCH"
         const val INTENT_ANIMESEARCH = "eu.kanade.tachiyomi.ANIMESEARCH"
@@ -904,6 +941,4 @@ class MainActivity : BaseActivity() {
 }
 
 // Splash screen
-private const val SPLASH_MIN_DURATION = 500 // ms
-private const val SPLASH_MAX_DURATION = 5000 // ms
 private const val SPLASH_EXIT_ANIM_DURATION = 400L // ms

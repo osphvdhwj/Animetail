@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -130,15 +131,15 @@ fun MediaPosterCard(
 ) {
     Column(
         modifier = modifier
-            .width(110.dp)
+            .width(115.dp)
             .clip(DS.radiusCard)
             .clickable(onClick = onClick)
             .padding(bottom = 4.dp),
     ) {
         Surface(
             modifier = Modifier
-                .width(110.dp)
-                .height(160.dp)
+                .width(115.dp)
+                .aspectRatio(2f / 3f)
                 .clip(DS.radiusCard),
             shape = DS.radiusCard,
             shadowElevation = 2.dp,
@@ -151,15 +152,7 @@ fun MediaPosterCard(
                     modifier = Modifier.fillMaxSize(),
                 )
 
-                // Badge de tipo de medio en la esquina superior izquierda
-                MediaFormatBadge(
-                    mediaType = item.mediaType,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(6.dp),
-                )
-
-                // Badge de calificación en la esquina inferior derecha
+                // Clean rating badge in the bottom right corner (redundant top-left format badge stripped)
                 if (item.rating.isNotBlank()) {
                     RatingBadge(
                         rating = item.rating,
@@ -187,6 +180,7 @@ fun MediaPosterCard(
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -208,7 +202,7 @@ fun ContinueWatchingReadingCard(
 ) {
     Card(
         modifier = modifier
-            .width(220.dp)
+            .width(200.dp)
             .clickable(onClick = onClick),
         shape = DS.radiusCard,
         colors = CardDefaults.cardColors(
@@ -221,7 +215,7 @@ fun ContinueWatchingReadingCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(124.dp)
+                    .aspectRatio(16f / 9f)
                     .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)),
             ) {
                 eu.kanade.presentation.entries.components.ItemCover.Book(
@@ -242,19 +236,11 @@ fun ContinueWatchingReadingCard(
                         ),
                 )
 
-                // Badge de formato de contenido
-                MediaFormatBadge(
-                    mediaType = mediaType,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(8.dp),
-                )
-
-                // Botón de reproducción flotante
+                // Botón de reproducción flotante centrado (insignia redundante de esquina eliminada)
                 Surface(
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .size(40.dp)
+                        .size(38.dp)
                         .clip(CircleShape),
                     color = Color.Black.copy(alpha = 0.65f),
                     contentColor = Color.White,

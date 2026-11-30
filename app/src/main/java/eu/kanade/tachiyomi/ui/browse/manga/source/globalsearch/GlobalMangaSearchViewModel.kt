@@ -16,12 +16,6 @@ import tachiyomi.domain.entries.manga.interactor.NetworkToLocalManga
 import tachiyomi.domain.source.manga.service.MangaSourceManager
 
 @AssistedInject
-/**
- * State and business logic coordinator for GlobalMangaSearchViewModel.
- *
- * Manages reactive UI state flows, coroutine lifecycle scopes,
- * and interactions with domain repositories and preferences.
- */
 class GlobalMangaSearchViewModel(
     @Assisted initialQuery: String,
     @Assisted initialExtensionFilter: String?,

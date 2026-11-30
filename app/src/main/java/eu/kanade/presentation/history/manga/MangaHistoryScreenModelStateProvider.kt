@@ -14,9 +14,6 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlin.time.toJavaInstant
 
-/**
- * Core component for MangaHistoryScreenModelStateProvider within the Animetail presentation and UI layer.
- */
 class MangaHistoryScreenModelStateProvider : PreviewParameterProvider<MangaHistoryViewModel.State> {
 
     private val multiPage = MangaHistoryViewModel.State(

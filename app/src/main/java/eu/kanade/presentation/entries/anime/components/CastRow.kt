@@ -56,12 +56,6 @@ import eu.kanade.tachiyomi.animesource.model.Credit
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-/**
- * UI presentation composable for CastRow.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun CastRow(
     cast: List<Credit>,
     modifier: Modifier = Modifier,

@@ -1,5 +1,6 @@
 ﻿package eu.kanade.presentation.browse.manga
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
@@ -7,8 +8,11 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.browse.manga.components.BaseMangaSourceItem
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.glassSurface
 import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.tachiyomi.ui.browse.manga.source.MangaSourcesFilterViewModel
 import eu.kanade.tachiyomi.util.system.LocaleHelper
@@ -20,12 +24,6 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 
 @Composable
-/**
- * UI presentation composable for MangaSourcesFilterScreen.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun MangaSourcesFilterScreen(
     navigateUp: () -> Unit,
     state: MangaSourcesFilterViewModel.State.Success,
@@ -104,14 +102,23 @@ private fun SourcesFilterHeader(
     enabled: Boolean,
     onClickItem: (String) -> Unit,
     modifier: Modifier = Modifier,
-
 ) {
-    SwitchPreferenceWidget(
-        modifier = modifier,
-        title = LocaleHelper.getSourceDisplayName(language, LocalContext.current),
-        checked = enabled,
-        onCheckedChanged = { onClickItem(language) },
-    )
+    Box(
+        modifier = modifier
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .glassSurface(
+                shape = DS.radiusCard,
+                containerColor = DS.Glass.containerColor(0.84f),
+                borderColor = DS.Glass.borderColor(0.32f),
+                borderWidth = DS.strokeHairline,
+            ),
+    ) {
+        SwitchPreferenceWidget(
+            title = LocaleHelper.getSourceDisplayName(language, LocalContext.current),
+            checked = enabled,
+            onCheckedChanged = { onClickItem(language) },
+        )
+    }
 }
 
 @Composable

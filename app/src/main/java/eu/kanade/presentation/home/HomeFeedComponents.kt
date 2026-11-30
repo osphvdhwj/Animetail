@@ -21,12 +21,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.design.DS
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
-/**
- * Encabezado de sección reutilizable.
- */
 @Composable
 fun SectionHeader(
     title: String,
@@ -42,21 +40,23 @@ fun SectionHeader(
     )
 }
 
-/**
- * Chips de filtro horizontal en el header para seleccionar el formato de contenido.
- */
 @Composable
 fun MediaFormatFilterChips(
     selectedMediaType: MediaType,
     onMediaTypeSelected: (MediaType) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val mediaTypes = remember { MediaType.entries.toTypedArray() }
     LazyRow(
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        items(MediaType.entries.toTypedArray()) { mediaType ->
+        items(
+            items = mediaTypes,
+            key = { it.name },
+            contentType = { "media_filter" },
+        ) { mediaType ->
             val isSelected = selectedMediaType == mediaType
             val label = mediaType.getLabel()
             FilterChip(
@@ -81,7 +81,7 @@ fun MediaFormatFilterChips(
                     selectedLabelColor = Color.White,
                     selectedLeadingIconColor = Color.White,
                 ),
-                shape = RoundedCornerShape(20.dp),
+                shape = DS.radiusPill,
             )
         }
     }
@@ -115,7 +115,11 @@ fun GenreFilterChips(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        items(POPULAR_GENRES) { genre ->
+        items(
+            items = POPULAR_GENRES,
+            key = { it },
+            contentType = { "genre_filter" },
+        ) { genre ->
             val isSelected = selectedGenre == genre || (selectedGenre.isEmpty() && genre == "All Genres")
             FilterChip(
                 selected = isSelected,
@@ -133,15 +137,12 @@ fun GenreFilterChips(
                     selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                     selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 ),
-                shape = RoundedCornerShape(16.dp),
+                shape = DS.radiusPill,
             )
         }
     }
 }
 
-/**
- * Componente de sección reutilizable para el feed de inicio con soporte de filtrado y límite.
- */
 @Composable
 fun HomeFeedSection(
     title: String,
@@ -174,7 +175,11 @@ fun HomeFeedSection(
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                items(filteredItems) { item ->
+                items(
+                    items = filteredItems,
+                    key = { "${it.mediaType.name}_${it.id}" },
+                    contentType = { "poster_card" },
+                ) { item ->
                     MediaPosterCard(
                         item = item,
                         onClick = { onItemClick(item) },

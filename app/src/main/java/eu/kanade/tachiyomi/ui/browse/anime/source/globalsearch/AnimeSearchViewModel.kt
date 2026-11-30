@@ -43,12 +43,6 @@ abstract class AnimeSearchViewModel(
     private val preferences: SourcePreferences,
 ) : ViewModel() {
 
-/**
- * State and business logic coordinator for AnimeSearchViewModel.
- *
- * Manages reactive UI state flows, coroutine lifecycle scopes,
- * and interactions with domain repositories and preferences.
- */
     val state: StateFlow<State>
         field = MutableStateFlow<State>(initialState)
 

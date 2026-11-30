@@ -127,12 +127,6 @@ import kotlin.time.Instant
 
 @Composable
 @Suppress("ParameterNaming", "LongMethod")
-/**
- * Screen-level composable hierarchy for AnimeScreen.
- *
- * Configures the scaffold, top app bars, scroll behavior,
- * and responsive content layout for this screen.
- */
 fun AnimeScreen(
     state: AnimeViewModel.State.Success,
     snackbarHostState: SnackbarHostState,

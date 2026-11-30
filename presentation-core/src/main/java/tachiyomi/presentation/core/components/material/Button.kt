@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.InternalCoroutinesApi
+import tachiyomi.presentation.core.design.bouncyPress
 import tachiyomi.presentation.core.util.animateElevation
 import androidx.compose.material3.ButtonDefaults as M3ButtonDefaults
 
@@ -105,7 +106,11 @@ fun Button(
 
     Surface(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.bouncyPress(
+            enabled = enabled,
+            pressedScale = 0.95f,
+            interactionSource = interactionSource,
+        ),
         onLongClick = onLongClick,
         shape = shape,
         color = containerColor,

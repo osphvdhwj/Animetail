@@ -25,11 +25,6 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.i18n.stringResource
 
-/**
- * Navigation tab descriptor for LibraryTab.
- *
- * Implements Voyager Tab navigation, defining icon, title, and routed content.
- */
 enum class LibraryMediaType {
     ANIME,
     MANGA,

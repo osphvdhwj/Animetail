@@ -8,12 +8,6 @@ import eu.kanade.tachiyomi.ui.player.controls.components.dialogs.IntegerPickerDi
 import java.time.format.DateTimeFormatter
 
 @Composable
-/**
- * UI presentation composable for PlayerDialogs.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun PlayerDialogs(
     dialogShown: Dialogs,
 

@@ -70,40 +70,19 @@ class AnimeStatsViewModel(
             val onHoldCount = distinctLibraryAnime.count { it.anime.status.toInt() == SAnime.ON_HIATUS }
             val droppedCount = distinctLibraryAnime.count { it.anime.status.toInt() == SAnime.CANCELLED }
 
-            // Extract genres
-            val genreCounts = mutableMapOf<String, Int>()
-            distinctLibraryAnime.forEach { libAnime ->
-                libAnime.anime.genre?.forEach { rawGenre ->
-                    rawGenre.split(",", "/").map { it.trim() }.filter { it.isNotBlank() }.forEach { g ->
-                        genreCounts[g] = (genreCounts[g] ?: 0) + 1
-                    }
-                }
-            }
-            val topGenres = genreCounts.entries
-                .sortedByDescending { it.value }
-                .take(8)
-                .map { it.key to it.value }
+            // Extract genres & studios via Rust native aggregation
+            val rawGenres = distinctLibraryAnime.flatMap { it.anime.genre.orEmpty() }
+            val topGenres = eu.kanade.tachiyomi.rust.RustCoreEngine.topTagCounts(rawGenres, 8)
 
-            // Extract studios / authors
-            val studioCounts = mutableMapOf<String, Int>()
-            distinctLibraryAnime.forEach { libAnime ->
-                val studio = libAnime.anime.author?.trim()?.takeIf { it.isNotBlank() }
+            val rawStudios = distinctLibraryAnime.mapNotNull { libAnime ->
+                libAnime.anime.author?.trim()?.takeIf { it.isNotBlank() }
                     ?: libAnime.anime.artist?.trim()?.takeIf { it.isNotBlank() }
-                if (studio != null) {
-                    studioCounts[studio] = (studioCounts[studio] ?: 0) + 1
-                }
             }
-            val topStudios = studioCounts.entries
-                .sortedByDescending { it.value }
-                .take(5)
-                .map { it.key to it.value }
+            val topStudios = eu.kanade.tachiyomi.rust.RustCoreEngine.topTagCounts(rawStudios, 5)
 
-            // Score Distribution across trackers
-            val scoreDist = mutableMapOf<Int, Int>()
-            scoredAnimeTrackerMap.values.flatten().forEach { track ->
-                val s = get10PointScore(track).toInt().coerceIn(1, 10)
-                scoreDist[s] = (scoreDist[s] ?: 0) + 1
-            }
+            // Score Distribution across trackers via Rust histogram
+            val allScores = scoredAnimeTrackerMap.values.flatten().map(::get10PointScore).toDoubleArray()
+            val scoreDist = eu.kanade.tachiyomi.rust.RustCoreEngine.scoreHistogram10(allScores)
 
             // Per-Tracker Statistics Breakdown (AniList, MAL, Kitsu, Shikimori, Bangumi, Simkl, etc.)
             val allAnimeTrackers = trackerManager.trackers.filter { it is AnimeTracker }

@@ -20,9 +20,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.RotateLeft
 import androidx.compose.material.icons.outlined.Search
@@ -57,10 +59,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import eu.kanade.presentation.design.DS
 import eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch
 import eu.kanade.tachiyomi.data.track.model.MangaTrackSearch
 import kotlinx.coroutines.launch
@@ -92,6 +96,7 @@ fun TinderDiscoveryDeck(
     bothSidesDismiss: Boolean = false,
     onSearchInSources: ((SwipeableMediaCard) -> Unit)? = null,
     modifier: Modifier = Modifier,
+    bottomPadding: Dp = 8.dp,
 ) {
     var mediaTypeFilter by remember { mutableIntStateOf(0) } // 0: All, 1: Anime, 2: Manga
     val filteredItems = remember(items, mediaTypeFilter) {
@@ -147,11 +152,11 @@ fun TinderDiscoveryDeck(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = bottomPadding.coerceAtLeast(8.dp)),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        // Top Filter Bar: [ All | 🎬 Anime | 📖 Manga ]
+        // Top Filter Bar: [ All | Anime | Manga ]
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -172,31 +177,47 @@ fun TinderDiscoveryDeck(
                     selectedContainerColor = MaterialTheme.colorScheme.primary,
                     selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
                 ),
-                shape = RoundedCornerShape(16.dp),
+                shape = DS.radiusCard,
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
             FilterChip(
                 selected = mediaTypeFilter == 1,
                 onClick = { mediaTypeFilter = 1; currentIndex = 0 },
-                label = { Text("🎬 Anime", fontSize = 12.sp) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Outlined.Movie,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                },
+                label = { Text("Anime", fontSize = 12.sp) },
                 border = null,
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = MaterialTheme.colorScheme.primary,
                     selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
                 ),
-                shape = RoundedCornerShape(16.dp),
+                shape = DS.radiusCard,
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
             FilterChip(
                 selected = mediaTypeFilter == 2,
                 onClick = { mediaTypeFilter = 2; currentIndex = 0 },
-                label = { Text("📖 Manga", fontSize = 12.sp) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.MenuBook,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                },
+                label = { Text("Manga", fontSize = 12.sp) },
                 border = null,
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = MaterialTheme.colorScheme.primary,
                     selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
                 ),
-                shape = RoundedCornerShape(16.dp),
+                shape = DS.radiusCard,
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
         }
@@ -406,7 +427,7 @@ private fun DeckCardItem(
 ) {
     Card(
         onClick = onClick,
-        shape = RoundedCornerShape(22.dp),
+        shape = DS.radiusBento,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = null,
@@ -485,12 +506,12 @@ private fun DeckCardItem(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = DS.radiusSmall,
                     color = MaterialTheme.colorScheme.primary,
                 ) {
                     Text(
                         text = if (card.isAnime) "ANIME" else "MANGA",
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -499,7 +520,7 @@ private fun DeckCardItem(
 
                 if (card.score > 0f) {
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = DS.radiusSmall,
                         color = Color.Black.copy(alpha = 0.65f),
                     ) {
                         Row(

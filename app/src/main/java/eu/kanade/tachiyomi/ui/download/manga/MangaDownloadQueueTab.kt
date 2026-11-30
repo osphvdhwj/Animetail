@@ -15,11 +15,6 @@ import eu.kanade.presentation.components.TabContent
 import tachiyomi.i18n.aniyomi.AYMR
 
 @Composable
-/**
- * Navigation tab descriptor for MangaDownloadQueueTab.
- *
- * Implements Voyager Tab navigation, defining icon, title, and routed content.
- */
 fun Screen.mangaDownloadTab(
     nestedScrollConnection: NestedScrollConnection,
 ): TabContent {

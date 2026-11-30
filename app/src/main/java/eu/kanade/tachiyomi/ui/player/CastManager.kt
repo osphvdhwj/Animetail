@@ -46,9 +46,6 @@ import tachiyomi.i18n.tail.TLMR
 import java.util.LinkedList
 import kotlin.coroutines.resume
 
-/**
- * Core component for CastManager within the Animetail presentation and UI layer.
- */
 class CastManager(
     val activity: ComponentActivity,
     val preferenceStore: PreferenceStore,

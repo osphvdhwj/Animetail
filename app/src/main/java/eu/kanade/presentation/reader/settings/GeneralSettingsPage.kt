@@ -1,11 +1,22 @@
 ﻿package eu.kanade.presentation.reader.settings
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsViewModel
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
@@ -33,9 +44,6 @@ private val flashColors = listOf(
 
 @Composable
 internal fun ColumnScope.GeneralPage(viewModel: ReaderSettingsViewModel) {
-/**
- * Core component for GeneralSettingsPage within the Animetail presentation and UI layer.
- */
     val readerTheme by viewModel.preferences.readerTheme.collectAsState()
 
     val flashPageState by viewModel.preferences.flashOnPageChange.collectAsState()
@@ -51,9 +59,13 @@ internal fun ColumnScope.GeneralPage(viewModel: ReaderSettingsViewModel) {
 
     SettingsChipRow(MR.strings.pref_reader_theme) {
         themes.map { (labelRes, value) ->
+            val chipInteraction = remember(value) { MutableInteractionSource() }
             FilterChip(
                 selected = readerTheme == value,
                 onClick = { viewModel.preferences.readerTheme.set(value) },
+                interactionSource = chipInteraction,
+                shape = DS.radiusPill,
+                modifier = Modifier.bouncyPress(pressedScale = 0.94f, interactionSource = chipInteraction),
                 label = { Text(stringResource(labelRes)) },
             )
         }
@@ -68,6 +80,7 @@ internal fun ColumnScope.GeneralPage(viewModel: ReaderSettingsViewModel) {
 
     SettingsChipRow(MR.strings.pref_vertical_navigator) {
         ReadingMode.entries.filter { it != ReadingMode.DEFAULT }.forEach { mode ->
+            val chipInteraction = remember(mode) { MutableInteractionSource() }
             FilterChip(
                 selected = verticalNavigatorModes.contains(mode),
                 onClick = {
@@ -78,27 +91,36 @@ internal fun ColumnScope.GeneralPage(viewModel: ReaderSettingsViewModel) {
                     }
                     viewModel.preferences.verticalNavigator.set(newModes)
                 },
+                interactionSource = chipInteraction,
+                shape = DS.radiusPill,
+                modifier = Modifier.bouncyPress(pressedScale = 0.94f, interactionSource = chipInteraction),
                 label = { Text(stringResource(mode.stringRes)) },
             )
         }
     }
 
-    if (verticalNavigatorModes.isNotEmpty()) {
-        val verticalNavigatorHeightPref = viewModel.preferences.verticalNavigatorHeight
-        val verticalNavigatorHeight by verticalNavigatorHeightPref.collectAsState()
+    AnimatedVisibility(
+        visible = verticalNavigatorModes.isNotEmpty(),
+        enter = expandVertically(DS.Motion.emphasized()) + fadeIn(DS.Motion.fast()),
+        exit = shrinkVertically(DS.Motion.emphasized()) + fadeOut(DS.Motion.fast()),
+    ) {
+        Column {
+            val verticalNavigatorHeightPref = viewModel.preferences.verticalNavigatorHeight
+            val verticalNavigatorHeight by verticalNavigatorHeightPref.collectAsState()
 
-        CheckboxItem(
-            label = stringResource(MR.strings.pref_webtoon_vertical_navigator_on_left),
-            pref = viewModel.preferences.verticalNavigatorOnLeft,
-        )
+            CheckboxItem(
+                label = stringResource(MR.strings.pref_webtoon_vertical_navigator_on_left),
+                pref = viewModel.preferences.verticalNavigatorOnLeft,
+            )
 
-        SliderItem(
-            label = stringResource(MR.strings.pref_vertical_navigator_height),
-            value = verticalNavigatorHeight,
-            valueRange = 65..100,
-            steps = 6,
-            onChange = { verticalNavigatorHeightPref.set(it) },
-        )
+            SliderItem(
+                label = stringResource(MR.strings.pref_vertical_navigator_height),
+                value = verticalNavigatorHeight,
+                valueRange = 65..100,
+                steps = 6,
+                onChange = { verticalNavigatorHeightPref.set(it) },
+            )
+        }
     }
 
     CheckboxItem(
@@ -138,32 +160,42 @@ internal fun ColumnScope.GeneralPage(viewModel: ReaderSettingsViewModel) {
         label = stringResource(MR.strings.pref_flash_page),
         pref = viewModel.preferences.flashOnPageChange,
     )
-    if (flashPageState) {
-        SliderItem(
-            value = flashMillis / ReaderPreferences.MILLI_CONVERSION,
-            valueRange = 1..15,
-            label = stringResource(MR.strings.pref_flash_duration),
-            valueText = stringResource(MR.strings.pref_flash_duration_summary, flashMillis),
-            onChange = { flashMillisPref.set(it * ReaderPreferences.MILLI_CONVERSION) },
-            pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        )
-        SliderItem(
-            value = flashInterval,
-            valueRange = 1..10,
-            label = stringResource(MR.strings.pref_flash_page_interval),
-            valueText = pluralStringResource(MR.plurals.pref_pages, flashInterval, flashInterval),
-            onChange = {
-                flashIntervalPref.set(it)
-            },
-            pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        )
-        SettingsChipRow(MR.strings.pref_flash_with) {
-            flashColors.map { (labelRes, value) ->
-                FilterChip(
-                    selected = flashColor == value,
-                    onClick = { flashColorPref.set(value) },
-                    label = { Text(stringResource(labelRes)) },
-                )
+    AnimatedVisibility(
+        visible = flashPageState,
+        enter = expandVertically(DS.Motion.emphasized()) + fadeIn(DS.Motion.fast()),
+        exit = shrinkVertically(DS.Motion.emphasized()) + fadeOut(DS.Motion.fast()),
+    ) {
+        Column {
+            SliderItem(
+                value = flashMillis / ReaderPreferences.MILLI_CONVERSION,
+                valueRange = 1..15,
+                label = stringResource(MR.strings.pref_flash_duration),
+                valueText = stringResource(MR.strings.pref_flash_duration_summary, flashMillis),
+                onChange = { flashMillisPref.set(it * ReaderPreferences.MILLI_CONVERSION) },
+                pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            )
+            SliderItem(
+                value = flashInterval,
+                valueRange = 1..10,
+                label = stringResource(MR.strings.pref_flash_page_interval),
+                valueText = pluralStringResource(MR.plurals.pref_pages, flashInterval, flashInterval),
+                onChange = {
+                    flashIntervalPref.set(it)
+                },
+                pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            )
+            SettingsChipRow(MR.strings.pref_flash_with) {
+                flashColors.map { (labelRes, value) ->
+                    val chipInteraction = remember(value) { MutableInteractionSource() }
+                    FilterChip(
+                        selected = flashColor == value,
+                        onClick = { flashColorPref.set(value) },
+                        interactionSource = chipInteraction,
+                        shape = DS.radiusPill,
+                        modifier = Modifier.bouncyPress(pressedScale = 0.94f, interactionSource = chipInteraction),
+                        label = { Text(stringResource(labelRes)) },
+                    )
+                }
             }
         }
     }

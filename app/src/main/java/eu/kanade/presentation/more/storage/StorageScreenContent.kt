@@ -32,8 +32,9 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.glassBento
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -101,19 +102,18 @@ fun StorageScreenContent(
 
                     // Proportional Visualizer Bar
                     if (state.items.isNotEmpty() && totalSize > 0f) {
-                        Card(
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                            ),
-                            modifier = Modifier.fillMaxWidth(),
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .glassBento(
+                                    shape = DS.radiusBento,
+                                    containerColor = DS.Glass.containerColor(0.84f),
+                                    borderColor = DS.Glass.borderColor(0.32f),
+                                    elevation = DS.elevationLow,
+                                )
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -135,7 +135,7 @@ fun StorageScreenContent(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(12.dp)
-                                        .clip(RoundedCornerShape(6.dp)),
+                                        .clip(DS.radiusPill),
                                 ) {
                                     state.items.take(8).forEach { item ->
                                         val fraction = (item.size / totalSize).coerceIn(0f, 1f)
@@ -176,12 +176,11 @@ fun StorageScreenContent(
                                         }
                                     }
                                 }
-                            }
                         }
                     }
 
                     // Search and Filter Bar
-                    OutlinedTextField(
+                    androidx.compose.material3.OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
                         modifier = Modifier.fillMaxWidth(),
@@ -194,10 +193,10 @@ fun StorageScreenContent(
                             )
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = DS.radiusPill,
                         colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            unfocusedContainerColor = DS.Glass.containerColor(0.78f),
+                            focusedContainerColor = DS.Glass.containerColorHigh(0.90f),
                         ),
                     )
                 }

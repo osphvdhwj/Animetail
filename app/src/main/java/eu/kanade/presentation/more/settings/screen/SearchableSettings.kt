@@ -9,9 +9,6 @@ import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.PreferenceScaffold
 import eu.kanade.presentation.util.LocalBackPress
 
-/**
- * Core component for SearchableSettings within the Animetail presentation and UI layer.
- */
 interface SearchableSettings : Screen {
 
     @Composable

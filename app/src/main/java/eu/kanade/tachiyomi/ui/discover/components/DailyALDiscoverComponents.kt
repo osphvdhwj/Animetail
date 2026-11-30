@@ -1,9 +1,14 @@
 package eu.kanade.tachiyomi.ui.discover.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -40,12 +45,28 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Upcoming
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.AutoFixHigh
+import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.Favorite
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.LiveTv
+import androidx.compose.material.icons.outlined.LocalCafe
+import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material.icons.outlined.RocketLaunch
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SentimentVerySatisfied
+import androidx.compose.material.icons.outlined.SportsSoccer
+import androidx.compose.material.icons.outlined.TheaterComedy
 import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Card
@@ -57,6 +78,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -73,11 +98,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
+import eu.kanade.presentation.design.glassBento
+import eu.kanade.presentation.design.glassIsland
 import eu.kanade.presentation.design.glassPill
 import eu.kanade.presentation.design.glassSurface
 import eu.kanade.tachiyomi.data.track.model.AiringEpisode
 import eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch
 import eu.kanade.tachiyomi.data.track.model.MangaTrackSearch
+import eu.kanade.tachiyomi.ui.discover.TrackerSource
 
 private val DAILY_AL_SEGMENTED_TABS = listOf(
     Triple(0, "Anime", Icons.Outlined.Movie),
@@ -273,8 +302,124 @@ fun DailyALSegmentedPicker(
 }
 
 /**
- * Discover's section bar with a sliding pill indicator that glides between
- * tabs (spring) and a subtle scale pop on the newly selected tab.
+ * DailyAL-style Website & Tracker Source Selector ("per website support").
+ *
+ * Automatically filters tracking providers based on media type (Anime vs Manga),
+ * highlights login authentication status with green indicator dots, and provides
+ * smooth 1-tap switching between sources with fluid pill animations.
+ *
+ * @param selectedTracker Currently active tracker source (e.g. AniList, MyAnimeList, Kitsu).
+ * @param isManga Whether the user is currently browsing Manga or Anime.
+ * @param onSelectTracker Callback when a website is selected.
+ * @param isTrackerLoggedIn Function checking if the user is authenticated on the tracker.
+ * @param modifier Layout modifier.
+ */
+@Composable
+fun DailyALWebsiteSelector(
+    selectedTracker: TrackerSource,
+    isManga: Boolean,
+    onSelectTracker: (TrackerSource) -> Unit,
+    isTrackerLoggedIn: (TrackerSource) -> Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val availableTrackers = remember(isManga) {
+        TrackerSource.entries.filter { if (isManga) it.supportsManga else it.supportsAnime }
+    }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // Leading website icon badge
+        Surface(
+            shape = DS.radiusPill,
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            modifier = Modifier.size(32.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.Outlined.Language,
+                    contentDescription = "Website Sources",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+
+        availableTrackers.forEach { tracker ->
+            val isSelected = tracker == selectedTracker
+            val loggedIn = isTrackerLoggedIn(tracker)
+
+            val containerColor by animateColorAsState(
+                targetValue = if (isSelected) {
+                    MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.70f)
+                },
+                animationSpec = DS.Motion.emphasized(),
+                label = "website_container_${tracker.name}",
+            )
+            val contentColor by animateColorAsState(
+                targetValue = if (isSelected) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                animationSpec = DS.Motion.emphasized(),
+                label = "website_content_${tracker.name}",
+            )
+
+            Surface(
+                shape = DS.radiusPill,
+                color = Color.Transparent,
+                contentColor = contentColor,
+                modifier = Modifier
+                    .bouncyPress(pressedScale = 0.94f)
+                    .glassPill(
+                        containerColor = if (isSelected) {
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.88f)
+                        } else {
+                            DS.Glass.containerColorHigh(0.72f)
+                        },
+                        borderColor = if (isSelected) {
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+                        } else {
+                            DS.Glass.borderColor(0.30f)
+                        },
+                    )
+                    .clip(DS.radiusPill)
+                    .clickable { onSelectTracker(tracker) },
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (loggedIn) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.size(6.dp),
+                        ) {}
+                    }
+                    Text(
+                        text = tracker.displayName,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Discover's frosted glass section bar with a bouncy spring sliding capsule indicator.
  */
 @Composable
 fun DiscoverSectionBar(
@@ -284,12 +429,17 @@ fun DiscoverSectionBar(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        shape = DS.radiusHero,
-        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f),
-        tonalElevation = 2.dp,
+        shape = DS.radiusPill,
+        color = Color.Transparent,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .glassIsland(
+                shape = DS.radiusPill,
+                containerColor = DS.Glass.containerColor(0.84f),
+                borderColor = DS.Glass.borderColor(0.42f),
+                elevation = DS.elevationLow,
+            ),
     ) {
         BoxWithConstraints(
             modifier = Modifier
@@ -299,15 +449,15 @@ fun DiscoverSectionBar(
             val tabWidth = maxWidth / tabs.size
             val indicatorOffset by animateDpAsState(
                 targetValue = tabWidth * selectedIndex,
-                animationSpec = DS.Motion.slide(),
+                animationSpec = DS.Motion.pop(),
                 label = "section_indicator",
             )
             Box(
                 modifier = Modifier
                     .width(tabWidth)
-                    .height(40.dp)
+                    .height(38.dp)
                     .offset(x = indicatorOffset)
-                    .clip(DS.radiusCard)
+                    .clip(DS.radiusPill)
                     .background(MaterialTheme.colorScheme.primary),
             )
 
@@ -325,13 +475,14 @@ fun DiscoverSectionBar(
                     Row(
                         modifier = Modifier
                             .weight(1f)
+                            .height(38.dp)
+                            .bouncyPress(pressedScale = 0.93f)
                             .graphicsLayer {
                                 scaleX = scale
                                 scaleY = scale
                             }
-                            .clip(DS.radiusCard)
-                            .clickable { onSelect(index) }
-                            .padding(vertical = 10.dp),
+                            .clip(DS.radiusPill)
+                            .clickable { onSelect(index) },
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -343,19 +494,22 @@ fun DiscoverSectionBar(
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             },
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(16.dp),
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(5.dp))
                         Text(
                             text = title,
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             color = if (isSelected) {
                                 MaterialTheme.colorScheme.onPrimary
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             },
+                            fontSize = 12.sp,
                             maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -365,8 +519,102 @@ fun DiscoverSectionBar(
 }
 
 /**
+ * DailyAL-style Collapsible Accordion Section replicating `Accordion` (lib/widgets/home/accordion.dart).
+ *
+ * Allows folding and unfolding large sections (e.g. Rankings & Charts, Genres, Filters)
+ * with a smooth expanding/shrinking animation and animated rotating chevron arrow.
+ *
+ * @param title Section title (e.g. "Rankings & Top Charts").
+ * @param subtitle Optional descriptive subtitle.
+ * @param initialExpanded Whether the section starts folded or unfolded.
+ * @param trailing Optional trailing composable (e.g. badge or action button).
+ * @param content The composable content to display when unfolded.
+ */
+@Composable
+fun DailyALAccordionSection(
+    title: String,
+    subtitle: String? = null,
+    initialExpanded: Boolean = true,
+    trailing: (@Composable () -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    var isExpanded by rememberSaveable { mutableStateOf(initialExpanded) }
+    val arrowRotation by animateFloatAsState(
+        targetValue = if (isExpanded) 180f else 0f,
+        animationSpec = DS.Motion.emphasized(),
+        label = "accordion_arrow",
+    )
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Surface(
+            onClick = { isExpanded = !isExpanded },
+            shape = DS.radiusCard,
+            color = Color.Transparent,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 2.dp),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    trailing?.invoke()
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.7f),
+                        modifier = Modifier.size(28.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Outlined.ExpandMore,
+                                contentDescription = if (isExpanded) "Collapse" else "Expand",
+                                modifier = Modifier
+                                    .size(18.dp)
+                                    .graphicsLayer { rotationZ = arrowRotation },
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        AnimatedVisibility(
+            visible = isExpanded,
+            enter = expandVertically(animationSpec = DS.Motion.emphasized()) + fadeIn(animationSpec = DS.Motion.fast()),
+            exit = shrinkVertically(animationSpec = DS.Motion.emphasized()) + fadeOut(animationSpec = DS.Motion.fast()),
+        ) {
+            content()
+        }
+    }
+}
+
+/**
  * DailyAL Quick Action Chips Strip:
- * [ 🎲 Random Roll | 🌸 Seasonal Chart | 🏆 Top 100 ]
+ * [ Random Roll | Seasonal Chart | Top 100 ]
  *
  * Provides instant 1-tap shortcuts replicating DailyAL's explore page header chips.
  *
@@ -393,26 +641,26 @@ fun DailyALQuickActionBar(
         DailyALActionChip(
             icon = Icons.Filled.Casino,
             label = "Random Roll",
-            accentColor = Color(0xFFE91E63),
+            accentColor = MaterialTheme.colorScheme.primary,
             onClick = onRandomClick,
         )
         DailyALActionChip(
             icon = Icons.Filled.AutoAwesome,
             label = "Seasonal Chart",
-            accentColor = Color(0xFF9C27B0),
+            accentColor = MaterialTheme.colorScheme.tertiary,
             onClick = onSeasonalClick,
         )
         DailyALActionChip(
             icon = Icons.Filled.EmojiEvents,
             label = "Top 100",
-            accentColor = Color(0xFFFF9800),
+            accentColor = MaterialTheme.colorScheme.secondary,
             onClick = onTop100Click,
         )
     }
 }
 
 /**
- * Capsule action chip with 18dp radius and tinted icon.
+ * Capsule action chip with frosted glass surface and bouncy press scale.
  */
 @Composable
 private fun DailyALActionChip(
@@ -425,6 +673,7 @@ private fun DailyALActionChip(
         shape = DS.radiusPill,
         color = Color.Transparent,
         modifier = Modifier
+            .bouncyPress(pressedScale = 0.94f)
             .glassPill(
                 containerColor = DS.Glass.containerColorHigh(0.85f),
                 borderColor = DS.Glass.borderColor(0.35f),
@@ -461,13 +710,14 @@ private fun DailyALActionChip(
  *
  * @param title Title of the featured media item.
  * @param imageUrl High-resolution banner or poster artwork URL.
- * @param seasonBadge Season highlight tag (e.g. "🌸 THIS SEASON").
+ * @param seasonBadge Season highlight tag (e.g. "THIS SEASON").
  * @param score Formatted mean score (e.g. "8.9").
  * @param format Format indicator (e.g. "TV", "MOVIE").
  * @param status Broadcasting status (e.g. "RELEASING").
  * @param summary Synopsis text preview.
  * @param onClick Callback when the spotlight banner is tapped.
  * @param modifier Optional layout modifier.
+ * @param seasonBadgeIcon Optional leading Material icon for the season badge.
  */
 @Composable
 fun DailyALHeroBanner(
@@ -480,17 +730,19 @@ fun DailyALHeroBanner(
     summary: String? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    seasonBadgeIcon: ImageVector? = null,
 ) {
     Card(
-        shape = DS.radiusHero,
+        shape = DS.radiusBento,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        border = BorderStroke(DS.strokeHairline, DS.Glass.borderColor(0.35f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+        border = BorderStroke(DS.strokeHairline, DS.Glass.borderColor(0.42f)),
         modifier = modifier
             .fillMaxWidth()
-            .height(200.dp)
+            .height(210.dp)
             .padding(horizontal = 16.dp, vertical = 4.dp)
-            .clip(DS.radiusHero)
+            .bouncyPress(pressedScale = 0.97f)
+            .clip(DS.radiusBento)
             .clickable(onClick = onClick),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -535,12 +787,24 @@ fun DailyALHeroBanner(
                         color = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary,
                     ) {
-                        Text(
-                            text = seasonBadge,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold,
+                        Row(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                        )
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            if (seasonBadgeIcon != null) {
+                                Icon(
+                                    imageVector = seasonBadgeIcon,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(12.dp),
+                                )
+                            }
+                            Text(
+                                text = seasonBadge,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                            )
+                        }
                     }
 
                     if (!score.isNullOrBlank()) {
@@ -738,16 +1002,19 @@ fun DailyALRankingCategoryGrid(
     isAnime: Boolean,
     onCategoryClick: (String) -> Unit,
     modifier: Modifier = Modifier,
+    showHeader: Boolean = true,
 ) {
     val categories = if (isAnime) ANIME_RANKING_CATEGORIES else MANGA_RANKING_CATEGORIES
 
     Column(modifier = modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-        Text(
-            text = if (isAnime) "Anime Rankings & Charts" else "Manga Rankings & Charts",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 10.dp),
-        )
+        if (showHeader) {
+            Text(
+                text = if (isAnime) "Anime Rankings & Charts" else "Manga Rankings & Charts",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(bottom = 10.dp),
+            )
+        }
 
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
@@ -861,7 +1128,7 @@ fun DailyALRankingCategoryGrid(
 }
 
 /**
- * DailyAL Section Header with "View All →" button (VisibleSection).
+ * DailyAL Section Header with "View All" button (VisibleSection).
  *
  * @param title Header title text (20sp bold).
  * @param subtitle Optional subtitle text.
@@ -882,17 +1149,21 @@ fun DailyALSectionHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column {
+        Column(modifier = Modifier.weight(1f, fill = false)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -956,10 +1227,12 @@ fun DailyALMediaCard(
     releaseProgress: Float? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    fillWidth: Boolean = false,
 ) {
     Column(
         modifier = modifier
-            .width(140.dp)
+            .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier.width(140.dp))
+            .bouncyPress(pressedScale = 0.95f)
             .clip(DS.radiusCard)
             .clickable(onClick = onClick),
     ) {
@@ -967,7 +1240,7 @@ fun DailyALMediaCard(
             shape = DS.radiusCard,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            border = BorderStroke(DS.strokeHairline, DS.Glass.borderColor(0.25f)),
+            border = BorderStroke(DS.strokeHairline, DS.Glass.borderColor(0.32f)),
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f / 1.4f),
@@ -1004,7 +1277,7 @@ fun DailyALMediaCard(
                             .fillMaxWidth()
                             .height(2.5.dp)
                             .align(Alignment.TopCenter)
-                            .clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp))
+                            .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
                             .background(Color.Black.copy(alpha = 0.40f)),
                     ) {
                         // Underlay: Amber release progress indicator
@@ -1064,7 +1337,7 @@ fun DailyALMediaCard(
                         }
                     } else if (!format.isNullOrBlank()) {
                         Surface(
-                            shape = RoundedCornerShape(5.dp),
+                            shape = DS.radiusSmall,
                             color = Color.Black.copy(alpha = 0.65f),
                             contentColor = Color.White,
                         ) {
@@ -1137,11 +1410,12 @@ fun DailyALMediaCard(
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        // Clean 2-Line Media Title
+        // Clean 2-Line Media Title with uniform height
         Text(
             text = title,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
+            minLines = 2,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             lineHeight = 16.sp,
@@ -1385,25 +1659,25 @@ fun DailyALAiringRail(
  */
 data class DailyALGenreItem(
     val name: String,
-    val emoji: String,
+    val icon: ImageVector,
     val color: Color,
 )
 
 private val DAILY_AL_GENRES = listOf(
-    DailyALGenreItem("Action", "💥", Color(0xFFE53935)),
-    DailyALGenreItem("Adventure", "🗺️", Color(0xFFFB8C00)),
-    DailyALGenreItem("Comedy", "😂", Color(0xFFFDD835)),
-    DailyALGenreItem("Drama", "🎭", Color(0xFF8E24AA)),
-    DailyALGenreItem("Fantasy", "🧙", Color(0xFF5E35B1)),
-    DailyALGenreItem("Romance", "💖", Color(0xFFE91E63)),
-    DailyALGenreItem("Sci-Fi", "🚀", Color(0xFF00ACC1)),
-    DailyALGenreItem("Slice of Life", "☕", Color(0xFF43A047)),
-    DailyALGenreItem("Mystery", "🔍", Color(0xFF3949AB)),
-    DailyALGenreItem("Horror", "👻", Color(0xFF424242)),
-    DailyALGenreItem("Supernatural", "🔮", Color(0xFF673AB7)),
-    DailyALGenreItem("Sports", "⚽", Color(0xFF039BE5)),
-    DailyALGenreItem("Suspense", "⚡", Color(0xFFD81B60)),
-    DailyALGenreItem("Award Winning", "🏆", Color(0xFFFFB300)),
+    DailyALGenreItem("Action", Icons.Outlined.LocalFireDepartment, Color(0xFFE53935)),
+    DailyALGenreItem("Adventure", Icons.Outlined.Explore, Color(0xFFFB8C00)),
+    DailyALGenreItem("Comedy", Icons.Outlined.SentimentVerySatisfied, Color(0xFFF59E0B)),
+    DailyALGenreItem("Drama", Icons.Outlined.TheaterComedy, Color(0xFF9C27B0)),
+    DailyALGenreItem("Fantasy", Icons.Outlined.AutoFixHigh, Color(0xFF7E57C2)),
+    DailyALGenreItem("Romance", Icons.Outlined.Favorite, Color(0xFFE91E63)),
+    DailyALGenreItem("Sci-Fi", Icons.Outlined.RocketLaunch, Color(0xFF00ACC1)),
+    DailyALGenreItem("Slice of Life", Icons.Outlined.LocalCafe, Color(0xFF43A047)),
+    DailyALGenreItem("Mystery", Icons.Outlined.Search, Color(0xFF5C6BC0)),
+    DailyALGenreItem("Horror", Icons.Outlined.DarkMode, Color(0xFF78909C)),
+    DailyALGenreItem("Supernatural", Icons.Outlined.AutoAwesome, Color(0xFF8E24AA)),
+    DailyALGenreItem("Sports", Icons.Outlined.SportsSoccer, Color(0xFF039BE5)),
+    DailyALGenreItem("Suspense", Icons.Outlined.Bolt, Color(0xFFD81B60)),
+    DailyALGenreItem("Award Winning", Icons.Outlined.EmojiEvents, Color(0xFFF59E0B)),
 )
 
 private val ANIME_SEARCH_TAGS = listOf(
@@ -1432,26 +1706,30 @@ private val MANGA_SEARCH_TAGS = listOf(
 /**
  * DailyAL All Genres & Themes Grid (AllGenreWidget).
  *
- * Renders a 2-column adaptive flow of genres with representative emojis and tinted backgrounds.
+ * Renders a 2-column adaptive flow of genres with crisp Material icons inside tinted icon badges.
  *
  * @param onGenreClick Callback invoked when a genre card is tapped.
  * @param modifier Optional layout modifier.
+ * @param showHeader Whether to show the section title above the grid.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DailyALGenreGrid(
     onGenreClick: (String) -> Unit,
     modifier: Modifier = Modifier,
+    showHeader: Boolean = true,
 ) {
     val genres = DAILY_AL_GENRES
 
     Column(modifier = modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-        Text(
-            text = "Browse by Genre & Theme",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 10.dp),
-        )
+        if (showHeader) {
+            Text(
+                text = "Browse by Genre & Theme",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(bottom = 10.dp),
+            )
+        }
 
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
@@ -1461,21 +1739,36 @@ fun DailyALGenreGrid(
         ) {
             genres.forEach { genre ->
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = DS.radiusCard,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    border = BorderStroke(DS.strokeHairline, DS.Glass.borderColor(0.30f)),
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(DS.radiusCard)
                         .clickable { onGenreClick(genre.name) },
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Text(text = genre.emoji, fontSize = 18.sp)
+                        Surface(
+                            shape = DS.radiusMedium,
+                            color = genre.color.copy(alpha = 0.14f),
+                            border = BorderStroke(DS.strokeHairline, genre.color.copy(alpha = 0.28f)),
+                            modifier = Modifier.size(34.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = genre.icon,
+                                    contentDescription = null,
+                                    tint = genre.color,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
                         Text(
                             text = genre.name,
                             style = MaterialTheme.typography.bodyMedium,
@@ -1483,6 +1776,7 @@ fun DailyALGenreGrid(
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
@@ -1516,10 +1810,11 @@ fun DailyALSearchTagStrip(
     ) {
         tags.forEach { (tag, label) ->
             Surface(
-                shape = DS.radiusCard,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shape = DS.radiusPill,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f),
+                border = BorderStroke(DS.strokeHairline, DS.Glass.borderColor(0.30f)),
                 modifier = Modifier
-                    .clip(DS.radiusCard)
+                    .clip(DS.radiusPill)
                     .clickable { onTagClick(tag) },
             ) {
                 Text(

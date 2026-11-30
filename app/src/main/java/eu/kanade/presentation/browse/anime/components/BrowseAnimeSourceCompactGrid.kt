@@ -21,12 +21,6 @@ import tachiyomi.domain.entries.anime.model.AnimeCover
 import tachiyomi.presentation.core.util.plus
 
 @Composable
-/**
- * UI presentation composable for BrowseAnimeSourceCompactGrid.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun BrowseAnimeSourceCompactGrid(
     animeList: LazyPagingItems<StateFlow<Anime>>,
     columns: GridCells,

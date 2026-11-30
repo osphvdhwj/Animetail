@@ -43,12 +43,6 @@ import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
-/**
- * Screen-level composable hierarchy for SettingsDiscordScreen.
- *
- * Configures the scaffold, top app bars, scroll behavior,
- * and responsive content layout for this screen.
- */
 object SettingsDiscordScreen : SearchableSettings {
 
     @ReadOnlyComposable

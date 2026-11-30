@@ -41,12 +41,6 @@ import tachiyomi.presentation.core.components.SettingsItemsPaddings
 import tachiyomi.presentation.core.util.runOnEnterKeyPressed
 
 @Composable
-/**
- * UI presentation composable for AutoCompleteItem.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun AutoCompleteItem(
     name: String,
     state: ImmutableList<String>,

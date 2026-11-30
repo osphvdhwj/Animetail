@@ -16,9 +16,6 @@ import tachiyomi.i18n.tail.TLMR
 
 @Inject
 @SingleIn(AppScope::class)
-/**
- * Core component for ReaderPreferences within the Animetail presentation and UI layer.
- */
 class ReaderPreferences(
     private val preferenceStore: PreferenceStore,
 ) {

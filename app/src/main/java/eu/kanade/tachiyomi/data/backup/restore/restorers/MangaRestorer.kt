@@ -157,55 +157,54 @@ class MangaRestorer(
     }
 
     private suspend fun restoreChapters(manga: Manga, backupChapters: List<BackupChapter>, isSync: Boolean = false) {
-        val dbChaptersByUrl = getChaptersByMangaId.await(manga.id)
-            .associateBy { it.url }
+        val dbChapters = getChaptersByMangaId.await(manga.id)
+        val dbByUrl = dbChapters.associateBy { it.url }
+        val localUrls = dbChapters.map { it.url }
+        val localFlags = IntArray(dbChapters.size) { i ->
+            val c = dbChapters[i]
+            (if (c.read) 1 else 0) or (if (c.bookmark) 2 else 0) or (if (c.lastPageRead != 0L) 8 else 0)
+        }
+        val localHashes = LongArray(dbChapters.size) { 1L }
 
-        val (existingChapters, newChapters) = backupChapters
-            .mapNotNull { backupChapter ->
-                val chapter = backupChapter.toChapterImpl().copy(mangaId = manga.id)
+        val mapped = backupChapters.map { it.toChapterImpl().copy(mangaId = manga.id) }
+        val remoteHashes = LongArray(mapped.size) { i ->
+            val ch = mapped[i]
+            val dbCh = dbByUrl[ch.url]
+            if (dbCh != null && ch.forComparison() == dbCh.forComparison()) 1L else 2L
+        }
+        val decisions = eu.kanade.tachiyomi.rust.RustCoreEngine.resolveRestoreItemStates(
+            localUrls = localUrls,
+            localFlags = localFlags,
+            localCompHashes = localHashes,
+            remoteUrls = mapped.map { it.url },
+            remoteFlags = IntArray(mapped.size) { i ->
+                val c = mapped[i]
+                (if (c.read) 1 else 0) or (if (c.bookmark) 2 else 0) or (if (c.lastPageRead != 0L) 8 else 0)
+            },
+            remoteCompHashes = remoteHashes,
+            isSync = isSync,
+        )
 
-                val dbChapter = dbChaptersByUrl[chapter.url]
-
-                when {
-                    dbChapter == null -> chapter
-
-                    // New chapter
-                    chapter.forComparison() == dbChapter.forComparison() -> null
-
-                    // Same state; skip
-                    else -> updateChapterBasedOnSyncState(chapter, dbChapter, isSync)
+        val (existingChapters, newChapters) = decisions.mapIndexedNotNull { i, d ->
+            val ch = mapped[i]
+            when (d.action) {
+                0 -> null
+                1 -> ch
+                else -> {
+                    val dbCh = dbChapters[d.localIndex]
+                    val base = if (isSync) ch else ch.copyFrom(dbCh)
+                    base.copy(
+                        id = dbCh.id,
+                        read = d.nextSeenOrRead,
+                        bookmark = d.bookmark,
+                        lastPageRead = if (d.useLocalPos) dbCh.lastPageRead else base.lastPageRead,
+                    )
                 }
             }
-            .partition { it.id > 0 }
+        }.partition { it.id > 0 }
 
         insertNewChapters(newChapters)
         updateExistingChapters(existingChapters)
-    }
-
-    private fun updateChapterBasedOnSyncState(chapter: Chapter, dbChapter: Chapter, isSync: Boolean): Chapter {
-        return if (isSync) {
-            chapter.copy(
-                id = dbChapter.id,
-                bookmark = chapter.bookmark || dbChapter.bookmark,
-                read = chapter.read,
-                lastPageRead = chapter.lastPageRead,
-            )
-        } else {
-            chapter.copyFrom(dbChapter).copy(
-                id = dbChapter.id,
-                bookmark = chapter.bookmark || dbChapter.bookmark,
-            ).let {
-                when {
-                    dbChapter.read && !it.read -> it.copy(read = true, lastPageRead = dbChapter.lastPageRead)
-
-                    it.lastPageRead == 0L && dbChapter.lastPageRead != 0L -> it.copy(
-                        lastPageRead = dbChapter.lastPageRead,
-                    )
-
-                    else -> it
-                }
-            }
-        }
     }
 
     private fun Chapter.forComparison() =

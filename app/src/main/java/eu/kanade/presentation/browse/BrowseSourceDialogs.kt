@@ -1,10 +1,8 @@
 ﻿package eu.kanade.presentation.browse
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,22 +12,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.window.DialogProperties
+import eu.kanade.presentation.components.AppAlertDialog
+import eu.kanade.presentation.design.DS
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.ImmutableList
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.components.material.TextButton
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
-/**
- * Core component for BrowseSourceDialogs within the Animetail presentation and UI layer.
- */
 fun RemoveEntryDialog(
     onDismissRequest: () -> Unit,
     onConfirm: () -> Unit,
     entryToRemove: String,
 ) {
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismissRequest,
         dismissButton = {
             TextButton(onClick = onDismissRequest) {
@@ -61,7 +59,7 @@ fun SavedSearchDeleteDialog(
     name: String,
     deleteSavedSearch: () -> Unit,
 ) {
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = {
             TextButton(onClick = onDismissRequest) {
@@ -97,7 +95,7 @@ fun SavedSearchCreateDialog(
         mutableStateOf(TextFieldValue(""))
     }
     val context = LocalContext.current
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismissRequest,
         title = { Text(text = stringResource(TLMR.strings.save_search)) },
         text = {
@@ -105,6 +103,7 @@ fun SavedSearchCreateDialog(
                 value = textFieldValue,
                 onValueChange = { textFieldValue = it },
                 singleLine = true,
+                shape = DS.radiusMedium,
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = {
                     Text(text = stringResource(TLMR.strings.save_search_hint))

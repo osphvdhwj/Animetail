@@ -7,11 +7,6 @@ import eu.davidea.flexibleadapter.items.AbstractExpandableHeaderItem
 import eu.davidea.flexibleadapter.items.IFlexible
 import eu.kanade.tachiyomi.R
 
-/**
- * Presentation card/item component for MangaDownloadHeaderItem.
- *
- * Handles compact data display, visual badges, and click/long-press actions.
- */
 data class MangaDownloadHeaderItem(
     val id: Long,
     val name: String,

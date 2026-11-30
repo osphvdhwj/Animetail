@@ -1,0 +1,41 @@
+#[deny(unsafe_code)]
+pub mod classify;
+#[deny(unsafe_code)]
+pub mod downloader;
+#[deny(unsafe_code)]
+pub mod entries;
+#[deny(unsafe_code)]
+pub mod episode;
+pub mod jni_bridge;
+#[deny(unsafe_code)]
+pub mod library;
+#[deny(unsafe_code)]
+pub mod main_nav;
+#[deny(unsafe_code)]
+pub mod migration;
+#[deny(unsafe_code)]
+pub mod player;
+#[deny(unsafe_code)]
+pub mod player_engine;
+#[deny(unsafe_code)]
+pub mod reader;
+#[deny(unsafe_code)]
+pub mod recognition;
+#[deny(unsafe_code)]
+pub mod recommend;
+#[deny(unsafe_code)]
+pub mod search;
+#[deny(unsafe_code)]
+pub mod startup;
+#[deny(unsafe_code)]
+pub mod stats;
+#[deny(unsafe_code)]
+pub mod storage_path;
+#[deny(unsafe_code)]
+pub mod sync;
+#[deny(unsafe_code)]
+pub mod title;
+#[deny(unsafe_code)]
+pub mod track_parse;
+
+pub const ENGINE_VERSION: &str = "animetail-rust/0.1.0";

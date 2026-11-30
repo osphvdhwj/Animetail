@@ -125,9 +125,6 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Core component for PlayerActivity within the Animetail presentation and UI layer.
- */
 class PlayerActivity : BaseActivity() {
     private val graph: AppGraph by lazy { metroGraph() }
     private val viewModel by viewModels<PlayerViewModel> { graph.viewModelFactory }
@@ -649,8 +646,14 @@ class PlayerActivity : BaseActivity() {
 
     private fun copyAssets(mpvDir: UniFile) {
         val assetManager = assets
+        val availableAssets = try {
+            assetManager.list("")?.toSet() ?: emptySet()
+        } catch (_: Exception) {
+            emptySet()
+        }
         val files = arrayOf("subfont.ttf", "cacert.pem")
         for (filename in files) {
+            if (filename !in availableAssets) continue
             var ins: InputStream? = null
             var out: OutputStream? = null
             try {
@@ -662,9 +665,9 @@ class PlayerActivity : BaseActivity() {
                 }
                 out = outFile.openOutputStream()
                 ins.copyTo(out)
-                logcat(LogPriority.WARN) { "Copied asset file: $filename" }
-            } catch (e: IOException) {
-                logcat(LogPriority.ERROR, e) { "Failed to copy asset file: $filename" }
+                logcat(LogPriority.INFO) { "Copied asset file: $filename" }
+            } catch (e: Exception) {
+                logcat(LogPriority.WARN, e) { "Failed to copy asset file: $filename" }
             } finally {
                 ins?.close()
                 out?.close()
@@ -1472,11 +1475,6 @@ class PlayerActivity : BaseActivity() {
         }
 
         mpv.setOptionString("http-header-fields", httpHeaderString)
-
-        // need to fix the cache
-        // mpv.setOptionString("cache-on-disk", "yes")
-        // val cacheDir = File(applicationContext.filesDir, "media").path
-        // mpv.setOptionString("cache-dir", cacheDir)
     }
 
     /**

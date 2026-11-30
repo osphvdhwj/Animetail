@@ -1,9 +1,7 @@
 package eu.kanade.presentation.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -49,7 +47,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
-import androidx.compose.foundation.border
+import eu.kanade.presentation.design.bouncyPress
+import eu.kanade.presentation.design.glassSurface
 
 /**
  * Data item representing an individual action inside a Speed Dial stack.
@@ -86,7 +85,7 @@ fun SpeedDialFab(
 
     val rotationAngle by animateFloatAsState(
         targetValue = if (isDialOpen) 45f else 0f,
-        animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing),
+        animationSpec = DS.Motion.pop(),
         label = "fabRotation",
     )
 
@@ -94,7 +93,6 @@ fun SpeedDialFab(
         modifier = modifier,
         contentAlignment = Alignment.BottomEnd,
     ) {
-        // Scrim overlay when dial is open
         if (isDialOpen) {
             Box(
                 modifier = Modifier
@@ -111,11 +109,10 @@ fun SpeedDialFab(
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // Speed Dial Mini Actions
             AnimatedVisibility(
                 visible = isDialOpen,
-                enter = fadeIn(tween(200)) + scaleIn(tween(200, easing = FastOutSlowInEasing)),
-                exit = fadeOut(tween(150)) + scaleOut(tween(150, easing = FastOutSlowInEasing)),
+                enter = fadeIn(DS.Motion.fast()) + scaleIn(DS.Motion.pop()),
+                exit = fadeOut(DS.Motion.fast()) + scaleOut(DS.Motion.fast()),
             ) {
                 Column(
                     horizontalAlignment = Alignment.End,
@@ -132,6 +129,7 @@ fun SpeedDialFab(
             }
 
             // Main Primary FAB
+            val mainInteractionSource = remember(isExpanded && !isDialOpen) { MutableInteractionSource() }
             if (isExpanded && !isDialOpen) {
                 ExtendedFloatingActionButton(
                     text = {
@@ -155,6 +153,7 @@ fun SpeedDialFab(
                             onMainClick?.invoke()
                         }
                     },
+                    interactionSource = mainInteractionSource,
                     shape = DS.radiusHero,
                     containerColor = containerColor,
                     contentColor = contentColor,
@@ -162,6 +161,7 @@ fun SpeedDialFab(
                         defaultElevation = 3.dp,
                         pressedElevation = 6.dp,
                     ),
+                    modifier = Modifier.bouncyPress(pressedScale = 0.94f, interactionSource = mainInteractionSource),
                 )
             } else {
                 FloatingActionButton(
@@ -172,6 +172,7 @@ fun SpeedDialFab(
                             onMainClick?.invoke()
                         }
                     },
+                    interactionSource = mainInteractionSource,
                     shape = CircleShape,
                     containerColor = if (isDialOpen) MaterialTheme.colorScheme.surfaceContainerHighest else containerColor,
                     contentColor = if (isDialOpen) MaterialTheme.colorScheme.onSurface else contentColor,
@@ -179,7 +180,9 @@ fun SpeedDialFab(
                         defaultElevation = 4.dp,
                         pressedElevation = 7.dp,
                     ),
-                    modifier = Modifier.size(56.dp),
+                    modifier = Modifier
+                        .size(56.dp)
+                        .bouncyPress(pressedScale = 0.90f, interactionSource = mainInteractionSource),
                 ) {
                     Icon(
                         imageVector = if (isDialOpen) Icons.Default.Close else mainIcon,
@@ -202,6 +205,8 @@ private fun SpeedDialActionRow(
     item: SpeedDialItem,
     onDismiss: () -> Unit,
 ) {
+    val labelInteraction = remember { MutableInteractionSource() }
+    val fabInteraction = remember { MutableInteractionSource() }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -209,12 +214,21 @@ private fun SpeedDialActionRow(
         // Label Chip
         Surface(
             shape = DS.radiusMedium,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 3.dp,
-            shadowElevation = 2.dp,
+            color = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
-                .clip(DS.radiusMedium).border(DS.strokeHairline, DS.Glass.borderColor(0.30f), DS.radiusMedium)
-                .clickable {
+                .bouncyPress(pressedScale = 0.94f, interactionSource = labelInteraction)
+                .glassSurface(
+                    shape = DS.radiusMedium,
+                    containerColor = DS.Glass.containerColorOverlay(),
+                    borderColor = DS.Glass.borderColor(0.36f),
+                    borderWidth = DS.strokeHairline,
+                    shadowElevation = DS.elevationLow,
+                )
+                .clickable(
+                    interactionSource = labelInteraction,
+                    indication = androidx.compose.material3.ripple(bounded = true),
+                ) {
                     item.onClick()
                     onDismiss()
                 },
@@ -234,6 +248,7 @@ private fun SpeedDialActionRow(
                 item.onClick()
                 onDismiss()
             },
+            interactionSource = fabInteraction,
             shape = CircleShape,
             containerColor = if (item.containerColor != Color.Unspecified) {
                 item.containerColor
@@ -246,7 +261,9 @@ private fun SpeedDialActionRow(
                 MaterialTheme.colorScheme.onSecondaryContainer
             },
             elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 2.dp),
-            modifier = Modifier.size(44.dp),
+            modifier = Modifier
+                .size(44.dp)
+                .bouncyPress(pressedScale = 0.90f, interactionSource = fabInteraction),
         ) {
             Icon(
                 imageVector = item.icon,

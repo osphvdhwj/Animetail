@@ -4,6 +4,7 @@ import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.model.Hoster
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
+import eu.kanade.tachiyomi.rust.RustCoreEngine
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.HosterState
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.getChangedAt
 import kotlinx.coroutines.Dispatchers
@@ -13,9 +14,6 @@ import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 
-/**
- * Core component for HosterLoader within the Animetail presentation and UI layer.
- */
 class HosterLoader {
     companion object {
         /**
@@ -28,45 +26,41 @@ class HosterLoader {
          * @return the indices of the hoster & video
          */
         fun selectBestVideo(hosterState: List<HosterState>): Pair<Int, Int> {
-            val availableHosters = hosterState.withIndex()
-                .filter { (_, state) -> state is HosterState.Ready }
+            val hIdxList = ArrayList<Int>()
+            val vIdxList = ArrayList<Int>()
+            val prefList = ArrayList<Int>()
+            val urlList = ArrayList<Int>()
+            val stateList = ArrayList<Int>()
 
-            // Check for first preferred
-            val isPreferred: (Pair<Video, Video.State>) -> Boolean = { (v, s) ->
-                v.preferred && (s == Video.State.READY || s == Video.State.QUEUE)
-            }
-            val prefHosterIdx = availableHosters.indexOfFirst {
-                (it.value as HosterState.Ready).let { hoster ->
-                    hoster.videoList zip hoster.videoState
-                }.any(isPreferred)
-            }
-            if (prefHosterIdx != -1) {
-                val videoList = (availableHosters[prefHosterIdx].value as HosterState.Ready).let { hoster ->
-                    hoster.videoList zip hoster.videoState
+            hosterState.forEachIndexed { hIdx, state ->
+                if (state is HosterState.Ready) {
+                    val count = minOf(state.videoList.size, state.videoState.size)
+                    for (vIdx in 0 until count) {
+                        val video = state.videoList[vIdx]
+                        val vState = state.videoState[vIdx]
+                        hIdxList.add(hIdx)
+                        vIdxList.add(vIdx)
+                        prefList.add(if (video.preferred) 1 else 0)
+                        urlList.add(if (video.videoUrl.isNotEmpty()) 1 else 0)
+                        stateList.add(
+                            when (vState) {
+                                Video.State.QUEUE -> 0
+                                Video.State.LOAD_VIDEO -> 1
+                                Video.State.READY -> 2
+                                Video.State.ERROR -> 3
+                            },
+                        )
+                    }
                 }
-                val prefVideoIdx = videoList.indexOfFirst(isPreferred)
-                return availableHosters[prefHosterIdx].index to prefVideoIdx
             }
 
-            // Check for first video with non-empty url
-            val firstValid: (Pair<Video, Video.State>) -> Boolean = { (v, s) ->
-                v.videoUrl.isNotEmpty() && (s == Video.State.READY || s == Video.State.QUEUE)
-            }
-            val firstAvailableHosterIdx = availableHosters.indexOfFirst {
-                (it.value as HosterState.Ready).let { hoster ->
-                    hoster.videoList zip hoster.videoState
-                }.any(firstValid)
-            }
-            if (firstAvailableHosterIdx != -1) {
-                val videoList = (availableHosters[firstAvailableHosterIdx].value as HosterState.Ready).let { hoster ->
-                    hoster.videoList zip hoster.videoState
-                }
-                val firstVideoIdx = videoList.indexOfFirst(firstValid)
-                return availableHosters[firstAvailableHosterIdx].index to firstVideoIdx
-            }
-
-            // No success
-            return Pair(-1, -1)
+            return RustCoreEngine.selectBestHosterVideo(
+                hosterIndices = hIdxList.toIntArray(),
+                videoIndices = vIdxList.toIntArray(),
+                preferred = prefList.toIntArray(),
+                hasUrl = urlList.toIntArray(),
+                states = stateList.toIntArray(),
+            )
         }
 
         class EarlyReturnException(val video: Video) : Exception()

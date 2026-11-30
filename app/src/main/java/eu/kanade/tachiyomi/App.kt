@@ -316,19 +316,39 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
         // Must run before the graph is built, since injecting dependencies initializes WebView and the
         // suffix can't be set once a provider exists in the process. Secondary processes die otherwise.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val process = getProcessName()
-            if (packageName != process) WebView.setDataDirectorySuffix(process)
+        val currentProcessName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) getProcessName() else ""
+        val preInitPlan = eu.kanade.tachiyomi.rust.RustCoreEngine.evaluateStartupPlan(
+            sdkInt = Build.VERSION.SDK_INT,
+            packageName = packageName,
+            processName = currentProcessName,
+            isDebugBuild = isDebugBuildType,
+            verboseLogging = false,
+            syncEnabled = false,
+            syncOnAppStart = false,
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && preInitPlan.useWebviewSuffix) {
+            WebView.setDataDirectorySuffix(currentProcessName)
         }
 
         setupInjekt(graph)
         graph.inject(this)
         Injekt.importModule(injektMetroInteropModule)
 
+        val syncTriggerOpt = syncPreferences.getSyncTriggerOptions()
+        val startupPlan = eu.kanade.tachiyomi.rust.RustCoreEngine.evaluateStartupPlan(
+            sdkInt = Build.VERSION.SDK_INT,
+            packageName = packageName,
+            processName = currentProcessName,
+            isDebugBuild = isDebugBuildType,
+            verboseLogging = networkPreferences.verboseLogging().get(),
+            syncEnabled = syncPreferences.isSyncEnabled(),
+            syncOnAppStart = syncTriggerOpt.syncOnAppStart,
+        )
+
         GlobalExceptionHandler.initialize(applicationContext, CrashActivity::class.java)
 
         // TLS 1.3 support for Android < 10
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+        if (startupPlan.installConscrypt) {
             Security.insertProviderAt(Conscrypt.newProvider(), 1)
         }
 
@@ -378,9 +398,9 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         }
 
         if (!LogcatLogger.isInstalled) {
-            val minLogPriority = when {
-                networkPreferences.verboseLogging().get() -> LogPriority.VERBOSE
-                BuildConfig.DEBUG -> LogPriority.DEBUG
+            val minLogPriority = when (startupPlan.logPriorityCode) {
+                0 -> LogPriority.VERBOSE
+                1 -> LogPriority.DEBUG
                 else -> LogPriority.INFO
             }
             AndroidLogcatLogger.installOnDebuggableApp(this, minLogPriority)
@@ -388,13 +408,14 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
         initializeMigrator()
 
-        val syncTriggerOpt = syncPreferences.getSyncTriggerOptions()
-        if (syncPreferences.isSyncEnabled() && syncTriggerOpt.syncOnAppStart) {
+        if (startupPlan.shouldSyncOnStart) {
             SyncDataJob.startNow(this@App)
         }
 
         // Keep the airing-episode check scheduled (worker no-ops when disabled)
-        eu.kanade.tachiyomi.data.airing.AiringNotificationJob.setupTask(this)
+        try {
+            eu.kanade.tachiyomi.data.airing.AiringNotificationJob.setupTask(this)
+        } catch (_: Throwable) {}
     }
 
     private fun setupInjekt(graph: AppGraph) {
@@ -660,13 +681,18 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
                 add(MangaCoverKeyer(coverCache))
             }
 
-            crossfade((300 * this@App.animatorDurationScale).toInt())
-            allowRgb565(DeviceUtil.isLowRamDevice(this@App))
-            if (networkPreferences.verboseLogging().get()) logger(DebugLogger())
+            val imgConfig = eu.kanade.tachiyomi.rust.RustCoreEngine.evaluateImageLoaderConfig(
+                animatorDurationScale = this@App.animatorDurationScale,
+                isLowRam = DeviceUtil.isLowRamDevice(this@App),
+                verboseLogging = networkPreferences.verboseLogging().get(),
+            )
+            crossfade(imgConfig.crossfadeMs)
+            allowRgb565(imgConfig.allowRgb565)
+            if (imgConfig.enableDebugLogger) logger(DebugLogger())
 
             // Coil spawns a new thread for every image load by default
-            fetcherCoroutineContext(Dispatchers.IO.limitedParallelism(8))
-            decoderCoroutineContext(Dispatchers.IO.limitedParallelism(3))
+            fetcherCoroutineContext(Dispatchers.IO.limitedParallelism(imgConfig.fetcherParallelism))
+            decoderCoroutineContext(Dispatchers.IO.limitedParallelism(imgConfig.decoderParallelism))
         }
             .build()
     }
@@ -675,7 +701,14 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         SecureActivityDelegate.onApplicationStart(this)
 
         val syncTriggerOpt = syncPreferences.getSyncTriggerOptions()
-        if (syncPreferences.isSyncEnabled() && syncTriggerOpt.syncOnAppResume) {
+        if (
+            eu.kanade.tachiyomi.rust.RustCoreEngine.evaluateLifecycleSyncTrigger(
+                isStart = true,
+                syncEnabled = syncPreferences.isSyncEnabled(),
+                syncOnAppResume = syncTriggerOpt.syncOnAppResume,
+                syncOnAppStart = syncTriggerOpt.syncOnAppStart,
+            )
+        ) {
             SyncDataJob.startNow(this@App)
         }
 
@@ -688,7 +721,14 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         SecureActivityDelegate.onApplicationStopped(this)
 
         val syncTriggerOpt = syncPreferences.getSyncTriggerOptions()
-        if (syncPreferences.isSyncEnabled() && syncTriggerOpt.syncOnAppStart) {
+        if (
+            eu.kanade.tachiyomi.rust.RustCoreEngine.evaluateLifecycleSyncTrigger(
+                isStart = false,
+                syncEnabled = syncPreferences.isSyncEnabled(),
+                syncOnAppResume = syncTriggerOpt.syncOnAppResume,
+                syncOnAppStart = syncTriggerOpt.syncOnAppStart,
+            )
+        ) {
             SyncDataJob.startNow(this@App)
         }
 
@@ -701,10 +741,10 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         try {
             // Override the value passed as X-Requested-With in WebView requests
             val stackTrace = Thread.currentThread().stackTrace
-            val isChromiumCall = stackTrace.any { trace ->
-                trace.className.equals("org.chromium.base.BuildInfo", ignoreCase = true) &&
-                    setOf("getAll", "getPackageName", "<init>").any { trace.methodName.equals(it, ignoreCase = true) }
-            }
+            val isChromiumCall = eu.kanade.tachiyomi.rust.RustCoreEngine.shouldSpoofChromiumPackageName(
+                classNames = stackTrace.map { it.className },
+                methodNames = stackTrace.map { it.methodName },
+            )
 
             if (isChromiumCall) return WebViewUtil.spoofedPackageName(applicationContext)
         } catch (_: Exception) {

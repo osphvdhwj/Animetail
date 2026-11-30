@@ -27,11 +27,6 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
-/**
- * Presentation card/item component for CustomButtonListItem.
- *
- * Handles compact data display, visual badges, and click/long-press actions.
- */
 fun ReorderableCollectionItemScope.CustomButtonListItem(
     customButton: CustomButton,
     isFavorite: Boolean,

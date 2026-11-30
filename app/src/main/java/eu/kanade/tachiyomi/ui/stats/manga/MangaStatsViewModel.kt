@@ -69,26 +69,13 @@ class MangaStatsViewModel(
             val onHoldCount = distinctLibraryManga.count { it.manga.status.toInt() == SManga.ON_HIATUS }
             val droppedCount = distinctLibraryManga.count { it.manga.status.toInt() == SManga.CANCELLED }
 
-            // Extract genres
-            val genreCounts = mutableMapOf<String, Int>()
-            distinctLibraryManga.forEach { libManga ->
-                libManga.manga.genre?.forEach { rawGenre ->
-                    rawGenre.split(",", "/").map { it.trim() }.filter { it.isNotBlank() }.forEach { g ->
-                        genreCounts[g] = (genreCounts[g] ?: 0) + 1
-                    }
-                }
-            }
-            val topGenres = genreCounts.entries
-                .sortedByDescending { it.value }
-                .take(8)
-                .map { it.key to it.value }
+            // Extract genres & score distribution via Rust native aggregation
+            val rawGenres = distinctLibraryManga.flatMap { it.manga.genre.orEmpty() }
+            val topGenres = eu.kanade.tachiyomi.rust.RustCoreEngine.topTagCounts(rawGenres, 8)
 
-            // Score Distribution across trackers
-            val scoreDist = mutableMapOf<Int, Int>()
-            scoredMangaTrackerMap.values.flatten().forEach { track ->
-                val s = get10PointScore(track).toInt().coerceIn(1, 10)
-                scoreDist[s] = (scoreDist[s] ?: 0) + 1
-            }
+            // Score Distribution across trackers via Rust histogram
+            val allScores = scoredMangaTrackerMap.values.flatten().map(::get10PointScore).toDoubleArray()
+            val scoreDist = eu.kanade.tachiyomi.rust.RustCoreEngine.scoreHistogram10(allScores)
 
             // Per-Tracker Statistics Breakdown (AniList, MAL, Kitsu, Shikimori, Bangumi, Simkl, MangaUpdates, etc.)
             val allMangaTrackers = trackerManager.trackers.filter { it is MangaTracker }

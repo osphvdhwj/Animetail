@@ -75,12 +75,6 @@ import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.selectedBackground
 
-/**
- * Screen-level composable hierarchy for ClearAnimeDatabaseScreen.
- *
- * Configures the scaffold, top app bars, scroll behavior,
- * and responsive content layout for this screen.
- */
 class ClearAnimeDatabaseScreen : Screen() {
 
     @Composable

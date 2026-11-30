@@ -76,6 +76,22 @@ class AnimeCategoryScreenModel(
         }
     }
 
+    fun createCategoriesBatch(names: List<String>) {
+        screenModelScope.launch {
+            when (createCategoryWithName.awaitBatch(names)) {
+                is CreateAnimeCategoryWithName.Result.InternalError -> _events.send(
+                    AnimeCategoryEvent.InternalError,
+                )
+
+                else -> {}
+            }
+        }
+    }
+
+    fun preloadDefaultSeparation() {
+        createCategoriesBatch(tachiyomi.domain.category.model.CategoryPreloadOptions.getDefaultAnimePresets())
+    }
+
     fun hideCategory(category: Category) {
         screenModelScope.launch {
             when (hideCategory.await(category)) {

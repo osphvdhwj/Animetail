@@ -7,6 +7,7 @@ import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,6 +50,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -80,6 +82,9 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import eu.kanade.presentation.components.DropdownMenu
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
+import eu.kanade.presentation.design.glassSurface
 import eu.kanade.presentation.entries.components.DotSeparatorText
 import eu.kanade.presentation.entries.components.ItemCover
 import eu.kanade.tachiyomi.R
@@ -110,9 +115,6 @@ import kotlin.time.Instant
 private val whitespaceLineRegex = Regex("[\\r\\n]{2,}", setOf(RegexOption.MULTILINE))
 
 @Composable
-/**
- * Core component for AnimeInfoHeader within the Animetail presentation and UI layer.
- */
 fun AnimeInfoBox(
     isTabletUi: Boolean,
     appBarPadding: Dp,
@@ -202,7 +204,17 @@ fun AnimeActionRow(
         }
     }
 
-    Row(modifier = modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp)) {
+    Row(
+        modifier = modifier
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .glassSurface(
+                shape = DS.radiusCard,
+                containerColor = DS.Glass.containerColor(0.75f),
+                borderColor = DS.Glass.borderColor(0.28f),
+                borderWidth = DS.strokeHairline,
+            )
+            .padding(horizontal = 4.dp, vertical = 2.dp),
+    ) {
         AnimeActionButton(
             title = if (favorite) {
                 stringResource(MR.strings.in_library)
@@ -798,10 +810,18 @@ private fun TagsChip(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
         SuggestionChip(
-            modifier = modifier,
+            modifier = modifier.bouncyPress(pressedScale = 0.94f, interactionSource = interactionSource),
             onClick = onClick,
+            interactionSource = interactionSource,
+            shape = DS.radiusPill,
+            border = SuggestionChipDefaults.suggestionChipBorder(
+                enabled = true,
+                borderColor = DS.Glass.borderColor(0.32f),
+                borderWidth = DS.strokeHairline,
+            ),
             label = { Text(text = text, style = MaterialTheme.typography.bodySmall) },
         )
     }

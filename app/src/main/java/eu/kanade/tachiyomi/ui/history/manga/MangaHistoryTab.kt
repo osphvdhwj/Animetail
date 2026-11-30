@@ -41,20 +41,14 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.i18n.stringResource
 
-/**
- * Navigation tab descriptor for MangaHistoryTab.
- *
- * Implements Voyager Tab navigation, defining icon, title, and routed content.
- */
 val resumeLastChapterReadEvent = Channel<Unit>()
 
 @Composable
 fun Screen.mangaHistoryTab(
     context: Context,
     fromMore: Boolean,
+    snackbarHostState: SnackbarHostState = SnackbarHostState(),
 ): TabContent {
-    val snackbarHostState = SnackbarHostState()
-
     val navigator = LocalNavigator.currentOrThrow
     val viewModel = metroViewModel<MangaHistoryViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -90,6 +84,7 @@ fun Screen.mangaHistoryTab(
                 state = state,
                 searchQuery = searchQuery,
                 snackbarHostState = snackbarHostState,
+                contentPadding = contentPadding,
                 onClickCover = { navigator.push(MangaScreen(it)) },
                 onClickResume = viewModel::getNextChapterForManga,
                 onDialogChange = viewModel::setDialog,
@@ -190,12 +185,23 @@ fun Screen.mangaHistoryTab(
                 }
             }
         },
-        actions =
-        persistentListOf(
+        actions = persistentListOf(
             AppBar.Action(
                 title = stringResource(MR.strings.action_sort),
                 icon = Icons.Outlined.Sort,
-                onClick = { viewModel.setSortMode((state.sortMode + 1) % 3) },
+                onClick = {
+                    val nextMode = (state.sortMode + 1) % 3
+                    viewModel.setSortMode(nextMode)
+                    val label = when (nextMode) {
+                        1 -> "Sorted: Oldest first"
+                        2 -> "Sorted: Title A–Z"
+                        else -> "Sorted: Newest first"
+                    }
+                    scope.launch {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(label)
+                    }
+                },
             ),
             AppBar.Action(
                 title = stringResource(MR.strings.pref_clear_history),

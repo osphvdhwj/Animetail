@@ -618,14 +618,11 @@ class HomeFeedScreenModel(
 
                     val libManga = libraryMangaList.find { it.id == relation.mangaId }?.manga
                     val genreStr = libManga?.genre?.joinToString(", ") ?: ""
-                    val clean = "${relation.title} $genreStr".lowercase()
-                    val detectedType = when {
-                        clean.contains("manhwa") -> MediaType.MANHWA
-                        clean.contains("manhua") -> MediaType.MANHUA
-                        clean.contains("webtoon") -> MediaType.WEBTOON
-                        clean.contains("light novel") || clean.contains("novel") -> MediaType.NOVEL
-                        else -> MediaType.MANGA
-                    }
+                    val detectedType = classifyMedia(
+                        title = relation.title,
+                        genre = libManga?.genre,
+                        isAnime = false,
+                    )
 
                     HomeItemData(
                         id = relation.mangaId,
@@ -697,14 +694,11 @@ class HomeFeedScreenModel(
             val mangaItems = sourceMangaList.map { lib ->
                 val manga = lib.manga
                 val genreStr = manga.genre?.joinToString(", ") ?: ""
-                val clean = "${manga.title} $genreStr".lowercase()
-                val detectedType = when {
-                    clean.contains("manhwa") -> MediaType.MANHWA
-                    clean.contains("manhua") -> MediaType.MANHUA
-                    clean.contains("webtoon") -> MediaType.WEBTOON
-                    clean.contains("light novel") || clean.contains("novel") -> MediaType.NOVEL
-                    else -> MediaType.MANGA
-                }
+                val detectedType = classifyMedia(
+                    title = manga.title,
+                    genre = manga.genre,
+                    isAnime = false,
+                )
                 HomeItemData(
                     id = manga.id,
                     isAnime = false,
@@ -719,10 +713,12 @@ class HomeFeedScreenModel(
                 )
             }
 
-            // Cross-reference remote items with local library
-            val animeTitleMap = libraryAnimeList.associateBy { it.anime.title.lowercase().trim() }
+            // Cross-reference remote items with local library using Rust canonical title matching
+            val animeTitleMap = libraryAnimeList.associateBy {
+                eu.kanade.tachiyomi.rust.RustCoreEngine.canonicalMatchKey(it.anime.title)
+            }
             val processedRemoteAnime = rawRemoteAnime.map { item ->
-                val match = animeTitleMap[item.title.lowercase().trim()]
+                val match = animeTitleMap[eu.kanade.tachiyomi.rust.RustCoreEngine.canonicalMatchKey(item.title)]
                 if (match != null) {
                     item.copy(
                         id = match.anime.id,
@@ -735,9 +731,11 @@ class HomeFeedScreenModel(
                 }
             }
 
-            val mangaTitleMap = libraryMangaList.associateBy { it.manga.title.lowercase().trim() }
+            val mangaTitleMap = libraryMangaList.associateBy {
+                eu.kanade.tachiyomi.rust.RustCoreEngine.canonicalMatchKey(it.manga.title)
+            }
             val processedRemoteManga = rawRemoteManga.map { item ->
-                val match = mangaTitleMap[item.title.lowercase().trim()]
+                val match = mangaTitleMap[eu.kanade.tachiyomi.rust.RustCoreEngine.canonicalMatchKey(item.title)]
                 if (match != null) {
                     item.copy(
                         id = match.manga.id,
@@ -797,12 +795,8 @@ class HomeFeedScreenModel(
             val displayPopularMovies = if (filter != HomeMediaFilter.MANGA_ONLY) movieItems else emptyList()
             val displayPopularSeries = if (filter != HomeMediaFilter.MANGA_ONLY) seriesItems else emptyList()
 
-            // 4. "Because you watched"
+            // 4. "Because you watched" & personalized recommendations via Rust genre affinity
             val lastInteractedItem = unifiedContinue.firstOrNull()
-            val targetGenres =
-                lastInteractedItem?.genres?.split(",")?.map { it.trim().lowercase() }?.filter { it.isNotBlank() }
-                    ?: emptyList()
-
             val candidatePool = when (heroSource) {
                 HeroSource.LIBRARY_ONLY -> (animeItems + mangaItems)
 
@@ -813,23 +807,50 @@ class HomeFeedScreenModel(
                         mangaItems
                     )
             }
-                .distinctBy { "${it.mediaType.name}_${it.id}_${it.title.lowercase().trim()}" }
+                .distinctBy {
+                    "${it.mediaType.name}_${it.id}_${eu.kanade.tachiyomi.rust.RustCoreEngine.canonicalMatchKey(it.title)}"
+                }
 
-            val becauseYouWatchedList = if (lastInteractedItem != null && targetGenres.isNotEmpty()) {
-                candidatePool
-                    .filter { item ->
-                        item.id != lastInteractedItem.id &&
-                            item.title.lowercase().trim() != lastInteractedItem.title.lowercase().trim() &&
-                            item.genres.split(",").any { g -> g.trim().lowercase() in targetGenres } &&
-                            (!hideCompleted || item.progress < 1.0f)
-                    }
+            val becauseYouWatchedList = if (lastInteractedItem != null && lastInteractedItem.genres.isNotBlank()) {
+                val targetKey = eu.kanade.tachiyomi.rust.RustCoreEngine.canonicalMatchKey(lastInteractedItem.title)
+                val eligible = candidatePool.filter { item ->
+                    item.id != lastInteractedItem.id &&
+                        eu.kanade.tachiyomi.rust.RustCoreEngine.canonicalMatchKey(item.title) != targetKey &&
+                        (!hideCompleted || item.progress < 1.0f)
+                }
+                eu.kanade.tachiyomi.rust.RustCoreEngine.rankByGenreAffinity(
+                    targetGenres = lastInteractedItem.genres,
+                    items = eligible,
+                    genreSelector = { it.genres },
+                )
             } else {
                 emptyList()
             }
 
             val filteredRecs = candidatePool
                 .filter { !hideCompleted || it.progress < 1.0f }
-            val unifiedRecommended = filteredRecs.shuffled()
+            val libraryTopGenres = (animeItems + mangaItems)
+                .flatMap { it.genres.split(",") }
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .groupingBy { it.lowercase() }
+                .eachCount()
+                .entries
+                .sortedByDescending { it.value }
+                .take(6)
+                .joinToString(",") { it.key }
+            val rankedRecs = if (libraryTopGenres.isNotEmpty()) {
+                val affinityRanked = eu.kanade.tachiyomi.rust.RustCoreEngine.rankByGenreAffinity(
+                    targetGenres = libraryTopGenres,
+                    items = filteredRecs,
+                    genreSelector = { it.genres },
+                )
+                val affinitySet = affinityRanked.toHashSet()
+                affinityRanked + filteredRecs.filterNot { it in affinitySet }.shuffled()
+            } else {
+                filteredRecs.shuffled()
+            }
+            val unifiedRecommended = rankedRecs
 
             val displayBecauseYouWatched = when (filter) {
                 HomeMediaFilter.VIDEO_ONLY -> becauseYouWatchedList.filter { it.mediaType.isVideo }
@@ -913,36 +934,24 @@ class HomeFeedScreenModel(
     private fun classifyMedia(
         title: String,
         genre: List<String>? = null,
-        description: String? = null,
+        @Suppress("UNUSED_PARAMETER") description: String? = null,
         sourceName: String? = null,
+        isAnime: Boolean = true,
     ): MediaType {
-        val titleClean = title.lowercase()
-        val genreClean = genre?.joinToString(" ")?.lowercase() ?: ""
-        val descClean = description?.lowercase() ?: ""
-        val sourceClean = sourceName?.lowercase() ?: ""
-
-        return when {
-            sourceClean.contains("tmdb") || sourceClean.contains("cuevana") ||
-                sourceClean.contains("pelis") || sourceClean.contains("cine") ||
-                sourceClean.contains("movie") || sourceClean.contains("dorama") ||
-                sourceClean.contains("kdrama") ||
-                titleClean.contains("película") || titleClean.contains("movie") ||
-                titleClean.contains("film") || genreClean.contains("película") ||
-                genreClean.contains("movie") || genreClean.contains("cine") -> {
-                if (titleClean.contains("película") || titleClean.contains("movie") ||
-                    titleClean.contains("film") || genreClean.contains("película") ||
-                    genreClean.contains("movie")
-                ) {
-                    MediaType.MOVIES
-                } else {
-                    MediaType.SERIES
-                }
-            }
-
-            titleClean.contains("serie") || sourceClean.contains("series") ||
-                sourceClean.contains("tv") || genreClean.contains("dorama") ||
-                genreClean.contains("drama") -> MediaType.SERIES
-
+        val code = eu.kanade.tachiyomi.rust.RustCoreEngine.classifyMediaKind(
+            title = title,
+            genres = genre?.joinToString(", ").orEmpty(),
+            sourceName = sourceName.orEmpty(),
+            isAnime = isAnime,
+        )
+        return when (code) {
+            1 -> MediaType.MOVIES
+            2 -> MediaType.SERIES
+            3 -> MediaType.MANGA
+            4 -> MediaType.MANHWA
+            5 -> MediaType.MANHUA
+            6 -> MediaType.WEBTOON
+            7 -> MediaType.NOVEL
             else -> MediaType.ANIME
         }
     }

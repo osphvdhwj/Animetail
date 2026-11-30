@@ -131,6 +131,9 @@
 # TorrServer JNI Calls
 -keep class xyz.secozzi.torrserver.** { *; }
 
+# Animetail Rust Core JNI Calls
+-keep class eu.kanade.tachiyomi.rust.** { *; }
+
 # KotlinX Datetime
 -keep,allowoptimization class kotlinx.datetime.** { public protected *; }
 

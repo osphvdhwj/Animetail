@@ -1,6 +1,8 @@
 ﻿package eu.kanade.presentation.library.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -9,11 +11,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import eu.kanade.presentation.design.bouncyPress
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.FilterList
-import androidx.compose.material.icons.outlined.SortByAlpha
-import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material.icons.outlined.FlipToBack
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.SelectAll
@@ -44,12 +46,6 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.active
 
 @Composable
-/**
- * UI presentation composable for LibraryToolbar.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun LibraryToolbar(
     hasActiveFilters: Boolean,
     selectedCount: Int,
@@ -58,8 +54,6 @@ fun LibraryToolbar(
     onClickSelectAll: () -> Unit,
     onClickInvertSelection: () -> Unit,
     onClickFilter: () -> Unit,
-    onClickSort: () -> Unit = {},
-    onClickDisplay: () -> Unit = {},
     onClickRefresh: () -> Unit,
     onClickGlobalUpdate: () -> Unit,
     onClickOpenRandomEntry: () -> Unit,
@@ -83,8 +77,6 @@ fun LibraryToolbar(
         searchQuery = searchQuery,
         onSearchQueryChange = onSearchQueryChange,
         onClickFilter = onClickFilter,
-        onClickSort = onClickSort,
-        onClickDisplay = onClickDisplay,
         onClickRefresh = onClickRefresh,
         onClickGlobalUpdate = onClickGlobalUpdate,
         onClickOpenRandomEntry = onClickOpenRandomEntry,
@@ -102,8 +94,6 @@ private fun LibraryRegularToolbar(
     searchQuery: String?,
     onSearchQueryChange: (String?) -> Unit,
     onClickFilter: () -> Unit,
-    onClickSort: () -> Unit = {},
-    onClickDisplay: () -> Unit = {},
     onClickRefresh: () -> Unit,
     onClickGlobalUpdate: () -> Unit,
     onClickOpenRandomEntry: () -> Unit,
@@ -141,16 +131,6 @@ private fun LibraryRegularToolbar(
             val filterTint = if (hasFilters) MaterialTheme.colorScheme.active else LocalContentColor.current
             AppBarActions(
                 listOf(
-                    AppBar.Action(
-                        title = stringResource(MR.strings.action_sort),
-                        icon = Icons.Outlined.SortByAlpha,
-                        onClick = onClickSort,
-                    ),
-                    AppBar.Action(
-                        title = stringResource(MR.strings.action_display),
-                        icon = Icons.Outlined.ViewAgenda,
-                        onClick = onClickDisplay,
-                    ),
                     AppBar.Action(
                         title = stringResource(MR.strings.action_filter),
                         icon = Icons.Outlined.FilterList,
@@ -235,9 +215,11 @@ fun LibraryMediaSwitcher(
         ),
     ) {
         Row(
-            modifier = Modifier.padding(3.dp),
+            modifier = Modifier
+                .padding(3.dp)
+                .animateContentSize(animationSpec = DS.Motion.pop()),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             val animeColor by animateColorAsState(
                 targetValue = if (isAnime) MaterialTheme.colorScheme.primary else Color.Transparent,
@@ -249,23 +231,33 @@ fun LibraryMediaSwitcher(
                 animationSpec = DS.Motion.emphasized(),
                 label = "anime_text_color",
             )
+            val animeScale by animateFloatAsState(
+                targetValue = if (isAnime) 1f else 0.96f,
+                animationSpec = DS.Motion.pop(),
+                label = "anime_tab_scale",
+            )
 
-            // Anime Pill
             Surface(
                 onClick = onSelectAnime,
                 shape = DS.radiusPill,
                 color = animeColor,
                 contentColor = animeContentColor,
+                modifier = Modifier
+                    .bouncyPress(pressedScale = 0.93f)
+                    .graphicsLayer {
+                        scaleX = animeScale
+                        scaleY = animeScale
+                    },
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Movie,
                         contentDescription = null,
-                        modifier = Modifier.size(15.dp),
+                        modifier = Modifier.size(14.dp),
                     )
                     Text(
                         text = "Anime",
@@ -304,22 +296,33 @@ fun LibraryMediaSwitcher(
                 label = "manga_text_color",
             )
 
-            // Manga Pill
+            val mangaScale by animateFloatAsState(
+                targetValue = if (!isAnime) 1f else 0.96f,
+                animationSpec = DS.Motion.pop(),
+                label = "manga_tab_scale",
+            )
+
             Surface(
                 onClick = onSelectManga,
                 shape = DS.radiusPill,
                 color = mangaColor,
                 contentColor = mangaContentColor,
+                modifier = Modifier
+                    .bouncyPress(pressedScale = 0.93f)
+                    .graphicsLayer {
+                        scaleX = mangaScale
+                        scaleY = mangaScale
+                    },
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.AutoStories,
                         contentDescription = null,
-                        modifier = Modifier.size(15.dp),
+                        modifier = Modifier.size(14.dp),
                     )
                     Text(
                         text = "Manga",

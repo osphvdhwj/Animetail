@@ -153,12 +153,6 @@ import kotlin.math.floor
 import androidx.compose.runtime.State as RuntimeState
 
 @AssistedInject
-/**
- * State and business logic coordinator for AnimeViewModel.
- *
- * Manages reactive UI state flows, coroutine lifecycle scopes,
- * and interactions with domain repositories and preferences.
- */
 class AnimeViewModel(
     private val context: Context,
     @Assisted private val animeId: Long,
@@ -1740,49 +1734,30 @@ class AnimeViewModel(
                 val selectedItem = get(selectedIndex)
                 if ((selectedItem.selected && selected) || (!selectedItem.selected && !selected)) return@apply
 
-                val firstSelection = none { it.selected }
-                set(selectedIndex, selectedItem.copy(selected = selected))
-                selectedEpisodeIds.addOrRemove(item.id, selected)
-
-                if (selected && userSelected && fromLongPress) {
-                    if (firstSelection) {
-                        selectedPositions[0] = selectedIndex
-                        selectedPositions[1] = selectedIndex
-                    } else {
-                        // Try to select the items in-between when possible
-                        val range: IntRange
-                        if (selectedIndex < selectedPositions[0]) {
-                            range = selectedIndex + 1..<selectedPositions[0]
-                            selectedPositions[0] = selectedIndex
-                        } else if (selectedIndex > selectedPositions[1]) {
-                            range = (selectedPositions[1] + 1)..<selectedIndex
-                            selectedPositions[1] = selectedIndex
-                        } else {
-                            // Just select itself
-                            range = IntRange.EMPTY
-                        }
-
-                        range.forEach {
-                            val inbetweenItem = get(it)
-                            if (!inbetweenItem.selected) {
-                                selectedEpisodeIds.add(inbetweenItem.id)
-                                set(it, inbetweenItem.copy(selected = true))
-                            }
-                        }
-                    }
-                } else if (userSelected && !fromLongPress) {
-                    if (!selected) {
-                        if (selectedIndex == selectedPositions[0]) {
-                            selectedPositions[0] = indexOfFirst { it.selected }
-                        } else if (selectedIndex == selectedPositions[1]) {
-                            selectedPositions[1] = indexOfLast { it.selected }
-                        }
-                    } else {
-                        if (selectedIndex < selectedPositions[0]) {
-                            selectedPositions[0] = selectedIndex
-                        } else if (selectedIndex > selectedPositions[1]) {
-                            selectedPositions[1] = selectedIndex
-                        }
+                if (!userSelected) {
+                    set(selectedIndex, selectedItem.copy(selected = selected))
+                    selectedEpisodeIds.addOrRemove(item.id, selected)
+                    return@apply
+                }
+                val itemIds = LongArray(size) { get(it).id }
+                val currentlySelectedIds = filter { it.selected }.map { it.id }.toLongArray()
+                val res = eu.kanade.tachiyomi.rust.RustCoreEngine.computeShiftSelectionRange(
+                    itemIds = itemIds,
+                    selectedIds = currentlySelectedIds,
+                    selectedIndex = selectedIndex,
+                    selected = selected,
+                    fromLongPress = fromLongPress,
+                    startPos = selectedPositions[0],
+                    endPos = selectedPositions[1],
+                )
+                selectedPositions[0] = res.newStartPos
+                selectedPositions[1] = res.newEndPos
+                for (i in indices) {
+                    val cur = get(i)
+                    val nextSel = cur.id in res.selectedIds
+                    if (cur.selected != nextSel) {
+                        set(i, cur.copy(selected = nextSel))
+                        selectedEpisodeIds.addOrRemove(cur.id, nextSel)
                     }
                 }
             }

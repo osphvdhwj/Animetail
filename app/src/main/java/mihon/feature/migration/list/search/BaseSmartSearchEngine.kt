@@ -1,10 +1,9 @@
 package mihon.feature.migration.list.search
 
-import com.aallam.similarity.NormalizedLevenshtein
+import eu.kanade.tachiyomi.rust.RustCoreEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.supervisorScope
-import java.util.Locale
 
 typealias SearchAction<T> = suspend (String) -> List<T>
 
@@ -12,24 +11,25 @@ abstract class BaseSmartSearchEngine<T>(
     private val extraSearchParams: String? = null,
     private val eligibleThreshold: Double = MIN_ELIGIBLE_THRESHOLD,
 ) {
-    private val normalizedLevenshtein = NormalizedLevenshtein()
-
     protected abstract fun getTitle(result: T): String
 
     protected suspend fun regularSearch(searchAction: SearchAction<T>, title: String): T? {
         return baseSearch(searchAction, listOf(title)) {
-            normalizedLevenshtein.similarity(title, getTitle(it))
+            RustCoreEngine.fuzzyScore(title, getTitle(it)).toDouble()
         }
     }
 
     protected suspend fun deepSearch(searchAction: SearchAction<T>, title: String): T? {
-        val cleanedTitle = cleanDeepSearchTitle(title)
+        val canonical = RustCoreEngine.canonicalMatchKey(title)
+        val cleanedTitle = if (canonical.length > 5) canonical else cleanDeepSearchTitle(title)
 
         val queries = getDeepSearchQueries(cleanedTitle)
 
         return baseSearch(searchAction, queries) {
-            val cleanedTitle2 = cleanDeepSearchTitle(getTitle(it))
-            normalizedLevenshtein.similarity(cleanedTitle, cleanedTitle2)
+            val candidateTitle = getTitle(it)
+            val candidateCanonical = RustCoreEngine.canonicalMatchKey(candidateTitle)
+            val cleanedTitle2 = if (candidateCanonical.length > 5) candidateCanonical else cleanDeepSearchTitle(candidateTitle)
+            RustCoreEngine.fuzzyScore(cleanedTitle, cleanedTitle2).toDouble()
         }
     }
 
@@ -66,90 +66,14 @@ abstract class BaseSmartSearchEngine<T>(
         return eligibleEntries.maxByOrNull { it.distance }?.entry
     }
 
-    private fun cleanDeepSearchTitle(title: String): String {
-        val preTitle = title.lowercase(Locale.getDefault())
+    private fun cleanDeepSearchTitle(title: String): String =
+        RustCoreEngine.cleanDeepSearchTitle(title)
 
-        // Remove text in brackets
-        var cleanedTitle = removeTextInBrackets(preTitle, true)
-        if (cleanedTitle.length <= 5) { // Title is suspiciously short, try parsing it backwards
-            cleanedTitle = removeTextInBrackets(preTitle, false)
-        }
-
-        // Strip chapter reference RU
-        cleanedTitle = cleanedTitle.replace(chapterRefCyrillicRegexp, " ").trim()
-
-        // Strip non-special characters
-        val cleanedTitleEng = cleanedTitle.replace(titleRegex, " ")
-
-        // Do not strip foreign language letters if cleanedTitle is too short
-        cleanedTitle = if (cleanedTitleEng.length <= 5) {
-            cleanedTitle.replace(titleCyrillicRegex, " ")
-        } else {
-            cleanedTitleEng
-        }
-
-        // Strip splitters and consecutive spaces
-        cleanedTitle = cleanedTitle.trim().replace(" - ", " ").replace(consecutiveSpacesRegex, " ").trim()
-
-        return cleanedTitle
-    }
-
-    private fun removeTextInBrackets(text: String, readForward: Boolean): String {
-        val openingChars = if (readForward) "([<{" else ")]}>"
-        val closingChars = if (readForward) ")]}>" else "([<{"
-        var depth = 0
-
-        return buildString {
-            val chars = if (readForward) text.toCharArray() else text.reversed().toCharArray()
-            for (char in chars) {
-                when (char) {
-                    in openingChars -> depth++
-
-                    in closingChars -> if (depth > 0) depth--
-
-                    // Avoid depth going negative on mismatched closing
-                    else -> if (depth == 0) {
-                        // If reading backward, the result is reversed, so prepend
-                        if (readForward) append(char) else insert(0, char)
-                    }
-                }
-            }
-        }
-    }
-
-    private fun getDeepSearchQueries(cleanedTitle: String): List<String> {
-        val splitCleanedTitle = cleanedTitle.split(" ")
-        val splitSortedByLargest = splitCleanedTitle.sortedByDescending { it.length }
-
-        if (splitCleanedTitle.isEmpty()) {
-            return emptyList()
-        }
-
-        // Search cleaned title
-        // Search two largest words
-        // Search largest word
-        // Search first two words
-        // Search first word
-        val searchQueries = listOf(
-            listOf(cleanedTitle),
-            splitSortedByLargest.take(2),
-            splitSortedByLargest.take(1),
-            splitCleanedTitle.take(2),
-            splitCleanedTitle.take(1),
-        )
-
-        return searchQueries
-            .map { it.joinToString(" ").trim() }
-            .distinct()
-    }
+    private fun getDeepSearchQueries(cleanedTitle: String): List<String> =
+        RustCoreEngine.buildDeepSearchQueries(cleanedTitle)
 
     companion object {
         const val MIN_ELIGIBLE_THRESHOLD = 0.4
-
-        private val titleRegex = Regex("[^a-zA-Z0-9- ]")
-        private val titleCyrillicRegex = Regex("[^\\p{L}0-9- ]")
-        private val consecutiveSpacesRegex = Regex(" +")
-        private val chapterRefCyrillicRegexp = Regex("""((- parte|- глава) \d*)""")
     }
 }
 

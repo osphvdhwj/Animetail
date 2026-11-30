@@ -212,9 +212,11 @@ class TrackingScreenModel(
 
     fun loadAiringSchedule(day: AiringDay = _selectedAiringDay.value, forceRefresh: Boolean = false): Job {
         airingJob?.cancel()
-        return screenModelScope.launch {
+        val job = screenModelScope.launch {
             refreshAiringSchedule(day, forceRefresh)
         }
+        airingJob = job
+        return job
     }
 
     private suspend fun refreshAiringSchedule(
@@ -248,16 +250,19 @@ class TrackingScreenModel(
             val episodes = trackerManager.aniList.getAiringSchedule(startTime, endTime)
             _airingSchedule.value = episodes
             cacheStore.saveAiringCache(episodes)
-        } catch (_: Throwable) {
+        } catch (e: Throwable) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
             _airingSchedule.value = emptyList()
         }
     }
 
     fun loadTracking(query: String = _searchQuery.value.orEmpty(), forceRefresh: Boolean = false): Job {
         currentJob?.cancel()
-        return screenModelScope.launch {
+        val job = screenModelScope.launch {
             refreshTracking(query, forceRefresh)
         }
+        currentJob = job
+        return job
     }
 
     private suspend fun refreshTracking(query: String, forceRefresh: Boolean) {
@@ -375,17 +380,31 @@ class TrackingScreenModel(
                 )
             }
 
+            val rankedTrendingAnime = eu.kanade.tachiyomi.rust.RustCoreEngine.dedupeAndRankRemoteResults(
+                query = query,
+                items = trendingAnime,
+                remoteIdSelector = { it.remote_id },
+                titleSelector = { it.title },
+            )
+            val rankedTrendingManga = eu.kanade.tachiyomi.rust.RustCoreEngine.dedupeAndRankRemoteResults(
+                query = query,
+                items = trendingManga,
+                remoteIdSelector = { it.remote_id },
+                titleSelector = { it.title },
+            )
+
             _state.update {
                 TrackingState.Success(
-                    trendingAnime = trendingAnime,
+                    trendingAnime = rankedTrendingAnime,
                     popularAnime = popularAnime,
-                    trendingManga = trendingManga,
+                    trendingManga = rankedTrendingManga,
                     popularManga = popularManga,
                     trackerSource = tracker,
                     isCached = false,
                 )
             }
         } catch (e: Throwable) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
             // Trackers may also throw fatal stub errors (TODO/NotImplementedError), so
             // best-effort loads must catch Throwable, not just Exception.
             if (tracker != TrackerSource.ANILIST) {
@@ -403,7 +422,9 @@ class TrackingScreenModel(
                         )
                     }
                     return
-                } catch (_: Throwable) {}
+                } catch (fallbackError: Throwable) {
+                    if (fallbackError is kotlinx.coroutines.CancellationException) throw fallbackError
+                }
             }
             _state.update { TrackingState.Error(e.message ?: "Failed to load tracking data") }
         }

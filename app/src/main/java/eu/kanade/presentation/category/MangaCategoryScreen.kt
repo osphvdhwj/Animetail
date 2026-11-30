@@ -1,6 +1,7 @@
 ﻿package eu.kanade.presentation.category
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -29,12 +30,6 @@ import eu.kanade.presentation.category.components.CategoryHeaderCard
 import eu.kanade.presentation.category.components.EmptyCategoryCard
 
 @Composable
-/**
- * UI presentation composable for MangaCategoryScreen.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun MangaCategoryScreen(
     state: MangaCategoryScreenState.Success,
     onClickCreate: () -> Unit,
@@ -42,6 +37,8 @@ fun MangaCategoryScreen(
     onClickHide: (Category) -> Unit,
     onClickDelete: (Category) -> Unit,
     onChangeOrder: (Category, Int) -> Unit,
+    onPreloadDefaults: (() -> Unit)? = null,
+    onAddPreset: ((String) -> Unit)? = null,
 ) {
     val lazyListState = rememberLazyListState()
     Scaffold(
@@ -49,6 +46,7 @@ fun MangaCategoryScreen(
             CategoryFloatingActionButton(
                 lazyListState = lazyListState,
                 onCreate = onClickCreate,
+                onPreloadDefaults = onPreloadDefaults,
             )
         },
     ) { paddingValues ->
@@ -56,6 +54,7 @@ fun MangaCategoryScreen(
             EmptyCategoryCard(
                 onCreateClick = onClickCreate,
                 modifier = Modifier.padding(paddingValues),
+                onPreloadDefaults = onPreloadDefaults,
             )
             return@Scaffold
         }
@@ -68,6 +67,7 @@ fun MangaCategoryScreen(
             onClickHide = onClickHide,
             onClickDelete = onClickDelete,
             onChangeOrder = onChangeOrder,
+            onAddPreset = onAddPreset,
         )
     }
 }
@@ -81,12 +81,18 @@ private fun CategoryContent(
     onClickHide: (Category) -> Unit,
     onClickDelete: (Category) -> Unit,
     onChangeOrder: (Category, Int) -> Unit,
+    onAddPreset: ((String) -> Unit)? = null,
 ) {
     val categoriesState = remember { categories.toMutableStateList() }
-    val reorderableState = rememberReorderableLazyListState(lazyListState, paddingValues) { from, to ->
-        val item = categoriesState.removeAt(from.index)
-        categoriesState.add(to.index, item)
-        onChangeOrder(item, to.index)
+    val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
+        val fromIndex = from.index
+        val toIndex = to.index
+        if (fromIndex in categoriesState.indices) {
+            val item = categoriesState.removeAt(fromIndex)
+            val safeToIndex = toIndex.coerceIn(0, categoriesState.size)
+            categoriesState.add(safeToIndex, item)
+            onChangeOrder(item, safeToIndex)
+        }
     }
 
     LaunchedEffect(categories) {
@@ -99,32 +105,50 @@ private fun CategoryContent(
     val activeCount = remember(categories) { categories.count { !it.hidden } }
     val hiddenCount = remember(categories) { categories.count { it.hidden } }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        state = lazyListState,
-        contentPadding = PaddingValues(MaterialTheme.padding.medium),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(paddingValues),
     ) {
-        item(key = "manga_category_header_banner") {
-            CategoryHeaderCard(
-                totalCount = categories.size,
-                activeCount = activeCount,
-                hiddenCount = hiddenCount,
-            )
-        }
+        CategoryHeaderCard(
+            totalCount = categories.size,
+            activeCount = activeCount,
+            hiddenCount = hiddenCount,
+            isAnime = false,
+            existingCategories = categoriesState.map { it.name },
+            onAddPreset = onAddPreset,
+            modifier = Modifier.padding(
+                start = MaterialTheme.padding.medium,
+                end = MaterialTheme.padding.medium,
+                top = MaterialTheme.padding.small,
+                bottom = MaterialTheme.padding.small,
+            ),
+        )
 
-        items(
-            items = categoriesState,
-            key = { category -> category.key },
-        ) { category ->
-            ReorderableItem(reorderableState, category.key) {
-                CategoryListItem(
-                    modifier = Modifier.animateItem(),
-                    category = category,
-                    onRename = { onClickRename(category) },
-                    onHide = { onClickHide(category) },
-                    onDelete = { onClickDelete(category) },
-                )
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            state = lazyListState,
+            contentPadding = PaddingValues(
+                start = MaterialTheme.padding.medium,
+                end = MaterialTheme.padding.medium,
+                bottom = MaterialTheme.padding.medium,
+            ),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+        ) {
+            items(
+                items = categoriesState,
+                key = { category -> category.key },
+                contentType = { "category_item" },
+            ) { category ->
+                ReorderableItem(reorderableState, category.key) {
+                    CategoryListItem(
+                        modifier = Modifier.animateItem(),
+                        category = category,
+                        onRename = { onClickRename(category) },
+                        onHide = { onClickHide(category) },
+                        onDelete = { onClickDelete(category) },
+                    )
+                }
             }
         }
     }

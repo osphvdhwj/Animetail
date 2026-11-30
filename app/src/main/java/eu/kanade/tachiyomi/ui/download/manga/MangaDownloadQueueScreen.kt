@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
@@ -26,12 +27,6 @@ import tachiyomi.presentation.core.screens.EmptyScreen
 import kotlin.math.roundToInt
 
 @Composable
-/**
- * Screen-level composable hierarchy for MangaDownloadQueueScreen.
- *
- * Configures the scaffold, top app bars, scroll behavior,
- * and responsive content layout for this screen.
- */
 fun DownloadQueueScreen(
     contentPadding: PaddingValues,
     scope: CoroutineScope,
@@ -39,7 +34,7 @@ fun DownloadQueueScreen(
     downloadList: List<MangaDownloadHeaderItem>,
     nestedScrollConnection: NestedScrollConnection,
 ) {
-    Scaffold {
+    Scaffold(containerColor = Color.Transparent) {
         if (downloadList.isEmpty()) {
             EmptyScreen(
                 stringRes = MR.strings.information_no_downloads,

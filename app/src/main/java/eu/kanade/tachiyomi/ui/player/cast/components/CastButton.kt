@@ -15,12 +15,6 @@ import androidx.compose.ui.draw.alpha
 import eu.kanade.tachiyomi.ui.player.CastManager
 
 @Composable
-/**
- * UI presentation composable for CastButton.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun CastButton(
     castState: CastManager.CastState,
     onClick: () -> Unit,

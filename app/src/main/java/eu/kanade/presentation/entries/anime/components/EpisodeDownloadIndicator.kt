@@ -43,12 +43,6 @@ import tachiyomi.presentation.core.util.secondaryItemAlpha
 import java.math.BigDecimal
 import java.math.RoundingMode
 
-/**
- * UI presentation composable for EpisodeDownloadIndicator.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 enum class EpisodeDownloadAction {
     START,
     START_NOW,

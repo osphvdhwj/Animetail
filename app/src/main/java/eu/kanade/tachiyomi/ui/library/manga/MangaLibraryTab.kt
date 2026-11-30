@@ -7,22 +7,35 @@ import androidx.compose.animation.graphics.ExperimentalAnimationGraphicsApi
 import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastAll
 import androidx.compose.ui.util.fastAny
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -34,6 +47,18 @@ import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import cafe.adriel.voyager.navigator.tab.TabOptions
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.domain.ui.model.NavStyle
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import kotlin.math.abs
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.category.components.ChangeCategoryDialog
 import eu.kanade.presentation.entries.components.LibraryBottomActionMenu
 import eu.kanade.presentation.library.DeleteLibraryEntryDialog
@@ -75,11 +100,6 @@ import tachiyomi.presentation.core.screens.EmptyScreenAction
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.source.local.entries.manga.isLocal
 
-/**
- * Navigation tab descriptor for MangaLibraryTab.
- *
- * Implements Voyager Tab navigation, defining icon, title, and routed content.
- */
 data object MangaLibraryTab : Tab {
 
     @OptIn(ExperimentalAnimationGraphicsApi::class)
@@ -174,67 +194,157 @@ data object MangaLibraryTab : Tab {
             null
         }
 
+        var isToolbarVisible by remember { mutableStateOf(true) }
+        var isGroupBarVisible by remember { mutableStateOf(true) }
+        var scrollOffsetAccumulator by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+
+        val density = LocalDensity.current
+        val groupFoldThresholdPx = remember(density) { with(density) { 56.dp.toPx() } }
+        val toolbarFoldThresholdPx = remember(density) { with(density) { 140.dp.toPx() } }
+        val toolbarUnfoldThresholdPx = remember(density) { with(density) { 48.dp.toPx() } }
+        val groupUnfoldThresholdPx = remember(density) { with(density) { 108.dp.toPx() } }
+        val canFoldHeaders by rememberUpdatedState(!state.selectionMode && state.searchQuery == null)
+
+        val topBarScrollConnection = remember(
+            groupFoldThresholdPx,
+            toolbarFoldThresholdPx,
+            toolbarUnfoldThresholdPx,
+            groupUnfoldThresholdPx,
+        ) {
+            object : NestedScrollConnection {
+                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                    if (!canFoldHeaders) return Offset.Zero
+                    if (available.y > 0f && abs(available.y) > abs(available.x)) {
+                        if (!isToolbarVisible || !isGroupBarVisible) {
+                            if (scrollOffsetAccumulator < 0f) scrollOffsetAccumulator = 0f
+                            scrollOffsetAccumulator = (scrollOffsetAccumulator + available.y)
+                                .coerceAtMost(groupUnfoldThresholdPx * 1.5f)
+                            if (scrollOffsetAccumulator >= toolbarUnfoldThresholdPx) {
+                                isToolbarVisible = true
+                            }
+                            if (scrollOffsetAccumulator >= groupUnfoldThresholdPx) {
+                                isGroupBarVisible = true
+                            }
+                        } else if (scrollOffsetAccumulator < 0f) {
+                            scrollOffsetAccumulator = 0f
+                        }
+                    }
+                    return Offset.Zero
+                }
+
+                override fun onPostScroll(
+                    consumed: Offset,
+                    available: Offset,
+                    source: NestedScrollSource,
+                ): Offset {
+                    if (!canFoldHeaders) return Offset.Zero
+                    // Fold only on actual vertical downward movement so short non-scrollable lists
+                    // and horizontal/diagonal category pager swipes never trigger header jitter.
+                    if (consumed.y < 0f && abs(consumed.y) > abs(consumed.x)) {
+                        if (scrollOffsetAccumulator > 0f) scrollOffsetAccumulator = 0f
+                        scrollOffsetAccumulator = (scrollOffsetAccumulator + consumed.y)
+                            .coerceAtLeast(-toolbarFoldThresholdPx * 1.5f)
+                        if (scrollOffsetAccumulator <= -groupFoldThresholdPx) {
+                            isGroupBarVisible = false
+                        }
+                        if (scrollOffsetAccumulator <= -toolbarFoldThresholdPx) {
+                            isToolbarVisible = false
+                        }
+                    }
+                    return Offset.Zero
+                }
+            }
+        }
+
+        LaunchedEffect(state.searchQuery, viewModel.activeCategoryIndex, state.selectionMode) {
+            isToolbarVisible = true
+            isGroupBarVisible = true
+            scrollOffsetAccumulator = 0f
+        }
+
         val defaultTitle = stringResource(AYMR.strings.label_manga_library)
 
         Scaffold(
+            modifier = Modifier.nestedScroll(topBarScrollConnection),
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = { scrollBehavior ->
-                val title = state.getToolbarTitle(
-                    defaultTitle = defaultTitle,
-                    defaultCategoryTitle = stringResource(MR.strings.label_default),
-                    page = viewModel.activeCategoryIndex,
-                )
                 val tabVisible = state.showCategoryTabs && state.categories.size > 1
-                LibraryToolbar(
-                    hasActiveFilters = state.hasActiveFilters,
-                    selectedCount = state.selection.size,
-                    title = title,
-                    onClickUnselectAll = viewModel::clearSelection,
-                    onClickSelectAll = { viewModel.selectAll(viewModel.activeCategoryIndex) },
-                    onClickInvertSelection = {
-                        viewModel.invertSelection(
-                            viewModel.activeCategoryIndex,
+                val isOverlapped = !tabVisible && scrollBehavior.state.overlappedFraction > 0.01f
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            MaterialTheme.colorScheme.surfaceColorAtElevation(
+                                elevation = if (state.selectionMode || isOverlapped) 3.dp else 0.dp,
+                            ),
                         )
-                    },
-                    onClickFilter = viewModel::showSettingsDialog,
-                    onClickSort = {
-                        librarySettingsPage = 1
-                        viewModel.showSettingsDialog()
-                    },
-                    onClickDisplay = {
-                        librarySettingsPage = 2
-                        viewModel.showSettingsDialog()
-                    },
-                    onClickRefresh = {
-                        onClickRefresh(
-                            state.categories[viewModel.activeCategoryIndex],
+                        .windowInsetsPadding(WindowInsets.statusBars)
+                        .clipToBounds(),
+                ) {
+                    AnimatedVisibility(
+                        visible = isToolbarVisible || state.selectionMode,
+                        enter = expandVertically(
+                            expandFrom = androidx.compose.ui.Alignment.Top,
+                            animationSpec = DS.Motion.fold(),
+                        ) + fadeIn(animationSpec = DS.Motion.emphasized()),
+                        exit = shrinkVertically(
+                            shrinkTowards = androidx.compose.ui.Alignment.Top,
+                            animationSpec = DS.Motion.fold(),
+                        ) + fadeOut(animationSpec = DS.Motion.emphasized()),
+                    ) {
+                        val title = state.getToolbarTitle(
+                            defaultTitle = defaultTitle,
+                            defaultCategoryTitle = stringResource(MR.strings.label_default),
+                            page = viewModel.activeCategoryIndex,
                         )
-                    },
-                    onClickGlobalUpdate = { onClickRefresh(null) },
-                    onClickOpenRandomEntry = {
-                        scope.launch {
-                            val randomItem = viewModel.getRandomLibraryItemForCurrentCategory()
-                            if (randomItem != null) {
-                                navigator.push(MangaScreen(randomItem.libraryManga.manga.id))
-                            } else {
-                                snackbarHostState.showSnackbar(
-                                    context.stringResource(MR.strings.information_no_entries_found),
+                        LibraryToolbar(
+                            hasActiveFilters = state.hasActiveFilters,
+                            selectedCount = state.selection.size,
+                            title = title,
+                            onClickUnselectAll = viewModel::clearSelection,
+                            onClickSelectAll = { viewModel.selectAll(viewModel.activeCategoryIndex) },
+                            onClickInvertSelection = {
+                                viewModel.invertSelection(
+                                    viewModel.activeCategoryIndex,
                                 )
-                            }
-                        }
-                    },
-                    onClickSyncNow = {
-                        if (!SyncDataJob.isRunning(context)) {
-                            SyncDataJob.startNow(context)
-                        } else {
-                            context.toast(TLMR.strings.sync_in_progress)
-                        }
-                    },
-                    searchQuery = state.searchQuery,
-                    onSearchQueryChange = viewModel::search,
-                    scrollBehavior = scrollBehavior.takeIf { !tabVisible }, // For scroll overlay when no tab
-                    navigateUp = navigateUp,
-                    mediaSwitcher = mediaSwitcher,
-                )
+                            },
+                            onClickFilter = {
+                                librarySettingsPage = 0
+                                viewModel.showSettingsDialog()
+                            },
+                            onClickRefresh = {
+                                onClickRefresh(
+                                    state.categories[viewModel.activeCategoryIndex],
+                                )
+                            },
+                            onClickGlobalUpdate = { onClickRefresh(null) },
+                            onClickOpenRandomEntry = {
+                                scope.launch {
+                                    val randomItem = viewModel.getRandomLibraryItemForCurrentCategory()
+                                    if (randomItem != null) {
+                                        navigator.push(MangaScreen(randomItem.libraryManga.manga.id))
+                                    } else {
+                                        snackbarHostState.showSnackbar(
+                                            context.stringResource(MR.strings.information_no_entries_found),
+                                        )
+                                    }
+                                }
+                            },
+                            onClickSyncNow = {
+                                if (!SyncDataJob.isRunning(context)) {
+                                    SyncDataJob.startNow(context)
+                                } else {
+                                    context.toast(TLMR.strings.sync_in_progress)
+                                }
+                            },
+                            searchQuery = state.searchQuery,
+                            onSearchQueryChange = viewModel::search,
+                            scrollBehavior = scrollBehavior.takeIf { !tabVisible }, // For scroll overlay when no tab
+                            navigateUp = navigateUp,
+                            mediaSwitcher = mediaSwitcher,
+                        )
+                    }
+                }
             },
             bottomBar = {
                 LibraryBottomActionMenu(
@@ -258,13 +368,19 @@ data object MangaLibraryTab : Tab {
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         ) { contentPadding ->
             when {
-                state.isLoading -> LoadingScreen(Modifier.padding(contentPadding))
+                state.isLoading -> LoadingScreen(
+                    Modifier
+                        .padding(contentPadding)
+                        .padding(bottom = 96.dp),
+                )
 
                 state.searchQuery.isNullOrEmpty() && !state.hasActiveFilters && state.isLibraryEmpty -> {
                     val handler = LocalUriHandler.current
                     EmptyScreen(
                         stringRes = MR.strings.information_empty_library,
-                        modifier = Modifier.padding(contentPadding),
+                        modifier = Modifier
+                            .padding(contentPadding)
+                            .padding(bottom = 96.dp),
                         actions = listOf(
                             EmptyScreenAction(
                                 stringRes = MR.strings.getting_started_guide,
@@ -323,7 +439,9 @@ data object MangaLibraryTab : Tab {
                                 it,
                             )
                         },
-                    ) { state.getLibraryItemsByPage(it) }
+                        getLibraryForPage = { state.getLibraryItemsByPage(it) },
+                        isTopBarsVisible = isGroupBarVisible,
+                    )
                 }
             }
         }

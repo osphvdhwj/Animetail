@@ -26,12 +26,6 @@ import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
-/**
- * UI presentation composable for AnimeExtensionsTab.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun animeExtensionsTab(
     extensionsViewModel: AnimeExtensionsViewModel,
 ): TabContent {
@@ -42,7 +36,7 @@ fun animeExtensionsTab(
     var privateExtensionToUninstall by remember { mutableStateOf<AnimeExtension?>(null) }
 
     return TabContent(
-        titleRes = AYMR.strings.label_anime_extensions,
+        titleRes = MR.strings.label_extensions,
         badgeNumber = updatesCount.takeIf { it > 0 },
         searchEnabled = true,
         actions = persistentListOf(

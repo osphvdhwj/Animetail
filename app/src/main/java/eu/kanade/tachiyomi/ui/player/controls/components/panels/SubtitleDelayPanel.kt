@@ -72,12 +72,6 @@ import kotlin.math.round
 import kotlin.math.roundToInt
 
 @Composable
-/**
- * UI presentation composable for SubtitleDelayPanel.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun SubtitleDelayPanel(
     mpv: MPV,
     onDismissRequest: () -> Unit,

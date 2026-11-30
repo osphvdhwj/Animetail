@@ -23,12 +23,6 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import java.text.NumberFormat
 
-/**
- * Screen-level composable hierarchy for SettingsReaderScreen.
- *
- * Configures the scaffold, top app bars, scroll behavior,
- * and responsive content layout for this screen.
- */
 object SettingsReaderScreen : SearchableSettings {
 
     private fun readResolve(): Any = SettingsReaderScreen
@@ -68,17 +62,6 @@ object SettingsReaderScreen : SearchableSettings {
                 preference = readerPref.showNavigationOverlayOnStart,
                 title = stringResource(MR.strings.pref_show_navigation_mode),
                 subtitle = stringResource(MR.strings.pref_show_navigation_mode_summary),
-            ),
-            /* SY -->
-            Preference.PreferenceItem.SwitchPreference(
-                preference = readerPref.pageTransitions(),
-                title = stringResource(MR.strings.pref_page_transitions),
-            ),
-            SY <-- */
-            Preference.PreferenceItem.SwitchPreference(
-                preference = readerPref.flashOnPageChange,
-                title = stringResource(MR.strings.pref_flash_page),
-                subtitle = stringResource(MR.strings.pref_flash_page_summ),
             ),
             getDisplayGroup(readerPreferences = readerPref),
             getEInkGroup(readerPreferences = readerPref),

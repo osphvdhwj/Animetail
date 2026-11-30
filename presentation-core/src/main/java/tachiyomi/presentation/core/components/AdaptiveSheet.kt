@@ -2,7 +2,7 @@ package tachiyomi.presentation.core.components
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
 import androidx.compose.foundation.gestures.AnchoredDraggableState
@@ -11,13 +11,17 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidthIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -34,7 +38,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -47,6 +53,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
+import tachiyomi.presentation.core.design.DS
+import tachiyomi.presentation.core.design.glassSurface
 import kotlin.math.roundToInt
 
 @Composable
@@ -59,6 +67,8 @@ fun AdaptiveSheet(
 ) {
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
+    val overlayColor = DS.Glass.containerColorOverlay()
+    val borderColor = DS.Glass.borderColor(0.40f)
     if (isTabletUi) {
         var targetAlpha by remember { mutableFloatStateOf(0f) }
         val alpha by animateFloatAsState(
@@ -94,9 +104,17 @@ fun AdaptiveSheet(
                     )
                     .systemBarsPadding()
                     .padding(vertical = 16.dp)
-                    .then(modifier),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    .then(modifier)
+                    .glassSurface(
+                        shape = DS.radiusBento,
+                        containerColor = overlayColor,
+                        borderColor = borderColor,
+                        borderWidth = DS.strokeHairline,
+                        shadowElevation = DS.elevationHigh,
+                    ),
+                shape = DS.radiusBento,
+                color = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface,
                 content = {
                     BackHandler(
                         enabled = enableImplicitDismiss && remember { derivedStateOf { alpha > 0f } }.value,
@@ -163,6 +181,7 @@ fun AdaptiveSheet(
                         },
                     )
                     .then(modifier)
+                    .statusBarsPadding()
                     .offset {
                         IntOffset(
                             0,
@@ -178,16 +197,43 @@ fun AdaptiveSheet(
                         enabled = enableImplicitDismiss,
                         flingBehavior = flingBehavior,
                     )
-                    .navigationBarsPadding()
-                    .statusBarsPadding(),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    .glassSurface(
+                        shape = DS.radiusSheetTop,
+                        containerColor = overlayColor,
+                        borderColor = borderColor,
+                        borderWidth = DS.strokeHairline,
+                        shadowElevation = DS.elevationHigh,
+                    ),
+                shape = DS.radiusSheetTop,
+                color = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface,
                 content = {
                     BackHandler(
                         enabled = enableImplicitDismiss && anchoredDraggableState.targetValue == 0,
                         onBack = internalOnDismissRequest,
                     )
-                    content()
+                    Column(
+                        modifier = Modifier.navigationBarsPadding(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        if (enableImplicitDismiss) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 10.dp, bottom = 6.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .width(36.dp)
+                                        .height(4.dp)
+                                        .clip(DS.radiusPill)
+                                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)),
+                                )
+                            }
+                        }
+                        content()
+                    }
                 },
             )
 
@@ -257,4 +303,4 @@ private fun <T> AnchoredDraggableState<T>.preUpPostDownNestedScrollConnection(
     private fun Offset.toFloat(): Float = this.y
 }
 
-private val sheetAnimationSpec = tween<Float>(durationMillis = 350)
+private val sheetAnimationSpec = DS.Motion.emphasizedSlow<Float>()

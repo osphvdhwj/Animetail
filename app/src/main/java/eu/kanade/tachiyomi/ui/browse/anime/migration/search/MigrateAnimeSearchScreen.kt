@@ -12,12 +12,6 @@ import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.ui.browse.anime.migration.anime.season.MigrateSeasonSelectScreen
 import eu.kanade.tachiyomi.ui.entries.anime.AnimeScreen
 
-/**
- * Screen-level composable hierarchy for MigrateAnimeSearchScreen.
- *
- * Configures the scaffold, top app bars, scroll behavior,
- * and responsive content layout for this screen.
- */
 class MigrateAnimeSearchScreen(private val animeId: Long) : Screen() {
 
     @Composable

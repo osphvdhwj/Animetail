@@ -42,12 +42,6 @@ import mihon.app.di.appGraph
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.screens.LoadingScreen
 
-/**
- * Screen-level composable hierarchy for AnimeSourcePreferencesScreen.
- *
- * Configures the scaffold, top app bars, scroll behavior,
- * and responsive content layout for this screen.
- */
 class AnimeSourcePreferencesScreen(val sourceId: Long) : Screen() {
 
     @Composable

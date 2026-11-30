@@ -212,52 +212,57 @@ class ReaderViewModel(
         val selectedChapter = chapters.find { it.id == chapterId }
             ?: error("Requested chapter of id $chapterId not found in chapter list")
 
-        val chaptersForReader = when {
-            (readerPreferences.skipRead.get() || readerPreferences.skipFiltered.get()) -> {
-                val filteredChapters = chapters.filterNot {
-                    when {
-                        readerPreferences.skipRead.get() && it.read -> true
-
-                        readerPreferences.skipFiltered.get() -> {
-                            (manga.unreadFilterRaw == Manga.CHAPTER_SHOW_READ && !it.read) ||
-                                (manga.unreadFilterRaw == Manga.CHAPTER_SHOW_UNREAD && it.read) ||
-                                (
-                                    manga.downloadedFilterRaw == Manga.CHAPTER_SHOW_DOWNLOADED &&
-                                        !downloadManager.isChapterDownloaded(
-                                            it.name,
-                                            it.scanlator,
-                                            it.url,
-                                            manga.title,
-                                            manga.source,
-                                        )
-                                    ) ||
-                                (
-                                    manga.downloadedFilterRaw == Manga.CHAPTER_SHOW_NOT_DOWNLOADED &&
-                                        downloadManager.isChapterDownloaded(
-                                            it.name,
-                                            it.scanlator,
-                                            it.url,
-                                            manga.title,
-                                            manga.source,
-                                        )
-                                    ) ||
-                                (manga.bookmarkedFilterRaw == Manga.CHAPTER_SHOW_BOOKMARKED && !it.bookmark) ||
-                                (manga.bookmarkedFilterRaw == Manga.CHAPTER_SHOW_NOT_BOOKMARKED && it.bookmark)
-                        }
-
-                        else -> false
-                    }
-                }
-
-                if (filteredChapters.any { it.id == chapterId }) {
-                    filteredChapters
-                } else {
-                    filteredChapters + listOf(selectedChapter)
-                }
+        val skipRead = readerPreferences.skipRead.get()
+        val skipFiltered = readerPreferences.skipFiltered.get()
+        val downloadedOnly = basePreferences.downloadedOnly.get()
+        val needDownloadFlag = downloadedOnly || (
+            skipFiltered && (
+                manga.downloadedFilterRaw == Manga.CHAPTER_SHOW_DOWNLOADED ||
+                    manga.downloadedFilterRaw == Manga.CHAPTER_SHOW_NOT_DOWNLOADED
+                )
+            )
+        val isLocal = manga.source == tachiyomi.source.local.entries.manga.LocalMangaSource.ID
+        val ids = LongArray(chapters.size) { chapters[it].id }
+        val flags = IntArray(chapters.size) { i ->
+            val c = chapters[i]
+            var mask = 0
+            if (c.read) mask = mask or 1
+            val isDl = if (needDownloadFlag) {
+                isLocal || downloadManager.isChapterDownloaded(c.name, c.scanlator, c.url, manga.title, manga.source)
+            } else {
+                false
             }
-
-            else -> chapters
+            if (isDl) mask = mask or 2
+            if (c.bookmark) mask = mask or 4
+            mask
         }
+        val unreadMode = when (manga.unreadFilterRaw) {
+            Manga.CHAPTER_SHOW_READ -> 1
+            Manga.CHAPTER_SHOW_UNREAD -> 2
+            else -> 0
+        }
+        val downloadedMode = when (manga.downloadedFilterRaw) {
+            Manga.CHAPTER_SHOW_DOWNLOADED -> 1
+            Manga.CHAPTER_SHOW_NOT_DOWNLOADED -> 2
+            else -> 0
+        }
+        val bookmarkedMode = when (manga.bookmarkedFilterRaw) {
+            Manga.CHAPTER_SHOW_BOOKMARKED -> 1
+            Manga.CHAPTER_SHOW_NOT_BOOKMARKED -> 2
+            else -> 0
+        }
+        val keptIndices = eu.kanade.tachiyomi.rust.RustCoreEngine.filterReaderChapterIndices(
+            chapterIds = ids,
+            flagsBitmask = flags,
+            selectedChapterId = chapterId,
+            skipRead = skipRead,
+            skipFiltered = skipFiltered,
+            downloadedOnly = false,
+            unreadMode = unreadMode,
+            downloadedMode = downloadedMode,
+            bookmarkedMode = bookmarkedMode,
+        )
+        val chaptersForReader = keptIndices.map { chapters[it] }
 
         chaptersForReader
             .sortedWith(getChapterSort(manga, sortDescending = false))
@@ -269,7 +274,7 @@ class ReaderViewModel(
                 }
             }
             .run {
-                if (basePreferences.downloadedOnly.get()) {
+                if (downloadedOnly) {
                     filterDownloaded(manga, downloadCache)
                 } else {
                     this
@@ -523,8 +528,21 @@ class ReaderViewModel(
             loadNewChapter(selectedChapter)
         }
 
-        val inDownloadRange = page.number.toDouble() / pages.size > 0.25
-        if (inDownloadRange) {
+        val tick = eu.kanade.tachiyomi.rust.RustCoreEngine.evaluateReaderPageTick(
+            pageIndex = page.index,
+            pageNumber = page.number,
+            totalPages = pages.size,
+            pageHasError = page.status == Page.State.ERROR,
+            incognito = incognitoMode,
+            removeAfterReadSlots = downloadPreferences.removeAfterReadSlots.get(),
+            downloadAheadAmount = downloadAheadAmount,
+            currentChapIdx = chapterList.indexOf(selectedChapter),
+            totalChapters = chapterList.size,
+            isDownloadedLoader = selectedChapter.pageLoader is DownloadPageLoader,
+            markDupEnabled = libraryPreferences.markDuplicateReadChapterAsRead.get()
+                .contains(LibraryPreferences.MARK_DUPLICATE_CHAPTER_READ_EXISTING),
+        )
+        if (tick.shouldDownloadAhead) {
             downloadNextChapters()
         }
 
@@ -608,11 +626,25 @@ class ReaderViewModel(
         readerChapter.requestedPage = pageIndex
         chapterPageIndex = pageIndex
 
-        if (!incognitoMode && page.status != Page.State.ERROR) {
+        val tick = eu.kanade.tachiyomi.rust.RustCoreEngine.evaluateReaderPageTick(
+            pageIndex = pageIndex,
+            pageNumber = page.number,
+            totalPages = readerChapter.pages?.size ?: 0,
+            pageHasError = page.status == Page.State.ERROR,
+            incognito = incognitoMode,
+            removeAfterReadSlots = downloadPreferences.removeAfterReadSlots.get(),
+            downloadAheadAmount = downloadAheadAmount,
+            currentChapIdx = chapterList.indexOf(readerChapter),
+            totalChapters = chapterList.size,
+            isDownloadedLoader = readerChapter.pageLoader is DownloadPageLoader,
+            markDupEnabled = libraryPreferences.markDuplicateReadChapterAsRead.get()
+                .contains(LibraryPreferences.MARK_DUPLICATE_CHAPTER_READ_EXISTING),
+        )
+        if (tick.shouldSaveProgress) {
             readerChapter.chapter.last_page_read = pageIndex
 
-            if (readerChapter.pages?.lastIndex == pageIndex) {
-                updateChapterProgressOnComplete(readerChapter)
+            if (tick.markComplete) {
+                updateChapterProgressOnComplete(readerChapter, tick)
             }
 
             updateChapter.await(
@@ -625,13 +657,25 @@ class ReaderViewModel(
         }
     }
 
-    private suspend fun updateChapterProgressOnComplete(readerChapter: ReaderChapter) {
+    private suspend fun updateChapterProgressOnComplete(
+        readerChapter: ReaderChapter,
+        tick: eu.kanade.tachiyomi.rust.RustCoreEngine.ReaderPageTickDecision? = null,
+    ) {
         readerChapter.chapter.read = true
-        updateTrackChapterRead(readerChapter)
-        deleteChapterIfNeeded(readerChapter)
+        if (tick == null || tick.shouldUpdateTrack) {
+            updateTrackChapterRead(readerChapter)
+        }
+        chapterToDownload = null
+        val delIdx = tick?.deleteTargetIndex ?: -1
+        if (delIdx >= 0) {
+            chapterList.getOrNull(delIdx)?.let(::enqueueDeleteReadChapters)
+        } else if (tick == null) {
+            deleteChapterIfNeeded(readerChapter)
+        }
 
-        val markDuplicateAsRead = libraryPreferences.markDuplicateReadChapterAsRead.get()
-            .contains(LibraryPreferences.MARK_DUPLICATE_CHAPTER_READ_EXISTING)
+        val markDuplicateAsRead = tick?.shouldMarkDuplicates
+            ?: libraryPreferences.markDuplicateReadChapterAsRead.get()
+                .contains(LibraryPreferences.MARK_DUPLICATE_CHAPTER_READ_EXISTING)
         if (!markDuplicateAsRead) return
 
         val duplicateUnreadChapters = unfilteredChapterList

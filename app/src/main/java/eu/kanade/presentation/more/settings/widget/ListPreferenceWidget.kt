@@ -1,18 +1,18 @@
 ﻿package eu.kanade.presentation.more.settings.widget
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,14 +23,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.components.AppAlertDialog
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
+import tachiyomi.presentation.core.components.material.TextButton
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
-/**
- * Core component for ListPreferenceWidget within the Animetail presentation and UI layer.
- */
 fun <T> ListPreferenceWidget(
     value: T,
     title: String,
@@ -49,7 +50,7 @@ fun <T> ListPreferenceWidget(
     )
 
     if (isDialogShown) {
-        AlertDialog(
+        AppAlertDialog(
             onDismissRequest = { isDialogShown = false },
             title = { Text(text = title) },
             text = {
@@ -70,8 +71,20 @@ fun <T> ListPreferenceWidget(
                             }
                         }
                     }
-                    if (state.canScrollBackward) HorizontalDivider(modifier = Modifier.align(Alignment.TopCenter))
-                    if (state.canScrollForward) HorizontalDivider(modifier = Modifier.align(Alignment.BottomCenter))
+                    if (state.canScrollBackward) {
+                        HorizontalDivider(
+                            thickness = DS.strokeHairline,
+                            color = DS.Glass.borderColor(0.30f),
+                            modifier = Modifier.align(Alignment.TopCenter),
+                        )
+                    }
+                    if (state.canScrollForward) {
+                        HorizontalDivider(
+                            thickness = DS.strokeHairline,
+                            color = DS.Glass.borderColor(0.30f),
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                        )
+                    }
                 }
             },
             confirmButton = {
@@ -89,12 +102,16 @@ private fun DialogRow(
     isSelected: Boolean,
     onSelected: () -> Unit,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
-            .clip(MaterialTheme.shapes.small)
+            .bouncyPress(pressedScale = 0.97f, interactionSource = interactionSource)
+            .clip(DS.radiusMedium)
             .selectable(
                 selected = isSelected,
+                interactionSource = interactionSource,
+                indication = ripple(bounded = true),
                 onClick = { if (!isSelected) onSelected() },
             )
             .fillMaxWidth()

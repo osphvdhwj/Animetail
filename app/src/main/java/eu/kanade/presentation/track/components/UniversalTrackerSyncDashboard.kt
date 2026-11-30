@@ -13,8 +13,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,7 +27,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudSync
@@ -37,17 +35,21 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyClickable
+import eu.kanade.presentation.design.bouncyPress
+import eu.kanade.presentation.design.glassBento
+import eu.kanade.presentation.design.glassPill
+import eu.kanade.presentation.design.glassSurface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
@@ -94,19 +96,18 @@ fun UniversalTrackerSyncDashboard(
         label = "rotation",
     )
 
-    Card(
+    Column(
         modifier = modifier
             .fillMaxWidth()
+            .padding(16.dp)
+            .glassBento(
+                shape = DS.radiusBento,
+                containerColor = DS.Glass.containerColorHigh(0.86f),
+                borderColor = DS.Glass.borderColor(0.36f),
+                elevation = DS.elevationMedium,
+            )
             .padding(16.dp),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-        ) {
             // Header Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -142,12 +143,15 @@ fun UniversalTrackerSyncDashboard(
                     }
                 }
 
+                val syncInteraction = remember { MutableInteractionSource() }
                 Button(
                     onClick = onSyncAll,
-                    shape = RoundedCornerShape(12.dp),
+                    interactionSource = syncInteraction,
+                    shape = DS.radiusPill,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                     ),
+                    modifier = Modifier.bouncyPress(pressedScale = 0.94f, interactionSource = syncInteraction),
                 ) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
@@ -168,8 +172,8 @@ fun UniversalTrackerSyncDashboard(
             // Sync State Banner
             AnimatedVisibility(
                 visible = syncProgressState is SyncProgressState.Syncing,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically(),
+                enter = fadeIn(DS.Motion.fast()) + expandVertically(DS.Motion.emphasized()),
+                exit = fadeOut(DS.Motion.fast()) + shrinkVertically(DS.Motion.emphasized()),
             ) {
                 Column(modifier = Modifier.padding(bottom = 12.dp)) {
                     Row(
@@ -187,7 +191,7 @@ fun UniversalTrackerSyncDashboard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(6.dp)
-                            .clip(RoundedCornerShape(3.dp)),
+                            .clip(DS.radiusPill),
                         color = MaterialTheme.colorScheme.primary,
                         trackColor = MaterialTheme.colorScheme.primaryContainer,
                     )
@@ -210,7 +214,6 @@ fun UniversalTrackerSyncDashboard(
                 }
             }
         }
-    }
 }
 
 @Composable
@@ -219,26 +222,30 @@ private fun TrackerStatusRow(
     rotationAngle: Float,
     onClick: () -> Unit,
 ) {
-    Surface(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 2.dp,
+            .glassSurface(
+                shape = DS.radiusCard,
+                containerColor = DS.Glass.containerColor(0.82f),
+                borderColor = DS.Glass.borderColor(0.28f),
+                borderWidth = DS.strokeHairline,
+                shadowElevation = DS.elevationNone,
+            )
+            .bouncyClickable(
+                pressedScale = 0.97f,
+                shape = DS.radiusCard,
+                onClick = onClick,
+            )
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
                         .size(36.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(DS.radiusMedium)
                         .background(Color(item.tracker.getLogoColor()))
                         .padding(4.dp),
                     contentAlignment = Alignment.Center,
@@ -274,17 +281,17 @@ private fun TrackerStatusRow(
             // Status Chip
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(
-                        when (item.syncStatus) {
-                            SyncItemStatus.SYNCED -> Color(0xFF1B5E20).copy(alpha = 0.2f)
+                    .glassPill(
+                        containerColor = when (item.syncStatus) {
+                            SyncItemStatus.SYNCED -> Color(0xFF1B5E20).copy(alpha = 0.22f)
                             SyncItemStatus.SYNCING -> MaterialTheme.colorScheme.primaryContainer
-                            SyncItemStatus.FAILED -> Color(0xFFB71C1C).copy(alpha = 0.2f)
+                            SyncItemStatus.FAILED -> Color(0xFFB71C1C).copy(alpha = 0.22f)
                             SyncItemStatus.IDLE -> MaterialTheme.colorScheme.surfaceContainerHigh
-                            SyncItemStatus.NOT_LOGGED_IN -> Color.Gray.copy(alpha = 0.1f)
+                            SyncItemStatus.NOT_LOGGED_IN -> Color.Gray.copy(alpha = 0.14f)
                         },
+                        borderColor = DS.Glass.borderColor(0.28f),
                     )
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     when (item.syncStatus) {
@@ -330,5 +337,4 @@ private fun TrackerStatusRow(
                 }
             }
         }
-    }
 }

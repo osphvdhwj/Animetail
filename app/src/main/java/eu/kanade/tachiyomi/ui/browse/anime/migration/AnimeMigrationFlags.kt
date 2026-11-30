@@ -12,9 +12,6 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import uy.kohesive.injekt.injectLazy
 
-/**
- * Core component for AnimeMigrationFlags within the Animetail presentation and UI layer.
- */
 data class AnimeMigrationFlag(
     val flag: Int,
     val isDefaultSelected: Boolean,

@@ -15,12 +15,6 @@ import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 
 @Composable
-/**
- * UI presentation composable for PageIndicatorText.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun PageIndicatorText(
     // SY -->
     currentPage: String,

@@ -206,13 +206,16 @@ class MangaDownloader(
         downloaderJob = scope.launchIO {
             val activeDownloadsFlow = queueState.transformLatest { queue ->
                 while (true) {
-                    val activeDownloads = queue.asSequence()
-                        .filter {
-                            it.status.value <= MangaDownload.State.DOWNLOADING.value
-                        } // Ignore completed downloads, leave them in the queue
-                        .groupBy { it.source }
-                        .toList().take(5) // Concurrently download from 5 different sources
-                        .flatMap { (_, downloads) -> downloads.take(downloadPreferences.numberOfDownloads.get()) }
+                    val sourceIds = LongArray(queue.size) { queue[it].source.id }
+                    val statuses = IntArray(queue.size) { queue[it].status.value }
+                    val activeIndices = eu.kanade.tachiyomi.rust.RustCoreEngine.selectActiveDownloadIndices(
+                        sourceIds = sourceIds,
+                        statuses = statuses,
+                        maxActiveStatus = MangaDownload.State.DOWNLOADING.value,
+                        maxSources = 5,
+                        maxPerSource = downloadPreferences.numberOfDownloads.get(),
+                    )
+                    val activeDownloads = activeIndices.map { queue[it] }
                     emit(activeDownloads)
 
                     if (activeDownloads.isEmpty()) break
@@ -249,10 +252,6 @@ class MangaDownloader(
         try {
             downloadChapter(download)
 
-            // Remove successful download from queue
-            // if (download.status == MangaDownload.State.DOWNLOADED) {
-            //    removeFromQueue(download)
-            // }
             if (areAllDownloadsFinished()) {
                 stop()
             }

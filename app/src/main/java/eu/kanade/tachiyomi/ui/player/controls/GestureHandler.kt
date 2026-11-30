@@ -23,8 +23,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import kotlin.math.log2
-import kotlin.math.pow
+// Zoom & drag math delegated to RustCoreEngine
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -67,6 +66,7 @@ import eu.kanade.tachiyomi.ui.player.controls.components.DoubleTapSeekTriangles
 import eu.kanade.tachiyomi.ui.player.settings.AudioPreferences
 import eu.kanade.tachiyomi.ui.player.settings.GesturePreferences
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
+import eu.kanade.tachiyomi.rust.RustCoreEngine
 import `is`.xyz.mpv.MPV
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
@@ -77,12 +77,6 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
 @Composable
-/**
- * UI presentation composable for GestureHandler.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun GestureHandler(
     viewModel: PlayerViewModel,
     interactionSource: MutableInteractionSource,
@@ -240,27 +234,32 @@ fun GestureHandler(
                     },
                 ) { change, dragAmount ->
                     if (isLongPressing) {
-                        val dx = change.position.x - startingX
-                        val indexShift = (dx / 100f).toInt()
-                        val newIndex = (startingSpeedIndex + indexShift).coerceIn(0, speedList.lastIndex)
+                        val newIndex = RustCoreEngine.evaluateHoldSpeedDrag(
+                            startSpeedIdx = startingSpeedIndex,
+                            startX = startingX,
+                            curX = change.position.x,
+                            speedsLen = speedList.size,
+                        )
                         val speed = speedList[newIndex]
                         viewModel.mpv.setPropertyDouble("speed", speed.toDouble())
                         viewModel.playerUpdate.update { PlayerUpdates.DoubleSpeed(speed.toDouble()) }
                     } else {
-                        if (position <= 0f && dragAmount < 0) return@detectHorizontalDragGestures
-                        if (position >= duration && dragAmount > 0) return@detectHorizontalDragGestures
-                        val sensModifier = gesturePreferences.horizontalDragSensitivity().get() / 100f
-                        calculateNewHorizontalGestureValue(startingPosition, startingX, change.position.x, 0.15f * sensModifier).let {
-                            viewModel.gestureSeekAmount.update { _ ->
-                                Pair(
-                                    startingPosition,
-                                    (it - startingPosition)
-                                        .coerceIn(0 - startingPosition, (duration - startingPosition).toInt()),
-                                )
-                            }
-                            viewModel.seekTo(it.coerceIn(0, duration.toInt()), preciseSeeking)
-                            viewModel.updateSeekPos(it.toFloat().coerceIn(0f, duration))
+                        val seekRes = RustCoreEngine.evaluateHorizontalSeekDrag(
+                            startPosSec = startingPosition,
+                            currentPosSec = position,
+                            durationSec = duration,
+                            startX = startingX,
+                            curX = change.position.x,
+                            dragAmount = dragAmount,
+                            sensPercent = gesturePreferences.horizontalDragSensitivity().get(),
+                        )
+                        if (!seekRes.shouldApply) return@detectHorizontalDragGestures
+
+                        viewModel.gestureSeekAmount.update { _ ->
+                            Pair(startingPosition, seekRes.deltaFromStartSec)
                         }
+                        viewModel.seekTo(seekRes.targetSec, preciseSeeking)
+                        viewModel.updateSeekPos(seekRes.targetSec.toFloat())
 
                         if (showSeekbar) viewModel.showSeekBar()
                     }
@@ -273,22 +272,6 @@ fun GestureHandler(
                 var originalVolume = currentVolume
                 var originalMPVVolume = currentMPVVolume
                 var originalBrightness = currentBrightness
-                val vertSensModifier = gesturePreferences.verticalDragSensitivity().get() / 100f
-                val brightnessGestureSens = 0.001f * vertSensModifier
-                val volumeGestureSens = 0.001f * viewModel.maxVolume * vertSensModifier
-                val mpvVolumeGestureSens = 0.001f * volumeBoostingCap * vertSensModifier
-                val isIncreasingVolumeBoost: (Float) -> Boolean = {
-                    volumeBoostingCap > 0 &&
-                        currentVolume == viewModel.maxVolume &&
-                        currentMPVVolume - 100 < volumeBoostingCap &&
-                        it < 0
-                }
-                val isDecreasingVolumeBoost: (Float) -> Boolean = {
-                    volumeBoostingCap > 0 &&
-                        currentVolume == viewModel.maxVolume &&
-                        currentMPVVolume - 100 in 1..volumeBoostingCap &&
-                        it > 0
-                }
                 detectVerticalDragGestures(
                     onDragEnd = {
                         startingY = 0f
@@ -309,55 +292,50 @@ fun GestureHandler(
                     },
                 ) { change, amount ->
                     if (isLongPressing) return@detectVerticalDragGestures
-                    val changeVolume: () -> Unit = {
-                        if (isIncreasingVolumeBoost(amount) || isDecreasingVolumeBoost(amount)) {
-                            if (mpvVolumeStartingY == 0f) {
-                                startingY = 0f
-                                originalVolume = currentVolume
-                                mpvVolumeStartingY = change.position.y
-                            }
-                            viewModel.changeMPVVolumeTo(
-                                calculateNewVerticalGestureValue(
-                                    originalMPVVolume,
-                                    mpvVolumeStartingY,
-                                    change.position.y,
-                                    mpvVolumeGestureSens,
-                                )
-                                    .coerceIn(100..volumeBoostingCap + 100),
-                            )
-                        } else {
-                            if (startingY == 0f) {
+                    val isBrightness = if (swapVolumeBrightness) {
+                        change.position.x > size.width / 2
+                    } else {
+                        change.position.x < size.width / 2
+                    }
+                    val dragRes = RustCoreEngine.evaluateVerticalDrag(
+                        isBrightness = isBrightness,
+                        origBrightness = originalBrightness,
+                        origVol = originalVolume,
+                        origMpvVol = originalMPVVolume,
+                        curVol = currentVolume,
+                        curMpvVol = currentMPVVolume,
+                        maxVol = viewModel.maxVolume,
+                        boostCap = volumeBoostingCap,
+                        startY = startingY,
+                        mpvStartY = mpvVolumeStartingY,
+                        curY = change.position.y,
+                        deltaY = amount,
+                        sensPercent = gesturePreferences.verticalDragSensitivity().get(),
+                    )
+                    when (dragRes.mode) {
+                        0 -> {
+                            if (dragRes.initStartY) startingY = change.position.y
+                            viewModel.changeBrightnessTo(dragRes.value)
+                            viewModel.displayBrightnessSlider()
+                        }
+                        1 -> {
+                            if (dragRes.initStartY) {
                                 mpvVolumeStartingY = 0f
                                 originalMPVVolume = currentMPVVolume
                                 startingY = change.position.y
                             }
-                            viewModel.changeVolumeTo(
-                                calculateNewVerticalGestureValue(
-                                    originalVolume,
-                                    startingY,
-                                    change.position.y,
-                                    volumeGestureSens,
-                                ),
-                            )
+                            viewModel.changeVolumeTo(dragRes.value.toInt())
+                            viewModel.displayVolumeSlider()
                         }
-                        viewModel.displayVolumeSlider()
-                    }
-                    val changeBrightness: () -> Unit = {
-                        if (startingY == 0f) startingY = change.position.y
-                        viewModel.changeBrightnessTo(
-                            calculateNewVerticalGestureValue(
-                                originalBrightness,
-                                startingY,
-                                change.position.y,
-                                brightnessGestureSens,
-                            ),
-                        )
-                        viewModel.displayBrightnessSlider()
-                    }
-                    if (swapVolumeBrightness) {
-                        if (change.position.x > size.width / 2) changeBrightness() else changeVolume()
-                    } else {
-                        if (change.position.x < size.width / 2) changeBrightness() else changeVolume()
+                        2 -> {
+                            if (dragRes.initMpvStartY) {
+                                startingY = 0f
+                                originalVolume = currentVolume
+                                mpvVolumeStartingY = change.position.y
+                            }
+                            viewModel.changeMPVVolumeTo(dragRes.value.toInt())
+                            viewModel.displayVolumeSlider()
+                        }
                     }
                 }
             }
@@ -366,9 +344,10 @@ fun GestureHandler(
                 detectTransformGestures { _, _, zoom, _ ->
                     if (zoom == 1f) return@detectTransformGestures
                     val currentZoomLog = viewModel.mpv.getPropertyDouble("video-zoom") ?: 0.0
-                    val currentScale = 2.0.pow(currentZoomLog)
-                    val newScale = (currentScale * zoom).coerceIn(0.25, 4.0)
-                    viewModel.mpv.setPropertyDouble("video-zoom", log2(newScale))
+                    viewModel.mpv.setPropertyDouble(
+                        "video-zoom",
+                        RustCoreEngine.computePinchZoomLog2(currentZoomLog, zoom),
+                    )
                 }
             },
     )

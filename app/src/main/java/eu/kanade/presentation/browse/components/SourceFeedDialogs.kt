@@ -36,9 +36,6 @@ import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
-/**
- * Core component for SourceFeedDialogs within the Animetail presentation and UI layer.
- */
 fun SourceFeedAddDialog(
     onDismissRequest: () -> Unit,
     name: String,

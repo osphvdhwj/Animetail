@@ -1,27 +1,21 @@
 ﻿package eu.kanade.presentation.updates
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import eu.kanade.presentation.components.AppAlertDialog
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.components.material.TextButton
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
-/**
- * UI presentation composable for UpdatesDeleteConfirmationDialog.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun UpdatesDeleteConfirmationDialog(
     onDismissRequest: () -> Unit,
     onConfirm: () -> Unit,
     isManga: Boolean,
 ) {
     val title = if (isManga) MR.strings.confirm_delete_chapters else AYMR.strings.confirm_delete_episodes
-    AlertDialog(
+    AppAlertDialog(
         text = {
             Text(text = stringResource(title))
         },

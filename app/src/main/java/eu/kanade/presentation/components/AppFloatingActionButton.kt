@@ -5,10 +5,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.DynamicFeed
@@ -24,11 +23,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
 
 /**
  * Contextual Floating Action Button modes for quick actions across primary tabs and screens.
@@ -72,8 +74,8 @@ fun AppFloatingActionButton(
 
     AnimatedVisibility(
         visible = visible && mode != FabContextMode.HIDDEN,
-        enter = scaleIn(animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.8f)) + fadeIn(),
-        exit = scaleOut(animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.8f)) + fadeOut(),
+        enter = scaleIn(animationSpec = DS.Motion.pop()) + fadeIn(DS.Motion.fast()),
+        exit = scaleOut(animationSpec = DS.Motion.fast()) + fadeOut(DS.Motion.fast()),
         modifier = modifier,
     ) {
         val (icon: ImageVector, label: String) = when (mode) {
@@ -87,6 +89,7 @@ fun AppFloatingActionButton(
             FabContextMode.HIDDEN -> Icons.Outlined.VideoLibrary to ""
         }
 
+        val interactionSource = remember(isExpanded) { MutableInteractionSource() }
         if (isExpanded) {
             ExtendedFloatingActionButton(
                 text = {
@@ -104,17 +107,20 @@ fun AppFloatingActionButton(
                     )
                 },
                 onClick = onClick,
-                shape = RoundedCornerShape(20.dp),
+                interactionSource = interactionSource,
+                shape = DS.radiusHero,
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 elevation = FloatingActionButtonDefaults.elevation(
                     defaultElevation = 3.dp,
                     pressedElevation = 6.dp,
                 ),
+                modifier = Modifier.bouncyPress(pressedScale = 0.94f, interactionSource = interactionSource),
             )
         } else {
             FloatingActionButton(
                 onClick = onClick,
+                interactionSource = interactionSource,
                 shape = CircleShape,
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -122,7 +128,9 @@ fun AppFloatingActionButton(
                     defaultElevation = 3.dp,
                     pressedElevation = 6.dp,
                 ),
-                modifier = Modifier.size(56.dp),
+                modifier = Modifier
+                    .size(56.dp)
+                    .bouncyPress(pressedScale = 0.90f, interactionSource = interactionSource),
             ) {
                 Icon(
                     imageVector = icon,

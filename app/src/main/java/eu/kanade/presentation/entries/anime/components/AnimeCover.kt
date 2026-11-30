@@ -4,11 +4,13 @@ import androidx.annotation.ColorInt
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,14 +30,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
 import coil3.compose.SubcomposeAsyncImage
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
 import eu.kanade.tachiyomi.R
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.anime.model.asAnimeCover
 import tachiyomi.domain.entries.anime.model.AnimeCover as DomainAnimeCover
 
-/**
- * Core component for AnimeCover within the Animetail presentation and UI layer.
- */
 enum class AnimeCover(val ratio: Float) {
     Square(1f / 1f),
     Book(2f / 3f),
@@ -56,7 +57,7 @@ enum class AnimeCover(val ratio: Float) {
         data: Any?,
         modifier: Modifier = Modifier,
         contentDescription: String = "",
-        shape: Shape = MaterialTheme.shapes.extraSmall,
+        shape: Shape = DS.radiusSmall,
         onClick: (() -> Unit)? = null,
         // KMK -->
         alpha: Float = 1f,
@@ -71,8 +72,16 @@ enum class AnimeCover(val ratio: Float) {
         // KMK -->
         var succeed by remember { mutableStateOf(false) }
         // KMK <--
+        val interactionSource = if (onClick != null) remember { MutableInteractionSource() } else null
 
         val modifierColored = modifier
+            .then(
+                if (onClick != null && interactionSource != null) {
+                    Modifier.bouncyPress(pressedScale = 0.95f, interactionSource = interactionSource)
+                } else {
+                    Modifier
+                },
+            )
             .aspectRatio(ratio)
             .clip(shape)
             // KMK -->
@@ -80,8 +89,10 @@ enum class AnimeCover(val ratio: Float) {
             .background(bgColor ?: CoverPlaceholderColor)
             // KMK <--
             .then(
-                if (onClick != null) {
+                if (onClick != null && interactionSource != null) {
                     Modifier.clickable(
+                        interactionSource = interactionSource,
+                        indication = ripple(bounded = true),
                         role = Role.Button,
                         onClick = onClick,
                     )

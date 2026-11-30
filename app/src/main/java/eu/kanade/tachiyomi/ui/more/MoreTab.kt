@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
@@ -55,11 +56,6 @@ import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
-/**
- * Navigation tab descriptor for MoreTab.
- *
- * Implements Voyager Tab navigation, defining icon, title, and routed content.
- */
 data object MoreTab : Tab {
 
     override val options: TabOptions
@@ -86,6 +82,26 @@ data object MoreTab : Tab {
         val downloadQueueState by viewModel.downloadQueueState.collectAsState()
         val recentHistory by viewModel.recentHistory.collectAsState()
         val navStyle = currentNavigationStyle()
+        val boundRecentHistory = remember(recentHistory, navigator, context) {
+            recentHistory.map { entry ->
+                entry.copy(
+                    onClick = {
+                        if (entry.isAnime) {
+                            navigator.push(AnimeScreen(entry.id))
+                        } else {
+                            navigator.push(MangaScreen(entry.id))
+                        }
+                    },
+                    onResumeClick = {
+                        if (entry.isAnime) {
+                            context.startActivity(PlayerActivity.newIntent(context, entry.id, null))
+                        } else {
+                            context.startActivity(eu.kanade.tachiyomi.ui.reader.ReaderActivity.newIntent(context, entry.id, null))
+                        }
+                    },
+                )
+            }
+        }
 
         MoreScreen(
             downloadQueueStateProvider = { downloadQueueState },
@@ -93,31 +109,10 @@ data object MoreTab : Tab {
             onDownloadedOnlyChange = { viewModel.downloadedOnly = it },
             incognitoMode = viewModel.incognitoMode,
             onIncognitoModeChange = { viewModel.incognitoMode = it },
-            // SY -->
             showNavUpdates = viewModel.showNavUpdates,
             showNavHistory = viewModel.showNavHistory,
-            // SY <--
             navStyle = navStyle,
-            recentHistoryProvider = {
-                recentHistory.map { entry ->
-                    entry.copy(
-                        onClick = {
-                            if (entry.isAnime) {
-                                navigator.push(AnimeScreen(entry.id))
-                            } else {
-                                navigator.push(MangaScreen(entry.id))
-                            }
-                        },
-                        onResumeClick = {
-                            if (entry.isAnime) {
-                                context.startActivity(PlayerActivity.newIntent(context, entry.id, null))
-                            } else {
-                                context.startActivity(eu.kanade.tachiyomi.ui.reader.ReaderActivity.newIntent(context, entry.id, null))
-                            }
-                        },
-                    )
-                }
-            },
+            recentHistoryProvider = { boundRecentHistory },
             onClickHistory = { navigator.push(eu.kanade.tachiyomi.ui.history.HistoriesTab) },
             onClickAlt = { navigator.push(navStyle.moreTab) },
             onClickDownloadQueue = { navigator.push(DownloadsTab) },

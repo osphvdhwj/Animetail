@@ -85,23 +85,25 @@ class SyncEpisodesWithSource(
         // to a higher value than newer episodes
         var maxSeenUploadDate = 0L
 
-        for (sourceEpisode in sourceEpisodes) {
-            var episode = sourceEpisode
-
-            // Update metadata from source if necessary.
+        // Pre-prepare metadata and batch-recognize episode numbers in a single Rust JNI pass.
+        val preparedEpisodes = sourceEpisodes.map { sourceEpisode ->
             if (source is AnimeHttpSource) {
-                val sEpisode = episode.toSEpisode()
+                val sEpisode = sourceEpisode.toSEpisode()
                 source.prepareNewEpisode(sEpisode, anime.toSAnime())
-                episode = episode.copyFromSEpisode(sEpisode)
+                sourceEpisode.copyFromSEpisode(sEpisode)
+            } else {
+                sourceEpisode
             }
+        }
+        val recognizedNumbers = eu.kanade.tachiyomi.rust.RustCoreEngine.batchParseEntryNumbers(
+            mediaTitle = anime.title,
+            entryNames = preparedEpisodes.map { it.name },
+            existingNumbers = DoubleArray(preparedEpisodes.size) { preparedEpisodes[it].episodeNumber },
+            isAnime = true,
+        )
 
-            // Recognize episode number for the episode.
-            val episodeNumber = EpisodeRecognition.parseEpisodeNumber(
-                anime.title,
-                episode.name,
-                episode.episodeNumber,
-            )
-            episode = episode.copy(episodeNumber = episodeNumber)
+        for (index in preparedEpisodes.indices) {
+            var episode = preparedEpisodes[index].copy(episodeNumber = recognizedNumbers[index])
 
             val dbEpisode = dbEpisodes.find { it.url == episode.url }
 
@@ -110,7 +112,7 @@ class SyncEpisodesWithSource(
                     val altDateUpload = if (maxSeenUploadDate == 0L) nowMillis else maxSeenUploadDate
                     episode.copy(dateUpload = altDateUpload)
                 } else {
-                    maxSeenUploadDate = max(maxSeenUploadDate, sourceEpisode.dateUpload)
+                    maxSeenUploadDate = max(maxSeenUploadDate, sourceEpisodes[index].dateUpload)
                     episode
                 }
                 newEpisodes.add(toAddEpisode)
@@ -141,17 +143,17 @@ class SyncEpisodesWithSource(
                     )
                     if (episode.dateUpload != 0L) {
                         toChangeEpisode = toChangeEpisode.copy(
-                            dateUpload = sourceEpisode.dateUpload,
+                            dateUpload = episode.dateUpload,
                         )
                     }
                     if (!toChangeEpisode.fillermark) {
                         toChangeEpisode = toChangeEpisode.copy(
-                            fillermark = sourceEpisode.fillermark,
+                            fillermark = episode.fillermark,
                         )
                     }
                     if (toChangeEpisode.previewUrl.isNullOrBlank()) {
                         toChangeEpisode = toChangeEpisode.copy(
-                            previewUrl = sourceEpisode.previewUrl,
+                            previewUrl = episode.previewUrl,
                         )
                     }
                     updatedEpisodes.add(toChangeEpisode)

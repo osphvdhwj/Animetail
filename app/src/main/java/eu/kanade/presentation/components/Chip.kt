@@ -42,14 +42,12 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
 import tachiyomi.presentation.core.util.animateElevation
 import androidx.compose.material3.SuggestionChipDefaults as SuggestionChipDefaultsM3
 
 @ExperimentalMaterial3Api
-/**
- * Core component for $name within the Animetail presentation and UI layer.
- * Provides specialized functionality, rendering logic, or state management.
- */
 @Composable
 fun SuggestionChip(
     label: @Composable () -> Unit,
@@ -58,7 +56,7 @@ fun SuggestionChip(
     icon: @Composable (() -> Unit)? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     elevation: ChipElevation? = SuggestionChipDefaults.suggestionChipElevation(),
-    shape: Shape = MaterialTheme.shapes.small,
+    shape: Shape = DS.radiusPill,
     border: ChipBorder? = SuggestionChipDefaults.suggestionChipBorder(),
     colors: ChipColors = SuggestionChipDefaults.suggestionChipColors(),
 ) = Chip(
@@ -91,7 +89,7 @@ fun SuggestionChip(
     icon: @Composable (() -> Unit)? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     elevation: ChipElevation? = SuggestionChipDefaults.suggestionChipElevation(),
-    shape: Shape = MaterialTheme.shapes.small,
+    shape: Shape = DS.radiusPill,
     border: ChipBorder? = SuggestionChipDefaults.suggestionChipBorder(),
     colors: ChipColors = SuggestionChipDefaults.suggestionChipColors(),
 ) = Chip(
@@ -188,7 +186,11 @@ private fun Chip(
 ) {
     tachiyomi.presentation.core.components.material.Surface(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.bouncyPress(
+            enabled = enabled,
+            pressedScale = 0.94f,
+            interactionSource = interactionSource,
+        ),
         onLongClick = onLongClick,
         enabled = enabled,
         shape = shape,
@@ -332,10 +334,10 @@ object SuggestionChipDefaults {
      */
     @Composable
     fun suggestionChipBorder(
-        borderColor: Color = MaterialTheme.colorScheme.outline,
+        borderColor: Color = DS.Glass.borderColor(0.35f),
         disabledBorderColor: Color = MaterialTheme.colorScheme.onSurface
             .copy(alpha = 0.12f),
-        borderWidth: Dp = 1.0.dp,
+        borderWidth: Dp = DS.strokeHairline,
     ): ChipBorder = ChipBorder(
         borderColor = borderColor,
         disabledBorderColor = disabledBorderColor,
@@ -355,7 +357,7 @@ object SuggestionChipDefaults {
      */
     @Composable
     fun elevatedSuggestionChipColors(
-        containerColor: Color = MaterialTheme.colorScheme.surface,
+        containerColor: Color = DS.Glass.containerColorHigh(0.84f),
         labelColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
         iconContentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
         disabledContainerColor: Color = MaterialTheme.colorScheme.onSurface

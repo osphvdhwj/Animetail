@@ -10,6 +10,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,10 +28,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
+import eu.kanade.presentation.design.playerFrostedGlass
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
 import `is`.xyz.mpv.Utils
@@ -40,12 +43,6 @@ import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.math.abs
 
 @Composable
-/**
- * UI presentation composable for MiddlePlayerControls.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun MiddlePlayerControls(
     // previous
     hasPrevious: Boolean,
@@ -70,20 +67,25 @@ fun MiddlePlayerControls(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier,
+        modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.large),
     ) {
         AnimatedVisibility(
-            visible = controlsShown && !areControlsLocked,
+            visible = controlsShown && !areControlsLocked && gestureSeekAmount == null,
             enter = enter,
             exit = exit,
         ) {
-            if (gestureSeekAmount == null) {
+            Box(
+                modifier = Modifier
+                    .playerFrostedGlass(shape = CircleShape, alpha = 0.48f),
+                contentAlignment = Alignment.Center,
+            ) {
                 ControlsButton(
                     Icons.Filled.SkipPrevious,
                     onClick = onSkipPrevious,
-                    iconSize = 48.dp,
+                    iconSize = 32.dp,
+                    horizontalSpacing = MaterialTheme.padding.medium,
                     enabled = hasPrevious,
                 )
             }
@@ -93,22 +95,40 @@ fun MiddlePlayerControls(
         val interaction = remember { MutableInteractionSource() }
         when {
             gestureSeekAmount != null -> {
-                Text(
-                    stringResource(
-                        AYMR.strings.player_gesture_seek_indicator,
-                        if (gestureSeekAmount.second >= 0) '+' else '-',
-                        Utils.prettyTime(abs(gestureSeekAmount.second)),
-                        Utils.prettyTime(gestureSeekAmount.first + gestureSeekAmount.second),
-                    ),
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        shadow = Shadow(Color.Black, blurRadius = 5f),
-                    ),
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                )
+                Box(
+                    modifier = Modifier
+                        .playerFrostedGlass(shape = DS.radiusPill, alpha = 0.62f)
+                        .padding(horizontal = 20.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(
+                            AYMR.strings.player_gesture_seek_indicator,
+                            if (gestureSeekAmount.second >= 0) '+' else '-',
+                            Utils.prettyTime(abs(gestureSeekAmount.second)),
+                            Utils.prettyTime(gestureSeekAmount.first + gestureSeekAmount.second),
+                        ),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
 
-            (isLoading || isLoadingEpisode) && showLoadingCircle -> CircularProgressIndicator(Modifier.size(96.dp))
+            (isLoading || isLoadingEpisode) && showLoadingCircle -> {
+                Box(
+                    modifier = Modifier
+                        .size(76.dp)
+                        .playerFrostedGlass(shape = CircleShape, alpha = 0.50f),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(44.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
 
             else -> {
                 AnimatedVisibility(
@@ -116,33 +136,44 @@ fun MiddlePlayerControls(
                     enter = enter,
                     exit = exit,
                 ) {
-                    Image(
-                        painter = rememberAnimatedVectorPainter(icon, !paused),
+                    Box(
                         modifier = Modifier
-                            .size(96.dp)
+                            .size(76.dp)
+                            .bouncyPress(pressedScale = 0.86f, interactionSource = interaction)
+                            .playerFrostedGlass(shape = CircleShape, alpha = 0.54f)
                             .clip(CircleShape)
                             .clickable(
-                                interaction,
-                                ripple(),
+                                interactionSource = interaction,
+                                indication = ripple(bounded = true),
                                 onClick = onPlayPauseClick,
-                            )
-                            .padding(MaterialTheme.padding.medium),
-                        contentDescription = null,
-                    )
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Image(
+                            painter = rememberAnimatedVectorPainter(icon, !paused),
+                            modifier = Modifier.size(40.dp),
+                            contentDescription = null,
+                        )
+                    }
                 }
             }
         }
 
         AnimatedVisibility(
-            visible = controlsShown && !areControlsLocked,
+            visible = controlsShown && !areControlsLocked && gestureSeekAmount == null,
             enter = enter,
             exit = exit,
         ) {
-            if (gestureSeekAmount == null) {
+            Box(
+                modifier = Modifier
+                    .playerFrostedGlass(shape = CircleShape, alpha = 0.48f),
+                contentAlignment = Alignment.Center,
+            ) {
                 ControlsButton(
                     Icons.Filled.SkipNext,
                     onClick = onSkipNext,
-                    iconSize = 48.dp,
+                    iconSize = 32.dp,
+                    horizontalSpacing = MaterialTheme.padding.medium,
                     enabled = hasNext,
                 )
             }

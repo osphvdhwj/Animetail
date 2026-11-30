@@ -268,6 +268,8 @@ fun MediaDetailsBottomSheet(
                     Text(
                         text = if (isAnime) "Watch in App" else "Read in App",
                         fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 
@@ -286,6 +288,8 @@ fun MediaDetailsBottomSheet(
                         Text(
                             text = "Open Website",
                             fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -340,6 +344,7 @@ fun MediaDetailsBottomSheet(
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                                     selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                 ),
                             )
                         }

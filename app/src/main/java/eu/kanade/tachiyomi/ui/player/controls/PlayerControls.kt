@@ -31,9 +31,11 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.LocalContentColor
@@ -57,6 +59,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
+import eu.kanade.presentation.design.playerFrostedGlass
 import eu.kanade.presentation.more.settings.screen.player.custombutton.getButtons
 import eu.kanade.presentation.player.components.AniSkipOverlayPill
 import eu.kanade.presentation.theme.playerRippleConfiguration
@@ -95,12 +98,6 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
 @Suppress("CompositionLocalAllowlist")
-/**
- * UI presentation composable for PlayerControls.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 val LocalPlayerButtonsClickEvent = staticCompositionLocalOf { {} }
 
 @Composable
@@ -363,10 +360,14 @@ fun PlayerControls(
                         start.linkTo(parent.start, spacing.medium)
                     },
                 ) {
-                    ControlsButton(
-                        Icons.Filled.Lock,
-                        onClick = { viewModel.unlockControls() },
-                    )
+                    Box(
+                        modifier = Modifier.playerFrostedGlass(shape = CircleShape, alpha = 0.54f),
+                    ) {
+                        ControlsButton(
+                            Icons.Filled.Lock,
+                            onClick = { viewModel.unlockControls() },
+                        )
+                    }
                 }
                 AnimatedVisibility(
                     visible =
@@ -745,11 +746,11 @@ fun PlayerControls(
 }
 
 fun <T> playerControlsExitAnimationSpec(): FiniteAnimationSpec<T> = tween(
-    durationMillis = 300,
+    durationMillis = 240,
     easing = FastOutSlowInEasing,
 )
 
 fun <T> playerControlsEnterAnimationSpec(): FiniteAnimationSpec<T> = tween(
-    durationMillis = 100,
+    durationMillis = 160,
     easing = LinearOutSlowInEasing,
 )

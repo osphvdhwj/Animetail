@@ -1,7 +1,6 @@
 ﻿package eu.kanade.presentation.components
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -13,15 +12,12 @@ import cafe.adriel.voyager.core.annotation.InternalVoyagerApi
 import cafe.adriel.voyager.core.lifecycle.DisposableEffectIgnoringConfiguration
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.Navigator
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.util.ScreenTransition
 import eu.kanade.presentation.util.isTabletUi
 import tachiyomi.presentation.core.components.AdaptiveSheet as AdaptiveSheetImpl
 
 @OptIn(InternalVoyagerApi::class)
-/**
- * Composable UI component rendering the $name interface in Material 3.
- * Handles UI rendering, user interaction callbacks, and state presentation.
- */
 @Composable
 fun NavigatorAdaptiveSheet(
     screen: Screen,
@@ -38,8 +34,8 @@ fun NavigatorAdaptiveSheet(
                 ScreenTransition(
                     navigator = sheetNavigator,
                     transition = {
-                        fadeIn(animationSpec = tween(220, delayMillis = 90)) togetherWith
-                            fadeOut(animationSpec = tween(90))
+                        fadeIn(animationSpec = DS.Motion.emphasized()) togetherWith
+                            fadeOut(animationSpec = DS.Motion.fast())
                     },
                 )
 

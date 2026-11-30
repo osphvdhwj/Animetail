@@ -40,6 +40,33 @@ class CreateAnimeCategoryWithName(
         }
     }
 
+    suspend fun awaitBatch(names: List<String>): Result = withNonCancellableContext {
+        val categories = categoryRepository.getAllAnimeCategories()
+        val existingNames = categories.map { it.name.trim().lowercase() }.toSet()
+        var nextOrder = categories.maxOfOrNull { it.order }?.plus(1) ?: 0
+
+        try {
+            for (name in names) {
+                val trimmed = name.trim()
+                if (trimmed.isEmpty() || existingNames.contains(trimmed.lowercase())) {
+                    continue
+                }
+                val newCategory = Category(
+                    id = 0,
+                    name = trimmed,
+                    order = nextOrder++,
+                    flags = initialFlags,
+                    hidden = false,
+                )
+                categoryRepository.insertAnimeCategory(newCategory)
+            }
+            Result.Success
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR, e)
+            Result.InternalError(e)
+        }
+    }
+
     sealed interface Result {
         data object Success : Result
         data class InternalError(val error: Throwable) : Result

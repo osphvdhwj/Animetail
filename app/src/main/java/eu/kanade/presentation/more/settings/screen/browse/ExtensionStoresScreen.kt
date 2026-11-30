@@ -19,12 +19,6 @@ import eu.kanade.tachiyomi.util.system.toast
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.screens.LoadingScreen
 
-/**
- * Screen-level composable hierarchy for ExtensionStoresScreen.
- *
- * Configures the scaffold, top app bars, scroll behavior,
- * and responsive content layout for this screen.
- */
 class ExtensionStoresScreen(
     val isManga: Boolean,
     private val url: String? = null,

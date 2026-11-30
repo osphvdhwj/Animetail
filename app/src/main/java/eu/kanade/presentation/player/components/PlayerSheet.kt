@@ -72,15 +72,9 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-private val sheetAnimationSpec = tween<Float>(350)
+private val sheetAnimationSpec = DS.Motion.emphasized<Float>()
 
 @Composable
-/**
- * UI presentation composable for PlayerSheet.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun PlayerSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,

@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
 import eu.kanade.presentation.design.glassBento
 
 /**
@@ -41,6 +42,7 @@ fun QuickActionTile(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 1.dp,
         modifier = modifier
+            .bouncyPress(pressedScale = 0.95f)
             .glassBento(
                 shape = DS.radiusCard,
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f),

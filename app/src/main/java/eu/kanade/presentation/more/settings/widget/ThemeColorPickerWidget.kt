@@ -37,9 +37,6 @@ internal fun ThemeColorPickerWidget(
     controller: ColorPickerController,
     onItemClick: (Color, AppTheme) -> Unit,
 ) {
-/**
- * Core component for ThemeColorPickerWidget within the Animetail presentation and UI layer.
- */
     var selectedColor by remember { mutableStateOf(initialColor) }
     var showConfirmButton by remember { mutableStateOf(false) }
 

@@ -79,9 +79,6 @@ private fun AppThemesList(
     amoled: Boolean,
     onItemClick: (AppTheme) -> Unit,
 ) {
-/**
- * Core component for AppThemePreferenceWidget within the Animetail presentation and UI layer.
- */
     val context = LocalContext.current
     val appThemes = remember {
         AppTheme.entries

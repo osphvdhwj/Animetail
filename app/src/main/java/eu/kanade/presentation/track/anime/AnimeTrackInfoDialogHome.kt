@@ -40,6 +40,8 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.glassSurface
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.presentation.track.components.TrackLogoIcon
 import eu.kanade.presentation.track.manga.TrackDetailsItem
@@ -225,10 +227,14 @@ private fun TrackInfoItem(
             Box(
                 modifier = Modifier
                     .padding(top = 12.dp)
-                    .clip(MaterialTheme.shapes.medium)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .glassSurface(
+                        shape = DS.radiusCard,
+                        containerColor = DS.Glass.containerColorHighest(0.90f),
+                        borderColor = DS.Glass.borderColor(0.32f),
+                        borderWidth = DS.strokeHairline,
+                    )
                     .padding(8.dp)
-                    .clip(RoundedCornerShape(6.dp)),
+                    .clip(DS.radiusMedium),
             ) {
                 Column {
                     Row(modifier = Modifier.height(IntrinsicSize.Min)) {

@@ -8,9 +8,6 @@ import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.i18n.MR
 import uy.kohesive.injekt.injectLazy
 
-/**
- * Core component for MangaMigrationFlags within the Animetail presentation and UI layer.
- */
 data class MangaMigrationFlag(
     val flag: Int,
     val isDefaultSelected: Boolean,

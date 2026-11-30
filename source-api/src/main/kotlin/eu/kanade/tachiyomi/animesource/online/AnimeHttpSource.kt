@@ -900,4 +900,6 @@ abstract class AnimeHttpSource : AnimeCatalogueSource {
      */
     @Deprecated("All modifications should be done when constructing the episode")
     open fun prepareNewEpisode(episode: SEpisode, anime: SAnime) {}
+
+    override fun getFilterList(): AnimeFilterList = AnimeFilterList()
 }

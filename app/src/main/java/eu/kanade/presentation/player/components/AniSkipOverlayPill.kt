@@ -35,12 +35,6 @@ import androidx.compose.ui.unit.sp
 import eu.kanade.tachiyomi.animesource.model.TimeStamp
 
 @Composable
-/**
- * UI presentation composable for AniSkipOverlayPill.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun AniSkipOverlayPill(
     visible: Boolean,
     timeStamp: TimeStamp?,

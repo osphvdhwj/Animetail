@@ -27,18 +27,13 @@ import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
-/**
- * Navigation tab descriptor for AnimeSourcesTab.
- *
- * Implements Voyager Tab navigation, defining icon, title, and routed content.
- */
 fun Screen.animeSourcesTab(): TabContent {
     val navigator = LocalNavigator.currentOrThrow
     val viewModel = metroViewModel<AnimeSourcesViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     return TabContent(
-        titleRes = AYMR.strings.label_anime_sources,
+        titleRes = MR.strings.label_sources,
         actions = persistentListOf(
             AppBar.Action(
                 title = stringResource(MR.strings.action_global_search),

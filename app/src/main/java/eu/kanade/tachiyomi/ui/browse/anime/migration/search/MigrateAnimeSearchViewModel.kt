@@ -19,12 +19,6 @@ import tachiyomi.domain.entries.anime.interactor.NetworkToLocalAnime
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
 
 @AssistedInject
-/**
- * State and business logic coordinator for MigrateAnimeSearchViewModel.
- *
- * Manages reactive UI state flows, coroutine lifecycle scopes,
- * and interactions with domain repositories and preferences.
- */
 class MigrateAnimeSearchViewModel(
     @Assisted val animeId: Long,
     @Assisted initialExtensionFilter: String?,

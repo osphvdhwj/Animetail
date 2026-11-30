@@ -36,12 +36,6 @@ import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.source.local.entries.manga.LocalMangaSource
 
 @Composable
-/**
- * Screen-level composable hierarchy for BrowseMangaSourceScreen.
- *
- * Configures the scaffold, top app bars, scroll behavior,
- * and responsive content layout for this screen.
- */
 fun BrowseSourceContent(
     source: MangaSource?,
     mangaList: LazyPagingItems<StateFlow<Manga>>,
@@ -118,6 +112,18 @@ fun BrowseSourceContent(
 
     if (mangaList.itemCount == 0 && mangaList.loadState.refresh is LoadState.Loading) {
         LoadingScreen(
+            modifier = Modifier.padding(contentPadding),
+        )
+        return
+    }
+
+    if (
+        mangaList.itemCount == 0 &&
+        mangaList.loadState.refresh is LoadState.NotLoading &&
+        mangaList.loadState.append.endOfPaginationReached
+    ) {
+        EmptyScreen(
+            stringRes = MR.strings.no_results_found,
             modifier = Modifier.padding(contentPadding),
         )
         return

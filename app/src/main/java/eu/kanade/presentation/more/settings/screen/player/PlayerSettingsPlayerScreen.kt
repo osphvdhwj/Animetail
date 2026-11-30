@@ -42,12 +42,6 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.text.NumberFormat
 
-/**
- * Screen-level composable hierarchy for PlayerSettingsPlayerScreen.
- *
- * Configures the scaffold, top app bars, scroll behavior,
- * and responsive content layout for this screen.
- */
 object PlayerSettingsPlayerScreen : Screen(), SearchableSettings {
 
     @ReadOnlyComposable

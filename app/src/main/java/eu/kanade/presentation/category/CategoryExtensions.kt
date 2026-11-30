@@ -7,9 +7,6 @@ import tachiyomi.domain.category.model.Category
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
-/**
- * Core component for CategoryExtensions within the Animetail presentation and UI layer.
- */
 val Category.visualName: String
     @Composable
     get() = when {

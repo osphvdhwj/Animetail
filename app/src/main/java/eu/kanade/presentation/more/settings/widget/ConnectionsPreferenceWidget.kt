@@ -25,9 +25,6 @@ import eu.kanade.tachiyomi.data.connections.ConnectionsService
 
 @Composable
 @Suppress("ModifierNotUsedAtRoot", "MagicNumber")
-/**
- * Core component for ConnectionsPreferenceWidget within the Animetail presentation and UI layer.
- */
 fun ConnectionsPreferenceWidget(
     service: ConnectionsService,
     checked: Boolean,

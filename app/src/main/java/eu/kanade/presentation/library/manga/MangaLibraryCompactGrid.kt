@@ -40,9 +40,6 @@ internal fun MangaLibraryCompactGrid(
             items = items,
             contentType = { "manga_library_compact_grid_item" },
         ) { libraryItem ->
-/**
- * Core component for MangaLibraryCompactGrid within the Animetail presentation and UI layer.
- */
             val manga = libraryItem.libraryManga.manga
             EntryCompactGridItem(
                 isSelected = selection.fastAny { it.id == libraryItem.libraryManga.id },

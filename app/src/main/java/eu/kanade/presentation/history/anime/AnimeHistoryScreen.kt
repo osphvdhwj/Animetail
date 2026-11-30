@@ -1,15 +1,14 @@
 ﻿package eu.kanade.presentation.history.anime
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.relativeDateText
 import eu.kanade.presentation.history.anime.components.AnimeHistoryItem
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
@@ -20,20 +19,14 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.ListGroupHeader
-import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
+import tachiyomi.presentation.core.util.plus
 
 @Composable
-/**
- * UI presentation composable for AnimeHistoryScreen.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun AnimeHistoryScreen(
     state: AnimeHistoryViewModel.State,
+    @Suppress("UNUSED_PARAMETER")
     snackbarHostState: SnackbarHostState,
     onClickCover: (animeId: Long) -> Unit,
     onClickResume: (animeId: Long, episodeId: Long) -> Unit,
@@ -41,14 +34,13 @@ fun AnimeHistoryScreen(
     onDialogChange: (AnimeHistoryViewModel.Dialog?) -> Unit,
     onMarkSeen: (AnimeHistoryWithRelations, Boolean) -> Unit,
     searchQuery: String? = null,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
-    Scaffold(
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-    ) { contentPadding ->
-        state.list.let {
-            if (it == null) {
-                LoadingScreen(Modifier.padding(contentPadding))
-            } else if (it.isEmpty()) {
+    state.list.let {
+        when {
+            it == null -> LoadingScreen(Modifier.padding(contentPadding))
+
+            it.isEmpty() -> {
                 val msg = if (!searchQuery.isNullOrEmpty()) {
                     MR.strings.no_results_found
                 } else {
@@ -58,10 +50,12 @@ fun AnimeHistoryScreen(
                     stringRes = msg,
                     modifier = Modifier.padding(contentPadding),
                 )
-            } else {
+            }
+
+            else -> {
                 AnimeHistoryScreenContent(
                     history = it,
-                    contentPadding = contentPadding,
+                    contentPadding = contentPadding + PaddingValues(top = 4.dp, bottom = 96.dp),
                     onClickCover = { history -> onClickCover(history.animeId) },
                     onClickResume = { history -> onClickResume(history.animeId, history.episodeId) },
                     onClickDelete = { item -> onDialogChange(AnimeHistoryViewModel.Dialog.Delete(item)) },
@@ -86,24 +80,6 @@ private fun AnimeHistoryScreenContent(
     FastScrollLazyColumn(
         contentPadding = contentPadding,
     ) {
-        // Native "resume" row for the most recent entry
-        history.firstOrNull { it is AnimeHistoryUiModel.Item }
-            ?.let { (it as AnimeHistoryUiModel.Item).item }
-            ?.let { latest ->
-                item(key = "resume_last") {
-                    Column {
-                        ListGroupHeader(text = stringResource(MR.strings.action_resume))
-                        AnimeHistoryItem(
-                            history = latest,
-                            onClickCover = { onClickCover(latest) },
-                            onClickResume = { onClickResume(latest) },
-                            onClickDelete = { onClickDelete(latest) },
-                            onClickFavorite = { onClickFavorite(latest) },
-                            onMarkSeen = { onMarkSeen(latest, it) },
-                        )
-                    }
-                }
-            }
         items(
             items = history,
             key = {

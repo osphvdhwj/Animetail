@@ -20,32 +20,33 @@ package eu.kanade.tachiyomi.ui.player.controls
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.ScreenRotation
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import dev.vivvvek.seeker.Segment
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.playerFrostedGlass
 import eu.kanade.tachiyomi.ui.player.Sheets
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
 import eu.kanade.tachiyomi.ui.player.controls.components.CurrentChapter
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
 @Composable
-/**
- * UI presentation composable for BottomLeftPlayerControls.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun BottomLeftPlayerControls(
     playbackSpeed: Float,
     currentChapter: Segment?,
@@ -60,27 +61,37 @@ fun BottomLeftPlayerControls(
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ControlsButton(
-            Icons.Default.LockOpen,
-            onClick = onLockControls,
-        )
-        ControlsButton(
-            icon = Icons.Default.ScreenRotation,
-            onClick = onCycleRotation,
-        )
-        ControlsButton(
-            text = stringResource(AYMR.strings.player_speed, playbackSpeed),
-            onClick = {
-                val speedList = listOf(0.25f, 0.5f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f)
-                var idx = speedList.indices.minByOrNull { kotlin.math.abs(speedList[it] - playbackSpeed) } ?: 0
-                idx = (idx + 1) % speedList.size
-                val newSpeed = speedList[idx]
-                onPlaybackSpeedChange(newSpeed)
-                playerPreferences.playerSpeed().set(newSpeed)
-            },
-            onLongClick = { onOpenSheet(Sheets.PlaybackSpeed) },
-        )
+        Row(
+            modifier = Modifier
+                .playerFrostedGlass(shape = DS.radiusPill, alpha = 0.50f)
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ControlsButton(
+                Icons.Default.LockOpen,
+                onClick = onLockControls,
+                horizontalSpacing = MaterialTheme.padding.small,
+            )
+            ControlsButton(
+                icon = Icons.Default.ScreenRotation,
+                onClick = onCycleRotation,
+                horizontalSpacing = MaterialTheme.padding.small,
+            )
+            ControlsButton(
+                text = stringResource(AYMR.strings.player_speed, playbackSpeed),
+                onClick = {
+                    val speedList = listOf(0.25f, 0.5f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f)
+                    var idx = speedList.indices.minByOrNull { kotlin.math.abs(speedList[it] - playbackSpeed) } ?: 0
+                    idx = (idx + 1) % speedList.size
+                    val newSpeed = speedList[idx]
+                    onPlaybackSpeedChange(newSpeed)
+                    playerPreferences.playerSpeed().set(newSpeed)
+                },
+                onLongClick = { onOpenSheet(Sheets.PlaybackSpeed) },
+            )
+        }
         AnimatedVisibility(
             currentChapter != null && playerPreferences.showCurrentChapter().get(),
             enter = fadeIn(),

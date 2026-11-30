@@ -31,6 +31,7 @@ import eu.kanade.tachiyomi.data.download.manga.MangaDownloadCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
 import eu.kanade.tachiyomi.data.track.TrackStatus
 import eu.kanade.tachiyomi.data.track.TrackerManager
+import eu.kanade.tachiyomi.rust.RustCoreEngine
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.util.chapter.getNextUnread
@@ -55,6 +56,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runBlocking
+import mihon.domain.library.model.search.AndNode
+import mihon.domain.library.model.search.EmptyQueryNode
+import mihon.domain.library.model.search.GeneralQueryNode
 import mihon.domain.library.model.search.QueryNode
 import mihon.feature.library.matches
 import tachiyomi.core.common.preference.CheckboxState
@@ -91,18 +95,15 @@ import kotlin.time.Duration.Companion.seconds
 /**
  * Typealias for the library manga, using the category as keys, and list of manga as values.
  */
+private const val MIN_FUZZY_QUERY_LENGTH = 3
+private const val FUZZY_MATCH_THRESHOLD = 0.62f
+
 typealias MangaLibraryMap = Map<Category, List<MangaLibraryItem>>
 
 @Inject
 @ViewModelKey
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 @Suppress("LargeClass")
-/**
- * State and business logic coordinator for MangaLibraryViewModel.
- *
- * Manages reactive UI state flows, coroutine lifecycle scopes,
- * and interactions with domain repositories and preferences.
- */
 class MangaLibraryViewModel(
     private val getLibraryManga: GetLibraryManga,
     private val getCategories: GetVisibleMangaCategories,
@@ -161,7 +162,7 @@ class MangaLibraryViewModel(
                             value
                         } else {
                             val queryNode = QueryNode.from(searchQuery)
-                            value.filter { queryNode.matches(it) }
+                            filterAndRankBySearchQuery(queryNode, value)
                         }
                     }
             }
@@ -226,6 +227,70 @@ class MangaLibraryViewModel(
         // SY <--
     }
 
+    private class GeneralTitleSearch(
+        val positiveTerms: List<String>,
+        val negatedNodes: List<GeneralQueryNode>,
+    )
+
+    private fun filterAndRankBySearchQuery(
+        queryNode: QueryNode,
+        items: List<MangaLibraryItem>,
+    ): List<MangaLibraryItem> {
+        if (items.isEmpty() || queryNode is EmptyQueryNode) return items
+        if (queryNode is AndNode && queryNode.children.isEmpty()) return items
+
+        val generalSearch = extractGeneralTitleSearch(queryNode)
+            ?: return items.filter { queryNode.matches(it) }
+
+        val positiveQuery = generalSearch.positiveTerms.joinToString(" ").trim()
+        if (positiveQuery.length < MIN_FUZZY_QUERY_LENGTH) {
+            return items.filter { queryNode.matches(it) }
+        }
+
+        return RustCoreEngine.filterAndRankByRelevance(
+            query = positiveQuery,
+            items = items,
+            minScore = FUZZY_MATCH_THRESHOLD,
+            titleSelector = { it.manga.title },
+            exactMatchPredicate = { queryNode.matches(it) },
+            exactTitlePredicate = { item ->
+                generalSearch.positiveTerms.all { term ->
+                    item.manga.title.contains(term, ignoreCase = true)
+                }
+            },
+            negativeExclusionPredicate = { item ->
+                generalSearch.negatedNodes.all { it.matches(item) }
+            },
+        )
+    }
+
+    private fun extractGeneralTitleSearch(node: QueryNode): GeneralTitleSearch? {
+        val positiveTerms = ArrayList<String>()
+        val negatedNodes = ArrayList<GeneralQueryNode>()
+
+        fun collect(current: QueryNode): Boolean {
+            return when (current) {
+                is EmptyQueryNode -> true
+                is GeneralQueryNode -> {
+                    if (current.negated) {
+                        negatedNodes.add(current)
+                    } else {
+                        positiveTerms.add(current.value)
+                    }
+                    true
+                }
+                is AndNode -> current.children.all { collect(it) }
+                else -> false
+            }
+        }
+
+        return if (collect(node)) {
+            GeneralTitleSearch(positiveTerms = positiveTerms, negatedNodes = negatedNodes)
+        } else {
+            null
+        }
+    }
+
     private suspend fun MangaLibraryMap.applyFilters(
         trackMap: Map<Long, List<MangaTrack>>,
         trackingFilter: Map<Long, TriState>,
@@ -246,58 +311,69 @@ class MangaLibraryViewModel(
         val includedTracks = trackingFilter.mapNotNull { if (it.value == TriState.ENABLED_IS) it.key else null }
         val trackFiltersIsIgnored = includedTracks.isEmpty() && excludedTracks.isEmpty()
 
-        val filterFnDownloaded: (MangaLibraryItem) -> Boolean = {
-            applyFilter(filterDownloaded) { it.isLocal || it.downloadCount > 0 }
+        fun triMode(state: TriState): Int = when (state) {
+            TriState.DISABLED -> 0
+            TriState.ENABLED_IS -> 1
+            TriState.ENABLED_NOT -> 2
         }
 
-        val filterFnUnread: (MangaLibraryItem) -> Boolean = {
-            applyFilter(filterUnread) { it.libraryManga.unreadCount > 0 }
-        }
+        val filterModes = intArrayOf(
+            triMode(filterDownloaded),
+            triMode(filterUnread),
+            triMode(filterStarted),
+            triMode(filterBookmarked),
+            triMode(filterCompleted),
+            triMode(filterIntervalCustom),
+            if (skipOutsideReleasePeriod) 1 else 0,
+        )
 
-        val filterFnStarted: (MangaLibraryItem) -> Boolean = {
-            applyFilter(filterStarted) { it.libraryManga.hasStarted }
+        val activeTrackerIds = if (isNotLoggedInAnyTrack || trackFiltersIsIgnored) {
+            emptyList()
+        } else {
+            trackingFilter.keys.take(62).toList()
         }
-
-        val filterFnBookmarked: (MangaLibraryItem) -> Boolean = {
-            applyFilter(filterBookmarked) { it.libraryManga.hasBookmarks }
+        val trackerBitById = HashMap<Long, Long>(activeTrackerIds.size).apply {
+            activeTrackerIds.forEachIndexed { idx, tid -> put(tid, 1L shl idx) }
         }
+        var includedTrackMask = 0L
+        for (tid in includedTracks) includedTrackMask = includedTrackMask or (trackerBitById[tid] ?: 0L)
+        var excludedTrackMask = 0L
+        for (tid in excludedTracks) excludedTrackMask = excludedTrackMask or (trackerBitById[tid] ?: 0L)
 
-        val filterFnCompleted: (MangaLibraryItem) -> Boolean = {
-            applyFilter(filterCompleted) { it.libraryManga.manga.status.toInt() == SManga.COMPLETED }
-        }
-
-        val filterFnIntervalCustom: (MangaLibraryItem) -> Boolean = {
-            if (skipOutsideReleasePeriod) {
-                applyFilter(filterIntervalCustom) { it.libraryManga.manga.fetchInterval < 0 }
-            } else {
-                true
+        return mapValues { (_, items) ->
+            if (items.isEmpty()) return@mapValues items
+            val flags = IntArray(items.size) { i ->
+                val item = items[i]
+                var mask = 0
+                if (item.isLocal || item.downloadCount > 0) mask = mask or 1
+                if (item.libraryManga.unreadCount > 0) mask = mask or 2
+                if (item.libraryManga.hasStarted) mask = mask or 4
+                if (item.libraryManga.hasBookmarks) mask = mask or 8
+                if (item.libraryManga.manga.status.toInt() == SManga.COMPLETED) mask = mask or 16
+                if (item.libraryManga.manga.fetchInterval < 0) mask = mask or 32
+                mask
             }
+            val itemTrackMasks = if (trackerBitById.isEmpty()) {
+                LongArray(0)
+            } else {
+                LongArray(items.size) { i ->
+                    var tm = 0L
+                    val tracks = trackMap[items[i].libraryManga.id].orEmpty()
+                    for (t in tracks) {
+                        tm = tm or (trackerBitById[t.trackerId] ?: 0L)
+                    }
+                    tm
+                }
+            }
+            val kept = RustCoreEngine.filterLibraryIndices(
+                flagsBitmask = flags,
+                filterModes = filterModes,
+                itemTrackMasks = itemTrackMasks,
+                includedTrackMask = includedTrackMask,
+                excludedTrackMask = excludedTrackMask,
+            )
+            kept.map { items[it] }
         }
-
-        val filterFnTracking: (MangaLibraryItem) -> Boolean = tracking@{ item ->
-            if (isNotLoggedInAnyTrack || trackFiltersIsIgnored) return@tracking true
-
-            val mangaTracks = trackMap
-                .mapValues { entry -> entry.value.map { it.trackerId } }[item.libraryManga.id]
-                .orEmpty()
-
-            val isExcluded = excludedTracks.isNotEmpty() && mangaTracks.fastAny { it in excludedTracks }
-            val isIncluded = includedTracks.isEmpty() || mangaTracks.fastAny { it in includedTracks }
-
-            !isExcluded && isIncluded
-        }
-
-        val filterFn: (MangaLibraryItem) -> Boolean = {
-            filterFnDownloaded(it) &&
-                filterFnUnread(it) &&
-                filterFnStarted(it) &&
-                filterFnBookmarked(it) &&
-                filterFnCompleted(it) &&
-                filterFnIntervalCustom(it) &&
-                filterFnTracking(it)
-        }
-
-        return mapValues { (_, value) -> value.fastFilter(filterFn) }
     }
 
     private fun MangaLibraryMap.applySort(
@@ -389,13 +465,54 @@ class MangaLibraryViewModel(
                 return@mapValues value.shuffled(Random(libraryPreferences.randomMangaSortSeed.get()))
             }
 
+            if (value.size <= 1) return@mapValues value
+
             // Use groupSort if we're in a grouped mode, otherwise use the category's sort
             val sortMode = groupSort ?: key.sort
-            val comparator = sortMode.comparator()
-                .let { if (sortMode.isAscending) it else it.reversed() }
-                .thenComparator(sortAlphabetically)
+            val sortType = when (sortMode.type) {
+                MangaLibrarySort.Type.Alphabetical -> 0
+                MangaLibrarySort.Type.LastRead -> 1
+                MangaLibrarySort.Type.LastUpdate -> 2
+                MangaLibrarySort.Type.UnreadCount -> 3
+                MangaLibrarySort.Type.TotalChapters -> 4
+                MangaLibrarySort.Type.LatestChapter -> 5
+                MangaLibrarySort.Type.ChapterFetchDate -> 6
+                MangaLibrarySort.Type.DateAdded -> 7
+                MangaLibrarySort.Type.TrackerMean -> 8
+                MangaLibrarySort.Type.Random -> 0
+            }
+            val n = value.size
+            val titles = List(n) { value[it].libraryManga.manga.title }
+            val emptyLong = LongArray(0)
+            val emptyDouble = DoubleArray(0)
+            val lastViewed = if (sortType == 1) LongArray(n) { value[it].libraryManga.lastRead } else emptyLong
+            val lastUpdate = if (sortType == 2) LongArray(n) { value[it].libraryManga.manga.lastUpdate } else emptyLong
+            val unviewed = if (sortType == 3) LongArray(n) { value[it].libraryManga.unreadCount } else emptyLong
+            val totalCount = if (sortType == 4) LongArray(n) { value[it].libraryManga.totalChapters } else emptyLong
+            val latestUpload = if (sortType == 5) LongArray(n) { value[it].libraryManga.latestUpload } else emptyLong
+            val fetchedAt = if (sortType == 6) LongArray(n) { value[it].libraryManga.chapterFetchedAt } else emptyLong
+            val dateAdded = if (sortType == 7) LongArray(n) { value[it].libraryManga.manga.dateAdded } else emptyLong
+            val scores = if (sortType == 8) {
+                DoubleArray(n) { trackerScores[value[it].libraryManga.id] ?: defaultTrackerScoreSortValue }
+            } else {
+                emptyDouble
+            }
 
-            value.sortedWith(comparator)
+            val sortedIndices = RustCoreEngine.sortLibraryIndices(
+                titles = titles,
+                lastViewed = lastViewed,
+                lastUpdate = lastUpdate,
+                unviewedCount = unviewed,
+                totalCount = totalCount,
+                latestUpload = latestUpload,
+                fetchedAt = fetchedAt,
+                dateAdded = dateAdded,
+                trackerScore = scores,
+                airingAt = emptyLong,
+                sortType = sortType,
+                ascending = sortMode.isAscending,
+            )
+            sortedIndices.map { value[it] }
         }
     }
 

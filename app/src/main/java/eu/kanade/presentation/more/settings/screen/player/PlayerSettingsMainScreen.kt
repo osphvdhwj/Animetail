@@ -2,11 +2,14 @@
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Audiotrack
 import androidx.compose.material.icons.outlined.Code
@@ -17,8 +20,11 @@ import androidx.compose.material.icons.outlined.PlayCircleOutline
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Subtitles
 import androidx.compose.material.icons.outlined.Terminal
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
@@ -30,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -38,6 +45,8 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.glassBento
 import eu.kanade.presentation.more.settings.screen.SettingsSearchScreen
 import eu.kanade.presentation.more.settings.screen.player.custombutton.PlayerSettingsCustomButtonScreen
 import eu.kanade.presentation.more.settings.screen.player.editor.PlayerSettingsEditorScreen
@@ -53,12 +62,6 @@ import tachiyomi.presentation.core.icons.CustomIcons
 import tachiyomi.presentation.core.icons.Magnet
 import cafe.adriel.voyager.core.screen.Screen as VoyagerScreen
 
-/**
- * Screen-level composable hierarchy for PlayerSettingsMainScreen.
- *
- * Configures the scaffold, top app bars, scroll behavior,
- * and responsive content layout for this screen.
- */
 class PlayerSettingsMainScreen(private val mainSettings: Boolean) : Screen() {
     @Composable
     override fun Content() {
@@ -117,13 +120,14 @@ class PlayerSettingsMainScreen(private val mainSettings: Boolean) : Screen() {
             containerColor = containerColor,
             content = { contentPadding ->
                 val state = rememberLazyListState()
-                val indexSelected = if (twoPane) {
-                    items.indexOfFirst { it.screen::class == navigator.items.first()::class }
+                val activeClass = if (twoPane) navigator.items.firstOrNull()?.let { it::class } else null
+                val selectedGroupIndex = if (twoPane && activeClass != null) {
+                    groups.indexOfFirst { group -> group.items.any { it.screen::class == activeClass } }
+                        .coerceAtLeast(0)
                         .also {
                             LaunchedEffect(Unit) {
                                 state.animateScrollToItem(it)
                                 if (it > 0) {
-                                    // Lift scroll
                                     topBarState.contentOffset = topBarState.heightOffsetLimit
                                 }
                             }
@@ -134,41 +138,84 @@ class PlayerSettingsMainScreen(private val mainSettings: Boolean) : Screen() {
 
                 LazyColumn(
                     state = state,
-                    contentPadding = contentPadding,
+                    contentPadding = PaddingValues(
+                        top = contentPadding.calculateTopPadding() + 4.dp,
+                        bottom = contentPadding.calculateBottomPadding() + 16.dp,
+                    ),
                 ) {
-                    itemsIndexed(
-                        items = items,
-                        key = { _, item -> item.hashCode() },
-                    ) { index, item ->
-                        val selected = indexSelected == index
-                        var modifier: Modifier = Modifier
-                        var contentColor = LocalContentColor.current
-                        if (twoPane) {
-                            modifier = Modifier
-                                .padding(horizontal = 8.dp)
-                                .clip(RoundedCornerShape(24.dp))
-                                .then(
-                                    if (selected) {
-                                        Modifier.background(
-                                            MaterialTheme.colorScheme.surfaceVariant,
-                                        )
-                                    } else {
-                                        Modifier
-                                    },
+                    groups.forEachIndexed { groupIndex, group ->
+                        item(
+                            key = "player_group_${group.title}",
+                            contentType = "player_group",
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = if (twoPane) 10.dp else 16.dp, vertical = 6.dp),
+                            ) {
+                                Text(
+                                    text = group.title,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(start = 8.dp, bottom = 6.dp),
                                 )
-                            if (selected) {
-                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .glassBento(
+                                            shape = DS.radiusBento,
+                                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.80f),
+                                            borderColor = DS.Glass.borderColor(0.25f),
+                                            elevation = DS.elevationLow,
+                                        ),
+                                    shape = DS.radiusBento,
+                                    color = Color.Transparent,
+                                ) {
+                                    Column {
+                                        group.items.forEachIndexed { idx, item ->
+                                            val selected = twoPane &&
+                                                selectedGroupIndex == groupIndex &&
+                                                item.screen::class == activeClass
+                                            val rowModifier = if (twoPane && selected) {
+                                                Modifier
+                                                    .padding(4.dp)
+                                                    .clip(DS.radiusCard)
+                                                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                                            } else {
+                                                Modifier
+                                            }
+                                            val rowContentColor = if (selected) {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            } else {
+                                                LocalContentColor.current
+                                            }
+                                            CompositionLocalProvider(LocalContentColor provides rowContentColor) {
+                                                TextPreferenceWidget(
+                                                    modifier = rowModifier,
+                                                    title = stringResource(item.titleRes),
+                                                    subtitle = item.formatSubtitle(),
+                                                    icon = item.icon,
+                                                    onPreferenceClick = { navigator.navigate(item.screen, twoPane) },
+                                                )
+                                            }
+                                            if (idx < group.items.lastIndex) {
+                                                HorizontalDivider(
+                                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.15f),
+                                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
-                        CompositionLocalProvider(LocalContentColor provides contentColor) {
-                            TextPreferenceWidget(
-                                modifier = modifier,
-                                title = stringResource(item.titleRes),
-                                subtitle = item.formatSubtitle(),
-                                icon = item.icon,
-                                onPreferenceClick = { navigator.navigate(item.screen, twoPane) },
-                            )
-                        }
+                    }
+                    item(
+                        key = "player_bottom_spacer",
+                        contentType = "spacer",
+                    ) {
+                        Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
             },
@@ -188,60 +235,80 @@ class PlayerSettingsMainScreen(private val mainSettings: Boolean) : Screen() {
             val screen: VoyagerScreen,
         )
 
-        val items = listOf(
-            Item(
-                titleRes = AYMR.strings.pref_player_internal,
-                subtitleRes = AYMR.strings.pref_player_internal_summary,
-                icon = Icons.Outlined.PlayCircleOutline,
-                screen = PlayerSettingsPlayerScreen,
+        data class SectionGroup(
+            val title: String,
+            val items: List<Item>,
+        )
+
+        val groups = listOf(
+            SectionGroup(
+                title = "Playback & Controls",
+                items = listOf(
+                    Item(
+                        titleRes = AYMR.strings.pref_player_internal,
+                        subtitleRes = AYMR.strings.pref_player_internal_summary,
+                        icon = Icons.Outlined.PlayCircleOutline,
+                        screen = PlayerSettingsPlayerScreen,
+                    ),
+                    Item(
+                        titleRes = AYMR.strings.pref_player_gestures,
+                        subtitleRes = AYMR.strings.pref_player_gestures_summary,
+                        icon = Icons.Outlined.Gesture,
+                        screen = PlayerSettingsGesturesScreen,
+                    ),
+                    Item(
+                        titleRes = AYMR.strings.pref_player_decoder,
+                        subtitleRes = AYMR.strings.pref_player_decoder_summary,
+                        icon = Icons.Outlined.Memory,
+                        screen = PlayerSettingsDecoderScreen,
+                    ),
+                ),
             ),
-            Item(
-                titleRes = AYMR.strings.pref_player_gestures,
-                subtitleRes = AYMR.strings.pref_player_gestures_summary,
-                icon = Icons.Outlined.Gesture,
-                screen = PlayerSettingsGesturesScreen,
+            SectionGroup(
+                title = "Media & Streams",
+                items = listOf(
+                    Item(
+                        titleRes = AYMR.strings.pref_player_audio,
+                        subtitleRes = AYMR.strings.pref_player_audio_summary,
+                        icon = Icons.Outlined.Audiotrack,
+                        screen = PlayerSettingsAudioScreen,
+                    ),
+                    Item(
+                        titleRes = AYMR.strings.pref_player_subtitle,
+                        subtitleRes = AYMR.strings.pref_player_subtitle_summary,
+                        icon = Icons.Outlined.Subtitles,
+                        screen = PlayerSettingsSubtitleScreen,
+                    ),
+                    Item(
+                        titleRes = AYMR.strings.pref_player_torrents,
+                        subtitleRes = AYMR.strings.pref_player_torrents_summary,
+                        icon = CustomIcons.Magnet,
+                        screen = PlayerSettingsTorrentScreen,
+                    ),
+                ),
             ),
-            Item(
-                titleRes = AYMR.strings.pref_player_decoder,
-                subtitleRes = AYMR.strings.pref_player_decoder_summary,
-                icon = Icons.Outlined.Memory,
-                screen = PlayerSettingsDecoderScreen,
-            ),
-            Item(
-                titleRes = AYMR.strings.pref_player_subtitle,
-                subtitleRes = AYMR.strings.pref_player_subtitle_summary,
-                icon = Icons.Outlined.Subtitles,
-                screen = PlayerSettingsSubtitleScreen,
-            ),
-            Item(
-                titleRes = AYMR.strings.pref_player_audio,
-                subtitleRes = AYMR.strings.pref_player_audio_summary,
-                icon = Icons.Outlined.Audiotrack,
-                screen = PlayerSettingsAudioScreen,
-            ),
-            Item(
-                titleRes = AYMR.strings.pref_player_custom_button,
-                subtitleRes = AYMR.strings.pref_player_custom_button_summary,
-                icon = Icons.Outlined.Terminal,
-                screen = PlayerSettingsCustomButtonScreen,
-            ),
-            Item(
-                titleRes = AYMR.strings.pref_player_editor,
-                subtitleRes = AYMR.strings.pref_player_editor_summary,
-                icon = Icons.Outlined.EditNote,
-                screen = PlayerSettingsEditorScreen,
-            ),
-            Item(
-                titleRes = AYMR.strings.pref_player_torrents,
-                subtitleRes = AYMR.strings.pref_player_torrents_summary,
-                icon = CustomIcons.Magnet,
-                screen = PlayerSettingsTorrentScreen,
-            ),
-            Item(
-                titleRes = AYMR.strings.pref_player_advanced,
-                subtitleRes = AYMR.strings.pref_player_advanced_summary,
-                icon = Icons.Outlined.Code,
-                screen = PlayerSettingsAdvancedScreen,
+            SectionGroup(
+                title = "Customization & Advanced",
+                items = listOf(
+                    Item(
+                        titleRes = AYMR.strings.pref_player_custom_button,
+                        subtitleRes = AYMR.strings.pref_player_custom_button_summary,
+                        icon = Icons.Outlined.Terminal,
+                        screen = PlayerSettingsCustomButtonScreen,
+                    ),
+                    Item(
+                        titleRes = AYMR.strings.pref_player_editor,
+                        subtitleRes = AYMR.strings.pref_player_editor_summary,
+                        icon = Icons.Outlined.EditNote,
+                        screen = PlayerSettingsEditorScreen,
+                    ),
+                    Item(
+                        titleRes = AYMR.strings.pref_player_advanced,
+                        subtitleRes = AYMR.strings.pref_player_advanced_summary,
+                        icon = Icons.Outlined.Code,
+                        screen = PlayerSettingsAdvancedScreen,
+                    ),
+                ),
             ),
         )
     }

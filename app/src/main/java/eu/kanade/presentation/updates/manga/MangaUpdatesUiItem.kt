@@ -51,7 +51,10 @@ import tachiyomi.presentation.core.util.selectedBackground
 internal fun LazyListScope.mangaUpdatesLastUpdatedItem(
     lastUpdated: Long,
 ) {
-    item(key = "mangaUpdates-lastUpdated") {
+    item(
+        key = "mangaUpdates-lastUpdated",
+        contentType = "lastUpdated",
+    ) {
         Box(
             modifier = Modifier
                 .animateItem(fadeInSpec = null, fadeOutSpec = null)
@@ -68,7 +71,10 @@ internal fun LazyListScope.mangaUpdatesLastUpdatedItem(
 /** Info line summarizing how many new chapters the current list holds. */
 internal fun LazyListScope.mangaUpdatesSummaryItem(count: Int) {
     if (count == 0) return
-    item(key = "mangaUpdates-summary") {
+    item(
+        key = "mangaUpdates-summary",
+        contentType = "summary",
+    ) {
         Box(
             modifier = Modifier
                 .animateItem(fadeInSpec = null, fadeOutSpec = null)
@@ -119,11 +125,6 @@ internal fun LazyListScope.mangaUpdatesUiItems(
             }
 
             is MangaUpdatesUiModel.Item -> {
-/**
- * Presentation card/item component for MangaUpdatesUiItem.
- *
- * Handles compact data display, visual badges, and click/long-press actions.
- */
                 val updatesItem = item.item
                 MangaUpdatesUiItem(
                     modifier = Modifier.animateItem(),
@@ -247,6 +248,7 @@ private fun MangaUpdatesUiItem(
                     Text(
                         text = readProgress,
                         maxLines = 1,
+                        style = MaterialTheme.typography.bodySmall,
                         color = LocalContentColor.current.copy(alpha = DISABLED_ALPHA),
                         overflow = TextOverflow.Ellipsis,
                     )

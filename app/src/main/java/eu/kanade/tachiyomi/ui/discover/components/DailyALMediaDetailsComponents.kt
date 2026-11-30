@@ -19,9 +19,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import eu.kanade.presentation.design.DS
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -35,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -171,7 +176,10 @@ fun DailyALCharactersSection(
                         modifier = Modifier.padding(10.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
                             Box {
                                 DailyALAvatarImage(
                                     imageUrl = character.imageUrl,
@@ -181,6 +189,7 @@ fun DailyALCharactersSection(
                                     Surface(
                                         shape = DS.radiusMedium,
                                         color = MaterialTheme.colorScheme.primary,
+                                        contentColor = MaterialTheme.colorScheme.onPrimary,
                                         modifier = Modifier
                                             .align(Alignment.BottomCenter)
                                             .padding(top = 2.dp),
@@ -188,6 +197,7 @@ fun DailyALCharactersSection(
                                         Text(
                                             text = "Main",
                                             style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onPrimary,
                                             modifier = Modifier.padding(horizontal = 4.dp),
                                         )
                                     }
@@ -198,12 +208,16 @@ fun DailyALCharactersSection(
                                 text = character.name,
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
 
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
                             DailyALAvatarImage(
                                 imageUrl = primaryVa?.imageUrl,
                                 size = 64.dp,
@@ -213,6 +227,7 @@ fun DailyALCharactersSection(
                                 text = primaryVa?.name ?: "—",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -315,8 +330,9 @@ fun DailyALRelationsSection(
                                 ),
                         )
                         Surface(
-                            shape = RoundedCornerShape(topEnd = 12.dp),
+                            shape = RoundedCornerShape(bottomEnd = 10.dp),
                             color = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier.align(Alignment.TopStart),
                         ) {
                             Text(
@@ -385,10 +401,14 @@ fun DailyALRecommendationsRail(
                     Text(
                         text = recommendation.title,
                         style = MaterialTheme.typography.labelMedium,
+                        textAlign = TextAlign.Center,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
                         recommendation.meanScore?.let {
                             Text(
                                 text = "$it%",
@@ -397,11 +417,22 @@ fun DailyALRecommendationsRail(
                             )
                         }
                         if (recommendation.ratingCount > 0) {
-                            Text(
-                                text = "  ▲ ${recommendation.ratingCount}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(1.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.KeyboardArrowUp,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Text(
+                                    text = "${recommendation.ratingCount}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }
@@ -480,28 +511,40 @@ private fun DailyALReviewCard(review: DailyALReview) {
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            val bodyVisible = !review.isSpoiler || spoilerRevealed
-            Text(
-                text = review.body,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = if (bodyVisible) 6 else 0,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(
-                        if (review.isSpoiler && !spoilerRevealed) {
-                            Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
-                        } else {
-                            Modifier
-                        },
-                    ),
-            )
-            if (review.isSpoiler && !spoilerRevealed) {
-                androidx.compose.material3.TextButton(
+            if (!review.isSpoiler || spoilerRevealed) {
+                Text(
+                    text = review.body,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 6,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            } else {
+                Surface(
                     onClick = { spoilerRevealed = true },
+                    shape = DS.radiusMedium,
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("⚠ Spoiler review — tap to reveal")
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.WarningAmber,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = "Spoiler review - tap to reveal",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
                 }
             }
         }

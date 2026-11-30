@@ -29,12 +29,6 @@ import tachiyomi.presentation.core.i18n.stringResource
 private val ReadingModesWithoutDefault = ReadingMode.entries - ReadingMode.DEFAULT
 
 @Composable
-/**
- * UI presentation composable for ReadingModeSelectDialog.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun ReadingModeSelectDialog(
     onDismissRequest: () -> Unit,
     viewModel: ReaderSettingsViewModel,

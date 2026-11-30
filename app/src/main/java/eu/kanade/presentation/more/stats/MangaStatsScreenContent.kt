@@ -47,6 +47,7 @@ import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.SectionCard
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.plus
 import kotlin.time.DurationUnit
 import kotlin.time.toDuration
 
@@ -70,7 +71,7 @@ fun MangaStatsScreenContent(
 
     LazyColumn(
         state = statListState,
-        contentPadding = paddingValues,
+        contentPadding = paddingValues + PaddingValues(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         // Granularity Selector
@@ -110,7 +111,10 @@ fun MangaStatsScreenContent(
 
             // Read Time Bento Card
             item(key = "manga_read_time") {
-                SectionCard("Total Read Duration") {
+                SectionCard(
+                    title = "Total Read Duration",
+                    horizontalPadding = 0.dp,
+                ) {
                     BentoTimeWidget(
                         totalDurationMs = state.overview.totalReadDuration,
                         isAnime = false,
@@ -169,7 +173,10 @@ fun MangaStatsScreenContent(
                     DonutSegment("Dropped", state.overview.droppedCount, Color(0xFFEF4444)),
                 ).filter { it.count > 0 || state.overview.libraryMangaCount == 0 }
 
-                SectionCard(stringResource(TLMR.strings.stats_status_distribution)) {
+                SectionCard(
+                    title = stringResource(TLMR.strings.stats_status_distribution),
+                    horizontalPadding = 0.dp,
+                ) {
                     StatsDonutChart(
                         segments = segments,
                         centerLabel = "Manga",
@@ -183,7 +190,10 @@ fun MangaStatsScreenContent(
             // Top Genres Section
             if (state.overview.topGenres.isNotEmpty()) {
                 item(key = "manga_top_genres") {
-                    SectionCard(stringResource(TLMR.strings.stats_top_genres_themes)) {
+                    SectionCard(
+                        title = stringResource(TLMR.strings.stats_top_genres_themes),
+                        horizontalPadding = 0.dp,
+                    ) {
                         TopGenresWidget(
                             genres = state.overview.topGenres,
                             barColor = MaterialTheme.colorScheme.primary,
@@ -196,7 +206,10 @@ fun MangaStatsScreenContent(
             // Top Authors Section
             if (state.overview.topAuthors.isNotEmpty()) {
                 item(key = "manga_top_authors") {
-                    SectionCard("Top Authors & Creators") {
+                    SectionCard(
+                        title = "Top Authors & Creators",
+                        horizontalPadding = 0.dp,
+                    ) {
                         TopGenresWidget(
                             genres = state.overview.topAuthors,
                             title = "Top Authors",
@@ -210,7 +223,10 @@ fun MangaStatsScreenContent(
             // Multi-Tracker Website Breakdown
             if (state.trackers.trackerSiteStats.isNotEmpty()) {
                 item(key = "manga_multi_trackers") {
-                    SectionCard(MR.strings.pref_category_tracking) {
+                    SectionCard(
+                        titleRes = MR.strings.pref_category_tracking,
+                        horizontalPadding = 0.dp,
+                    ) {
                         MultiTrackerStatsCard(trackerStats = state.trackers.trackerSiteStats)
                     }
                 }
@@ -218,7 +234,10 @@ fun MangaStatsScreenContent(
 
             // Score Distribution Histogram
             item(key = "manga_score_distribution") {
-                SectionCard(stringResource(TLMR.strings.stats_score_distribution)) {
+                SectionCard(
+                    title = stringResource(TLMR.strings.stats_score_distribution),
+                    horizontalPadding = 0.dp,
+                ) {
                     ScoreDistributionBarChart(
                         scoreDistribution = state.trackers.scoreDistribution,
                         meanScore = state.trackers.meanScore,

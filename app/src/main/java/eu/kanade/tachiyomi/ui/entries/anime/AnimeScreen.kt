@@ -88,12 +88,6 @@ import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 
-/**
- * Screen-level composable hierarchy for AnimeScreen.
- *
- * Configures the scaffold, top app bars, scroll behavior,
- * and responsive content layout for this screen.
- */
 class AnimeScreen(
     private val animeId: Long,
     val fromSource: Boolean = false,

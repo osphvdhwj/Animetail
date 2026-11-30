@@ -60,12 +60,6 @@ import kotlin.time.Duration.Companion.seconds
 @Inject
 @ViewModelKey
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
-/**
- * State and business logic coordinator for AnimeHistoryViewModel.
- *
- * Manages reactive UI state flows, coroutine lifecycle scopes,
- * and interactions with domain repositories and preferences.
- */
 class AnimeHistoryViewModel(
     private val addTracks: AddAnimeTracks,
     private val getCategories: GetAnimeCategories,
@@ -135,8 +129,10 @@ class AnimeHistoryViewModel(
     private fun List<AnimeHistoryWithRelations>.toAnimeHistoryUiModels(sortMode: Int): List<AnimeHistoryUiModel> {
         val sorted = when (sortMode) {
             1 -> sortedBy { it.seenAt?.time ?: Long.MIN_VALUE }
-            2 -> sortedWith(
-                compareBy({ it.title.lowercase() }, { it.episodeNumber }),
+            2 -> eu.kanade.tachiyomi.rust.RustCoreEngine.naturalSortedBy(
+                items = this,
+                titleSelector = { it.title },
+                secondaryNumberSelector = { it.episodeNumber },
             )
 
             else -> this // SQL already returns newest-first

@@ -9,9 +9,6 @@ import tachiyomi.core.common.preference.getEnum
 
 @Inject
 @SingleIn(AppScope::class)
-/**
- * Core component for GesturePreferences within the Animetail presentation and UI layer.
- */
 class GesturePreferences(
     private val preferenceStore: PreferenceStore,
 ) {

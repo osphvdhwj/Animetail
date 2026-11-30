@@ -48,11 +48,6 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.active
 
 @Composable
-/**
- * Navigation tab descriptor for AnimeUpdatesTab.
- *
- * Implements Voyager Tab navigation, defining icon, title, and routed content.
- */
 fun Screen.animeUpdatesTab(
     context: Context,
     fromMore: Boolean,

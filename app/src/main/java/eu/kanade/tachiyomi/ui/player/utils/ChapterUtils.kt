@@ -4,12 +4,13 @@ import androidx.compose.ui.graphics.Color
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.animesource.model.ChapterType
 import eu.kanade.tachiyomi.animesource.model.TimeStamp
+import eu.kanade.tachiyomi.rust.RustCoreEngine
 import eu.kanade.tachiyomi.ui.player.controls.components.IndexedSegment
 import tachiyomi.i18n.aniyomi.AYMR
-import kotlin.math.abs
 
 /**
- * Helper utility functions and extension methods for ChapterUtils.
+ * Helper utility functions and extension methods for ChapterUtils,
+ * backed by Rust timeline chapter merging.
  */
 class ChapterUtils {
     companion object {
@@ -21,87 +22,53 @@ class ChapterUtils {
             ChapterType.Other -> null
         }
 
+        fun ChapterType.toRustCode(): Int = when (this) {
+            ChapterType.Opening -> 1
+            ChapterType.Ending -> 2
+            ChapterType.Recap -> 3
+            ChapterType.MixedOp -> 4
+            ChapterType.Other -> 0
+        }
+
+        fun chapterTypeFromRustCode(code: Int): ChapterType = when (code) {
+            1 -> ChapterType.Opening
+            2 -> ChapterType.Ending
+            3 -> ChapterType.Recap
+            4 -> ChapterType.MixedOp
+            else -> ChapterType.Other
+        }
+
         fun mergeChapters(
             currentChapters: List<IndexedSegment>,
             stamps: List<TimeStamp>,
             duration: Int? = null,
         ): List<IndexedSegment> {
-            val sortedStamps = stamps.sortedBy { it.start }
-            val chapters = sortedStamps.mapIndexed { i, it ->
-                val startTime = if (i == 0 && it.start < 1.0) {
-                    0.0
-                } else {
-                    it.start
-                }
-                val startChapter = IndexedSegment(
-                    index = -2, // Index -2 is used to indicate that this is an external chapter
-                    name = it.name,
-                    start = startTime.toFloat(),
-                    color = if (it.type == ChapterType.Other) Color.Unspecified else Color(0xFFD8BBDF),
-                    chapterType = it.type,
-                )
-                val nextStart = sortedStamps.getOrNull(i + 1)?.start
-                val isNotLastChapter = abs(it.end - (duration?.toDouble() ?: -2.0)) > 1.0
-                val isNotAdjacent = nextStart == null || (abs(it.end - nextStart) > 1.0)
-                if (isNotLastChapter && isNotAdjacent) {
-                    val endChapter = IndexedSegment(
-                        index = -1,
-                        name = "",
-                        start = it.end.toFloat(),
-                    )
-                    return@mapIndexed listOf(startChapter, endChapter)
-                } else {
-                    listOf(startChapter)
-                }
-            }.flatten()
-            val playerChapters = currentChapters.filter { playerChapter ->
-                chapters.none { chapter ->
-                    abs(chapter.start - playerChapter.start) < 1.0 && chapter.index == -2
-                }
-            }.map {
-                IndexedSegment(it.name, it.start, it.color, chapterType = it.chapterType)
-            }.sortedBy { it.start }.mapIndexed { i, it ->
-                if (i == 0 && it.start < 1.0) {
-                    IndexedSegment(
-                        it.name,
-                        0.0f,
-                        index = it.index,
-                        chapterType = it.chapterType,
-                    )
-                } else {
-                    it
-                }
-            }
-            val filteredChapters = chapters.filter { chapter ->
-                playerChapters.none { playerChapter ->
-                    abs(chapter.start - playerChapter.start) < 1.0 && chapter.index != -2
-                }
-            }
-            val startChapter = if ((playerChapters + filteredChapters).isNotEmpty() &&
-                playerChapters.none { it.start == 0.0f } &&
-                filteredChapters.none { it.start == 0.0f }
-            ) {
-                listOf(
-                    IndexedSegment(
-                        index = -1,
-                        name = "",
-                        start = 0.0f,
-                    ),
-                )
-            } else {
-                emptyList()
-            }
+            val mergedSpecs = RustCoreEngine.mergeTimelineChapters(
+                playerNames = currentChapters.map { it.name },
+                playerStarts = FloatArray(currentChapters.size) { currentChapters[it].start },
+                playerTypes = IntArray(currentChapters.size) { currentChapters[it].chapterType.toRustCode() },
+                playerIndices = IntArray(currentChapters.size) { currentChapters[it].index },
+                stampNames = stamps.map { it.name },
+                stampStarts = DoubleArray(stamps.size) { stamps[it].start },
+                stampEnds = DoubleArray(stamps.size) { stamps[it].end },
+                stampTypes = IntArray(stamps.size) { stamps[it].type.toRustCode() },
+                durationSec = duration ?: -1,
+            )
 
-            val combined = (startChapter + playerChapters + filteredChapters).sortedBy { it.start }
-
-            // Remove any adjacent "empty" chapters
-            return combined.filterIndexed { index, segment ->
-                if (index == 0) {
-                    true
+            return mergedSpecs.map { spec ->
+                val type = chapterTypeFromRustCode(spec.chapterTypeCode)
+                val color = if (spec.index == -2 && type != ChapterType.Other) {
+                    Color(0xFFD8BBDF)
                 } else {
-                    val previousSegment = combined[index - 1]
-                    !(segment.name.isEmpty() && previousSegment.name.isEmpty())
+                    Color.Unspecified
                 }
+                IndexedSegment(
+                    name = spec.name,
+                    start = spec.start,
+                    color = color,
+                    index = spec.index,
+                    chapterType = type,
+                )
             }
         }
     }

@@ -8,11 +8,6 @@ import eu.davidea.flexibleadapter.items.IFlexible
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
 
-/**
- * Presentation card/item component for MangaDownloadItem.
- *
- * Handles compact data display, visual badges, and click/long-press actions.
- */
 class MangaDownloadItem(
     val download: MangaDownload,
     header: MangaDownloadHeaderItem,

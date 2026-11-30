@@ -19,12 +19,6 @@ import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.presentation.core.components.material.padding
 
 @Composable
-/**
- * UI presentation composable for BaseMangaListItem.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun BaseMangaListItem(
     manga: Manga,
     modifier: Modifier = Modifier,

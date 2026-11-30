@@ -94,6 +94,7 @@ android {
         jniLibs {
             keepDebugSymbols += listOf(
                 "libandroidx.graphics.path",
+                "libanimetail_rust",
                 "libarchive-jni",
                 "libavcodec",
                 "libavdevice",

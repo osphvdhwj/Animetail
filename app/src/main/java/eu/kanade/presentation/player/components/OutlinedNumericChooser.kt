@@ -36,17 +36,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import eu.kanade.presentation.design.DS
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
-/**
- * UI presentation composable for OutlinedNumericChooser.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun OutlinedNumericChooser(
     value: Int,
     onChange: (Int) -> Unit,
@@ -91,6 +86,7 @@ fun OutlinedNumericChooser(
                 if (value < min) Text(stringResource(AYMR.strings.numeric_chooser_value_too_small))
             },
             suffix = suffix,
+            shape = DS.radiusMedium,
             modifier = Modifier.weight(1f),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         )
@@ -148,6 +144,7 @@ fun OutlinedNumericChooser(
             modifier = Modifier.weight(1f),
             maxLines = 1,
             suffix = suffix,
+            shape = DS.radiusMedium,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         )
         RepeatingIconButton(onClick = { onChange(value + step) }) {

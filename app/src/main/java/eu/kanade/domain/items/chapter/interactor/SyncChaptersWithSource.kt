@@ -89,23 +89,25 @@ class SyncChaptersWithSource(
         // to a higher value than newer chapters
         var maxSeenUploadDate = 0L
 
-        for (sourceChapter in sourceChapters) {
-            var chapter = sourceChapter
-
-            // Update metadata from source if necessary.
+        // Pre-prepare metadata and batch-recognize chapter numbers in a single Rust JNI pass.
+        val preparedChapters = sourceChapters.map { sourceChapter ->
             if (source is HttpSource) {
-                val sChapter = chapter.toSChapter()
+                val sChapter = sourceChapter.toSChapter()
                 source.prepareNewChapter(sChapter, manga.toSManga())
-                chapter = chapter.copyFromSChapter(sChapter)
+                sourceChapter.copyFromSChapter(sChapter)
+            } else {
+                sourceChapter
             }
+        }
+        val recognizedNumbers = eu.kanade.tachiyomi.rust.RustCoreEngine.batchParseEntryNumbers(
+            mediaTitle = manga.title,
+            entryNames = preparedChapters.map { it.name },
+            existingNumbers = DoubleArray(preparedChapters.size) { preparedChapters[it].chapterNumber },
+            isAnime = false,
+        )
 
-            // Recognize chapter number for the chapter.
-            val chapterNumber = ChapterRecognition.parseChapterNumber(
-                manga.title,
-                chapter.name,
-                chapter.chapterNumber,
-            )
-            chapter = chapter.copy(chapterNumber = chapterNumber)
+        for (index in preparedChapters.indices) {
+            var chapter = preparedChapters[index].copy(chapterNumber = recognizedNumbers[index])
 
             val dbChapter = dbChapters.find { it.url == chapter.url }
 
@@ -114,7 +116,7 @@ class SyncChaptersWithSource(
                     val altDateUpload = if (maxSeenUploadDate == 0L) nowMillis else maxSeenUploadDate
                     chapter.copy(dateUpload = altDateUpload)
                 } else {
-                    maxSeenUploadDate = max(maxSeenUploadDate, sourceChapter.dateUpload)
+                    maxSeenUploadDate = max(maxSeenUploadDate, sourceChapters[index].dateUpload)
                     chapter
                 }
                 newChapters.add(toAddChapter)

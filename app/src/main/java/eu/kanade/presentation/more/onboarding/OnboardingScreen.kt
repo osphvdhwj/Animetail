@@ -16,7 +16,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.glassBento
 import soup.compose.material.motion.animation.materialSharedAxisX
 import soup.compose.material.motion.animation.rememberSlideDistance
 import tachiyomi.i18n.MR
@@ -67,9 +68,13 @@ fun OnboardingScreen(
         Box(
             modifier = Modifier
                 .padding(vertical = MaterialTheme.padding.small)
-                .clip(MaterialTheme.shapes.small)
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+                .glassBento(
+                    shape = DS.radiusBento,
+                    containerColor = DS.Glass.containerColor(0.84f),
+                    borderColor = DS.Glass.borderColor(0.32f),
+                    elevation = DS.elevationLow,
+                ),
         ) {
             AnimatedContent(
                 targetState = currentStep,

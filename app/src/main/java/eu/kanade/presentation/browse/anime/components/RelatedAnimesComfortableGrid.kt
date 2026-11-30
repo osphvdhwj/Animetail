@@ -25,12 +25,6 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.plus
 
 @Composable
-/**
- * UI presentation composable for RelatedAnimesComfortableGrid.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun RelatedAnimesComfortableGrid(
     relatedAnimes: List<RelatedAnime>,
     getManga: @Composable (Anime) -> State<Anime>,

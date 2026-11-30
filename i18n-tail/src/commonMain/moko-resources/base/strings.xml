@@ -487,7 +487,7 @@
     <string name="stats_top_genres_themes">Top Genres &amp; Themes</string>
     <string name="stats_top_studios">Top Animation Studios</string>
     <string name="stats_top_studios_short">Top Studios</string>
-    <string name="stats_score_distribution">Score Distribution (1–10 ★)</string>
+    <string name="stats_score_distribution">Score Distribution (1–10)</string>
     <string name="stats_status_distribution">Status Distribution</string>
 
     <!-- Local video screen -->

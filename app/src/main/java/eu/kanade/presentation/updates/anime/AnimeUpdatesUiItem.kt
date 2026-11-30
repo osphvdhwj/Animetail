@@ -62,7 +62,10 @@ import java.util.concurrent.TimeUnit
 internal fun LazyListScope.animeUpdatesLastUpdatedItem(
     lastUpdated: Long,
 ) {
-    item(key = "animeUpdates-lastUpdated") {
+    item(
+        key = "animeUpdates-lastUpdated",
+        contentType = "lastUpdated",
+    ) {
         Box(
             modifier = Modifier
                 .animateItem(fadeInSpec = null, fadeOutSpec = null)
@@ -82,7 +85,10 @@ internal fun LazyListScope.animeUpdatesLastUpdatedItem(
 /** Info line summarizing how many new episodes the current list holds. */
 internal fun LazyListScope.animeUpdatesSummaryItem(count: Int) {
     if (count == 0) return
-    item(key = "animeUpdates-summary") {
+    item(
+        key = "animeUpdates-summary",
+        contentType = "summary",
+    ) {
         Box(
             modifier = Modifier
                 .animateItem(fadeInSpec = null, fadeOutSpec = null)
@@ -278,6 +284,7 @@ private fun AnimeUpdatesUiItem(
                     Text(
                         text = watchProgress,
                         maxLines = 1,
+                        style = MaterialTheme.typography.bodySmall,
                         color = LocalContentColor.current.copy(alpha = DISABLED_ALPHA),
                         overflow = TextOverflow.Ellipsis,
                     )

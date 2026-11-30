@@ -1,15 +1,25 @@
 ﻿package eu.kanade.presentation.reader.settings
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.core.graphics.alpha
 import androidx.core.graphics.blue
 import androidx.core.graphics.green
 import androidx.core.graphics.red
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences.Companion.ColorFilterMode
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsViewModel
 import tachiyomi.core.common.preference.getAndSet
@@ -22,9 +32,6 @@ import tachiyomi.presentation.core.util.collectAsState
 
 @Composable
 internal fun ColumnScope.ColorFilterPage(viewModel: ReaderSettingsViewModel) {
-/**
- * Core component for ColorFilterPage within the Animetail presentation and UI layer.
- */
     val customBrightness by viewModel.preferences.customBrightness.collectAsState()
     CheckboxItem(
         label = stringResource(MR.strings.pref_custom_brightness),
@@ -35,7 +42,11 @@ internal fun ColumnScope.ColorFilterPage(viewModel: ReaderSettingsViewModel) {
     // From -75 to -1 a semi-transparent black view is shown at the top with the minimum brightness.
     // From 1 to 100 it sets that value as brightness.
     // 0 sets system brightness and hides the overlay.
-    if (customBrightness) {
+    AnimatedVisibility(
+        visible = customBrightness,
+        enter = expandVertically(DS.Motion.emphasized()) + fadeIn(DS.Motion.fast()),
+        exit = shrinkVertically(DS.Motion.emphasized()) + fadeOut(DS.Motion.fast()),
+    ) {
         val customBrightnessValue by viewModel.preferences.customBrightnessValue.collectAsState()
         SliderItem(
             value = customBrightnessValue,
@@ -52,65 +63,75 @@ internal fun ColumnScope.ColorFilterPage(viewModel: ReaderSettingsViewModel) {
         label = stringResource(MR.strings.pref_custom_color_filter),
         pref = viewModel.preferences.colorFilter,
     )
-    if (colorFilter) {
-        val colorFilterValue by viewModel.preferences.colorFilterValue.collectAsState()
-        SliderItem(
-            value = colorFilterValue.red,
-            valueRange = 0..255,
-            steps = 0,
-            label = stringResource(MR.strings.color_filter_r_value),
-            onChange = { newRValue ->
-                viewModel.preferences.colorFilterValue.getAndSet {
-                    getColorValue(it, newRValue, RED_MASK, 16)
-                }
-            },
-            pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        )
-        SliderItem(
-            value = colorFilterValue.green,
-            valueRange = 0..255,
-            steps = 0,
-            label = stringResource(MR.strings.color_filter_g_value),
-            onChange = { newGValue ->
-                viewModel.preferences.colorFilterValue.getAndSet {
-                    getColorValue(it, newGValue, GREEN_MASK, 8)
-                }
-            },
-            pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        )
-        SliderItem(
-            value = colorFilterValue.blue,
-            valueRange = 0..255,
-            steps = 0,
-            label = stringResource(MR.strings.color_filter_b_value),
-            onChange = { newBValue ->
-                viewModel.preferences.colorFilterValue.getAndSet {
-                    getColorValue(it, newBValue, BLUE_MASK, 0)
-                }
-            },
-            pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        )
-        SliderItem(
-            value = colorFilterValue.alpha,
-            valueRange = 0..255,
-            steps = 0,
-            label = stringResource(MR.strings.color_filter_a_value),
-            onChange = { newAValue ->
-                viewModel.preferences.colorFilterValue.getAndSet {
-                    getColorValue(it, newAValue, ALPHA_MASK, 24)
-                }
-            },
-            pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        )
+    AnimatedVisibility(
+        visible = colorFilter,
+        enter = expandVertically(DS.Motion.emphasized()) + fadeIn(DS.Motion.fast()),
+        exit = shrinkVertically(DS.Motion.emphasized()) + fadeOut(DS.Motion.fast()),
+    ) {
+        androidx.compose.foundation.layout.Column {
+            val colorFilterValue by viewModel.preferences.colorFilterValue.collectAsState()
+            SliderItem(
+                value = colorFilterValue.red,
+                valueRange = 0..255,
+                steps = 0,
+                label = stringResource(MR.strings.color_filter_r_value),
+                onChange = { newRValue ->
+                    viewModel.preferences.colorFilterValue.getAndSet {
+                        getColorValue(it, newRValue, RED_MASK, 16)
+                    }
+                },
+                pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            )
+            SliderItem(
+                value = colorFilterValue.green,
+                valueRange = 0..255,
+                steps = 0,
+                label = stringResource(MR.strings.color_filter_g_value),
+                onChange = { newGValue ->
+                    viewModel.preferences.colorFilterValue.getAndSet {
+                        getColorValue(it, newGValue, GREEN_MASK, 8)
+                    }
+                },
+                pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            )
+            SliderItem(
+                value = colorFilterValue.blue,
+                valueRange = 0..255,
+                steps = 0,
+                label = stringResource(MR.strings.color_filter_b_value),
+                onChange = { newBValue ->
+                    viewModel.preferences.colorFilterValue.getAndSet {
+                        getColorValue(it, newBValue, BLUE_MASK, 0)
+                    }
+                },
+                pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            )
+            SliderItem(
+                value = colorFilterValue.alpha,
+                valueRange = 0..255,
+                steps = 0,
+                label = stringResource(MR.strings.color_filter_a_value),
+                onChange = { newAValue ->
+                    viewModel.preferences.colorFilterValue.getAndSet {
+                        getColorValue(it, newAValue, ALPHA_MASK, 24)
+                    }
+                },
+                pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            )
 
-        val colorFilterMode by viewModel.preferences.colorFilterMode.collectAsState()
-        SettingsChipRow(MR.strings.pref_color_filter_mode) {
-            ColorFilterMode.mapIndexed { index, it ->
-                FilterChip(
-                    selected = colorFilterMode == index,
-                    onClick = { viewModel.preferences.colorFilterMode.set(index) },
-                    label = { Text(stringResource(it.first)) },
-                )
+            val colorFilterMode by viewModel.preferences.colorFilterMode.collectAsState()
+            SettingsChipRow(MR.strings.pref_color_filter_mode) {
+                ColorFilterMode.mapIndexed { index, it ->
+                    val chipInteraction = remember(index) { MutableInteractionSource() }
+                    FilterChip(
+                        selected = colorFilterMode == index,
+                        onClick = { viewModel.preferences.colorFilterMode.set(index) },
+                        interactionSource = chipInteraction,
+                        shape = DS.radiusPill,
+                        modifier = Modifier.bouncyPress(pressedScale = 0.94f, interactionSource = chipInteraction),
+                        label = { Text(stringResource(it.first)) },
+                    )
+                }
             }
         }
     }

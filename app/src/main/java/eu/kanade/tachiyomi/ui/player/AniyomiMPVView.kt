@@ -24,6 +24,7 @@ import android.util.AttributeSet
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import eu.kanade.tachiyomi.network.NetworkPreferences
+import eu.kanade.tachiyomi.rust.RustCoreEngine
 import eu.kanade.tachiyomi.ui.player.controls.components.panels.toColorHexString
 import eu.kanade.tachiyomi.ui.player.settings.AdvancedPlayerPreferences
 import eu.kanade.tachiyomi.ui.player.settings.AudioPreferences
@@ -38,9 +39,6 @@ import logcat.LogPriority
 import logcat.logcat
 import uy.kohesive.injekt.injectLazy
 
-/**
- * Core component for AniyomiMPVView within the Animetail presentation and UI layer.
- */
 class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(context, attributes) {
 
     private val playerPreferences: PlayerPreferences by injectLazy()
@@ -52,10 +50,7 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
 
     var isExiting = false
 
-    private val optionNameRegex = Regex("""^(?:--)?([\w-]+)(?:=|$)""", RegexOption.MULTILINE)
-    private val mpvOptionNames = optionNameRegex.findAll(advancedPreferences.mpvConf().get()).map {
-        it.groupValues[1].removePrefix("no-")
-    }.toSet()
+    private val mpvOptionNames = RustCoreEngine.parseMpvConfOptionNames(advancedPreferences.mpvConf().get())
 
     // Set mpv option unless it's present in mpv.conf
     private fun setSafeOptionString(name: String, value: String) {
@@ -68,8 +63,7 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
      */
     fun getVideoOutAspect(): Double? {
         return mpv?.getPropertyDouble("video-params/aspect")?.let {
-            if (it < 0.001) return 0.0
-            if ((mpv?.getPropertyInt("video-params/rotate") ?: 0) % 180 == 90) 1.0 / it else it
+            RustCoreEngine.computeVideoOutAspect(it, mpv?.getPropertyInt("video-params/rotate") ?: 0)
         }
     }
 

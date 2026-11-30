@@ -45,12 +45,6 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.secondaryItemAlpha
 
 @Composable
-/**
- * UI presentation composable for ChapterTransition.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun ChapterTransition(
     transition: ChapterTransition,
     currChapterDownloaded: Boolean,

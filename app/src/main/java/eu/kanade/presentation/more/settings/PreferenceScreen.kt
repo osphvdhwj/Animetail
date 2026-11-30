@@ -4,9 +4,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -52,18 +53,37 @@ fun PreferenceScreen(
                 is Preference.PreferenceGroup -> {
                     if (!preference.enabled) return@fastForEachIndexed
 
-                    item {
+                    item(
+                        key = "group_header_${i}_${preference.title}",
+                        contentType = "group_header",
+                    ) {
                         Column {
                             PreferenceGroupHeader(title = preference.title)
                         }
                     }
-                    items(preference.preferenceItems) { item ->
-                        PreferenceItem(
-                            item = item,
-                            highlightKey = highlightKey,
-                        )
+                    val lastGroupIdx = preference.preferenceItems.lastIndex
+                    itemsIndexed(
+                        items = preference.preferenceItems,
+                        key = { _, item -> "${i}_${item.title}_${item.hashCode()}" },
+                        contentType = { _, _ -> "pref_item" },
+                    ) { idx, item ->
+                        val position = when {
+                            lastGroupIdx <= 0 -> PreferencePosition.Single
+                            idx == 0 -> PreferencePosition.First
+                            idx == lastGroupIdx -> PreferencePosition.Last
+                            else -> PreferencePosition.Middle
+                        }
+                        CompositionLocalProvider(LocalPreferenceGroupPosition provides position) {
+                            PreferenceItem(
+                                item = item,
+                                highlightKey = highlightKey,
+                            )
+                        }
                     }
-                    item {
+                    item(
+                        key = "group_spacer_$i",
+                        contentType = "group_spacer",
+                    ) {
                         if (i < items.lastIndex) {
                             Spacer(modifier = Modifier.height(12.dp))
                         }
@@ -71,11 +91,18 @@ fun PreferenceScreen(
                 }
 
                 // Create Preference Item
-                is Preference.PreferenceItem<*> -> item {
-                    PreferenceItem(
-                        item = preference,
-                        highlightKey = highlightKey,
-                    )
+                is Preference.PreferenceItem<*> -> item(
+                    key = "root_item_${i}_${preference.title}",
+                    contentType = "pref_item",
+                ) {
+                    CompositionLocalProvider(
+                        LocalPreferenceGroupPosition provides PreferencePosition.Standalone,
+                    ) {
+                        PreferenceItem(
+                            item = preference,
+                            highlightKey = highlightKey,
+                        )
+                    }
                 }
             }
         }

@@ -50,12 +50,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 @Composable
-/**
- * UI presentation composable for EpisodeListDialog.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun EpisodeListDialog(
     displayMode: Long?,
     currentEpisodeIndex: Int,

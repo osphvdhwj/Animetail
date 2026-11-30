@@ -11,6 +11,26 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+
+### Added
+- **Unified Frosted Glass & Spring Design System (`DS`)**: Added core `DS` tokens, specular glass surface modifiers (`glassSurface`, `glassIsland`, `glassBento`, `glassPill`, `playerFrostedGlass`), and shared-`MutableInteractionSource` bouncy press helpers (`bouncyPress`, `bouncyClickable`, `bouncyCombinedClickable`) inside `presentation-core` and re-exported in `:app`.
+- **Frosted Dialogs (`AppAlertDialog`)**: Added a unified frosted dialog wrapper (`DS.radiusBento`, hairline border, high-legibility `0.96f` overlay fill) and migrated Browse, History, Library, Updates, Extensions, and Settings list dialogs.
+- **Native Rust Core Engine (`rust/animetail_core` & `RustCoreEngine`)**: Added Rust-backed title canonicalization, fuzzy relevance ranking, natural sorting, entry filtering, video aspect/gesture/A-B loop math, and storage path sanitization packaged as `libanimetail_rust.so` (`arm64-v8a`) with JVM fallback and `RustCoreEngineTest` unit coverage.
+
+### Changed & Improved
+- **Whole-App UI Consistency Overhaul**:
+  - Updated `AdaptiveSheet` (mobile top-24dp sheet with drag handle and internal navigation-bar padding), `TabbedDialog`, `TabbedScreen`, `AppBar`, `DropdownMenu`, `Chip`, `SectionCard`, `Pill`, `CollapsibleBox`, `ActionButton`, `Button`, `AppFloatingActionButton`, `SpeedDialFab`, and `EntryBottomActionMenu`.
+  - Redesigned the morphing `FloatingIslandNavigationBar`, streamlined `MoreScreen`, cleaned up `AnimeHistoryItem` / `MangaHistoryItem`, and refreshed `LibraryMediaSwitcher`, `LibraryTabs`, `LibraryBadges`, `ItemCover`, and `AnimeCover`.
+  - Overhauled **Discover** (`TrackingTab`, `DailyALDiscoverComponents`), **Video Player HUD** (`PlayerControls`, `TopLeft/TopRight/Middle/BottomLeft/BottomRightPlayerControls`, `SeekBar`, `CurrentChapter`, `ExpandableCard`, `OutlinedNumericChooser`), and **Manga Reader** (`ReaderAppBars`, `BottomReaderBar`, `ChapterNavigator`, `GeneralSettingsPage`, `ColorFilterPage`) with frosted surfaces and spring motion.
+  - Grouped Settings items visually per `PreferenceGroup` while preserving flat `LazyColumn` virtualization and search highlight scrolling; unified Bento Stats margins/cards, `StorageScreenContent`, `OnboardingScreen`, `UniversalTrackerSyncDashboard`, `AnimeInfoHeader`/`MangaInfoHeader`, and `download_item.xml`.
+  - Enabled scrollable Browse tabs (`Sources` / `Extensions`) with full non-truncated labels.
+
+### Fixed
+- Fixed extension crashes when opening extension apps (`AbstractMethodError` / catalogue source compatibility).
+- Fixed `RootInstaller` extension installation via `su -c` and main-thread toast dispatch.
+- Fixed broken `bouncyPress` touch interception and unstable `item.hashCode()` keys in `AnimeExtensionsScreen` & `MangaExtensionsScreen`.
+- Fixed `TrackingScreenModel` to track `airingJob` / `currentJob` and rethrow `CancellationException` cleanly on rapid query/day switches.
+- Fixed empty-category `-1` tab index edge case in `LibraryTabs` and missing vertical dividers in `StorageFootprintCard`.
 - Added related entries support ([@quickdesh](https://github.com/quickdesh)) ([#2378](https://github.com/aniyomiorg/aniyomi/pull/2378))
 - Added a description for the horizontal seek gesture setting ([@kenkoro](https://github.com/kenkoro)) ([#2224](https://github.com/aniyomiorg/aniyomi/pull/2224))
 - Added an http server for use in extensions ([@Secozzi](https://github.com/Secozzi)) ([#2348](https://github.com/aniyomiorg/aniyomi/pull/2348), [#2368](https://github.com/aniyomiorg/aniyomi/pull/2368))

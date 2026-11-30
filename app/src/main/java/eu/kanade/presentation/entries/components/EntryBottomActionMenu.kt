@@ -2,12 +2,12 @@
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Input
 import androidx.compose.material.icons.automirrored.outlined.Label
@@ -58,6 +57,9 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.EntryDownloadDropdownMenu
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
+import eu.kanade.presentation.design.glassSurface
 import eu.kanade.presentation.entries.DownloadAction
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
@@ -74,12 +76,6 @@ import uy.kohesive.injekt.api.get
 import kotlin.time.Duration.Companion.seconds
 
 @Composable
-/**
- * UI presentation composable for EntryBottomActionMenu.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun EntryBottomActionMenu(
     visible: Boolean,
     isManga: Boolean,
@@ -99,18 +95,24 @@ fun EntryBottomActionMenu(
 ) {
     AnimatedVisibility(
         visible = visible,
-        enter = expandVertically(expandFrom = Alignment.Bottom),
-        exit = shrinkVertically(shrinkTowards = Alignment.Bottom),
+        enter = expandVertically(expandFrom = Alignment.Bottom, animationSpec = DS.Motion.fold()) +
+            fadeIn(DS.Motion.emphasized()),
+        exit = shrinkVertically(shrinkTowards = Alignment.Bottom, animationSpec = DS.Motion.fold()) +
+            fadeOut(DS.Motion.fast()),
     ) {
         val scope = rememberCoroutineScope()
         val playerPreferences: PlayerPreferences = Injekt.get()
         Surface(
-            modifier = modifier,
-            shape = MaterialTheme.shapes.large.copy(
-                bottomEnd = ZeroCornerSize,
-                bottomStart = ZeroCornerSize,
+            modifier = modifier.glassSurface(
+                shape = DS.radiusSheetTop,
+                containerColor = DS.Glass.containerColorOverlay(),
+                borderColor = DS.Glass.borderColor(0.38f),
+                borderWidth = DS.strokeHairline,
+                shadowElevation = DS.elevationIsland,
             ),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shape = DS.radiusSheetTop,
+            color = androidx.compose.ui.graphics.Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
             val haptic = LocalHapticFeedback.current
             val confirm = remember {
@@ -272,14 +274,17 @@ private fun RowScope.Button(
 ) {
     val animatedWeight by animateFloatAsState(
         targetValue = if (toConfirm) 2f else 1f,
+        animationSpec = DS.Motion.pop(),
         label = "weight",
     )
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier = Modifier
             .size(48.dp)
             .weight(animatedWeight)
+            .bouncyPress(pressedScale = 0.90f, interactionSource = interactionSource)
             .combinedClickable(
-                interactionSource = null,
+                interactionSource = interactionSource,
                 indication = ripple(bounded = false),
                 onLongClick = onLongClick,
                 onClick = onClick,
@@ -324,17 +329,23 @@ fun LibraryBottomActionMenu(
 ) {
     AnimatedVisibility(
         visible = visible,
-        enter = expandVertically(animationSpec = tween(delayMillis = 300)),
-        exit = shrinkVertically(animationSpec = tween()),
+        enter = expandVertically(expandFrom = Alignment.Bottom, animationSpec = DS.Motion.fold()) +
+            fadeIn(DS.Motion.emphasized()),
+        exit = shrinkVertically(shrinkTowards = Alignment.Bottom, animationSpec = DS.Motion.fold()) +
+            fadeOut(DS.Motion.fast()),
     ) {
         val scope = rememberCoroutineScope()
         Surface(
-            modifier = modifier,
-            shape = MaterialTheme.shapes.large.copy(
-                bottomEnd = ZeroCornerSize,
-                bottomStart = ZeroCornerSize,
+            modifier = modifier.glassSurface(
+                shape = DS.radiusSheetTop,
+                containerColor = DS.Glass.containerColorOverlay(),
+                borderColor = DS.Glass.borderColor(0.38f),
+                borderWidth = DS.strokeHairline,
+                shadowElevation = DS.elevationIsland,
             ),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shape = DS.radiusSheetTop,
+            color = androidx.compose.ui.graphics.Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
             val haptic = LocalHapticFeedback.current
             val confirm = remember { mutableStateListOf(false, false, false, false, false, false, false) }

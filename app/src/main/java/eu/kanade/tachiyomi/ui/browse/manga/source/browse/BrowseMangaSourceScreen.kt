@@ -69,12 +69,6 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.source.local.entries.manga.LocalMangaSource
 
-/**
- * Screen-level composable hierarchy for BrowseMangaSourceScreen.
- *
- * Configures the scaffold, top app bars, scroll behavior,
- * and responsive content layout for this screen.
- */
 data class BrowseMangaSourceScreen(
     val sourceId: Long,
     private val listingQuery: String?,

@@ -35,9 +35,6 @@ import tachiyomi.presentation.core.i18n.stringResource
 
 @SuppressLint("StateFlowValueCalledInComposition")
 @Composable
-/**
- * Core component for CastDialogs within the Animetail presentation and UI layer.
- */
 fun CastQualityDialog(
     viewModel: PlayerViewModel,
     castManager: CastManager,

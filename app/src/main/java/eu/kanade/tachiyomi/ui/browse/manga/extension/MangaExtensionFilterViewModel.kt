@@ -27,12 +27,6 @@ import kotlin.time.Duration.Companion.seconds
 @Inject
 @ViewModelKey
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
-/**
- * State and business logic coordinator for MangaExtensionFilterViewModel.
- *
- * Manages reactive UI state flows, coroutine lifecycle scopes,
- * and interactions with domain repositories and preferences.
- */
 class MangaExtensionFilterViewModel(
     private val preferences: SourcePreferences,
     private val getExtensionLanguages: GetMangaExtensionLanguages,

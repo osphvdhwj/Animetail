@@ -39,9 +39,6 @@ internal fun MangaLibraryComfortableGrid(
             items = items,
             contentType = { "manga_library_comfortable_grid_item" },
         ) { libraryItem ->
-/**
- * Core component for MangaLibraryComfortableGrid within the Animetail presentation and UI layer.
- */
             val manga = libraryItem.libraryManga.manga
             EntryComfortableGridItem(
                 isSelected = selection.fastAny { it.id == libraryItem.libraryManga.id },

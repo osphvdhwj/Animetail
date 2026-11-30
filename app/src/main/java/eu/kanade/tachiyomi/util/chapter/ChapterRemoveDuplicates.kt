@@ -6,10 +6,13 @@ import tachiyomi.domain.items.chapter.model.Chapter
  * Returns a copy of the list with duplicate chapters removed
  */
 fun List<Chapter>.removeDuplicates(currentChapter: Chapter): List<Chapter> {
-    return groupBy { it.chapterNumber }
-        .map { (_, chapters) ->
-            chapters.find { it.id == currentChapter.id }
-                ?: chapters.find { it.scanlator == currentChapter.scanlator }
-                ?: chapters.first()
-        }
+    if (size <= 1) return this
+    val indices = eu.kanade.tachiyomi.rust.RustCoreEngine.removeDuplicateChapterIndices(
+        chapterNumbers = DoubleArray(size) { get(it).chapterNumber },
+        chapterIds = LongArray(size) { get(it).id },
+        scanlators = map { it.scanlator.orEmpty() },
+        currentChapterId = currentChapter.id,
+        currentScanlator = currentChapter.scanlator.orEmpty(),
+    )
+    return indices.map { get(it) }
 }

@@ -48,12 +48,6 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
 @Composable
-/**
- * UI presentation composable for RelatedMangasScreen.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun RelatedMangasScreen(
     viewModel: MangaViewModel,
     navigateUp: () -> Unit,

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,6 +32,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Circle
 import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
@@ -41,6 +43,7 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -227,6 +230,7 @@ fun AiringScheduleView(
     modifier: Modifier = Modifier,
     libraryOnly: Boolean = false,
     onToggleLibraryOnly: (() -> Unit)? = null,
+    bottomPadding: androidx.compose.ui.unit.Dp = 100.dp,
 ) {
     val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -315,7 +319,14 @@ fun AiringScheduleView(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.padding(bottom = bottomPadding),
+            )
+        },
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -401,12 +412,18 @@ fun AiringScheduleView(
                     },
                     modifier = Modifier
                         .fillMaxSize()
+                        .padding(bottom = bottomPadding)
                         .weight(1f),
                 )
             } else {
                 LazyColumn(
                     state = lazyListState,
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        top = 4.dp,
+                        end = 16.dp,
+                        bottom = bottomPadding,
+                    ),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier
                         .fillMaxSize()
@@ -589,7 +606,7 @@ private fun StatusFilterRow(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier,
+        modifier = modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -603,6 +620,7 @@ private fun StatusFilterRow(
             colors = FilterChipDefaults.filterChipColors(
                 selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                 selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
             ),
         )
 
@@ -616,6 +634,7 @@ private fun StatusFilterRow(
             colors = FilterChipDefaults.filterChipColors(
                 selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                 selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
             ),
         )
 
@@ -629,6 +648,7 @@ private fun StatusFilterRow(
             colors = FilterChipDefaults.filterChipColors(
                 selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                 selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
             ),
         )
     }
@@ -1012,6 +1032,7 @@ fun DailyALAiringListTile(
 
                 // Metadata Badges Row: Format, Score, User Status
                 Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
@@ -1021,12 +1042,22 @@ fun DailyALAiringListTile(
                             color = MaterialTheme.colorScheme.tertiaryContainer,
                             contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                         ) {
-                            Text(
-                                text = "★ ${String.format(Locale.US, "%.1f", if (episode.score > 10.0) episode.score / 10.0 else episode.score)}",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
+                            Row(
                                 modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
-                            )
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Star,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(11.dp),
+                                )
+                                Text(
+                                    text = String.format(Locale.US, "%.1f", if (episode.score > 10.0) episode.score / 10.0 else episode.score),
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
                         }
                     }
 
@@ -1068,25 +1099,41 @@ fun DailyALAiringListTile(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     // Live Countdown Badge
-                    Surface(
-                        shape = DS.radiusSmall,
-                        color = when {
-                            isAiringNow -> Color(0xFF2E7D32)
-                            isAired -> MaterialTheme.colorScheme.surfaceContainerHigh
-                            else -> MaterialTheme.colorScheme.primaryContainer
-                        },
-                        contentColor = when {
-                            isAiringNow -> Color.White
-                            isAired -> MaterialTheme.colorScheme.onSurfaceVariant
-                            else -> MaterialTheme.colorScheme.onPrimaryContainer
-                        },
-                    ) {
-                        Text(
-                            text = if (isAiringNow) "● Airing Now" else countdownText,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                        )
+                    Box(modifier = Modifier.weight(1f, fill = false)) {
+                        Surface(
+                            shape = DS.radiusSmall,
+                            color = when {
+                                isAiringNow -> Color(0xFF2E7D32)
+                                isAired -> MaterialTheme.colorScheme.surfaceContainerHigh
+                                else -> MaterialTheme.colorScheme.primaryContainer
+                            },
+                            contentColor = when {
+                                isAiringNow -> Color.White
+                                isAired -> MaterialTheme.colorScheme.onSurfaceVariant
+                                else -> MaterialTheme.colorScheme.onPrimaryContainer
+                            },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                if (isAiringNow) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Circle,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(7.dp),
+                                    )
+                                }
+                                Text(
+                                    text = if (isAiringNow) "Airing Now" else countdownText,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
                     }
 
                     // Quick Actions Row

@@ -18,12 +18,6 @@ import uy.kohesive.injekt.api.get
 import java.util.Locale
 import java.util.MissingResourceException
 
-/**
- * Screen-level composable hierarchy for PlayerSettingsAudioScreen.
- *
- * Configures the scaffold, top app bars, scroll behavior,
- * and responsive content layout for this screen.
- */
 object PlayerSettingsAudioScreen : Screen(), SearchableSettings {
 
     @ReadOnlyComposable

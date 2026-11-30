@@ -9,9 +9,6 @@ import logcat.LogPriority
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.util.system.logcat
 
-/**
- * Core component for CastSubtitlePreferences within the Animetail presentation and UI layer.
- */
 class CastSubtitlePreferences(
     private val preferenceStore: PreferenceStore,
 ) {

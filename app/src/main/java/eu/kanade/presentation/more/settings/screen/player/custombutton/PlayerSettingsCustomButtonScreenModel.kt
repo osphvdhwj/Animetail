@@ -26,12 +26,6 @@ import tachiyomi.i18n.MR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
-/**
- * State and business logic coordinator for PlayerSettingsCustomButtonScreenModel.
- *
- * Manages reactive UI state flows, coroutine lifecycle scopes,
- * and interactions with domain repositories and preferences.
- */
 class PlayerSettingsCustomButtonScreenModel(
     private val getCustomButtons: GetCustomButtons = Injekt.get(),
     private val createCustomButton: CreateCustomButton = Injekt.get(),

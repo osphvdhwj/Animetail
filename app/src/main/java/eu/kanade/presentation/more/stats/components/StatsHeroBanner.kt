@@ -1,6 +1,5 @@
 package eu.kanade.presentation.more.stats.components
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -14,8 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.PlayCircle
@@ -37,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.design.DS
 import kotlinx.coroutines.delay
 
 /**
@@ -75,7 +73,7 @@ fun StatsHeroBanner(
     }
     val animatedCount by animateIntAsState(
         targetValue = targetCount,
-        animationSpec = tween(durationMillis = 1100, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 1100, easing = DS.Motion.easing),
         label = "heroCount",
     )
 
@@ -98,7 +96,7 @@ fun StatsHeroBanner(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
+            .clip(DS.radiusBento)
             .background(gradient)
             .padding(horizontal = 24.dp, vertical = 28.dp),
     ) {
@@ -124,7 +122,7 @@ fun StatsHeroBanner(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Surface(
-                    shape = CircleShape,
+                    shape = DS.radiusPill,
                     color = Color.White.copy(alpha = 0.2f),
                 ) {
                     Text(
@@ -143,7 +141,7 @@ fun StatsHeroBanner(
             Box(
                 modifier = Modifier
                     .size(72.dp)
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(DS.radiusHero)
                     .background(Color.White.copy(alpha = 0.18f)),
                 contentAlignment = Alignment.Center,
             ) {

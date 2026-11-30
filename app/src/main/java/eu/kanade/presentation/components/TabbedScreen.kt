@@ -1,5 +1,6 @@
 ﻿package eu.kanade.presentation.components
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.PrimaryTabRow
@@ -16,24 +18,26 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.FoldingTopBar
+import eu.kanade.presentation.design.bouncyPress
+import eu.kanade.presentation.design.rememberTopBarFoldState
 import eu.kanade.tachiyomi.ui.browse.feed.FeedScreenModel
 import kotlinx.coroutines.launch
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.TabText
 import tachiyomi.presentation.core.i18n.stringResource
 
-/**
- * Composable UI component rendering the $name interface in Material 3.
- * Handles UI rendering, user interaction callbacks, and state presentation.
- */
 @Composable
 fun TabbedScreen(
     titleRes: StringResource?,
@@ -50,11 +54,15 @@ fun TabbedScreen(
     // KMK -->
     feedScreenModel: FeedScreenModel? = null,
     // KMK <--
+    titleContent: (@Composable (TabContent) -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val foldState = rememberTopBarFoldState()
+    LaunchedEffect(state.currentPage) { foldState.reset() }
 
     Scaffold(
+        modifier = Modifier.nestedScroll(foldState.nestedScrollConnection),
         topBar = {
             if (titleRes != null) {
                 val currentPage = state.currentPage.coerceIn(0, tabs.lastIndex)
@@ -73,21 +81,27 @@ fun TabbedScreen(
                     else -> ({})
                 }
 
-                SearchToolbar(
-                    titleContent = {
-                        AppBarTitle(
-                            stringResource(titleRes),
-                            modifier = modifier,
-                            null,
-                            tab.numberTitle,
-                        )
-                    },
-                    searchEnabled = searchEnabled,
-                    searchQuery = if (searchEnabled) actualQuery else null,
-                    onChangeSearchQuery = actualOnChange,
-                    actions = { AppBarActions(tab.actions) },
-                    navigateUp = tab.navigateUp,
-                )
+                FoldingTopBar(visible = foldState.isVisible || !actualQuery.isNullOrEmpty()) {
+                    SearchToolbar(
+                        titleContent = {
+                            if (titleContent != null) {
+                                titleContent(tab)
+                            } else {
+                                AppBarTitle(
+                                    stringResource(titleRes),
+                                    modifier = modifier,
+                                    null,
+                                    tab.numberTitle,
+                                )
+                            }
+                        },
+                        searchEnabled = searchEnabled,
+                        searchQuery = if (searchEnabled) actualQuery else null,
+                        onChangeSearchQuery = actualOnChange,
+                        actions = { AppBarActions(tab.actions) },
+                        navigateUp = tab.navigateUp,
+                    )
+                }
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -104,7 +118,13 @@ fun TabbedScreen(
                 selectedTabIndex = state.currentPage.coerceIn(0, tabs.lastIndex),
             ) {
                 tabs.forEachIndexed { index, tab ->
+                    val interactionSource = remember(index) { MutableInteractionSource() }
                     Tab(
+                        modifier = Modifier.bouncyPress(
+                            pressedScale = 0.94f,
+                            interactionSource = interactionSource,
+                        ),
+                        interactionSource = interactionSource,
                         selected = state.currentPage == index,
                         onClick = { scope.launch { state.animateScrollToPage(index) } },
                         text = {
@@ -113,7 +133,7 @@ fun TabbedScreen(
                                 badgeCount = tab.badgeNumber,
                             )
                         },
-                        unselectedContentColor = MaterialTheme.colorScheme.onSurface,
+                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -149,10 +169,17 @@ private fun FlexibleTabRow(
     selectedTabIndex: Int,
     block: @Composable () -> Unit,
 ) {
+    val tabDivider: @Composable () -> Unit = {
+        HorizontalDivider(
+            thickness = DS.strokeHairline,
+            color = DS.Glass.borderColor(0.28f),
+        )
+    }
     return if (scrollable) {
         PrimaryScrollableTabRow(
             selectedTabIndex = selectedTabIndex,
             edgePadding = 13.dp,
+            divider = tabDivider,
             modifier = Modifier.zIndex(1f),
         ) {
             block()
@@ -160,6 +187,7 @@ private fun FlexibleTabRow(
     } else {
         PrimaryTabRow(
             selectedTabIndex = selectedTabIndex,
+            divider = tabDivider,
             modifier = Modifier.zIndex(1f),
         ) {
             block()

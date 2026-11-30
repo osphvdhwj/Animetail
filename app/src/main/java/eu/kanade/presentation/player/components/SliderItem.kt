@@ -42,12 +42,6 @@ import androidx.compose.ui.unit.dp
 import tachiyomi.presentation.core.components.material.padding
 
 @Composable
-/**
- * UI presentation composable for SliderItem.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun SliderItem(
     label: String,
     value: Int,

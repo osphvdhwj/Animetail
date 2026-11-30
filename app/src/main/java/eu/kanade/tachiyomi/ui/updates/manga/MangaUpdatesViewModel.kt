@@ -66,12 +66,6 @@ import kotlin.time.Duration.Companion.seconds
 @Inject
 @ViewModelKey
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
-/**
- * State and business logic coordinator for MangaUpdatesViewModel.
- *
- * Manages reactive UI state flows, coroutine lifecycle scopes,
- * and interactions with domain repositories and preferences.
- */
 class MangaUpdatesViewModel(
     private val context: Context,
     private val sourceManager: MangaSourceManager,
@@ -380,52 +374,18 @@ class MangaUpdatesViewModel(
         val selectedIndex = items.indexOfFirst { it.update.chapterId == item.update.chapterId }
         if (selectedIndex < 0) return
 
-        // Read selection from its own flow, not the derived items, which lag behind it.
-        val currentSelection = selectedChapterIds.value
-        if ((item.update.chapterId in currentSelection) == selected) return
-
-        // Off the visible items, not the id set, which can retain ids filtered out of the list
-        val firstSelection = items.none { it.selected }
-        val newSelection = currentSelection.toHashSet()
-        newSelection.addOrRemove(item.update.chapterId, selected)
-
-        if (selected && fromLongPress) {
-            if (firstSelection) {
-                selectedPositions[0] = selectedIndex
-                selectedPositions[1] = selectedIndex
-            } else {
-                // Try to select the items in-between when possible
-                val range: IntRange
-                if (selectedIndex < selectedPositions[0]) {
-                    range = selectedIndex + 1..<selectedPositions[0]
-                    selectedPositions[0] = selectedIndex
-                } else if (selectedIndex > selectedPositions[1]) {
-                    range = (selectedPositions[1] + 1)..<selectedIndex
-                    selectedPositions[1] = selectedIndex
-                } else {
-                    // Just select itself
-                    range = IntRange.EMPTY
-                }
-
-                range.forEach { newSelection.add(items[it].update.chapterId) }
-            }
-        } else if (!fromLongPress) {
-            if (!selected) {
-                if (selectedIndex == selectedPositions[0]) {
-                    selectedPositions[0] = items.indexOfFirst { it.update.chapterId in newSelection }
-                } else if (selectedIndex == selectedPositions[1]) {
-                    selectedPositions[1] = items.indexOfLast { it.update.chapterId in newSelection }
-                }
-            } else {
-                if (selectedIndex < selectedPositions[0]) {
-                    selectedPositions[0] = selectedIndex
-                } else if (selectedIndex > selectedPositions[1]) {
-                    selectedPositions[1] = selectedIndex
-                }
-            }
-        }
-
-        selectedChapterIds.update { newSelection }
+        val res = eu.kanade.tachiyomi.rust.RustCoreEngine.computeShiftSelectionRange(
+            itemIds = LongArray(items.size) { items[it].update.chapterId },
+            selectedIds = selectedChapterIds.value.toLongArray(),
+            selectedIndex = selectedIndex,
+            selected = selected,
+            fromLongPress = fromLongPress,
+            startPos = selectedPositions[0],
+            endPos = selectedPositions[1],
+        )
+        selectedPositions[0] = res.newStartPos
+        selectedPositions[1] = res.newEndPos
+        selectedChapterIds.update { res.selectedIds }
     }
 
     fun toggleAllSelection(selected: Boolean) {

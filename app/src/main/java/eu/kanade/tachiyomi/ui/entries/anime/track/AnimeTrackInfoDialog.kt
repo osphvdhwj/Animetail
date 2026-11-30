@@ -785,7 +785,12 @@ data class TrackServiceSearchScreen(
 
                 val result = withIOContext {
                     try {
-                        val results = tracker.animeService.searchAnime(query)
+                        val results = eu.kanade.tachiyomi.rust.RustCoreEngine.dedupeAndRankRemoteResults(
+                            query = query,
+                            items = tracker.animeService.searchAnime(query),
+                            remoteIdSelector = { it.remote_id },
+                            titleSelector = { it.title },
+                        )
                         Result.success(results)
                     } catch (e: Throwable) {
                         Result.failure(e)

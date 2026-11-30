@@ -7,8 +7,11 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cafe.adriel.voyager.core.model.rememberScreenModel
@@ -17,7 +20,9 @@ import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import cafe.adriel.voyager.navigator.tab.TabOptions
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.core.preference.asState
+import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.components.TabbedScreen
+import eu.kanade.presentation.library.components.LibraryMediaSwitcher
 import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
@@ -33,6 +38,7 @@ import eu.kanade.tachiyomi.ui.browse.manga.extension.MangaExtensionsViewModel
 import eu.kanade.tachiyomi.ui.browse.manga.extension.mangaExtensionsTab
 import eu.kanade.tachiyomi.ui.browse.manga.migration.sources.migrateMangaSourceTab
 import eu.kanade.tachiyomi.ui.browse.manga.source.mangaSourcesTab
+import eu.kanade.tachiyomi.ui.browse.manga.source.globalsearch.GlobalMangaSearchScreen
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
@@ -43,15 +49,11 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
-import eu.kanade.domain.ui.UiPreferences
 
-/**
- * Navigation tab descriptor for BrowseTab.
- *
- * Implements Voyager Tab navigation, defining icon, title, and routed content.
- */
 data object BrowseTab : Tab {
     private fun readResolve(): Any = BrowseTab
+
+    private var activeMediaIsAnime: Boolean = true
 
     override val options: TabOptions
         @Composable
@@ -65,9 +67,12 @@ data object BrowseTab : Tab {
             )
         }
 
-    // TODO: Find a way to let it open Global Anime/Manga Search depending on what Tab(e.g. Anime/Manga Source Tab) is open
     override suspend fun onReselect(navigator: Navigator) {
-        navigator.push(GlobalAnimeSearchScreen())
+        if (activeMediaIsAnime) {
+            navigator.push(GlobalAnimeSearchScreen())
+        } else {
+            navigator.push(GlobalMangaSearchScreen())
+        }
     }
 
     // SY -->
@@ -120,6 +125,11 @@ data object BrowseTab : Tab {
         val feedTabInFront by remember { uiPreferences.feedTabInFront.asState(scope) }
         // SY <--
 
+        var isAnime by rememberSaveable { mutableStateOf(true) }
+        LaunchedEffect(isAnime) {
+            activeMediaIsAnime = isAnime
+        }
+
         // Hoisted for extensions tab's search bar
         val mangaExtensionsViewModel = metroViewModel<MangaExtensionsViewModel>()
         val mangaExtensionsSearchQuery by mangaExtensionsViewModel.searchQuery.collectAsStateWithLifecycle()
@@ -134,64 +144,43 @@ data object BrowseTab : Tab {
         val feedScreenModel = rememberScreenModel { FeedScreenModel() }
         // KMK <--
 
-        // Hoisted so portal tiles can switch to these tabs by index
         val feedTabContent = feedTab(
-            // KMK -->
-            feedScreenModel,
-            // KMK <--
+            screenModel = feedScreenModel,
+            isAnime = isAnime,
         )
-        val universalPortalTabContent = universalPortalTab()
-        val migrateAnimeTabContent = migrateAnimeSourceTab()
+        val sourcesTabContent = if (isAnime) animeSourcesTab() else mangaSourcesTab()
+        val extensionsTabContent = if (isAnime) animeExtensionsTabContent else mangaExtensionsTabContent
+        val migrateTabContent = if (isAnime) migrateAnimeSourceTab() else migrateMangaSourceTab()
 
         val tabs = when {
             hideFeedTab ->
                 listOf(
-                    animeSourcesTab(),
-                    mangaSourcesTab(),
-                    animeExtensionsTabContent,
-                    mangaExtensionsTabContent,
-                    migrateAnimeTabContent,
-                    migrateMangaSourceTab(),
+                    sourcesTabContent,
+                    extensionsTabContent,
+                    migrateTabContent,
                 )
 
             feedTabInFront ->
                 listOf(
                     feedTabContent,
-                    animeSourcesTab(),
-                    mangaSourcesTab(),
-                    animeExtensionsTabContent,
-                    mangaExtensionsTabContent,
-                    migrateAnimeTabContent,
-                    migrateMangaSourceTab(),
+                    sourcesTabContent,
+                    extensionsTabContent,
+                    migrateTabContent,
                 )
 
             else ->
                 listOf(
-                    animeSourcesTab(),
-                    mangaSourcesTab(),
+                    sourcesTabContent,
+                    extensionsTabContent,
                     feedTabContent,
-                    animeExtensionsTabContent,
-                    mangaExtensionsTabContent,
-                    universalPortalTabContent,
-                    migrateAnimeTabContent,
-                    migrateMangaSourceTab(),
+                    migrateTabContent,
                 )
-            // SY <--
         }
 
-        val animeExtensionsTabIndex = remember(tabs, animeExtensionsTabContent) {
-            tabs.indexOf(animeExtensionsTabContent)
-        }
-        val mangaExtensionsTabIndex = remember(tabs, mangaExtensionsTabContent) {
-            tabs.indexOf(mangaExtensionsTabContent)
-        }
-        val feedTabIndex = remember(tabs, feedTabContent) { tabs.indexOf(feedTabContent) }
-        val webPortalsTabIndex = remember(tabs, universalPortalTabContent) {
-            tabs.indexOf(universalPortalTabContent)
-        }
-        val migrateTabIndex = remember(tabs, migrateAnimeTabContent) {
-            tabs.indexOf(migrateAnimeTabContent)
-        }
+        val animeExtensionsTabIndex = if (isAnime) tabs.indexOf(extensionsTabContent) else -1
+        val mangaExtensionsTabIndex = if (!isAnime) tabs.indexOf(extensionsTabContent) else -1
+        val feedTabIndex = tabs.indexOf(feedTabContent)
+        val migrateTabIndex = tabs.indexOf(migrateTabContent)
 
         val state = rememberPagerState { tabs.size }
 
@@ -209,25 +198,42 @@ data object BrowseTab : Tab {
             feedScreenModel = feedScreenModel,
             // KMK <--
             scrollable = true,
+            titleContent = {
+                LibraryMediaSwitcher(
+                    isAnime = isAnime,
+                    onSelectAnime = { isAnime = true },
+                    onSelectManga = { isAnime = false },
+                )
+            },
         )
         LaunchedEffect(
-            animeExtensionsTabIndex,
-            mangaExtensionsTabIndex,
+            tabs,
             feedTabIndex,
-            webPortalsTabIndex,
             migrateTabIndex,
         ) {
             switchToPortalTabChannel.receiveAsFlow()
                 .collectLatest { target ->
-                    val tabIndex = when (target) {
-                        PortalTabTarget.ANIME_EXTENSIONS -> animeExtensionsTabIndex
-                        PortalTabTarget.MANGA_EXTENSIONS -> mangaExtensionsTabIndex
-                        PortalTabTarget.FEED -> feedTabIndex
-                        PortalTabTarget.WEB_PORTALS -> webPortalsTabIndex
-                        PortalTabTarget.MIGRATE -> migrateTabIndex
-                    }
-                    if (tabIndex >= 0) {
-                        state.scrollToPage(tabIndex)
+                    when (target) {
+                        PortalTabTarget.ANIME_EXTENSIONS -> {
+                            isAnime = true
+                            val idx = tabs.indexOf(animeExtensionsTabContent)
+                            if (idx >= 0) state.scrollToPage(idx)
+                        }
+                        PortalTabTarget.MANGA_EXTENSIONS -> {
+                            isAnime = false
+                            val idx = tabs.indexOf(mangaExtensionsTabContent)
+                            if (idx >= 0) state.scrollToPage(idx)
+                        }
+                        PortalTabTarget.FEED -> {
+                            if (feedTabIndex >= 0) state.scrollToPage(feedTabIndex)
+                        }
+                        PortalTabTarget.WEB_PORTALS -> {
+                            // Web portals removed from Browse; focus Sources tab
+                            state.scrollToPage(0)
+                        }
+                        PortalTabTarget.MIGRATE -> {
+                            if (migrateTabIndex >= 0) state.scrollToPage(migrateTabIndex)
+                        }
                     }
                 }
         }

@@ -17,9 +17,6 @@ import tachiyomi.presentation.core.components.LabeledCheckbox
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
-/**
- * Core component for MultiSelectListPreferenceWidget within the Animetail presentation and UI layer.
- */
 fun <T> MultiSelectListPreferenceWidget(
     values: Set<T>,
     title: String,

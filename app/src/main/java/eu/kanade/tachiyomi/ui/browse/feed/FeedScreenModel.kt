@@ -1,4 +1,5 @@
 package eu.kanade.tachiyomi.ui.browse.feed
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
@@ -6,10 +7,14 @@ import androidx.compose.ui.util.fastAny
 import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
 import eu.kanade.domain.entries.anime.model.toDomainAnime
+import eu.kanade.domain.entries.manga.model.toDomainManga
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.presentation.browse.FeedItemUI
+import eu.kanade.presentation.browse.FeedSourceOption
 import eu.kanade.tachiyomi.animesource.AnimeCatalogueSource
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
+import eu.kanade.tachiyomi.source.CatalogueSource
+import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -32,7 +37,9 @@ import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.launchNonCancellable
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.entries.anime.interactor.GetAnime
+import tachiyomi.domain.entries.manga.interactor.GetManga
 import tachiyomi.domain.entries.anime.interactor.NetworkToLocalAnime
+import tachiyomi.domain.entries.manga.interactor.NetworkToLocalManga
 import tachiyomi.domain.source.anime.interactor.CountFeedSavedSearchGlobal
 import tachiyomi.domain.source.anime.interactor.DeleteFeedSavedSearchById
 import tachiyomi.domain.source.anime.interactor.GetFeedSavedSearchGlobal
@@ -44,20 +51,25 @@ import tachiyomi.domain.source.anime.model.FeedSavedSearch
 import tachiyomi.domain.source.anime.model.FeedSavedSearchUpdate
 import tachiyomi.domain.source.anime.model.SavedSearch
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
+import tachiyomi.domain.source.manga.service.MangaSourceManager
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import xyz.nulldev.ts.api.http.serializer.FilterSerializer
 import java.util.concurrent.Executors
 import tachiyomi.domain.entries.anime.model.Anime as DomainAnime
+import tachiyomi.domain.entries.manga.model.Manga as DomainManga
 
 /**
- * Presenter of [feedTab]
+ * Presenter of [feedTab] supporting both Anime and Manga extensions.
  */
 open class FeedScreenModel(
     val sourceManager: AnimeSourceManager = Injekt.get(),
+    val mangaSourceManager: MangaSourceManager = Injekt.get(),
     val sourcePreferences: SourcePreferences = Injekt.get(),
     private val getAnime: GetAnime = Injekt.get(),
+    private val getMangaEntry: GetManga = Injekt.get(),
     val networkToLocalAnime: NetworkToLocalAnime = Injekt.get(),
+    val networkToLocalManga: NetworkToLocalManga = Injekt.get(),
     getFeedSavedSearchGlobal: GetFeedSavedSearchGlobal = Injekt.get(),
     private val getSavedSearchGlobalFeed: GetSavedSearchGlobalFeed = Injekt.get(),
     private val countFeedSavedSearchGlobal: CountFeedSavedSearchGlobal = Injekt.get(),
@@ -80,10 +92,17 @@ open class FeedScreenModel(
             .distinctUntilChanged()
             .onEach {
                 val items = getSourcesToGetFeed(it).map { (feed, savedSearch) ->
+                    val animeSource = sourceManager.get(feed.source) as? AnimeCatalogueSource
+                    val mangaSource = if (animeSource == null) {
+                        mangaSourceManager.get(feed.source) as? CatalogueSource
+                    } else {
+                        null
+                    }
                     createCatalogueSearchItem(
                         feed = feed,
                         savedSearch = savedSearch,
-                        source = sourceManager.get(feed.source) as? AnimeCatalogueSource,
+                        source = animeSource,
+                        mangaSource = mangaSource,
                         results = null,
                     )
                 }
@@ -101,7 +120,9 @@ open class FeedScreenModel(
     fun init() {
         pushed = false
         screenModelScope.launchIO {
-            val newItems = state.value.items?.map { it.copy(results = null) } ?: return@launchIO
+            val newItems = state.value.items?.map {
+                it.copy(results = null, mangaResults = null)
+            } ?: return@launchIO
             mutableState.update { state ->
                 state.copy(
                     items = newItems,
@@ -111,7 +132,7 @@ open class FeedScreenModel(
         }
     }
 
-    fun openAddDialog() {
+    fun openAddDialog(isAnime: Boolean? = null) {
         screenModelScope.launchIO {
             if (hasTooManyFeeds()) {
                 _events.send(Event.TooManyFeeds)
@@ -119,25 +140,23 @@ open class FeedScreenModel(
             }
             mutableState.update { state ->
                 state.copy(
-                    dialog = Dialog.AddFeed(getEnabledSources()),
+                    dialog = Dialog.AddFeed(getEnabledSources(isAnime)),
                 )
             }
         }
     }
 
-    fun openAddSearchDialog(source: AnimeCatalogueSource) {
+    fun openAddSearchDialog(option: FeedSourceOption) {
         screenModelScope.launchIO {
+            val savedSearches = when (option) {
+                is FeedSourceOption.Anime -> getSourceSavedSearches(option.id)
+                is FeedSourceOption.Manga -> emptyList<SavedSearch>().toImmutableList()
+            }
             mutableState.update { state ->
                 state.copy(
                     dialog = Dialog.AddFeedSearch(
-                        source,
-                        (
-                            // KMK -->
-                            // (if (source.supportsLatest) persistentListOf(null) else persistentListOf()) +
-                            persistentListOf(null) +
-                                // KMK <-->
-                                getSourceSavedSearches(source.id)
-                            ).toImmutableList(),
+                        option,
+                        (persistentListOf(null) + savedSearches).toImmutableList(),
                     ),
                 )
             }
@@ -178,25 +197,55 @@ open class FeedScreenModel(
         return countFeedSavedSearchGlobal.await() > MAX_FEED_ITEMS
     }
 
-    private fun getEnabledSources(): ImmutableList<AnimeCatalogueSource> {
+    private fun getEnabledSources(isAnime: Boolean? = null): ImmutableList<FeedSourceOption> {
         val languages = sourcePreferences.enabledLanguages.get()
         val pinnedSources = sourcePreferences.pinnedSources.get()
         val disabledSources = sourcePreferences.disabledSources.get()
             .mapNotNull { it.toLongOrNull() }
 
-        val list = sourceManager.getVisibleCatalogueSources()
-            .filter { it.lang in languages }
-            .filterNot { it.id in disabledSources }
-            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { "(${it.lang}) ${it.name}" })
+        val disabledSet = disabledSources.toSet()
+        val pinnedSet = pinnedSources.mapNotNull { it.toLongOrNull() }.toSet()
 
-        return list.sortedBy { it.id.toString() !in pinnedSources }.toImmutableList()
+        val animeOptions = if (isAnime != false) {
+            val allAnime = sourceManager.getVisibleCatalogueSources()
+            val idx = eu.kanade.tachiyomi.rust.RustCoreEngine.filterAndSortFeedSources(
+                sourceIds = LongArray(allAnime.size) { allAnime[it].id },
+                names = allAnime.map { it.name },
+                langs = allAnime.map { it.lang },
+                enabledLangs = languages,
+                disabledIds = disabledSet,
+                pinnedIds = emptySet(),
+            )
+            idx.map { FeedSourceOption.Anime(allAnime[it]) }
+        } else {
+            emptyList()
+        }
+
+        val mangaOptions = if (isAnime != true) {
+            val allManga = mangaSourceManager.getCatalogueSources()
+            val idx = eu.kanade.tachiyomi.rust.RustCoreEngine.filterAndSortFeedSources(
+                sourceIds = LongArray(allManga.size) { allManga[it].id },
+                names = allManga.map { it.name },
+                langs = allManga.map { it.lang },
+                enabledLangs = languages,
+                disabledIds = disabledSet,
+                pinnedIds = emptySet(),
+            )
+            idx.map { FeedSourceOption.Manga(allManga[it]) }
+        } else {
+            emptyList()
+        }
+
+        return (animeOptions + mangaOptions)
+            .sortedBy { it.id !in pinnedSet }
+            .toImmutableList()
     }
 
     private suspend fun getSourceSavedSearches(sourceId: Long): ImmutableList<SavedSearch> {
         return getSavedSearchBySourceId.await(sourceId).toImmutableList()
     }
 
-    fun createFeed(source: AnimeCatalogueSource, savedSearch: SavedSearch?) {
+    fun createFeed(source: FeedSourceOption, savedSearch: SavedSearch?) {
         screenModelScope.launchNonCancellable {
             insertFeedSavedSearch.await(
                 FeedSavedSearch(
@@ -266,19 +315,24 @@ open class FeedScreenModel(
         feed: FeedSavedSearch,
         savedSearch: SavedSearch?,
         source: AnimeCatalogueSource?,
+        mangaSource: CatalogueSource?,
         @Suppress("SameParameterValue") results: List<DomainAnime>?,
     ): FeedItemUI {
+        val sourceName = source?.name ?: mangaSource?.name ?: feed.source.toString()
+        val sourceLang = source?.lang ?: mangaSource?.lang
         return FeedItemUI(
-            feed,
-            savedSearch,
-            source,
-            savedSearch?.name ?: (source?.name ?: feed.source.toString()),
-            if (savedSearch != null) {
-                source?.name ?: feed.source.toString()
+            feed = feed,
+            savedSearch = savedSearch,
+            source = source,
+            title = savedSearch?.name ?: sourceName,
+            subtitle = if (savedSearch != null) {
+                sourceName
             } else {
-                LocaleHelper.getLocalizedDisplayName(source?.lang)
+                LocaleHelper.getLocalizedDisplayName(sourceLang)
             },
-            results,
+            results = results,
+            mangaSource = mangaSource,
+            mangaResults = null,
         )
     }
 
@@ -287,49 +341,70 @@ open class FeedScreenModel(
     // KMK <--
 
     /**
-     * Initiates get manga per feed.
+     * Initiates get anime/manga per feed.
      */
     private fun getFeed(feedSavedSearch: List<FeedItemUI>) {
         screenModelScope.launch {
             feedSavedSearch.map { itemUI ->
                 async {
-                    val page = try {
-                        if (itemUI.source != null) {
-                            withContext(coroutineDispatcher) {
-                                if (itemUI.savedSearch == null) {
-                                    // KMK -->
-                                    if (itemUI.source.supportsLatest) {
-                                        // KMK <--
-                                        itemUI.source.getLatestUpdates(1)
-                                        // KMK -->
+                    val result = when {
+                        itemUI.source != null -> {
+                            val page = try {
+                                withContext(coroutineDispatcher) {
+                                    if (itemUI.savedSearch == null) {
+                                        if (itemUI.source.supportsLatest) {
+                                            itemUI.source.getLatestUpdates(1)
+                                        } else {
+                                            itemUI.source.getPopularAnime(1)
+                                        }
                                     } else {
-                                        itemUI.source.getPopularAnime(1)
+                                        itemUI.source.getSearchAnime(
+                                            1,
+                                            itemUI.savedSearch.query.orEmpty(),
+                                            getFilterList(itemUI.savedSearch, itemUI.source),
+                                        )
                                     }
-                                    // KMK <--
-                                } else {
-                                    itemUI.source.getSearchAnime(
-                                        1,
-                                        itemUI.savedSearch.query.orEmpty(),
-                                        getFilterList(itemUI.savedSearch, itemUI.source),
-                                    )
-                                }
-                            }.animes
-                        } else {
-                            emptyList()
-                        }
-                    } catch (e: Exception) {
-                        emptyList()
-                    }
-
-                    val result = withIOContext {
-                        itemUI.copy(
-                            results = page.map {
-                                // KMK -->
-                                it.toDomainAnime(itemUI.source!!.id)
+                                }.animes
+                            } catch (e: Exception) {
+                                emptyList()
                             }
-                                .filter { !hideInLibraryFeedItems.get() || !it.favorite },
-                            // KMK <--
-                        )
+                            withIOContext {
+                                itemUI.copy(
+                                    results = page.map { it.toDomainAnime(itemUI.source.id) }
+                                        .filter { !hideInLibraryFeedItems.get() || !it.favorite },
+                                )
+                            }
+                        }
+
+                        itemUI.mangaSource != null -> {
+                            val page = try {
+                                withContext(coroutineDispatcher) {
+                                    if (itemUI.savedSearch == null) {
+                                        if (itemUI.mangaSource.supportsLatest) {
+                                            itemUI.mangaSource.getLatestUpdates(1)
+                                        } else {
+                                            itemUI.mangaSource.getPopularManga(1)
+                                        }
+                                    } else {
+                                        itemUI.mangaSource.getSearchManga(
+                                            1,
+                                            itemUI.savedSearch.query.orEmpty(),
+                                            FilterList(),
+                                        )
+                                    }
+                                }.mangas
+                            } catch (e: Exception) {
+                                emptyList()
+                            }
+                            withIOContext {
+                                itemUI.copy(
+                                    mangaResults = page.map { it.toDomainManga(itemUI.mangaSource.id) }
+                                        .filter { !hideInLibraryFeedItems.get() || !it.favorite },
+                                )
+                            }
+                        }
+
+                        else -> itemUI.copy(results = emptyList())
                     }
 
                     mutableState.update { state ->
@@ -368,6 +443,17 @@ open class FeedScreenModel(
                 }
         }
     }
+
+    @Composable
+    fun getMangaEntry(initialManga: DomainManga): State<DomainManga> {
+        return produceState(initialValue = initialManga) {
+            getMangaEntry.subscribe(initialManga.url, initialManga.source)
+                .collectLatest { manga ->
+                    value = manga ?: initialManga
+                }
+        }
+    }
+
     override fun onDispose() {
         super.onDispose()
         coroutineDispatcher.close()
@@ -388,8 +474,8 @@ open class FeedScreenModel(
     }
 
     sealed class Dialog {
-        data class AddFeed(val options: ImmutableList<AnimeCatalogueSource>) : Dialog()
-        data class AddFeedSearch(val source: AnimeCatalogueSource, val options: ImmutableList<SavedSearch?>) : Dialog()
+        data class AddFeed(val options: ImmutableList<FeedSourceOption>) : Dialog()
+        data class AddFeedSearch(val source: FeedSourceOption, val options: ImmutableList<SavedSearch?>) : Dialog()
         data class DeleteFeed(val feed: FeedSavedSearch) : Dialog()
 
         // KMK -->
@@ -420,7 +506,9 @@ data class FeedScreenState(
         get() = items.isNullOrEmpty()
 
     val isLoadingItems
-        get() = items?.fastAny { it.results == null } != false
+        get() = items?.fastAny {
+            if (it.mangaSource != null) it.mangaResults == null else it.results == null
+        } != false
 }
 
 const val MAX_FEED_ITEMS = 20

@@ -28,27 +28,25 @@ import eu.kanade.presentation.browse.components.SourceFeedDeleteDialog
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.tachiyomi.ui.browse.anime.source.browse.BrowseAnimeSourceScreen
+import eu.kanade.tachiyomi.ui.browse.manga.source.browse.BrowseMangaSourceScreen
 import eu.kanade.tachiyomi.ui.entries.anime.AnimeScreen
+import eu.kanade.tachiyomi.ui.entries.manga.MangaScreen
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.domain.source.anime.interactor.GetRemoteAnime
+import tachiyomi.domain.source.manga.interactor.GetRemoteManga
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
-/**
- * UI presentation composable for FeedTab.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun feedTab(
     // KMK -->
     screenModel: FeedScreenModel,
     // KMK <--
+    isAnime: Boolean? = null,
 ): TabContent {
     val navigator = LocalNavigator.currentOrThrow
     val state by screenModel.state.collectAsState()
@@ -76,6 +74,16 @@ fun feedTab(
         }
     }
 
+    val filteredState = if (isAnime == null) {
+        state
+    } else {
+        state.copy(
+            items = state.items?.filter { item ->
+                if (isAnime) item.source != null else item.mangaSource != null
+            },
+        )
+    }
+
     return TabContent(
         titleRes = TLMR.strings.feed,
         actions =
@@ -100,7 +108,7 @@ fun feedTab(
                     title = stringResource(MR.strings.action_add),
                     icon = Icons.Outlined.Add,
                     onClick = {
-                        screenModel.openAddDialog()
+                        screenModel.openAddDialog(isAnime)
                     },
                 ),
                 // KMK -->
@@ -117,10 +125,10 @@ fun feedTab(
             Crossfade(
                 targetState = showingFeedOrderScreen.value,
                 label = "feed_order_crossfade",
-            ) { showingFeedOrderScreen ->
-                if (showingFeedOrderScreen) {
+            ) { showingOrder ->
+                if (showingOrder) {
                     FeedOrderScreen(
-                        state = state,
+                        state = filteredState,
                         onClickDelete = screenModel::openDeleteDialog,
                         onClickMoveUp = screenModel::moveUp,
                         onClickMoveDown = screenModel::moveDown,
@@ -128,7 +136,7 @@ fun feedTab(
                 } else {
                     // KMK <--
                     FeedScreen(
-                        state = state,
+                        state = filteredState,
                         contentPadding = contentPadding,
                         onClickSavedSearch = { savedSearch, source ->
                             screenModel.sourcePreferences.lastUsedSource.set(savedSearch.source)
@@ -160,21 +168,56 @@ fun feedTab(
                         onClickManga = {
                             // KMK -->
                             scope.launchIO {
-                                val manga = screenModel.networkToLocalAnime.getLocal(it)
+                                val anime = screenModel.networkToLocalAnime.getLocal(it)
                                 // KMK <--
-                                navigator.push(AnimeScreen(manga.id, true))
+                                navigator.push(AnimeScreen(anime.id, true))
                             }
                         },
                         // KMK -->
                         onLongClickManga = {
                             scope.launchIO {
-                                val manga = screenModel.networkToLocalAnime.getLocal(it)
-                                navigator.push(AnimeScreen(manga.id, true))
+                                val anime = screenModel.networkToLocalAnime.getLocal(it)
+                                navigator.push(AnimeScreen(anime.id, true))
                             }
                         },
                         // KMK <--
                         onRefresh = screenModel::init,
                         getAnimeState = { anime -> screenModel.getManga(initialanime = anime) },
+                        onClickSavedMangaSearch = { savedSearch, source ->
+                            screenModel.sourcePreferences.lastUsedSource.set(savedSearch.source)
+                            navigator.push(
+                                BrowseMangaSourceScreen(
+                                    source.id,
+                                    listingQuery = null,
+                                ),
+                            )
+                        },
+                        onClickMangaSource = { source ->
+                            screenModel.sourcePreferences.lastUsedSource.set(source.id)
+                            navigator.push(
+                                BrowseMangaSourceScreen(
+                                    source.id,
+                                    listingQuery = if (!source.supportsLatest) {
+                                        GetRemoteManga.QUERY_POPULAR
+                                    } else {
+                                        GetRemoteManga.QUERY_LATEST
+                                    },
+                                ),
+                            )
+                        },
+                        onClickMangaEntry = {
+                            scope.launchIO {
+                                val manga = screenModel.networkToLocalManga.getLocal(it)
+                                navigator.push(MangaScreen(manga.id, true))
+                            }
+                        },
+                        onLongClickMangaEntry = {
+                            scope.launchIO {
+                                val manga = screenModel.networkToLocalManga.getLocal(it)
+                                navigator.push(MangaScreen(manga.id, true))
+                            }
+                        },
+                        getMangaEntryState = { manga -> screenModel.getMangaEntry(initialManga = manga) },
                     )
                 }
             }

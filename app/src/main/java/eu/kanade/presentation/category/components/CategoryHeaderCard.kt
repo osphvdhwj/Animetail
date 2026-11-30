@@ -1,22 +1,31 @@
 package eu.kanade.presentation.category.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.FolderCopy
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -27,12 +36,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.glassBento
+import eu.kanade.presentation.design.glassSurface
+import eu.kanade.tachiyomi.util.system.toast
 
 /**
- * Modern header banner for category management screens.
+ * Modern header banner for category management screens in Animetail design language.
+ *
+ * Includes:
+ * 1. Hero banner with counts and status indicators.
+ * 2. 2x4 Quick Preset bar (8 items) for instant library separation and category creation.
  */
 @Composable
 fun CategoryHeaderCard(
@@ -40,6 +60,9 @@ fun CategoryHeaderCard(
     activeCount: Int,
     hiddenCount: Int,
     modifier: Modifier = Modifier,
+    isAnime: Boolean = true,
+    existingCategories: List<String> = emptyList(),
+    onAddPreset: ((String) -> Unit)? = null,
 ) {
     val gradient = Brush.linearGradient(
         colors = listOf(
@@ -48,64 +71,271 @@ fun CategoryHeaderCard(
         ),
     )
 
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = Color.Transparent,
-        tonalElevation = 2.dp,
+    Column(
         modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(gradient)
-                .padding(16.dp),
+        // Main Hero Banner
+        Surface(
+            shape = DS.radiusHero,
+            color = Color.Transparent,
+            tonalElevation = 2.dp,
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary),
-                        contentAlignment = Alignment.Center,
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(DS.radiusHero)
+                    .background(gradient)
+                    .padding(16.dp),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.FolderCopy,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(20.dp),
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.FolderCopy,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (isAnime) "Anime Categories" else "Manga Categories",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                            Text(
+                                text = "Drag handles to reorder tabs. Tap eye to hide/unhide.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                                fontSize = 11.sp,
+                            )
+                        }
                     }
 
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Library Categories",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                        Text(
-                            text = "Drag handles to reorder tabs. Tap eye to hide/unhide.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
-                            fontSize = 11.sp,
-                        )
-                    }
-                }
-
-                // Count Badges
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CategoryBadge(label = "$totalCount Total", color = MaterialTheme.colorScheme.primary)
-                    CategoryBadge(label = "$activeCount Active", color = Color(0xFF10B981))
-                    if (hiddenCount > 0) {
-                        CategoryBadge(label = "$hiddenCount Hidden", color = MaterialTheme.colorScheme.outline)
+                    // Count Badges
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CategoryBadge(label = "$totalCount Total", color = MaterialTheme.colorScheme.primary)
+                        CategoryBadge(label = "$activeCount Active", color = MaterialTheme.colorScheme.tertiary)
+                        if (hiddenCount > 0) {
+                            CategoryBadge(label = "$hiddenCount Hidden", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Comfortable 2x4 Quick Separation Bar styled in Animetail M3 Expressive design.
+ * Offers 8 preloaded separation options organized in 2 balanced rows of 4 pills.
+ */
+@Composable
+fun Category2x4PresetBar(
+    isAnime: Boolean,
+    existingCategories: List<String>,
+    onAddPreset: ((String) -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+
+    val row1 = if (isAnime) {
+        listOf("TV Series", "Movies", "OVA / ONA", "Hentai (18+)")
+    } else {
+        listOf("Manhwa", "Manga", "Manhua", "Webtoons")
+    }
+
+    val row2 = if (isAnime) {
+        listOf("Shonen", "Romance", "Watching", "Completed")
+    } else {
+        listOf("Doujinshi", "Light Novels", "Reading", "Completed")
+    }
+
+    Surface(
+        shape = DS.radiusBento,
+        color = Color.Transparent,
+        modifier = modifier.glassSurface(
+            shape = DS.radiusBento,
+            containerColor = DS.Glass.containerColor(0.85f),
+            borderColor = DS.Glass.borderColor(0.35f),
+            borderWidth = DS.strokeHairline,
+            shadowElevation = DS.elevationLow,
+        ),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.AutoAwesome,
+                        contentDescription = null,
+                        modifier = Modifier.size(15.dp),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        text = "Quick Separation Presets",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+
+                Text(
+                    text = "Tap to add",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    fontSize = 10.5.sp,
+                )
+            }
+
+            // Row 1 of 4
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                row1.forEach { preset ->
+                    val isAdded = existingCategories.any { it.equals(preset, ignoreCase = true) }
+                    Category2x4Tile(
+                        label = preset,
+                        isAdded = isAdded,
+                        onClick = {
+                            if (isAdded) {
+                                context.toast("'$preset' is already in your categories")
+                            } else if (onAddPreset != null) {
+                                onAddPreset.invoke(preset)
+                                context.toast("Added '$preset'")
+                            }
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                    )
+                }
+            }
+
+            // Row 2 of 4
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                row2.forEach { preset ->
+                    val isAdded = existingCategories.any { it.equals(preset, ignoreCase = true) }
+                    Category2x4Tile(
+                        label = preset,
+                        isAdded = isAdded,
+                        onClick = {
+                            if (isAdded) {
+                                context.toast("'$preset' is already in your categories")
+                            } else if (onAddPreset != null) {
+                                onAddPreset.invoke(preset)
+                                context.toast("Added '$preset'")
+                            }
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * An individual tile in the 2x4 category preset bar.
+ */
+@Composable
+private fun Category2x4Tile(
+    label: String,
+    isAdded: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val containerColor = if (isAdded) {
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
+    } else {
+        DS.Glass.containerColorHigh(0.82f)
+    }
+
+    val borderColor = if (isAdded) {
+        DS.Glass.activeBorderColor(0.55f)
+    } else {
+        DS.Glass.borderColor(0.32f)
+    }
+
+    val contentColor = if (isAdded) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+
+    Box(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .glassSurface(
+                shape = DS.radiusMedium,
+                containerColor = containerColor,
+                borderColor = borderColor,
+                borderWidth = DS.strokeHairline,
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 5.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Icon(
+                imageVector = if (isAdded) Icons.Filled.Check else Icons.Outlined.Add,
+                contentDescription = null,
+                tint = if (isAdded) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.80f)
+                },
+                modifier = Modifier.size(13.dp),
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                fontSize = 10.5.sp,
+                lineHeight = 12.sp,
+                fontWeight = if (isAdded) FontWeight.Bold else FontWeight.Medium,
+                color = contentColor,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -116,8 +346,8 @@ private fun CategoryBadge(
     color: Color,
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+        shape = DS.radiusMedium,
+        color = DS.Glass.containerColorHighest(0.88f),
     ) {
         Text(
             text = label,
@@ -136,14 +366,19 @@ private fun CategoryBadge(
 fun EmptyCategoryCard(
     onCreateClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onPreloadDefaults: (() -> Unit)? = null,
 ) {
     Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 2.dp,
+        shape = DS.radiusBento,
+        color = Color.Transparent,
         modifier = modifier
             .fillMaxWidth()
-            .padding(24.dp),
+            .padding(24.dp)
+            .glassBento(
+                shape = DS.radiusBento,
+                containerColor = DS.Glass.containerColorHigh(0.88f),
+                borderColor = DS.Glass.borderColor(0.35f),
+            ),
     ) {
         Column(
             modifier = Modifier.padding(28.dp),
@@ -173,24 +408,44 @@ fun EmptyCategoryCard(
             )
 
             Text(
-                text = "Organize your library with custom tabs like 'Currently Watching', 'Favorites', or 'Plan to Watch'.",
+                text = "Organize your library with separated tabs like 'TV Series', 'Movies', 'Hentai', 'Manhwa', or 'Currently Watching'.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp,
             )
 
-            Button(
-                onClick = onCreateClick,
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Add,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Create First Category")
+                Button(
+                    onClick = onCreateClick,
+                    shape = DS.radiusCard,
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Create Category")
+                }
+
+                if (onPreloadDefaults != null) {
+                    FilledTonalButton(
+                        onClick = onPreloadDefaults,
+                        shape = DS.radiusCard,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.AutoAwesome,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Preload Presets")
+                    }
+                }
             }
         }
     }

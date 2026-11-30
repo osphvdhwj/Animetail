@@ -1,0 +1,161 @@
+use std::collections::{HashMap, HashSet};
+
+/// Merges local and remote versioned entries (manga/anime/chapters/episodes/categories)
+/// matched by composite string key.
+///
+/// Output is a flattened slice of 3-int tuples `[choice, local_idx, remote_idx]`:
+/// - `choice = 0`: local only (`remote_idx = -1`)
+/// - `choice = 1`: remote only (`local_idx = -1`)
+/// - `choice = 2`: both exist, keep local (`local_version >= remote_version` or `local > remote` when `strict_gt`)
+/// - `choice = 3`: both exist, take remote
+pub fn merge_versioned_key_pairs(
+    local_keys: &[String],
+    local_versions: &[i64],
+    remote_keys: &[String],
+    remote_versions: &[i64],
+    strict_gt: bool,
+) -> Vec<i32> {
+    let mut local_map: HashMap<&str, usize> = HashMap::with_capacity(local_keys.len());
+    for (i, k) in local_keys.iter().enumerate() {
+        local_map.insert(k.as_str(), i);
+    }
+    let mut remote_map: HashMap<&str, usize> = HashMap::with_capacity(remote_keys.len());
+    for (i, k) in remote_keys.iter().enumerate() {
+        remote_map.insert(k.as_str(), i);
+    }
+
+    let mut seen: HashSet<&str> = HashSet::with_capacity(local_keys.len() + remote_keys.len());
+    let mut out = Vec::with_capacity((local_keys.len() + remote_keys.len()) * 3);
+
+    for key in local_keys.iter().chain(remote_keys.iter()) {
+        let k = key.as_str();
+        if !seen.insert(k) {
+            continue;
+        }
+        let li = local_map.get(k).copied();
+        let ri = remote_map.get(k).copied();
+        match (li, ri) {
+            (Some(l), None) => out.extend_from_slice(&[0, l as i32, -1]),
+            (None, Some(r)) => out.extend_from_slice(&[1, -1, r as i32]),
+            (Some(l), Some(r)) => {
+                let lv = local_versions.get(l).copied().unwrap_or(0);
+                let rv = remote_versions.get(r).copied().unwrap_or(0);
+                let local_wins = if strict_gt { lv > rv } else { lv >= rv };
+                let choice = if local_wins { 2 } else { 3 };
+                out.extend_from_slice(&[choice, l as i32, r as i32]);
+            }
+            (None, None) => {}
+        }
+    }
+    out
+}
+
+/// Evaluates episode or chapter backup/sync merge conflicts against existing DB items.
+///
+/// For each backup item, produces 5 ints `[action, local_idx, next_seen, next_bm_fl, use_local_pos]`:
+/// - `action = 0`: skip (identical comparison key)
+/// - `action = 1`: insert new item (`local_idx = -1`)
+/// - `action = 2`: update existing item at `local_idx`:
+///   - `next_seen` = `0|1`
+///   - `next_bm_fl` = bit0(`bookmark`) | bit1(`fillermark`)
+///   - `use_local_pos` = `1` if `lastSecondSeen`/`lastPageRead` should come from `db`, `0` from `backup`
+#[allow(clippy::too_many_arguments)]
+pub fn resolve_restore_item_states(
+    local_urls: &[String],
+    local_flags: &[i32], // bit0=seen/read, bit1=bookmark, bit2=fillermark, bit3=pos_nonzero
+    local_comp_hashes: &[i64],
+    remote_urls: &[String],
+    remote_flags: &[i32],
+    remote_comp_hashes: &[i64],
+    is_sync: bool,
+) -> Vec<i32> {
+    let mut local_by_url: HashMap<&str, usize> = HashMap::with_capacity(local_urls.len());
+    for (i, u) in local_urls.iter().enumerate() {
+        local_by_url.insert(u.as_str(), i);
+    }
+
+    let n = remote_urls.len();
+    let mut out = Vec::with_capacity(n * 5);
+
+    for (i, remote_url) in remote_urls.iter().enumerate().take(n) {
+        let Some(&li) = local_by_url.get(remote_url.as_str()) else {
+            out.extend_from_slice(&[1, -1, 0, 0, 0]);
+            continue;
+        };
+        let l_hash = local_comp_hashes.get(li).copied().unwrap_or(0);
+        let r_hash = remote_comp_hashes.get(i).copied().unwrap_or(0);
+        if l_hash != 0 && l_hash == r_hash {
+            out.extend_from_slice(&[0, li as i32, 0, 0, 0]);
+            continue;
+        }
+
+        let lf = local_flags.get(li).copied().unwrap_or(0);
+        let rf = remote_flags.get(i).copied().unwrap_or(0);
+
+        let l_seen = (lf & 1) != 0;
+        let l_bm = (lf & 2) != 0;
+        let l_fl = (lf & 4) != 0;
+        let l_pos_nz = (lf & 8) != 0;
+
+        let r_seen = (rf & 1) != 0;
+        let r_bm = (rf & 2) != 0;
+        let r_fl = (rf & 4) != 0;
+        let r_pos_nz = (rf & 8) != 0;
+
+        let bm = (r_bm || l_bm) as i32;
+        let fl = (r_fl || l_fl) as i32;
+        let bm_fl = bm | (fl << 1);
+
+        let (next_seen, use_local_pos) = if is_sync {
+            (r_seen as i32, 0)
+        } else if l_seen && !r_seen {
+            (1, 1)
+        } else if !r_pos_nz && l_pos_nz {
+            (r_seen as i32, 1)
+        } else {
+            (r_seen as i32, 0)
+        };
+
+        out.extend_from_slice(&[2, li as i32, next_seen, bm_fl, use_local_pos]);
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn merges_versioned_entries_choosing_higher_version() {
+        let merged = merge_versioned_key_pairs(
+            &["a".into(), "b".into()],
+            &[5, 2],
+            &["b".into(), "c".into()],
+            &[9, 1],
+            false,
+        );
+        assert_eq!(merged, vec![0, 0, -1, 3, 1, 0, 1, -1, 1]);
+    }
+
+    #[test]
+    fn resolves_backup_restore_and_sync_conflicts() {
+        let res = resolve_restore_item_states(
+            &["u1".into(), "u2".into()],
+            &[0b1001, 0b0010], // u1 seen+pos>0, u2 bookmark
+            &[11, 22],
+            &["u1".into(), "u2".into(), "u3".into()],
+            &[0b0000, 0b0001, 0b0000],
+            &[99, 88, 77],
+            false,
+        );
+        // u1 -> update preserving seen=1 & local pos; u2 -> update seen=1 + merged bm=1; u3 -> insert
+        assert_eq!(
+            res,
+            vec![
+                2, 0, 1, 0, 1,
+                2, 1, 1, 1, 0,
+                1, -1, 0, 0, 0
+            ]
+        );
+    }
+}

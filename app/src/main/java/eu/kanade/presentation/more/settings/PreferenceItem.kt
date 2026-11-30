@@ -5,6 +5,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -17,6 +18,7 @@ import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.connections.service.ConnectionsPreferences
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.more.settings.widget.ConnectionsPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.EditTextPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.InfoWidget
@@ -28,6 +30,7 @@ import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.TitleFontSize
 import eu.kanade.presentation.more.settings.widget.TrackingPreferenceWidget
+import eu.kanade.presentation.more.settings.widget.preferenceCardContainer
 import kotlinx.coroutines.launch
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.presentation.core.components.BaseSliderItem
@@ -35,13 +38,17 @@ import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
-/**
- * Presentation card/item component for PreferenceItem.
- *
- * Handles compact data display, visual badges, and click/long-press actions.
- */
+enum class PreferencePosition {
+    Standalone,
+    First,
+    Middle,
+    Last,
+    Single,
+}
+
 val LocalPreferenceHighlighted = compositionLocalOf(structuralEqualityPolicy()) { false }
 val LocalPreferenceMinHeight = compositionLocalOf(structuralEqualityPolicy()) { 56.dp }
+val LocalPreferenceGroupPosition = compositionLocalOf(structuralEqualityPolicy()) { PreferencePosition.Standalone }
 
 @Composable
 fun StatusWrapper(
@@ -53,8 +60,8 @@ fun StatusWrapper(
     val highlighted = item.title == highlightKey
     AnimatedVisibility(
         visible = enabled,
-        enter = expandVertically() + fadeIn(),
-        exit = shrinkVertically() + fadeOut(),
+        enter = expandVertically(animationSpec = DS.Motion.fold()) + fadeIn(DS.Motion.emphasized()),
+        exit = shrinkVertically(animationSpec = DS.Motion.fold()) + fadeOut(DS.Motion.fast()),
         content = {
             CompositionLocalProvider(
                 LocalPreferenceHighlighted provides highlighted,
@@ -93,23 +100,25 @@ internal fun PreferenceItem(
             }
 
             is Preference.PreferenceItem.SliderPreference -> {
-                BaseSliderItem(
-                    label = item.title,
-                    value = item.value,
-                    valueRange = item.valueRange,
-                    valueText = item.subtitle.takeUnless { it.isNullOrEmpty() } ?: item.value.toString(),
-                    steps = item.steps,
-                    labelStyle = MaterialTheme.typography.titleLarge.copy(fontSize = TitleFontSize),
-                    onChange = {
-                        scope.launch {
-                            item.onValueChanged(it)
-                        }
-                    },
-                    modifier = Modifier.padding(
-                        horizontal = PrefsHorizontalPadding,
-                        vertical = PrefsVerticalPadding,
-                    ),
-                )
+                Box(modifier = Modifier.preferenceCardContainer()) {
+                    BaseSliderItem(
+                        label = item.title,
+                        value = item.value,
+                        valueRange = item.valueRange,
+                        valueText = item.subtitle.takeUnless { it.isNullOrEmpty() } ?: item.value.toString(),
+                        steps = item.steps,
+                        labelStyle = MaterialTheme.typography.titleLarge.copy(fontSize = TitleFontSize),
+                        onChange = {
+                            scope.launch {
+                                item.onValueChanged(it)
+                            }
+                        },
+                        modifier = Modifier.padding(
+                            horizontal = PrefsHorizontalPadding,
+                            vertical = PrefsVerticalPadding,
+                        ),
+                    )
+                }
             }
 
             is Preference.PreferenceItem.ListPreference<*> -> {

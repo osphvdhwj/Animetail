@@ -148,40 +148,35 @@ abstract class SyncService(
             "Starting merge. Local list size: ${localMangaListSafe.size}, Remote list size: ${remoteMangaListSafe.size}"
         }
 
-        val mergedList = (localMangaMap.keys + remoteMangaMap.keys).distinct().mapNotNull { compositeKey ->
-            val local = localMangaMap[compositeKey]
-            val remote = remoteMangaMap[compositeKey]
-
-            // New version comparison logic
-            when {
-                local != null && remote == null -> updateCategories(local, localCategoriesMapByOrder)
-
-                local == null && remote != null -> updateCategories(remote, remoteCategoriesMapByOrder)
-
-                local != null && remote != null -> {
-                    // Compare versions to decide which manga to keep
-                    if (local.version >= remote.version) {
-                        logcat(
-                            LogPriority.DEBUG,
-                            logTag,
-                        ) { "Keeping local version of ${local.title} with merged chapters." }
-                        updateCategories(
-                            local.copy(chapters = mergeChapters(local.chapters, remote.chapters)),
-                            localCategoriesMapByOrder,
-                        )
-                    } else {
-                        logcat(
-                            LogPriority.DEBUG,
-                            logTag,
-                        ) { "Keeping remote version of ${remote.title} with merged chapters." }
-                        updateCategories(
-                            remote.copy(chapters = mergeChapters(local.chapters, remote.chapters)),
-                            remoteCategoriesMapByOrder,
-                        )
-                    }
+        val localUnique = localMangaMap.entries.toList()
+        val remoteUnique = remoteMangaMap.entries.toList()
+        val decisions = eu.kanade.tachiyomi.rust.RustCoreEngine.mergeVersionedKeyPairs(
+            localKeys = localUnique.map { it.key },
+            localVersions = LongArray(localUnique.size) { localUnique[it].value.version },
+            remoteKeys = remoteUnique.map { it.key },
+            remoteVersions = LongArray(remoteUnique.size) { remoteUnique[it].value.version },
+            strictGt = false,
+        )
+        val mergedList = decisions.map { d ->
+            when (d.choice) {
+                0 -> updateCategories(localUnique[d.localIndex].value, localCategoriesMapByOrder)
+                1 -> updateCategories(remoteUnique[d.remoteIndex].value, remoteCategoriesMapByOrder)
+                2 -> {
+                    val local = localUnique[d.localIndex].value
+                    val remote = remoteUnique[d.remoteIndex].value
+                    updateCategories(
+                        local.copy(chapters = mergeChapters(local.chapters, remote.chapters)),
+                        localCategoriesMapByOrder,
+                    )
                 }
-
-                else -> null // No manga found for key
+                else -> {
+                    val local = localUnique[d.localIndex].value
+                    val remote = remoteUnique[d.remoteIndex].value
+                    updateCategories(
+                        remote.copy(chapters = mergeChapters(local.chapters, remote.chapters)),
+                        remoteCategoriesMapByOrder,
+                    )
+                }
             }
         }
 
@@ -238,40 +233,35 @@ abstract class SyncService(
             "Starting merge. Local list size: ${localAnimeListSafe.size}, Remote list size: ${remoteAnimeListSafe.size}"
         }
 
-        val mergedList = (localAnimeMap.keys + remoteAnimeMap.keys).distinct().mapNotNull { compositeKey ->
-            val local = localAnimeMap[compositeKey]
-            val remote = remoteAnimeMap[compositeKey]
-
-            // New version comparison logic
-            when {
-                local != null && remote == null -> updateCategories(local, localCategoriesMapByOrder)
-
-                local == null && remote != null -> updateCategories(remote, remoteCategoriesMapByOrder)
-
-                local != null && remote != null -> {
-                    // Compare versions to decide which manga to keep
-                    if (local.version >= remote.version) {
-                        logcat(
-                            LogPriority.DEBUG,
-                            logTag,
-                        ) { "Keeping local version of ${local.title} with merged episodes." }
-                        updateCategories(
-                            local.copy(episodes = mergeEpisodes(local.episodes, remote.episodes)),
-                            localCategoriesMapByOrder,
-                        )
-                    } else {
-                        logcat(
-                            LogPriority.DEBUG,
-                            logTag,
-                        ) { "Keeping remote version of ${remote.title} with merged episodes." }
-                        updateCategories(
-                            remote.copy(episodes = mergeEpisodes(local.episodes, remote.episodes)),
-                            remoteCategoriesMapByOrder,
-                        )
-                    }
+        val localUnique = localAnimeMap.entries.toList()
+        val remoteUnique = remoteAnimeMap.entries.toList()
+        val decisions = eu.kanade.tachiyomi.rust.RustCoreEngine.mergeVersionedKeyPairs(
+            localKeys = localUnique.map { it.key },
+            localVersions = LongArray(localUnique.size) { localUnique[it].value.version },
+            remoteKeys = remoteUnique.map { it.key },
+            remoteVersions = LongArray(remoteUnique.size) { remoteUnique[it].value.version },
+            strictGt = false,
+        )
+        val mergedList = decisions.map { d ->
+            when (d.choice) {
+                0 -> updateCategories(localUnique[d.localIndex].value, localCategoriesMapByOrder)
+                1 -> updateCategories(remoteUnique[d.remoteIndex].value, remoteCategoriesMapByOrder)
+                2 -> {
+                    val local = localUnique[d.localIndex].value
+                    val remote = remoteUnique[d.remoteIndex].value
+                    updateCategories(
+                        local.copy(episodes = mergeEpisodes(local.episodes, remote.episodes)),
+                        localCategoriesMapByOrder,
+                    )
                 }
-
-                else -> null // No manga found for key
+                else -> {
+                    val local = localUnique[d.localIndex].value
+                    val remote = remoteUnique[d.remoteIndex].value
+                    updateCategories(
+                        remote.copy(episodes = mergeEpisodes(local.episodes, remote.episodes)),
+                        remoteCategoriesMapByOrder,
+                    )
+                }
             }
         }
 
@@ -323,46 +313,16 @@ abstract class SyncService(
             "Starting chapter merge. Local chapters: ${localChapters.size}, Remote chapters: ${remoteChapters.size}"
         }
 
-        // Merge both chapter maps based on version numbers
-        val mergedChapters = (localChapterMap.keys + remoteChapterMap.keys).distinct().mapNotNull { compositeKey ->
-            val localChapter = localChapterMap[compositeKey]
-            val remoteChapter = remoteChapterMap[compositeKey]
-
-            logcat(LogPriority.DEBUG, logTag) {
-                "Processing chapter key: $compositeKey. Local chapter: ${localChapter != null}, " +
-                    "Remote chapter: ${remoteChapter != null}"
-            }
-
-            when {
-                localChapter != null && remoteChapter == null -> {
-                    logcat(LogPriority.DEBUG, logTag) { "Keeping local chapter: ${localChapter.name}." }
-                    localChapter
-                }
-
-                localChapter == null && remoteChapter != null -> {
-                    logcat(LogPriority.DEBUG, logTag) { "Taking remote chapter: ${remoteChapter.name}." }
-                    remoteChapter
-                }
-
-                localChapter != null && remoteChapter != null -> {
-                    // Use version number to decide which chapter to keep
-                    val chosenChapter =
-                        if (localChapter.version >= remoteChapter.version) localChapter else remoteChapter
-                    logcat(LogPriority.DEBUG, logTag) {
-                        "Merging chapter: ${chosenChapter.name}. Chosen version from: ${
-                            if (localChapter.version >= remoteChapter.version) "Local" else "Remote"
-                        }, Local version: ${localChapter.version}, Remote version: ${remoteChapter.version}."
-                    }
-                    chosenChapter
-                }
-
-                else -> {
-                    logcat(LogPriority.DEBUG, logTag) {
-                        "No chapter found for composite key: $compositeKey. Skipping."
-                    }
-                    null
-                }
-            }
+        val localUnique = localChapterMap.entries.toList()
+        val remoteUnique = remoteChapterMap.entries.toList()
+        val mergedChapters = eu.kanade.tachiyomi.rust.RustCoreEngine.mergeVersionedKeyPairs(
+            localKeys = localUnique.map { it.key },
+            localVersions = LongArray(localUnique.size) { localUnique[it].value.version },
+            remoteKeys = remoteUnique.map { it.key },
+            remoteVersions = LongArray(remoteUnique.size) { remoteUnique[it].value.version },
+            strictGt = false,
+        ).map { d ->
+            if (d.choice == 0 || d.choice == 2) localUnique[d.localIndex].value else remoteUnique[d.remoteIndex].value
         }
 
         logcat(LogPriority.DEBUG, logTag) { "Chapter merge completed. Total merged chapters: ${mergedChapters.size}" }
@@ -387,46 +347,16 @@ abstract class SyncService(
             "Starting episode merge. Local episodes: ${localEpisodes.size}, Remote episodes: ${remoteEpisodes.size}"
         }
 
-        // Merge both chapter maps based on version numbers
-        val mergedEpisodes = (localEpisodeMap.keys + remoteEpisdodeMap.keys).distinct().mapNotNull { compositeKey ->
-            val localEpisode = localEpisodeMap[compositeKey]
-            val remoteEpisode = remoteEpisdodeMap[compositeKey]
-
-            logcat(LogPriority.DEBUG, logTag) {
-                "Processing episode key: $compositeKey. Local episode: ${localEpisode != null}, " +
-                    "Remote episode: ${remoteEpisode != null}"
-            }
-
-            when {
-                localEpisode != null && remoteEpisode == null -> {
-                    logcat(LogPriority.DEBUG, logTag) { "Keeping local episode: ${localEpisode.name}." }
-                    localEpisode
-                }
-
-                localEpisode == null && remoteEpisode != null -> {
-                    logcat(LogPriority.DEBUG, logTag) { "Taking remote episode: ${remoteEpisode.name}." }
-                    remoteEpisode
-                }
-
-                localEpisode != null && remoteEpisode != null -> {
-                    // Use version number to decide which episode to keep
-                    val chosenChapter =
-                        if (localEpisode.version >= remoteEpisode.version) localEpisode else remoteEpisode
-                    logcat(LogPriority.DEBUG, logTag) {
-                        "Merging episode: ${chosenChapter.name}. Chosen version from: ${
-                            if (localEpisode.version >= remoteEpisode.version) "Local" else "Remote"
-                        }, Local version: ${localEpisode.version}, Remote version: ${remoteEpisode.version}."
-                    }
-                    chosenChapter
-                }
-
-                else -> {
-                    logcat(LogPriority.DEBUG, logTag) {
-                        "No chapter found for composite key: $compositeKey. Skipping."
-                    }
-                    null
-                }
-            }
+        val localUnique = localEpisodeMap.entries.toList()
+        val remoteUnique = remoteEpisdodeMap.entries.toList()
+        val mergedEpisodes = eu.kanade.tachiyomi.rust.RustCoreEngine.mergeVersionedKeyPairs(
+            localKeys = localUnique.map { it.key },
+            localVersions = LongArray(localUnique.size) { localUnique[it].value.version },
+            remoteKeys = remoteUnique.map { it.key },
+            remoteVersions = LongArray(remoteUnique.size) { remoteUnique[it].value.version },
+            strictGt = false,
+        ).map { d ->
+            if (d.choice == 0 || d.choice == 2) localUnique[d.localIndex].value else remoteUnique[d.remoteIndex].value
         }
 
         logcat(LogPriority.DEBUG, logTag) { "Episode merge completed. Total merged chapters: ${mergedEpisodes.size}" }
@@ -448,35 +378,17 @@ abstract class SyncService(
     ): List<BackupCategory> {
         if (localCategoriesList == null) return remoteCategoriesList ?: emptyList()
         if (remoteCategoriesList == null) return localCategoriesList
-        val localCategoriesMap = localCategoriesList.associateBy { it.name }
-        val remoteCategoriesMap = remoteCategoriesList.associateBy { it.name }
-
-        val mergedCategoriesMap = mutableMapOf<String, BackupCategory>()
-
-        localCategoriesMap.forEach { (name, localCategory) ->
-            val remoteCategory = remoteCategoriesMap[name]
-            if (remoteCategory != null) {
-                // Compare and merge local and remote categories
-                val mergedCategory = if (localCategory.order > remoteCategory.order) {
-                    localCategory
-                } else {
-                    remoteCategory
-                }
-                mergedCategoriesMap[name] = mergedCategory
-            } else {
-                // If the category is only in the local list, add it to the merged list
-                mergedCategoriesMap[name] = localCategory
-            }
+        val localUnique = localCategoriesList.associateBy { it.name }.entries.toList()
+        val remoteUnique = remoteCategoriesList.associateBy { it.name }.entries.toList()
+        return eu.kanade.tachiyomi.rust.RustCoreEngine.mergeVersionedKeyPairs(
+            localKeys = localUnique.map { it.key },
+            localVersions = LongArray(localUnique.size) { localUnique[it].value.order },
+            remoteKeys = remoteUnique.map { it.key },
+            remoteVersions = LongArray(remoteUnique.size) { remoteUnique[it].value.order },
+            strictGt = true,
+        ).map { d ->
+            if (d.choice == 0 || d.choice == 2) localUnique[d.localIndex].value else remoteUnique[d.remoteIndex].value
         }
-
-        // Add any categories from the remote list that are not in the local list
-        remoteCategoriesMap.forEach { (name, remoteCategory) ->
-            if (!mergedCategoriesMap.containsKey(name)) {
-                mergedCategoriesMap[name] = remoteCategory
-            }
-        }
-
-        return mergedCategoriesMap.values.toList()
     }
 
     private fun mergeMangaSourcesLists(

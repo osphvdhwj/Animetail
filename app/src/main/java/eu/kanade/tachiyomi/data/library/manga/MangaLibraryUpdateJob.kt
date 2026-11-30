@@ -276,51 +276,52 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
             timeZone,
         )
 
-        mangaToUpdate = listToUpdate
-            // SY -->
-            .distinctBy { it.manga.id }
-            // SY <--
-            .filter {
-                when {
-                    it.manga.updateStrategy != UpdateStrategy.ALWAYS_UPDATE -> {
-                        skippedUpdates.add(
-                            it.manga to context.stringResource(MR.strings.skipped_reason_not_always_update),
-                        )
-                        false
-                    }
+        val distinctCandidates = listToUpdate.distinctBy { it.manga.id }
+        var restrictionsMask = 0
+        if (ENTRY_NON_COMPLETED in restrictions) restrictionsMask = restrictionsMask or 1
+        if (ENTRY_HAS_UNVIEWED in restrictions) restrictionsMask = restrictionsMask or 2
+        if (ENTRY_NON_VIEWED in restrictions) restrictionsMask = restrictionsMask or 4
+        if (ENTRY_OUTSIDE_RELEASE_PERIOD in restrictions) restrictionsMask = restrictionsMask or 8
 
-                    ENTRY_NON_COMPLETED in restrictions && it.manga.status.toInt() == SManga.COMPLETED -> {
-                        skippedUpdates.add(
-                            it.manga to context.stringResource(MR.strings.skipped_reason_completed),
-                        )
-                        false
-                    }
-
-                    ENTRY_HAS_UNVIEWED in restrictions && it.unreadCount != 0L -> {
-                        skippedUpdates.add(
-                            it.manga to context.stringResource(MR.strings.skipped_reason_not_caught_up),
-                        )
-                        false
-                    }
-
-                    ENTRY_NON_VIEWED in restrictions && it.totalChapters > 0L && !it.hasStarted -> {
-                        skippedUpdates.add(
-                            it.manga to context.stringResource(MR.strings.skipped_reason_not_started),
-                        )
-                        false
-                    }
-
-                    ENTRY_OUTSIDE_RELEASE_PERIOD in restrictions && it.manga.nextUpdate > fetchWindowUpperBound -> {
-                        skippedUpdates.add(
-                            it.manga to context.stringResource(MR.strings.skipped_reason_not_in_release_period),
-                        )
-                        false
-                    }
-
-                    else -> true
+        val updateFlags = IntArray(distinctCandidates.size) { i ->
+            val item = distinctCandidates[i]
+            var f = 0
+            if (item.manga.updateStrategy == UpdateStrategy.ALWAYS_UPDATE) f = f or 1
+            if (item.manga.status.toInt() == SManga.COMPLETED) f = f or 2
+            if (item.unreadCount != 0L) f = f or 4
+            if (item.totalChapters > 0L && !item.hasStarted) f = f or 8
+            if (item.manga.nextUpdate > fetchWindowUpperBound) f = f or 16
+            f
+        }
+        val decisions = eu.kanade.tachiyomi.rust.RustCoreEngine.evaluateLibraryUpdateFilters(
+            flagsBitmask = updateFlags,
+            restrictionsMask = restrictionsMask,
+        )
+        mangaToUpdate = distinctCandidates.filterIndexed { i, item ->
+            when (decisions[i]) {
+                1 -> {
+                    skippedUpdates.add(item.manga to context.stringResource(MR.strings.skipped_reason_not_always_update))
+                    false
                 }
+                2 -> {
+                    skippedUpdates.add(item.manga to context.stringResource(MR.strings.skipped_reason_completed))
+                    false
+                }
+                3 -> {
+                    skippedUpdates.add(item.manga to context.stringResource(MR.strings.skipped_reason_not_caught_up))
+                    false
+                }
+                4 -> {
+                    skippedUpdates.add(item.manga to context.stringResource(MR.strings.skipped_reason_not_started))
+                    false
+                }
+                5 -> {
+                    skippedUpdates.add(item.manga to context.stringResource(MR.strings.skipped_reason_not_in_release_period))
+                    false
+                }
+                else -> true
             }
-            .sortedBy { it.manga.title }
+        }.sortedBy { it.manga.title }
 
         // Warn when excessively checking a single source
         val maxUpdatesFromSource = mangaToUpdate

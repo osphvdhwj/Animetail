@@ -48,16 +48,10 @@ import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import coil3.compose.AsyncImage
-import eu.kanade.domain.track.service.TrackSyncEngine.SyncProgressState
 import eu.kanade.presentation.components.TabContent
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.glassBento
 import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
-import eu.kanade.presentation.more.stats.components.ForumTopicItem
-import eu.kanade.presentation.more.stats.components.MALCommunityForumScreen
-import eu.kanade.presentation.stats.components.DailyActivityStreakTracker
-import eu.kanade.presentation.stats.components.DayActivity
-import eu.kanade.presentation.track.components.SyncItemStatus
-import eu.kanade.presentation.track.components.TrackerStatusItem
-import eu.kanade.presentation.track.components.UniversalTrackerSyncDashboard
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.screens.LoadingScreen
 
@@ -241,9 +235,15 @@ fun Screen.profileStatsTab(): TabContent {
                             ) {
                                 // Connected Trackers List Card
                                 Card(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(16.dp),
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .glassBento(
+                                            shape = DS.radiusCard,
+                                            containerColor = DS.Glass.containerColorHigh(0.84f),
+                                            borderColor = DS.Glass.borderColor(0.32f),
+                                        ),
+                                    shape = DS.radiusCard,
+                                    colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                                 ) {
                                     Column(modifier = Modifier.padding(16.dp)) {
                                         Text(
@@ -308,13 +308,18 @@ fun Screen.profileStatsTab(): TabContent {
                                     }
                                 }
 
-                                // If AniList stats are present, show deep analytics
                                 if (stats != null) {
                                     stats.statistics?.anime?.let { animeStats ->
                                         Card(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            shape = RoundedCornerShape(16.dp),
-                                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .glassBento(
+                                                    shape = DS.radiusCard,
+                                                    containerColor = DS.Glass.containerColorHigh(0.84f),
+                                                    borderColor = DS.Glass.borderColor(0.32f),
+                                                ),
+                                            shape = DS.radiusCard,
+                                            colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                                         ) {
                                             Column(modifier = Modifier.padding(16.dp)) {
                                                 Text(
@@ -340,9 +345,15 @@ fun Screen.profileStatsTab(): TabContent {
 
                                     stats.statistics?.manga?.let { mangaStats ->
                                         Card(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            shape = RoundedCornerShape(16.dp),
-                                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .glassBento(
+                                                    shape = DS.radiusCard,
+                                                    containerColor = DS.Glass.containerColorHigh(0.84f),
+                                                    borderColor = DS.Glass.borderColor(0.32f),
+                                                ),
+                                            shape = DS.radiusCard,
+                                            colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                                         ) {
                                             Column(modifier = Modifier.padding(16.dp)) {
                                                 Text(
@@ -367,7 +378,7 @@ fun Screen.profileStatsTab(): TabContent {
 
                                     OutlinedButton(
                                         onClick = { uriHandler.openUri("https://anilist.co/user/${stats.name}") },
-                                        modifier = Modifier.fillMaxWidth()
+                                        modifier = Modifier.fillMaxWidth(),
                                     ) {
                                         Icon(Icons.Outlined.OpenInNew, contentDescription = null)
                                         Spacer(modifier = Modifier.width(8.dp))
@@ -375,53 +386,9 @@ fun Screen.profileStatsTab(): TabContent {
                                     }
                                 }
 
-                                // Embedded Universal Tracker Multi-Sync Dashboard
-                                UniversalTrackerSyncDashboard(
-                                    trackersState = accounts.map { acc ->
-                                        TrackerStatusItem(
-                                            tracker = acc.tracker,
-                                            isLoggedIn = true,
-                                            syncStatus = SyncItemStatus.SYNCED,
-                                        )
-                                    },
-                                    syncProgressState = SyncProgressState.Idle,
-                                    onSyncAll = { /* Triggers TrackSyncEngine */ },
-                                    onTrackerClick = { tracker ->
-                                        getTrackerProfileUrl(tracker.id, accounts.find { it.tracker.id == tracker.id }?.username ?: "")?.let {
-                                            uriHandler.openUri(it)
-                                        }
-                                    },
-                                )
-
-                                // Embedded Daily Habit & Activity Streak Tracker (from DailyAL & MALClient)
-                                DailyActivityStreakTracker(
-                                    currentStreakDays = 14,
-                                    bestStreakDays = 42,
-                                    totalEpisodesWatched = stats?.statistics?.anime?.episodesWatched ?: 320,
-                                    totalChaptersRead = stats?.statistics?.manga?.chaptersRead ?: 1150,
-                                    activityGrid = List(28) { i ->
-                                        DayActivity(
-                                            date = java.time.LocalDate.now().minusDays((27 - i).toLong()),
-                                            count = (i % 7) + 1,
-                                        )
-                                    },
-                                )
-
-                                // Embedded MAL Community & Forum Discussions (from MALClient)
-                                MALCommunityForumScreen(
-                                    topics = listOf(
-                                        ForumTopicItem(1L, "Weekly Anime Episode Discussion & Recommendations Thread", "MALCommunity", "Anime Discussion", 142, "2h ago"),
-                                        ForumTopicItem(2L, "Top Manga & Webtoon Recommendations 2026", "AnimetailStaff", "Manga Discussion", 89, "5h ago"),
-                                        ForumTopicItem(3L, "Light Novel Scraper & Reading Engine Updates", "LNReaderApp", "News & Updates", 45, "1d ago"),
-                                    ),
-                                    onTopicClick = { topic ->
-                                        uriHandler.openUri("https://myanimelist.net/forum/?topicid=${topic.id}")
-                                    },
-                                )
-
                                 OutlinedButton(
                                     onClick = { navigator.push(SettingsTrackingScreen) },
-                                    modifier = Modifier.fillMaxWidth()
+                                    modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Icon(Icons.Outlined.Sync, contentDescription = null)
                                     Spacer(modifier = Modifier.width(8.dp))

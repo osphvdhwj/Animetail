@@ -8,7 +8,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -20,9 +19,11 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
@@ -32,32 +33,30 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
+import eu.kanade.presentation.design.glassIsland
 import eu.kanade.presentation.reader.components.ChapterNavigator
 import eu.kanade.presentation.reader.components.ChapterNavigatorType
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
-import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
-import eu.kanade.tachiyomi.ui.reader.viewer.pager.R2LPagerViewer
 import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
-private val animationSpec = tween<IntOffset>(200)
-private val readerBarsSlideAnimationSpec = tween<IntOffset>(200)
-private val readerBarsFadeAnimationSpec = tween<Float>(150)
+private val readerBarsSlideAnimationSpec = tween<IntOffset>(240, easing = DS.Motion.easing)
+private val readerBarsFadeAnimationSpec = tween<Float>(180)
 
 @Composable
 @Suppress("LongMethod")
-/**
- * Core component for ReaderAppBars within the Animetail presentation and UI layer.
- */
 fun ReaderAppBars(
     visible: Boolean,
     fullscreen: Boolean,
@@ -111,7 +110,7 @@ fun ReaderAppBars(
 ) {
     val backgroundColor = MaterialTheme.colorScheme
         .surfaceColorAtElevation(3.dp)
-        .copy(alpha = if (isSystemInDarkTheme()) 0.9f else 0.95f)
+        .copy(alpha = if (isSystemInDarkTheme()) 0.86f else 0.92f)
 
     Column(
         modifier = Modifier.fillMaxHeight(),
@@ -122,19 +121,31 @@ fun ReaderAppBars(
             enter = slideInVertically(readerBarsSlideAnimationSpec) { -it } + fadeIn(readerBarsFadeAnimationSpec),
             exit = slideOutVertically(readerBarsSlideAnimationSpec) { -it } + fadeOut(readerBarsFadeAnimationSpec),
         ) {
-            Column {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp),
+            ) {
                 if (fullscreen) {
                     Spacer(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(backgroundColor),
+                        modifier = Modifier.windowInsetsTopHeight(WindowInsets.statusBars),
                     )
                 }
-                Column(modifier = Modifier.clickable(onClick = onClickTopAppBar)) {
-                    // SY -->
+                Column(
+                    modifier = Modifier
+                        .padding(top = 6.dp)
+                        .glassIsland(
+                            shape = DS.radiusBento,
+                            containerColor = backgroundColor,
+                            borderColor = DS.Glass.borderColor(0.38f),
+                            elevation = DS.elevationMedium,
+                        )
+                        .bouncyPress(pressedScale = 0.99f)
+                        .clickable(onClick = onClickTopAppBar),
+                ) {
                     AppBar(
                         modifier = Modifier,
-                        backgroundColor = backgroundColor,
+                        backgroundColor = Color.Transparent,
                         title = mangaTitle,
                         subtitle = chapterTitle,
                         navigateUp = navigateUp,
@@ -188,11 +199,10 @@ fun ReaderAppBars(
                             )
                         },
                     )
-                    // SY -->
                     ExhUtils(
                         isVisible = isExhToolsVisible,
                         onSetExhUtilsVisibility = onSetExhUtilsVisibility,
-                        backgroundColor = backgroundColor,
+                        backgroundColor = Color.Transparent,
                         isAutoScroll = isAutoScroll,
                         isAutoScrollEnabled = isAutoScrollEnabled,
                         onToggleAutoscroll = onToggleAutoscroll,
@@ -203,8 +213,7 @@ fun ReaderAppBars(
                         onClickRetryAllHelp = onClickRetryAllHelp,
                     )
                 }
-                // SY <--
-            } // SY <--
+            }
         }
 
         if (!chapterNavigatorType.isHorizontal()) {
@@ -254,7 +263,12 @@ fun ReaderAppBars(
             enter = slideInVertically(readerBarsSlideAnimationSpec) { it } + fadeIn(readerBarsFadeAnimationSpec),
             exit = slideOutVertically(readerBarsSlideAnimationSpec) { it } + fadeOut(readerBarsFadeAnimationSpec),
         ) {
-            Column {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (fullscreen) Modifier.navigationBarsPadding() else Modifier)
+                    .padding(bottom = 10.dp),
+            ) {
                 if (chapterNavigatorType.isHorizontal()) {
                     ChapterNavigator(
                         type = chapterNavigatorType,
@@ -268,12 +282,10 @@ fun ReaderAppBars(
                         onPageIndexChange = onPageIndexChange,
                         onPageIndexChangeFinished = onPageIndexChangeFinished,
                     )
-                    Spacer(Modifier.height(MaterialTheme.padding.small))
+                    Spacer(Modifier.height(10.dp))
                 }
                 BottomReaderBar(
-                    // SY -->
                     enabledButtons = enabledButtons,
-                    // SY <--
                     backgroundColor = backgroundColor,
                     readingMode = readingMode,
                     onClickReadingMode = onClickReadingMode,
@@ -282,7 +294,6 @@ fun ReaderAppBars(
                     cropEnabled = cropEnabled,
                     onClickCropBorder = onClickCropBorder,
                     onClickSettings = onClickSettings,
-                    // SY -->
                     dualPageSplitEnabled = dualPageSplitEnabled,
                     doublePages = doublePages,
                     onClickWebView = onOpenInWebView,
@@ -290,16 +301,6 @@ fun ReaderAppBars(
                     onClickPageLayout = onClickPageLayout,
                     onClickShiftPage = onClickShiftPage,
                 )
-                if (fullscreen) {
-                    Column {
-                        Spacer(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .windowInsetsBottomHeight(WindowInsets.navigationBars)
-                                .background(backgroundColor),
-                        )
-                    }
-                }
             }
         }
     }

@@ -6,7 +6,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.animesource.AnimeSource
-import eu.kanade.tachiyomi.util.lang.Hash.md5
+import eu.kanade.tachiyomi.rust.RustCoreEngine
 import eu.kanade.tachiyomi.util.size
 import eu.kanade.tachiyomi.util.storage.DiskUtil
 import logcat.LogPriority
@@ -129,9 +129,10 @@ class AnimeDownloadProvider(
      * @param source the source to query.
      */
     fun getSourceDirName(source: AnimeSource): String {
-        return DiskUtil.buildValidFilename(
+        return RustCoreEngine.buildValidFilename(
             source.toString(),
-            disallowNonAscii = libraryPreferences.disallowNonAsciiFilenames.get(),
+            DiskUtil.MAX_FILE_NAME_BYTES,
+            libraryPreferences.disallowNonAsciiFilenames.get(),
         )
     }
 
@@ -141,9 +142,10 @@ class AnimeDownloadProvider(
      * @param animeTitle the title of the anime to query.
      */
     fun getAnimeDirName(animeTitle: String): String {
-        return DiskUtil.buildValidFilename(
+        return RustCoreEngine.buildValidFilename(
             animeTitle,
-            disallowNonAscii = libraryPreferences.disallowNonAsciiFilenames.get(),
+            DiskUtil.MAX_FILE_NAME_BYTES,
+            libraryPreferences.disallowNonAsciiFilenames.get(),
         )
     }
 
@@ -161,91 +163,14 @@ class AnimeDownloadProvider(
         includeHash: Boolean = downloadPreferences.includeHashInDownloadFilenames.get(),
         disallowNonAsciiFilenames: Boolean = libraryPreferences.disallowNonAsciiFilenames.get(),
     ): String {
-        var dirName = sanitizeEpisodeName(episodeName)
-        if (!episodeScanlator.isNullOrBlank()) {
-            dirName = episodeScanlator + "_" + dirName
-        }
-        // Subtract 7 bytes for hash and underscore, 4 bytes for .mkv/.mp4
-        dirName = DiskUtil.buildValidFilename(dirName, DiskUtil.MAX_FILE_NAME_BYTES - 11, disallowNonAsciiFilenames)
-        if (includeHash) {
-            dirName += "_" + md5(episodeUrl).take(6)
-        }
-        return dirName
-    }
-
-    /**
-     * Returns list of names that might have been previously used as
-     * the directory name for an episode.
-     * Add to this list if naming pattern ever changes.
-     *
-     * @param episodeName the name of the episode to query.
-     * @param episodeScanlator scanlator of the episode to query.
-     * @param episodeUrl url of the episode to query.
-     */
-    private fun getLegacyEpisodeDirNames(
-        episodeName: String,
-        episodeScanlator: String?,
-        episodeUrl: String,
-    ): List<String> {
-        val sanitizedEpisodeName = sanitizeEpisodeName(episodeName)
-        val episodeNameV1 = DiskUtil.buildValidFilename(
-            when {
-                !episodeScanlator.isNullOrBlank() -> "${episodeScanlator}_$sanitizedEpisodeName"
-                else -> sanitizedEpisodeName
-            },
+        return RustCoreEngine.getMediaItemDirName(
+            itemName = episodeName,
+            scanlator = episodeScanlator,
+            itemUrl = episodeUrl,
+            isManga = false,
+            includeHash = includeHash,
+            disallowNonAscii = disallowNonAsciiFilenames,
         )
-        val oldEpisodeName = getOldEpisodeDirName(episodeName, episodeScanlator)
-
-        // Get the filename that would be generated if the user were
-        // using the other value for the disallow non-ASCII
-        // filenames setting.
-        val otherEpisodeDirName =
-            getEpisodeDirName(
-                episodeName,
-                episodeScanlator,
-                episodeUrl,
-                disallowNonAsciiFilenames = !libraryPreferences.disallowNonAsciiFilenames.get(),
-            )
-
-        // Get the filename with the other value for including hash
-        val otherHashEpisodeDirName =
-            getEpisodeDirName(
-                episodeName,
-                episodeScanlator,
-                episodeUrl,
-                includeHash = !downloadPreferences.includeHashInDownloadFilenames.get(),
-            )
-
-        // Get the filename with both values inverted
-        val otherBothEpisodeDirName =
-            getEpisodeDirName(
-                episodeName,
-                episodeScanlator,
-                episodeUrl,
-                includeHash = !downloadPreferences.includeHashInDownloadFilenames.get(),
-                disallowNonAsciiFilenames = !libraryPreferences.disallowNonAsciiFilenames.get(),
-            )
-
-        return buildList(5) {
-            // Episode name without hash (unable to handle duplicate episode names)
-            add(episodeNameV1)
-            // Old format without scanlator prefix sanitization
-            add(oldEpisodeName)
-            add(otherEpisodeDirName)
-            add(otherHashEpisodeDirName)
-            add(otherBothEpisodeDirName)
-        }
-    }
-
-    /**
-     * Return the new name for the episode (in case it's empty or blank)
-     *
-     * @param episodeName the name of the episode
-     */
-    private fun sanitizeEpisodeName(episodeName: String): String {
-        return episodeName.ifBlank {
-            "Episode"
-        }
     }
 
     /**
@@ -255,11 +180,13 @@ class AnimeDownloadProvider(
      * @param episodeScanlator scanlator of the episode to query
      */
     fun getOldEpisodeDirName(episodeName: String, episodeScanlator: String?): String {
-        return DiskUtil.buildValidFilename(
+        return RustCoreEngine.buildValidFilename(
             when {
                 episodeScanlator != null -> "${episodeScanlator}_$episodeName"
                 else -> episodeName
             },
+            DiskUtil.MAX_FILE_NAME_BYTES,
+            false,
         )
     }
 
@@ -276,14 +203,14 @@ class AnimeDownloadProvider(
      * @param episodeUrl url of the episode to query.
      */
     fun getValidEpisodeDirNames(episodeName: String, episodeScanlator: String?, episodeUrl: String): List<String> {
-        val episodeDirName = getEpisodeDirName(episodeName, episodeScanlator, episodeUrl)
-        val legacyEpisodeDirNames = getLegacyEpisodeDirNames(episodeName, episodeScanlator, episodeUrl)
-
-        return buildList {
-            // Folder of video files
-            add(episodeDirName)
-            legacyEpisodeDirNames.forEach { add(it) }
-        }
+        return RustCoreEngine.getValidMediaDirNames(
+            itemName = episodeName,
+            scanlator = episodeScanlator,
+            itemUrl = episodeUrl,
+            isManga = false,
+            includeHash = downloadPreferences.includeHashInDownloadFilenames.get(),
+            disallowNonAscii = libraryPreferences.disallowNonAsciiFilenames.get(),
+        )
     }
 
     // AM (FILE_SIZE) -->

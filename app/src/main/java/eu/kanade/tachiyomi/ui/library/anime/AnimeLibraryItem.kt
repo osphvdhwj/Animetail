@@ -7,11 +7,6 @@ import tachiyomi.source.local.entries.anime.LocalAnimeSource
 
 private const val LOCAL_SOURCE_ID_ALIAS = "local"
 
-/**
- * Presentation card/item component for AnimeLibraryItem.
- *
- * Handles compact data display, visual badges, and click/long-press actions.
- */
 class AnimeLibraryItem(
     val libraryAnime: LibraryAnime,
     val downloadCount: Int,

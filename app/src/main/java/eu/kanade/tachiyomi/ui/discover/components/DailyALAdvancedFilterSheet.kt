@@ -8,13 +8,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -111,7 +115,14 @@ fun DailyALAdvancedFilterSheet(
                                 (includedGenres + genre).also { excludedGenres = excludedGenres - genre }
                             }
                         },
-                        label = { Text("＋ $genre") },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Outlined.Add,
+                                contentDescription = "Include",
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
+                        label = { Text(genre) },
                     )
                     FilterChip(
                         selected = excluded,
@@ -122,7 +133,19 @@ fun DailyALAdvancedFilterSheet(
                                 (excludedGenres + genre).also { includedGenres = includedGenres - genre }
                             }
                         },
-                        label = { Text("－ $genre") },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Outlined.Remove,
+                                contentDescription = "Exclude",
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.errorContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onErrorContainer,
+                            selectedLeadingIconColor = MaterialTheme.colorScheme.onErrorContainer,
+                        ),
+                        label = { Text(genre) },
                     )
                 }
             }
@@ -195,6 +218,7 @@ fun DailyALAdvancedFilterSheet(
                         minScore = 0f
                         sortBy = "POPULARITY_DESC"
                     },
+                    shape = DS.radiusMedium,
                     modifier = Modifier.weight(1f),
                 ) {
                     Text("Reset")
@@ -215,6 +239,7 @@ fun DailyALAdvancedFilterSheet(
                             ),
                         )
                     },
+                    shape = DS.radiusMedium,
                     modifier = Modifier.weight(1f),
                 ) {
                     Text("Apply")

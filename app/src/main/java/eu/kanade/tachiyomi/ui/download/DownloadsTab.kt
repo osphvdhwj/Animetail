@@ -91,11 +91,6 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.TabText
 import tachiyomi.presentation.core.i18n.stringResource
 
-/**
- * Navigation tab descriptor for DownloadsTab.
- *
- * Implements Voyager Tab navigation, defining icon, title, and routed content.
- */
 data object DownloadsTab : Tab {
 
     override val options: TabOptions

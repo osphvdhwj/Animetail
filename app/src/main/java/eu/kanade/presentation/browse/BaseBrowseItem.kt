@@ -1,22 +1,18 @@
 ﻿package eu.kanade.presentation.browse
 
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import tachiyomi.presentation.core.components.material.padding
+import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyCombinedClickable
+import eu.kanade.presentation.design.glassSurface
 
 @Composable
-/**
- * UI presentation composable for BaseBrowseItem.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun BaseBrowseItem(
     modifier: Modifier = Modifier,
     onClickItem: () -> Unit = {},
@@ -27,14 +23,22 @@ fun BaseBrowseItem(
 ) {
     Row(
         modifier = modifier
-            .combinedClickable(
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .glassSurface(
+                shape = DS.radiusCard,
+                containerColor = DS.Glass.containerColorHigh(0.78f),
+                borderColor = DS.Glass.borderColor(0.28f),
+                borderWidth = DS.strokeHairline,
+                shadowElevation = DS.elevationNone,
+            )
+            .bouncyCombinedClickable(
+                pressedScale = 0.97f,
+                shape = DS.radiusCard,
                 onClick = onClickItem,
                 onLongClick = onLongClickItem,
             )
-            .padding(
-                horizontal = MaterialTheme.padding.medium,
-                vertical = MaterialTheme.padding.small,
-            ),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         icon()

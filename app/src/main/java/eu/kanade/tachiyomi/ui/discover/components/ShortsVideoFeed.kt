@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.PlayArrow
@@ -42,8 +41,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import eu.kanade.presentation.design.DS
 
 data class ShortVideoItem(
     val id: Long,
@@ -60,10 +61,13 @@ fun ShortsVideoFeed(
     items: List<ShortVideoItem>,
     onWatchFullEpisode: (ShortVideoItem) -> Unit,
     modifier: Modifier = Modifier,
+    bottomPadding: Dp = 20.dp,
 ) {
     if (items.isEmpty()) {
         Box(
-            modifier = modifier.fillMaxSize(),
+            modifier = modifier
+                .fillMaxSize()
+                .padding(bottom = bottomPadding),
             contentAlignment = Alignment.Center,
         ) {
             Column(
@@ -104,6 +108,7 @@ fun ShortsVideoFeed(
         ShortVideoPage(
             item = item,
             isActive = isCurrentPage,
+            bottomPadding = bottomPadding,
             onWatchFull = { onWatchFullEpisode(item) },
         )
     }
@@ -113,6 +118,7 @@ fun ShortsVideoFeed(
 private fun ShortVideoPage(
     item: ShortVideoItem,
     isActive: Boolean,
+    bottomPadding: Dp,
     onWatchFull: () -> Unit,
 ) {
     var isPlaying by remember { mutableStateOf(true) }
@@ -202,11 +208,11 @@ private fun ShortVideoPage(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(20.dp),
+                .padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = bottomPadding.coerceAtLeast(20.dp)),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Surface(
-                shape = RoundedCornerShape(8.dp),
+                shape = DS.radiusSmall,
                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f),
             ) {
                 Row(
@@ -246,7 +252,7 @@ private fun ShortVideoPage(
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                 ),
-                shape = RoundedCornerShape(12.dp),
+                shape = DS.radiusMedium,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))

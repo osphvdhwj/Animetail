@@ -36,12 +36,6 @@ import tachiyomi.core.common.util.lang.launchIO
 import kotlin.time.Duration.Companion.seconds
 
 @AssistedInject
-/**
- * State and business logic coordinator for ExtensionStoresViewModel.
- *
- * Manages reactive UI state flows, coroutine lifecycle scopes,
- * and interactions with domain repositories and preferences.
- */
 class ExtensionStoresViewModel(
     @Assisted val isManga: Boolean,
     private val sourcePreferences: SourcePreferences,

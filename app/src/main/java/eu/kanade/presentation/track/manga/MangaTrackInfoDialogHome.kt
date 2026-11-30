@@ -4,6 +4,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +54,9 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.components.DropdownMenu
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
+import eu.kanade.presentation.design.glassSurface
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.presentation.track.components.TrackLogoIcon
 import eu.kanade.tachiyomi.data.track.MangaTracker
@@ -223,10 +228,14 @@ private fun TrackInfoItem(
         Box(
             modifier = Modifier
                 .padding(top = 12.dp)
-                .clip(MaterialTheme.shapes.medium)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .glassSurface(
+                    shape = DS.radiusCard,
+                    containerColor = DS.Glass.containerColorHighest(0.90f),
+                    borderColor = DS.Glass.borderColor(0.32f),
+                    borderWidth = DS.strokeHairline,
+                )
                 .padding(8.dp)
-                .clip(RoundedCornerShape(6.dp)),
+                .clip(DS.radiusMedium),
         ) {
             Column {
                 Row(modifier = Modifier.height(IntrinsicSize.Min)) {
@@ -284,9 +293,19 @@ fun TrackDetailsItem(
     modifier: Modifier = Modifier,
     placeholder: String = "",
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
-            .clickable(onClick = onClick)
+            .bouncyPress(
+                pressedScale = 0.95f,
+                interactionSource = interactionSource,
+            )
+            .clip(DS.radiusMedium)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(bounded = true),
+                onClick = onClick,
+            )
             .fillMaxHeight()
             .padding(12.dp),
         contentAlignment = Alignment.Center,

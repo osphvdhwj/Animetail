@@ -10,19 +10,15 @@ import eu.kanade.presentation.library.components.EntryComfortableGridItem
 import tachiyomi.domain.entries.EntryCover
 
 @Composable
-/**
- * Presentation card/item component for GlobalSerachCard.
- *
- * Handles compact data display, visual badges, and click/long-press actions.
- */
 fun GlobalSearchCard(
     title: String,
     cover: EntryCover,
     isFavorite: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Box(modifier = Modifier.width(96.dp)) {
+    Box(modifier = modifier.width(96.dp)) {
         EntryComfortableGridItem(
             title = title,
             coverData = cover,

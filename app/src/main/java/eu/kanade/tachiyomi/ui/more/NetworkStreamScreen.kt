@@ -14,7 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -126,8 +126,8 @@ object NetworkStreamScreen : Screen() {
         ) { contentPadding ->
             Column(
                 modifier = Modifier
-                    .padding(contentPadding)
                     .verticalScroll(scrollState)
+                    .padding(contentPadding)
                     .padding(horizontal = MaterialTheme.padding.large, vertical = MaterialTheme.padding.medium),
             ) {
                 OutlinedButton(
@@ -141,12 +141,12 @@ object NetworkStreamScreen : Screen() {
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.VideoLibrary,
+                        imageVector = Icons.Outlined.FolderOpen,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("📂 Open & Play Local Video File")
+                    Text("Open & Play Local Video File")
                 }
 
                 Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))

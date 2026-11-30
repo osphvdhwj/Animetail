@@ -22,6 +22,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -36,6 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,33 +45,37 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.tooling.preview.Preview
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
 import tachiyomi.presentation.core.components.material.padding
 
 @SuppressLint("UnrememberedMutableState")
 @Composable
-/**
- * UI presentation composable for ExpandableCard.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun ExpandableCard(
     isExpanded: Boolean,
     title: @Composable (Boolean) -> Unit,
     onExpand: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    colors: CardColors = CardDefaults.cardColors(),
-    shape: Shape = CardDefaults.shape,
-    border: BorderStroke? = null,
-    elevation: CardElevation = CardDefaults.cardElevation(),
+    colors: CardColors = CardDefaults.cardColors(
+        containerColor = DS.Glass.containerColor(0.84f),
+    ),
+    shape: Shape = DS.radiusCard,
+    border: BorderStroke? = BorderStroke(DS.strokeHairline, DS.Glass.borderColor(0.32f)),
+    elevation: CardElevation = CardDefaults.cardElevation(defaultElevation = DS.elevationNone),
     content: @Composable () -> Unit,
 ) {
-    val rotationState by animateFloatAsState(if (isExpanded) 0f else 180f, label = "card_rotation")
+    val rotationState by animateFloatAsState(
+        targetValue = if (isExpanded) 0f else 180f,
+        animationSpec = DS.Motion.pop(),
+        label = "card_rotation",
+    )
+    val headerInteraction = remember { MutableInteractionSource() }
     Card(
-        modifier = modifier.animateContentSize(),
+        modifier = modifier.animateContentSize(animationSpec = DS.Motion.gentle()),
         colors = colors,
         shape = shape,
         border = border,
@@ -77,7 +83,13 @@ fun ExpandableCard(
     ) {
         Row(
             modifier = Modifier
-                .clickable(onClick = { onExpand(!isExpanded) })
+                .bouncyPress(pressedScale = 0.98f, interactionSource = headerInteraction)
+                .clip(shape)
+                .clickable(
+                    interactionSource = headerInteraction,
+                    indication = ripple(bounded = true),
+                    onClick = { onExpand(!isExpanded) },
+                )
                 .padding(start = MaterialTheme.padding.medium),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -90,7 +102,7 @@ fun ExpandableCard(
                 Icon(Icons.Default.ArrowDropDown, null)
             }
         }
-        Box(Modifier.animateContentSize()) {
+        Box(Modifier.animateContentSize(animationSpec = DS.Motion.gentle())) {
             if (isExpanded) content()
         }
     }

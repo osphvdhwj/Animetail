@@ -28,11 +28,6 @@ import mihon.app.di.appGraph
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
-/**
- * Navigation tab descriptor for UpdatesTab.
- *
- * Implements Voyager Tab navigation, defining icon, title, and routed content.
- */
 data object UpdatesTab : Tab {
 
     override val options: TabOptions
@@ -89,6 +84,3 @@ data object UpdatesTab : Tab {
         }
     }
 }
-
-private const val TAB_ANIME = 0
-private const val TAB_MANGA = 1

@@ -22,9 +22,6 @@ import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.net.URLEncoder
 
-/**
- * Core component for CastMediaBuilder within the Animetail presentation and UI layer.
- */
 class CastMediaBuilder(
     private val viewModel: PlayerViewModel,
     private val activity: PlayerActivity,

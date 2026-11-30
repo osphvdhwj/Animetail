@@ -23,11 +23,6 @@ import androidx.compose.ui.unit.dp
 import tachiyomi.presentation.core.components.material.padding
 
 @Composable
-/**
- * Presentation card/item component for OutlineButtonWithArrow.
- *
- * Handles compact data display, visual badges, and click/long-press actions.
- */
 fun OutlinedButtonWithArrow(
     text: String,
     onClick: () -> Unit,

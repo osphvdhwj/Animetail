@@ -2,11 +2,14 @@ package eu.kanade.tachiyomi.ui.discover
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -19,6 +22,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,18 +36,21 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.LocalFlorist
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Style
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -58,20 +66,31 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
+import kotlin.math.abs
 import cafe.adriel.voyager.core.model.rememberScreenModel
 import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.currentOrThrow
@@ -79,6 +98,9 @@ import cafe.adriel.voyager.navigator.tab.TabOptions
 import eu.kanade.core.preference.asState
 import eu.kanade.domain.discover.DiscoverPreferences
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
+import eu.kanade.presentation.design.glassPill
+import eu.kanade.presentation.design.glassSurface
 import eu.kanade.domain.track.service.TrackSyncEngine.SyncProgressState
 import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.presentation.library.components.LibraryMediaSwitcher
@@ -95,6 +117,7 @@ import eu.kanade.tachiyomi.ui.browse.anime.source.globalsearch.GlobalAnimeSearch
 import eu.kanade.tachiyomi.ui.entries.anime.AnimeScreen
 import eu.kanade.tachiyomi.ui.browse.manga.source.globalsearch.GlobalMangaSearchScreen
 import eu.kanade.tachiyomi.ui.discover.components.AiringScheduleView
+import eu.kanade.tachiyomi.ui.discover.components.DailyALAccordionSection
 import eu.kanade.tachiyomi.ui.discover.components.DailyALAdvancedFilterSheet
 import eu.kanade.tachiyomi.ui.discover.components.DailyALAiringRail
 import eu.kanade.tachiyomi.ui.discover.components.DailyALAnimeRail
@@ -102,8 +125,9 @@ import eu.kanade.tachiyomi.ui.discover.components.DailyALGenreGrid
 import eu.kanade.tachiyomi.ui.discover.components.DailyALHeroBanner
 import eu.kanade.tachiyomi.ui.discover.components.DailyALMangaRail
 import eu.kanade.tachiyomi.ui.discover.components.DailyALMediaCard
+import eu.kanade.tachiyomi.ui.discover.components.DailyALQuickActionBar
 import eu.kanade.tachiyomi.ui.discover.components.DailyALRankingCategoryGrid
-import eu.kanade.tachiyomi.ui.discover.components.DailyALSearchTagStrip
+import eu.kanade.tachiyomi.ui.discover.components.DailyALWebsiteSelector
 import eu.kanade.tachiyomi.ui.discover.components.DiscoverSectionBar
 import eu.kanade.tachiyomi.ui.discover.ActivityState
 import eu.kanade.tachiyomi.ui.discover.TrackedRailItem
@@ -328,12 +352,25 @@ data object TrackingTab : VoyagerTab {
 
         val animeListState = rememberLazyListState()
         val mangaListState = rememberLazyListState()
+        val exploreListState = rememberLazyListState()
 
         var showGlobalFeaturesSheet by remember { mutableStateOf(false) }
 
+        val isMangaActive = selectedSection == DiscoverSection.MangaHome
+        LaunchedEffect(isMangaActive, selectedTracker) {
+            val supported = if (isMangaActive) selectedTracker.supportsManga else selectedTracker.supportsAnime
+            if (!supported) {
+                screenModel.selectTracker(TrackerSource.ANILIST)
+            }
+        }
+
         LaunchedEffect(Unit) {
             onNavReselectEvent.collect {
-                val activeListState = if (selectedSection == DiscoverSection.MangaHome) mangaListState else animeListState
+                val activeListState = when (selectedSection) {
+                    DiscoverSection.MangaHome -> mangaListState
+                    DiscoverSection.Explore -> exploreListState
+                    else -> animeListState
+                }
                 if (activeListState.firstVisibleItemIndex > 0 || activeListState.firstVisibleItemScrollOffset > 0) {
                     activeListState.animateScrollToItem(0)
                 } else {
@@ -356,60 +393,115 @@ data object TrackingTab : VoyagerTab {
             }
         }
 
-        // Collapsing large title state — declared before Scaffold so both the
-        // toolbar title and the page body can read it
-        val activeHomeListState = if (selectedSection == DiscoverSection.MangaHome) mangaListState else animeListState
-        val collapseFraction by remember {
-            derivedStateOf {
-                if (selectedSection == DiscoverSection.AnimeHome || selectedSection == DiscoverSection.MangaHome) {
-                    (activeHomeListState.firstVisibleItemScrollOffset / 220f).coerceIn(0f, 1f)
-                } else {
-                    1f
+        var isTopBarVisible by rememberSaveable { mutableStateOf(true) }
+        var isWebsiteBarVisible by rememberSaveable { mutableStateOf(true) }
+        var isSectionBarVisible by rememberSaveable { mutableStateOf(true) }
+        var scrollOffsetAccumulator by remember { mutableFloatStateOf(0f) }
+
+        val topBarScrollConnection = remember {
+            object : NestedScrollConnection {
+                override fun onPostScroll(
+                    consumed: Offset,
+                    available: Offset,
+                    source: NestedScrollSource,
+                ): Offset {
+                    val canUnfoldFromOverscroll = source == NestedScrollSource.UserInput &&
+                        available.y > 0f &&
+                        (!isTopBarVisible || !isWebsiteBarVisible || !isSectionBarVisible)
+                    val deltaY = when {
+                        consumed.y != 0f -> consumed.y
+                        canUnfoldFromOverscroll -> available.y
+                        else -> return Offset.Zero
+                    }
+                    if (abs(deltaY) <= abs(consumed.x) || abs(deltaY) < 0.5f) {
+                        return Offset.Zero
+                    }
+                    if (deltaY < 0f) {
+                        if (scrollOffsetAccumulator > 0f) scrollOffsetAccumulator = 0f
+                        scrollOffsetAccumulator = (scrollOffsetAccumulator + deltaY).coerceIn(-300f, 300f)
+                        if (scrollOffsetAccumulator < -90f) {
+                            isSectionBarVisible = false
+                        }
+                        if (scrollOffsetAccumulator < -170f) {
+                            isWebsiteBarVisible = false
+                        }
+                        if (scrollOffsetAccumulator < -240f) {
+                            isTopBarVisible = false
+                        }
+                    } else {
+                        if (scrollOffsetAccumulator < 0f) scrollOffsetAccumulator = 0f
+                        scrollOffsetAccumulator = (scrollOffsetAccumulator + deltaY).coerceIn(-300f, 300f)
+                        if (scrollOffsetAccumulator > 64f) {
+                            isTopBarVisible = true
+                        }
+                        if (scrollOffsetAccumulator > 110f) {
+                            isWebsiteBarVisible = true
+                        }
+                        if (scrollOffsetAccumulator > 170f) {
+                            isSectionBarVisible = true
+                        }
+                    }
+                    return Offset.Zero
                 }
             }
         }
-        val titleAlpha by animateFloatAsState(
-            targetValue = 1f - collapseFraction,
-            animationSpec = DS.Motion.fast(),
-            label = "title_alpha",
-        )
-        val titleScale by animateFloatAsState(
-            targetValue = 1f - (collapseFraction * 0.25f),
-            animationSpec = DS.Motion.fast(),
-            label = "title_scale",
-        )
-        val titleHeight by animateDpAsState(
-            targetValue = (44 * (1f - collapseFraction)).dp,
-            animationSpec = DS.Motion.fast(),
-            label = "title_height",
-        )
+
+        LaunchedEffect(searchQuery, selectedSection) {
+            isTopBarVisible = true
+            isWebsiteBarVisible = true
+            isSectionBarVisible = true
+            scrollOffsetAccumulator = 0f
+        }
+
+        val activeScrollableListState = when (selectedSection) {
+            DiscoverSection.MangaHome -> mangaListState
+            DiscoverSection.Explore -> exploreListState
+            else -> animeListState
+        }
+        LaunchedEffect(
+            activeScrollableListState.firstVisibleItemIndex,
+            activeScrollableListState.firstVisibleItemScrollOffset,
+            selectedSection,
+        ) {
+            val isListSection = selectedSection == DiscoverSection.AnimeHome ||
+                selectedSection == DiscoverSection.MangaHome ||
+                selectedSection == DiscoverSection.Explore
+            if (isListSection &&
+                activeScrollableListState.firstVisibleItemIndex == 0 &&
+                activeScrollableListState.firstVisibleItemScrollOffset == 0
+            ) {
+                isTopBarVisible = true
+                isWebsiteBarVisible = true
+                isSectionBarVisible = true
+                scrollOffsetAccumulator = 0f
+            }
+        }
 
         Scaffold(
+            modifier = Modifier.nestedScroll(topBarScrollConnection),
             topBar = {
+                AnimatedVisibility(
+                    visible = isTopBarVisible || !searchQuery.isNullOrBlank(),
+                    enter = expandVertically(expandFrom = Alignment.Top, animationSpec = DS.Motion.fold()) +
+                        fadeIn(animationSpec = DS.Motion.emphasized()),
+                    exit = shrinkVertically(shrinkTowards = Alignment.Top, animationSpec = DS.Motion.fold()) +
+                        fadeOut(animationSpec = DS.Motion.emphasized()),
+                ) {
                 SearchToolbar(
                     titleContent = {
-                        // Compact title while the page-level hero (with the media
-                        // switcher) is collapsed away by scrolling
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = collapseFraction > 0.9f,
-                            enter = androidx.compose.animation.fadeIn(DS.Motion.emphasized()) +
-                                androidx.compose.animation.expandHorizontally(DS.Motion.emphasized()),
-                            exit = androidx.compose.animation.fadeOut(DS.Motion.fast()),
-                        ) {
-                            LibraryMediaSwitcher(
-                                isAnime = selectedSection != DiscoverSection.MangaHome,
-                                onSelectAnime = {
-                                    if (selectedSection == DiscoverSection.MangaHome) {
-                                        selectedSection = DiscoverSection.AnimeHome
-                                    }
-                                },
-                                onSelectManga = {
-                                    if (selectedSection != DiscoverSection.MangaHome) {
-                                        selectedSection = DiscoverSection.MangaHome
-                                    }
-                                },
-                            )
-                        }
+                        LibraryMediaSwitcher(
+                            isAnime = selectedSection != DiscoverSection.MangaHome,
+                            onSelectAnime = {
+                                if (selectedSection == DiscoverSection.MangaHome) {
+                                    selectedSection = DiscoverSection.AnimeHome
+                                }
+                            },
+                            onSelectManga = {
+                                if (selectedSection != DiscoverSection.MangaHome) {
+                                    selectedSection = DiscoverSection.MangaHome
+                                }
+                            },
+                        )
                     },
                     searchQuery = searchQuery,
                     onChangeSearchQuery = { screenModel.updateSearchQuery(it) },
@@ -417,21 +509,6 @@ data object TrackingTab : VoyagerTab {
                     onSearch = { screenModel.loadTracking(searchQuery.orEmpty()) },
                     onClickCloseSearch = { screenModel.updateSearchQuery(null) },
                     actions = {
-                        IconButton(onClick = { showGlobalFeaturesSheet = true }) {
-                            Icon(
-                                imageVector = Icons.Filled.AutoAwesome,
-                                contentDescription = "Discover Power Hub",
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                        IconButton(onClick = {
-                            screenModel.forceRefreshAllTrackers()
-                        }) {
-                            Icon(
-                                imageVector = Icons.Outlined.Refresh,
-                                contentDescription = "Refresh",
-                            )
-                        }
                         IconButton(onClick = { showMenu = !showMenu }) {
                             Icon(
                                 imageVector = Icons.Outlined.MoreVert,
@@ -445,18 +522,24 @@ data object TrackingTab : VoyagerTab {
                             DropdownMenuItem(
                                 leadingIcon = {
                                     Icon(
-                                        imageVector = Icons.Filled.AutoAwesome,
+                                        imageVector = Icons.Outlined.Explore,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
                                     )
                                 },
-                                text = { Text("✨ Discover Power Hub (Global)") },
+                                text = { Text("Discover Modes") },
                                 onClick = {
                                     showMenu = false
                                     showGlobalFeaturesSheet = true
                                 },
                             )
                             DropdownMenuItem(
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Refresh,
+                                        contentDescription = null,
+                                    )
+                                },
                                 text = { Text("Force Reload All Sites") },
                                 onClick = {
                                     showMenu = false
@@ -465,7 +548,13 @@ data object TrackingTab : VoyagerTab {
                             )
                             if (enableSwipeDeck) {
                                 DropdownMenuItem(
-                                    text = { Text("Tinder Swipe Deck") },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Style,
+                                            contentDescription = null,
+                                        )
+                                    },
+                                    text = { Text("Card Swipe") },
                                     onClick = {
                                         showMenu = false
                                         selectedSection = DiscoverSection.SwipeDeck
@@ -474,6 +563,12 @@ data object TrackingTab : VoyagerTab {
                             }
                             if (enableShorts) {
                                 DropdownMenuItem(
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.VideoLibrary,
+                                            contentDescription = null,
+                                        )
+                                    },
                                     text = { Text("Shorts Feed (Experimental)") },
                                     onClick = {
                                         showMenu = false
@@ -482,6 +577,12 @@ data object TrackingTab : VoyagerTab {
                                 )
                             }
                             DropdownMenuItem(
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Sync,
+                                        contentDescription = null,
+                                    )
+                                },
                                 text = { Text("Universal Multi-Sync") },
                                 onClick = {
                                     showMenu = false
@@ -489,13 +590,25 @@ data object TrackingTab : VoyagerTab {
                                 },
                             )
                             DropdownMenuItem(
-                                text = { Text("⚙\uFE0F Advanced Filters") },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Filled.FilterList,
+                                        contentDescription = null,
+                                    )
+                                },
+                                text = { Text("Advanced Filters") },
                                 onClick = {
                                     showMenu = false
                                     showAdvancedFilterSheet = true
                                 },
                             )
                             DropdownMenuItem(
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Person,
+                                        contentDescription = null,
+                                    )
+                                },
                                 text = { Text("AniList Profile") },
                                 onClick = {
                                     showMenu = false
@@ -503,112 +616,63 @@ data object TrackingTab : VoyagerTab {
                                 },
                             )
                             DropdownMenuItem(
-                                text = { Text("🌐 Open AniList Website") },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Public,
+                                        contentDescription = null,
+                                    )
+                                },
+                                text = { Text("Open ${selectedTracker.displayName} Website") },
                                 onClick = {
                                     showMenu = false
-                                    uriHandler.openUri("https://anilist.co")
+                                    selectedTracker.trackerWebUrl()?.let { uriHandler.openUri(it) } ?: uriHandler.openUri("https://anilist.co")
                                 },
                             )
                         }
                     },
                 )
+                }
             },
         ) { contentPadding ->
+            val layoutDirection = LocalLayoutDirection.current
+            val bottomPadding = max(contentPadding.calculateBottomPadding(), 100.dp)
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(contentPadding),
+                    .padding(
+                        top = contentPadding.calculateTopPadding(),
+                        start = contentPadding.calculateStartPadding(layoutDirection),
+                        end = contentPadding.calculateEndPadding(layoutDirection),
+                    ),
             ) {
-                // Collapsing hero title (folds away as the home feed scrolls)
-                if (titleHeight > 8.dp) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(titleHeight)
-                            .padding(horizontal = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = "Discover",
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.graphicsLayer {
-                                alpha = titleAlpha
-                                scaleX = titleScale
-                                scaleY = titleScale
-                                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
-                            },
-                        )
-                        Spacer(modifier = Modifier.weight(1f))
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = collapseFraction < 0.9f,
-                            enter = androidx.compose.animation.fadeIn(DS.Motion.emphasized()),
-                            exit = androidx.compose.animation.fadeOut(DS.Motion.fast()),
-                        ) {
-                            LibraryMediaSwitcher(
-                                isAnime = selectedSection != DiscoverSection.MangaHome,
-                                onSelectAnime = {
-                                    if (selectedSection == DiscoverSection.MangaHome) {
-                                        selectedSection = DiscoverSection.AnimeHome
-                                    }
-                                },
-                                onSelectManga = {
-                                    if (selectedSection != DiscoverSection.MangaHome) {
-                                        selectedSection = DiscoverSection.MangaHome
-                                    }
-                                },
-                            )
-                        }
-                    }
-                }
+                val canFoldBars = selectedSection == DiscoverSection.AnimeHome ||
+                    selectedSection == DiscoverSection.MangaHome ||
+                    selectedSection == DiscoverSection.Airing ||
+                    selectedSection == DiscoverSection.Explore ||
+                    selectedSection == DiscoverSection.Profile
+                val showWebsiteSelector = selectedSection.index < 4 && searchQuery.isNullOrBlank()
 
-                // Tracker (website) source chips — one compact row
-                if (selectedSection.index < 4 && searchQuery.isNullOrBlank()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp)
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        TrackerSource.entries.forEach { tracker ->
-                            val isSelected = tracker == selectedTracker
-                            val isLoggedIn = screenModel.isTrackerLoggedIn(tracker)
-
-                            FilterChip(
-                                selected = isSelected,
-                                onClick = { screenModel.selectTracker(tracker) },
-                                label = {
-                                    Text(
-                                        text = tracker.displayName,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                        fontSize = 12.sp,
-                                    )
-                                },
-                                leadingIcon = if (isLoggedIn) {
-                                    {
-                                        Surface(
-                                            shape = CircleShape,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(6.dp),
-                                        ) {}
-                                    }
-                                } else null,
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                ),
-                                shape = RoundedCornerShape(16.dp),
-                            )
-                        }
-                    }
+                // Progressive folding top bars with expandFrom/shrinkTowards = Alignment.Top
+                AnimatedVisibility(
+                    visible = showWebsiteSelector && (isWebsiteBarVisible || !canFoldBars),
+                    modifier = Modifier.zIndex(3f),
+                    enter = expandVertically(expandFrom = Alignment.Top, animationSpec = DS.Motion.fold()) +
+                        fadeIn(animationSpec = DS.Motion.emphasized()),
+                    exit = shrinkVertically(shrinkTowards = Alignment.Top, animationSpec = DS.Motion.fold()) +
+                        fadeOut(animationSpec = DS.Motion.emphasized()),
+                ) {
+                    DailyALWebsiteSelector(
+                        selectedTracker = selectedTracker,
+                        isManga = selectedSection == DiscoverSection.MangaHome,
+                        onSelectTracker = screenModel::selectTracker,
+                        isTrackerLoggedIn = screenModel::isTrackerLoggedIn,
+                    )
                 }
 
                 // Contextual section picker: Home | Airing | Explore | Profile
                 val isMangaMode = selectedSection == DiscoverSection.MangaHome
                 val pickerTabs = listOf(
-                    Triple(0, "Home", Icons.Outlined.Home as androidx.compose.ui.graphics.vector.ImageVector),
+                    Triple(0, "Home", Icons.Outlined.Home),
                     Triple(1, "Airing", Icons.Outlined.CalendarMonth),
                     Triple(2, "Explore", Icons.Outlined.Category),
                     Triple(3, "Profile", Icons.Outlined.Person),
@@ -619,26 +683,24 @@ data object TrackingTab : VoyagerTab {
                     DiscoverSection.Profile -> 3
                     else -> 0
                 }
-                DiscoverSectionBar(
-                    tabs = pickerTabs,
-                    selectedIndex = pickerSelection,
-                    onSelect = { index ->
-                        selectedSection = when (index) {
-                            1 -> DiscoverSection.Airing
-                            2 -> DiscoverSection.Explore
-                            3 -> DiscoverSection.Profile
-                            else -> if (isMangaMode) DiscoverSection.MangaHome else DiscoverSection.AnimeHome
-                        }
-                    },
-                )
-
-                if (searchQuery.isNullOrBlank() &&
-                    (selectedSection == DiscoverSection.AnimeHome || selectedSection == DiscoverSection.MangaHome)
+                AnimatedVisibility(
+                    visible = isSectionBarVisible || !searchQuery.isNullOrBlank() || !canFoldBars,
+                    modifier = Modifier.zIndex(2f),
+                    enter = expandVertically(expandFrom = Alignment.Top, animationSpec = DS.Motion.fold()) +
+                        fadeIn(animationSpec = DS.Motion.emphasized()),
+                    exit = shrinkVertically(shrinkTowards = Alignment.Top, animationSpec = DS.Motion.fold()) +
+                        fadeOut(animationSpec = DS.Motion.emphasized()),
                 ) {
-                    DailyALSearchTagStrip(
-                        isAnime = selectedSection == DiscoverSection.AnimeHome,
-                        onTagClick = { tag ->
-                            screenModel.updateSearchQuery(tag)
+                    DiscoverSectionBar(
+                        tabs = pickerTabs,
+                        selectedIndex = pickerSelection,
+                        onSelect = { index ->
+                            selectedSection = when (index) {
+                                1 -> DiscoverSection.Airing
+                                2 -> DiscoverSection.Explore
+                                3 -> DiscoverSection.Profile
+                                else -> if (isMangaMode) DiscoverSection.MangaHome else DiscoverSection.AnimeHome
+                            }
                         },
                     )
                 }
@@ -685,18 +747,42 @@ data object TrackingTab : VoyagerTab {
                                 onWatchClick = { episode ->
                                     navigator.push(GlobalAnimeSearchScreen(searchQuery = episode.title))
                                 },
+                                bottomPadding = bottomPadding,
                             )
                         }
                         DiscoverSection.Explore -> {
                             LazyColumn(
-                                contentPadding = PaddingValues(vertical = 12.dp),
+                                state = exploreListState,
+                                contentPadding = PaddingValues(top = 12.dp, bottom = bottomPadding),
                                 modifier = Modifier.fillMaxSize(),
                             ) {
+                                item(key = "quick_actions") {
+                                    DailyALQuickActionBar(
+                                        onRandomClick = {
+                                            rollRandomMedia(state, selectedSection == DiscoverSection.MangaHome, screenModel)
+                                        },
+                                        onSeasonalClick = {
+                                            selectedSection = DiscoverSection.AnimeHome
+                                            selectedAnimeFormat = "ALL"
+                                        },
+                                        onTop100Click = {
+                                            screenModel.updateSearchQuery(top100Query(selectedSection == DiscoverSection.MangaHome))
+                                        },
+                                    )
+                                }
                                 item(key = "advanced_filters_card") {
-                                    androidx.compose.material3.OutlinedCard(
+                                    Surface(
+                                        shape = DS.radiusCard,
+                                        color = androidx.compose.ui.graphics.Color.Transparent,
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(horizontal = 16.dp, vertical = 6.dp)
+                                            .bouncyPress(pressedScale = 0.97f)
+                                            .glassSurface(
+                                                shape = DS.radiusCard,
+                                                containerColor = DS.Glass.containerColorHigh(0.82f),
+                                                borderColor = DS.Glass.borderColor(0.35f),
+                                            )
                                             .clickable { showAdvancedFilterSheet = true },
                                     ) {
                                         Row(
@@ -725,7 +811,7 @@ data object TrackingTab : VoyagerTab {
                                             }
                                             if (advancedFilter?.hasActiveFilters == true) {
                                                 androidx.compose.material3.Surface(
-                                                    shape = RoundedCornerShape(8.dp),
+                                                    shape = DS.radiusSmall,
                                                     color = MaterialTheme.colorScheme.primaryContainer,
                                                 ) {
                                                     Text(
@@ -832,34 +918,43 @@ data object TrackingTab : VoyagerTab {
                                         navigator.push(GlobalMangaSearchScreen(searchQuery = card.title))
                                     }
                                 },
+                                bottomPadding = bottomPadding,
                             )
                         }
                         DiscoverSection.Shorts -> {
                             ShortsVideoFeed(
                                 items = emptyList(),
                                 onWatchFullEpisode = { },
+                                bottomPadding = bottomPadding,
                             )
                         }
                         DiscoverSection.SyncHub -> {
                             val trackerManager = remember { Injekt.get<TrackerManager>() }
                             val uriHandler = LocalUriHandler.current
 
-                            UniversalTrackerSyncDashboard(
-                                trackersState = trackerManager.trackers.map { tracker ->
-                                    TrackerStatusItem(
-                                        tracker = tracker,
-                                        isLoggedIn = tracker.isLoggedIn,
-                                        syncStatus = if (tracker.isLoggedIn) SyncItemStatus.SYNCED else SyncItemStatus.NOT_LOGGED_IN,
-                                    )
-                                },
-                                syncProgressState = SyncProgressState.Idle,
-                                onSyncAll = {
-                                    screenModel.forceRefreshAllTrackers()
-                                },
-                                onTrackerClick = { tracker ->
-                                    tracker.trackerWebUrl()?.let { uriHandler.openUri(it) }
-                                },
-                            )
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState()),
+                            ) {
+                                UniversalTrackerSyncDashboard(
+                                    trackersState = trackerManager.trackers.map { tracker ->
+                                        TrackerStatusItem(
+                                            tracker = tracker,
+                                            isLoggedIn = tracker.isLoggedIn,
+                                            syncStatus = if (tracker.isLoggedIn) SyncItemStatus.SYNCED else SyncItemStatus.NOT_LOGGED_IN,
+                                        )
+                                    },
+                                    syncProgressState = SyncProgressState.Idle,
+                                    onSyncAll = {
+                                        screenModel.forceRefreshAllTrackers()
+                                    },
+                                    onTrackerClick = { tracker ->
+                                        tracker.trackerWebUrl()?.let { uriHandler.openUri(it) }
+                                    },
+                                )
+                                Spacer(modifier = Modifier.height(bottomPadding))
+                            }
                         }
                         DiscoverSection.Profile -> {
                             LaunchedEffect(Unit) {
@@ -875,7 +970,11 @@ data object TrackingTab : VoyagerTab {
                             LaunchedEffect(Unit) {
                                 screenModel.loadActivityFeed()
                             }
-                            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState()),
+                            ) {
                                 DailyALProfileStateContainer(
                                     state = profileState,
                                     onRetry = screenModel::loadProfileStats,
@@ -907,6 +1006,7 @@ data object TrackingTab : VoyagerTab {
                                     },
                                     isManga = selectedListIsManga,
                                     onMediaTypeChange = { selectedListIsManga = it },
+                                    internalScroll = false,
                                 )
                                 DailyALActivityFeed(
                                     state = activityState,
@@ -922,6 +1022,7 @@ data object TrackingTab : VoyagerTab {
                                         )
                                     },
                                 )
+                                Spacer(modifier = Modifier.height(bottomPadding))
                             }
                         }
                         DiscoverSection.AnimeHome, DiscoverSection.MangaHome -> {
@@ -934,6 +1035,7 @@ data object TrackingTab : VoyagerTab {
                                     onEditFilters = { showAdvancedFilterSheet = true },
                                     onClear = screenModel::clearAdvancedFilter,
                                     onOpenAnime = screenModel::openAnimeDetails,
+                                    bottomPadding = bottomPadding,
                                 )
                             } else {
                             when (val currentState = state) {
@@ -989,6 +1091,7 @@ data object TrackingTab : VoyagerTab {
                                         onGoToSection = { selectedSection = it },
                                         onTagSearch = { screenModel.updateSearchQuery(it) },
                                         onRetry = { screenModel.loadTracking() },
+                                        bottomPadding = bottomPadding,
                                     )
                                 }
                             }
@@ -1141,6 +1244,7 @@ data object TrackingTab : VoyagerTab {
         onGoToSection: (DiscoverSection) -> Unit,
         onTagSearch: (String) -> Unit,
         onRetry: () -> Unit,
+        bottomPadding: Dp = 100.dp,
     ) {
         val trendingAnime = state.trendingAnime
         val popularAnime = state.popularAnime
@@ -1167,6 +1271,7 @@ data object TrackingTab : VoyagerTab {
                 isManga = isManga,
                 onOpenAnime = onOpenAnime,
                 onOpenManga = onOpenManga,
+                bottomPadding = bottomPadding,
             )
             return
         }
@@ -1240,7 +1345,7 @@ data object TrackingTab : VoyagerTab {
 
         LazyColumn(
             state = listState,
-            contentPadding = PaddingValues(bottom = 24.dp),
+            contentPadding = PaddingValues(top = 8.dp, bottom = bottomPadding),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
@@ -1280,7 +1385,8 @@ data object TrackingTab : VoyagerTab {
                             DailyALHeroBanner(
                                 title = heroManga.title,
                                 imageUrl = heroManga.cover_url,
-                                seasonBadge = "📖 FEATURED MANGA",
+                                seasonBadge = "FEATURED MANGA",
+                                seasonBadgeIcon = Icons.AutoMirrored.Outlined.MenuBook,
                                 score = formatMediaCardScore(heroManga.score),
                                 format = heroManga.publishing_type.ifBlank { "MANGA" },
                                 status = heroManga.publishing_status,
@@ -1291,7 +1397,8 @@ data object TrackingTab : VoyagerTab {
                             DailyALHeroBanner(
                                 title = heroAnime.title,
                                 imageUrl = heroAnime.cover_url,
-                                seasonBadge = "🌸 THIS SEASON",
+                                seasonBadge = "THIS SEASON",
+                                seasonBadgeIcon = Icons.Outlined.LocalFlorist,
                                 score = formatMediaCardScore(heroAnime.score),
                                 format = heroAnime.publishing_type.ifBlank { "TV" },
                                 status = heroAnime.publishing_status,
@@ -1374,40 +1481,55 @@ data object TrackingTab : VoyagerTab {
             }
 
             item(key = "ranking_grid") {
-                if (isManga) {
-                    DailyALRankingCategoryGrid(
-                        isAnime = false,
-                        onCategoryClick = { categoryId ->
-                            when (categoryId) {
-                                "manga" -> onFormatChange("MANGA")
-                                "novels" -> onFormatChange("NOVEL")
-                                "manhwa" -> onFormatChange("MANHWA")
-                                "oneshots" -> onFormatChange("ONE_SHOT")
-                                else -> onTagSearch("#$categoryId")
-                            }
-                        },
-                    )
-                } else {
-                    DailyALRankingCategoryGrid(
-                        isAnime = true,
-                        onCategoryClick = { categoryId ->
-                            when (categoryId) {
-                                "airing" -> onGoToSection(DiscoverSection.Airing)
-                                "movie" -> onFormatChange("MOVIE")
-                                "ova" -> onFormatChange("OVA")
-                                else -> onTagSearch("#$categoryId")
-                            }
-                        },
-                    )
+                DailyALAccordionSection(
+                    title = if (isManga) "Manga Rankings & Charts" else "Anime Rankings & Charts",
+                    subtitle = "Tap to explore formats, rankings and charts",
+                    initialExpanded = false,
+                ) {
+                    if (isManga) {
+                        DailyALRankingCategoryGrid(
+                            isAnime = false,
+                            showHeader = false,
+                            onCategoryClick = { categoryId ->
+                                when (categoryId) {
+                                    "manga" -> onFormatChange("MANGA")
+                                    "novels" -> onFormatChange("NOVEL")
+                                    "manhwa" -> onFormatChange("MANHWA")
+                                    "oneshots" -> onFormatChange("ONE_SHOT")
+                                    else -> onTagSearch("#$categoryId")
+                                }
+                            },
+                        )
+                    } else {
+                        DailyALRankingCategoryGrid(
+                            isAnime = true,
+                            showHeader = false,
+                            onCategoryClick = { categoryId ->
+                                when (categoryId) {
+                                    "airing" -> onGoToSection(DiscoverSection.Airing)
+                                    "movie" -> onFormatChange("MOVIE")
+                                    "ova" -> onFormatChange("OVA")
+                                    else -> onTagSearch("#$categoryId")
+                                }
+                            },
+                        )
+                    }
                 }
             }
 
             item(key = "genres_grid") {
-                DailyALGenreGrid(
-                    onGenreClick = { genre ->
-                        onTagSearch(genre)
-                    },
-                )
+                DailyALAccordionSection(
+                    title = "Browse by Genre & Theme",
+                    subtitle = "Explore stories by theme and genre tags",
+                    initialExpanded = false,
+                ) {
+                    DailyALGenreGrid(
+                        showHeader = false,
+                        onGenreClick = { genre ->
+                            onTagSearch(genre)
+                        },
+                    )
+                }
             }
         }
     }
@@ -1419,10 +1541,16 @@ data object TrackingTab : VoyagerTab {
         isManga: Boolean,
         onOpenAnime: (AnimeTrackSearch) -> Unit,
         onOpenManga: (MangaTrackSearch) -> Unit,
+        bottomPadding: Dp = 100.dp,
     ) {
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 135.dp),
-            contentPadding = PaddingValues(14.dp),
+            contentPadding = PaddingValues(
+                start = 14.dp,
+                top = 14.dp,
+                end = 14.dp,
+                bottom = bottomPadding,
+            ),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxSize(),
@@ -1436,6 +1564,7 @@ data object TrackingTab : VoyagerTab {
                         format = manga.publishing_type.ifBlank { null },
                         status = manga.publishing_status.ifBlank { null },
                         onClick = { onOpenManga(manga) },
+                        fillWidth = true,
                     )
                 }
             } else {
@@ -1447,6 +1576,7 @@ data object TrackingTab : VoyagerTab {
                         format = anime.publishing_type.ifBlank { null },
                         status = anime.publishing_status.ifBlank { null },
                         onClick = { onOpenAnime(anime) },
+                        fillWidth = true,
                     )
                 }
             }
@@ -1494,21 +1624,38 @@ data object TrackingTab : VoyagerTab {
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 2.dp),
+                .padding(horizontal = 16.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             formats.forEach { (key, label) ->
                 val isSel = selectedFormat == key
-                FilterChip(
-                    selected = isSel,
-                    onClick = { onSelectFormat(key) },
-                    label = { Text(label, fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    ),
-                    shape = RoundedCornerShape(16.dp),
-                )
+                Surface(
+                    shape = DS.radiusPill,
+                    color = androidx.compose.ui.graphics.Color.Transparent,
+                    contentColor = if (isSel) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .bouncyPress(pressedScale = 0.93f)
+                        .glassPill(
+                            containerColor = if (isSel) {
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.90f)
+                            } else {
+                                DS.Glass.containerColorHigh(0.72f)
+                            },
+                            borderColor = if (isSel) {
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+                            } else {
+                                DS.Glass.borderColor(0.28f)
+                            },
+                        )
+                        .clickable { onSelectFormat(key) },
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                    )
+                }
             }
         }
     }
@@ -1525,6 +1672,7 @@ data object TrackingTab : VoyagerTab {
         onEditFilters: () -> Unit,
         onClear: () -> Unit,
         onOpenAnime: (AnimeTrackSearch) -> Unit,
+        bottomPadding: Dp = 100.dp,
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
@@ -1548,7 +1696,7 @@ data object TrackingTab : VoyagerTab {
                         }
                         filter.minScore?.let { add("$it%+") }
                         if (filter.includedGenres.isNotEmpty()) add("+${filter.includedGenres.size} genres")
-                        if (filter.excludedGenres.isNotEmpty()) add("−${filter.excludedGenres.size} genres")
+                        if (filter.excludedGenres.isNotEmpty()) add("-${filter.excludedGenres.size} genres")
                     }.joinToString("  •  ")
                     if (summary.isNotBlank()) {
                         Text(
@@ -1575,7 +1723,12 @@ data object TrackingTab : VoyagerTab {
                 else -> {
                     LazyVerticalGrid(
                         columns = GridCells.Adaptive(minSize = 135.dp),
-                        contentPadding = PaddingValues(14.dp),
+                        contentPadding = PaddingValues(
+                            start = 14.dp,
+                            top = 14.dp,
+                            end = 14.dp,
+                            bottom = bottomPadding,
+                        ),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.fillMaxSize(),
@@ -1588,6 +1741,7 @@ data object TrackingTab : VoyagerTab {
                                 format = anime.publishing_type.ifBlank { null },
                                 status = anime.publishing_status.ifBlank { null },
                                 onClick = { onOpenAnime(anime) },
+                                fillWidth = true,
                             )
                         }
                     }
@@ -1635,5 +1789,20 @@ private fun eu.kanade.tachiyomi.data.track.Tracker.trackerWebUrl(): String? = wh
     "mangaupdates", "manga updates" -> "https://www.mangaupdates.com"
     "mangabaka", "manga baka" -> "https://mangabaka.org"
     "hikka" -> "https://hikka.io"
+    else -> null
+}
+
+/** Website for a TrackerSource, or null when it has no public web portal. */
+private fun TrackerSource.trackerWebUrl(): String? = when (this) {
+    TrackerSource.MYANIMELIST -> "https://myanimelist.net"
+    TrackerSource.ANILIST -> "https://anilist.co"
+    TrackerSource.KITSU -> "https://kitsu.app"
+    TrackerSource.SHIKIMORI -> "https://shikimori.one"
+    TrackerSource.BANGUMI -> "https://bgm.tv"
+    TrackerSource.SIMKL -> "https://simkl.com"
+    TrackerSource.TRAKT -> "https://trakt.tv"
+    TrackerSource.MANGAUPDATES -> "https://www.mangaupdates.com"
+    TrackerSource.MANGABAKA -> "https://mangabaka.org"
+    TrackerSource.HIKKA -> "https://hikka.io"
     else -> null
 }

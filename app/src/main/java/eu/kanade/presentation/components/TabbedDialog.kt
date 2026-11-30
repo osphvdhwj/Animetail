@@ -1,6 +1,7 @@
 ﻿package eu.kanade.presentation.components
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -10,7 +11,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -25,18 +26,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
 import kotlinx.coroutines.launch
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.TabText
 import tachiyomi.presentation.core.i18n.stringResource
 
-/**
- * Composable UI component rendering the $name interface in Material 3.
- * Handles UI rendering, user interaction callbacks, and state presentation.
- */
 object TabbedDialogPaddings {
     val Horizontal = 24.dp
     val Vertical = 8.dp
@@ -60,18 +60,30 @@ fun TabbedDialog(
         val scope = rememberCoroutineScope()
 
         Column {
-            Row {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 PrimaryTabRow(
                     modifier = Modifier.weight(1f),
                     selectedTabIndex = pagerState.currentPage,
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    containerColor = Color.Transparent,
+                    divider = {
+                        HorizontalDivider(
+                            thickness = DS.strokeHairline,
+                            color = DS.Glass.borderColor(0.28f),
+                        )
+                    },
                 ) {
                     tabTitles.fastForEachIndexed { index, tab ->
+                        val interactionSource = remember(index) { MutableInteractionSource() }
                         Tab(
+                            modifier = Modifier.bouncyPress(
+                                pressedScale = 0.94f,
+                                interactionSource = interactionSource,
+                            ),
+                            interactionSource = interactionSource,
                             selected = pagerState.currentPage == index,
                             onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
                             text = { TabText(text = tab) },
-                            unselectedContentColor = MaterialTheme.colorScheme.onSurface,
+                            unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -80,7 +92,7 @@ fun TabbedDialog(
             }
 
             HorizontalPager(
-                modifier = Modifier.animateContentSize(),
+                modifier = Modifier.animateContentSize(animationSpec = DS.Motion.emphasized()),
                 state = pagerState,
                 verticalAlignment = Alignment.Top,
                 pageContent = { page -> content(page) },
@@ -99,11 +111,19 @@ private fun MoreMenu(
 
     var expanded by remember { mutableStateOf(false) }
     val onClick = onClickIcon ?: { expanded = true }
+    val interactionSource = remember { MutableInteractionSource() }
 
     Box(modifier = Modifier.wrapContentSize(Alignment.TopStart)) {
-        IconButton(onClick = onClick) {
+        IconButton(
+            onClick = onClick,
+            interactionSource = interactionSource,
+            modifier = Modifier.bouncyPress(
+                pressedScale = 0.88f,
+                interactionSource = interactionSource,
+            ),
+        ) {
             Icon(
-                imageVector = overflowIcon ?: Icons.Default.MoreVert,
+                imageVector = overflowIcon ?: Icons.Outlined.MoreVert,
                 contentDescription = stringResource(MR.strings.label_more),
             )
         }

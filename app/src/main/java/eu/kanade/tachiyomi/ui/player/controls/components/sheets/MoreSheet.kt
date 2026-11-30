@@ -60,6 +60,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -84,12 +85,6 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
 @Composable
-/**
- * UI presentation composable for MoreSheet.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun MoreSheet(
     mpv: MPV,
     selectedDecoder: Decoder,
@@ -119,29 +114,25 @@ fun MoreSheet(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall)) {
                 Text(
                     text = stringResource(AYMR.strings.player_sheets_more_title),
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
                 )
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
                 ) {
                     var isSleepTimerDialogShown by remember { mutableStateOf(false) }
-                    TextButton(onClick = { isSleepTimerDialogShown = true }) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
-                        ) {
-                            Icon(imageVector = Icons.Outlined.Timer, contentDescription = null)
+                    FilterChip(
+                        selected = remainingTime > 0,
+                        onClick = { isSleepTimerDialogShown = true },
+                        leadingIcon = { Icon(imageVector = Icons.Outlined.Timer, contentDescription = null) },
+                        label = {
                             Text(
-                                text =
-                                if (remainingTime == 0) {
+                                text = if (remainingTime == 0) {
                                     stringResource(AYMR.strings.timer_title)
                                 } else {
                                     stringResource(
@@ -150,32 +141,39 @@ fun MoreSheet(
                                     )
                                 },
                             )
-                            if (isSleepTimerDialogShown) {
-                                TimePickerDialog(
-                                    remainingTime = remainingTime,
-                                    onDismissRequest = { isSleepTimerDialogShown = false },
-                                    onTimeSelect = onStartTimer,
-                                )
-                            }
-                        }
+                        },
+                    )
+                    if (isSleepTimerDialogShown) {
+                        TimePickerDialog(
+                            remainingTime = remainingTime,
+                            onDismissRequest = { isSleepTimerDialogShown = false },
+                            onTimeSelect = onStartTimer,
+                        )
                     }
-                    TextButton(onClick = onEnterFiltersPanel) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
-                        ) {
-                            Icon(imageVector = Icons.Default.Tune, contentDescription = null)
-                            Text(text = stringResource(AYMR.strings.player_sheets_filters_title))
-                        }
-                    }
+                    FilterChip(
+                        selected = false,
+                        onClick = onEnterFiltersPanel,
+                        leadingIcon = { Icon(imageVector = Icons.Default.Tune, contentDescription = null) },
+                        label = { Text(text = stringResource(AYMR.strings.player_sheets_filters_title)) },
+                    )
                 }
             }
 
-            Text(stringResource(AYMR.strings.player_hwdec_mode))
+            Text(
+                text = stringResource(AYMR.strings.player_hwdec_mode),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            val decoders = remember { Decoder.entries.minus(Decoder.Auto) }
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
             ) {
-                items(Decoder.entries.minus(Decoder.Auto)) { decoder ->
+                items(
+                    items = decoders,
+                    key = { it.name },
+                    contentType = { "decoder_chip" },
+                ) { decoder ->
                     FilterChip(
                         selected = decoder == selectedDecoder,
                         onClick = { onSelectDecoder(decoder) },
@@ -184,18 +182,25 @@ fun MoreSheet(
                 }
             }
 
-            Text(stringResource(AYMR.strings.player_sheets_stats_page_title))
+            Text(
+                text = stringResource(AYMR.strings.player_sheets_stats_page_title),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+            )
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
             ) {
-                items(6) { page ->
+                items(
+                    count = 6,
+                    key = { "stats_$it" },
+                    contentType = { "stats_chip" },
+                ) { page ->
                     FilterChip(
                         label = {
                             Text(
                                 stringResource(
-                                    if (page ==
-                                        0
-                                    ) {
+                                    if (page == 0) {
                                         AYMR.strings.player_sheets_tracks_off
                                     } else {
                                         AYMR.strings.player_sheets_stats_page_chip
@@ -218,11 +223,19 @@ fun MoreSheet(
                 }
             }
 
-            Text(text = stringResource(TLMR.strings.player_sheet_ab_loop_title))
+            Text(
+                text = stringResource(TLMR.strings.player_sheet_ab_loop_title),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+            )
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
             ) {
-                item {
+                item(
+                    key = "ab_loop_toggle",
+                    contentType = "ab_loop_chip",
+                ) {
                     FilterChip(
                         selected = abLoopState.pointB != null,
                         onClick = onToggleABLoop,
@@ -240,7 +253,10 @@ fun MoreSheet(
                     )
                 }
                 if (abLoopState.pointA != null || abLoopState.pointB != null) {
-                    item {
+                    item(
+                        key = "ab_loop_clear",
+                        contentType = "ab_loop_chip",
+                    ) {
                         FilterChip(
                             selected = false,
                             onClick = onClearABLoop,
@@ -251,7 +267,12 @@ fun MoreSheet(
             }
 
             if (customButtons.isNotEmpty()) {
-                Text(text = stringResource(AYMR.strings.player_sheets_custom_buttons_title))
+                Text(
+                    text = stringResource(AYMR.strings.player_sheets_custom_buttons_title),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
                 FlowRow(
                     verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.mediumSmall),
                     horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
@@ -282,12 +303,21 @@ fun MoreSheet(
                     }
                 }
             }
-            Text(text = stringResource(AYMR.strings.pref_audio_channels))
+            Text(
+                text = stringResource(AYMR.strings.pref_audio_channels),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+            )
             val audioChannels by audioPreferences.audioChannels().collectAsState()
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
             ) {
-                items(AudioChannels.entries) {
+                items(
+                    items = AudioChannels.entries,
+                    key = { it.name },
+                    contentType = { "audio_channel_chip" },
+                ) {
                     FilterChip(
                         selected = audioChannels == it,
                         onClick = {

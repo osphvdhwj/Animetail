@@ -1,168 +1,69 @@
 package eu.kanade.presentation.design
 
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.Easing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
+import tachiyomi.presentation.core.design.DS as CoreDS
+import tachiyomi.presentation.core.design.bouncyClickable as coreBouncyClickable
+import tachiyomi.presentation.core.design.bouncyCombinedClickable as coreBouncyCombinedClickable
+import tachiyomi.presentation.core.design.bouncyPress as coreBouncyPress
+import tachiyomi.presentation.core.design.glassBento as coreGlassBento
+import tachiyomi.presentation.core.design.glassIsland as coreGlassIsland
+import tachiyomi.presentation.core.design.glassPill as coreGlassPill
+import tachiyomi.presentation.core.design.glassSurface as coreGlassSurface
+import tachiyomi.presentation.core.design.playerFrostedGlass as corePlayerFrostedGlass
 
 /**
- * Animetail design language, layered on Material 3 Expressive (M3E) + Glassmorphism.
- *
- * All custom surfaces — Floating Navigation Island, Discover Hub, Browse Portal,
- * Stats Bento Grid, Player Sheets, Local Media Browsers — draw their shape language,
- * motion physics, and glassmorphic surfaces from these tokens.
- *
- * Rules:
- *  - **Cards & tiles** — [radiusCard], container `surfaceContainerHigh`.
- *  - **Bento grids & large panels** — [radiusBento], container `surfaceContainer`.
- *  - **Hero banners** — [radiusHero], primaryContainer→tertiaryContainer brush.
- *  - **Floating island & pills** — [radiusPill], glassIsland modifier.
- *  - **Inner controls** (pills, score badges, small buttons) — [radiusMedium].
- *  - **Thumbnails & avatars** — [radiusSmall] (circles stay [CircleShape]).
- *  - **Elevation** — tonal + soft ambient glass shadow; avoid harsh dark shadows.
- *  - **Motion** — durations/springs from [Motion]; never invent ad-hoc specs.
+ * App-level design system facade forwarding to `tachiyomi.presentation.core.design.DS`
+ * so `DS.Motion.*` and `DS.Glass.*` resolve cleanly across `:app` without import churn.
  */
 object DS {
+    val radiusSmall get() = CoreDS.radiusSmall
+    val radiusMedium get() = CoreDS.radiusMedium
+    val radiusCard get() = CoreDS.radiusCard
+    val radiusHero get() = CoreDS.radiusHero
+    val radiusBento get() = CoreDS.radiusBento
+    val radiusSheetTop get() = CoreDS.radiusSheetTop
+    val radiusPill get() = CoreDS.radiusPill
+    val navIslandBottomClearance get() = CoreDS.navIslandBottomClearance
 
-    /** Thumbnails, inline images, avatar frames. */
-    val radiusSmall = RoundedCornerShape(8.dp)
+    val strokeHairline get() = CoreDS.strokeHairline
+    val strokeThin get() = CoreDS.strokeThin
+    val strokeMedium get() = CoreDS.strokeMedium
+    val strokeThick get() = CoreDS.strokeThick
 
-    /** Pills, badges, inner controls inside a card. */
-    val radiusMedium = RoundedCornerShape(12.dp)
+    val elevationNone get() = CoreDS.elevationNone
+    val elevationLow get() = CoreDS.elevationLow
+    val elevationMedium get() = CoreDS.elevationMedium
+    val elevationHigh get() = CoreDS.elevationHigh
+    val elevationIsland get() = CoreDS.elevationIsland
 
-    /** Every standard card, list tile, and quick-action tile. */
-    val radiusCard = RoundedCornerShape(16.dp)
-
-    /** Hero banners, full-width highlight surfaces, and modal sheets. */
-    val radiusHero = RoundedCornerShape(20.dp)
-
-    /** Large bento containers, section groupings, and modal dialogs. */
-    val radiusBento = RoundedCornerShape(24.dp)
-
-    /** Pill capsules, floating islands, and active indicators. */
-    val radiusPill = RoundedCornerShape(100.dp)
-
-    /** Border thickness tokens. */
-    val strokeHairline = 0.5.dp
-    val strokeThin = 1.dp
-    val strokeMedium = 1.5.dp
-    val strokeThick = 2.dp
-
-    /** Elevation tokens. */
-    val elevationNone = 0.dp
-    val elevationLow = 2.dp
-    val elevationMedium = 6.dp
-    val elevationHigh = 10.dp
-    val elevationIsland = 8.dp
-
-    /**
-     * Motion vocabulary. Expressive spring curves and emphasized easing curves.
-     */
-    object Motion {
-        /** Fast feedback: chips, icon swaps, toggle taps. */
-        const val durationFast = 150
-
-        /** Standard transitions: section switches, collapse, tab shifts. */
-        const val durationNormal = 250
-
-        /** Emphasized entrances: hero cards, first-in content. */
-        const val durationSlow = 350
-
-        /** Paging and full-screen screen transitions. */
-        const val durationPaging = 400
-
-        /** Signature easing — accelerate then settle (M3 "emphasized" curve). */
-        val easing: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
-
-        fun <T> emphasized() = tween<T>(durationNormal, easing = easing)
-
-        fun <T> emphasizedSlow() = tween<T>(durationSlow, easing = easing)
-
-        fun <T> fast() = tween<T>(durationFast, easing = easing)
-
-        /** Interactive pop: presses, selections, icon swaps, bouncy feedback. */
-        fun <T> pop() = spring<T>(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMediumLow,
-        )
-
-        /** Bouncy spring for vibrant badges and playful UI feedback. */
-        fun <T> bouncy() = spring<T>(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow,
-        )
-
-        /** Smooth positional movement: collapsing headers, indicator slides. */
-        fun <T> slide() = spring<T>(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMediumLow,
-        )
-
-        /** Gentle settle for background fades and non-jarring state updates. */
-        fun <T> gentle() = spring<T>(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMedium,
-        )
-    }
-
-    /**
-     * Glassmorphism color palette and border tokens.
-     */
-    object Glass {
-        /** Default translucent container color respecting dark, light, and AMOLED modes. */
-        @Composable
-        fun containerColor(alpha: Float = 0.85f): Color {
-            return MaterialTheme.colorScheme.surfaceContainer.copy(alpha = alpha)
-        }
-
-        /** High-emphasis translucent container color (e.g. for elevated cards and sheets). */
-        @Composable
-        fun containerColorHigh(alpha: Float = 0.88f): Color {
-            return MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = alpha)
-        }
-
-        /** Highest-emphasis translucent container color (e.g. for dialogs and modals). */
-        @Composable
-        fun containerColorHighest(alpha: Float = 0.92f): Color {
-            return MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = alpha)
-        }
-
-        /** Subtle translucent border stroke color for glass highlights. */
-        @Composable
-        fun borderColor(alpha: Float = 0.35f): Color {
-            return MaterialTheme.colorScheme.outlineVariant.copy(alpha = alpha)
-        }
-
-        /** Primary-tinted border stroke color for active or highlighted elements. */
-        @Composable
-        fun activeBorderColor(alpha: Float = 0.55f): Color {
-            return MaterialTheme.colorScheme.primary.copy(alpha = alpha)
-        }
-    }
+    val Motion = CoreDS.Motion
+    val Glass = CoreDS.Glass
 }
 
-/**
- * Applies an M3 Expressive glassmorphic surface treatment:
- * - Subtle translucent container fill.
- * - Soft glass border gradient / stroke highlight.
- * - Optional tonal elevation shadow with ambient and spot colors.
- * - Shape clipping.
- */
 @Composable
 fun Modifier.glassSurface(
     shape: Shape = DS.radiusCard,
@@ -170,78 +71,185 @@ fun Modifier.glassSurface(
     borderColor: Color = DS.Glass.borderColor(),
     borderWidth: Dp = DS.strokeThin,
     shadowElevation: Dp = 0.dp,
-): Modifier {
-    return this
-        .then(
-            if (shadowElevation > 0.dp) {
-                Modifier.shadow(
-                    elevation = shadowElevation,
-                    shape = shape,
-                    ambientColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.12f),
-                    spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-                )
-            } else {
-                Modifier
-            },
-        )
-        .clip(shape)
-        .background(containerColor, shape)
-        .border(borderWidth, borderColor, shape)
-}
+): Modifier = coreGlassSurface(
+    shape = shape,
+    containerColor = containerColor,
+    borderColor = borderColor,
+    borderWidth = borderWidth,
+    shadowElevation = shadowElevation,
+)
 
-/**
- * Floating glass island modifier specifically tuned for bottom navigation bars and floating action surfaces.
- */
 @Composable
 fun Modifier.glassIsland(
     shape: Shape = DS.radiusPill,
     containerColor: Color = DS.Glass.containerColor(0.88f),
-    borderColor: Color = DS.Glass.borderColor(0.40f),
+    borderColor: Color = DS.Glass.borderColor(0.42f),
     elevation: Dp = DS.elevationIsland,
-): Modifier {
-    return this
-        .shadow(
-            elevation = elevation,
-            shape = shape,
-            ambientColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.16f),
-            spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-        )
-        .clip(shape)
-        .background(containerColor, shape)
-        .border(DS.strokeThin, borderColor, shape)
-}
+): Modifier = coreGlassIsland(
+    shape = shape,
+    containerColor = containerColor,
+    borderColor = borderColor,
+    elevation = elevation,
+)
 
-/**
- * Bento card modifier for 16-24dp rounded cards with subtle glass borders.
- */
+@Composable
+fun Modifier.playerFrostedGlass(
+    shape: Shape = DS.radiusPill,
+    alpha: Float = 0.54f,
+): Modifier = corePlayerFrostedGlass(
+    shape = shape,
+    alpha = alpha,
+)
+
+fun Modifier.bouncyPress(
+    enabled: Boolean = true,
+    pressedScale: Float = 0.95f,
+    interactionSource: MutableInteractionSource? = null,
+): Modifier = coreBouncyPress(
+    enabled = enabled,
+    pressedScale = pressedScale,
+    interactionSource = interactionSource,
+)
+
+fun Modifier.bouncyClickable(
+    enabled: Boolean = true,
+    pressedScale: Float = 0.96f,
+    shape: Shape = DS.radiusCard,
+    onClick: () -> Unit,
+): Modifier = coreBouncyClickable(
+    enabled = enabled,
+    pressedScale = pressedScale,
+    shape = shape,
+    onClick = onClick,
+)
+
+fun Modifier.bouncyCombinedClickable(
+    enabled: Boolean = true,
+    pressedScale: Float = 0.97f,
+    shape: Shape = DS.radiusCard,
+    onLongClick: (() -> Unit)? = null,
+    onClick: () -> Unit,
+): Modifier = coreBouncyCombinedClickable(
+    enabled = enabled,
+    pressedScale = pressedScale,
+    shape = shape,
+    onLongClick = onLongClick,
+    onClick = onClick,
+)
+
 @Composable
 fun Modifier.glassBento(
     shape: Shape = DS.radiusBento,
     containerColor: Color = DS.Glass.containerColorHigh(),
     borderColor: Color = DS.Glass.borderColor(),
     elevation: Dp = DS.elevationLow,
-): Modifier {
-    return this.glassSurface(
-        shape = shape,
-        containerColor = containerColor,
-        borderColor = borderColor,
-        shadowElevation = elevation,
-    )
-}
+): Modifier = coreGlassBento(
+    shape = shape,
+    containerColor = containerColor,
+    borderColor = borderColor,
+    elevation = elevation,
+)
 
-/**
- * Pill badge / capsule modifier for small glass chips, pills, and filter buttons.
- */
 @Composable
 fun Modifier.glassPill(
     containerColor: Color = DS.Glass.containerColorHigh(0.80f),
     borderColor: Color = DS.Glass.borderColor(0.30f),
-): Modifier {
-    return this.glassSurface(
-        shape = DS.radiusPill,
-        containerColor = containerColor,
-        borderColor = borderColor,
-        borderWidth = DS.strokeHairline,
-        shadowElevation = 0.dp,
-    )
+): Modifier = coreGlassPill(
+    containerColor = containerColor,
+    borderColor = borderColor,
+)
+
+/**
+ * Shared scroll-driven fold state for top app bars across all tabs.
+ */
+@Stable
+class TopBarFoldState(
+    val nestedScrollConnection: NestedScrollConnection,
+    private val visibilityState: androidx.compose.runtime.MutableState<Boolean>,
+) {
+    val isVisible: Boolean get() = visibilityState.value
+    fun reset() {
+        visibilityState.value = true
+    }
+}
+
+/**
+ * Remembers a [TopBarFoldState] that folds the top bar after scrolling down [foldThreshold]
+ * and unfolds after scrolling up [unfoldThreshold], ignoring horizontal pager swipes.
+ */
+@Composable
+fun rememberTopBarFoldState(
+    foldThreshold: Dp = 80.dp,
+    unfoldThreshold: Dp = 48.dp,
+    enabled: Boolean = true,
+): TopBarFoldState {
+    val density = LocalDensity.current
+    val foldPx = remember(density, foldThreshold) { with(density) { foldThreshold.toPx() } }
+    val unfoldPx = remember(density, unfoldThreshold) { with(density) { unfoldThreshold.toPx() } }
+    val visibleState = rememberSaveable { mutableStateOf(true) }
+    var scrollAcc by remember { mutableFloatStateOf(0f) }
+
+    val connection = remember(foldPx, unfoldPx, enabled) {
+        object : NestedScrollConnection {
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                if (!enabled) return Offset.Zero
+                val dy = when {
+                    consumed.y != 0f -> consumed.y
+                    source == NestedScrollSource.UserInput && available.y > 0f && !visibleState.value -> available.y
+                    else -> 0f
+                }
+                if (dy == 0f || abs(dy) <= abs(consumed.x)) return Offset.Zero
+                if (dy < 0f) {
+                    if (scrollAcc > 0f) scrollAcc = 0f
+                    scrollAcc = (scrollAcc + dy).coerceAtLeast(-foldPx * 1.5f)
+                    if (scrollAcc <= -foldPx) {
+                        visibleState.value = false
+                    }
+                } else {
+                    if (scrollAcc < 0f) scrollAcc = 0f
+                    scrollAcc = (scrollAcc + dy).coerceAtMost(unfoldPx * 1.5f)
+                    if (scrollAcc >= unfoldPx) {
+                        visibleState.value = true
+                    }
+                }
+                return Offset.Zero
+            }
+        }
+    }
+
+    return remember(connection, visibleState) {
+        TopBarFoldState(
+            nestedScrollConnection = connection,
+            visibilityState = visibleState,
+        )
+    }
+}
+
+/**
+ * Wraps a top bar in a smooth vertical fold/unfold [AnimatedVisibility].
+ */
+@Composable
+fun FoldingTopBar(
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = expandVertically(
+            expandFrom = Alignment.Top,
+            animationSpec = DS.Motion.fold(),
+        ) + fadeIn(animationSpec = DS.Motion.emphasized()),
+        exit = shrinkVertically(
+            shrinkTowards = Alignment.Top,
+            animationSpec = DS.Motion.fold(),
+        ) + fadeOut(animationSpec = DS.Motion.emphasized()),
+    ) {
+        content()
+    }
 }

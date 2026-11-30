@@ -10,9 +10,6 @@ import tachiyomi.core.common.preference.getEnum
 
 @Inject
 @SingleIn(AppScope::class)
-/**
- * Core component for PlayerPreferences within the Animetail presentation and UI layer.
- */
 class PlayerPreferences(
     private val preferenceStore: PreferenceStore,
 ) {

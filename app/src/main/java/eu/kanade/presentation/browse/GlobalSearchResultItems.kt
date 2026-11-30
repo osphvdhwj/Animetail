@@ -28,9 +28,6 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
-/**
- * Core component for GlobalSearchResultItems within the Animetail presentation and UI layer.
- */
 fun GlobalSearchResultItem(
     title: String,
     // SY -->

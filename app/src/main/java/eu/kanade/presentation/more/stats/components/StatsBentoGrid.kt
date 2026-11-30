@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.LibraryAddCheck
 import androidx.compose.material.icons.outlined.Pending
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.Videocam
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -115,11 +116,12 @@ fun StatsBentoGrid(
 
         // Card 4: Mean Score
         BentoMiniCard(
-            value = "★ $meanScoreStr",
+            value = meanScoreStr,
             label = "Mean Score",
             icon = Icons.Outlined.Star,
             iconColor = Color(0xFFFFB300),
             modifier = Modifier.weight(1f),
+            valueLeadingIcon = Icons.Rounded.Star.takeIf { meanScoreStr != "—" },
         )
 
         // Card 5: Watching/Reading now
@@ -155,6 +157,7 @@ private fun BentoMiniCard(
     showProgress: Boolean = false,
     progressFraction: Float = 0f,
     progressColor: Color = MaterialTheme.colorScheme.primary,
+    valueLeadingIcon: ImageVector? = null,
 ) {
     var targetProgress by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(progressFraction) {
@@ -197,14 +200,36 @@ private fun BentoMiniCard(
             }
 
             // Big value
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Black,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 20.sp,
-                maxLines = 1,
-            )
+            if (valueLeadingIcon != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(
+                        imageVector = valueLeadingIcon,
+                        contentDescription = null,
+                        tint = iconColor,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = value,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Black,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 20.sp,
+                        maxLines = 1,
+                    )
+                }
+            } else {
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Black,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 20.sp,
+                    maxLines = 1,
+                )
+            }
 
             // Label
             Text(

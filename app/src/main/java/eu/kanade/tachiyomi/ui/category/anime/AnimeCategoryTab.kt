@@ -53,6 +53,8 @@ fun Screen.animeCategoryTab(): TabContent {
                     onClickHide = screenModel::hideCategory,
                     onClickDelete = { screenModel.showDialog(AnimeCategoryDialog.Delete(it)) },
                     onChangeOrder = screenModel::changeOrder,
+                    onPreloadDefaults = screenModel::preloadDefaultSeparation,
+                    onAddPreset = screenModel::createCategory,
                 )
 
                 when (val dialog = successState.dialog) {
@@ -63,6 +65,8 @@ fun Screen.animeCategoryTab(): TabContent {
                             onDismissRequest = screenModel::dismissDialog,
                             onCreate = screenModel::createCategory,
                             categories = successState.categories.fastMap { it.name }.toImmutableList(),
+                            target = tachiyomi.domain.category.model.CategoryMediaTarget.ANIME,
+                            onPreloadBatch = screenModel::createCategoriesBatch,
                         )
                     }
 

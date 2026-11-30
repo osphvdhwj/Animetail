@@ -1,12 +1,18 @@
 ﻿package eu.kanade.presentation.library.components
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.category.visualName
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
 import tachiyomi.domain.category.model.Category
 import tachiyomi.presentation.core.components.material.TabText
 
@@ -17,16 +23,26 @@ internal fun LibraryTabs(
     getNumberOfItemsForCategory: (Category) -> Int?,
     onTabItemClick: (Int) -> Unit,
 ) {
-/**
- * Core component for LibraryTabs within the Animetail presentation and UI layer.
- */
-    val currentPageIndex = pagerState.currentPage.coerceAtMost(categories.lastIndex)
+    if (categories.isEmpty()) return
+    val currentPageIndex = pagerState.currentPage.coerceIn(0, categories.lastIndex)
     PrimaryScrollableTabRow(
         selectedTabIndex = currentPageIndex,
         edgePadding = 0.dp,
+        divider = {
+            HorizontalDivider(
+                thickness = DS.strokeHairline,
+                color = DS.Glass.borderColor(0.25f),
+            )
+        },
     ) {
         categories.forEachIndexed { index, category ->
+            val interactionSource = remember(index) { MutableInteractionSource() }
             Tab(
+                modifier = Modifier.bouncyPress(
+                    pressedScale = 0.94f,
+                    interactionSource = interactionSource,
+                ),
+                interactionSource = interactionSource,
                 selected = currentPageIndex == index,
                 onClick = { onTabItemClick(index) },
                 text = {
@@ -35,7 +51,7 @@ internal fun LibraryTabs(
                         badgeCount = getNumberOfItemsForCategory(category),
                     )
                 },
-                unselectedContentColor = MaterialTheme.colorScheme.onSurface,
+                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

@@ -39,18 +39,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
 import eu.kanade.tachiyomi.ui.player.controls.LocalPlayerButtonsClickEvent
 import tachiyomi.presentation.core.components.material.Button
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.padding
 
 @Composable
-/**
- * UI presentation composable for ControlsButton.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun ControlsButton(
     icon: ImageVector,
     onClick: () -> Unit,
@@ -68,6 +64,7 @@ fun ControlsButton(
 
     Box(
         modifier = modifier
+            .bouncyPress(enabled = enabled, pressedScale = 0.88f, interactionSource = interactionSource)
             .combinedClickable(
                 enabled = enabled,
                 onClick = {
@@ -110,6 +107,7 @@ fun ControlsButton(
     val clickEvent = LocalPlayerButtonsClickEvent.current
     Box(
         modifier = modifier
+            .bouncyPress(pressedScale = 0.90f, interactionSource = interactionSource)
             .combinedClickable(
                 onClick = {
                     clickEvent()
@@ -120,12 +118,12 @@ fun ControlsButton(
                 indication = null,
 
             )
-            .clip(CircleShape)
+            .clip(DS.radiusPill)
             .indication(
                 interactionSource,
                 ripple(),
             )
-            .padding(MaterialTheme.padding.medium),
+            .padding(horizontal = MaterialTheme.padding.mediumSmall, vertical = MaterialTheme.padding.small),
     ) {
         Text(
             text,

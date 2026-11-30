@@ -67,12 +67,6 @@ import kotlin.time.Duration.Companion.seconds
 @Inject
 @ViewModelKey
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
-/**
- * State and business logic coordinator for AnimeUpdatesViewModel.
- *
- * Manages reactive UI state flows, coroutine lifecycle scopes,
- * and interactions with domain repositories and preferences.
- */
 class AnimeUpdatesViewModel(
     private val context: Context,
     private val sourceManager: AnimeSourceManager,
@@ -401,48 +395,18 @@ class AnimeUpdatesViewModel(
         val selectedIndex = items.indexOfFirst { it.update.episodeId == item.update.episodeId }
         if (selectedIndex < 0) return
 
-        val currentSelection = selectedEpisodeIds.value
-        if ((item.update.episodeId in currentSelection) == selected) return
-
-        val firstSelection = items.none { it.selected }
-        val newSelection = currentSelection.toHashSet()
-        newSelection.addOrRemove(item.update.episodeId, selected)
-
-        if (selected && (userSelected || true) && fromLongPress) {
-            if (firstSelection) {
-                selectedPositions[0] = selectedIndex
-                selectedPositions[1] = selectedIndex
-            } else {
-                val range: IntRange
-                if (selectedIndex < selectedPositions[0]) {
-                    range = selectedIndex + 1..<selectedPositions[0]
-                    selectedPositions[0] = selectedIndex
-                } else if (selectedIndex > selectedPositions[1]) {
-                    range = (selectedPositions[1] + 1)..<selectedIndex
-                    selectedPositions[1] = selectedIndex
-                } else {
-                    range = IntRange.EMPTY
-                }
-
-                range.forEach { newSelection.add(items[it].update.episodeId) }
-            }
-        } else if (!fromLongPress) {
-            if (!selected) {
-                if (selectedIndex == selectedPositions[0]) {
-                    selectedPositions[0] = items.indexOfFirst { it.update.episodeId in newSelection }
-                } else if (selectedIndex == selectedPositions[1]) {
-                    selectedPositions[1] = items.indexOfLast { it.update.episodeId in newSelection }
-                }
-            } else {
-                if (selectedIndex < selectedPositions[0]) {
-                    selectedPositions[0] = selectedIndex
-                } else if (selectedIndex > selectedPositions[1]) {
-                    selectedPositions[1] = selectedIndex
-                }
-            }
-        }
-
-        selectedEpisodeIds.update { newSelection }
+        val res = eu.kanade.tachiyomi.rust.RustCoreEngine.computeShiftSelectionRange(
+            itemIds = LongArray(items.size) { items[it].update.episodeId },
+            selectedIds = selectedEpisodeIds.value.toLongArray(),
+            selectedIndex = selectedIndex,
+            selected = selected,
+            fromLongPress = fromLongPress,
+            startPos = selectedPositions[0],
+            endPos = selectedPositions[1],
+        )
+        selectedPositions[0] = res.newStartPos
+        selectedPositions[1] = res.newEndPos
+        selectedEpisodeIds.update { res.selectedIds }
     }
 
     fun toggleAllSelection(selected: Boolean) {

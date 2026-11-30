@@ -30,16 +30,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInteropFilter
+import eu.kanade.presentation.design.bouncyPress
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-/**
- * UI presentation composable for RepeatingIconButton.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun RepeatingIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -54,7 +49,9 @@ fun RepeatingIconButton(
     var pressed by remember { mutableStateOf(false) }
 
     IconButton(
-        modifier = modifier.pointerInteropFilter {
+        modifier = modifier
+            .bouncyPress(enabled = enabled, pressedScale = 0.88f, interactionSource = interactionSource)
+            .pointerInteropFilter {
             pressed = when (it.action) {
                 MotionEvent.ACTION_DOWN -> true
                 else -> false

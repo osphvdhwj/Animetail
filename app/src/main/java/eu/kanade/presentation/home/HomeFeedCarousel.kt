@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import eu.kanade.presentation.design.DS
 import kotlinx.coroutines.delay
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -97,7 +98,7 @@ fun HeroMediaCarousel(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(top = 12.dp, end = 12.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = DS.radiusMedium,
                 color = Color.Black.copy(alpha = 0.55f),
             ) {
                 Row(
@@ -144,8 +145,8 @@ fun HeroMediaBanner(
         modifier = modifier
             .fillMaxWidth()
             .height(270.dp),
-        shape = RoundedCornerShape(18.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+        shape = DS.radiusHero,
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             AsyncImage(
@@ -184,12 +185,10 @@ fun HeroMediaBanner(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    // Badge del formato real (PELÍCULA, ANIME, SERIE)
                     MediaFormatBadge(mediaType = mediaType)
 
-                    // Badge de Destacado
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = DS.radiusSmall,
                         color = Color(0xFFFFC107).copy(alpha = 0.9f),
                     ) {
                         Text(
@@ -202,10 +201,9 @@ fun HeroMediaBanner(
                         )
                     }
 
-                    // Rating Badge (solo si tiene calificación real)
                     if (rating.isNotBlank() && rating != "0" && rating != "0.0") {
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = DS.radiusSmall,
                             color = Color.Black.copy(alpha = 0.6f),
                         ) {
                             Row(

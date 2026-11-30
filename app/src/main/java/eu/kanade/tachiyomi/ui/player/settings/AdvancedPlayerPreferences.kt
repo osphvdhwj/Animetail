@@ -7,9 +7,6 @@ import tachiyomi.core.common.preference.PreferenceStore
 
 @Inject
 @SingleIn(AppScope::class)
-/**
- * Core component for AdvancedPlayerPreferences within the Animetail presentation and UI layer.
- */
 class AdvancedPlayerPreferences(
     private val preferenceStore: PreferenceStore,
 ) {

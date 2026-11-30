@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -43,21 +44,17 @@ fun StorageFootprintCard(
     totalTitles: Int,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        shape = DS.radiusHero,
-        color = Color.Transparent,
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .glassBento(
-                shape = DS.radiusHero,
+                shape = DS.radiusBento,
                 containerColor = DS.Glass.containerColorHigh(0.85f),
                 borderColor = DS.Glass.borderColor(0.35f),
-            ),
+            )
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
             // Header
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -105,7 +102,8 @@ fun StorageFootprintCard(
                 Box(
                     modifier = Modifier
                         .height(30.dp)
-                        .padding(horizontal = 4.dp)
+                        .width(DS.strokeHairline)
+                        .background(DS.Glass.borderColor(0.38f)),
                 )
                 FootprintItem(
                     value = localTitlesCount.toString(),
@@ -114,14 +112,14 @@ fun StorageFootprintCard(
                 Box(
                     modifier = Modifier
                         .height(30.dp)
-                        .padding(horizontal = 4.dp)
+                        .width(DS.strokeHairline)
+                        .background(DS.Glass.borderColor(0.38f)),
                 )
                 FootprintItem(
                     value = globalUpdateCount.toString(),
                     label = "Auto-Updates",
                 )
             }
-        }
     }
 }
 

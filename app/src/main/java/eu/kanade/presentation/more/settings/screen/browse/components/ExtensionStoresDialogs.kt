@@ -24,9 +24,6 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
-/**
- * Core component for ExtensionStoresDialogs within the Animetail presentation and UI layer.
- */
 fun ExtensionStoreCreateDialog(
     onDismissRequest: () -> Unit,
     onCreate: (String) -> Unit,

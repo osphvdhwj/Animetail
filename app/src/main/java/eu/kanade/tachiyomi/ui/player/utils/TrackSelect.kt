@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.player.utils
 
 import androidx.core.os.LocaleListCompat
 import dev.zacsweers.metro.Inject
+import eu.kanade.tachiyomi.rust.RustCoreEngine
 import eu.kanade.tachiyomi.ui.player.PlayerViewModel.VideoTrack
 import eu.kanade.tachiyomi.ui.player.settings.AudioPreferences
 import eu.kanade.tachiyomi.ui.player.settings.SubtitlePreferences
@@ -14,52 +15,44 @@ class TrackSelect(
 ) {
 
     fun getPreferredTrackIndex(tracks: List<VideoTrack>, subtitle: Boolean = true): VideoTrack? {
+        if (tracks.isEmpty()) return null
+
         val prefLangs = if (subtitle) {
             subtitlePreferences.preferredSubLanguages().get()
         } else {
             audioPreferences.preferredAudioLanguages().get()
-        }.split(",").filter(String::isNotEmpty).map(String::trim)
+        }.split(",").map(String::trim).filter(String::isNotEmpty)
 
         val whitelist = if (subtitle) {
             subtitlePreferences.subtitleWhitelist().get()
         } else {
             ""
-        }.split(",").filter(String::isNotEmpty).map(String::trim)
+        }.split(",").map(String::trim).filter(String::isNotEmpty)
 
         val blacklist = if (subtitle) {
             subtitlePreferences.subtitleBlacklist().get()
         } else {
             ""
-        }.split(",").filter(String::isNotEmpty).map(String::trim)
+        }.split(",").map(String::trim).filter(String::isNotEmpty)
 
         val locales = prefLangs.map(Locale::forLanguageTag).ifEmpty {
-            listOf(LocaleListCompat.getDefault()[0]!!)
+            listOfNotNull(LocaleListCompat.getDefault()[0])
+        }
+        val prefLangSpecs = locales.map { locale ->
+            val iso3 = runCatching { locale.isO3Language }.getOrDefault("").lowercase()
+            val iso2 = locale.language.lowercase()
+            val english = locale.getDisplayName(Locale.ENGLISH).substringBefore(" (").lowercase()
+            val local = locale.getDisplayName(locale).lowercase()
+            "$iso3|$iso2|$english|$local"
         }
 
-        val chosenLocale = locales.firstOrNull { locale ->
-            tracks.any { t -> containsLang(t, locale) }
-        } ?: return null
-
-        val filtered = tracks.withIndex()
-            .filterNot { (_, track) ->
-                blacklist.any { track.name.contains(it, true) }
-            }
-            .filter { (_, track) ->
-                containsLang(track, chosenLocale)
-            }
-
-        return filtered.firstOrNull { (_, track) ->
-            whitelist.any { track.name.contains(it, true) }
-        }?.value ?: filtered.getOrNull(0)?.value
-    }
-
-    private fun containsLang(track: VideoTrack, locale: Locale): Boolean {
-        val localName = locale.getDisplayName(locale)
-        val englishName = locale.getDisplayName(Locale.ENGLISH).substringBefore(" (")
-        val langRegex = Regex("""\b${locale.isO3Language}|${locale.language}\b""", RegexOption.IGNORE_CASE)
-
-        return track.name.contains(localName, true) ||
-            track.name.contains(englishName, true) ||
-            track.language?.let { langRegex.find(it) != null } == true
+        val idx = RustCoreEngine.pickPreferredTrackIndex(
+            trackNames = tracks.map { it.name },
+            trackLangs = tracks.map { it.language.orEmpty() },
+            prefLangSpecs = prefLangSpecs,
+            whitelist = whitelist,
+            blacklist = blacklist,
+        )
+        return tracks.getOrNull(idx)
     }
 }

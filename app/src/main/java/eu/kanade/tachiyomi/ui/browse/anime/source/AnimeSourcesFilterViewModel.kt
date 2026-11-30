@@ -25,12 +25,6 @@ import kotlin.time.Duration.Companion.seconds
 @Inject
 @ViewModelKey
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
-/**
- * State and business logic coordinator for AnimeSourcesFilterViewModel.
- *
- * Manages reactive UI state flows, coroutine lifecycle scopes,
- * and interactions with domain repositories and preferences.
- */
 class AnimeSourcesFilterViewModel(
     private val preferences: SourcePreferences,
     private val getLanguagesWithSources: GetLanguagesWithAnimeSources,

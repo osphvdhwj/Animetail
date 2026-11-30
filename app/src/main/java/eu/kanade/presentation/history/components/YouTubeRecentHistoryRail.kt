@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import eu.kanade.presentation.design.DS
 
 data class RecentHistoryEntry(
     val id: Long,
@@ -114,13 +115,16 @@ fun YouTubeRecentHistoryRail(
             }
         }
 
-        // Horizontal Carousel (YouTube 2024-2026 style cards)
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            items(historyItems, key = { it.id }) { item ->
+            items(
+                items = historyItems,
+                key = { "${it.isAnime}_${it.id}" },
+                contentType = { "history_card" },
+            ) { item ->
                 YouTubeHistoryCard(item = item)
             }
         }
@@ -138,9 +142,8 @@ private fun YouTubeHistoryCard(
             .clickable { item.onClick() },
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        // Thumbnail Box with 16:9 Aspect Ratio
         Card(
-            shape = RoundedCornerShape(12.dp),
+            shape = DS.radiusMedium,
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
             modifier = Modifier
                 .fillMaxWidth()

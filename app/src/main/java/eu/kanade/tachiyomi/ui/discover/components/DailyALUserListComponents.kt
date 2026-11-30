@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.ui.discover.components
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.graphics.Color
 import eu.kanade.presentation.design.DS
@@ -27,6 +29,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -85,6 +88,7 @@ fun DailyALUserListBrowser(
     modifier: Modifier = Modifier,
     isManga: Boolean = false,
     onMediaTypeChange: ((Boolean) -> Unit)? = null,
+    internalScroll: Boolean = true,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         DailyALSectionHeader(title = "My AniList")
@@ -113,6 +117,7 @@ fun DailyALUserListBrowser(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -174,7 +179,7 @@ fun DailyALUserListBrowser(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                } else {
+                } else if (internalScroll) {
                     LazyColumn(modifier = Modifier.height((state.entries.size.coerceAtMost(8) * 118).dp)) {
                         items(state.entries, key = { it.mediaId }) { entry ->
                             DailyALUserListRow(
@@ -182,6 +187,34 @@ fun DailyALUserListBrowser(
                                 onUpdate = onEntryUpdate,
                                 onClick = onEntryClick,
                             )
+                        }
+                    }
+                } else {
+                    var showAll by remember(state.status, isManga, state.entries.size) { mutableStateOf(false) }
+                    val visibleEntries = if (showAll || state.entries.size <= 12) {
+                        state.entries
+                    } else {
+                        state.entries.take(12)
+                    }
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        visibleEntries.forEach { entry ->
+                            DailyALUserListRow(
+                                entry = entry,
+                                onUpdate = onEntryUpdate,
+                                onClick = onEntryClick,
+                            )
+                        }
+                        if (!showAll && state.entries.size > 12) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                TextButton(onClick = { showAll = true }) {
+                                    Text("Show all (${state.entries.size})")
+                                }
+                            }
                         }
                     }
                 }
@@ -239,17 +272,42 @@ private fun DailyALUserListRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = buildString {
-                        entry.format?.let { append(it) }
-                        if (entry.averageScore > 0) {
-                            if (isNotEmpty()) append("  •  ")
-                            append("★ ${entry.averageScore}%")
+                if (!entry.format.isNullOrBlank() || entry.averageScore > 0) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        entry.format?.takeIf { it.isNotBlank() }?.let { fmt ->
+                            Text(
+                                text = fmt,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                        if (entry.averageScore > 0) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Star,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(12.dp),
+                                )
+                                Text(
+                                    text = "${entry.averageScore}%",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(6.dp))
 
@@ -451,7 +509,7 @@ fun DiscoverTrackedRail(
                         )
                         if (item.libraryAnimeId != null) {
                             Surface(
-                                shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
+                                shape = DS.radiusSmall,
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
@@ -467,7 +525,7 @@ fun DiscoverTrackedRail(
                         }
                         if (item.progress > 0) {
                             Surface(
-                                shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
+                                shape = DS.radiusSmall,
                                 color = Color.Black.copy(alpha = 0.75f),
                                 modifier = Modifier
                                     .align(Alignment.BottomEnd)

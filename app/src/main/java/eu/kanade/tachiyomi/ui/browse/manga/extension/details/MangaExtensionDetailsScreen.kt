@@ -13,12 +13,6 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
 
-/**
- * Screen-level composable hierarchy for MangaExtensionDetailsScreen.
- *
- * Configures the scaffold, top app bars, scroll behavior,
- * and responsive content layout for this screen.
- */
 data class MangaExtensionDetailsScreen(
     private val pkgName: String,
 ) : Screen() {

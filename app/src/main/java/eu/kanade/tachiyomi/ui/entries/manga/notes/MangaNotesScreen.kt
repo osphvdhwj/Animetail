@@ -24,12 +24,6 @@ import kotlinx.coroutines.flow.update
 import tachiyomi.core.common.util.lang.launchNonCancellable
 import tachiyomi.domain.entries.manga.interactor.UpdateMangaNotes
 
-/**
- * Screen-level composable hierarchy for MangaNotesScreen.
- *
- * Configures the scaffold, top app bars, scroll behavior,
- * and responsive content layout for this screen.
- */
 class MangaNotesScreen(
     private val mangaId: Long,
     private val mangaTitle: String,

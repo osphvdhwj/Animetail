@@ -1,0 +1,18 @@
+[package]
+name = "animetail_core"
+version = "0.1.0"
+edition = "2021"
+description = "Native Rust fuzzy search, relevance ranking, title canonicalizer, and hashing backend for Animetail"
+
+[lib]
+name = "animetail_rust"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+jni = "0.21"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

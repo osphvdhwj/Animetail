@@ -1,6 +1,8 @@
 package eu.kanade.presentation.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.sizeIn
@@ -21,13 +23,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import androidx.compose.material3.DropdownMenu as ComposeDropdownMenu
 
 /**
- * DropdownMenu but overlaps anchor and has width constraints to better
- * match non-Compose implementation.
+ * DropdownMenu tuned with frosted high-contrast glass container, [DS.radiusCard] corners,
+ * and subtle hairline highlight border.
  */
 @Composable
 fun DropdownMenu(
@@ -46,6 +50,11 @@ fun DropdownMenu(
         offset = offset,
         scrollState = scrollState,
         properties = properties,
+        shape = DS.radiusCard,
+        containerColor = DS.Glass.containerColorOverlay(),
+        tonalElevation = DS.elevationNone,
+        shadowElevation = DS.elevationMedium,
+        border = BorderStroke(DS.strokeHairline, DS.Glass.borderColor(0.38f)),
         content = content,
     )
 }
@@ -57,9 +66,11 @@ fun RadioMenuItem(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     DropdownMenuItem(
         text = text,
         onClick = onClick,
+        interactionSource = interactionSource,
         trailingIcon = {
             if (isChecked) {
                 Icon(
@@ -74,7 +85,7 @@ fun RadioMenuItem(
                 )
             }
         },
-        modifier = modifier,
+        modifier = modifier.bouncyPress(pressedScale = 0.97f, interactionSource = interactionSource),
     )
 }
 
@@ -86,11 +97,14 @@ fun NestedMenuItem(
 ) {
     var nestedExpanded by remember { mutableStateOf(false) }
     val closeMenu = { nestedExpanded = false }
+    val interactionSource = remember { MutableInteractionSource() }
 
     Box {
         DropdownMenuItem(
             text = text,
             onClick = { nestedExpanded = true },
+            interactionSource = interactionSource,
+            modifier = Modifier.bouncyPress(pressedScale = 0.97f, interactionSource = interactionSource),
             trailingIcon = {
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.ArrowRight,

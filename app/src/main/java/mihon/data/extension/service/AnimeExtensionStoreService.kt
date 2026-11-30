@@ -15,6 +15,7 @@ import logcat.LogPriority
 import mihon.data.extension.model.NetworkExtensionStore
 import mihon.data.extension.model.NetworkLegacyExtension
 import mihon.data.extension.model.NetworkLegacyExtensionRepo
+import mihon.data.extension.model.NetworkV1ExtensionStore
 import mihon.domain.extension.model.ExtensionStore
 import okio.buffer
 import okio.gzip
@@ -60,7 +61,14 @@ class AnimeExtensionStoreService(
                         json.decodeFromBufferedSource<NetworkExtensionStore>(source)
                     }
 
-                    else -> protoBuf.decodeFromByteArray<NetworkExtensionStore>(source.readByteArray())
+                    else -> {
+                        val bytes = source.readByteArray()
+                        try {
+                            protoBuf.decodeFromByteArray<NetworkExtensionStore>(bytes)
+                        } catch (_: Exception) {
+                            protoBuf.decodeFromByteArray<NetworkV1ExtensionStore>(bytes)
+                        }
+                    }
                 }
 
                 if (networkStore is NetworkLegacyExtensionRepo) {
@@ -93,9 +101,15 @@ class AnimeExtensionStoreService(
                         // "{..."
                         0x7B.toByte() -> json.decodeFromBufferedSource<NetworkExtensionStore.ExtensionList>(source)
 
-                        else -> protoBuf.decodeFromByteArray<NetworkExtensionStore.ExtensionList>(
-                            source.readByteArray(),
-                        )
+                        else -> {
+                            val bytes = source.readByteArray()
+                            try {
+                                protoBuf.decodeFromByteArray<NetworkExtensionStore.ExtensionList>(bytes)
+                            } catch (_: Exception) {
+                                val v1 = protoBuf.decodeFromByteArray<NetworkV1ExtensionStore>(bytes)
+                                v1.toV2Store().extensionList ?: NetworkExtensionStore.ExtensionList(emptyList())
+                            }
+                        }
                     }
                         .let { toAvailableExtensions(it, store) }
                 }
@@ -107,7 +121,14 @@ class AnimeExtensionStoreService(
                         // "{..."
                         0x7B.toByte() -> json.decodeFromBufferedSource<NetworkExtensionStore>(source)
 
-                        else -> protoBuf.decodeFromByteArray<NetworkExtensionStore>(source.readByteArray())
+                        else -> {
+                            val bytes = source.readByteArray()
+                            try {
+                                protoBuf.decodeFromByteArray<NetworkExtensionStore>(bytes)
+                            } catch (_: Exception) {
+                                protoBuf.decodeFromByteArray<NetworkV1ExtensionStore>(bytes).toV2Store()
+                            }
+                        }
                     }
                     val extensionList = netStore.extensionList
                     if (extensionList != null) {

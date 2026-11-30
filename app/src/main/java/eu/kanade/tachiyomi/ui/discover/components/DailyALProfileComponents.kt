@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -33,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import eu.kanade.tachiyomi.ui.discover.DailyALProfileStats
@@ -61,7 +63,7 @@ fun DailyALProfileContent(
                     Modifier
                 },
             )
-            .padding(bottom = 24.dp),
+            .padding(bottom = if (internalScroll) 24.dp else 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         DailyALProfileHeader(stats = stats, onRefresh = onRefresh)
@@ -198,7 +200,7 @@ private fun DailyALStatCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 12.dp),
+                .padding(horizontal = 4.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -206,12 +208,16 @@ private fun DailyALStatCard(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -259,7 +265,7 @@ fun DailyALStatusDonut(
                         Box(
                             modifier = Modifier
                                 .weight(count.toFloat() / total)
-                                .fillMaxWidth()
+                                .fillMaxHeight()
                                 .background(
                                     STATUS_COLORS[status.uppercase()] ?: Color(0xFF9E9E9E),
                                 ),

@@ -46,16 +46,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.vivvvek.seeker.Segment
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
+import eu.kanade.presentation.design.playerFrostedGlass
 import `is`.xyz.mpv.Utils
 import tachiyomi.presentation.core.components.material.padding
 
 @Composable
-/**
- * UI presentation composable for CurrentChapter.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun CurrentChapter(
     chapter: Segment,
     modifier: Modifier = Modifier,
@@ -63,8 +60,8 @@ fun CurrentChapter(
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(25))
-            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.6F))
+            .bouncyPress(pressedScale = 0.94f)
+            .playerFrostedGlass(shape = DS.radiusPill, alpha = 0.52f)
             .clickable(onClick = onClick)
             .padding(horizontal = MaterialTheme.padding.mediumSmall, vertical = MaterialTheme.padding.small),
     ) {

@@ -28,9 +28,6 @@ internal fun LazyLibraryGrid(
     )
 }
 
-/**
- * Core component for LazyLibraryGrid within the Animetail presentation and UI layer.
- */
 fun LazyGridScope.globalSearchItem(
     searchQuery: String?,
     onGlobalSearchClicked: () -> Unit,

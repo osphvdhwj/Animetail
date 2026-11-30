@@ -36,12 +36,6 @@ import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import kotlin.time.Duration.Companion.seconds
 
 @AssistedInject
-/**
- * State and business logic coordinator for MigrateAnimeViewModel.
- *
- * Manages reactive UI state flows, coroutine lifecycle scopes,
- * and interactions with domain repositories and preferences.
- */
 class MigrateAnimeViewModel(
     @Assisted private val sourceId: Long,
     private val sourceManager: AnimeSourceManager,

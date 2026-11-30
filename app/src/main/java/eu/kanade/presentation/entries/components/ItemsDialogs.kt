@@ -41,9 +41,6 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 @Composable
-/**
- * Core component for ItemsDialogs within the Animetail presentation and UI layer.
- */
 fun DeleteItemsDialog(
     onDismissRequest: () -> Unit,
     onConfirm: () -> Unit,

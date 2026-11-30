@@ -25,18 +25,24 @@ class AniSkipApi {
                 "&types[]=mixed-ed&types[]=mixed-op&types[]=op&types[]=recap&episodeLength=$episodeLength"
         return try {
             val a = client.newCall(GET(url)).execute().body.string()
-            val res = json.decodeFromString<AniSkipResponse>(a)
-            if (res.found) {
-                res.results?.map {
+            val parsed = eu.kanade.tachiyomi.rust.RustCoreEngine.parseAniSkipResponse(a)
+            if (parsed.isEmpty()) {
+                null
+            } else {
+                parsed.map { stamp ->
+                    val skipType = when (stamp.skipTypeCode) {
+                        0 -> SkipType.OP
+                        1 -> SkipType.ED
+                        2 -> SkipType.RECAP
+                        else -> SkipType.MIXED_OP
+                    }
                     TimeStamp(
-                        start = it.interval.startTime,
-                        end = it.interval.endTime,
-                        name = it.skipType.getString(),
-                        type = it.skipType.toChapterType(),
+                        start = stamp.startTime,
+                        end = stamp.endTime,
+                        name = skipType.getString(),
+                        type = skipType.toChapterType(),
                     )
                 }
-            } else {
-                null
             }
         } catch (_: Exception) {
             null
@@ -60,8 +66,7 @@ class AniSkipApi {
         } catch (_: Exception) {
             return 0
         }
-        return response.body.string().substringAfter("idMal\":").substringBefore("}")
-            .toLongOrNull() ?: 0
+        return eu.kanade.tachiyomi.rust.RustCoreEngine.extractAnilistMalId(response.body.string())
     }
 }
 

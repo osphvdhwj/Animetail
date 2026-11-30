@@ -192,13 +192,16 @@ class AnimeDownloader(
         downloaderJob = scope.launchIO {
             val activeDownloadsFlow = queueState.transformLatest { queue ->
                 while (true) {
-                    val activeDownloads = queue.asSequence()
-                        .filter {
-                            it.status.value <= AnimeDownload.State.DOWNLOADING.value
-                        } // Ignore completed downloads, leave them in the queue
-                        .groupBy { it.source }
-                        .toList().take(3) // Concurrently download from up to 3 different sources
-                        .flatMap { (_, downloads) -> downloads.take(preferences.numberOfDownloads.get()) }
+                    val sourceIds = LongArray(queue.size) { queue[it].source.id }
+                    val statuses = IntArray(queue.size) { queue[it].status.value }
+                    val activeIndices = eu.kanade.tachiyomi.rust.RustCoreEngine.selectActiveDownloadIndices(
+                        sourceIds = sourceIds,
+                        statuses = statuses,
+                        maxActiveStatus = AnimeDownload.State.DOWNLOADING.value,
+                        maxSources = 3,
+                        maxPerSource = preferences.numberOfDownloads.get(),
+                    )
+                    val activeDownloads = activeIndices.map { queue[it] }
                     emit(activeDownloads)
 
                     if (activeDownloads.isEmpty()) break
@@ -241,11 +244,7 @@ class AnimeDownloader(
         // This try-catch manages the job cancellation
         try {
             downloadEpisode(download)
-
-            // Do not remove successful download from queue, keep it for the UI
-            // if (download.status == AnimeDownload.State.DOWNLOADED) {
-            //    removeFromQueue(download)
-            // }
+            // Keep successful downloads in queue for UI visibility.
         } catch (e: Throwable) {
             if (e is CancellationException) throw e
             logcat(LogPriority.ERROR, e)
@@ -795,10 +794,6 @@ class AnimeDownloader(
                         tmpDir.delete()
                         queueState.value.find { anime -> anime.video == video }?.let { download ->
                             download.status = AnimeDownload.State.DOWNLOADED
-                            // Do not delete successful downloads from queue
-                            // if (download.status == AnimeDownload.State.DOWNLOADED) {
-                            //    removeFromQueue(download)
-                            // }
                             if (areAllAnimeDownloadsFinished()) {
                                 stop()
                             }

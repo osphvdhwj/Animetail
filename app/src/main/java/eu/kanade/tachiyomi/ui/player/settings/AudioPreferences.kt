@@ -10,9 +10,6 @@ import tachiyomi.i18n.aniyomi.AYMR
 
 @Inject
 @SingleIn(AppScope::class)
-/**
- * Core component for AudioPreferences within the Animetail presentation and UI layer.
- */
 class AudioPreferences(
     private val preferenceStore: PreferenceStore,
 ) {

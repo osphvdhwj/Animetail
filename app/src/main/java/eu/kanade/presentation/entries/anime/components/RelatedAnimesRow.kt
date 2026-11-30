@@ -26,12 +26,6 @@ import tachiyomi.domain.entries.anime.model.asAnimeCover
 import tachiyomi.presentation.core.components.material.padding
 
 @Composable
-/**
- * UI presentation composable for RelatedAnimesRow.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun RelatedAnimesRow(
     relatedAnimes: List<RelatedAnime>?,
     getAnimeState: @Composable (Anime) -> State<Anime>,

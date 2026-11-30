@@ -17,12 +17,20 @@
 
 package eu.kanade.tachiyomi.ui.player.controls
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.PictureInPictureAlt
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.playerFrostedGlass
+import tachiyomi.presentation.core.components.material.padding
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
 import eu.kanade.tachiyomi.ui.player.controls.components.FilledControlsButton
 import eu.kanade.tachiyomi.ui.player.execute
@@ -31,12 +39,6 @@ import `is`.xyz.mpv.MPV
 import tachiyomi.domain.custombuttons.model.CustomButton
 
 @Composable
-/**
- * UI presentation composable for BottomRightPlayerControls.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun BottomRightPlayerControls(
     mpv: MPV,
     customButton: CustomButton?,
@@ -49,7 +51,11 @@ fun BottomRightPlayerControls(
     controlsShown: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         if (skipIntroButton != null) {
             FilledControlsButton(
                 text = skipIntroButton,
@@ -65,17 +71,26 @@ fun BottomRightPlayerControls(
         }
 
         if (controlsShown) {
-            if (isPipAvailable) {
+            Row(
+                modifier = Modifier
+                    .playerFrostedGlass(shape = DS.radiusPill, alpha = 0.50f)
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (isPipAvailable) {
+                    ControlsButton(
+                        Icons.Default.PictureInPictureAlt,
+                        onClick = onPipClick,
+                        horizontalSpacing = MaterialTheme.padding.small,
+                    )
+                }
+
                 ControlsButton(
-                    Icons.Default.PictureInPictureAlt,
-                    onClick = onPipClick,
+                    Icons.Default.AspectRatio,
+                    onClick = onAspectClick,
+                    horizontalSpacing = MaterialTheme.padding.small,
                 )
             }
-
-            ControlsButton(
-                Icons.Default.AspectRatio,
-                onClick = onAspectClick,
-            )
         }
     }
 }

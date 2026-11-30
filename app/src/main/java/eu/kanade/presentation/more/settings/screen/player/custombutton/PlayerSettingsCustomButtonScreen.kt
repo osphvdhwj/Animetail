@@ -21,12 +21,6 @@ import kotlinx.coroutines.flow.collectLatest
 import tachiyomi.domain.custombuttons.model.CustomButtonUpdate
 import tachiyomi.presentation.core.screens.LoadingScreen
 
-/**
- * Screen-level composable hierarchy for PlayerSettingsCustomButtonScreen.
- *
- * Configures the scaffold, top app bars, scroll behavior,
- * and responsive content layout for this screen.
- */
 object PlayerSettingsCustomButtonScreen : Screen() {
 
     @Composable

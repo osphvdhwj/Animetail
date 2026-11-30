@@ -33,12 +33,6 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
-/**
- * UI presentation composable for ScanlatorFilterDialog.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun ScanlatorFilterDialog(
     availableScanlators: Set<String>,
     excludedScanlators: Set<String>,

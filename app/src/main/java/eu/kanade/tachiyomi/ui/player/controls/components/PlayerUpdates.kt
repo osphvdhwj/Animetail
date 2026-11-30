@@ -43,15 +43,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.border
 import eu.kanade.presentation.design.DS
 import androidx.compose.ui.unit.sp
 import tachiyomi.presentation.core.components.material.padding
 
 @Composable
-/**
- * Core component for PlayerUpdates within the Animetail presentation and UI layer.
- */
 fun PlayerUpdate(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit = {},

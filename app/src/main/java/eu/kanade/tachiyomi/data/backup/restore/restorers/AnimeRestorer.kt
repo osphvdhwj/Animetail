@@ -182,57 +182,55 @@ class AnimeRestorer(
     }
 
     private suspend fun restoreEpisodes(anime: Anime, backupEpisodes: List<BackupEpisode>, isSync: Boolean = false) {
-        val dbEpisodesByUrl = getEpisodesByAnimeId.await(anime.id)
-            .associateBy { it.url }
+        val dbEpisodes = getEpisodesByAnimeId.await(anime.id)
+        val dbByUrl = dbEpisodes.associateBy { it.url }
+        val localUrls = dbEpisodes.map { it.url }
+        val localFlags = IntArray(dbEpisodes.size) { i ->
+            val e = dbEpisodes[i]
+            (if (e.seen) 1 else 0) or (if (e.bookmark) 2 else 0) or (if (e.fillermark) 4 else 0) or (if (e.lastSecondSeen != 0L) 8 else 0)
+        }
+        val localHashes = LongArray(dbEpisodes.size) { 1L }
 
-        val (existingEpisodes, newEpisodes) = backupEpisodes
-            .mapNotNull { backupEpisode ->
-                val episode = backupEpisode.toEpisodeImpl().copy(animeId = anime.id)
+        val mapped = backupEpisodes.map { it.toEpisodeImpl().copy(animeId = anime.id) }
+        val remoteHashes = LongArray(mapped.size) { i ->
+            val ep = mapped[i]
+            val dbEp = dbByUrl[ep.url]
+            if (dbEp != null && ep.forComparison() == dbEp.forComparison()) 1L else 2L
+        }
+        val decisions = eu.kanade.tachiyomi.rust.RustCoreEngine.resolveRestoreItemStates(
+            localUrls = localUrls,
+            localFlags = localFlags,
+            localCompHashes = localHashes,
+            remoteUrls = mapped.map { it.url },
+            remoteFlags = IntArray(mapped.size) { i ->
+                val e = mapped[i]
+                (if (e.seen) 1 else 0) or (if (e.bookmark) 2 else 0) or (if (e.fillermark) 4 else 0) or (if (e.lastSecondSeen != 0L) 8 else 0)
+            },
+            remoteCompHashes = remoteHashes,
+            isSync = isSync,
+        )
 
-                val dbEpisode = dbEpisodesByUrl[episode.url]
-
-                when {
-                    dbEpisode == null -> episode
-
-                    // New episode
-                    episode.forComparison() == dbEpisode.forComparison() -> null
-
-                    // Same state; skip
-                    else -> updateEpisodeBasedOnSyncState(episode, dbEpisode, isSync)
+        val (existingEpisodes, newEpisodes) = decisions.mapIndexedNotNull { i, d ->
+            val ep = mapped[i]
+            when (d.action) {
+                0 -> null
+                1 -> ep
+                else -> {
+                    val dbEp = dbEpisodes[d.localIndex]
+                    val base = if (isSync) ep else ep.copyFrom(dbEp)
+                    base.copy(
+                        id = dbEp.id,
+                        seen = d.nextSeenOrRead,
+                        bookmark = d.bookmark,
+                        fillermark = d.fillermark,
+                        lastSecondSeen = if (d.useLocalPos) dbEp.lastSecondSeen else base.lastSecondSeen,
+                    )
                 }
             }
-            .partition { it.id > 0 }
+        }.partition { it.id > 0 }
 
         insertNewEpisodes(newEpisodes)
         updateExistingEpisodes(existingEpisodes)
-    }
-
-    private fun updateEpisodeBasedOnSyncState(episode: Episode, dbEpisode: Episode, isSync: Boolean): Episode {
-        return if (isSync) {
-            episode.copy(
-                id = dbEpisode.id,
-                bookmark = episode.bookmark || dbEpisode.bookmark,
-                fillermark = episode.fillermark || dbEpisode.fillermark,
-                seen = episode.seen,
-                lastSecondSeen = episode.lastSecondSeen,
-            )
-        } else {
-            episode.copyFrom(dbEpisode).copy(
-                id = dbEpisode.id,
-                bookmark = episode.bookmark || dbEpisode.bookmark,
-                fillermark = episode.fillermark || dbEpisode.fillermark,
-            ).let {
-                when {
-                    dbEpisode.seen && !it.seen -> it.copy(seen = true, lastSecondSeen = dbEpisode.lastSecondSeen)
-
-                    it.lastSecondSeen == 0L && dbEpisode.lastSecondSeen != 0L -> it.copy(
-                        lastSecondSeen = dbEpisode.lastSecondSeen,
-                    )
-
-                    else -> it
-                }
-            }
-        }
     }
 
     private fun Episode.forComparison() =

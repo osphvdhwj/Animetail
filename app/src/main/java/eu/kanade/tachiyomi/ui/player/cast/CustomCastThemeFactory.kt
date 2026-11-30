@@ -10,9 +10,6 @@ import androidx.mediarouter.app.MediaRouteControllerDialogFragment
 import androidx.mediarouter.app.MediaRouteDialogFactory
 import eu.kanade.tachiyomi.R
 
-/**
- * Core component for CustomCastThemeFactory within the Animetail presentation and UI layer.
- */
 class CustomCastProvider(context: Context) : MediaRouteActionProvider(context) {
     init {
         dialogFactory = CustomCastThemeFactory()

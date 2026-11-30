@@ -25,3 +25,7 @@ local.properties
 # Agent workspace files
 .agents/
 .zcode/
+.tavily/
+
+# Rust build artifacts (keep checked-in jniLibs/*.so and Cargo.toml/Cargo.lock)
+rust/*/target/

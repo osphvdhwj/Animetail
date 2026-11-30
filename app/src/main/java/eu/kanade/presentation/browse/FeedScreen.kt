@@ -32,17 +32,23 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.browse.anime.components.AnimeSourceIcon
 import eu.kanade.presentation.browse.components.GlobalSearchCardRow
+import eu.kanade.presentation.browse.manga.components.GlobalMangaSearchCardRow
+import eu.kanade.presentation.browse.manga.components.MangaSourceIcon
 import eu.kanade.tachiyomi.animesource.AnimeCatalogueSource
+import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.anime.getNameForAnimeInfo
+import eu.kanade.tachiyomi.source.manga.getNameForMangaInfo
 import eu.kanade.tachiyomi.ui.browse.feed.FeedScreenState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.domain.entries.anime.model.Anime
+import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.source.anime.model.AnimeSource
 import tachiyomi.domain.source.anime.model.FeedSavedSearch
 import tachiyomi.domain.source.anime.model.SavedSearch
+import tachiyomi.domain.source.manga.model.Source as DomainMangaSource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
@@ -56,11 +62,26 @@ import tachiyomi.presentation.core.util.plus
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * UI presentation composable for FeedScreen.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
+ * Unified source option for Feed dialogs supporting both Anime and Manga extensions.
  */
+sealed interface FeedSourceOption {
+    val id: Long
+    val name: String
+    val supportsLatest: Boolean
+
+    data class Anime(val source: AnimeCatalogueSource) : FeedSourceOption {
+        override val id: Long get() = source.id
+        override val name: String get() = source.name
+        override val supportsLatest: Boolean get() = source.supportsLatest
+    }
+
+    data class Manga(val source: CatalogueSource) : FeedSourceOption {
+        override val id: Long get() = source.id
+        override val name: String get() = source.name
+        override val supportsLatest: Boolean get() = source.supportsLatest
+    }
+}
+
 data class FeedItemUI(
     val feed: FeedSavedSearch,
     val savedSearch: SavedSearch?,
@@ -68,6 +89,8 @@ data class FeedItemUI(
     val title: String,
     val subtitle: String,
     val results: List<Anime>?,
+    val mangaSource: CatalogueSource? = null,
+    val mangaResults: List<Manga>? = null,
 )
 
 @Composable
@@ -85,6 +108,11 @@ fun FeedScreen(
     // KMK <--
     onRefresh: () -> Unit,
     getAnimeState: @Composable (Anime) -> State<Anime>,
+    onClickSavedMangaSearch: (SavedSearch, CatalogueSource) -> Unit = { _, _ -> },
+    onClickMangaSource: (CatalogueSource) -> Unit = {},
+    onClickMangaEntry: (Manga) -> Unit = {},
+    onLongClickMangaEntry: (Manga) -> Unit = {},
+    getMangaEntryState: @Composable (Manga) -> State<Manga> = { remember(it) { mutableStateOf(it) } },
 ) {
     when {
         state.isLoading -> LoadingScreen()
@@ -119,16 +147,26 @@ fun FeedScreen(
                     itemsIndexed(
                         items = feeds,
                         key = { _, it -> "feed-${it.feed.id}" },
-                    ) { index, item ->
+                        contentType = { _, _ -> "feed_item" },
+                    ) { _, item ->
                         // KMK <--
                         GlobalSearchResultItem(
                             title = item.title,
                             subtitle = item.subtitle,
                             onClick = {
-                                if (item.savedSearch != null && item.source != null) {
-                                    onClickSavedSearch(item.savedSearch, item.source)
-                                } else if (item.source != null) {
-                                    onClickSource(item.source)
+                                when {
+                                    item.savedSearch != null && item.source != null -> {
+                                        onClickSavedSearch(item.savedSearch, item.source)
+                                    }
+                                    item.source != null -> {
+                                        onClickSource(item.source)
+                                    }
+                                    item.savedSearch != null && item.mangaSource != null -> {
+                                        onClickSavedMangaSearch(item.savedSearch, item.mangaSource)
+                                    }
+                                    item.mangaSource != null -> {
+                                        onClickMangaSource(item.mangaSource)
+                                    }
                                 }
                             },
                             modifier = Modifier.animateItem(),
@@ -140,6 +178,9 @@ fun FeedScreen(
                                 // KMK -->
                                 onLongClickManga = onLongClickManga,
                                 // KMK <--
+                                getMangaEntryState = getMangaEntryState,
+                                onClickMangaEntry = onClickMangaEntry,
+                                onLongClickMangaEntry = onLongClickMangaEntry,
                             )
                         }
                     }
@@ -157,7 +198,32 @@ fun FeedItem(
     // KMK -->
     onLongClickManga: (Anime) -> Unit,
     // KMK <--
+    getMangaEntryState: @Composable ((Manga) -> State<Manga>) = { remember(it) { mutableStateOf(it) } },
+    onClickMangaEntry: (Manga) -> Unit = {},
+    onLongClickMangaEntry: (Manga) -> Unit = {},
 ) {
+    if (item.mangaSource != null) {
+        when {
+            item.mangaResults == null -> {
+                GlobalSearchLoadingResultItem()
+            }
+
+            item.mangaResults.isEmpty() -> {
+                GlobalSearchErrorResultItem(message = stringResource(MR.strings.no_results_found))
+            }
+
+            else -> {
+                GlobalMangaSearchCardRow(
+                    titles = item.mangaResults,
+                    getManga = getMangaEntryState,
+                    onClick = onClickMangaEntry,
+                    onLongClick = onLongClickMangaEntry,
+                )
+            }
+        }
+        return
+    }
+
     when {
         item.results == null -> {
             GlobalSearchLoadingResultItem()
@@ -182,9 +248,9 @@ fun FeedItem(
 
 @Composable
 fun FeedAddDialog(
-    sources: ImmutableList<AnimeCatalogueSource>,
+    sources: ImmutableList<FeedSourceOption>,
     onDismiss: () -> Unit,
-    onClickAdd: (AnimeCatalogueSource?) -> Unit,
+    onClickAdd: (FeedSourceOption?) -> Unit,
 ) {
     // KMK -->
     var query by remember { mutableStateOf("") }
@@ -199,18 +265,34 @@ fun FeedAddDialog(
             }
         }
     val composeOptions: List<@Composable () -> Unit> = sourceList
-        .map {
+        .map { option ->
             {
-                val source = AnimeSource(
-                    id = it.id,
-                    lang = it.lang,
-                    name = it.name,
-                    supportsLatest = it.supportsLatest,
-                    isStub = false,
-                )
-                AnimeSourceIcon(source = source)
-                Spacer(modifier = Modifier.width(MaterialTheme.padding.extraSmall))
-                Text(text = it.getNameForAnimeInfo())
+                when (option) {
+                    is FeedSourceOption.Anime -> {
+                        val source = AnimeSource(
+                            id = option.source.id,
+                            lang = option.source.lang,
+                            name = option.source.name,
+                            supportsLatest = option.source.supportsLatest,
+                            isStub = false,
+                        )
+                        AnimeSourceIcon(source = source)
+                        Spacer(modifier = Modifier.width(MaterialTheme.padding.extraSmall))
+                        Text(text = option.source.getNameForAnimeInfo())
+                    }
+                    is FeedSourceOption.Manga -> {
+                        val source = DomainMangaSource(
+                            id = option.source.id,
+                            lang = option.source.lang,
+                            name = option.source.name,
+                            supportsLatest = option.source.supportsLatest,
+                            isStub = false,
+                        )
+                        MangaSourceIcon(source = source)
+                        Spacer(modifier = Modifier.width(MaterialTheme.padding.extraSmall))
+                        Text(text = option.source.getNameForMangaInfo())
+                    }
+                }
             }
         }
     // KMK <--
@@ -248,6 +330,21 @@ fun FeedAddSearchDialog(
     savedSearches: ImmutableList<SavedSearch?>,
     onDismiss: () -> Unit,
     onClickAdd: (AnimeCatalogueSource, SavedSearch?) -> Unit,
+) {
+    FeedAddSearchDialog(
+        source = FeedSourceOption.Anime(source),
+        savedSearches = savedSearches,
+        onDismiss = onDismiss,
+        onClickAdd = { _, search -> onClickAdd(source, search) },
+    )
+}
+
+@Composable
+fun FeedAddSearchDialog(
+    source: FeedSourceOption,
+    savedSearches: ImmutableList<SavedSearch?>,
+    onDismiss: () -> Unit,
+    onClickAdd: (FeedSourceOption, SavedSearch?) -> Unit,
 ) {
     var selected by remember { mutableStateOf<Int?>(null) }
     AlertDialog(

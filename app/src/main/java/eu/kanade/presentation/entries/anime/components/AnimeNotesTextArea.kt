@@ -59,12 +59,6 @@ private const val MAX_LENGTH_WARN = MAX_LENGTH * 0.9
 private val NotesToolbarHeight = 56.dp
 
 @Composable
-/**
- * UI presentation composable for AnimeNotesTextArea.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun AnimeNotesTextArea(
     state: AnimeNotesScreen.State,
     onUpdate: (String) -> Unit,

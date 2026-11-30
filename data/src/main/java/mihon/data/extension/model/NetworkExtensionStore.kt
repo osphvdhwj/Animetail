@@ -89,3 +89,86 @@ data class NetworkExtensionStore(
         )
     }
 }
+
+/**
+ * Classic/v1 Protobuf schema for Aniyomi and legacy extension repository indexes (index.pb).
+ * In v1, extensions are at @ProtoNumber(5) directly on the store, and sources are at @ProtoNumber(7).
+ */
+@SuppressLint("UnsafeOptInUsageError")
+@Serializable
+data class NetworkV1ExtensionStore(
+    @ProtoNumber(1) val name: String,
+    @ProtoNumber(2) val badgeLabel: String,
+    @ProtoNumber(3) val signingKey: String,
+    @ProtoNumber(4) val contact: NetworkExtensionStore.Contact,
+    @ProtoNumber(5) val extensions: List<Extension> = emptyList(),
+) : BaseNetworkExtensionStore {
+    @Serializable
+    data class Extension(
+        @ProtoNumber(1) val name: String,
+        @ProtoNumber(2) val packageName: String,
+        @ProtoNumber(3) val resources: NetworkExtensionStore.Resources,
+        @ProtoNumber(4) val extensionLib: String,
+        @ProtoNumber(5) val versionCode: Long,
+        @ProtoNumber(6) val versionName: String,
+        @ProtoNumber(7) val sources: List<Source> = emptyList(),
+    )
+
+    @Serializable
+    data class Source(
+        @ProtoNumber(1) val id: Long,
+        @ProtoNumber(2) val name: String,
+        @ProtoNumber(3) val language: String,
+        @ProtoNumber(4) val homeUrl: String = "",
+        @ProtoNumber(5) val mirrorUrls: List<String> = emptyList(),
+        @ProtoNumber(7) val message: String? = null,
+    )
+
+    fun toV2Store(): NetworkExtensionStore {
+        return NetworkExtensionStore(
+            name = name,
+            badgeLabel = badgeLabel,
+            signingKey = signingKey,
+            contact = contact,
+            extensionList = NetworkExtensionStore.ExtensionList(
+                extensions = extensions.map { ext ->
+                    NetworkExtensionStore.Extension(
+                        name = ext.name,
+                        packageName = ext.packageName,
+                        resources = ext.resources,
+                        extensionLib = ext.extensionLib,
+                        versionCode = ext.versionCode,
+                        versionName = ext.versionName,
+                        contentWarning = NetworkExtensionStore.ContentWarning.UNSPECIFIED,
+                        sources = ext.sources.map { src ->
+                            NetworkExtensionStore.Source(
+                                id = src.id,
+                                name = src.name,
+                                language = src.language,
+                                homeUrl = src.homeUrl,
+                                mirrorUrls = src.mirrorUrls,
+                                message = src.message,
+                            )
+                        },
+                    )
+                },
+            ),
+            extensionListUrl = null,
+        )
+    }
+
+    override fun toExtensionStore(indexUrl: String): ExtensionStore {
+        return ExtensionStore(
+            indexUrl = indexUrl,
+            name = name,
+            badgeLabel = badgeLabel,
+            signingKey = signingKey,
+            contact = ExtensionStore.Contact(
+                website = contact.website,
+                discord = contact.discord,
+            ),
+            isLegacy = false,
+            extensionListUrl = null,
+        )
+    }
+}

@@ -25,7 +25,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.playerFrostedGlass
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -51,12 +54,6 @@ import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.presentation.core.components.material.padding
 
 @Immutable
-/**
- * UI presentation composable for SeekBar.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 data class IndexedSegment(
     val name: String,
     val start: Float,
@@ -98,7 +95,10 @@ fun SeekbarWithTimers(
 
     val clickEvent = LocalPlayerButtonsClickEvent.current
     Row(
-        modifier = modifier.height(48.dp),
+        modifier = modifier
+            .height(48.dp)
+            .playerFrostedGlass(shape = DS.radiusPill, alpha = 0.52f)
+            .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
     ) {
@@ -136,8 +136,8 @@ fun SeekbarWithTimers(
             colors = SeekerDefaults.seekerColors(
                 progressColor = MaterialTheme.colorScheme.primary,
                 thumbColor = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.background,
-                readAheadColor = MaterialTheme.colorScheme.inversePrimary,
+                trackColor = Color.White.copy(alpha = 0.25f),
+                readAheadColor = Color.White.copy(alpha = 0.55f),
             ),
         )
         VideoTimer(

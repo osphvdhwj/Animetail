@@ -16,14 +16,18 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.browse.anime.components.BaseAnimeSourceItem
 import eu.kanade.tachiyomi.ui.browse.anime.source.AnimeSourcesViewModel
 import eu.kanade.tachiyomi.ui.browse.anime.source.browse.BrowseAnimeSourceViewModel.Listing
@@ -42,17 +46,10 @@ import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.theme.header
 import tachiyomi.presentation.core.util.plus
-import eu.kanade.presentation.browse.components.BrowsePortalHeader
 import eu.kanade.presentation.browse.components.EmptySourcesDiscoveryCard
 import tachiyomi.source.local.entries.anime.LocalAnimeSource
 
 @Composable
-/**
- * UI presentation composable for AnimeSourcesScreen.
- *
- * Renders the interface in Material 3 design, binding reactive state
- * and dispatching user interactions to parent handlers.
- */
 fun AnimeSourcesScreen(
     state: AnimeSourcesViewModel.State,
     contentPadding: PaddingValues,
@@ -77,22 +74,8 @@ fun AnimeSourcesScreen(
 
         else -> {
             ScrollbarLazyColumn(
-                contentPadding = contentPadding + topSmallPaddingValues,
+                contentPadding = contentPadding + topSmallPaddingValues + PaddingValues(bottom = 96.dp),
             ) {
-                if (onGlobalSearchClick != null || onExtensionsClick != null) {
-                    item(key = "browse_discovery_banner") {
-                        BrowsePortalHeader(
-                            isAnime = true,
-                            onGlobalSearchClick = onGlobalSearchClick ?: {},
-                            onExtensionsClick = onExtensionsClick ?: {},
-                            onWebPortalsClick = onWebPortalsClick,
-                            onFeedClick = onFeedClick,
-                            onMigrateClick = onMigrateClick,
-                            onFilterClick = onFilterClick,
-                        )
-                    }
-                }
-
                 items(
                     items = state.items,
                     contentType = {
@@ -157,10 +140,14 @@ private fun AnimeSourceHeader(
         // SY <--
         modifier = modifier
             .padding(
-                horizontal = MaterialTheme.padding.medium,
-                vertical = MaterialTheme.padding.small,
+                start = 16.dp,
+                end = 16.dp,
+                top = 12.dp,
+                bottom = 4.dp,
             ),
-        style = MaterialTheme.typography.header,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.primary,
     )
 }
 
@@ -183,12 +170,20 @@ private fun AnimeSourceItem(
         onLongClickItem = { onLongClickItem(source) },
         action = {
             if (source.supportsLatest && showLatest) {
-                TextButton(onClick = { onClickItem(source, Listing.Latest) }) {
+                Surface(
+                    shape = DS.radiusPill,
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                    modifier = Modifier
+                        .padding(end = 4.dp)
+                        .clip(DS.radiusPill)
+                        .clickable { onClickItem(source, Listing.Latest) },
+                ) {
                     Text(
                         text = stringResource(MR.strings.latest),
-                        style = LocalTextStyle.current.copy(
-                            color = MaterialTheme.colorScheme.primary,
-                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     )
                 }
             }

@@ -7,7 +7,7 @@
 # Aniyomi Plus 🚀
 
 ### The ultimate all-in-one Anime, Manga, Manhwa, Tracking & Standalone Video Player powerhouse for Android.
-Built upon **Mihon**, **Aniyomi**, **Kuukiyomi**, and **Animetail**, supercharged with **DailyAL Discover Experience**, **Material 3 Expressive Design**, **Global Anime Power Features**, **High-Performance MPV Video Player**, and **Universal Multi-Tracker Hub**.
+Built upon **Mihon**, **Aniyomi**, **Kuukiyomi**, and **Animetail**, supercharged with a **Unified Frosted Glass & Spring Motion Design System (`DS`)**, **Rust Native Core Engine**, **DailyAL Discover Experience**, **High-Performance MPV Video Player**, and **Universal Multi-Tracker Hub**.
 
 [![GitHub Release](https://img.shields.io/badge/Release-Aniyomi%20Plus-6366f1?style=for-the-badge&logo=android)](https://github.com/osphvdhwj/Animetail/releases)
 [![Architecture](https://img.shields.io/badge/ABI-arm64--v8a-emerald?style=for-the-badge)](https://github.com/osphvdhwj/Animetail)
@@ -82,11 +82,22 @@ Built upon **Mihon**, **Aniyomi**, **Kuukiyomi**, and **Animetail**, supercharge
 
 ---
 
-### 🍏 7. Apple-Grade Product & UX Continuity
-* **Next Episode Autoplay Overlay**: 20-second countdown card with next episode title, animated progress bar, and "Play Now" button as credits roll.
-* **Context-Aware AniSkip**: Floating "Skip Intro" / "Skip Outro" button appears during theme songs without manual scrubbing.
-* **Hold for 2X Speed**: Press and hold anywhere on screen for instant 2x speed boost with tactile feedback.
-* **Scroll-Aware Floating Action Button**: Seamlessly slides and fades out during feed scrolling, returning when scrolling pauses.
+### 🍏 7. Unified Frosted Glass UI & Spring Motion (`DS`)
+* **App-Wide Design System (`tachiyomi.presentation.core.design.DS`)**: Cohesive corner radii (`8dp`–`24dp` & pill capsules), specular hairline glass borders, high-legibility `0.96f` modal/sheet/dialog overlays (`AppAlertDialog`, `AdaptiveSheet`, `TabbedDialog`, `DropdownMenu`), and medium-bouncy spring physics (`bouncyPress`, `bouncyClickable`, `bouncyCombinedClickable`).
+* **Morphing Floating Navigation Island**: Animates smoothly into a compact floating pill on scroll and expands cleanly with bouncy selection indicators.
+* **Redesigned Player HUD, Reader Overlays, Discover, History, More & Grouped Settings**: Frosted dark glass video player HUD (`playerFrostedGlass`), floating capsule manga reader bars, grouped frosted preference cards, unified Bento Stats cards, and streamlined History cards without cluttered action buttons.
+
+---
+
+### 🦀 8. Rust Native Core (`animetail_core` + `RustCoreEngine`)
+* **Zero-Overhead Native Acceleration (`libanimetail_rust.so`)**: Fuzzy ranking, canonical title normalization, natural media-number sorting, FNV-1a hashing, reader page/download scheduling, library filtering, and video aspect/gesture calculations compiled to native `arm64-v8a` JNI with a deterministic pure-JVM fallback (`RustCoreEngineTest`).
+
+---
+
+### 📦 9. Extension Installer & UX Polish
+* **Rooted APK Installer (`RootInstaller`)**: Fixed root extension installation via `su -c` with main-thread error/toast dispatching.
+* **Next Episode Autoplay & AniSkip**: 20-second countdown card, floating "Skip Intro" / "Skip Outro" pill, and press-and-hold 2X speed boost.
+* **Scroll-Aware FAB**: Slides and scales smoothly with feed scroll state.
 * **Unique Modern Emblem**: Bespoke cosmic obsidian gradient launcher background with radiant manga-and-play vector icon.
 
 ---

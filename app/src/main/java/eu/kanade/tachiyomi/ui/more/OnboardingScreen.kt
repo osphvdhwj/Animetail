@@ -16,12 +16,6 @@ import mihon.app.di.appGraph
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 
-/**
- * Screen-level composable hierarchy for OnboardingScreen.
- *
- * Configures the scaffold, top app bars, scroll behavior,
- * and responsive content layout for this screen.
- */
 class OnboardingScreen : Screen() {
 
     @Composable

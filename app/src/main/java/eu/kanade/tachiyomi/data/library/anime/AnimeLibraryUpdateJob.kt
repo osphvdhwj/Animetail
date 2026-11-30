@@ -280,51 +280,52 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         val skippedUpdates = mutableListOf<Pair<Anime, String?>>()
         val (_, fetchWindowUpperBound) = animeFetchInterval.getWindow(ZonedDateTime.now())
 
-        animeToUpdate = lastToUpdateWithSeasons
-            // SY -->
-            .distinctBy { it.anime.id }
-            // SY <--
-            .filter {
-                when {
-                    it.anime.updateStrategy != AnimeUpdateStrategy.ALWAYS_UPDATE -> {
-                        skippedUpdates.add(
-                            it.anime to context.stringResource(MR.strings.skipped_reason_not_always_update),
-                        )
-                        false
-                    }
+        val distinctCandidates = lastToUpdateWithSeasons.distinctBy { it.anime.id }
+        var restrictionsMask = 0
+        if (ENTRY_NON_COMPLETED in restrictions) restrictionsMask = restrictionsMask or 1
+        if (ENTRY_HAS_UNVIEWED in restrictions) restrictionsMask = restrictionsMask or 2
+        if (ENTRY_NON_VIEWED in restrictions) restrictionsMask = restrictionsMask or 4
+        if (ENTRY_OUTSIDE_RELEASE_PERIOD in restrictions) restrictionsMask = restrictionsMask or 8
 
-                    ENTRY_NON_COMPLETED in restrictions && it.anime.status.toInt() == SAnime.COMPLETED -> {
-                        skippedUpdates.add(
-                            it.anime to context.stringResource(MR.strings.skipped_reason_completed),
-                        )
-                        false
-                    }
-
-                    ENTRY_HAS_UNVIEWED in restrictions && it.unseenCount != 0L -> {
-                        skippedUpdates.add(
-                            it.anime to context.stringResource(MR.strings.skipped_reason_not_caught_up),
-                        )
-                        false
-                    }
-
-                    ENTRY_NON_VIEWED in restrictions && it.totalCount > 0L && !it.hasStarted -> {
-                        skippedUpdates.add(
-                            it.anime to context.stringResource(MR.strings.skipped_reason_not_started),
-                        )
-                        false
-                    }
-
-                    ENTRY_OUTSIDE_RELEASE_PERIOD in restrictions && it.anime.nextUpdate > fetchWindowUpperBound -> {
-                        skippedUpdates.add(
-                            it.anime to context.stringResource(MR.strings.skipped_reason_not_in_release_period),
-                        )
-                        false
-                    }
-
-                    else -> true
+        val updateFlags = IntArray(distinctCandidates.size) { i ->
+            val item = distinctCandidates[i]
+            var f = 0
+            if (item.anime.updateStrategy == AnimeUpdateStrategy.ALWAYS_UPDATE) f = f or 1
+            if (item.anime.status.toInt() == SAnime.COMPLETED) f = f or 2
+            if (item.unseenCount != 0L) f = f or 4
+            if (item.totalCount > 0L && !item.hasStarted) f = f or 8
+            if (item.anime.nextUpdate > fetchWindowUpperBound) f = f or 16
+            f
+        }
+        val decisions = eu.kanade.tachiyomi.rust.RustCoreEngine.evaluateLibraryUpdateFilters(
+            flagsBitmask = updateFlags,
+            restrictionsMask = restrictionsMask,
+        )
+        animeToUpdate = distinctCandidates.filterIndexed { i, item ->
+            when (decisions[i]) {
+                1 -> {
+                    skippedUpdates.add(item.anime to context.stringResource(MR.strings.skipped_reason_not_always_update))
+                    false
                 }
+                2 -> {
+                    skippedUpdates.add(item.anime to context.stringResource(MR.strings.skipped_reason_completed))
+                    false
+                }
+                3 -> {
+                    skippedUpdates.add(item.anime to context.stringResource(MR.strings.skipped_reason_not_caught_up))
+                    false
+                }
+                4 -> {
+                    skippedUpdates.add(item.anime to context.stringResource(MR.strings.skipped_reason_not_started))
+                    false
+                }
+                5 -> {
+                    skippedUpdates.add(item.anime to context.stringResource(MR.strings.skipped_reason_not_in_release_period))
+                    false
+                }
+                else -> true
             }
-            .sortedBy { it.anime.title }
+        }.sortedBy { it.anime.title }
         // Warn when excessively checking a single source
         val maxUpdatesFromSource = animeToUpdate
             .groupBy { it.anime.source + (0..4).random() }

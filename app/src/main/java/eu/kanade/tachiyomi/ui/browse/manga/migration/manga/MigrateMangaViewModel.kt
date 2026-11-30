@@ -33,12 +33,6 @@ import tachiyomi.domain.source.manga.service.MangaSourceManager
 import kotlin.time.Duration.Companion.seconds
 
 @AssistedInject
-/**
- * State and business logic coordinator for MigrateMangaViewModel.
- *
- * Manages reactive UI state flows, coroutine lifecycle scopes,
- * and interactions with domain repositories and preferences.
- */
 class MigrateMangaViewModel(
     @Assisted private val sourceId: Long,
     private val sourceManager: MangaSourceManager,

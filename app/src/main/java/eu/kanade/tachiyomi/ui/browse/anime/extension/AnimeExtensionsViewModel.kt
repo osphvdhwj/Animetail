@@ -43,12 +43,6 @@ import kotlin.time.Duration.Companion.seconds
 @Inject
 @ViewModelKey
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
-/**
- * State and business logic coordinator for AnimeExtensionsViewModel.
- *
- * Manages reactive UI state flows, coroutine lifecycle scopes,
- * and interactions with domain repositories and preferences.
- */
 class AnimeExtensionsViewModel(
     private val context: Context,
     private val preferences: SourcePreferences,
@@ -132,31 +126,28 @@ class AnimeExtensionsViewModel(
     }
 
     fun searchQueryPredicate(query: String): (AnimeExtension) -> Boolean {
-        val subqueries = query.split(",")
-            .map { it.trim() }
-            .filterNot { it.isBlank() }
-
-        if (subqueries.isEmpty()) return { true }
+        if (query.isBlank()) return { true }
 
         return { extension ->
-            subqueries.any { subquery ->
-                if (extension.name.contains(subquery, ignoreCase = true)) return@any true
+            when (extension) {
+                is AnimeExtension.Installed -> eu.kanade.tachiyomi.rust.RustCoreEngine.matchesExtensionQuery(
+                    query = query,
+                    names = listOf(extension.name) + extension.sources.map { it.name },
+                    urls = extension.sources.mapNotNull { (it as? AnimeHttpSource)?.getHomeUrl() },
+                    ids = extension.sources.map { it.id },
+                )
 
-                when (extension) {
-                    is AnimeExtension.Installed -> extension.sources.any { source ->
-                        source.name.contains(subquery, ignoreCase = true) ||
-                            (source as? AnimeHttpSource)?.getHomeUrl()?.contains(subquery, ignoreCase = true) == true ||
-                            source.id == subquery.toLongOrNull()
-                    }
+                is AnimeExtension.Available -> eu.kanade.tachiyomi.rust.RustCoreEngine.matchesExtensionQuery(
+                    query = query,
+                    names = listOf(extension.name) + extension.sources.map { it.name },
+                    urls = extension.sources.map { it.baseUrl },
+                    ids = extension.sources.map { it.id },
+                )
 
-                    is AnimeExtension.Available -> extension.sources.any {
-                        it.name.contains(subquery, ignoreCase = true) ||
-                            it.baseUrl.contains(subquery, ignoreCase = true) ||
-                            it.id == subquery.toLongOrNull()
-                    }
-
-                    is AnimeExtension.Untrusted -> extension.name.contains(subquery, ignoreCase = true)
-                }
+                is AnimeExtension.Untrusted -> eu.kanade.tachiyomi.rust.RustCoreEngine.matchesExtensionQuery(
+                    query = query,
+                    names = listOf(extension.name),
+                )
             }
         }
     }

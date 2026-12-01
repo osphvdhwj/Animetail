@@ -274,7 +274,7 @@ pub fn evaluate_playback_tick(
                 } else {
                     skip_ui_mode = 1;
                 }
-                next_waiting = waiting_skip_intro - 1;
+                next_waiting = waiting_skip_intro.saturating_sub(1);
             } else if auto_skip {
                 skip_ui_mode = 4;
                 seek_target_sec = next_pos as i32;
@@ -411,6 +411,12 @@ mod tests {
         // Countdown reaches 0 -> auto skip to 100s
         let tick2 = evaluate_playback_tick(20.0, 1420.0, &starts, &types, true, false, true, 0, 5, 0.85);
         assert_eq!(tick2, [1, 4, -1, 100, 0, 0]);
+
+        // The negative sentinel may already be i32::MIN; decrementing it must not overflow.
+        let min_wait = evaluate_playback_tick(
+            15.0, 1420.0, &starts, &types, true, false, true, i32::MIN, 5, 0.85,
+        );
+        assert_eq!(min_wait[2], i32::MIN);
 
         // At 1250s -> watched & download ahead
         let tick3 = evaluate_playback_tick(1250.0, 1420.0, &starts, &types, true, false, true, 5, 5, 0.85);

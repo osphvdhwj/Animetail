@@ -461,10 +461,14 @@ class KitsuApi(private val client: OkHttpClient, interceptor: KitsuInterceptor) 
                             status = status,
                             format = if (isManga) mediaAttributes.mangaType else mediaAttributes.showType,
                             mediaStatus = mediaAttributes.status,
-                            averageScore = mediaAttributes.averageRating?.toDoubleOrNull()?.let { (it * 100.0).toInt() } ?: -1,
+                            averageScore = mediaAttributes.averageRating?.toDoubleOrNull()?.toInt() ?: -1,
                             totalEpisodes = (if (isManga) mediaAttributes.chapterCount else mediaAttributes.episodeCount)
                                 ?.coerceAtMost(Int.MAX_VALUE.toLong())?.toInt() ?: 0,
                             isManga = isManga,
+                            trackingUrl = if (isManga) mangaUrl(mediaId) else animeUrl(mediaId),
+                            startedAt = KitsuDateHelper.parse(attributes.startedAt),
+                            finishedAt = KitsuDateHelper.parse(attributes.finishedAt),
+                            isPrivate = attributes.private,
                         )
                     }
 

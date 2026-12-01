@@ -85,7 +85,7 @@ class TrackerLibraryCoordinator(
      * the complete AniList anime and manga lists when an AniList account is connected.
      * The local tracking store remains usable regardless of network availability.
      */
-    suspend fun importConnectedServices(): TrackerSyncReport {
+    suspend fun importConnectedServices(importRemoteAccounts: Boolean = true): TrackerSyncReport {
         val imported = ArrayList<LocalTrackerEntry>()
         val animeTracks = getAnimeTracks.await()
         val mangaTracks = getMangaTracks.await()
@@ -182,7 +182,7 @@ class TrackerLibraryCoordinator(
 
         var remoteImported = 0
         val aniList = trackerManager.aniList
-        if (aniList.isLoggedIn) {
+        if (importRemoteAccounts && aniList.isLoggedIn) {
             val statuses = listOf("CURRENT", "PLANNING", "COMPLETED", "PAUSED", "DROPPED", "REPEATING")
             for (isManga in listOf(false, true)) {
                 for (status in statuses) {
@@ -299,7 +299,6 @@ class TrackerLibraryCoordinator(
             }
         }
 
-        if (failed > 0 || waiting > 0) enqueueSync()
         TrackerSyncReport(synced = synced, failed = failed, waiting = waiting)
     }
 

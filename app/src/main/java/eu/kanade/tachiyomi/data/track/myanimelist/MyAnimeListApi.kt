@@ -931,9 +931,9 @@ class MyAnimeListApi(
         private const val BASE_API_URL = "https://api.myanimelist.net/v2"
 
         private const val SEARCH_FIELDS =
-            "id,title,synopsis,num_chapters,mean,main_picture,status,media_type,start_date,authors{first_name,last_name}"
+            "id,title,synopsis,num_chapters,mean,main_picture,status,media_type,start_date,authors{first_name,last_name},my_list_status{is_rereading,status,num_chapters_read,score,start_date,finish_date}"
         private const val SEARCH_FIELDS_ANIME =
-            "id,title,synopsis,num_episodes,mean,main_picture,status,media_type,start_date,studios"
+            "id,title,synopsis,num_episodes,mean,main_picture,status,media_type,start_date,studios,my_list_status{is_rewatching,status,num_episodes_watched,score,start_date,finish_date}"
 
         private const val LIST_PAGINATION_AMOUNT = 250
 

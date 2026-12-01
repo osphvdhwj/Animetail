@@ -752,7 +752,7 @@ class TrackingScreenModel(
                     }
                 userListCache[cacheKey] = entries
                 trackerLibrary.store.mergeProviderEntries(entries.map { it.toLocalTrackerEntry() })
-                _trackerLibraryState.value = trackerLibrary.snapshot()
+                trackerLibrary.snapshot()
                 _userListState.value = UserListState.Success(status, entries)
             } catch (_: Throwable) {
                 _userListState.value = UserListState.Error("Failed to load list")

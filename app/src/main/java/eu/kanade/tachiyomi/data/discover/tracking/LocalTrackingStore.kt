@@ -200,7 +200,7 @@ class LocalTrackingStore(context: Context) {
             entries = current.entries.map { entry ->
                 if (entry.id == entryId) entry.copy(
                     notes = notes,
-                    tags = tags.map(String::trim).filter(String::isNotEmpty).distinct(),
+                    tags = tags.map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
                     modifiedAt = now,
                 ) else entry
             },

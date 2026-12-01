@@ -227,7 +227,13 @@ pub fn evaluate_horizontal_seek_drag(
     drag_amount: f32,
     sens_percent: i32,
 ) -> [i32; 3] {
-    if !current_pos_sec.is_finite() || !duration_sec.is_finite() || duration_sec <= 0.0 {
+    if !current_pos_sec.is_finite()
+        || !duration_sec.is_finite()
+        || !start_x.is_finite()
+        || !cur_x.is_finite()
+        || !drag_amount.is_finite()
+        || duration_sec <= 0.0
+    {
         return [0, start_pos_sec.max(0), 0];
     }
     if (current_pos_sec <= 0.0 && drag_amount < 0.0)
@@ -235,13 +241,25 @@ pub fn evaluate_horizontal_seek_drag(
     {
         return [0, start_pos_sec.max(0), 0];
     }
+
     let sens = 0.15_f32 * (sens_percent as f32 / 100.0);
-    let raw_target = start_pos_sec + ((cur_x - start_x) * sens) as i32;
+    let drag_delta = (cur_x - start_x) * sens;
+    if !drag_delta.is_finite() {
+        return [0, start_pos_sec.max(0), 0];
+    }
+
+    // Keep the original i32 drag-offset semantics, but do the subsequent
+    // arithmetic in i64 so extreme start positions cannot overflow.
+    let start = i64::from(start_pos_sec);
+    let raw_target = start + i64::from(drag_delta as i32);
     let max_sec = duration_sec as i32;
-    let clamped_target = raw_target.clamp(0, max_sec.max(0));
-    let delta_min = -start_pos_sec;
-    let delta_max = (duration_sec - start_pos_sec as f32) as i32;
-    let delta = (raw_target - start_pos_sec).clamp(delta_min.min(delta_max), delta_max.max(delta_min));
+    let clamped_target = raw_target.clamp(0, i64::from(max_sec.max(0))) as i32;
+    let delta_min = -start;
+    let delta_max = i64::from((duration_sec - start_pos_sec as f32) as i32);
+    let delta = raw_target
+        .saturating_sub(start)
+        .clamp(delta_min.min(delta_max), delta_max.max(delta_min))
+        .clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
     [1, clamped_target, delta]
 }
 
@@ -332,18 +350,25 @@ pub fn evaluate_seek_accumulation(
     value: i32,
     is_absolute: bool,
 ) -> [i32; 3] {
+    let safe_position = if pos_sec.is_finite() { pos_sec } else { 0.0 };
+    let safe_duration = if duration_sec.is_finite() {
+        duration_sec.max(0.0)
+    } else {
+        0.0
+    };
+
     if is_absolute {
-        let target = value.clamp(0, duration_sec.max(0.0) as i32);
+        let target = value.clamp(0, safe_duration as i32);
         let is_forward = if target > 0 { 1 } else { 0 };
-        let next_accum = target - pos_sec as i32;
+        let next_accum = target.saturating_sub(safe_position as i32);
         [next_accum, is_forward, target]
     } else {
         let is_forward = if value > 0 { 1 } else { 0 };
-        let next_accum = if (value < 0 && current_accum < 0) || (pos_sec + value as f32 > duration_sec)
-        {
+        let next_position = safe_position + value as f32;
+        let next_accum = if (value < 0 && current_accum < 0) || (next_position > safe_duration) {
             0
         } else {
-            current_accum + value
+            current_accum.saturating_add(value)
         };
         [next_accum, is_forward, value]
     }
@@ -507,11 +532,10 @@ pub fn compute_skip_intro_length(default_len: i32, anime_len: i32, disable_skip:
 /// - `13`: toggle_button (arg0 = "show" | "hide" | "toggle")
 /// - `14`: software_keyboard (arg0 = "show" | "hide" | "toggle")
 pub fn parse_lua_invocation(property: &str, value: &str) -> (i32, Vec<String>) {
-    let trimmed = value
-        .strip_prefix('"')
-        .unwrap_or(value)
+    let without_leading_quote = value.strip_prefix('"').unwrap_or(value);
+    let trimmed = without_leading_quote
         .strip_suffix('"')
-        .unwrap_or(value);
+        .unwrap_or(without_leading_quote);
     if trimmed.is_empty() {
         return (0, Vec::new());
     }
@@ -586,6 +610,39 @@ mod tests {
     }
 
     #[test]
+    fn gesture_math_handles_extreme_and_non_finite_inputs() {
+        let seek = evaluate_horizontal_seek_drag(
+            i32::MIN,
+            1.0,
+            10.0,
+            0.0,
+            f32::MAX,
+            1.0,
+            100,
+        );
+        assert_eq!(seek[0], 1);
+        assert_eq!(seek[1], 0);
+        assert!(evaluate_horizontal_seek_drag(
+            10,
+            1.0,
+            10.0,
+            f32::NAN,
+            1.0,
+            1.0,
+            100,
+        )[0] == 0);
+
+        assert_eq!(
+            evaluate_seek_accumulation(10.0, 100.0, i32::MAX, 1, false)[0],
+            i32::MAX
+        );
+        assert_eq!(
+            evaluate_seek_accumulation(f32::NAN, 100.0, 0, 20, true),
+            [20, 1, 20]
+        );
+    }
+
+    #[test]
     fn test_parse_mpv_conf_options() {
         let conf = "# comment\n--no-hwdec\nprofile=gpu-hq\nsub-pos=95\n--sub-pos=80\n";
         let opts = parse_mpv_conf_option_names(conf);
@@ -637,6 +694,8 @@ mod tests {
         let (op, args) = parse_lua_invocation("user-data/aniyomi/seek_by_with_text", "\"15|Skip +15s\"");
         assert_eq!(op, 10);
         assert_eq!(args, vec!["15", "Skip +15s"]);
+        assert_eq!(parse_lua_invocation("show_text", "\"title\""), (1, vec!["title".into()]));
+        assert_eq!(parse_lua_invocation("show_text", "\"title"), (1, vec!["title".into()]));
 
         let sid = create_session(42);
         assert!(sid > 0);

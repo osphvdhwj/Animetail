@@ -9,6 +9,7 @@ import eu.kanade.tachiyomi.data.track.BaseTracker
 import eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch
 import eu.kanade.tachiyomi.data.track.model.TrackAnimeMetadata
 import eu.kanade.tachiyomi.data.track.model.TrackMangaMetadata
+import eu.kanade.tachiyomi.ui.discover.DailyALUserListEntry
 import eu.kanade.tachiyomi.data.track.simkl.dto.SimklOAuth
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -84,6 +85,10 @@ class Simkl(id: Long) : BaseTracker(id, "Simkl"), AnimeTracker {
             add(track)
         }
     }
+
+    /** Imports the authenticated user's anime, television and movie lists. */
+    suspend fun getUserLibraryEntries(type: String): Result<List<DailyALUserListEntry>> =
+        api.getUserLibraryEntries(type)
 
     override suspend fun searchAnime(query: String): List<AnimeTrackSearch> {
         if (query.startsWith(SEARCH_ID_PREFIX)) {

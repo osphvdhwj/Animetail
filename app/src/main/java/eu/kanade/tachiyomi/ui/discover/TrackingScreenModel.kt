@@ -939,13 +939,15 @@ class TrackingScreenModel(
             progress = progress.toDouble(),
             status = status,
             score = providerScore,
+            startedAt = startedAt,
+            finishedAt = finishedAt,
             providers = listOf(
                 ProviderTrackingState(
                     trackerId = TrackerManager.ANILIST,
                     providerName = "AniList",
                     remoteId = mediaId,
                     libraryId = entryId.takeIf { it > 0L },
-                    trackingUrl = if (isManga) {
+                    trackingUrl = trackingUrl ?: if (isManga) {
                         eu.kanade.tachiyomi.data.track.anilist.AnilistApi.mangaUrl(mediaId)
                     } else {
                         eu.kanade.tachiyomi.data.track.anilist.AnilistApi.animeUrl(mediaId)
@@ -954,6 +956,9 @@ class TrackingScreenModel(
                     progress = progress.toDouble(),
                     totalUnits = totalEpisodes.toLong(),
                     score = providerScore,
+                    startedAt = startedAt,
+                    finishedAt = finishedAt,
+                    isPrivate = isPrivate,
                 ),
             ),
         )

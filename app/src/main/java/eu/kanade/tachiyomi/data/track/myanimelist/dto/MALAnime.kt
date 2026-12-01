@@ -19,6 +19,8 @@ data class MALAnime(
     @SerialName("start_date")
     val startDate: String?,
     val studios: List<MALStudioNode> = emptyList(),
+    @SerialName("my_list_status")
+    val myListStatus: MALListAnimeItemStatus? = null,
 )
 
 @Serializable

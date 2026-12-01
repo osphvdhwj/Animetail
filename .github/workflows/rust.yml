@@ -51,6 +51,7 @@ jobs:
         run: cargo clippy --all-targets --locked -- -D warnings
 
       - name: Install Android NDK
+        id: ndk
         uses: nttld/setup-ndk@v1
         with:
           ndk-version: r28c
@@ -59,7 +60,7 @@ jobs:
       - name: Build Android ARM64 native library
         working-directory: rust/animetail_core
         env:
-          CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER: ${{ env.ANDROID_NDK_HOME }}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang
+          CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER: ${{ steps.ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang
         run: cargo build --locked --release --target aarch64-linux-android
 
       - name: Upload ARM64 native library

@@ -14,8 +14,6 @@ import eu.kanade.tachiyomi.data.track.AnimeTracker
 import eu.kanade.tachiyomi.data.track.MangaTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.anilist.AnilistApi
-import eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch
-import eu.kanade.tachiyomi.data.track.model.MangaTrackSearch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import mihon.app.di.appGraph
@@ -180,7 +178,6 @@ class TrackerLibraryCoordinator(
             )
         }
 
-        var remoteImported = 0
         val aniList = trackerManager.aniList
         if (importRemoteAccounts && aniList.isLoggedIn) {
             val statuses = listOf("CURRENT", "PLANNING", "COMPLETED", "PAUSED", "DROPPED", "REPEATING")
@@ -221,7 +218,6 @@ class TrackerLibraryCoordinator(
                                 ),
                             ),
                         )
-                        remoteImported++
                     }
                 }
             }
@@ -259,15 +255,13 @@ class TrackerLibraryCoordinator(
         var failed = 0
         var waiting = 0
         val now = System.currentTimeMillis()
+        val snapshot = store.refresh()
         val changes = store.pendingChanges()
 
         for (change in changes) {
             if (change.nextAttemptAt > now) {
                 waiting++
                 continue
-            }
-            val snapshot = store.snapshot.value.let { current ->
-                if (current.entries.isNotEmpty()) current else store.refresh()
             }
             val entry = snapshot.entries.firstOrNull { it.id == change.entryId }
             val provider = entry?.providers?.firstOrNull { it.trackerId == change.trackerId }
@@ -398,7 +392,7 @@ class TrackerLibraryCoordinator(
             .build()
         WorkManager.getInstance(appContext).enqueueUniqueWork(
             TrackerSyncWorker.UNIQUE_WORK_NAME,
-            ExistingWorkPolicy.KEEP,
+            ExistingWorkPolicy.REPLACE,
             request,
         )
     }

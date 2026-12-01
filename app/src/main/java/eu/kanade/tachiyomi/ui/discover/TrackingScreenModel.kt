@@ -13,6 +13,7 @@ import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerSnapshot
 import eu.kanade.tachiyomi.data.discover.tracking.ProviderTrackingState
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerLibraryCoordinator
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerProviderCapabilities
+import eu.kanade.tachiyomi.data.discover.tracking.TrackerSyncReport
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import tachiyomi.domain.track.anime.interactor.GetAnimeTracks
 import tachiyomi.domain.track.manga.interactor.GetMangaTracks
@@ -106,6 +107,9 @@ class TrackingScreenModel(
 
     private val _trackerProviderCapabilities = MutableStateFlow<List<TrackerProviderCapabilities>>(emptyList())
     val trackerProviderCapabilities: StateFlow<List<TrackerProviderCapabilities>> = _trackerProviderCapabilities.asStateFlow()
+
+    private val _trackerSyncReport = MutableStateFlow(TrackerSyncReport())
+    val trackerSyncReport: StateFlow<TrackerSyncReport> = _trackerSyncReport.asStateFlow()
 
     private val _state = MutableStateFlow<TrackingState>(TrackingState.Loading)
     val state: StateFlow<TrackingState> = _state.asStateFlow()
@@ -202,7 +206,7 @@ class TrackingScreenModel(
         trackerLibrary.schedulePendingSync()
         screenModelScope.launch {
             _trackerProviderCapabilities.value = trackerLibrary.providerCapabilities()
-            trackerLibrary.importConnectedServices(importRemoteAccounts)
+            _trackerSyncReport.value = trackerLibrary.importConnectedServices(importRemoteAccounts)
             _trackerLibraryState.value = trackerLibrary.snapshot()
         }
     }
@@ -268,7 +272,7 @@ class TrackingScreenModel(
 
     fun syncPendingTrackerChanges() {
         screenModelScope.launch {
-            trackerLibrary.syncPending()
+            _trackerSyncReport.value = trackerLibrary.syncPending()
             _trackerLibraryState.value = trackerLibrary.snapshot()
         }
     }

@@ -1,0 +1,70 @@
+name: Rust core
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "rust/animetail_core/**"
+      - ".github/workflows/rust.yml"
+  pull_request:
+    paths:
+      - "rust/animetail_core/**"
+      - ".github/workflows/rust.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-core-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: Rust tests and Android ARM64 build
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+          components: rustfmt, clippy
+
+      - name: Configure Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust/animetail_core
+
+      - name: Test Rust core
+        working-directory: rust/animetail_core
+        run: cargo test --locked
+
+      - name: Check formatting
+        working-directory: rust/animetail_core
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy
+        working-directory: rust/animetail_core
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+      - name: Install Android NDK
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r28c
+          add-to-path: false
+
+      - name: Build Android ARM64 native library
+        working-directory: rust/animetail_core
+        env:
+          CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER: ${{ env.ANDROID_NDK_HOME }}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang
+        run: cargo build --locked --release --target aarch64-linux-android
+
+      - name: Upload ARM64 native library
+        uses: actions/upload-artifact@v4
+        with:
+          name: animetail-rust-arm64-${{ github.sha }}
+          path: rust/animetail_core/target/aarch64-linux-android/release/libanimetail_rust.so
+          if-no-files-found: error

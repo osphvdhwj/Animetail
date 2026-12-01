@@ -82,7 +82,7 @@ class TrackerLibraryCoordinator(
 
     /**
      * Imports every provider link already stored in Animetail's existing database, plus
-     * the complete AniList anime and manga lists when an AniList account is connected.
+     * full remote account libraries for AniList, MyAnimeList and Kitsu when connected.
      * The local tracking store remains usable regardless of network availability.
      */
     suspend fun importConnectedServices(importRemoteAccounts: Boolean = true): TrackerSyncReport {
@@ -230,11 +230,6 @@ class TrackerLibraryCoordinator(
             for (isManga in listOf(false, true)) {
                 val entries = myAnimeList.getUserLibraryEntries(isManga).getOrElse { emptyList() }
                 entries.forEach { entry ->
-                    val trackingUrl = if (entry.isManga) {
-                        "https://myanimelist.net/manga/${entry.mediaId}"
-                    } else {
-                        "https://myanimelist.net/anime/${entry.mediaId}"
-                    }
                     imported += LocalTrackerEntry(
                         id = "",
                         mediaType = if (entry.isManga) "MANGA" else "ANIME",
@@ -249,7 +244,7 @@ class TrackerLibraryCoordinator(
                                 trackerId = TrackerManager.MYANIMELIST,
                                 providerName = "MyAnimeList",
                                 remoteId = entry.mediaId,
-                                trackingUrl = trackingUrl,
+                                trackingUrl = entry.trackingUrl.orEmpty(),
                                 status = entry.status,
                                 progress = entry.progress.toDouble(),
                                 totalUnits = entry.totalEpisodes.toLong(),

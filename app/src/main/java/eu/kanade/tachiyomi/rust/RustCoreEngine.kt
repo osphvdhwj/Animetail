@@ -2378,8 +2378,8 @@ object RustCoreEngine {
                 "ed" -> "1"
                 "recap" -> "2"
                 "mixed-op" -> "3"
-                else -> continue
-            }
+                else -> null
+            } ?: continue
             out.add(code)
             out.add(startPrimitive.content)
             out.add(endPrimitive.content)

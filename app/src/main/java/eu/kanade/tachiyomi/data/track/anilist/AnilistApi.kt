@@ -1879,17 +1879,2495 @@ class AnilistApi(val client: OkHttpClient, val interceptor: AnilistInterceptor) 
         return withIOContext {
             runCatching {
                 val query = """
-                |query UserList(${'$'}status: MediaListStatus, ${'$'}type: MediaType) {
+                |query UserList(
+                |  ${'
+    /**
+     * Fetches the authenticated user's recent list activity (watching/reading
+     * updates), newest first, for the Discover profile's activity feed.
+     */
+    suspend fun getUserActivityFeed(): Result<List<DailyALActivityEntry>> {
+        return withIOContext {
+            runCatching {
+                val viewerId = getCurrentUser().id
+                val query = """
+                |query UserActivity(${'$'}userId: Int) {
+                |  Page(perPage: 15) {
+                |    activities(userId: ${'$'}userId, sort: ID_DESC) {
+                |      ... on ListActivity {
+                |        status
+                |        progress
+                |        createdAt
+                |        media {
+                |          id
+                |          title { romaji }
+                |          coverImage { medium }
+                |        }
+                |      }
+                |    }
+                |  }
+                |}
+                """.trimMargin()
+                val payload = buildJsonObject {
+                    put("query", query)
+                    putJsonObject("variables") {
+                        put("userId", viewerId)
+                    }
+                }
+
+                val responseBody = authClient.newCall(
+                    POST(
+                        API_URL,
+                        body = payload.toString().toRequestBody(jsonMime),
+                    ),
+                ).awaitSuccess().body.string()
+
+                val jsonElement = json.parseToJsonElement(responseBody)
+                val page = jsonElement.jsonObject["data"].asJsonObjectOrNull
+                    ?.get("Page").asJsonObjectOrNull
+                    ?: return@runCatching emptyList()
+
+                page["activities"].asJsonArrayOrNull.orEmpty().mapNotNull { elem ->
+                    val activity = elem.asJsonObjectOrNull ?: return@mapNotNull null
+                    val media = activity["media"].asJsonObjectOrNull ?: return@mapNotNull null
+                    val status = activity["status"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                    DailyALActivityEntry(
+                        mediaId = media["id"]?.jsonPrimitive?.longOrNull ?: 0L,
+                        mediaTitle = media["title"].asJsonObjectOrNull?.get("romaji")
+                            ?.jsonPrimitive?.contentOrNull ?: "Unknown",
+                        mediaCoverUrl = media["coverImage"].asJsonObjectOrNull?.get("medium")
+                            ?.jsonPrimitive?.contentOrNull,
+                        status = status,
+                        progress = activity["progress"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                        createdAt = activity["createdAt"]?.jsonPrimitive?.longOrNull ?: 0L,
+                    )
+                }
+            }.onFailure { e ->
+                logcat(LogPriority.ERROR, e) { "DailyAL: Failed to retrieve user activity feed from AniList" }
+            }
+        }
+    }
+
+    private fun parseDeepMediaDetails(media: JsonObject, requestedId: Long): DailyALMediaDetails {
+        val id = media["id"]?.jsonPrimitive?.longOrNull ?: requestedId
+        val titleObj = media["title"].asJsonObjectOrNull
+        val userPreferred = titleObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+        val english = titleObj?.get("english")?.jsonPrimitive?.contentOrNull
+        val romaji = titleObj?.get("romaji")?.jsonPrimitive?.contentOrNull
+        val native = titleObj?.get("native")?.jsonPrimitive?.contentOrNull
+        val displayTitle = userPreferred ?: english ?: romaji ?: native ?: "Unknown"
+
+        val coverImg = media["coverImage"].asJsonObjectOrNull
+        val coverUrl = coverImg?.get("extraLarge")?.jsonPrimitive?.contentOrNull
+            ?: coverImg?.get("large")?.jsonPrimitive?.contentOrNull
+        val bannerUrl = media["bannerImage"]?.jsonPrimitive?.contentOrNull
+        val format = media["format"]?.jsonPrimitive?.contentOrNull
+        val status = media["status"]?.jsonPrimitive?.contentOrNull
+        val episodes = media["episodes"]?.jsonPrimitive?.intOrNull
+        val duration = media["duration"]?.jsonPrimitive?.intOrNull
+        val season = media["season"]?.jsonPrimitive?.contentOrNull
+        val seasonYear = media["seasonYear"]?.jsonPrimitive?.intOrNull
+        val meanScore = media["meanScore"]?.jsonPrimitive?.intOrNull
+            ?: media["averageScore"]?.jsonPrimitive?.intOrNull
+        val popularity = media["popularity"]?.jsonPrimitive?.intOrNull
+
+        val rank = media["rankings"].asJsonArrayOrNull?.firstOrNull().asJsonObjectOrNull?.get("rank")?.jsonPrimitive?.intOrNull
+        val synopsis = media["description"]?.jsonPrimitive?.contentOrNull?.htmlDecode()
+        val genres = media["genres"].asJsonArrayOrNull?.mapNotNull { it.jsonPrimitive.contentOrNull } ?: emptyList()
+        val tags = media["tags"].asJsonArrayOrNull?.mapNotNull { it.asJsonObjectOrNull?.get("name")?.jsonPrimitive?.contentOrNull } ?: emptyList()
+
+        val trailerObj = media["trailer"].asJsonObjectOrNull
+        val trailerId = trailerObj?.get("id")?.jsonPrimitive?.contentOrNull
+        val trailerSite = trailerObj?.get("site")?.jsonPrimitive?.contentOrNull
+        val trailerUrl = when {
+            trailerId == null -> null
+            trailerSite.equals("youtube", ignoreCase = true) -> "https://www.youtube.com/watch?v=$trailerId"
+            trailerSite.equals("dailymotion", ignoreCase = true) -> "https://www.dailymotion.com/video/$trailerId"
+            else -> trailerId
+        }
+
+        // Characters
+        val characters = media["characters"].asJsonObjectOrNull?.get("edges").asJsonArrayOrNull?.mapNotNull { edgeElem ->
+            val edge = edgeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val role = edge["role"]?.jsonPrimitive?.contentOrNull ?: "SUPPORTING"
+            val charNode = edge["node"].asJsonObjectOrNull ?: return@mapNotNull null
+            val charId = charNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val charNameObj = charNode["name"].asJsonObjectOrNull
+            val charName = charNameObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: charNameObj?.get("full")?.jsonPrimitive?.contentOrNull
+                ?: "Unknown Character"
+            val charNative = charNameObj?.get("native")?.jsonPrimitive?.contentOrNull
+            val charImage = charNode["image"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+
+            val voiceActors = edge["voiceActors"].asJsonArrayOrNull?.mapNotNull { vaElem ->
+                val vaNode = vaElem.asJsonObjectOrNull ?: return@mapNotNull null
+                val vaId = vaNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+                val vaNameObj = vaNode["name"].asJsonObjectOrNull
+                val vaName = vaNameObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                    ?: vaNameObj?.get("full")?.jsonPrimitive?.contentOrNull
+                    ?: "Unknown Voice Actor"
+                val vaNative = vaNameObj?.get("native")?.jsonPrimitive?.contentOrNull
+                val vaLang = vaNode["language"]?.jsonPrimitive?.contentOrNull ?: "Japanese"
+                val vaImage = vaNode["image"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+                DailyALVoiceActor(
+                    id = vaId,
+                    name = vaName,
+                    nativeName = vaNative,
+                    language = vaLang,
+                    imageUrl = vaImage,
+                )
+            } ?: emptyList()
+
+            DailyALCharacterRole(
+                id = charId,
+                name = charName,
+                nativeName = charNative,
+                imageUrl = charImage,
+                role = role,
+                voiceActors = voiceActors,
+            )
+        } ?: emptyList()
+
+        // Staff
+        val staff = media["staff"].asJsonObjectOrNull?.get("edges").asJsonArrayOrNull?.mapNotNull { edgeElem ->
+            val edge = edgeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val role = edge["role"]?.jsonPrimitive?.contentOrNull ?: "Staff"
+            val staffNode = edge["node"].asJsonObjectOrNull ?: return@mapNotNull null
+            val staffId = staffNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val staffNameObj = staffNode["name"].asJsonObjectOrNull
+            val staffName = staffNameObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: staffNameObj?.get("full")?.jsonPrimitive?.contentOrNull
+                ?: "Unknown Staff"
+            val staffImage = staffNode["image"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            DailyALStaffRole(
+                id = staffId,
+                name = staffName,
+                role = role,
+                imageUrl = staffImage,
+            )
+        } ?: emptyList()
+
+        // Relations
+        val relations = media["relations"].asJsonObjectOrNull?.get("edges").asJsonArrayOrNull?.mapNotNull { edgeElem ->
+            val edge = edgeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val relationType = edge["relationType"]?.jsonPrimitive?.contentOrNull ?: "RELATED"
+            val relNode = edge["node"].asJsonObjectOrNull ?: return@mapNotNull null
+            val relId = relNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val relTitleObj = relNode["title"].asJsonObjectOrNull
+            val relTitle = relTitleObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: relTitleObj?.get("romaji")?.jsonPrimitive?.contentOrNull
+                ?: relTitleObj?.get("english")?.jsonPrimitive?.contentOrNull
+                ?: "Unknown Related"
+            val relFormat = relNode["format"]?.jsonPrimitive?.contentOrNull
+            val relStatus = relNode["status"]?.jsonPrimitive?.contentOrNull
+            val relCover = relNode["coverImage"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            val relScore = relNode["meanScore"]?.jsonPrimitive?.intOrNull
+            DailyALRelation(
+                id = relId,
+                title = relTitle,
+                format = relFormat,
+                status = relStatus,
+                relationType = relationType,
+                coverUrl = relCover,
+                meanScore = relScore,
+            )
+        } ?: emptyList()
+
+        // Recommendations
+        val recommendations = media["recommendations"].asJsonObjectOrNull?.get("nodes").asJsonArrayOrNull?.mapNotNull { nodeElem ->
+            val recNode = nodeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val rating = recNode["rating"]?.jsonPrimitive?.intOrNull ?: 0
+            val recMedia = recNode["mediaRecommendation"].asJsonObjectOrNull ?: return@mapNotNull null
+            val recMediaId = recMedia["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val recTitleObj = recMedia["title"].asJsonObjectOrNull
+            val recTitle = recTitleObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: recTitleObj?.get("romaji")?.jsonPrimitive?.contentOrNull
+                ?: recTitleObj?.get("english")?.jsonPrimitive?.contentOrNull
+                ?: "Recommended Media"
+            val recCover = recMedia["coverImage"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            val recScore = recMedia["meanScore"]?.jsonPrimitive?.intOrNull
+            DailyALRecommendation(
+                id = recMediaId,
+                title = recTitle,
+                coverUrl = recCover,
+                meanScore = recScore,
+                ratingCount = rating,
+            )
+        } ?: emptyList()
+
+        // Reviews
+        val reviews = media["reviews"].asJsonObjectOrNull?.get("nodes").asJsonArrayOrNull?.mapNotNull { nodeElem ->
+            val revNode = nodeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val revId = revNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val summary = revNode["summary"]?.jsonPrimitive?.contentOrNull
+            val body = revNode["body"]?.jsonPrimitive?.contentOrNull ?: ""
+            val score = revNode["score"]?.jsonPrimitive?.intOrNull ?: 0
+            val rating = revNode["rating"]?.jsonPrimitive?.intOrNull ?: 0
+            val userObj = revNode["user"].asJsonObjectOrNull
+            val userName = userObj?.get("name")?.jsonPrimitive?.contentOrNull ?: "Anonymous"
+            val userAvatar = userObj?.get("avatar").asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            DailyALReview(
+                id = revId,
+                summary = summary,
+                body = body,
+                score = score,
+                rating = rating,
+                userName = userName,
+                userAvatarUrl = userAvatar,
+            )
+        } ?: emptyList()
+
+        return DailyALMediaDetails(
+            id = id,
+            title = displayTitle,
+            romajiTitle = romaji,
+            nativeTitle = native,
+            coverUrl = coverUrl,
+            bannerUrl = bannerUrl,
+            format = format,
+            episodes = episodes,
+            duration = duration,
+            status = status,
+            season = season,
+            seasonYear = seasonYear,
+            meanScore = meanScore,
+            popularity = popularity,
+            rank = rank,
+            synopsis = synopsis,
+            genres = genres,
+            tags = tags,
+            trailerUrl = trailerUrl,
+            characters = characters,
+            staff = staff,
+            relations = relations,
+            recommendations = recommendations,
+            reviews = reviews,
+        )
+    }
+
+    private fun createDate(dateValue: Long): JsonObject {
+        if (dateValue == 0L) {
+            return buildJsonObject {
+                put("year", JsonNull)
+                put("month", JsonNull)
+                put("day", JsonNull)
+            }
+        }
+
+        val dateTime = Instant.fromEpochMilliseconds(dateValue).toLocalDateTime(TimeZone.currentSystemDefault())
+        return buildJsonObject {
+            put("year", dateTime.year)
+            put("month", dateTime.month.number)
+            put("day", dateTime.day)
+        }
+    }
+
+    companion object {
+        private const val CLIENT_ID = "18376"
+        private const val API_URL = "https://graphql.anilist.co/"
+        private const val BASE_URL = "https://anilist.co/api/v2/"
+        private const val BASE_MANGA_URL = "https://anilist.co/manga/"
+        private const val BASE_ANIME_URL = "https://anilist.co/anime/"
+
+        fun mangaUrl(mediaId: Long): String {
+            return BASE_MANGA_URL + mediaId
+        }
+
+        fun animeUrl(mediaId: Long): String {
+            return BASE_ANIME_URL + mediaId
+        }
+
+        fun authUrl(): Uri = "${BASE_URL}oauth/authorize".toUri().buildUpon()
+            .appendQueryParameter("client_id", CLIENT_ID)
+            .appendQueryParameter("response_type", "token")
+            .build()
+    }
+}
+
+private val JsonElement?.asJsonObjectOrNull: JsonObject?
+    get() = this as? JsonObject
+
+private val JsonElement?.asJsonArrayOrNull: JsonArray?
+    get() = this as? JsonArray
+}status: MediaListStatus,
+                |  ${'
+    /**
+     * Fetches the authenticated user's recent list activity (watching/reading
+     * updates), newest first, for the Discover profile's activity feed.
+     */
+    suspend fun getUserActivityFeed(): Result<List<DailyALActivityEntry>> {
+        return withIOContext {
+            runCatching {
+                val viewerId = getCurrentUser().id
+                val query = """
+                |query UserActivity(${'$'}userId: Int) {
+                |  Page(perPage: 15) {
+                |    activities(userId: ${'$'}userId, sort: ID_DESC) {
+                |      ... on ListActivity {
+                |        status
+                |        progress
+                |        createdAt
+                |        media {
+                |          id
+                |          title { romaji }
+                |          coverImage { medium }
+                |        }
+                |      }
+                |    }
+                |  }
+                |}
+                """.trimMargin()
+                val payload = buildJsonObject {
+                    put("query", query)
+                    putJsonObject("variables") {
+                        put("userId", viewerId)
+                    }
+                }
+
+                val responseBody = authClient.newCall(
+                    POST(
+                        API_URL,
+                        body = payload.toString().toRequestBody(jsonMime),
+                    ),
+                ).awaitSuccess().body.string()
+
+                val jsonElement = json.parseToJsonElement(responseBody)
+                val page = jsonElement.jsonObject["data"].asJsonObjectOrNull
+                    ?.get("Page").asJsonObjectOrNull
+                    ?: return@runCatching emptyList()
+
+                page["activities"].asJsonArrayOrNull.orEmpty().mapNotNull { elem ->
+                    val activity = elem.asJsonObjectOrNull ?: return@mapNotNull null
+                    val media = activity["media"].asJsonObjectOrNull ?: return@mapNotNull null
+                    val status = activity["status"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                    DailyALActivityEntry(
+                        mediaId = media["id"]?.jsonPrimitive?.longOrNull ?: 0L,
+                        mediaTitle = media["title"].asJsonObjectOrNull?.get("romaji")
+                            ?.jsonPrimitive?.contentOrNull ?: "Unknown",
+                        mediaCoverUrl = media["coverImage"].asJsonObjectOrNull?.get("medium")
+                            ?.jsonPrimitive?.contentOrNull,
+                        status = status,
+                        progress = activity["progress"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                        createdAt = activity["createdAt"]?.jsonPrimitive?.longOrNull ?: 0L,
+                    )
+                }
+            }.onFailure { e ->
+                logcat(LogPriority.ERROR, e) { "DailyAL: Failed to retrieve user activity feed from AniList" }
+            }
+        }
+    }
+
+    private fun parseDeepMediaDetails(media: JsonObject, requestedId: Long): DailyALMediaDetails {
+        val id = media["id"]?.jsonPrimitive?.longOrNull ?: requestedId
+        val titleObj = media["title"].asJsonObjectOrNull
+        val userPreferred = titleObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+        val english = titleObj?.get("english")?.jsonPrimitive?.contentOrNull
+        val romaji = titleObj?.get("romaji")?.jsonPrimitive?.contentOrNull
+        val native = titleObj?.get("native")?.jsonPrimitive?.contentOrNull
+        val displayTitle = userPreferred ?: english ?: romaji ?: native ?: "Unknown"
+
+        val coverImg = media["coverImage"].asJsonObjectOrNull
+        val coverUrl = coverImg?.get("extraLarge")?.jsonPrimitive?.contentOrNull
+            ?: coverImg?.get("large")?.jsonPrimitive?.contentOrNull
+        val bannerUrl = media["bannerImage"]?.jsonPrimitive?.contentOrNull
+        val format = media["format"]?.jsonPrimitive?.contentOrNull
+        val status = media["status"]?.jsonPrimitive?.contentOrNull
+        val episodes = media["episodes"]?.jsonPrimitive?.intOrNull
+        val duration = media["duration"]?.jsonPrimitive?.intOrNull
+        val season = media["season"]?.jsonPrimitive?.contentOrNull
+        val seasonYear = media["seasonYear"]?.jsonPrimitive?.intOrNull
+        val meanScore = media["meanScore"]?.jsonPrimitive?.intOrNull
+            ?: media["averageScore"]?.jsonPrimitive?.intOrNull
+        val popularity = media["popularity"]?.jsonPrimitive?.intOrNull
+
+        val rank = media["rankings"].asJsonArrayOrNull?.firstOrNull().asJsonObjectOrNull?.get("rank")?.jsonPrimitive?.intOrNull
+        val synopsis = media["description"]?.jsonPrimitive?.contentOrNull?.htmlDecode()
+        val genres = media["genres"].asJsonArrayOrNull?.mapNotNull { it.jsonPrimitive.contentOrNull } ?: emptyList()
+        val tags = media["tags"].asJsonArrayOrNull?.mapNotNull { it.asJsonObjectOrNull?.get("name")?.jsonPrimitive?.contentOrNull } ?: emptyList()
+
+        val trailerObj = media["trailer"].asJsonObjectOrNull
+        val trailerId = trailerObj?.get("id")?.jsonPrimitive?.contentOrNull
+        val trailerSite = trailerObj?.get("site")?.jsonPrimitive?.contentOrNull
+        val trailerUrl = when {
+            trailerId == null -> null
+            trailerSite.equals("youtube", ignoreCase = true) -> "https://www.youtube.com/watch?v=$trailerId"
+            trailerSite.equals("dailymotion", ignoreCase = true) -> "https://www.dailymotion.com/video/$trailerId"
+            else -> trailerId
+        }
+
+        // Characters
+        val characters = media["characters"].asJsonObjectOrNull?.get("edges").asJsonArrayOrNull?.mapNotNull { edgeElem ->
+            val edge = edgeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val role = edge["role"]?.jsonPrimitive?.contentOrNull ?: "SUPPORTING"
+            val charNode = edge["node"].asJsonObjectOrNull ?: return@mapNotNull null
+            val charId = charNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val charNameObj = charNode["name"].asJsonObjectOrNull
+            val charName = charNameObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: charNameObj?.get("full")?.jsonPrimitive?.contentOrNull
+                ?: "Unknown Character"
+            val charNative = charNameObj?.get("native")?.jsonPrimitive?.contentOrNull
+            val charImage = charNode["image"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+
+            val voiceActors = edge["voiceActors"].asJsonArrayOrNull?.mapNotNull { vaElem ->
+                val vaNode = vaElem.asJsonObjectOrNull ?: return@mapNotNull null
+                val vaId = vaNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+                val vaNameObj = vaNode["name"].asJsonObjectOrNull
+                val vaName = vaNameObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                    ?: vaNameObj?.get("full")?.jsonPrimitive?.contentOrNull
+                    ?: "Unknown Voice Actor"
+                val vaNative = vaNameObj?.get("native")?.jsonPrimitive?.contentOrNull
+                val vaLang = vaNode["language"]?.jsonPrimitive?.contentOrNull ?: "Japanese"
+                val vaImage = vaNode["image"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+                DailyALVoiceActor(
+                    id = vaId,
+                    name = vaName,
+                    nativeName = vaNative,
+                    language = vaLang,
+                    imageUrl = vaImage,
+                )
+            } ?: emptyList()
+
+            DailyALCharacterRole(
+                id = charId,
+                name = charName,
+                nativeName = charNative,
+                imageUrl = charImage,
+                role = role,
+                voiceActors = voiceActors,
+            )
+        } ?: emptyList()
+
+        // Staff
+        val staff = media["staff"].asJsonObjectOrNull?.get("edges").asJsonArrayOrNull?.mapNotNull { edgeElem ->
+            val edge = edgeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val role = edge["role"]?.jsonPrimitive?.contentOrNull ?: "Staff"
+            val staffNode = edge["node"].asJsonObjectOrNull ?: return@mapNotNull null
+            val staffId = staffNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val staffNameObj = staffNode["name"].asJsonObjectOrNull
+            val staffName = staffNameObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: staffNameObj?.get("full")?.jsonPrimitive?.contentOrNull
+                ?: "Unknown Staff"
+            val staffImage = staffNode["image"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            DailyALStaffRole(
+                id = staffId,
+                name = staffName,
+                role = role,
+                imageUrl = staffImage,
+            )
+        } ?: emptyList()
+
+        // Relations
+        val relations = media["relations"].asJsonObjectOrNull?.get("edges").asJsonArrayOrNull?.mapNotNull { edgeElem ->
+            val edge = edgeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val relationType = edge["relationType"]?.jsonPrimitive?.contentOrNull ?: "RELATED"
+            val relNode = edge["node"].asJsonObjectOrNull ?: return@mapNotNull null
+            val relId = relNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val relTitleObj = relNode["title"].asJsonObjectOrNull
+            val relTitle = relTitleObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: relTitleObj?.get("romaji")?.jsonPrimitive?.contentOrNull
+                ?: relTitleObj?.get("english")?.jsonPrimitive?.contentOrNull
+                ?: "Unknown Related"
+            val relFormat = relNode["format"]?.jsonPrimitive?.contentOrNull
+            val relStatus = relNode["status"]?.jsonPrimitive?.contentOrNull
+            val relCover = relNode["coverImage"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            val relScore = relNode["meanScore"]?.jsonPrimitive?.intOrNull
+            DailyALRelation(
+                id = relId,
+                title = relTitle,
+                format = relFormat,
+                status = relStatus,
+                relationType = relationType,
+                coverUrl = relCover,
+                meanScore = relScore,
+            )
+        } ?: emptyList()
+
+        // Recommendations
+        val recommendations = media["recommendations"].asJsonObjectOrNull?.get("nodes").asJsonArrayOrNull?.mapNotNull { nodeElem ->
+            val recNode = nodeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val rating = recNode["rating"]?.jsonPrimitive?.intOrNull ?: 0
+            val recMedia = recNode["mediaRecommendation"].asJsonObjectOrNull ?: return@mapNotNull null
+            val recMediaId = recMedia["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val recTitleObj = recMedia["title"].asJsonObjectOrNull
+            val recTitle = recTitleObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: recTitleObj?.get("romaji")?.jsonPrimitive?.contentOrNull
+                ?: recTitleObj?.get("english")?.jsonPrimitive?.contentOrNull
+                ?: "Recommended Media"
+            val recCover = recMedia["coverImage"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            val recScore = recMedia["meanScore"]?.jsonPrimitive?.intOrNull
+            DailyALRecommendation(
+                id = recMediaId,
+                title = recTitle,
+                coverUrl = recCover,
+                meanScore = recScore,
+                ratingCount = rating,
+            )
+        } ?: emptyList()
+
+        // Reviews
+        val reviews = media["reviews"].asJsonObjectOrNull?.get("nodes").asJsonArrayOrNull?.mapNotNull { nodeElem ->
+            val revNode = nodeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val revId = revNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val summary = revNode["summary"]?.jsonPrimitive?.contentOrNull
+            val body = revNode["body"]?.jsonPrimitive?.contentOrNull ?: ""
+            val score = revNode["score"]?.jsonPrimitive?.intOrNull ?: 0
+            val rating = revNode["rating"]?.jsonPrimitive?.intOrNull ?: 0
+            val userObj = revNode["user"].asJsonObjectOrNull
+            val userName = userObj?.get("name")?.jsonPrimitive?.contentOrNull ?: "Anonymous"
+            val userAvatar = userObj?.get("avatar").asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            DailyALReview(
+                id = revId,
+                summary = summary,
+                body = body,
+                score = score,
+                rating = rating,
+                userName = userName,
+                userAvatarUrl = userAvatar,
+            )
+        } ?: emptyList()
+
+        return DailyALMediaDetails(
+            id = id,
+            title = displayTitle,
+            romajiTitle = romaji,
+            nativeTitle = native,
+            coverUrl = coverUrl,
+            bannerUrl = bannerUrl,
+            format = format,
+            episodes = episodes,
+            duration = duration,
+            status = status,
+            season = season,
+            seasonYear = seasonYear,
+            meanScore = meanScore,
+            popularity = popularity,
+            rank = rank,
+            synopsis = synopsis,
+            genres = genres,
+            tags = tags,
+            trailerUrl = trailerUrl,
+            characters = characters,
+            staff = staff,
+            relations = relations,
+            recommendations = recommendations,
+            reviews = reviews,
+        )
+    }
+
+    private fun createDate(dateValue: Long): JsonObject {
+        if (dateValue == 0L) {
+            return buildJsonObject {
+                put("year", JsonNull)
+                put("month", JsonNull)
+                put("day", JsonNull)
+            }
+        }
+
+        val dateTime = Instant.fromEpochMilliseconds(dateValue).toLocalDateTime(TimeZone.currentSystemDefault())
+        return buildJsonObject {
+            put("year", dateTime.year)
+            put("month", dateTime.month.number)
+            put("day", dateTime.day)
+        }
+    }
+
+    companion object {
+        private const val CLIENT_ID = "18376"
+        private const val API_URL = "https://graphql.anilist.co/"
+        private const val BASE_URL = "https://anilist.co/api/v2/"
+        private const val BASE_MANGA_URL = "https://anilist.co/manga/"
+        private const val BASE_ANIME_URL = "https://anilist.co/anime/"
+
+        fun mangaUrl(mediaId: Long): String {
+            return BASE_MANGA_URL + mediaId
+        }
+
+        fun animeUrl(mediaId: Long): String {
+            return BASE_ANIME_URL + mediaId
+        }
+
+        fun authUrl(): Uri = "${BASE_URL}oauth/authorize".toUri().buildUpon()
+            .appendQueryParameter("client_id", CLIENT_ID)
+            .appendQueryParameter("response_type", "token")
+            .build()
+    }
+}
+
+private val JsonElement?.asJsonObjectOrNull: JsonObject?
+    get() = this as? JsonObject
+
+private val JsonElement?.asJsonArrayOrNull: JsonArray?
+    get() = this as? JsonArray
+}type: MediaType,
+                |  ${'
+    /**
+     * Fetches the authenticated user's recent list activity (watching/reading
+     * updates), newest first, for the Discover profile's activity feed.
+     */
+    suspend fun getUserActivityFeed(): Result<List<DailyALActivityEntry>> {
+        return withIOContext {
+            runCatching {
+                val viewerId = getCurrentUser().id
+                val query = """
+                |query UserActivity(${'$'}userId: Int) {
+                |  Page(perPage: 15) {
+                |    activities(userId: ${'$'}userId, sort: ID_DESC) {
+                |      ... on ListActivity {
+                |        status
+                |        progress
+                |        createdAt
+                |        media {
+                |          id
+                |          title { romaji }
+                |          coverImage { medium }
+                |        }
+                |      }
+                |    }
+                |  }
+                |}
+                """.trimMargin()
+                val payload = buildJsonObject {
+                    put("query", query)
+                    putJsonObject("variables") {
+                        put("userId", viewerId)
+                    }
+                }
+
+                val responseBody = authClient.newCall(
+                    POST(
+                        API_URL,
+                        body = payload.toString().toRequestBody(jsonMime),
+                    ),
+                ).awaitSuccess().body.string()
+
+                val jsonElement = json.parseToJsonElement(responseBody)
+                val page = jsonElement.jsonObject["data"].asJsonObjectOrNull
+                    ?.get("Page").asJsonObjectOrNull
+                    ?: return@runCatching emptyList()
+
+                page["activities"].asJsonArrayOrNull.orEmpty().mapNotNull { elem ->
+                    val activity = elem.asJsonObjectOrNull ?: return@mapNotNull null
+                    val media = activity["media"].asJsonObjectOrNull ?: return@mapNotNull null
+                    val status = activity["status"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                    DailyALActivityEntry(
+                        mediaId = media["id"]?.jsonPrimitive?.longOrNull ?: 0L,
+                        mediaTitle = media["title"].asJsonObjectOrNull?.get("romaji")
+                            ?.jsonPrimitive?.contentOrNull ?: "Unknown",
+                        mediaCoverUrl = media["coverImage"].asJsonObjectOrNull?.get("medium")
+                            ?.jsonPrimitive?.contentOrNull,
+                        status = status,
+                        progress = activity["progress"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                        createdAt = activity["createdAt"]?.jsonPrimitive?.longOrNull ?: 0L,
+                    )
+                }
+            }.onFailure { e ->
+                logcat(LogPriority.ERROR, e) { "DailyAL: Failed to retrieve user activity feed from AniList" }
+            }
+        }
+    }
+
+    private fun parseDeepMediaDetails(media: JsonObject, requestedId: Long): DailyALMediaDetails {
+        val id = media["id"]?.jsonPrimitive?.longOrNull ?: requestedId
+        val titleObj = media["title"].asJsonObjectOrNull
+        val userPreferred = titleObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+        val english = titleObj?.get("english")?.jsonPrimitive?.contentOrNull
+        val romaji = titleObj?.get("romaji")?.jsonPrimitive?.contentOrNull
+        val native = titleObj?.get("native")?.jsonPrimitive?.contentOrNull
+        val displayTitle = userPreferred ?: english ?: romaji ?: native ?: "Unknown"
+
+        val coverImg = media["coverImage"].asJsonObjectOrNull
+        val coverUrl = coverImg?.get("extraLarge")?.jsonPrimitive?.contentOrNull
+            ?: coverImg?.get("large")?.jsonPrimitive?.contentOrNull
+        val bannerUrl = media["bannerImage"]?.jsonPrimitive?.contentOrNull
+        val format = media["format"]?.jsonPrimitive?.contentOrNull
+        val status = media["status"]?.jsonPrimitive?.contentOrNull
+        val episodes = media["episodes"]?.jsonPrimitive?.intOrNull
+        val duration = media["duration"]?.jsonPrimitive?.intOrNull
+        val season = media["season"]?.jsonPrimitive?.contentOrNull
+        val seasonYear = media["seasonYear"]?.jsonPrimitive?.intOrNull
+        val meanScore = media["meanScore"]?.jsonPrimitive?.intOrNull
+            ?: media["averageScore"]?.jsonPrimitive?.intOrNull
+        val popularity = media["popularity"]?.jsonPrimitive?.intOrNull
+
+        val rank = media["rankings"].asJsonArrayOrNull?.firstOrNull().asJsonObjectOrNull?.get("rank")?.jsonPrimitive?.intOrNull
+        val synopsis = media["description"]?.jsonPrimitive?.contentOrNull?.htmlDecode()
+        val genres = media["genres"].asJsonArrayOrNull?.mapNotNull { it.jsonPrimitive.contentOrNull } ?: emptyList()
+        val tags = media["tags"].asJsonArrayOrNull?.mapNotNull { it.asJsonObjectOrNull?.get("name")?.jsonPrimitive?.contentOrNull } ?: emptyList()
+
+        val trailerObj = media["trailer"].asJsonObjectOrNull
+        val trailerId = trailerObj?.get("id")?.jsonPrimitive?.contentOrNull
+        val trailerSite = trailerObj?.get("site")?.jsonPrimitive?.contentOrNull
+        val trailerUrl = when {
+            trailerId == null -> null
+            trailerSite.equals("youtube", ignoreCase = true) -> "https://www.youtube.com/watch?v=$trailerId"
+            trailerSite.equals("dailymotion", ignoreCase = true) -> "https://www.dailymotion.com/video/$trailerId"
+            else -> trailerId
+        }
+
+        // Characters
+        val characters = media["characters"].asJsonObjectOrNull?.get("edges").asJsonArrayOrNull?.mapNotNull { edgeElem ->
+            val edge = edgeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val role = edge["role"]?.jsonPrimitive?.contentOrNull ?: "SUPPORTING"
+            val charNode = edge["node"].asJsonObjectOrNull ?: return@mapNotNull null
+            val charId = charNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val charNameObj = charNode["name"].asJsonObjectOrNull
+            val charName = charNameObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: charNameObj?.get("full")?.jsonPrimitive?.contentOrNull
+                ?: "Unknown Character"
+            val charNative = charNameObj?.get("native")?.jsonPrimitive?.contentOrNull
+            val charImage = charNode["image"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+
+            val voiceActors = edge["voiceActors"].asJsonArrayOrNull?.mapNotNull { vaElem ->
+                val vaNode = vaElem.asJsonObjectOrNull ?: return@mapNotNull null
+                val vaId = vaNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+                val vaNameObj = vaNode["name"].asJsonObjectOrNull
+                val vaName = vaNameObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                    ?: vaNameObj?.get("full")?.jsonPrimitive?.contentOrNull
+                    ?: "Unknown Voice Actor"
+                val vaNative = vaNameObj?.get("native")?.jsonPrimitive?.contentOrNull
+                val vaLang = vaNode["language"]?.jsonPrimitive?.contentOrNull ?: "Japanese"
+                val vaImage = vaNode["image"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+                DailyALVoiceActor(
+                    id = vaId,
+                    name = vaName,
+                    nativeName = vaNative,
+                    language = vaLang,
+                    imageUrl = vaImage,
+                )
+            } ?: emptyList()
+
+            DailyALCharacterRole(
+                id = charId,
+                name = charName,
+                nativeName = charNative,
+                imageUrl = charImage,
+                role = role,
+                voiceActors = voiceActors,
+            )
+        } ?: emptyList()
+
+        // Staff
+        val staff = media["staff"].asJsonObjectOrNull?.get("edges").asJsonArrayOrNull?.mapNotNull { edgeElem ->
+            val edge = edgeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val role = edge["role"]?.jsonPrimitive?.contentOrNull ?: "Staff"
+            val staffNode = edge["node"].asJsonObjectOrNull ?: return@mapNotNull null
+            val staffId = staffNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val staffNameObj = staffNode["name"].asJsonObjectOrNull
+            val staffName = staffNameObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: staffNameObj?.get("full")?.jsonPrimitive?.contentOrNull
+                ?: "Unknown Staff"
+            val staffImage = staffNode["image"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            DailyALStaffRole(
+                id = staffId,
+                name = staffName,
+                role = role,
+                imageUrl = staffImage,
+            )
+        } ?: emptyList()
+
+        // Relations
+        val relations = media["relations"].asJsonObjectOrNull?.get("edges").asJsonArrayOrNull?.mapNotNull { edgeElem ->
+            val edge = edgeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val relationType = edge["relationType"]?.jsonPrimitive?.contentOrNull ?: "RELATED"
+            val relNode = edge["node"].asJsonObjectOrNull ?: return@mapNotNull null
+            val relId = relNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val relTitleObj = relNode["title"].asJsonObjectOrNull
+            val relTitle = relTitleObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: relTitleObj?.get("romaji")?.jsonPrimitive?.contentOrNull
+                ?: relTitleObj?.get("english")?.jsonPrimitive?.contentOrNull
+                ?: "Unknown Related"
+            val relFormat = relNode["format"]?.jsonPrimitive?.contentOrNull
+            val relStatus = relNode["status"]?.jsonPrimitive?.contentOrNull
+            val relCover = relNode["coverImage"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            val relScore = relNode["meanScore"]?.jsonPrimitive?.intOrNull
+            DailyALRelation(
+                id = relId,
+                title = relTitle,
+                format = relFormat,
+                status = relStatus,
+                relationType = relationType,
+                coverUrl = relCover,
+                meanScore = relScore,
+            )
+        } ?: emptyList()
+
+        // Recommendations
+        val recommendations = media["recommendations"].asJsonObjectOrNull?.get("nodes").asJsonArrayOrNull?.mapNotNull { nodeElem ->
+            val recNode = nodeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val rating = recNode["rating"]?.jsonPrimitive?.intOrNull ?: 0
+            val recMedia = recNode["mediaRecommendation"].asJsonObjectOrNull ?: return@mapNotNull null
+            val recMediaId = recMedia["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val recTitleObj = recMedia["title"].asJsonObjectOrNull
+            val recTitle = recTitleObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: recTitleObj?.get("romaji")?.jsonPrimitive?.contentOrNull
+                ?: recTitleObj?.get("english")?.jsonPrimitive?.contentOrNull
+                ?: "Recommended Media"
+            val recCover = recMedia["coverImage"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            val recScore = recMedia["meanScore"]?.jsonPrimitive?.intOrNull
+            DailyALRecommendation(
+                id = recMediaId,
+                title = recTitle,
+                coverUrl = recCover,
+                meanScore = recScore,
+                ratingCount = rating,
+            )
+        } ?: emptyList()
+
+        // Reviews
+        val reviews = media["reviews"].asJsonObjectOrNull?.get("nodes").asJsonArrayOrNull?.mapNotNull { nodeElem ->
+            val revNode = nodeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val revId = revNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val summary = revNode["summary"]?.jsonPrimitive?.contentOrNull
+            val body = revNode["body"]?.jsonPrimitive?.contentOrNull ?: ""
+            val score = revNode["score"]?.jsonPrimitive?.intOrNull ?: 0
+            val rating = revNode["rating"]?.jsonPrimitive?.intOrNull ?: 0
+            val userObj = revNode["user"].asJsonObjectOrNull
+            val userName = userObj?.get("name")?.jsonPrimitive?.contentOrNull ?: "Anonymous"
+            val userAvatar = userObj?.get("avatar").asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            DailyALReview(
+                id = revId,
+                summary = summary,
+                body = body,
+                score = score,
+                rating = rating,
+                userName = userName,
+                userAvatarUrl = userAvatar,
+            )
+        } ?: emptyList()
+
+        return DailyALMediaDetails(
+            id = id,
+            title = displayTitle,
+            romajiTitle = romaji,
+            nativeTitle = native,
+            coverUrl = coverUrl,
+            bannerUrl = bannerUrl,
+            format = format,
+            episodes = episodes,
+            duration = duration,
+            status = status,
+            season = season,
+            seasonYear = seasonYear,
+            meanScore = meanScore,
+            popularity = popularity,
+            rank = rank,
+            synopsis = synopsis,
+            genres = genres,
+            tags = tags,
+            trailerUrl = trailerUrl,
+            characters = characters,
+            staff = staff,
+            relations = relations,
+            recommendations = recommendations,
+            reviews = reviews,
+        )
+    }
+
+    private fun createDate(dateValue: Long): JsonObject {
+        if (dateValue == 0L) {
+            return buildJsonObject {
+                put("year", JsonNull)
+                put("month", JsonNull)
+                put("day", JsonNull)
+            }
+        }
+
+        val dateTime = Instant.fromEpochMilliseconds(dateValue).toLocalDateTime(TimeZone.currentSystemDefault())
+        return buildJsonObject {
+            put("year", dateTime.year)
+            put("month", dateTime.month.number)
+            put("day", dateTime.day)
+        }
+    }
+
+    companion object {
+        private const val CLIENT_ID = "18376"
+        private const val API_URL = "https://graphql.anilist.co/"
+        private const val BASE_URL = "https://anilist.co/api/v2/"
+        private const val BASE_MANGA_URL = "https://anilist.co/manga/"
+        private const val BASE_ANIME_URL = "https://anilist.co/anime/"
+
+        fun mangaUrl(mediaId: Long): String {
+            return BASE_MANGA_URL + mediaId
+        }
+
+        fun animeUrl(mediaId: Long): String {
+            return BASE_ANIME_URL + mediaId
+        }
+
+        fun authUrl(): Uri = "${BASE_URL}oauth/authorize".toUri().buildUpon()
+            .appendQueryParameter("client_id", CLIENT_ID)
+            .appendQueryParameter("response_type", "token")
+            .build()
+    }
+}
+
+private val JsonElement?.asJsonObjectOrNull: JsonObject?
+    get() = this as? JsonObject
+
+private val JsonElement?.asJsonArrayOrNull: JsonArray?
+    get() = this as? JsonArray
+}chunk: Int,
+                |  ${'
+    /**
+     * Fetches the authenticated user's recent list activity (watching/reading
+     * updates), newest first, for the Discover profile's activity feed.
+     */
+    suspend fun getUserActivityFeed(): Result<List<DailyALActivityEntry>> {
+        return withIOContext {
+            runCatching {
+                val viewerId = getCurrentUser().id
+                val query = """
+                |query UserActivity(${'$'}userId: Int) {
+                |  Page(perPage: 15) {
+                |    activities(userId: ${'$'}userId, sort: ID_DESC) {
+                |      ... on ListActivity {
+                |        status
+                |        progress
+                |        createdAt
+                |        media {
+                |          id
+                |          title { romaji }
+                |          coverImage { medium }
+                |        }
+                |      }
+                |    }
+                |  }
+                |}
+                """.trimMargin()
+                val payload = buildJsonObject {
+                    put("query", query)
+                    putJsonObject("variables") {
+                        put("userId", viewerId)
+                    }
+                }
+
+                val responseBody = authClient.newCall(
+                    POST(
+                        API_URL,
+                        body = payload.toString().toRequestBody(jsonMime),
+                    ),
+                ).awaitSuccess().body.string()
+
+                val jsonElement = json.parseToJsonElement(responseBody)
+                val page = jsonElement.jsonObject["data"].asJsonObjectOrNull
+                    ?.get("Page").asJsonObjectOrNull
+                    ?: return@runCatching emptyList()
+
+                page["activities"].asJsonArrayOrNull.orEmpty().mapNotNull { elem ->
+                    val activity = elem.asJsonObjectOrNull ?: return@mapNotNull null
+                    val media = activity["media"].asJsonObjectOrNull ?: return@mapNotNull null
+                    val status = activity["status"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                    DailyALActivityEntry(
+                        mediaId = media["id"]?.jsonPrimitive?.longOrNull ?: 0L,
+                        mediaTitle = media["title"].asJsonObjectOrNull?.get("romaji")
+                            ?.jsonPrimitive?.contentOrNull ?: "Unknown",
+                        mediaCoverUrl = media["coverImage"].asJsonObjectOrNull?.get("medium")
+                            ?.jsonPrimitive?.contentOrNull,
+                        status = status,
+                        progress = activity["progress"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                        createdAt = activity["createdAt"]?.jsonPrimitive?.longOrNull ?: 0L,
+                    )
+                }
+            }.onFailure { e ->
+                logcat(LogPriority.ERROR, e) { "DailyAL: Failed to retrieve user activity feed from AniList" }
+            }
+        }
+    }
+
+    private fun parseDeepMediaDetails(media: JsonObject, requestedId: Long): DailyALMediaDetails {
+        val id = media["id"]?.jsonPrimitive?.longOrNull ?: requestedId
+        val titleObj = media["title"].asJsonObjectOrNull
+        val userPreferred = titleObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+        val english = titleObj?.get("english")?.jsonPrimitive?.contentOrNull
+        val romaji = titleObj?.get("romaji")?.jsonPrimitive?.contentOrNull
+        val native = titleObj?.get("native")?.jsonPrimitive?.contentOrNull
+        val displayTitle = userPreferred ?: english ?: romaji ?: native ?: "Unknown"
+
+        val coverImg = media["coverImage"].asJsonObjectOrNull
+        val coverUrl = coverImg?.get("extraLarge")?.jsonPrimitive?.contentOrNull
+            ?: coverImg?.get("large")?.jsonPrimitive?.contentOrNull
+        val bannerUrl = media["bannerImage"]?.jsonPrimitive?.contentOrNull
+        val format = media["format"]?.jsonPrimitive?.contentOrNull
+        val status = media["status"]?.jsonPrimitive?.contentOrNull
+        val episodes = media["episodes"]?.jsonPrimitive?.intOrNull
+        val duration = media["duration"]?.jsonPrimitive?.intOrNull
+        val season = media["season"]?.jsonPrimitive?.contentOrNull
+        val seasonYear = media["seasonYear"]?.jsonPrimitive?.intOrNull
+        val meanScore = media["meanScore"]?.jsonPrimitive?.intOrNull
+            ?: media["averageScore"]?.jsonPrimitive?.intOrNull
+        val popularity = media["popularity"]?.jsonPrimitive?.intOrNull
+
+        val rank = media["rankings"].asJsonArrayOrNull?.firstOrNull().asJsonObjectOrNull?.get("rank")?.jsonPrimitive?.intOrNull
+        val synopsis = media["description"]?.jsonPrimitive?.contentOrNull?.htmlDecode()
+        val genres = media["genres"].asJsonArrayOrNull?.mapNotNull { it.jsonPrimitive.contentOrNull } ?: emptyList()
+        val tags = media["tags"].asJsonArrayOrNull?.mapNotNull { it.asJsonObjectOrNull?.get("name")?.jsonPrimitive?.contentOrNull } ?: emptyList()
+
+        val trailerObj = media["trailer"].asJsonObjectOrNull
+        val trailerId = trailerObj?.get("id")?.jsonPrimitive?.contentOrNull
+        val trailerSite = trailerObj?.get("site")?.jsonPrimitive?.contentOrNull
+        val trailerUrl = when {
+            trailerId == null -> null
+            trailerSite.equals("youtube", ignoreCase = true) -> "https://www.youtube.com/watch?v=$trailerId"
+            trailerSite.equals("dailymotion", ignoreCase = true) -> "https://www.dailymotion.com/video/$trailerId"
+            else -> trailerId
+        }
+
+        // Characters
+        val characters = media["characters"].asJsonObjectOrNull?.get("edges").asJsonArrayOrNull?.mapNotNull { edgeElem ->
+            val edge = edgeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val role = edge["role"]?.jsonPrimitive?.contentOrNull ?: "SUPPORTING"
+            val charNode = edge["node"].asJsonObjectOrNull ?: return@mapNotNull null
+            val charId = charNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val charNameObj = charNode["name"].asJsonObjectOrNull
+            val charName = charNameObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: charNameObj?.get("full")?.jsonPrimitive?.contentOrNull
+                ?: "Unknown Character"
+            val charNative = charNameObj?.get("native")?.jsonPrimitive?.contentOrNull
+            val charImage = charNode["image"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+
+            val voiceActors = edge["voiceActors"].asJsonArrayOrNull?.mapNotNull { vaElem ->
+                val vaNode = vaElem.asJsonObjectOrNull ?: return@mapNotNull null
+                val vaId = vaNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+                val vaNameObj = vaNode["name"].asJsonObjectOrNull
+                val vaName = vaNameObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                    ?: vaNameObj?.get("full")?.jsonPrimitive?.contentOrNull
+                    ?: "Unknown Voice Actor"
+                val vaNative = vaNameObj?.get("native")?.jsonPrimitive?.contentOrNull
+                val vaLang = vaNode["language"]?.jsonPrimitive?.contentOrNull ?: "Japanese"
+                val vaImage = vaNode["image"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+                DailyALVoiceActor(
+                    id = vaId,
+                    name = vaName,
+                    nativeName = vaNative,
+                    language = vaLang,
+                    imageUrl = vaImage,
+                )
+            } ?: emptyList()
+
+            DailyALCharacterRole(
+                id = charId,
+                name = charName,
+                nativeName = charNative,
+                imageUrl = charImage,
+                role = role,
+                voiceActors = voiceActors,
+            )
+        } ?: emptyList()
+
+        // Staff
+        val staff = media["staff"].asJsonObjectOrNull?.get("edges").asJsonArrayOrNull?.mapNotNull { edgeElem ->
+            val edge = edgeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val role = edge["role"]?.jsonPrimitive?.contentOrNull ?: "Staff"
+            val staffNode = edge["node"].asJsonObjectOrNull ?: return@mapNotNull null
+            val staffId = staffNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val staffNameObj = staffNode["name"].asJsonObjectOrNull
+            val staffName = staffNameObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: staffNameObj?.get("full")?.jsonPrimitive?.contentOrNull
+                ?: "Unknown Staff"
+            val staffImage = staffNode["image"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            DailyALStaffRole(
+                id = staffId,
+                name = staffName,
+                role = role,
+                imageUrl = staffImage,
+            )
+        } ?: emptyList()
+
+        // Relations
+        val relations = media["relations"].asJsonObjectOrNull?.get("edges").asJsonArrayOrNull?.mapNotNull { edgeElem ->
+            val edge = edgeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val relationType = edge["relationType"]?.jsonPrimitive?.contentOrNull ?: "RELATED"
+            val relNode = edge["node"].asJsonObjectOrNull ?: return@mapNotNull null
+            val relId = relNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val relTitleObj = relNode["title"].asJsonObjectOrNull
+            val relTitle = relTitleObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: relTitleObj?.get("romaji")?.jsonPrimitive?.contentOrNull
+                ?: relTitleObj?.get("english")?.jsonPrimitive?.contentOrNull
+                ?: "Unknown Related"
+            val relFormat = relNode["format"]?.jsonPrimitive?.contentOrNull
+            val relStatus = relNode["status"]?.jsonPrimitive?.contentOrNull
+            val relCover = relNode["coverImage"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            val relScore = relNode["meanScore"]?.jsonPrimitive?.intOrNull
+            DailyALRelation(
+                id = relId,
+                title = relTitle,
+                format = relFormat,
+                status = relStatus,
+                relationType = relationType,
+                coverUrl = relCover,
+                meanScore = relScore,
+            )
+        } ?: emptyList()
+
+        // Recommendations
+        val recommendations = media["recommendations"].asJsonObjectOrNull?.get("nodes").asJsonArrayOrNull?.mapNotNull { nodeElem ->
+            val recNode = nodeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val rating = recNode["rating"]?.jsonPrimitive?.intOrNull ?: 0
+            val recMedia = recNode["mediaRecommendation"].asJsonObjectOrNull ?: return@mapNotNull null
+            val recMediaId = recMedia["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val recTitleObj = recMedia["title"].asJsonObjectOrNull
+            val recTitle = recTitleObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: recTitleObj?.get("romaji")?.jsonPrimitive?.contentOrNull
+                ?: recTitleObj?.get("english")?.jsonPrimitive?.contentOrNull
+                ?: "Recommended Media"
+            val recCover = recMedia["coverImage"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            val recScore = recMedia["meanScore"]?.jsonPrimitive?.intOrNull
+            DailyALRecommendation(
+                id = recMediaId,
+                title = recTitle,
+                coverUrl = recCover,
+                meanScore = recScore,
+                ratingCount = rating,
+            )
+        } ?: emptyList()
+
+        // Reviews
+        val reviews = media["reviews"].asJsonObjectOrNull?.get("nodes").asJsonArrayOrNull?.mapNotNull { nodeElem ->
+            val revNode = nodeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val revId = revNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val summary = revNode["summary"]?.jsonPrimitive?.contentOrNull
+            val body = revNode["body"]?.jsonPrimitive?.contentOrNull ?: ""
+            val score = revNode["score"]?.jsonPrimitive?.intOrNull ?: 0
+            val rating = revNode["rating"]?.jsonPrimitive?.intOrNull ?: 0
+            val userObj = revNode["user"].asJsonObjectOrNull
+            val userName = userObj?.get("name")?.jsonPrimitive?.contentOrNull ?: "Anonymous"
+            val userAvatar = userObj?.get("avatar").asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            DailyALReview(
+                id = revId,
+                summary = summary,
+                body = body,
+                score = score,
+                rating = rating,
+                userName = userName,
+                userAvatarUrl = userAvatar,
+            )
+        } ?: emptyList()
+
+        return DailyALMediaDetails(
+            id = id,
+            title = displayTitle,
+            romajiTitle = romaji,
+            nativeTitle = native,
+            coverUrl = coverUrl,
+            bannerUrl = bannerUrl,
+            format = format,
+            episodes = episodes,
+            duration = duration,
+            status = status,
+            season = season,
+            seasonYear = seasonYear,
+            meanScore = meanScore,
+            popularity = popularity,
+            rank = rank,
+            synopsis = synopsis,
+            genres = genres,
+            tags = tags,
+            trailerUrl = trailerUrl,
+            characters = characters,
+            staff = staff,
+            relations = relations,
+            recommendations = recommendations,
+            reviews = reviews,
+        )
+    }
+
+    private fun createDate(dateValue: Long): JsonObject {
+        if (dateValue == 0L) {
+            return buildJsonObject {
+                put("year", JsonNull)
+                put("month", JsonNull)
+                put("day", JsonNull)
+            }
+        }
+
+        val dateTime = Instant.fromEpochMilliseconds(dateValue).toLocalDateTime(TimeZone.currentSystemDefault())
+        return buildJsonObject {
+            put("year", dateTime.year)
+            put("month", dateTime.month.number)
+            put("day", dateTime.day)
+        }
+    }
+
+    companion object {
+        private const val CLIENT_ID = "18376"
+        private const val API_URL = "https://graphql.anilist.co/"
+        private const val BASE_URL = "https://anilist.co/api/v2/"
+        private const val BASE_MANGA_URL = "https://anilist.co/manga/"
+        private const val BASE_ANIME_URL = "https://anilist.co/anime/"
+
+        fun mangaUrl(mediaId: Long): String {
+            return BASE_MANGA_URL + mediaId
+        }
+
+        fun animeUrl(mediaId: Long): String {
+            return BASE_ANIME_URL + mediaId
+        }
+
+        fun authUrl(): Uri = "${BASE_URL}oauth/authorize".toUri().buildUpon()
+            .appendQueryParameter("client_id", CLIENT_ID)
+            .appendQueryParameter("response_type", "token")
+            .build()
+    }
+}
+
+private val JsonElement?.asJsonObjectOrNull: JsonObject?
+    get() = this as? JsonObject
+
+private val JsonElement?.asJsonArrayOrNull: JsonArray?
+    get() = this as? JsonArray
+}perChunk: Int
+                |) {
                 |  Viewer {
-                |    mediaListCollection(status: ${'$'}status, type: ${'$'}type, sort: UPDATED_TIME_DESC) {
+                |    mediaListCollection(
+                |      status: ${'
+    /**
+     * Fetches the authenticated user's recent list activity (watching/reading
+     * updates), newest first, for the Discover profile's activity feed.
+     */
+    suspend fun getUserActivityFeed(): Result<List<DailyALActivityEntry>> {
+        return withIOContext {
+            runCatching {
+                val viewerId = getCurrentUser().id
+                val query = """
+                |query UserActivity(${'$'}userId: Int) {
+                |  Page(perPage: 15) {
+                |    activities(userId: ${'$'}userId, sort: ID_DESC) {
+                |      ... on ListActivity {
+                |        status
+                |        progress
+                |        createdAt
+                |        media {
+                |          id
+                |          title { romaji }
+                |          coverImage { medium }
+                |        }
+                |      }
+                |    }
+                |  }
+                |}
+                """.trimMargin()
+                val payload = buildJsonObject {
+                    put("query", query)
+                    putJsonObject("variables") {
+                        put("userId", viewerId)
+                    }
+                }
+
+                val responseBody = authClient.newCall(
+                    POST(
+                        API_URL,
+                        body = payload.toString().toRequestBody(jsonMime),
+                    ),
+                ).awaitSuccess().body.string()
+
+                val jsonElement = json.parseToJsonElement(responseBody)
+                val page = jsonElement.jsonObject["data"].asJsonObjectOrNull
+                    ?.get("Page").asJsonObjectOrNull
+                    ?: return@runCatching emptyList()
+
+                page["activities"].asJsonArrayOrNull.orEmpty().mapNotNull { elem ->
+                    val activity = elem.asJsonObjectOrNull ?: return@mapNotNull null
+                    val media = activity["media"].asJsonObjectOrNull ?: return@mapNotNull null
+                    val status = activity["status"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                    DailyALActivityEntry(
+                        mediaId = media["id"]?.jsonPrimitive?.longOrNull ?: 0L,
+                        mediaTitle = media["title"].asJsonObjectOrNull?.get("romaji")
+                            ?.jsonPrimitive?.contentOrNull ?: "Unknown",
+                        mediaCoverUrl = media["coverImage"].asJsonObjectOrNull?.get("medium")
+                            ?.jsonPrimitive?.contentOrNull,
+                        status = status,
+                        progress = activity["progress"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                        createdAt = activity["createdAt"]?.jsonPrimitive?.longOrNull ?: 0L,
+                    )
+                }
+            }.onFailure { e ->
+                logcat(LogPriority.ERROR, e) { "DailyAL: Failed to retrieve user activity feed from AniList" }
+            }
+        }
+    }
+
+    private fun parseDeepMediaDetails(media: JsonObject, requestedId: Long): DailyALMediaDetails {
+        val id = media["id"]?.jsonPrimitive?.longOrNull ?: requestedId
+        val titleObj = media["title"].asJsonObjectOrNull
+        val userPreferred = titleObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+        val english = titleObj?.get("english")?.jsonPrimitive?.contentOrNull
+        val romaji = titleObj?.get("romaji")?.jsonPrimitive?.contentOrNull
+        val native = titleObj?.get("native")?.jsonPrimitive?.contentOrNull
+        val displayTitle = userPreferred ?: english ?: romaji ?: native ?: "Unknown"
+
+        val coverImg = media["coverImage"].asJsonObjectOrNull
+        val coverUrl = coverImg?.get("extraLarge")?.jsonPrimitive?.contentOrNull
+            ?: coverImg?.get("large")?.jsonPrimitive?.contentOrNull
+        val bannerUrl = media["bannerImage"]?.jsonPrimitive?.contentOrNull
+        val format = media["format"]?.jsonPrimitive?.contentOrNull
+        val status = media["status"]?.jsonPrimitive?.contentOrNull
+        val episodes = media["episodes"]?.jsonPrimitive?.intOrNull
+        val duration = media["duration"]?.jsonPrimitive?.intOrNull
+        val season = media["season"]?.jsonPrimitive?.contentOrNull
+        val seasonYear = media["seasonYear"]?.jsonPrimitive?.intOrNull
+        val meanScore = media["meanScore"]?.jsonPrimitive?.intOrNull
+            ?: media["averageScore"]?.jsonPrimitive?.intOrNull
+        val popularity = media["popularity"]?.jsonPrimitive?.intOrNull
+
+        val rank = media["rankings"].asJsonArrayOrNull?.firstOrNull().asJsonObjectOrNull?.get("rank")?.jsonPrimitive?.intOrNull
+        val synopsis = media["description"]?.jsonPrimitive?.contentOrNull?.htmlDecode()
+        val genres = media["genres"].asJsonArrayOrNull?.mapNotNull { it.jsonPrimitive.contentOrNull } ?: emptyList()
+        val tags = media["tags"].asJsonArrayOrNull?.mapNotNull { it.asJsonObjectOrNull?.get("name")?.jsonPrimitive?.contentOrNull } ?: emptyList()
+
+        val trailerObj = media["trailer"].asJsonObjectOrNull
+        val trailerId = trailerObj?.get("id")?.jsonPrimitive?.contentOrNull
+        val trailerSite = trailerObj?.get("site")?.jsonPrimitive?.contentOrNull
+        val trailerUrl = when {
+            trailerId == null -> null
+            trailerSite.equals("youtube", ignoreCase = true) -> "https://www.youtube.com/watch?v=$trailerId"
+            trailerSite.equals("dailymotion", ignoreCase = true) -> "https://www.dailymotion.com/video/$trailerId"
+            else -> trailerId
+        }
+
+        // Characters
+        val characters = media["characters"].asJsonObjectOrNull?.get("edges").asJsonArrayOrNull?.mapNotNull { edgeElem ->
+            val edge = edgeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val role = edge["role"]?.jsonPrimitive?.contentOrNull ?: "SUPPORTING"
+            val charNode = edge["node"].asJsonObjectOrNull ?: return@mapNotNull null
+            val charId = charNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val charNameObj = charNode["name"].asJsonObjectOrNull
+            val charName = charNameObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: charNameObj?.get("full")?.jsonPrimitive?.contentOrNull
+                ?: "Unknown Character"
+            val charNative = charNameObj?.get("native")?.jsonPrimitive?.contentOrNull
+            val charImage = charNode["image"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+
+            val voiceActors = edge["voiceActors"].asJsonArrayOrNull?.mapNotNull { vaElem ->
+                val vaNode = vaElem.asJsonObjectOrNull ?: return@mapNotNull null
+                val vaId = vaNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+                val vaNameObj = vaNode["name"].asJsonObjectOrNull
+                val vaName = vaNameObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                    ?: vaNameObj?.get("full")?.jsonPrimitive?.contentOrNull
+                    ?: "Unknown Voice Actor"
+                val vaNative = vaNameObj?.get("native")?.jsonPrimitive?.contentOrNull
+                val vaLang = vaNode["language"]?.jsonPrimitive?.contentOrNull ?: "Japanese"
+                val vaImage = vaNode["image"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+                DailyALVoiceActor(
+                    id = vaId,
+                    name = vaName,
+                    nativeName = vaNative,
+                    language = vaLang,
+                    imageUrl = vaImage,
+                )
+            } ?: emptyList()
+
+            DailyALCharacterRole(
+                id = charId,
+                name = charName,
+                nativeName = charNative,
+                imageUrl = charImage,
+                role = role,
+                voiceActors = voiceActors,
+            )
+        } ?: emptyList()
+
+        // Staff
+        val staff = media["staff"].asJsonObjectOrNull?.get("edges").asJsonArrayOrNull?.mapNotNull { edgeElem ->
+            val edge = edgeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val role = edge["role"]?.jsonPrimitive?.contentOrNull ?: "Staff"
+            val staffNode = edge["node"].asJsonObjectOrNull ?: return@mapNotNull null
+            val staffId = staffNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val staffNameObj = staffNode["name"].asJsonObjectOrNull
+            val staffName = staffNameObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: staffNameObj?.get("full")?.jsonPrimitive?.contentOrNull
+                ?: "Unknown Staff"
+            val staffImage = staffNode["image"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            DailyALStaffRole(
+                id = staffId,
+                name = staffName,
+                role = role,
+                imageUrl = staffImage,
+            )
+        } ?: emptyList()
+
+        // Relations
+        val relations = media["relations"].asJsonObjectOrNull?.get("edges").asJsonArrayOrNull?.mapNotNull { edgeElem ->
+            val edge = edgeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val relationType = edge["relationType"]?.jsonPrimitive?.contentOrNull ?: "RELATED"
+            val relNode = edge["node"].asJsonObjectOrNull ?: return@mapNotNull null
+            val relId = relNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val relTitleObj = relNode["title"].asJsonObjectOrNull
+            val relTitle = relTitleObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: relTitleObj?.get("romaji")?.jsonPrimitive?.contentOrNull
+                ?: relTitleObj?.get("english")?.jsonPrimitive?.contentOrNull
+                ?: "Unknown Related"
+            val relFormat = relNode["format"]?.jsonPrimitive?.contentOrNull
+            val relStatus = relNode["status"]?.jsonPrimitive?.contentOrNull
+            val relCover = relNode["coverImage"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            val relScore = relNode["meanScore"]?.jsonPrimitive?.intOrNull
+            DailyALRelation(
+                id = relId,
+                title = relTitle,
+                format = relFormat,
+                status = relStatus,
+                relationType = relationType,
+                coverUrl = relCover,
+                meanScore = relScore,
+            )
+        } ?: emptyList()
+
+        // Recommendations
+        val recommendations = media["recommendations"].asJsonObjectOrNull?.get("nodes").asJsonArrayOrNull?.mapNotNull { nodeElem ->
+            val recNode = nodeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val rating = recNode["rating"]?.jsonPrimitive?.intOrNull ?: 0
+            val recMedia = recNode["mediaRecommendation"].asJsonObjectOrNull ?: return@mapNotNull null
+            val recMediaId = recMedia["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val recTitleObj = recMedia["title"].asJsonObjectOrNull
+            val recTitle = recTitleObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: recTitleObj?.get("romaji")?.jsonPrimitive?.contentOrNull
+                ?: recTitleObj?.get("english")?.jsonPrimitive?.contentOrNull
+                ?: "Recommended Media"
+            val recCover = recMedia["coverImage"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            val recScore = recMedia["meanScore"]?.jsonPrimitive?.intOrNull
+            DailyALRecommendation(
+                id = recMediaId,
+                title = recTitle,
+                coverUrl = recCover,
+                meanScore = recScore,
+                ratingCount = rating,
+            )
+        } ?: emptyList()
+
+        // Reviews
+        val reviews = media["reviews"].asJsonObjectOrNull?.get("nodes").asJsonArrayOrNull?.mapNotNull { nodeElem ->
+            val revNode = nodeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val revId = revNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val summary = revNode["summary"]?.jsonPrimitive?.contentOrNull
+            val body = revNode["body"]?.jsonPrimitive?.contentOrNull ?: ""
+            val score = revNode["score"]?.jsonPrimitive?.intOrNull ?: 0
+            val rating = revNode["rating"]?.jsonPrimitive?.intOrNull ?: 0
+            val userObj = revNode["user"].asJsonObjectOrNull
+            val userName = userObj?.get("name")?.jsonPrimitive?.contentOrNull ?: "Anonymous"
+            val userAvatar = userObj?.get("avatar").asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            DailyALReview(
+                id = revId,
+                summary = summary,
+                body = body,
+                score = score,
+                rating = rating,
+                userName = userName,
+                userAvatarUrl = userAvatar,
+            )
+        } ?: emptyList()
+
+        return DailyALMediaDetails(
+            id = id,
+            title = displayTitle,
+            romajiTitle = romaji,
+            nativeTitle = native,
+            coverUrl = coverUrl,
+            bannerUrl = bannerUrl,
+            format = format,
+            episodes = episodes,
+            duration = duration,
+            status = status,
+            season = season,
+            seasonYear = seasonYear,
+            meanScore = meanScore,
+            popularity = popularity,
+            rank = rank,
+            synopsis = synopsis,
+            genres = genres,
+            tags = tags,
+            trailerUrl = trailerUrl,
+            characters = characters,
+            staff = staff,
+            relations = relations,
+            recommendations = recommendations,
+            reviews = reviews,
+        )
+    }
+
+    private fun createDate(dateValue: Long): JsonObject {
+        if (dateValue == 0L) {
+            return buildJsonObject {
+                put("year", JsonNull)
+                put("month", JsonNull)
+                put("day", JsonNull)
+            }
+        }
+
+        val dateTime = Instant.fromEpochMilliseconds(dateValue).toLocalDateTime(TimeZone.currentSystemDefault())
+        return buildJsonObject {
+            put("year", dateTime.year)
+            put("month", dateTime.month.number)
+            put("day", dateTime.day)
+        }
+    }
+
+    companion object {
+        private const val CLIENT_ID = "18376"
+        private const val API_URL = "https://graphql.anilist.co/"
+        private const val BASE_URL = "https://anilist.co/api/v2/"
+        private const val BASE_MANGA_URL = "https://anilist.co/manga/"
+        private const val BASE_ANIME_URL = "https://anilist.co/anime/"
+
+        fun mangaUrl(mediaId: Long): String {
+            return BASE_MANGA_URL + mediaId
+        }
+
+        fun animeUrl(mediaId: Long): String {
+            return BASE_ANIME_URL + mediaId
+        }
+
+        fun authUrl(): Uri = "${BASE_URL}oauth/authorize".toUri().buildUpon()
+            .appendQueryParameter("client_id", CLIENT_ID)
+            .appendQueryParameter("response_type", "token")
+            .build()
+    }
+}
+
+private val JsonElement?.asJsonObjectOrNull: JsonObject?
+    get() = this as? JsonObject
+
+private val JsonElement?.asJsonArrayOrNull: JsonArray?
+    get() = this as? JsonArray
+}status,
+                |      type: ${'
+    /**
+     * Fetches the authenticated user's recent list activity (watching/reading
+     * updates), newest first, for the Discover profile's activity feed.
+     */
+    suspend fun getUserActivityFeed(): Result<List<DailyALActivityEntry>> {
+        return withIOContext {
+            runCatching {
+                val viewerId = getCurrentUser().id
+                val query = """
+                |query UserActivity(${'$'}userId: Int) {
+                |  Page(perPage: 15) {
+                |    activities(userId: ${'$'}userId, sort: ID_DESC) {
+                |      ... on ListActivity {
+                |        status
+                |        progress
+                |        createdAt
+                |        media {
+                |          id
+                |          title { romaji }
+                |          coverImage { medium }
+                |        }
+                |      }
+                |    }
+                |  }
+                |}
+                """.trimMargin()
+                val payload = buildJsonObject {
+                    put("query", query)
+                    putJsonObject("variables") {
+                        put("userId", viewerId)
+                    }
+                }
+
+                val responseBody = authClient.newCall(
+                    POST(
+                        API_URL,
+                        body = payload.toString().toRequestBody(jsonMime),
+                    ),
+                ).awaitSuccess().body.string()
+
+                val jsonElement = json.parseToJsonElement(responseBody)
+                val page = jsonElement.jsonObject["data"].asJsonObjectOrNull
+                    ?.get("Page").asJsonObjectOrNull
+                    ?: return@runCatching emptyList()
+
+                page["activities"].asJsonArrayOrNull.orEmpty().mapNotNull { elem ->
+                    val activity = elem.asJsonObjectOrNull ?: return@mapNotNull null
+                    val media = activity["media"].asJsonObjectOrNull ?: return@mapNotNull null
+                    val status = activity["status"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                    DailyALActivityEntry(
+                        mediaId = media["id"]?.jsonPrimitive?.longOrNull ?: 0L,
+                        mediaTitle = media["title"].asJsonObjectOrNull?.get("romaji")
+                            ?.jsonPrimitive?.contentOrNull ?: "Unknown",
+                        mediaCoverUrl = media["coverImage"].asJsonObjectOrNull?.get("medium")
+                            ?.jsonPrimitive?.contentOrNull,
+                        status = status,
+                        progress = activity["progress"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                        createdAt = activity["createdAt"]?.jsonPrimitive?.longOrNull ?: 0L,
+                    )
+                }
+            }.onFailure { e ->
+                logcat(LogPriority.ERROR, e) { "DailyAL: Failed to retrieve user activity feed from AniList" }
+            }
+        }
+    }
+
+    private fun parseDeepMediaDetails(media: JsonObject, requestedId: Long): DailyALMediaDetails {
+        val id = media["id"]?.jsonPrimitive?.longOrNull ?: requestedId
+        val titleObj = media["title"].asJsonObjectOrNull
+        val userPreferred = titleObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+        val english = titleObj?.get("english")?.jsonPrimitive?.contentOrNull
+        val romaji = titleObj?.get("romaji")?.jsonPrimitive?.contentOrNull
+        val native = titleObj?.get("native")?.jsonPrimitive?.contentOrNull
+        val displayTitle = userPreferred ?: english ?: romaji ?: native ?: "Unknown"
+
+        val coverImg = media["coverImage"].asJsonObjectOrNull
+        val coverUrl = coverImg?.get("extraLarge")?.jsonPrimitive?.contentOrNull
+            ?: coverImg?.get("large")?.jsonPrimitive?.contentOrNull
+        val bannerUrl = media["bannerImage"]?.jsonPrimitive?.contentOrNull
+        val format = media["format"]?.jsonPrimitive?.contentOrNull
+        val status = media["status"]?.jsonPrimitive?.contentOrNull
+        val episodes = media["episodes"]?.jsonPrimitive?.intOrNull
+        val duration = media["duration"]?.jsonPrimitive?.intOrNull
+        val season = media["season"]?.jsonPrimitive?.contentOrNull
+        val seasonYear = media["seasonYear"]?.jsonPrimitive?.intOrNull
+        val meanScore = media["meanScore"]?.jsonPrimitive?.intOrNull
+            ?: media["averageScore"]?.jsonPrimitive?.intOrNull
+        val popularity = media["popularity"]?.jsonPrimitive?.intOrNull
+
+        val rank = media["rankings"].asJsonArrayOrNull?.firstOrNull().asJsonObjectOrNull?.get("rank")?.jsonPrimitive?.intOrNull
+        val synopsis = media["description"]?.jsonPrimitive?.contentOrNull?.htmlDecode()
+        val genres = media["genres"].asJsonArrayOrNull?.mapNotNull { it.jsonPrimitive.contentOrNull } ?: emptyList()
+        val tags = media["tags"].asJsonArrayOrNull?.mapNotNull { it.asJsonObjectOrNull?.get("name")?.jsonPrimitive?.contentOrNull } ?: emptyList()
+
+        val trailerObj = media["trailer"].asJsonObjectOrNull
+        val trailerId = trailerObj?.get("id")?.jsonPrimitive?.contentOrNull
+        val trailerSite = trailerObj?.get("site")?.jsonPrimitive?.contentOrNull
+        val trailerUrl = when {
+            trailerId == null -> null
+            trailerSite.equals("youtube", ignoreCase = true) -> "https://www.youtube.com/watch?v=$trailerId"
+            trailerSite.equals("dailymotion", ignoreCase = true) -> "https://www.dailymotion.com/video/$trailerId"
+            else -> trailerId
+        }
+
+        // Characters
+        val characters = media["characters"].asJsonObjectOrNull?.get("edges").asJsonArrayOrNull?.mapNotNull { edgeElem ->
+            val edge = edgeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val role = edge["role"]?.jsonPrimitive?.contentOrNull ?: "SUPPORTING"
+            val charNode = edge["node"].asJsonObjectOrNull ?: return@mapNotNull null
+            val charId = charNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val charNameObj = charNode["name"].asJsonObjectOrNull
+            val charName = charNameObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: charNameObj?.get("full")?.jsonPrimitive?.contentOrNull
+                ?: "Unknown Character"
+            val charNative = charNameObj?.get("native")?.jsonPrimitive?.contentOrNull
+            val charImage = charNode["image"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+
+            val voiceActors = edge["voiceActors"].asJsonArrayOrNull?.mapNotNull { vaElem ->
+                val vaNode = vaElem.asJsonObjectOrNull ?: return@mapNotNull null
+                val vaId = vaNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+                val vaNameObj = vaNode["name"].asJsonObjectOrNull
+                val vaName = vaNameObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                    ?: vaNameObj?.get("full")?.jsonPrimitive?.contentOrNull
+                    ?: "Unknown Voice Actor"
+                val vaNative = vaNameObj?.get("native")?.jsonPrimitive?.contentOrNull
+                val vaLang = vaNode["language"]?.jsonPrimitive?.contentOrNull ?: "Japanese"
+                val vaImage = vaNode["image"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+                DailyALVoiceActor(
+                    id = vaId,
+                    name = vaName,
+                    nativeName = vaNative,
+                    language = vaLang,
+                    imageUrl = vaImage,
+                )
+            } ?: emptyList()
+
+            DailyALCharacterRole(
+                id = charId,
+                name = charName,
+                nativeName = charNative,
+                imageUrl = charImage,
+                role = role,
+                voiceActors = voiceActors,
+            )
+        } ?: emptyList()
+
+        // Staff
+        val staff = media["staff"].asJsonObjectOrNull?.get("edges").asJsonArrayOrNull?.mapNotNull { edgeElem ->
+            val edge = edgeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val role = edge["role"]?.jsonPrimitive?.contentOrNull ?: "Staff"
+            val staffNode = edge["node"].asJsonObjectOrNull ?: return@mapNotNull null
+            val staffId = staffNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val staffNameObj = staffNode["name"].asJsonObjectOrNull
+            val staffName = staffNameObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: staffNameObj?.get("full")?.jsonPrimitive?.contentOrNull
+                ?: "Unknown Staff"
+            val staffImage = staffNode["image"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            DailyALStaffRole(
+                id = staffId,
+                name = staffName,
+                role = role,
+                imageUrl = staffImage,
+            )
+        } ?: emptyList()
+
+        // Relations
+        val relations = media["relations"].asJsonObjectOrNull?.get("edges").asJsonArrayOrNull?.mapNotNull { edgeElem ->
+            val edge = edgeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val relationType = edge["relationType"]?.jsonPrimitive?.contentOrNull ?: "RELATED"
+            val relNode = edge["node"].asJsonObjectOrNull ?: return@mapNotNull null
+            val relId = relNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val relTitleObj = relNode["title"].asJsonObjectOrNull
+            val relTitle = relTitleObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: relTitleObj?.get("romaji")?.jsonPrimitive?.contentOrNull
+                ?: relTitleObj?.get("english")?.jsonPrimitive?.contentOrNull
+                ?: "Unknown Related"
+            val relFormat = relNode["format"]?.jsonPrimitive?.contentOrNull
+            val relStatus = relNode["status"]?.jsonPrimitive?.contentOrNull
+            val relCover = relNode["coverImage"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            val relScore = relNode["meanScore"]?.jsonPrimitive?.intOrNull
+            DailyALRelation(
+                id = relId,
+                title = relTitle,
+                format = relFormat,
+                status = relStatus,
+                relationType = relationType,
+                coverUrl = relCover,
+                meanScore = relScore,
+            )
+        } ?: emptyList()
+
+        // Recommendations
+        val recommendations = media["recommendations"].asJsonObjectOrNull?.get("nodes").asJsonArrayOrNull?.mapNotNull { nodeElem ->
+            val recNode = nodeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val rating = recNode["rating"]?.jsonPrimitive?.intOrNull ?: 0
+            val recMedia = recNode["mediaRecommendation"].asJsonObjectOrNull ?: return@mapNotNull null
+            val recMediaId = recMedia["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val recTitleObj = recMedia["title"].asJsonObjectOrNull
+            val recTitle = recTitleObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: recTitleObj?.get("romaji")?.jsonPrimitive?.contentOrNull
+                ?: recTitleObj?.get("english")?.jsonPrimitive?.contentOrNull
+                ?: "Recommended Media"
+            val recCover = recMedia["coverImage"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            val recScore = recMedia["meanScore"]?.jsonPrimitive?.intOrNull
+            DailyALRecommendation(
+                id = recMediaId,
+                title = recTitle,
+                coverUrl = recCover,
+                meanScore = recScore,
+                ratingCount = rating,
+            )
+        } ?: emptyList()
+
+        // Reviews
+        val reviews = media["reviews"].asJsonObjectOrNull?.get("nodes").asJsonArrayOrNull?.mapNotNull { nodeElem ->
+            val revNode = nodeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val revId = revNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val summary = revNode["summary"]?.jsonPrimitive?.contentOrNull
+            val body = revNode["body"]?.jsonPrimitive?.contentOrNull ?: ""
+            val score = revNode["score"]?.jsonPrimitive?.intOrNull ?: 0
+            val rating = revNode["rating"]?.jsonPrimitive?.intOrNull ?: 0
+            val userObj = revNode["user"].asJsonObjectOrNull
+            val userName = userObj?.get("name")?.jsonPrimitive?.contentOrNull ?: "Anonymous"
+            val userAvatar = userObj?.get("avatar").asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            DailyALReview(
+                id = revId,
+                summary = summary,
+                body = body,
+                score = score,
+                rating = rating,
+                userName = userName,
+                userAvatarUrl = userAvatar,
+            )
+        } ?: emptyList()
+
+        return DailyALMediaDetails(
+            id = id,
+            title = displayTitle,
+            romajiTitle = romaji,
+            nativeTitle = native,
+            coverUrl = coverUrl,
+            bannerUrl = bannerUrl,
+            format = format,
+            episodes = episodes,
+            duration = duration,
+            status = status,
+            season = season,
+            seasonYear = seasonYear,
+            meanScore = meanScore,
+            popularity = popularity,
+            rank = rank,
+            synopsis = synopsis,
+            genres = genres,
+            tags = tags,
+            trailerUrl = trailerUrl,
+            characters = characters,
+            staff = staff,
+            relations = relations,
+            recommendations = recommendations,
+            reviews = reviews,
+        )
+    }
+
+    private fun createDate(dateValue: Long): JsonObject {
+        if (dateValue == 0L) {
+            return buildJsonObject {
+                put("year", JsonNull)
+                put("month", JsonNull)
+                put("day", JsonNull)
+            }
+        }
+
+        val dateTime = Instant.fromEpochMilliseconds(dateValue).toLocalDateTime(TimeZone.currentSystemDefault())
+        return buildJsonObject {
+            put("year", dateTime.year)
+            put("month", dateTime.month.number)
+            put("day", dateTime.day)
+        }
+    }
+
+    companion object {
+        private const val CLIENT_ID = "18376"
+        private const val API_URL = "https://graphql.anilist.co/"
+        private const val BASE_URL = "https://anilist.co/api/v2/"
+        private const val BASE_MANGA_URL = "https://anilist.co/manga/"
+        private const val BASE_ANIME_URL = "https://anilist.co/anime/"
+
+        fun mangaUrl(mediaId: Long): String {
+            return BASE_MANGA_URL + mediaId
+        }
+
+        fun animeUrl(mediaId: Long): String {
+            return BASE_ANIME_URL + mediaId
+        }
+
+        fun authUrl(): Uri = "${BASE_URL}oauth/authorize".toUri().buildUpon()
+            .appendQueryParameter("client_id", CLIENT_ID)
+            .appendQueryParameter("response_type", "token")
+            .build()
+    }
+}
+
+private val JsonElement?.asJsonObjectOrNull: JsonObject?
+    get() = this as? JsonObject
+
+private val JsonElement?.asJsonArrayOrNull: JsonArray?
+    get() = this as? JsonArray
+}type,
+                |      sort: UPDATED_TIME_DESC,
+                |      chunk: ${'
+    /**
+     * Fetches the authenticated user's recent list activity (watching/reading
+     * updates), newest first, for the Discover profile's activity feed.
+     */
+    suspend fun getUserActivityFeed(): Result<List<DailyALActivityEntry>> {
+        return withIOContext {
+            runCatching {
+                val viewerId = getCurrentUser().id
+                val query = """
+                |query UserActivity(${'$'}userId: Int) {
+                |  Page(perPage: 15) {
+                |    activities(userId: ${'$'}userId, sort: ID_DESC) {
+                |      ... on ListActivity {
+                |        status
+                |        progress
+                |        createdAt
+                |        media {
+                |          id
+                |          title { romaji }
+                |          coverImage { medium }
+                |        }
+                |      }
+                |    }
+                |  }
+                |}
+                """.trimMargin()
+                val payload = buildJsonObject {
+                    put("query", query)
+                    putJsonObject("variables") {
+                        put("userId", viewerId)
+                    }
+                }
+
+                val responseBody = authClient.newCall(
+                    POST(
+                        API_URL,
+                        body = payload.toString().toRequestBody(jsonMime),
+                    ),
+                ).awaitSuccess().body.string()
+
+                val jsonElement = json.parseToJsonElement(responseBody)
+                val page = jsonElement.jsonObject["data"].asJsonObjectOrNull
+                    ?.get("Page").asJsonObjectOrNull
+                    ?: return@runCatching emptyList()
+
+                page["activities"].asJsonArrayOrNull.orEmpty().mapNotNull { elem ->
+                    val activity = elem.asJsonObjectOrNull ?: return@mapNotNull null
+                    val media = activity["media"].asJsonObjectOrNull ?: return@mapNotNull null
+                    val status = activity["status"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                    DailyALActivityEntry(
+                        mediaId = media["id"]?.jsonPrimitive?.longOrNull ?: 0L,
+                        mediaTitle = media["title"].asJsonObjectOrNull?.get("romaji")
+                            ?.jsonPrimitive?.contentOrNull ?: "Unknown",
+                        mediaCoverUrl = media["coverImage"].asJsonObjectOrNull?.get("medium")
+                            ?.jsonPrimitive?.contentOrNull,
+                        status = status,
+                        progress = activity["progress"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                        createdAt = activity["createdAt"]?.jsonPrimitive?.longOrNull ?: 0L,
+                    )
+                }
+            }.onFailure { e ->
+                logcat(LogPriority.ERROR, e) { "DailyAL: Failed to retrieve user activity feed from AniList" }
+            }
+        }
+    }
+
+    private fun parseDeepMediaDetails(media: JsonObject, requestedId: Long): DailyALMediaDetails {
+        val id = media["id"]?.jsonPrimitive?.longOrNull ?: requestedId
+        val titleObj = media["title"].asJsonObjectOrNull
+        val userPreferred = titleObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+        val english = titleObj?.get("english")?.jsonPrimitive?.contentOrNull
+        val romaji = titleObj?.get("romaji")?.jsonPrimitive?.contentOrNull
+        val native = titleObj?.get("native")?.jsonPrimitive?.contentOrNull
+        val displayTitle = userPreferred ?: english ?: romaji ?: native ?: "Unknown"
+
+        val coverImg = media["coverImage"].asJsonObjectOrNull
+        val coverUrl = coverImg?.get("extraLarge")?.jsonPrimitive?.contentOrNull
+            ?: coverImg?.get("large")?.jsonPrimitive?.contentOrNull
+        val bannerUrl = media["bannerImage"]?.jsonPrimitive?.contentOrNull
+        val format = media["format"]?.jsonPrimitive?.contentOrNull
+        val status = media["status"]?.jsonPrimitive?.contentOrNull
+        val episodes = media["episodes"]?.jsonPrimitive?.intOrNull
+        val duration = media["duration"]?.jsonPrimitive?.intOrNull
+        val season = media["season"]?.jsonPrimitive?.contentOrNull
+        val seasonYear = media["seasonYear"]?.jsonPrimitive?.intOrNull
+        val meanScore = media["meanScore"]?.jsonPrimitive?.intOrNull
+            ?: media["averageScore"]?.jsonPrimitive?.intOrNull
+        val popularity = media["popularity"]?.jsonPrimitive?.intOrNull
+
+        val rank = media["rankings"].asJsonArrayOrNull?.firstOrNull().asJsonObjectOrNull?.get("rank")?.jsonPrimitive?.intOrNull
+        val synopsis = media["description"]?.jsonPrimitive?.contentOrNull?.htmlDecode()
+        val genres = media["genres"].asJsonArrayOrNull?.mapNotNull { it.jsonPrimitive.contentOrNull } ?: emptyList()
+        val tags = media["tags"].asJsonArrayOrNull?.mapNotNull { it.asJsonObjectOrNull?.get("name")?.jsonPrimitive?.contentOrNull } ?: emptyList()
+
+        val trailerObj = media["trailer"].asJsonObjectOrNull
+        val trailerId = trailerObj?.get("id")?.jsonPrimitive?.contentOrNull
+        val trailerSite = trailerObj?.get("site")?.jsonPrimitive?.contentOrNull
+        val trailerUrl = when {
+            trailerId == null -> null
+            trailerSite.equals("youtube", ignoreCase = true) -> "https://www.youtube.com/watch?v=$trailerId"
+            trailerSite.equals("dailymotion", ignoreCase = true) -> "https://www.dailymotion.com/video/$trailerId"
+            else -> trailerId
+        }
+
+        // Characters
+        val characters = media["characters"].asJsonObjectOrNull?.get("edges").asJsonArrayOrNull?.mapNotNull { edgeElem ->
+            val edge = edgeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val role = edge["role"]?.jsonPrimitive?.contentOrNull ?: "SUPPORTING"
+            val charNode = edge["node"].asJsonObjectOrNull ?: return@mapNotNull null
+            val charId = charNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val charNameObj = charNode["name"].asJsonObjectOrNull
+            val charName = charNameObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: charNameObj?.get("full")?.jsonPrimitive?.contentOrNull
+                ?: "Unknown Character"
+            val charNative = charNameObj?.get("native")?.jsonPrimitive?.contentOrNull
+            val charImage = charNode["image"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+
+            val voiceActors = edge["voiceActors"].asJsonArrayOrNull?.mapNotNull { vaElem ->
+                val vaNode = vaElem.asJsonObjectOrNull ?: return@mapNotNull null
+                val vaId = vaNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+                val vaNameObj = vaNode["name"].asJsonObjectOrNull
+                val vaName = vaNameObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                    ?: vaNameObj?.get("full")?.jsonPrimitive?.contentOrNull
+                    ?: "Unknown Voice Actor"
+                val vaNative = vaNameObj?.get("native")?.jsonPrimitive?.contentOrNull
+                val vaLang = vaNode["language"]?.jsonPrimitive?.contentOrNull ?: "Japanese"
+                val vaImage = vaNode["image"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+                DailyALVoiceActor(
+                    id = vaId,
+                    name = vaName,
+                    nativeName = vaNative,
+                    language = vaLang,
+                    imageUrl = vaImage,
+                )
+            } ?: emptyList()
+
+            DailyALCharacterRole(
+                id = charId,
+                name = charName,
+                nativeName = charNative,
+                imageUrl = charImage,
+                role = role,
+                voiceActors = voiceActors,
+            )
+        } ?: emptyList()
+
+        // Staff
+        val staff = media["staff"].asJsonObjectOrNull?.get("edges").asJsonArrayOrNull?.mapNotNull { edgeElem ->
+            val edge = edgeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val role = edge["role"]?.jsonPrimitive?.contentOrNull ?: "Staff"
+            val staffNode = edge["node"].asJsonObjectOrNull ?: return@mapNotNull null
+            val staffId = staffNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val staffNameObj = staffNode["name"].asJsonObjectOrNull
+            val staffName = staffNameObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: staffNameObj?.get("full")?.jsonPrimitive?.contentOrNull
+                ?: "Unknown Staff"
+            val staffImage = staffNode["image"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            DailyALStaffRole(
+                id = staffId,
+                name = staffName,
+                role = role,
+                imageUrl = staffImage,
+            )
+        } ?: emptyList()
+
+        // Relations
+        val relations = media["relations"].asJsonObjectOrNull?.get("edges").asJsonArrayOrNull?.mapNotNull { edgeElem ->
+            val edge = edgeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val relationType = edge["relationType"]?.jsonPrimitive?.contentOrNull ?: "RELATED"
+            val relNode = edge["node"].asJsonObjectOrNull ?: return@mapNotNull null
+            val relId = relNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val relTitleObj = relNode["title"].asJsonObjectOrNull
+            val relTitle = relTitleObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: relTitleObj?.get("romaji")?.jsonPrimitive?.contentOrNull
+                ?: relTitleObj?.get("english")?.jsonPrimitive?.contentOrNull
+                ?: "Unknown Related"
+            val relFormat = relNode["format"]?.jsonPrimitive?.contentOrNull
+            val relStatus = relNode["status"]?.jsonPrimitive?.contentOrNull
+            val relCover = relNode["coverImage"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            val relScore = relNode["meanScore"]?.jsonPrimitive?.intOrNull
+            DailyALRelation(
+                id = relId,
+                title = relTitle,
+                format = relFormat,
+                status = relStatus,
+                relationType = relationType,
+                coverUrl = relCover,
+                meanScore = relScore,
+            )
+        } ?: emptyList()
+
+        // Recommendations
+        val recommendations = media["recommendations"].asJsonObjectOrNull?.get("nodes").asJsonArrayOrNull?.mapNotNull { nodeElem ->
+            val recNode = nodeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val rating = recNode["rating"]?.jsonPrimitive?.intOrNull ?: 0
+            val recMedia = recNode["mediaRecommendation"].asJsonObjectOrNull ?: return@mapNotNull null
+            val recMediaId = recMedia["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val recTitleObj = recMedia["title"].asJsonObjectOrNull
+            val recTitle = recTitleObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: recTitleObj?.get("romaji")?.jsonPrimitive?.contentOrNull
+                ?: recTitleObj?.get("english")?.jsonPrimitive?.contentOrNull
+                ?: "Recommended Media"
+            val recCover = recMedia["coverImage"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            val recScore = recMedia["meanScore"]?.jsonPrimitive?.intOrNull
+            DailyALRecommendation(
+                id = recMediaId,
+                title = recTitle,
+                coverUrl = recCover,
+                meanScore = recScore,
+                ratingCount = rating,
+            )
+        } ?: emptyList()
+
+        // Reviews
+        val reviews = media["reviews"].asJsonObjectOrNull?.get("nodes").asJsonArrayOrNull?.mapNotNull { nodeElem ->
+            val revNode = nodeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val revId = revNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val summary = revNode["summary"]?.jsonPrimitive?.contentOrNull
+            val body = revNode["body"]?.jsonPrimitive?.contentOrNull ?: ""
+            val score = revNode["score"]?.jsonPrimitive?.intOrNull ?: 0
+            val rating = revNode["rating"]?.jsonPrimitive?.intOrNull ?: 0
+            val userObj = revNode["user"].asJsonObjectOrNull
+            val userName = userObj?.get("name")?.jsonPrimitive?.contentOrNull ?: "Anonymous"
+            val userAvatar = userObj?.get("avatar").asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            DailyALReview(
+                id = revId,
+                summary = summary,
+                body = body,
+                score = score,
+                rating = rating,
+                userName = userName,
+                userAvatarUrl = userAvatar,
+            )
+        } ?: emptyList()
+
+        return DailyALMediaDetails(
+            id = id,
+            title = displayTitle,
+            romajiTitle = romaji,
+            nativeTitle = native,
+            coverUrl = coverUrl,
+            bannerUrl = bannerUrl,
+            format = format,
+            episodes = episodes,
+            duration = duration,
+            status = status,
+            season = season,
+            seasonYear = seasonYear,
+            meanScore = meanScore,
+            popularity = popularity,
+            rank = rank,
+            synopsis = synopsis,
+            genres = genres,
+            tags = tags,
+            trailerUrl = trailerUrl,
+            characters = characters,
+            staff = staff,
+            relations = relations,
+            recommendations = recommendations,
+            reviews = reviews,
+        )
+    }
+
+    private fun createDate(dateValue: Long): JsonObject {
+        if (dateValue == 0L) {
+            return buildJsonObject {
+                put("year", JsonNull)
+                put("month", JsonNull)
+                put("day", JsonNull)
+            }
+        }
+
+        val dateTime = Instant.fromEpochMilliseconds(dateValue).toLocalDateTime(TimeZone.currentSystemDefault())
+        return buildJsonObject {
+            put("year", dateTime.year)
+            put("month", dateTime.month.number)
+            put("day", dateTime.day)
+        }
+    }
+
+    companion object {
+        private const val CLIENT_ID = "18376"
+        private const val API_URL = "https://graphql.anilist.co/"
+        private const val BASE_URL = "https://anilist.co/api/v2/"
+        private const val BASE_MANGA_URL = "https://anilist.co/manga/"
+        private const val BASE_ANIME_URL = "https://anilist.co/anime/"
+
+        fun mangaUrl(mediaId: Long): String {
+            return BASE_MANGA_URL + mediaId
+        }
+
+        fun animeUrl(mediaId: Long): String {
+            return BASE_ANIME_URL + mediaId
+        }
+
+        fun authUrl(): Uri = "${BASE_URL}oauth/authorize".toUri().buildUpon()
+            .appendQueryParameter("client_id", CLIENT_ID)
+            .appendQueryParameter("response_type", "token")
+            .build()
+    }
+}
+
+private val JsonElement?.asJsonObjectOrNull: JsonObject?
+    get() = this as? JsonObject
+
+private val JsonElement?.asJsonArrayOrNull: JsonArray?
+    get() = this as? JsonArray
+}chunk,
+                |      perChunk: ${'
+    /**
+     * Fetches the authenticated user's recent list activity (watching/reading
+     * updates), newest first, for the Discover profile's activity feed.
+     */
+    suspend fun getUserActivityFeed(): Result<List<DailyALActivityEntry>> {
+        return withIOContext {
+            runCatching {
+                val viewerId = getCurrentUser().id
+                val query = """
+                |query UserActivity(${'$'}userId: Int) {
+                |  Page(perPage: 15) {
+                |    activities(userId: ${'$'}userId, sort: ID_DESC) {
+                |      ... on ListActivity {
+                |        status
+                |        progress
+                |        createdAt
+                |        media {
+                |          id
+                |          title { romaji }
+                |          coverImage { medium }
+                |        }
+                |      }
+                |    }
+                |  }
+                |}
+                """.trimMargin()
+                val payload = buildJsonObject {
+                    put("query", query)
+                    putJsonObject("variables") {
+                        put("userId", viewerId)
+                    }
+                }
+
+                val responseBody = authClient.newCall(
+                    POST(
+                        API_URL,
+                        body = payload.toString().toRequestBody(jsonMime),
+                    ),
+                ).awaitSuccess().body.string()
+
+                val jsonElement = json.parseToJsonElement(responseBody)
+                val page = jsonElement.jsonObject["data"].asJsonObjectOrNull
+                    ?.get("Page").asJsonObjectOrNull
+                    ?: return@runCatching emptyList()
+
+                page["activities"].asJsonArrayOrNull.orEmpty().mapNotNull { elem ->
+                    val activity = elem.asJsonObjectOrNull ?: return@mapNotNull null
+                    val media = activity["media"].asJsonObjectOrNull ?: return@mapNotNull null
+                    val status = activity["status"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                    DailyALActivityEntry(
+                        mediaId = media["id"]?.jsonPrimitive?.longOrNull ?: 0L,
+                        mediaTitle = media["title"].asJsonObjectOrNull?.get("romaji")
+                            ?.jsonPrimitive?.contentOrNull ?: "Unknown",
+                        mediaCoverUrl = media["coverImage"].asJsonObjectOrNull?.get("medium")
+                            ?.jsonPrimitive?.contentOrNull,
+                        status = status,
+                        progress = activity["progress"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                        createdAt = activity["createdAt"]?.jsonPrimitive?.longOrNull ?: 0L,
+                    )
+                }
+            }.onFailure { e ->
+                logcat(LogPriority.ERROR, e) { "DailyAL: Failed to retrieve user activity feed from AniList" }
+            }
+        }
+    }
+
+    private fun parseDeepMediaDetails(media: JsonObject, requestedId: Long): DailyALMediaDetails {
+        val id = media["id"]?.jsonPrimitive?.longOrNull ?: requestedId
+        val titleObj = media["title"].asJsonObjectOrNull
+        val userPreferred = titleObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+        val english = titleObj?.get("english")?.jsonPrimitive?.contentOrNull
+        val romaji = titleObj?.get("romaji")?.jsonPrimitive?.contentOrNull
+        val native = titleObj?.get("native")?.jsonPrimitive?.contentOrNull
+        val displayTitle = userPreferred ?: english ?: romaji ?: native ?: "Unknown"
+
+        val coverImg = media["coverImage"].asJsonObjectOrNull
+        val coverUrl = coverImg?.get("extraLarge")?.jsonPrimitive?.contentOrNull
+            ?: coverImg?.get("large")?.jsonPrimitive?.contentOrNull
+        val bannerUrl = media["bannerImage"]?.jsonPrimitive?.contentOrNull
+        val format = media["format"]?.jsonPrimitive?.contentOrNull
+        val status = media["status"]?.jsonPrimitive?.contentOrNull
+        val episodes = media["episodes"]?.jsonPrimitive?.intOrNull
+        val duration = media["duration"]?.jsonPrimitive?.intOrNull
+        val season = media["season"]?.jsonPrimitive?.contentOrNull
+        val seasonYear = media["seasonYear"]?.jsonPrimitive?.intOrNull
+        val meanScore = media["meanScore"]?.jsonPrimitive?.intOrNull
+            ?: media["averageScore"]?.jsonPrimitive?.intOrNull
+        val popularity = media["popularity"]?.jsonPrimitive?.intOrNull
+
+        val rank = media["rankings"].asJsonArrayOrNull?.firstOrNull().asJsonObjectOrNull?.get("rank")?.jsonPrimitive?.intOrNull
+        val synopsis = media["description"]?.jsonPrimitive?.contentOrNull?.htmlDecode()
+        val genres = media["genres"].asJsonArrayOrNull?.mapNotNull { it.jsonPrimitive.contentOrNull } ?: emptyList()
+        val tags = media["tags"].asJsonArrayOrNull?.mapNotNull { it.asJsonObjectOrNull?.get("name")?.jsonPrimitive?.contentOrNull } ?: emptyList()
+
+        val trailerObj = media["trailer"].asJsonObjectOrNull
+        val trailerId = trailerObj?.get("id")?.jsonPrimitive?.contentOrNull
+        val trailerSite = trailerObj?.get("site")?.jsonPrimitive?.contentOrNull
+        val trailerUrl = when {
+            trailerId == null -> null
+            trailerSite.equals("youtube", ignoreCase = true) -> "https://www.youtube.com/watch?v=$trailerId"
+            trailerSite.equals("dailymotion", ignoreCase = true) -> "https://www.dailymotion.com/video/$trailerId"
+            else -> trailerId
+        }
+
+        // Characters
+        val characters = media["characters"].asJsonObjectOrNull?.get("edges").asJsonArrayOrNull?.mapNotNull { edgeElem ->
+            val edge = edgeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val role = edge["role"]?.jsonPrimitive?.contentOrNull ?: "SUPPORTING"
+            val charNode = edge["node"].asJsonObjectOrNull ?: return@mapNotNull null
+            val charId = charNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val charNameObj = charNode["name"].asJsonObjectOrNull
+            val charName = charNameObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: charNameObj?.get("full")?.jsonPrimitive?.contentOrNull
+                ?: "Unknown Character"
+            val charNative = charNameObj?.get("native")?.jsonPrimitive?.contentOrNull
+            val charImage = charNode["image"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+
+            val voiceActors = edge["voiceActors"].asJsonArrayOrNull?.mapNotNull { vaElem ->
+                val vaNode = vaElem.asJsonObjectOrNull ?: return@mapNotNull null
+                val vaId = vaNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+                val vaNameObj = vaNode["name"].asJsonObjectOrNull
+                val vaName = vaNameObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                    ?: vaNameObj?.get("full")?.jsonPrimitive?.contentOrNull
+                    ?: "Unknown Voice Actor"
+                val vaNative = vaNameObj?.get("native")?.jsonPrimitive?.contentOrNull
+                val vaLang = vaNode["language"]?.jsonPrimitive?.contentOrNull ?: "Japanese"
+                val vaImage = vaNode["image"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+                DailyALVoiceActor(
+                    id = vaId,
+                    name = vaName,
+                    nativeName = vaNative,
+                    language = vaLang,
+                    imageUrl = vaImage,
+                )
+            } ?: emptyList()
+
+            DailyALCharacterRole(
+                id = charId,
+                name = charName,
+                nativeName = charNative,
+                imageUrl = charImage,
+                role = role,
+                voiceActors = voiceActors,
+            )
+        } ?: emptyList()
+
+        // Staff
+        val staff = media["staff"].asJsonObjectOrNull?.get("edges").asJsonArrayOrNull?.mapNotNull { edgeElem ->
+            val edge = edgeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val role = edge["role"]?.jsonPrimitive?.contentOrNull ?: "Staff"
+            val staffNode = edge["node"].asJsonObjectOrNull ?: return@mapNotNull null
+            val staffId = staffNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val staffNameObj = staffNode["name"].asJsonObjectOrNull
+            val staffName = staffNameObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: staffNameObj?.get("full")?.jsonPrimitive?.contentOrNull
+                ?: "Unknown Staff"
+            val staffImage = staffNode["image"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            DailyALStaffRole(
+                id = staffId,
+                name = staffName,
+                role = role,
+                imageUrl = staffImage,
+            )
+        } ?: emptyList()
+
+        // Relations
+        val relations = media["relations"].asJsonObjectOrNull?.get("edges").asJsonArrayOrNull?.mapNotNull { edgeElem ->
+            val edge = edgeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val relationType = edge["relationType"]?.jsonPrimitive?.contentOrNull ?: "RELATED"
+            val relNode = edge["node"].asJsonObjectOrNull ?: return@mapNotNull null
+            val relId = relNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val relTitleObj = relNode["title"].asJsonObjectOrNull
+            val relTitle = relTitleObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: relTitleObj?.get("romaji")?.jsonPrimitive?.contentOrNull
+                ?: relTitleObj?.get("english")?.jsonPrimitive?.contentOrNull
+                ?: "Unknown Related"
+            val relFormat = relNode["format"]?.jsonPrimitive?.contentOrNull
+            val relStatus = relNode["status"]?.jsonPrimitive?.contentOrNull
+            val relCover = relNode["coverImage"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            val relScore = relNode["meanScore"]?.jsonPrimitive?.intOrNull
+            DailyALRelation(
+                id = relId,
+                title = relTitle,
+                format = relFormat,
+                status = relStatus,
+                relationType = relationType,
+                coverUrl = relCover,
+                meanScore = relScore,
+            )
+        } ?: emptyList()
+
+        // Recommendations
+        val recommendations = media["recommendations"].asJsonObjectOrNull?.get("nodes").asJsonArrayOrNull?.mapNotNull { nodeElem ->
+            val recNode = nodeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val rating = recNode["rating"]?.jsonPrimitive?.intOrNull ?: 0
+            val recMedia = recNode["mediaRecommendation"].asJsonObjectOrNull ?: return@mapNotNull null
+            val recMediaId = recMedia["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val recTitleObj = recMedia["title"].asJsonObjectOrNull
+            val recTitle = recTitleObj?.get("userPreferred")?.jsonPrimitive?.contentOrNull
+                ?: recTitleObj?.get("romaji")?.jsonPrimitive?.contentOrNull
+                ?: recTitleObj?.get("english")?.jsonPrimitive?.contentOrNull
+                ?: "Recommended Media"
+            val recCover = recMedia["coverImage"].asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            val recScore = recMedia["meanScore"]?.jsonPrimitive?.intOrNull
+            DailyALRecommendation(
+                id = recMediaId,
+                title = recTitle,
+                coverUrl = recCover,
+                meanScore = recScore,
+                ratingCount = rating,
+            )
+        } ?: emptyList()
+
+        // Reviews
+        val reviews = media["reviews"].asJsonObjectOrNull?.get("nodes").asJsonArrayOrNull?.mapNotNull { nodeElem ->
+            val revNode = nodeElem.asJsonObjectOrNull ?: return@mapNotNull null
+            val revId = revNode["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val summary = revNode["summary"]?.jsonPrimitive?.contentOrNull
+            val body = revNode["body"]?.jsonPrimitive?.contentOrNull ?: ""
+            val score = revNode["score"]?.jsonPrimitive?.intOrNull ?: 0
+            val rating = revNode["rating"]?.jsonPrimitive?.intOrNull ?: 0
+            val userObj = revNode["user"].asJsonObjectOrNull
+            val userName = userObj?.get("name")?.jsonPrimitive?.contentOrNull ?: "Anonymous"
+            val userAvatar = userObj?.get("avatar").asJsonObjectOrNull?.get("large")?.jsonPrimitive?.contentOrNull
+            DailyALReview(
+                id = revId,
+                summary = summary,
+                body = body,
+                score = score,
+                rating = rating,
+                userName = userName,
+                userAvatarUrl = userAvatar,
+            )
+        } ?: emptyList()
+
+        return DailyALMediaDetails(
+            id = id,
+            title = displayTitle,
+            romajiTitle = romaji,
+            nativeTitle = native,
+            coverUrl = coverUrl,
+            bannerUrl = bannerUrl,
+            format = format,
+            episodes = episodes,
+            duration = duration,
+            status = status,
+            season = season,
+            seasonYear = seasonYear,
+            meanScore = meanScore,
+            popularity = popularity,
+            rank = rank,
+            synopsis = synopsis,
+            genres = genres,
+            tags = tags,
+            trailerUrl = trailerUrl,
+            characters = characters,
+            staff = staff,
+            relations = relations,
+            recommendations = recommendations,
+            reviews = reviews,
+        )
+    }
+
+    private fun createDate(dateValue: Long): JsonObject {
+        if (dateValue == 0L) {
+            return buildJsonObject {
+                put("year", JsonNull)
+                put("month", JsonNull)
+                put("day", JsonNull)
+            }
+        }
+
+        val dateTime = Instant.fromEpochMilliseconds(dateValue).toLocalDateTime(TimeZone.currentSystemDefault())
+        return buildJsonObject {
+            put("year", dateTime.year)
+            put("month", dateTime.month.number)
+            put("day", dateTime.day)
+        }
+    }
+
+    companion object {
+        private const val CLIENT_ID = "18376"
+        private const val API_URL = "https://graphql.anilist.co/"
+        private const val BASE_URL = "https://anilist.co/api/v2/"
+        private const val BASE_MANGA_URL = "https://anilist.co/manga/"
+        private const val BASE_ANIME_URL = "https://anilist.co/anime/"
+
+        fun mangaUrl(mediaId: Long): String {
+            return BASE_MANGA_URL + mediaId
+        }
+
+        fun animeUrl(mediaId: Long): String {
+            return BASE_ANIME_URL + mediaId
+        }
+
+        fun authUrl(): Uri = "${BASE_URL}oauth/authorize".toUri().buildUpon()
+            .appendQueryParameter("client_id", CLIENT_ID)
+            .appendQueryParameter("response_type", "token")
+            .build()
+    }
+}
+
+private val JsonElement?.asJsonObjectOrNull: JsonObject?
+    get() = this as? JsonObject
+
+private val JsonElement?.asJsonArrayOrNull: JsonArray?
+    get() = this as? JsonArray
+}perChunk
+                |    ) {
+                |      hasNextChunk
                 |      entries {
                 |        id
                 |        score(format: POINT_100)
                 |        progress
                 |        status
+                |        startedAt { year month day }
+                |        completedAt { year month day }
                 |        media {
                 |          id
-                |          title { romaji }
+                |          title { romaji userPreferred }
                 |          coverImage { medium }
                 |          format
                 |          status
@@ -1902,55 +4380,68 @@ class AnilistApi(val client: OkHttpClient, val interceptor: AnilistInterceptor) 
                 |  }
                 |}
                 """.trimMargin()
-                val payload = buildJsonObject {
-                    put("query", query)
-                    putJsonObject("variables") {
-                        put("status", status)
-                        put("type", if (isAnime) "ANIME" else "MANGA")
+                val allEntries = ArrayList<DailyALUserListEntry>()
+                var chunk = 1
+                var hasNextChunk: Boolean
+                do {
+                    val payload = buildJsonObject {
+                        put("query", query)
+                        putJsonObject("variables") {
+                            put("status", status)
+                            put("type", if (isAnime) "ANIME" else "MANGA")
+                            put("chunk", chunk)
+                            put("perChunk", 100)
+                        }
                     }
-                }
 
-                val responseBody = authClient.newCall(
-                    POST(
-                        API_URL,
-                        body = payload.toString().toRequestBody(jsonMime),
-                    ),
-                ).awaitSuccess().body.string()
+                    val responseBody = authClient.newCall(
+                        POST(
+                            API_URL,
+                            body = payload.toString().toRequestBody(jsonMime),
+                        ),
+                    ).awaitSuccess().body.string()
 
-                val jsonElement = json.parseToJsonElement(responseBody)
-                val collection = jsonElement.jsonObject["data"].asJsonObjectOrNull
-                    ?.get("Viewer").asJsonObjectOrNull
-                    ?.get("mediaListCollection").asJsonObjectOrNull
-                    ?: return@runCatching emptyList()
+                    val jsonElement = json.parseToJsonElement(responseBody)
+                    val collection = jsonElement.jsonObject["data"].asJsonObjectOrNull
+                        ?.get("Viewer").asJsonObjectOrNull
+                        ?.get("mediaListCollection").asJsonObjectOrNull
+                        ?: return@runCatching emptyList()
 
-                collection["entries"].asJsonArrayOrNull.orEmpty().mapNotNull { elem ->
-                    val entry = elem.asJsonObjectOrNull ?: return@mapNotNull null
-                    val media = entry["media"].asJsonObjectOrNull ?: return@mapNotNull null
-                    val total = if (isAnime) {
-                        media["episodes"]?.jsonPrimitive?.intOrNull
-                    } else {
-                        media["chapters"]?.jsonPrimitive?.intOrNull
-                    }
-                    DailyALUserListEntry(
-                        entryId = entry["id"]?.jsonPrimitive?.longOrNull ?: 0L,
-                        mediaId = media["id"]?.jsonPrimitive?.longOrNull ?: 0L,
-                        title = media["title"].asJsonObjectOrNull?.get("romaji")
-                            ?.jsonPrimitive?.contentOrNull
-                            ?: media["title"].asJsonObjectOrNull?.get("userPreferred")
+                    collection["entries"].asJsonArrayOrNull.orEmpty().mapNotNullTo(allEntries) { elem ->
+                        val entry = elem.asJsonObjectOrNull ?: return@mapNotNullTo null
+                        val media = entry["media"].asJsonObjectOrNull ?: return@mapNotNullTo null
+                        val total = if (isAnime) {
+                            media["episodes"]?.jsonPrimitive?.intOrNull
+                        } else {
+                            media["chapters"]?.jsonPrimitive?.intOrNull
+                        }
+                        DailyALUserListEntry(
+                            entryId = entry["id"]?.jsonPrimitive?.longOrNull ?: 0L,
+                            mediaId = media["id"]?.jsonPrimitive?.longOrNull ?: 0L,
+                            title = media["title"].asJsonObjectOrNull?.get("romaji")
                                 ?.jsonPrimitive?.contentOrNull
-                            ?: "Unknown",
-                        coverUrl = media["coverImage"].asJsonObjectOrNull?.get("medium")
-                            ?.jsonPrimitive?.contentOrNull,
-                        scoreRaw = entry["score"]?.jsonPrimitive?.intOrNull ?: 0,
-                        progress = entry["progress"]?.jsonPrimitive?.intOrNull ?: 0,
-                        status = entry["status"]?.jsonPrimitive?.contentOrNull ?: status,
-                        format = media["format"]?.jsonPrimitive?.contentOrNull,
-                        mediaStatus = media["status"]?.jsonPrimitive?.contentOrNull,
-                        averageScore = media["averageScore"]?.jsonPrimitive?.intOrNull ?: -1,
-                        totalEpisodes = total ?: 0,
-                        isManga = !isAnime,
-                    )
-                }
+                                ?: media["title"].asJsonObjectOrNull?.get("userPreferred")
+                                    ?.jsonPrimitive?.contentOrNull
+                                ?: "Unknown",
+                            coverUrl = media["coverImage"].asJsonObjectOrNull?.get("medium")
+                                ?.jsonPrimitive?.contentOrNull,
+                            scoreRaw = entry["score"]?.jsonPrimitive?.intOrNull ?: 0,
+                            progress = entry["progress"]?.jsonPrimitive?.intOrNull ?: 0,
+                            status = entry["status"]?.jsonPrimitive?.contentOrNull ?: status,
+                            format = media["format"]?.jsonPrimitive?.contentOrNull,
+                            mediaStatus = media["status"]?.jsonPrimitive?.contentOrNull,
+                            averageScore = media["averageScore"]?.jsonPrimitive?.intOrNull ?: -1,
+                            totalEpisodes = total ?: 0,
+                            isManga = !isAnime,
+                        )
+                    }
+
+                    hasNextChunk = collection["hasNextChunk"]?.jsonPrimitive?.contentOrNull
+                        ?.toBooleanStrictOrNull() == true
+                    chunk++
+                } while (hasNextChunk && chunk <= 100)
+
+                allEntries
             }.onFailure { e ->
                 logcat(
                     LogPriority.ERROR,

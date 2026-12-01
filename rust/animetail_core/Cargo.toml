@@ -1,8 +1,8 @@
 [package]
 name = "animetail_core"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
-description = "Native Rust fuzzy search, relevance ranking, title canonicalizer, and hashing backend for Animetail"
+description = "Native Rust engine for Animetail search, media recognition, playback logic, library operations, sync, and storage"
 
 [lib]
 name = "animetail_rust"

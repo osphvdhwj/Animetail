@@ -8,9 +8,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class SimklSyncResult(
-    val anime: List<SimklSyncItem>?,
-    val tv: List<SimklSyncItem>?,
-    val movies: List<SimklSyncItem>?,
+    val anime: List<SimklSyncItem>? = null,
+    val tv: List<SimklSyncItem>? = null,
+    val movies: List<SimklSyncItem>? = null,
 ) {
     fun getFromType(type: String): List<SimklSyncItem>? {
         return when (type) {
@@ -25,14 +25,14 @@ data class SimklSyncResult(
 
 @Serializable
 data class SimklSyncItem(
-    val show: SimklSyncResultItem?,
-    val movie: SimklSyncResultItem?,
+    val show: SimklSyncResultItem? = null,
+    val movie: SimklSyncResultItem? = null,
     @SerialName("total_episodes_count")
-    val totalEpisodesCount: Long?,
+    val totalEpisodesCount: Long? = null,
     @SerialName("watched_episodes_count")
-    val watchedEpisodesCount: Double?,
+    val watchedEpisodesCount: Double? = null,
     @SerialName("user_rating")
-    val userRating: Int?,
+    val userRating: Int? = null,
 ) {
     fun toAnimeTrack(typeName: String, type: String, statusString: String): AnimeTrack {
         val resultData = getFromType(typeName)

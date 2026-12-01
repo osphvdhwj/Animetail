@@ -1038,16 +1038,37 @@ object RustCoreEngine {
         dragAmount: Float,
         sensPercent: Int,
     ): IntArray {
-        if (!currentPosSec.isFinite() || !durationSec.isFinite() || durationSec <= 0f) {
+        if (
+            !currentPosSec.isFinite() ||
+            !durationSec.isFinite() ||
+            !startX.isFinite() ||
+            !curX.isFinite() ||
+            !dragAmount.isFinite() ||
+            durationSec <= 0f
+        ) {
             return intArrayOf(0, startPosSec.coerceAtLeast(0), 0)
         }
         if ((currentPosSec <= 0f && dragAmount < 0f) || (currentPosSec >= durationSec && dragAmount > 0f)) {
             return intArrayOf(0, startPosSec.coerceAtLeast(0), 0)
         }
+
         val sens = 0.15f * (sensPercent / 100f)
-        val newPos = startPosSec + ((curX - startX) * sens).toInt()
-        val delta = (newPos - startPosSec).coerceIn(-startPosSec, (durationSec - startPosSec).toInt())
-        return intArrayOf(1, newPos.coerceIn(0, durationSec.toInt().coerceAtLeast(0)), delta)
+        val dragDelta = (curX - startX) * sens
+        if (!dragDelta.isFinite()) return intArrayOf(0, startPosSec.coerceAtLeast(0), 0)
+
+        val start = startPosSec.toLong()
+        val rawTarget = start + dragDelta.toInt().toLong()
+        val maxSec = durationSec.toInt().coerceAtLeast(0).toLong()
+        val target = rawTarget.coerceIn(0L, maxSec)
+
+        val deltaMin = -start
+        val deltaMax = (durationSec - startPosSec.toFloat()).toInt().toLong()
+        val delta = (rawTarget - start)
+            .coerceIn(minOf(deltaMin, deltaMax), maxOf(deltaMin, deltaMax))
+            .coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong())
+            .toInt()
+
+        return intArrayOf(1, target.toInt(), delta)
     }
 
     fun evaluateHoldSpeedDrag(startSpeedIdx: Int, startX: Float, curX: Float, speedsLen: Int): Int {
@@ -1192,14 +1213,23 @@ object RustCoreEngine {
         value: Int,
         isAbsolute: Boolean,
     ): IntArray {
+        val safePosition = if (posSec.isFinite()) posSec else 0f
+        val safeDuration = if (durationSec.isFinite()) durationSec.coerceAtLeast(0f) else 0f
+
         return if (isAbsolute) {
-            val target = value.coerceIn(0, durationSec.coerceAtLeast(0f).toInt())
-            intArrayOf(target - posSec.toInt(), if (target > 0) 1 else 0, target)
+            val target = value.coerceIn(0, safeDuration.toInt())
+            val nextAccum = (target.toLong() - safePosition.toInt().toLong())
+                .coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong())
+                .toInt()
+            intArrayOf(nextAccum, if (target > 0) 1 else 0, target)
         } else {
-            val nextAccum = if ((value < 0 && currentAccum < 0) || (posSec + value > durationSec)) {
+            val nextPosition = safePosition + value
+            val nextAccum = if ((value < 0 && currentAccum < 0) || nextPosition > safeDuration) {
                 0
             } else {
-                currentAccum + value
+                (currentAccum.toLong() + value.toLong())
+                    .coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong())
+                    .toInt()
             }
             intArrayOf(nextAccum, if (value > 0) 1 else 0, value)
         }

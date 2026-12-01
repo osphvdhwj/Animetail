@@ -1,132 +1,317 @@
-/// Lightweight, allocation-minimal parser for AniSkip v2 JSON responses.
-///
-/// Extracts `"found":true` entries and produces packed flat string triples per stamp:
-/// `[skip_type_code ("0"=op, "1"=ed, "2"=recap, "3"=mixed-op), start_time_str, end_time_str]`.
-/// Returns an empty vector when `"found"` is not `true` or no valid stamps exist.
+//! Focused JSON parsing for AniSkip v2 and AniList GraphQL responses.
+//!
+//! This module intentionally avoids a general JSON dependency in the Android native
+//! library. The cursor helpers below still honor JSON strings, escapes, nested values,
+//! and whitespace so fields are not accidentally discovered inside descriptions.
+
+const MAX_JSON_DEPTH: usize = 64;
+
+/// Extracts valid AniSkip timestamps as packed triples:
+/// [skip_type_code ("0"=op, "1"=ed, "2"=recap, "3"=mixed-op), start, end].
+/// Malformed JSON or responses without found=true produce an empty vector.
 pub fn parse_aniskip_response(json_body: &str) -> Vec<String> {
-    let found_true = json_body.contains("\"found\":true") || json_body.contains("\"found\": true");
-    if !found_true {
+    let root = skip_whitespace(json_body, 0);
+    let Some(root_end) = skip_json_value(json_body, root, 0) else {
+        return Vec::new();
+    };
+    if json_body.as_bytes().get(root) != Some(&b'{')
+        || skip_whitespace(json_body, root_end) != json_body.len()
+    {
         return Vec::new();
     }
 
-    let Some(results_key) = json_body.find("\"results\"") else {
+    let Some((found_start, found_end)) = find_object_member(json_body, root, "found") else {
         return Vec::new();
     };
-    let rest = &json_body[results_key..];
-    let Some(arr_start) = rest.find('[') else {
+    if &json_body[found_start..found_end] != "true" {
         return Vec::new();
-    };
-    let mut scan = &rest[arr_start + 1..];
+    }
 
+    let Some((results_start, results_end)) = find_object_member(json_body, root, "results") else {
+        return Vec::new();
+    };
+    let bytes = json_body.as_bytes();
+    if bytes.get(results_start) != Some(&b'[') {
+        return Vec::new();
+    }
+
+    let mut cursor = skip_whitespace(json_body, results_start + 1);
     let mut out = Vec::new();
-    while let Some(obj_start) = scan.find('{') {
-        if let Some(arr_end) = scan.find(']') {
-            if arr_end < obj_start {
-                break;
+
+    while cursor < results_end {
+        match bytes[cursor] {
+            b']' => break,
+            b',' => {
+                cursor = skip_whitespace(json_body, cursor + 1);
+            }
+            _ => {
+                let Some(value_end) = skip_json_value(json_body, cursor, 0) else {
+                    return Vec::new();
+                };
+                if bytes[cursor] == b'{' {
+                    append_skip_stamp(json_body, cursor, &mut out);
+                }
+                cursor = skip_whitespace(json_body, value_end);
             }
         }
-        let Some(obj_end) = find_balanced_object_end(scan, obj_start) else {
-            break;
-        };
-        let obj = &scan[obj_start..obj_end];
-        if let (Some(start), Some(end), Some(stype)) = (
-            extract_json_number(obj, "\"startTime\""),
-            extract_json_number(obj, "\"endTime\""),
-            extract_json_string(obj, "\"skipType\""),
-        ) {
-            let code = match stype {
-                "op" => Some("0"),
-                "ed" => Some("1"),
-                "recap" => Some("2"),
-                "mixed-op" => Some("3"),
-                _ => None,
-            };
-            if let Some(c) = code {
-                out.push(c.to_string());
-                out.push(start.to_string());
-                out.push(end.to_string());
-            }
-        }
-        scan = &scan[obj_end..];
     }
+
     out
 }
 
-/// Extracts `"idMal":<integer>` from an AniList GraphQL JSON response (`0` if absent).
+fn append_skip_stamp(json: &str, object_start: usize, out: &mut Vec<String>) {
+    let Some((interval_start, _)) = find_object_member(json, object_start, "interval") else {
+        return;
+    };
+    if json.as_bytes().get(interval_start) != Some(&b'{') {
+        return;
+    }
+
+    let (Some(start), Some(end), Some(skip_type)) = (
+        find_object_member(json, interval_start, "startTime")
+            .and_then(|(s, e)| parse_json_number(json, s, e)),
+        find_object_member(json, interval_start, "endTime")
+            .and_then(|(s, e)| parse_json_number(json, s, e)),
+        find_object_member(json, object_start, "skipType")
+            .and_then(|(s, e)| parse_json_string(json, s, e)),
+    ) else {
+        return;
+    };
+
+    let code = match skip_type {
+        "op" => "0",
+        "ed" => "1",
+        "recap" => "2",
+        "mixed-op" => "3",
+        _ => return,
+    };
+
+    out.push(code.to_string());
+    out.push(start.to_string());
+    out.push(end.to_string());
+}
+
+/// Finds an object member without searching inside nested values or string contents.
+fn find_object_member(json: &str, object_start: usize, wanted: &str) -> Option<(usize, usize)> {
+    let bytes = json.as_bytes();
+    if bytes.get(object_start) != Some(&b'{') {
+        return None;
+    }
+
+    let mut cursor = skip_whitespace(json, object_start + 1);
+    loop {
+        match bytes.get(cursor).copied()? {
+            b'}' => return None,
+            b'"' => {}
+            _ => return None,
+        }
+
+        let key_end = scan_json_string_end(json, cursor)?;
+        let key = &json[cursor + 1..key_end - 1];
+        cursor = skip_whitespace(json, key_end);
+        if bytes.get(cursor) != Some(&b':') {
+            return None;
+        }
+
+        let value_start = skip_whitespace(json, cursor + 1);
+        let value_end = skip_json_value(json, value_start, 0)?;
+        if key == wanted {
+            return Some((value_start, value_end));
+        }
+
+        cursor = skip_whitespace(json, value_end);
+        match bytes.get(cursor).copied()? {
+            b',' => cursor = skip_whitespace(json, cursor + 1),
+            b'}' => return None,
+            _ => return None,
+        }
+    }
+}
+
+fn parse_json_string(json: &str, start: usize, end: usize) -> Option<&str> {
+    if json.as_bytes().get(start) != Some(&b'"') || end <= start + 1 {
+        return None;
+    }
+    let raw = &json[start + 1..end - 1];
+    // The only accepted skipType values are plain ASCII literals; an escaped spelling
+    // cannot create a valid type and is deliberately rejected.
+    if raw.contains('\\') {
+        return None;
+    }
+    Some(raw)
+}
+
+fn parse_json_number(json: &str, start: usize, end: usize) -> Option<f64> {
+    let raw = &json[start..end];
+    let value = raw.parse::<f64>().ok()?;
+    value.is_finite().then_some(value)
+}
+
+/// Extracts idMal from a nested AniList response. The scan ignores all string contents
+/// and only accepts an actual object key followed by a numeric JSON value.
 pub fn extract_anilist_mal_id(json_body: &str) -> i64 {
-    let Some(idx) = json_body.find("\"idMal\"") else {
-        return 0;
-    };
-    let rest = &json_body[idx + "\"idMal\"".len()..];
-    let Some(colon) = rest.find(':') else {
-        return 0;
-    };
-    let after_colon = rest[colon + 1..].trim_start();
-    let digits: String = after_colon
-        .chars()
-        .take_while(|c| c.is_ascii_digit())
-        .collect();
-    digits.parse::<i64>().unwrap_or(0)
+    let bytes = json_body.as_bytes();
+    let mut cursor = 0;
+
+    while cursor < bytes.len() {
+        if bytes[cursor] != b'"' {
+            cursor += 1;
+            continue;
+        }
+
+        let Some(key_end) = scan_json_string_end(json_body, cursor) else {
+            return 0;
+        };
+        let key = &json_body[cursor + 1..key_end - 1];
+        let after_key = skip_whitespace(json_body, key_end);
+
+        if key == "idMal" && bytes.get(after_key) == Some(&b':') {
+            let value_start = skip_whitespace(json_body, after_key + 1);
+            let Some(value_end) = skip_json_value(json_body, value_start, 0) else {
+                return 0;
+            };
+            let Some(value) = parse_json_integer(json_body, value_start, value_end) else {
+                return 0;
+            };
+            return value;
+        }
+
+        cursor = key_end;
+    }
+
+    0
 }
 
-fn find_balanced_object_end(s: &str, open_idx: usize) -> Option<usize> {
-    let bytes = s.as_bytes();
-    let mut depth = 0i32;
-    let mut in_str = false;
-    let mut escaped = false;
-    for (i, &b) in bytes.iter().enumerate().skip(open_idx) {
-        if escaped {
-            escaped = false;
-            continue;
-        }
-        if in_str {
-            if b == b'\\' {
-                escaped = true;
-            } else if b == b'"' {
-                in_str = false;
+fn parse_json_integer(json: &str, start: usize, end: usize) -> Option<i64> {
+    json.get(start..end)?.parse::<i64>().ok()
+}
+
+fn skip_whitespace(json: &str, mut cursor: usize) -> usize {
+    let bytes = json.as_bytes();
+    while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
+        cursor += 1;
+    }
+    cursor
+}
+
+fn scan_json_string_end(json: &str, start: usize) -> Option<usize> {
+    let bytes = json.as_bytes();
+    if bytes.get(start) != Some(&b'"') {
+        return None;
+    }
+
+    let mut cursor = start + 1;
+    while cursor < bytes.len() {
+        match bytes[cursor] {
+            b'"' => return Some(cursor + 1),
+            b'\\' => {
+                cursor += 2;
+                if cursor > bytes.len() {
+                    return None;
+                }
             }
-            continue;
-        }
-        if b == b'"' {
-            in_str = true;
-        } else if b == b'{' {
-            depth += 1;
-        } else if b == b'}' {
-            depth -= 1;
-            if depth == 0 {
-                return Some(i + 1);
-            }
+            _ => cursor += 1,
         }
     }
     None
 }
 
-fn extract_json_number<'a>(haystack: &'a str, key: &str) -> Option<&'a str> {
-    let idx = haystack.find(key)?;
-    let rest = &haystack[idx + key.len()..];
-    let colon = rest.find(':')?;
-    let val = rest[colon + 1..].trim_start();
-    let len = val
-        .bytes()
-        .take_while(|b| b.is_ascii_digit() || *b == b'.' || *b == b'-' || *b == b'+')
-        .count();
-    if len > 0 {
-        let candidate = &val[..len];
-        if candidate.parse::<f64>().is_ok() {
-            return Some(candidate);
-        }
+fn skip_json_value(json: &str, start: usize, depth: usize) -> Option<usize> {
+    if depth > MAX_JSON_DEPTH {
+        return None;
     }
-    None
+
+    let bytes = json.as_bytes();
+    let start = skip_whitespace(json, start);
+    match bytes.get(start).copied()? {
+        b'"' => scan_json_string_end(json, start),
+        b'{' => {
+            let mut cursor = skip_whitespace(json, start + 1);
+            if bytes.get(cursor) == Some(&b'}') {
+                return Some(cursor + 1);
+            }
+            loop {
+                let key_end = scan_json_string_end(json, cursor)?;
+                cursor = skip_whitespace(json, key_end);
+                if bytes.get(cursor) != Some(&b':') {
+                    return None;
+                }
+                let value_start = skip_whitespace(json, cursor + 1);
+                let value_end = skip_json_value(json, value_start, depth + 1)?;
+                cursor = skip_whitespace(json, value_end);
+                match bytes.get(cursor).copied()? {
+                    b',' => cursor = skip_whitespace(json, cursor + 1),
+                    b'}' => return Some(cursor + 1),
+                    _ => return None,
+                }
+            }
+        }
+        b'[' => {
+            let mut cursor = skip_whitespace(json, start + 1);
+            if bytes.get(cursor) == Some(&b']') {
+                return Some(cursor + 1);
+            }
+            loop {
+                let value_end = skip_json_value(json, cursor, depth + 1)?;
+                cursor = skip_whitespace(json, value_end);
+                match bytes.get(cursor).copied()? {
+                    b',' => cursor = skip_whitespace(json, cursor + 1),
+                    b']' => return Some(cursor + 1),
+                    _ => return None,
+                }
+            }
+        }
+        b't' if json[start..].starts_with("true") => Some(start + 4),
+        b'f' if json[start..].starts_with("false") => Some(start + 5),
+        b'n' if json[start..].starts_with("null") => Some(start + 4),
+        b'-' | b'0'..=b'9' => scan_json_number_end(bytes, start),
+        _ => None,
+    }
 }
 
-fn extract_json_string<'a>(haystack: &'a str, key: &str) -> Option<&'a str> {
-    let idx = haystack.find(key)?;
-    let rest = &haystack[idx + key.len()..];
-    let colon = rest.find(':')?;
-    let val = rest[colon + 1..].trim_start();
-    let quoted = val.strip_prefix('"')?;
-    let end_quote = quoted.find('"')?;
-    Some(&quoted[..end_quote])
+fn scan_json_number_end(bytes: &[u8], start: usize) -> Option<usize> {
+    let mut cursor = start;
+    if bytes.get(cursor) == Some(&b'-') {
+        cursor += 1;
+    }
+
+    match bytes.get(cursor).copied()? {
+        b'0' => cursor += 1,
+        b'1'..=b'9' => {
+            cursor += 1;
+            while bytes.get(cursor).is_some_and(u8::is_ascii_digit) {
+                cursor += 1;
+            }
+        }
+        _ => return None,
+    }
+
+    if bytes.get(cursor) == Some(&b'.') {
+        cursor += 1;
+        let fraction_start = cursor;
+        while bytes.get(cursor).is_some_and(u8::is_ascii_digit) {
+            cursor += 1;
+        }
+        if cursor == fraction_start {
+            return None;
+        }
+    }
+
+    if matches!(bytes.get(cursor), Some(b'e' | b'E')) {
+        cursor += 1;
+        if matches!(bytes.get(cursor), Some(b'+' | b'-')) {
+            cursor += 1;
+        }
+        let exponent_start = cursor;
+        while bytes.get(cursor).is_some_and(u8::is_ascii_digit) {
+            cursor += 1;
+        }
+        if cursor == exponent_start {
+            return None;
+        }
+    }
+
+    Some(cursor)
 }
 
 #[cfg(test)]
@@ -139,11 +324,44 @@ mod tests {
         let parsed = parse_aniskip_response(body);
         assert_eq!(
             parsed,
-            vec!["0", "85.5", "175.0", "1", "1320.0", "1410.25"]
+            vec!["0", "85.5", "175", "1", "1320", "1410.25"]
         );
 
         let al = r#"{"data":{"Media":{"idMal":52991}}}"#;
         assert_eq!(extract_anilist_mal_id(al), 52991);
         assert_eq!(extract_anilist_mal_id(r#"{"data":{"Media":{"idMal":null}}}"#), 0);
+    }
+
+    #[test]
+    fn handles_whitespace_exponents_and_braces_inside_strings() {
+        let body = r#"{
+            "found"   : true,
+            "message": "ignore { brackets } ] and escaped quote: \"",
+            "results" : [
+                {"interval":{"startTime":85.5e0,"endTime":175.0},"skipType":"op","note":"} ] {"},
+                null,
+                {"skipType":"mixed-op","interval":{"startTime":100,"endTime":120.25}}
+            ]
+        }"#;
+
+        assert_eq!(
+            parse_aniskip_response(body),
+            vec!["0", "85.5", "175", "3", "100", "120.25"]
+        );
+    }
+
+    #[test]
+    fn rejects_false_or_malformed_found_values() {
+        assert!(parse_aniskip_response(r#"{"found":false,"results":[]}"#).is_empty());
+        assert!(parse_aniskip_response(r#"{"found" : "true","results":[]}"#).is_empty());
+        assert!(parse_aniskip_response(r#"{"found":true,"results":[{"skipType":"op"}"#).is_empty());
+    }
+
+    #[test]
+    fn finds_id_mal_as_a_key_not_inside_a_string() {
+        let body = r#"{"note":"text containing \"idMal\":123","data":{"Media":{"idMal" : 52991}}}"#;
+        assert_eq!(extract_anilist_mal_id(body), 52991);
+        assert_eq!(extract_anilist_mal_id(r#"{"note":"\"idMal\":12"}"#), 0);
+        assert_eq!(extract_anilist_mal_id(r#"{"Media":{"idMal":12.5}}"#), 0);
     }
 }

@@ -86,6 +86,19 @@ fn append_skip_stamp(json: &str, object_start: usize, out: &mut Vec<String>) {
         _ => return,
     };
 
+    // AniSkip times are elapsed seconds. Reject unusable intervals before they
+    // reach chapter merging or playback seeking.
+    let (Ok(start_value), Ok(end_value)) = (start.parse::<f64>(), end.parse::<f64>()) else {
+        return;
+    };
+    if !start_value.is_finite()
+        || !end_value.is_finite()
+        || start_value < 0.0
+        || end_value <= start_value
+    {
+        return;
+    }
+
     out.push(code.to_string());
     out.push(start.to_string());
     out.push(end.to_string());
@@ -354,6 +367,14 @@ mod tests {
         assert!(parse_aniskip_response(r#"{"found":false,"results":[]}"#).is_empty());
         assert!(parse_aniskip_response(r#"{"found" : "true","results":[]}"#).is_empty());
         assert!(parse_aniskip_response(r#"{"found":true,"results":[{"skipType":"op"}"#).is_empty());
+        assert!(parse_aniskip_response(
+            r#"{"found":true,"results":[{"interval":{"startTime":-1,"endTime":10},"skipType":"op"}]}"#
+        )
+        .is_empty());
+        assert!(parse_aniskip_response(
+            r#"{"found":true,"results":[{"interval":{"startTime":12,"endTime":10},"skipType":"op"}]}"#
+        )
+        .is_empty());
     }
 
     #[test]

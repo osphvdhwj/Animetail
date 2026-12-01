@@ -19,6 +19,8 @@ data class MALManga(
     @SerialName("start_date")
     val startDate: String?,
     val authors: List<MALAuthorNode> = emptyList(),
+    @SerialName("my_list_status")
+    val myListStatus: MALListMangaItemStatus? = null,
 )
 
 @Serializable

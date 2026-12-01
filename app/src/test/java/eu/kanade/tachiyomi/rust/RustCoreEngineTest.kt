@@ -687,7 +687,7 @@ class RustCoreEngineTest {
         val aniJson = """
             {
                 "found" : true,
-                "note": "ignore { braces } and escaped quote: \\"",
+                "note": "ignore { braces } and escaped quote: \"",
                 "results": [
                     {"skipType":"op","interval":{"startTime":85.5e0,"endTime":175.0},"note":"} ] {"},
                     {"skipType":"ed","interval":{"startTime":-1,"endTime":4}},
@@ -707,10 +707,10 @@ class RustCoreEngineTest {
         assertEquals(
             52991L,
             RustCoreEngine.extractAnilistMalId(
-                """{"note":"\\"idMal\\":123","data":{"Media":{"idMal" : 52991}}}""",
+                """{"note":"\"idMal\":123","data":{"Media":{"idMal" : 52991}}}""",
             ),
         )
-        assertEquals(0L, RustCoreEngine.extractAnilistMalId("""{"note":"\\"idMal\\":12"}"""))
+        assertEquals(0L, RustCoreEngine.extractAnilistMalId("""{"note":"\"idMal\":12"}"""))
     }
 
     @Test

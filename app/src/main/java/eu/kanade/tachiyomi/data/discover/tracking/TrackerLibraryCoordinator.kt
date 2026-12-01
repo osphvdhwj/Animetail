@@ -501,7 +501,7 @@ class TrackerLibraryCoordinator(
             remote_id = provider.remoteId
             library_id = provider.libraryId
             title = entry.title
-            tracking_url = "/$urlType/\${provider.remoteId}"
+            tracking_url = "/$urlType/" + provider.remoteId
             total_episodes = if (change.mediaType == "MOVIE") 1L else provider.totalUnits
             last_episode_seen = if (change.mediaType == "MOVIE") {
                 if (change.status == "COMPLETED") 1.0 else 0.0

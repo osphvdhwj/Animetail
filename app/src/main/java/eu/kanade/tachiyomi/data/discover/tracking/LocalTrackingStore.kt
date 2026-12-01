@@ -150,6 +150,64 @@ class LocalTrackingStore(context: Context) {
             current.copy(entries = entries, updatedAt = System.currentTimeMillis())
         }
 
+    /** Creates a standalone local entry. It works without a tracker account or internet. */
+    suspend fun addLocalEntry(entry: LocalTrackerEntry): LocalTrackerSnapshot = mutate { current ->
+        val id = entry.id.ifBlank {
+            "local_${java.util.UUID.randomUUID()}"
+        }
+        val now = System.currentTimeMillis()
+        val normalized = normalizeTitle(entry.title)
+        val duplicate = current.entries.firstOrNull {
+            normalized.isNotEmpty() &&
+                it.mediaType == entry.mediaType &&
+                normalizeTitle(it.title) == normalized &&
+                it.providers.isEmpty()
+        }
+        if (duplicate != null) {
+            current.copy(
+                entries = current.entries.map {
+                    if (it.id == duplicate.id) it.copy(
+                        totalUnits = maxOf(it.totalUnits, entry.totalUnits),
+                        coverUrl = it.coverUrl ?: entry.coverUrl,
+                        description = it.description ?: entry.description,
+                        modifiedAt = now,
+                    ) else it
+                },
+                updatedAt = now,
+            )
+        } else {
+            current.copy(
+                entries = current.entries + entry.copy(
+                    id = id,
+                    progress = entry.progress.takeIf { it.isFinite() }?.coerceAtLeast(0.0) ?: 0.0,
+                    score = entry.score.takeIf { it.isFinite() }?.coerceIn(0.0, 10.0) ?: 0.0,
+                    createdAt = now,
+                    modifiedAt = now,
+                ),
+                updatedAt = now,
+            )
+        }
+    }
+
+    /** Updates private local-only fields; notes and tags are never sent to providers. */
+    suspend fun updateLocalDetails(
+        entryId: String,
+        notes: String,
+        tags: List<String>,
+    ): LocalTrackerSnapshot = mutate { current ->
+        val now = System.currentTimeMillis()
+        current.copy(
+            entries = current.entries.map { entry ->
+                if (entry.id == entryId) entry.copy(
+                    notes = notes,
+                    tags = tags.map(String::trim).filter(String::isNotEmpty).distinct(),
+                    modifiedAt = now,
+                ) else entry
+            },
+            updatedAt = now,
+        )
+    }
+
     /**
      * Applies a local edit immediately and coalesces one pending write per connected
      * provider. Nothing in this method requires network access.

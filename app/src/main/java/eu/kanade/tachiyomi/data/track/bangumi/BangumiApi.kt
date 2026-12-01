@@ -22,6 +22,7 @@ import eu.kanade.tachiyomi.ui.discover.DailyALCharacterRole
 import eu.kanade.tachiyomi.ui.discover.DailyALFilterState
 import eu.kanade.tachiyomi.ui.discover.DailyALMediaDetails
 import eu.kanade.tachiyomi.ui.discover.DailyALProfileStats
+import eu.kanade.tachiyomi.ui.discover.DailyALUserListEntry
 import eu.kanade.tachiyomi.ui.discover.DailyALRecommendation
 import eu.kanade.tachiyomi.ui.discover.DailyALRelation
 import eu.kanade.tachiyomi.ui.discover.DailyALReview
@@ -267,6 +268,84 @@ class BangumiApi(
             }
         }
     }
+
+    /**
+     * Imports all anime or manga subjects in the authenticated Bangumi user's collections.
+     * The endpoint is paginated and carries the personal status, rating, progress and privacy.
+     */
+    suspend fun getUserLibraryEntries(isManga: Boolean): Result<List<DailyALUserListEntry>> =
+        withIOContext {
+            runCatching {
+                val username = getCurrentUser().username
+                val subjectType = if (isManga) 1 else 2
+                val pageSize = 50
+                val entries = ArrayList<DailyALUserListEntry>()
+                var offset = 0
+                var total = Int.MAX_VALUE
+
+                while (offset < total && offset / pageSize < 200) {
+                    val url = "$API_URL/v0/users/$username/collections?subject_type=$subjectType&limit=$pageSize&offset=$offset"
+                    val body = executeBangumiCall(url, requireAuth = true)
+                    val root = json.parseToJsonElement(body).asJsonObjectOrNull
+                        ?: break
+                    total = root["total"]?.jsonPrimitive?.intOrNull ?: offset
+                    val data = root["data"].asJsonArrayOrNull.orEmpty()
+                    if (data.isEmpty()) break
+
+                    data.forEach { itemElement ->
+                        val item = itemElement.asJsonObjectOrNull ?: return@forEach
+                        val subject = item["subject"].asJsonObjectOrNull ?: return@forEach
+                        val remoteId = item["subject_id"]?.jsonPrimitive?.longOrNull
+                            ?: subject["id"]?.jsonPrimitive?.longOrNull
+                            ?: return@forEach
+                        val rawStatus = item["type"]?.jsonPrimitive?.intOrNull ?: 1
+                        val status = when (rawStatus) {
+                            2 -> "COMPLETED"
+                            3 -> "CURRENT"
+                            4 -> "PAUSED"
+                            5 -> "DROPPED"
+                            else -> "PLANNING"
+                        }
+                        val images = subject["images"].asJsonObjectOrNull
+                        val totalUnits = if (isManga) {
+                            subject["volumes"]?.jsonPrimitive?.longOrNull
+                        } else {
+                            subject["eps"]?.jsonPrimitive?.longOrNull
+                        } ?: 0L
+                        val progress = if (isManga) {
+                            item["vol_status"]?.jsonPrimitive?.longOrNull
+                        } else {
+                            item["ep_status"]?.jsonPrimitive?.longOrNull
+                        } ?: 0L
+
+                        entries += DailyALUserListEntry(
+                            mediaId = remoteId,
+                            title = subject["name_cn"]?.jsonPrimitive?.contentOrNull
+                                ?.takeIf { it.isNotBlank() }
+                                ?: subject["name"]?.jsonPrimitive?.contentOrNull
+                                ?: "Unknown",
+                            coverUrl = images?.get("large")?.jsonPrimitive?.contentOrNull
+                                ?: images?.get("medium")?.jsonPrimitive?.contentOrNull,
+                            scoreRaw = ((item["rate"]?.jsonPrimitive?.intOrNull ?: 0) * 10).coerceIn(0, 100),
+                            progress = progress.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+                            status = status,
+                            totalEpisodes = totalUnits.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+                            isManga = isManga,
+                            trackingUrl = "https://bgm.tv/subject/$remoteId",
+                            isPrivate = item["private"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull() ?: false,
+                            mediaType = if (isManga) "MANGA" else "ANIME",
+                        )
+                    }
+                    offset += data.size
+                    if (data.size < pageSize) break
+                }
+                entries
+            }.onFailure { error ->
+                logcat(LogPriority.ERROR, error) {
+                    "Failed to import Bangumi ${if (isManga) "manga" else "anime"} library"
+                }
+            }
+        }
 
     suspend fun statusLibManga(track: MangaTrack, username: String): MangaTrack? {
         return withIOContext {

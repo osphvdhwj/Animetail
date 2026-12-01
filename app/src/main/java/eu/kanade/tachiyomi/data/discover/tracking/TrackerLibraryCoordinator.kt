@@ -347,7 +347,7 @@ class TrackerLibraryCoordinator(
             val entry = snapshot.entries.firstOrNull { it.id == change.entryId }
             val provider = entry?.providers?.firstOrNull { it.trackerId == change.trackerId }
             if (entry == null || provider == null) {
-                store.markFailed(change.id, "The local entry or provider link no longer exists.")
+                store.markFailed(change, "The local entry or provider link no longer exists.")
                 failed++
                 continue
             }
@@ -367,11 +367,11 @@ class TrackerLibraryCoordinator(
                         "This provider has no write adapter for this imported account entry.",
                     )
                 }
-                store.markSynced(change.id)
+                store.markSynced(change)
                 synced++
             } catch (error: Throwable) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
-                store.markFailed(change.id, error.message ?: error.javaClass.simpleName)
+                store.markFailed(change, error.message ?: error.javaClass.simpleName)
                 failed++
             }
         }

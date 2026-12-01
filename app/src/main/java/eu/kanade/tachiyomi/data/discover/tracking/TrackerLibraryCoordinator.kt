@@ -397,7 +397,7 @@ class TrackerLibraryCoordinator(
                 tracking_url = provider.trackingUrl
                 total_episodes = provider.totalUnits
                 last_episode_seen = change.progress.coerceAtLeast(0.0)
-                score = localScoreToRemote(change.score, service.getScoreList(), service::indexToScore) { it } { it / 2.0 }
+                score = localScoreToRemote(change.score, service.getScoreList(), service::indexToScore) { it / 2.0 } { it / 2.0 }
                 status = when (change.status.uppercase()) {
                     "CURRENT", "WATCHING" -> eu.kanade.tachiyomi.data.track.kitsu.Kitsu.WATCHING
                     "PLANNING", "PLAN_TO_WATCH" -> eu.kanade.tachiyomi.data.track.kitsu.Kitsu.PLAN_TO_WATCH
@@ -426,7 +426,7 @@ class TrackerLibraryCoordinator(
                 tracking_url = provider.trackingUrl
                 total_chapters = provider.totalUnits
                 last_chapter_read = change.progress.coerceAtLeast(0.0)
-                score = localScoreToRemote(change.score, service.getScoreList(), service::indexToScore)
+                score = localScoreToRemote(change.score, service.getScoreList(), service::indexToScore) { it / 2.0 }
                 status = when (change.status.uppercase()) {
                     "CURRENT", "READING" -> eu.kanade.tachiyomi.data.track.kitsu.Kitsu.READING
                     "PLANNING", "PLAN_TO_READ" -> eu.kanade.tachiyomi.data.track.kitsu.Kitsu.PLAN_TO_READ
@@ -468,7 +468,7 @@ class TrackerLibraryCoordinator(
                 title = entry.title
                 total_episodes = provider.totalUnits
                 last_episode_seen = change.progress.coerceAtLeast(0.0)
-                score = localScoreToRemote(change.score, service.getScoreList(), service::indexToScore)
+                score = localScoreToRemote(change.score, service.getScoreList(), service::indexToScore) { it }
                 status = when (change.status.uppercase()) {
                     "CURRENT", "WATCHING" -> eu.kanade.tachiyomi.data.track.myanimelist.MyAnimeList.WATCHING
                     "PLANNING", "PLAN_TO_WATCH" -> eu.kanade.tachiyomi.data.track.myanimelist.MyAnimeList.PLAN_TO_WATCH
@@ -497,7 +497,7 @@ class TrackerLibraryCoordinator(
                 title = entry.title
                 total_chapters = provider.totalUnits
                 last_chapter_read = change.progress.coerceAtLeast(0.0)
-                score = localScoreToRemote(change.score, service.getScoreList(), service::indexToScore)
+                score = localScoreToRemote(change.score, service.getScoreList(), service::indexToScore) { it }
                 status = when (change.status.uppercase()) {
                     "CURRENT", "READING" -> eu.kanade.tachiyomi.data.track.myanimelist.MyAnimeList.READING
                     "PLANNING", "PLAN_TO_READ" -> eu.kanade.tachiyomi.data.track.myanimelist.MyAnimeList.PLAN_TO_READ

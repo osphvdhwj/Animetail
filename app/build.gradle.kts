@@ -3,6 +3,8 @@ import mihon.gradle.getBuildTime
 import mihon.gradle.getLatestCommitCount
 import mihon.gradle.getLatestCommitSha
 import mihon.gradle.tasks.ReplaceShortcutsPlaceholderTask
+import org.gradle.api.GradleException
+import org.gradle.api.tasks.Exec
 
 plugins {
     alias(mihonx.plugins.android.application)
@@ -80,6 +82,11 @@ android {
         getByName("nightly").res.directories.add("src/debug/res")
         getByName("benchmark").res.directories.add("src/debug/res")
     }
+
+    // The Rust engine is built from source for every APK; never package a stale checked-in .so.
+    sourceSets.getByName("main").jniLibs.srcDir(
+        layout.buildDirectory.dir("generated/rustJniLibs"),
+    )
 
     splits {
         abi {
@@ -160,6 +167,68 @@ android {
         abortOnError = false
         checkReleaseBuilds = false
     }
+}
+
+
+private val rustCoreLibrary = layout.buildDirectory.file(
+    "generated/rustJniLibs/arm64-v8a/libanimetail_rust.so",
+)
+
+val buildRustCore by tasks.registering(Exec::class) {
+    val generatedLibrary = rustCoreLibrary.get().asFile
+    outputs.file(generatedLibrary)
+    workingDir(rootProject.file("rust/animetail_core"))
+
+    doFirst {
+        val ndkDirectory = androidComponents.sdkComponents.ndkDirectory.get().asFile
+        val osName = System.getProperty("os.name").lowercase()
+        val osArch = System.getProperty("os.arch").lowercase()
+        val hostTag = when {
+            osName.contains("win") -> "windows-x86_64"
+            osName.contains("mac") && (osArch == "aarch64" || osArch == "arm64") -> "darwin-arm64"
+            osName.contains("mac") -> "darwin-x86_64"
+            osArch == "aarch64" || osArch == "arm64" -> "linux-aarch64"
+            else -> "linux-x86_64"
+        }
+        val linkerName = if (osName.contains("win")) {
+            "aarch64-linux-android26-clang.cmd"
+        } else {
+            "aarch64-linux-android26-clang"
+        }
+        val linker = ndkDirectory.resolve(
+            "toolchains/llvm/prebuilt/$hostTag/bin/$linkerName",
+        )
+        if (!linker.isFile) {
+            throw GradleException("Android NDK linker not found: $linker")
+        }
+        environment(
+            "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER",
+            linker.absolutePath,
+        )
+        commandLine(
+            "cargo",
+            "build",
+            "--locked",
+            "--release",
+            "--target",
+            "aarch64-linux-android",
+        )
+    }
+
+    doLast {
+        val builtLibrary = workingDir!!.resolve(
+            "target/aarch64-linux-android/release/libanimetail_rust.so",
+        )
+        if (!builtLibrary.isFile) {
+            throw GradleException("Rust build did not produce $builtLibrary")
+        }
+        generatedLibrary.parentFile.mkdirs()
+        builtLibrary.copyTo(generatedLibrary, overwrite = true)
+    }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(buildRustCore)
 }
 
 kotlin {

@@ -684,12 +684,33 @@ class RustCoreEngineTest {
         assertTrue(restore[0].useLocalPos)
         assertEquals(1, restore[2].action)
 
-        val aniJson = """{"found":true,"results":[{"skipType":"op","interval":{"startTime":85.5,"endTime":175.0}}]}"""
+        val aniJson = """
+            {
+                "found" : true,
+                "note": "ignore { braces } and escaped quote: \\"",
+                "results": [
+                    {"skipType":"op","interval":{"startTime":85.5e0,"endTime":175.0},"note":"} ] {"},
+                    {"skipType":"ed","interval":{"startTime":-1,"endTime":4}},
+                    {"skipType":"ed","interval":{"startTime":180,"endTime":200}}
+                ]
+            }
+        """.trimIndent()
         val stamps = RustCoreEngine.parseAniSkipResponse(aniJson)
-        assertEquals(1, stamps.size)
+        assertEquals(2, stamps.size)
         assertEquals(0, stamps[0].skipTypeCode)
         assertEquals(85.5, stamps[0].startTime, 0.001)
-        assertEquals(52991L, RustCoreEngine.extractAnilistMalId("""{"data":{"Media":{"idMal":52991}}}"""))
+        assertEquals(175.0, stamps[0].endTime, 0.001)
+        assertEquals(1, stamps[1].skipTypeCode)
+        assertTrue(
+            RustCoreEngine.parseAniSkipResponse("""{"found":false,"results":[]}""").isEmpty(),
+        )
+        assertEquals(
+            52991L,
+            RustCoreEngine.extractAnilistMalId(
+                """{"note":"\\"idMal\\":123","data":{"Media":{"idMal" : 52991}}}""",
+            ),
+        )
+        assertEquals(0L, RustCoreEngine.extractAnilistMalId("""{"note":"\\"idMal\\":12"}"""))
     }
 
     @Test

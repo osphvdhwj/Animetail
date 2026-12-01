@@ -67,7 +67,7 @@ class TrackerLibraryCoordinator(
         trackerManager.trackers.map { tracker ->
             val supportsAnime = tracker is AnimeTracker
             val supportsManga = tracker is MangaTracker
-            val fullImport = tracker.id in setOf(TrackerManager.ANILIST, TrackerManager.MYANIMELIST, TrackerManager.KITSU, TrackerManager.BANGUMI)
+            val fullImport = tracker.id in setOf(TrackerManager.ANILIST, TrackerManager.MYANIMELIST, TrackerManager.KITSU, TrackerManager.BANGUMI, TrackerManager.SIMKL)
             TrackerProviderCapabilities(
                 trackerId = tracker.id,
                 name = tracker.name,
@@ -87,7 +87,7 @@ class TrackerLibraryCoordinator(
 
     /**
      * Imports every provider link already stored in Animetail's existing database, plus
-     * full remote account libraries for AniList, MyAnimeList, Kitsu and Bangumi when connected.
+     * full remote account libraries for AniList, MyAnimeList, Kitsu, Bangumi and Simkl when connected.
      * The local tracking store remains usable regardless of network availability.
      */
     suspend fun importConnectedServices(importRemoteAccounts: Boolean = true): TrackerSyncReport {
@@ -349,6 +349,46 @@ class TrackerLibraryCoordinator(
             }
         }
 
+        val simkl = trackerManager.simkl
+        if (importRemoteAccounts && simkl.isLoggedIn) {
+            for (type in listOf("anime", "shows", "movies")) {
+                val entries = simkl.getUserLibraryEntries(type).getOrElse { error ->
+                    providerErrors[TrackerManager.SIMKL] = error.message ?: "Simkl $type library import failed."
+                    emptyList()
+                }
+                entries.forEach { entry ->
+                    imported += LocalTrackerEntry(
+                        id = "",
+                        mediaType = entry.mediaType ?: "ANIME",
+                        title = entry.title,
+                        coverUrl = entry.coverUrl,
+                        totalUnits = entry.totalEpisodes.toLong(),
+                        progress = entry.progress.toDouble(),
+                        status = entry.status,
+                        score = (entry.scoreRaw / 10.0).coerceIn(0.0, 10.0),
+                        providers = listOf(
+                            ProviderTrackingState(
+                                trackerId = TrackerManager.SIMKL,
+                                providerName = "Simkl",
+                                remoteId = entry.mediaId,
+                                trackingUrl = entry.trackingUrl.orEmpty(),
+                                status = when (entry.status) {
+                                    "CURRENT" -> "1"
+                                    "COMPLETED" -> "2"
+                                    "PAUSED" -> "3"
+                                    "DROPPED" -> "4"
+                                    else -> "5"
+                                },
+                                progress = entry.progress.toDouble(),
+                                totalUnits = entry.totalEpisodes.toLong(),
+                                score = (entry.scoreRaw / 10.0).coerceIn(0.0, 10.0),
+                            ),
+                        ),
+                    )
+                }
+            }
+        }
+
         store.mergeProviderEntries(imported)
         return TrackerSyncReport(
             importedEntries = imported.size,
@@ -420,6 +460,7 @@ class TrackerLibraryCoordinator(
                     change.trackerId == TrackerManager.MYANIMELIST -> syncMyAnimeList(change, provider, entry)
                     change.trackerId == TrackerManager.KITSU -> syncKitsu(change, provider, entry)
                     change.trackerId == TrackerManager.BANGUMI -> syncBangumi(change, provider, entry)
+                    change.trackerId == TrackerManager.SIMKL -> syncSimkl(change, provider, entry)
                     entry.mediaType == "ANIME" && provider.localAnimeId != null -> {
                         syncLinkedAnime(change, provider).toString()
                     }
@@ -440,6 +481,49 @@ class TrackerLibraryCoordinator(
         }
 
         TrackerSyncReport(synced = synced, failed = failed, waiting = waiting)
+    }
+
+    /** Simkl account entries can be updated directly by their remote IDs. */
+    private suspend fun syncSimkl(
+        change: PendingTrackerChange,
+        provider: ProviderTrackingState,
+        entry: LocalTrackerEntry,
+    ): String {
+        val tracker = trackerManager.simkl
+        check(tracker.isLoggedIn) { "Simkl is not connected." }
+        val urlType = when (change.mediaType) {
+            "MOVIE" -> "movies"
+            "ANIME" -> "anime"
+            else -> "shows"
+        }
+        val track = DbAnimeTrack.create(TrackerManager.SIMKL).apply {
+            anime_id = provider.localAnimeId ?: 0L
+            remote_id = provider.remoteId
+            library_id = provider.libraryId
+            title = entry.title
+            tracking_url = "/$urlType/\${provider.remoteId}"
+            total_episodes = if (change.mediaType == "MOVIE") 1L else provider.totalUnits
+            last_episode_seen = if (change.mediaType == "MOVIE") {
+                if (change.status == "COMPLETED") 1.0 else 0.0
+            } else {
+                change.progress.coerceAtLeast(0.0)
+            }
+            score = change.score.coerceIn(0.0, 10.0)
+            status = when (change.status.uppercase()) {
+                "CURRENT", "WATCHING" -> eu.kanade.tachiyomi.data.track.simkl.Simkl.WATCHING
+                "COMPLETED" -> eu.kanade.tachiyomi.data.track.simkl.Simkl.COMPLETED
+                "PAUSED", "ON_HOLD" -> eu.kanade.tachiyomi.data.track.simkl.Simkl.ON_HOLD
+                "DROPPED" -> eu.kanade.tachiyomi.data.track.simkl.Simkl.NOT_INTERESTING
+                else -> eu.kanade.tachiyomi.data.track.simkl.Simkl.PLAN_TO_WATCH
+            }
+        }
+        val updated = tracker.update(track, didWatchEpisode = false)
+        provider.localAnimeId?.let {
+            updated.toAnimeDomainTrack(idRequired = false)?.let { domain ->
+                Injekt.get<android.app.Application>().appGraph.insertAnimeTrack.await(domain)
+            }
+        }
+        return updated.status.toString()
     }
 
     /** Bangumi collection entries can be updated directly by subject ID. */

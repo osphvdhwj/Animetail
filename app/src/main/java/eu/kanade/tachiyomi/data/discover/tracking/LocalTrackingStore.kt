@@ -230,7 +230,9 @@ class LocalTrackingStore(context: Context) {
                     providers = entry.providers.map { provider ->
                         if (provider.trackerId != change.trackerId) provider else provider.copy(
                             progress = change.progress,
-                            status = change.status,
+                            // Keep numeric provider-native status codes intact. Textual statuses
+                            // (such as AniList's enums) can be replaced with the synced state.
+                            status = if (provider.status.toLongOrNull() == null) change.status else provider.status,
                             score = change.score,
                             startedAt = change.startedAt,
                             finishedAt = change.finishedAt,
@@ -318,6 +320,9 @@ class LocalTrackingStore(context: Context) {
         return "${mediaType.lowercase()}_$digest"
     }
 
-    private fun normalizeTitle(title: String): String =
-        title.trim().lowercase().filter { it.isLetterOrDigit() }
+    private fun normalizeTitle(title: String): String {
+        val normalized = title.trim().lowercase().filter { it.isLetterOrDigit() }
+        return normalized.takeUnless { it.isEmpty() || it == "unknown" }
+            .orEmpty()
+    }
 }

@@ -58,6 +58,9 @@ class TrackerLibraryCoordinator(
 
     suspend fun snapshot(): LocalTrackerSnapshot = store.refresh()
 
+    /** Re-enqueues durable pending writes after process restarts or app relaunch. */
+    fun schedulePendingSync() = enqueueSync()
+
     fun providerCapabilities(): List<TrackerProviderCapabilities> =
         trackerManager.trackers.map { tracker ->
             val supportsAnime = tracker is AnimeTracker

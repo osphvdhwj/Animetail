@@ -322,6 +322,8 @@ data class DailyALUserListEntry(
     val isPrivate: Boolean = false,
     /** Canonical local media kind such as ANIME, MANGA, TV or MOVIE. */
     val mediaType: String? = null,
+    /** Provider-native list status code when the source uses a numeric/opaque enum. */
+    val providerStatusCode: String? = null,
 )
 
 /**

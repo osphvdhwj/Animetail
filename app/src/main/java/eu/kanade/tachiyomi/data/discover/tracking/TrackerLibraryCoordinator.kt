@@ -6,10 +6,10 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
-import eu.kanade.domain.track.anime.model.toDbTrack
-import eu.kanade.domain.track.anime.model.toDomainTrack
-import eu.kanade.domain.track.manga.model.toDbTrack
-import eu.kanade.domain.track.manga.model.toDomainTrack
+import eu.kanade.domain.track.anime.model.toDbTrack as toAnimeDbTrack
+import eu.kanade.domain.track.anime.model.toDomainTrack as toAnimeDomainTrack
+import eu.kanade.domain.track.manga.model.toDbTrack as toMangaDbTrack
+import eu.kanade.domain.track.manga.model.toDomainTrack as toMangaDomainTrack
 import eu.kanade.tachiyomi.data.track.AnimeTracker
 import eu.kanade.tachiyomi.data.track.MangaTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
@@ -330,7 +330,7 @@ class TrackerLibraryCoordinator(
         val existing = getAnimeTracks.await(provider.localAnimeId!!)
             .firstOrNull { it.trackerId == change.trackerId }
             ?: error("This title is no longer linked to ${tracker.name}.")
-        val dbTrack = existing.toDbTrack().apply {
+        val dbTrack = existing.toAnimeDbTrack().apply {
             last_episode_seen = change.progress.coerceAtLeast(0.0)
             total_episodes = maxOf(total_episodes, provider.totalUnits)
             score = localScoreToRemote(change.score, service.getScoreList(), service::indexToScore)
@@ -344,7 +344,7 @@ class TrackerLibraryCoordinator(
             if (change.finishedAt > 0L) finished_watching_date = change.finishedAt
         }
         val updated = service.update(dbTrack, didWatchEpisode = change.progress > existing.lastEpisodeSeen)
-        val domain = updated.toDomainTrack(idRequired = false) ?: error("Provider update returned an invalid track.")
+        val domain = updated.toAnimeDomainTrack(idRequired = false) ?: error("Provider update returned an invalid track.")
         Injekt.get<android.app.Application>().appGraph.insertAnimeTrack.await(domain)
     }
 
@@ -354,7 +354,7 @@ class TrackerLibraryCoordinator(
         val existing = getMangaTracks.await(provider.localMangaId!!)
             .firstOrNull { it.trackerId == change.trackerId }
             ?: error("This title is no longer linked to ${tracker.name}.")
-        val dbTrack = existing.toDbTrack().apply {
+        val dbTrack = existing.toMangaDbTrack().apply {
             last_chapter_read = change.progress.coerceAtLeast(0.0)
             total_chapters = maxOf(total_chapters, provider.totalUnits)
             score = localScoreToRemote(change.score, service.getScoreList(), service::indexToScore)
@@ -368,7 +368,7 @@ class TrackerLibraryCoordinator(
             if (change.finishedAt > 0L) finished_reading_date = change.finishedAt
         }
         val updated = service.update(dbTrack, didReadChapter = change.progress > existing.lastChapterRead)
-        val domain = updated.toDomainTrack(idRequired = false) ?: error("Provider update returned an invalid track.")
+        val domain = updated.toMangaDomainTrack(idRequired = false) ?: error("Provider update returned an invalid track.")
         Injekt.get<android.app.Application>().appGraph.insertMangaTrack.await(domain)
     }
 

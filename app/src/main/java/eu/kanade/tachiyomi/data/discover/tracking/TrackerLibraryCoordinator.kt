@@ -397,7 +397,7 @@ class TrackerLibraryCoordinator(
                 tracking_url = provider.trackingUrl
                 total_episodes = provider.totalUnits
                 last_episode_seen = change.progress.coerceAtLeast(0.0)
-                score = localScoreToRemote(change.score, service.getScoreList(), service::indexToScore) { it / 2.0 } { it / 2.0 }
+                score = localScoreToRemote(change.score, service.getScoreList(), service::indexToScore) { it / 2.0 }
                 status = when (change.status.uppercase()) {
                     "CURRENT", "WATCHING" -> eu.kanade.tachiyomi.data.track.kitsu.Kitsu.WATCHING
                     "PLANNING", "PLAN_TO_WATCH" -> eu.kanade.tachiyomi.data.track.kitsu.Kitsu.PLAN_TO_WATCH

@@ -90,9 +90,9 @@ pub fn evaluate_reader_page_tick(
         (save_progress == 1 && total_pages > 0 && page_index == total_pages - 1) as i32;
     let update_track = mark_complete;
     let delete_target = if mark_complete == 1 && remove_after_read_slots >= 0 {
-        let target = current_chap_idx - remove_after_read_slots;
-        if target >= 0 && target < total_chapters {
-            target
+        let target = i64::from(current_chap_idx) - i64::from(remove_after_read_slots);
+        if target >= 0 && target < i64::from(total_chapters) {
+            target as i32
         } else {
             -1
         }
@@ -142,5 +142,11 @@ mod tests {
 
         let incog = evaluate_reader_page_tick(19, 20, 20, false, true, 2, 3, 5, 10, true, false);
         assert_eq!(incog, [0, 0, 0, -1, 0, 1]);
+
+        // Invalid/extreme chapter indices are treated as no deletion, without i32 overflow.
+        let extreme = evaluate_reader_page_tick(
+            19, 20, 20, false, false, i32::MAX, 3, i32::MIN, 10, true, false,
+        );
+        assert_eq!(extreme[3], -1);
     }
 }

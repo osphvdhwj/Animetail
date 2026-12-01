@@ -1,0 +1,315 @@
+package eu.kanade.tachiyomi.data.discover.tracking
+
+import android.content.Context
+import android.util.AtomicFile
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.io.File
+import java.security.MessageDigest
+
+/**
+ * Durable, service-neutral tracking data. Provider-specific values live beside the
+ * unified local values so a title can have different progress/status/score on each site.
+ */
+@Serializable
+data class LocalTrackerSnapshot(
+    val schemaVersion: Int = 1,
+    val entries: List<LocalTrackerEntry> = emptyList(),
+    val pendingChanges: List<PendingTrackerChange> = emptyList(),
+    val updatedAt: Long = System.currentTimeMillis(),
+)
+
+@Serializable
+data class LocalTrackerEntry(
+    val id: String,
+    val mediaType: String,
+    val title: String,
+    val alternateTitles: List<String> = emptyList(),
+    val coverUrl: String? = null,
+    val description: String? = null,
+    val totalUnits: Long = 0L,
+    val progress: Double = 0.0,
+    val status: String = "PLANNING",
+    /** Unified score on a 0-10 scale; provider scores are stored separately. */
+    val score: Double = 0.0,
+    val startedAt: Long = 0L,
+    val finishedAt: Long = 0L,
+    val notes: String = "",
+    val tags: List<String> = emptyList(),
+    val providers: List<ProviderTrackingState> = emptyList(),
+    val createdAt: Long = System.currentTimeMillis(),
+    val modifiedAt: Long = System.currentTimeMillis(),
+)
+
+@Serializable
+data class ProviderTrackingState(
+    val trackerId: Long,
+    val providerName: String,
+    val remoteId: Long,
+    val libraryId: Long? = null,
+    val trackingUrl: String = "",
+    val status: String = "",
+    val progress: Double = 0.0,
+    val totalUnits: Long = 0L,
+    /** Provider score normalized to 0-10 where possible. */
+    val score: Double = 0.0,
+    val startedAt: Long = 0L,
+    val finishedAt: Long = 0L,
+    val isPrivate: Boolean = false,
+    val localAnimeId: Long? = null,
+    val localMangaId: Long? = null,
+    val syncEnabled: Boolean = true,
+    val lastSyncedAt: Long = 0L,
+)
+
+@Serializable
+data class PendingTrackerChange(
+    /** Stable per entry/provider key. Newer edits replace older unsent edits. */
+    val id: String,
+    val entryId: String,
+    val trackerId: Long,
+    val mediaType: String,
+    val progress: Double,
+    val status: String,
+    val score: Double,
+    val startedAt: Long,
+    val finishedAt: Long,
+    val createdAt: Long = System.currentTimeMillis(),
+    val attempts: Int = 0,
+    val lastError: String? = null,
+    val nextAttemptAt: Long = 0L,
+)
+
+class LocalTrackingStore(context: Context) {
+    private val atomicFile = AtomicFile(File(context.applicationContext.filesDir, "tracker_library_v1.json"))
+    private val mutex = Mutex()
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+        explicitNulls = false
+    }
+    private val mutableSnapshot = MutableStateFlow(LocalTrackerSnapshot())
+    val snapshot: StateFlow<LocalTrackerSnapshot> = mutableSnapshot.asStateFlow()
+
+    suspend fun refresh(): LocalTrackerSnapshot = mutex.withLock {
+        readUnlocked().also { mutableSnapshot.value = it }
+    }
+
+    suspend fun mergeProviderEntries(incoming: List<LocalTrackerEntry>): LocalTrackerSnapshot =
+        mutate { current ->
+            var entries = current.entries
+            incoming.forEach { remote ->
+                val remoteProvider = remote.providers.firstOrNull()
+                val normalized = normalizeTitle(remote.title)
+                val matchIndex = entries.indexOfFirst { existing ->
+                    if (remoteProvider != null && existing.providers.any {
+                            it.trackerId == remoteProvider.trackerId && it.remoteId == remoteProvider.remoteId
+                        }
+                    ) {
+                        true
+                    } else {
+                        existing.mediaType == remote.mediaType &&
+                            normalized.isNotEmpty() &&
+                            normalizeTitle(existing.title) == normalized
+                    }
+                }
+
+                if (matchIndex < 0) {
+                    entries = entries + remote.copy(
+                        id = remote.id.ifBlank { makeEntryId(remote.mediaType, remote.title, remoteProvider) },
+                    )
+                } else {
+                    val existing = entries[matchIndex]
+                    val incomingProvider = remoteProvider
+                    val mergedProviders = if (incomingProvider == null) {
+                        existing.providers
+                    } else {
+                        existing.providers.filterNot {
+                            it.trackerId == incomingProvider.trackerId && it.remoteId == incomingProvider.remoteId
+                        } + incomingProvider
+                    }
+                    val merged = existing.copy(
+                        title = existing.title.ifBlank { remote.title },
+                        alternateTitles = (existing.alternateTitles + remote.alternateTitles).distinct(),
+                        coverUrl = existing.coverUrl ?: remote.coverUrl,
+                        description = existing.description ?: remote.description,
+                        totalUnits = maxOf(existing.totalUnits, remote.totalUnits),
+                        providers = mergedProviders,
+                        modifiedAt = System.currentTimeMillis(),
+                    )
+                    entries = entries.toMutableList().also { it[matchIndex] = merged }
+                }
+            }
+            current.copy(entries = entries, updatedAt = System.currentTimeMillis())
+        }
+
+    /**
+     * Applies a local edit immediately and coalesces one pending write per connected
+     * provider. Nothing in this method requires network access.
+     */
+    suspend fun updateOffline(
+        entryId: String,
+        progress: Double,
+        status: String,
+        score: Double,
+        startedAt: Long? = null,
+        finishedAt: Long? = null,
+        targetTrackerIds: Set<Long>? = null,
+    ): LocalTrackerSnapshot = mutate { current ->
+        val now = System.currentTimeMillis()
+        val target = current.entries.firstOrNull { it.id == entryId }
+            ?: return@mutate current
+        val safeProgress = progress.takeIf { it.isFinite() }?.coerceAtLeast(0.0) ?: target.progress
+        val boundedProgress = if (target.totalUnits > 0L) {
+            safeProgress.coerceAtMost(target.totalUnits.toDouble())
+        } else {
+            safeProgress
+        }
+        val safeScore = score.takeIf { it.isFinite() }?.coerceIn(0.0, 10.0) ?: target.score
+        val updatedEntry = target.copy(
+            progress = boundedProgress,
+            status = status.ifBlank { target.status },
+            score = safeScore,
+            startedAt = startedAt ?: target.startedAt,
+            finishedAt = finishedAt ?: target.finishedAt,
+            modifiedAt = now,
+        )
+
+        var queue = current.pendingChanges
+        target.providers
+            .filter { it.syncEnabled && (targetTrackerIds == null || it.trackerId in targetTrackerIds) }
+            .forEach { provider ->
+                val queueId = "${entryId}:${provider.trackerId}"
+                val next = PendingTrackerChange(
+                    id = queueId,
+                    entryId = entryId,
+                    trackerId = provider.trackerId,
+                    mediaType = target.mediaType,
+                    progress = boundedProgress,
+                    status = updatedEntry.status,
+                    score = safeScore,
+                    startedAt = updatedEntry.startedAt,
+                    finishedAt = updatedEntry.finishedAt,
+                    createdAt = now,
+                )
+                queue = queue.filterNot { it.id == queueId } + next
+            }
+
+        current.copy(
+            entries = current.entries.map { if (it.id == entryId) updatedEntry else it },
+            pendingChanges = queue,
+            updatedAt = now,
+        )
+    }
+
+    suspend fun pendingChanges(): List<PendingTrackerChange> =
+        mutex.withLock { readUnlocked().pendingChanges.sortedBy { it.createdAt } }
+
+    suspend fun markSynced(changeId: String): LocalTrackerSnapshot = mutate { current ->
+        val change = current.pendingChanges.firstOrNull { it.id == changeId }
+            ?: return@mutate current
+        val now = System.currentTimeMillis()
+        current.copy(
+            entries = current.entries.map { entry ->
+                if (entry.id != change.entryId) entry else entry.copy(
+                    providers = entry.providers.map { provider ->
+                        if (provider.trackerId != change.trackerId) provider else provider.copy(
+                            progress = change.progress,
+                            status = change.status,
+                            score = change.score,
+                            startedAt = change.startedAt,
+                            finishedAt = change.finishedAt,
+                            lastSyncedAt = now,
+                        )
+                    },
+                    modifiedAt = now,
+                )
+            },
+            pendingChanges = current.pendingChanges.filterNot { it.id == changeId },
+            updatedAt = now,
+        )
+    }
+
+    suspend fun markFailed(changeId: String, error: String): LocalTrackerSnapshot = mutate { current ->
+        val now = System.currentTimeMillis()
+        current.copy(
+            pendingChanges = current.pendingChanges.map { change ->
+                if (change.id != changeId) change else {
+                    val attempts = change.attempts + 1
+                    val backoffMs = (30_000L * (1L shl attempts.coerceAtMost(7))).coerceAtMost(3_600_000L)
+                    change.copy(
+                        attempts = attempts,
+                        lastError = error.take(500),
+                        nextAttemptAt = now + backoffMs,
+                    )
+                }
+            },
+            updatedAt = now,
+        )
+    }
+
+    suspend fun removeEntry(entryId: String): LocalTrackerSnapshot = mutate { current ->
+        current.copy(
+            entries = current.entries.filterNot { it.id == entryId },
+            pendingChanges = current.pendingChanges.filterNot { it.entryId == entryId },
+            updatedAt = System.currentTimeMillis(),
+        )
+    }
+
+    private suspend fun mutate(transform: (LocalTrackerSnapshot) -> LocalTrackerSnapshot): LocalTrackerSnapshot =
+        mutex.withLock {
+            val updated = transform(readUnlocked())
+            if (updated != mutableSnapshot.value || updated.updatedAt != mutableSnapshot.value.updatedAt) {
+                writeUnlocked(updated)
+                mutableSnapshot.value = updated
+            }
+            updated
+        }
+
+    private fun readUnlocked(): LocalTrackerSnapshot {
+        return try {
+            if (!atomicFile.baseFile.exists()) {
+                LocalTrackerSnapshot()
+            } else {
+                atomicFile.openRead().use { input ->
+                    json.decodeFromString<LocalTrackerSnapshot>(input.readBytes().decodeToString())
+                }
+            }
+        } catch (_: Exception) {
+            LocalTrackerSnapshot()
+        }
+    }
+
+    private fun writeUnlocked(value: LocalTrackerSnapshot) {
+        val output = atomicFile.startWrite()
+        try {
+            output.write(json.encodeToString(value).encodeToByteArray())
+            output.fd.sync()
+            atomicFile.finishWrite(output)
+        } catch (error: Exception) {
+            atomicFile.failWrite(output)
+            throw error
+        }
+    }
+
+    private fun makeEntryId(mediaType: String, title: String, provider: ProviderTrackingState?): String {
+        val identity = normalizeTitle(title).ifEmpty {
+            "${provider?.trackerId ?: 0}:${provider?.remoteId ?: System.nanoTime()}"
+        }
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(identity.encodeToByteArray())
+            .take(12)
+            .joinToString("") { "%02x".format(it) }
+        return "${mediaType.lowercase()}_$digest"
+    }
+
+    private fun normalizeTitle(title: String): String =
+        title.trim().lowercase().filter { it.isLetterOrDigit() }
+}

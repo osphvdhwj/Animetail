@@ -62,7 +62,7 @@ class TrackerLibraryCoordinator(
         trackerManager.trackers.map { tracker ->
             val supportsAnime = tracker is AnimeTracker
             val supportsManga = tracker is MangaTracker
-            val fullImport = tracker.id == TrackerManager.ANILIST || tracker.id == TrackerManager.MYANIMELIST
+            val fullImport = tracker.id in setOf(TrackerManager.ANILIST, TrackerManager.MYANIMELIST, TrackerManager.KITSU)
             TrackerProviderCapabilities(
                 trackerId = tracker.id,
                 name = tracker.name,
@@ -261,6 +261,42 @@ class TrackerLibraryCoordinator(
             }
         }
 
+        val kitsu = trackerManager.kitsu
+        if (importRemoteAccounts && kitsu.isLoggedIn) {
+            for (isManga in listOf(false, true)) {
+                val entries = kitsu.getUserLibraryEntries(isManga).getOrElse { emptyList() }
+                entries.forEach { entry ->
+                    imported += LocalTrackerEntry(
+                        id = "",
+                        mediaType = if (entry.isManga) "MANGA" else "ANIME",
+                        title = entry.title,
+                        coverUrl = entry.coverUrl,
+                        totalUnits = entry.totalEpisodes.toLong(),
+                        progress = entry.progress.toDouble(),
+                        status = entry.status,
+                        score = (entry.scoreRaw / 10.0).coerceIn(0.0, 10.0),
+                        startedAt = entry.startedAt,
+                        finishedAt = entry.finishedAt,
+                        providers = listOf(
+                            ProviderTrackingState(
+                                trackerId = TrackerManager.KITSU,
+                                providerName = "Kitsu",
+                                remoteId = entry.mediaId,
+                                trackingUrl = entry.trackingUrl.orEmpty(),
+                                status = entry.status,
+                                progress = entry.progress.toDouble(),
+                                totalUnits = entry.totalEpisodes.toLong(),
+                                score = (entry.scoreRaw / 10.0).coerceIn(0.0, 10.0),
+                                startedAt = entry.startedAt,
+                                finishedAt = entry.finishedAt,
+                                isPrivate = entry.isPrivate,
+                            ),
+                        ),
+                    )
+                }
+            }
+        }
+
         store.mergeProviderEntries(imported)
         return TrackerSyncReport(importedEntries = imported.size, synced = 0, failed = 0, waiting = store.pendingChanges().size)
     }
@@ -322,6 +358,7 @@ class TrackerLibraryCoordinator(
                 when {
                     change.trackerId == TrackerManager.ANILIST -> syncAniList(change)
                     change.trackerId == TrackerManager.MYANIMELIST -> syncMyAnimeList(change, provider, entry)
+                    change.trackerId == TrackerManager.KITSU -> syncKitsu(change, provider, entry)
                     entry.mediaType == "ANIME" && provider.localAnimeId != null -> {
                         syncLinkedAnime(change, provider)
                     }
@@ -342,6 +379,75 @@ class TrackerLibraryCoordinator(
         }
 
         TrackerSyncReport(synced = synced, failed = failed, waiting = waiting)
+    }
+
+    /** Kitsu account-library records are directly writable by their library-entry IDs. */
+    private suspend fun syncKitsu(
+        change: PendingTrackerChange,
+        provider: ProviderTrackingState,
+        entry: LocalTrackerEntry,
+    ) {
+        val tracker = trackerManager.kitsu
+        check(tracker.isLoggedIn) { "Kitsu is not connected." }
+        if (change.mediaType == "ANIME") {
+            val service = tracker.animeService
+            val track = DbAnimeTrack.create(TrackerManager.KITSU).apply {
+                anime_id = provider.localAnimeId ?: 0L
+                remote_id = provider.remoteId
+                library_id = provider.libraryId
+                title = entry.title
+                tracking_url = provider.trackingUrl
+                total_episodes = provider.totalUnits
+                last_episode_seen = change.progress.coerceAtLeast(0.0)
+                score = localScoreToRemote(change.score, service.getScoreList(), service::indexToScore)
+                status = when (change.status.uppercase()) {
+                    "CURRENT", "WATCHING" -> eu.kanade.tachiyomi.data.track.kitsu.Kitsu.WATCHING
+                    "PLANNING", "PLAN_TO_WATCH" -> eu.kanade.tachiyomi.data.track.kitsu.Kitsu.PLAN_TO_WATCH
+                    "COMPLETED" -> eu.kanade.tachiyomi.data.track.kitsu.Kitsu.COMPLETED
+                    "PAUSED", "ON_HOLD" -> eu.kanade.tachiyomi.data.track.kitsu.Kitsu.ON_HOLD
+                    "DROPPED" -> eu.kanade.tachiyomi.data.track.kitsu.Kitsu.DROPPED
+                    else -> status
+                }
+                started_watching_date = change.startedAt
+                finished_watching_date = change.finishedAt
+                private = provider.isPrivate
+            }
+            val updated = service.update(track, didWatchEpisode = change.progress > provider.progress)
+            provider.localAnimeId?.let {
+                updated.toAnimeDomainTrack(idRequired = false)?.let { domain ->
+                    Injekt.get<android.app.Application>().appGraph.insertAnimeTrack.await(domain)
+                }
+            }
+        } else {
+            val service = tracker.mangaService
+            val track = DbMangaTrack.create(TrackerManager.KITSU).apply {
+                manga_id = provider.localMangaId ?: 0L
+                remote_id = provider.remoteId
+                library_id = provider.libraryId
+                title = entry.title
+                tracking_url = provider.trackingUrl
+                total_chapters = provider.totalUnits
+                last_chapter_read = change.progress.coerceAtLeast(0.0)
+                score = localScoreToRemote(change.score, service.getScoreList(), service::indexToScore)
+                status = when (change.status.uppercase()) {
+                    "CURRENT", "READING" -> eu.kanade.tachiyomi.data.track.kitsu.Kitsu.READING
+                    "PLANNING", "PLAN_TO_READ" -> eu.kanade.tachiyomi.data.track.kitsu.Kitsu.PLAN_TO_READ
+                    "COMPLETED" -> eu.kanade.tachiyomi.data.track.kitsu.Kitsu.COMPLETED
+                    "PAUSED", "ON_HOLD" -> eu.kanade.tachiyomi.data.track.kitsu.Kitsu.ON_HOLD
+                    "DROPPED" -> eu.kanade.tachiyomi.data.track.kitsu.Kitsu.DROPPED
+                    else -> status
+                }
+                started_reading_date = change.startedAt
+                finished_reading_date = change.finishedAt
+                private = provider.isPrivate
+            }
+            val updated = service.update(track, didReadChapter = change.progress > provider.progress)
+            provider.localMangaId?.let {
+                updated.toMangaDomainTrack(idRequired = false)?.let { domain ->
+                    Injekt.get<android.app.Application>().appGraph.insertMangaTrack.await(domain)
+                }
+            }
+        }
     }
 
     /**

@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.data.discover.tracking
 
-import android.app.Application
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
@@ -28,7 +27,7 @@ class TrackerSyncWorker(
                 getMangaTracks = Injekt.get<GetMangaTracks>(),
             )
             val report = coordinator.syncPending()
-            if (report.failed > 0) Result.retry() else Result.success()
+            if (report.failed > 0 || report.waiting > 0) Result.retry() else Result.success()
         } catch (_: Exception) {
             Result.retry()
         }

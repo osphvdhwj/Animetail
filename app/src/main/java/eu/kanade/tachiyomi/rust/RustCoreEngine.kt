@@ -15,7 +15,7 @@ import kotlin.math.min
  */
 object RustCoreEngine {
 
-    private const val FALLBACK_VERSION = "animetail-kotlin/0.1.0"
+    private const val FALLBACK_VERSION = "animetail-kotlin/0.2.0"
     private const val FNV_OFFSET_BASIS = 0xcbf29ce484222325uL
     private const val FNV_PRIME = 0x00000100000001b3uL
 

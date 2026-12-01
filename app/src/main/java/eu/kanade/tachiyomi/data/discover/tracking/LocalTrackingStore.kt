@@ -212,6 +212,14 @@ class LocalTrackingStore(context: Context) {
     suspend fun pendingChanges(): List<PendingTrackerChange> =
         mutex.withLock { readUnlocked().pendingChanges.sortedBy { it.createdAt } }
 
+    suspend fun findEntry(mediaType: String, trackerId: Long, remoteId: Long): LocalTrackerEntry? =
+        mutex.withLock {
+            readUnlocked().entries.firstOrNull { entry ->
+                entry.mediaType.equals(mediaType, ignoreCase = true) &&
+                    entry.providers.any { it.trackerId == trackerId && it.remoteId == remoteId }
+            }
+        }
+
     suspend fun markSynced(changeId: String): LocalTrackerSnapshot = mutate { current ->
         val change = current.pendingChanges.firstOrNull { it.id == changeId }
             ?: return@mutate current

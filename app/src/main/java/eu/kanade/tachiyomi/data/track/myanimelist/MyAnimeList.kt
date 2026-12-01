@@ -15,6 +15,7 @@ import eu.kanade.tachiyomi.data.track.model.MangaTrackSearch
 import eu.kanade.tachiyomi.data.track.model.TrackAnimeMetadata
 import eu.kanade.tachiyomi.data.track.model.TrackMangaMetadata
 import eu.kanade.tachiyomi.data.track.myanimelist.dto.MALOAuth
+import eu.kanade.tachiyomi.ui.discover.DailyALUserListEntry
 import kotlinx.serialization.json.Json
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
@@ -238,6 +239,10 @@ class MyAnimeList(id: Long) :
     }
 
     suspend fun getPopularAnime(): List<AnimeTrackSearch> = api.getPopularAnime()
+
+    /** Fetches all entries from the authenticated MAL anime or manga account list. */
+    suspend fun getUserLibraryEntries(isManga: Boolean): Result<List<DailyALUserListEntry>> =
+        api.getUserLibraryEntries(isManga)
     suspend fun getPopularManga(): List<MangaTrackSearch> = api.getPopularManga()
 
     override suspend fun refresh(track: MangaTrack): MangaTrack {

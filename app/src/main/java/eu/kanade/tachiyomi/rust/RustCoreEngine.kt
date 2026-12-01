@@ -555,7 +555,7 @@ object RustCoreEngine {
             return if (isMovieKeyword) 1 else 2
         }
         if (t.contains("serie") || s.contains("series") || s.contains("tv") ||
-            g.contains("dorama") || g.contains("drama")
+            g.contains("dorama")
         ) {
             return 2
         }

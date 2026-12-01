@@ -31,6 +31,7 @@ import eu.kanade.tachiyomi.ui.discover.DailyALCharacterRole
 import eu.kanade.tachiyomi.ui.discover.DailyALFilterState
 import eu.kanade.tachiyomi.ui.discover.DailyALMediaDetails
 import eu.kanade.tachiyomi.ui.discover.DailyALProfileStats
+import eu.kanade.tachiyomi.ui.discover.DailyALUserListEntry
 import eu.kanade.tachiyomi.ui.discover.DailyALRecommendation
 import eu.kanade.tachiyomi.ui.discover.DailyALRelation
 import eu.kanade.tachiyomi.ui.discover.DailyALReview

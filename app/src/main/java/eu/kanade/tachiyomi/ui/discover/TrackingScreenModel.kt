@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.discover
 
+import android.app.Application
 import cafe.adriel.voyager.core.model.ScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
 import eu.kanade.domain.discover.DiscoverPreferences
@@ -7,8 +8,14 @@ import eu.kanade.tachiyomi.data.discover.cache.CachedAnimeEntry
 import eu.kanade.tachiyomi.data.discover.cache.CachedMangaEntry
 import eu.kanade.tachiyomi.data.discover.cache.DiscoverCacheStore
 import eu.kanade.tachiyomi.data.discover.cache.TrackerCacheData
+import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerEntry
+import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerSnapshot
+import eu.kanade.tachiyomi.data.discover.tracking.ProviderTrackingState
+import eu.kanade.tachiyomi.data.discover.tracking.TrackerLibraryCoordinator
+import eu.kanade.tachiyomi.data.discover.tracking.TrackerProviderCapabilities
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import tachiyomi.domain.track.anime.interactor.GetAnimeTracks
+import tachiyomi.domain.track.manga.interactor.GetMangaTracks
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALAnime
 import eu.kanade.tachiyomi.data.track.model.AiringEpisode
 import eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch
@@ -85,6 +92,22 @@ class TrackingScreenModel(
     private val discoverPreferences: DiscoverPreferences = Injekt.get(),
 ) : ScreenModel {
 
+    private val trackerLibrary by lazy {
+        TrackerLibraryCoordinator(
+            context = Injekt.get<Application>(),
+            trackerManager = trackerManager,
+            getAnimeTracks = getAnimeTracks,
+            getMangaTracks = Injekt.get<GetMangaTracks>(),
+        )
+    }
+
+    private val _trackerLibraryState = MutableStateFlow(LocalTrackerSnapshot())
+    val trackerLibraryState: StateFlow<LocalTrackerSnapshot> = _trackerLibraryState.asStateFlow()
+
+    private val _trackerProviderCapabilities = MutableStateFlow<List<TrackerProviderCapabilities>>(emptyList())
+    val trackerProviderCapabilities: StateFlow<List<TrackerProviderCapabilities>> = _trackerProviderCapabilities.asStateFlow()
+
+
     private val _state = MutableStateFlow<TrackingState>(TrackingState.Loading)
     val state: StateFlow<TrackingState> = _state.asStateFlow()
 
@@ -119,6 +142,7 @@ class TrackingScreenModel(
 
     init {
         loadInitialData()
+        loadTrackerLibrary()
     }
 
     private fun loadInitialData() {
@@ -167,6 +191,53 @@ class TrackingScreenModel(
             cacheStore.preloadAllTrackers(force = false)
         } catch (_: Throwable) {
             // Background preload is best-effort; failures surface on explicit refresh
+        }
+    }
+
+    /**
+     * Loads Animetail-linked tracking rows into the persistent cross-provider library.
+     * Set [importRemoteAccounts] to true for a full remote account import (currently
+     * available through the AniList API adapter).
+     */
+    fun loadTrackerLibrary(importRemoteAccounts: Boolean = false) {
+        screenModelScope.launch {
+            _trackerProviderCapabilities.value = trackerLibrary.providerCapabilities()
+            trackerLibrary.importConnectedServices(importRemoteAccounts)
+            _trackerLibraryState.value = trackerLibrary.snapshot()
+        }
+    }
+
+    fun importAllTrackerAccounts() {
+        loadTrackerLibrary(importRemoteAccounts = true)
+    }
+
+    /** Local-first edit. It remains saved even when the device has no connection. */
+    fun updateOfflineTrackerEntry(
+        entryId: String,
+        progress: Double,
+        status: String,
+        score: Double,
+        startedAt: Long? = null,
+        finishedAt: Long? = null,
+        targetTrackerIds: Set<Long>? = null,
+    ) {
+        screenModelScope.launch {
+            _trackerLibraryState.value = trackerLibrary.updateOffline(
+                entryId = entryId,
+                progress = progress,
+                status = status,
+                score = score,
+                startedAt = startedAt,
+                finishedAt = finishedAt,
+                targetTrackerIds = targetTrackerIds,
+            )
+        }
+    }
+
+    fun syncPendingTrackerChanges() {
+        screenModelScope.launch {
+            trackerLibrary.syncPending()
+            _trackerLibraryState.value = trackerLibrary.snapshot()
         }
     }
 
@@ -620,6 +691,17 @@ class TrackingScreenModel(
                     _userListState.value = UserListState.Success(status, it)
                     return@launch
                 }
+                val localSnapshot = trackerLibrary.snapshot()
+                val mediaType = if (isManga) "MANGA" else "ANIME"
+                val cachedEntries = localSnapshot.entries
+                    .filter { it.mediaType == mediaType }
+                    .mapNotNull { it.toAniListUserListEntry() }
+                    .filter { it.status == status }
+                if (cachedEntries.isNotEmpty()) {
+                    userListCache[cacheKey] = cachedEntries
+                    _userListState.value = UserListState.Success(status, cachedEntries)
+                    return@launch
+                }
             }
             _userListState.value = UserListState.Loading
             try {
@@ -634,6 +716,8 @@ class TrackingScreenModel(
                         return@launch
                     }
                 userListCache[cacheKey] = entries
+                trackerLibrary.store.mergeProviderEntries(entries.map { it.toLocalTrackerEntry() })
+                _trackerLibraryState.value = trackerLibrary.snapshot()
                 _userListState.value = UserListState.Success(status, entries)
             } catch (_: Throwable) {
                 _userListState.value = UserListState.Error("Failed to load list")
@@ -703,7 +787,28 @@ class TrackingScreenModel(
         } else {
             null
         }
-        updateMediaProgress(entry.mediaId, newProgress, remoteStatus, newScoreRaw.takeIf { it > 0 })
+        screenModelScope.launch {
+            val mediaType = if (entry.isManga) "MANGA" else "ANIME"
+            val localEntry = trackerLibrary.store.findEntry(
+                mediaType = mediaType,
+                trackerId = TrackerManager.ANILIST,
+                remoteId = entry.mediaId,
+            )
+            val resolvedEntry = localEntry ?: run {
+                trackerLibrary.store.mergeProviderEntries(listOf(entry.toLocalTrackerEntry()))
+                trackerLibrary.store.findEntry(mediaType, TrackerManager.ANILIST, entry.mediaId)
+            }
+            if (resolvedEntry != null) {
+                trackerLibrary.updateOffline(
+                    entryId = resolvedEntry.id,
+                    progress = newProgress.toDouble(),
+                    status = remoteStatus ?: entry.status,
+                    score = (newScoreRaw / 10.0).coerceIn(0.0, 10.0),
+                    targetTrackerIds = setOf(TrackerManager.ANILIST),
+                )
+                _trackerLibraryState.value = trackerLibrary.snapshot()
+            }
+        }
     }
 
     private val _activityState = MutableStateFlow<ActivityState>(ActivityState.Idle)
@@ -788,6 +893,53 @@ class TrackingScreenModel(
                 _activityState.value = ActivityState.Error("Failed to load activity")
             }
         }
+    }
+
+    private fun DailyALUserListEntry.toLocalTrackerEntry(): LocalTrackerEntry {
+        val mediaType = if (isManga) "MANGA" else "ANIME"
+        val providerScore = (scoreRaw / 10.0).coerceIn(0.0, 10.0)
+        return LocalTrackerEntry(
+            id = "",
+            mediaType = mediaType,
+            title = title,
+            coverUrl = coverUrl,
+            totalUnits = totalEpisodes.toLong(),
+            progress = progress.toDouble(),
+            status = status,
+            score = providerScore,
+            providers = listOf(
+                ProviderTrackingState(
+                    trackerId = TrackerManager.ANILIST,
+                    providerName = "AniList",
+                    remoteId = mediaId,
+                    libraryId = entryId.takeIf { it > 0L },
+                    trackingUrl = if (isManga) {
+                        eu.kanade.tachiyomi.data.track.anilist.AnilistApi.mangaUrl(mediaId)
+                    } else {
+                        eu.kanade.tachiyomi.data.track.anilist.AnilistApi.animeUrl(mediaId)
+                    },
+                    status = status,
+                    progress = progress.toDouble(),
+                    totalUnits = totalEpisodes.toLong(),
+                    score = providerScore,
+                ),
+            ),
+        )
+    }
+
+    private fun LocalTrackerEntry.toAniListUserListEntry(): DailyALUserListEntry? {
+        val provider = providers.firstOrNull { it.trackerId == TrackerManager.ANILIST } ?: return null
+        return DailyALUserListEntry(
+            entryId = provider.libraryId ?: 0L,
+            mediaId = provider.remoteId,
+            title = title,
+            coverUrl = coverUrl,
+            scoreRaw = (score * 10.0).toInt().coerceIn(0, 100),
+            progress = progress.toInt(),
+            status = provider.status.ifBlank { status },
+            totalEpisodes = totalUnits.toInt(),
+            isManga = mediaType == "MANGA",
+        )
     }
 
     private fun ALAnime.toAnimeTrackSearch(): AnimeTrackSearch = AnimeTrackSearch.create(

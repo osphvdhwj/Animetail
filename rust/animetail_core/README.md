@@ -32,11 +32,22 @@ The output is:
 
 `target/aarch64-linux-android/release/libanimetail_rust.so`
 
-Copy that file to
-`../../app/src/main/jniLibs/arm64-v8a/libanimetail_rust.so` only after
-reviewing and testing the generated native library. The Android app currently
-packages the JNI library from `app/src/main/jniLibs`; Gradle does not build
-this crate automatically.
+From the repository root, build and package the Rust engine automatically with:
+
+```sh
+rustup target add aarch64-linux-android
+./gradlew :app:buildRustCore
+```
+
+The app Gradle build also depends on this task, so `assembleDebug`,
+`assembleRelease`, and other APK variants compile the native library from this
+crate and package the generated `arm64-v8a/libanimetail_rust.so`. The generated
+library lives under `app/build/generated/rustJniLibs`; it is intentionally not
+checked into `app/src/main/jniLibs`, preventing stale binaries from silently
+shipping in an APK.
+
+CI also runs `python3 rust/scripts/check_jni_parity.py` to ensure every Kotlin
+`external` declaration has exactly one matching Rust JNI export.
 
 ## Compatibility
 

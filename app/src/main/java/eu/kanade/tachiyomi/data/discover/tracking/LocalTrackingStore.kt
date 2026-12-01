@@ -89,7 +89,9 @@ data class PendingTrackerChange(
 
 class LocalTrackingStore(context: Context) {
     private val atomicFile = AtomicFile(File(context.applicationContext.filesDir, "tracker_library_v1.json"))
-    private val mutex = Mutex()
+    // ScreenModel and WorkManager create separate store objects; serialize all file access
+    // through one process-wide lock to prevent concurrent AtomicFile writes.
+    private val mutex = processMutex
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
@@ -376,6 +378,10 @@ class LocalTrackingStore(context: Context) {
             .take(12)
             .joinToString("") { "%02x".format(it) }
         return "${mediaType.lowercase()}_$digest"
+    }
+
+    companion object {
+        private val processMutex = Mutex()
     }
 
     private fun normalizeTitle(title: String): String {

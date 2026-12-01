@@ -28,6 +28,7 @@ class TrackerManager {
         const val MYANIMELIST = 1L
         const val ANILIST = 2L
         const val KITSU = 3L
+        const val BANGUMI = 5L
         const val KAVITA = 8L
         const val MANGABAKA = 11L
         const val SIMKL = 101L
@@ -39,7 +40,7 @@ class TrackerManager {
     val aniList = Anilist(ANILIST)
     val kitsu = Kitsu(KITSU)
     val shikimori = Shikimori(4L)
-    val bangumi = Bangumi(5L)
+    val bangumi = Bangumi(BANGUMI)
     val komga = Komga(6L)
     val mangaUpdates = MangaUpdates(7L)
     val kavita = Kavita(KAVITA)

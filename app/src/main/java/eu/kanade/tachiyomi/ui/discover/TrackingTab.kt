@@ -302,7 +302,7 @@ data object TrackingTab : VoyagerTab {
         get() {
             return TabOptions(
                 index = 2u,
-                title = "Discover",
+                title = "Tracker",
                 icon = rememberVectorPainter(Icons.Outlined.Explore),
             )
         }

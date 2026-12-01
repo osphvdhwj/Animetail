@@ -274,7 +274,9 @@ pub fn evaluate_hold_speed_drag(
         return 0;
     }
     let shift = ((cur_x - start_x) / 100.0) as i32;
-    (start_speed_idx + shift).clamp(0, speeds_len - 1)
+    start_speed_idx
+        .saturating_add(shift)
+        .clamp(0, speeds_len - 1)
 }
 
 /// Evaluates vertical gesture drag for brightness, system volume, or MPV boost volume.
@@ -298,33 +300,64 @@ pub fn evaluate_vertical_drag(
     delta_y: f32,
     sens_percent: i32,
 ) -> [f32; 4] {
-    let vert_sens = sens_percent as f32 / 100.0;
+    if !start_y.is_finite()
+        || !mpv_start_y.is_finite()
+        || !cur_y.is_finite()
+        || !delta_y.is_finite()
+    {
+        if is_brightness {
+            let current = if orig_brightness.is_finite() {
+                orig_brightness.clamp(-0.75, 1.0)
+            } else {
+                0.0
+            };
+            return [0.0, current, 0.0, 0.0];
+        }
+        return [1.0, orig_vol.clamp(0, max_vol.max(0)) as f32, 0.0, 0.0];
+    }
+
+    let vert_sens = sens_percent as f64 / 100.0;
     if is_brightness {
+        let base = if orig_brightness.is_finite() {
+            orig_brightness as f64
+        } else {
+            0.0
+        };
         let effective_start_y = if start_y == 0.0 { cur_y } else { start_y };
-        let sens = 0.001_f32 * vert_sens;
-        let next_b = (orig_brightness + ((effective_start_y - cur_y) * sens)).clamp(-0.75, 1.0);
+        let change = (effective_start_y as f64 - cur_y as f64) * 0.001 * vert_sens;
+        let next_b = (base + change).clamp(-0.75, 1.0) as f32;
         let init_flag = if start_y == 0.0 { 1.0 } else { 0.0 };
         return [0.0, next_b, init_flag, 0.0];
     }
 
-    let is_inc_boost =
-        boost_cap > 0 && cur_vol == max_vol && (cur_mpv_vol - 100) < boost_cap && delta_y < 0.0;
+    let mpv_offset = i64::from(cur_mpv_vol) - 100;
+    let is_inc_boost = boost_cap > 0
+        && cur_vol == max_vol
+        && mpv_offset < i64::from(boost_cap)
+        && delta_y < 0.0;
     let is_dec_boost = boost_cap > 0
         && cur_vol == max_vol
-        && (1..=boost_cap).contains(&(cur_mpv_vol - 100))
+        && (1..=i64::from(boost_cap)).contains(&mpv_offset)
         && delta_y > 0.0;
 
     if is_inc_boost || is_dec_boost {
         let effective_mpv_y = if mpv_start_y == 0.0 { cur_y } else { mpv_start_y };
-        let sens = 0.001_f32 * boost_cap as f32 * vert_sens;
-        let raw = orig_mpv_vol + ((effective_mpv_y - cur_y) * sens) as i32;
-        let next_mpv = raw.clamp(100, 100 + boost_cap) as f32;
+        let change = ((effective_mpv_y as f64 - cur_y as f64)
+            * 0.001
+            * f64::from(boost_cap)
+            * vert_sens) as i32;
+        let raw = orig_mpv_vol.saturating_add(change);
+        let max_mpv = 100_i32.saturating_add(boost_cap);
+        let next_mpv = raw.clamp(100, max_mpv) as f32;
         let init_flag = if mpv_start_y == 0.0 { 1.0 } else { 0.0 };
         [2.0, next_mpv, 0.0, init_flag]
     } else {
         let effective_start_y = if start_y == 0.0 { cur_y } else { start_y };
-        let sens = 0.001_f32 * max_vol.max(1) as f32 * vert_sens;
-        let raw = orig_vol + ((effective_start_y - cur_y) * sens) as i32;
+        let change = ((effective_start_y as f64 - cur_y as f64)
+            * 0.001
+            * f64::from(max_vol.max(1))
+            * vert_sens) as i32;
+        let raw = orig_vol.saturating_add(change);
         let next_vol = raw.clamp(0, max_vol.max(0)) as f32;
         let init_flag = if start_y == 0.0 { 1.0 } else { 0.0 };
         [1.0, next_vol, init_flag, 0.0]
@@ -631,6 +664,24 @@ mod tests {
             1.0,
             100,
         )[0] == 0);
+
+        assert_eq!(
+            evaluate_hold_speed_drag(i32::MAX, -f32::MAX, f32::MAX, 5),
+            4
+        );
+        assert_eq!(
+            evaluate_vertical_drag(
+                true, 0.5, 15, 100, 15, 100, 15, 50,
+                f32::NAN, 0.0, 400.0, -10.0, 100,
+            ),
+            [0.0, 0.5, 0.0, 0.0]
+        );
+        let saturated_boost = evaluate_vertical_drag(
+            false, 0.5, 15, i32::MAX, 15, 100, 15, i32::MAX,
+            0.0, 0.0, 400.0, -10.0, 100,
+        );
+        assert_eq!(saturated_boost[0], 2.0);
+        assert_eq!(saturated_boost[1], i32::MAX as f32);
 
         assert_eq!(
             evaluate_seek_accumulation(10.0, 100.0, i32::MAX, 1, false)[0],

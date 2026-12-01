@@ -504,7 +504,7 @@ class TrackerLibraryCoordinator(
                 started_watching_date = change.startedAt
                 finished_watching_date = change.finishedAt
             }
-            val updated = service.update(track, didWatchEpisode = change.progress > provider.progress)
+            val updated = service.update(track, didWatchEpisode = false)
             provider.localAnimeId?.let {
                 updated.toAnimeDomainTrack(idRequired = false)?.let { domain ->
                     Injekt.get<android.app.Application>().appGraph.insertAnimeTrack.await(domain)
@@ -534,7 +534,7 @@ class TrackerLibraryCoordinator(
                 started_reading_date = change.startedAt
                 finished_reading_date = change.finishedAt
             }
-            val updated = service.update(track, didReadChapter = change.progress > provider.progress)
+            val updated = service.update(track, didReadChapter = false)
             provider.localMangaId?.let {
                 updated.toMangaDomainTrack(idRequired = false)?.let { domain ->
                     Injekt.get<android.app.Application>().appGraph.insertMangaTrack.await(domain)

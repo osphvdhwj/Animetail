@@ -421,6 +421,7 @@ class KitsuApi(private val client: OkHttpClient, interceptor: KitsuInterceptor) 
                 var offset = 0
                 var pageCount = 0
                 while (pageCount < 500) {
+                    throttleKitsu()
                     val url = "${BASE_URL}library-entries".toUri().buildUpon()
                         .encodedQuery("filter[user_id]=$userId&page[limit]=20&page[offset]=$offset")
                         .appendQueryParameter("include", "anime,manga")

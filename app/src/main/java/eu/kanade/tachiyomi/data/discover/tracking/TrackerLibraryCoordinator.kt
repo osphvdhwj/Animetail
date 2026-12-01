@@ -44,6 +44,8 @@ data class TrackerSyncReport(
     val synced: Int = 0,
     val failed: Int = 0,
     val waiting: Int = 0,
+    /** Provider-specific import errors; a partial import must never look like a full success. */
+    val providerErrors: Map<Long, String> = emptyMap(),
 )
 
 class TrackerLibraryCoordinator(
@@ -90,6 +92,7 @@ class TrackerLibraryCoordinator(
      */
     suspend fun importConnectedServices(importRemoteAccounts: Boolean = true): TrackerSyncReport {
         val imported = ArrayList<LocalTrackerEntry>()
+        val providerErrors = linkedMapOf<Long, String>()
         val animeTracks = getAnimeTracks.await()
         val mangaTracks = getMangaTracks.await()
 
@@ -193,7 +196,10 @@ class TrackerLibraryCoordinator(
                     } else {
                         aniList.api.getUserAnimeList(status)
                     }
-                    val entries = result.getOrElse { emptyList() }
+                    val entries = result.getOrElse { error ->
+                        providerErrors[TrackerManager.ANILIST] = error.message ?: "AniList library import failed."
+                        emptyList()
+                    }
                     entries.forEach { entry ->
                         val mediaType = if (entry.isManga) "MANGA" else "ANIME"
                         imported += LocalTrackerEntry(
@@ -231,7 +237,10 @@ class TrackerLibraryCoordinator(
         val myAnimeList = trackerManager.myAnimeList
         if (importRemoteAccounts && myAnimeList.isLoggedIn) {
             for (isManga in listOf(false, true)) {
-                val entries = myAnimeList.getUserLibraryEntries(isManga).getOrElse { emptyList() }
+                val entries = myAnimeList.getUserLibraryEntries(isManga).getOrElse { error ->
+                    providerErrors[TrackerManager.MYANIMELIST] = error.message ?: "MyAnimeList library import failed."
+                    emptyList()
+                }
                 entries.forEach { entry ->
                     imported += LocalTrackerEntry(
                         id = "",
@@ -262,7 +271,10 @@ class TrackerLibraryCoordinator(
         val kitsu = trackerManager.kitsu
         if (importRemoteAccounts && kitsu.isLoggedIn) {
             for (isManga in listOf(false, true)) {
-                val entries = kitsu.getUserLibraryEntries(isManga).getOrElse { emptyList() }
+                val entries = kitsu.getUserLibraryEntries(isManga).getOrElse { error ->
+                    providerErrors[TrackerManager.KITSU] = error.message ?: "Kitsu library import failed."
+                    emptyList()
+                }
                 entries.forEach { entry ->
                     imported += LocalTrackerEntry(
                         id = "",
@@ -296,7 +308,12 @@ class TrackerLibraryCoordinator(
         }
 
         store.mergeProviderEntries(imported)
-        return TrackerSyncReport(importedEntries = imported.size, synced = 0, failed = 0, waiting = store.pendingChanges().size)
+        return TrackerSyncReport(
+            importedEntries = imported.size,
+            waiting = store.pendingChanges().size,
+            failed = providerErrors.size,
+            providerErrors = providerErrors,
+        )
     }
 
     suspend fun addLocalEntry(entry: LocalTrackerEntry): LocalTrackerSnapshot =

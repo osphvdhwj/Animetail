@@ -291,7 +291,10 @@ class LocalTrackingStore(context: Context) {
      * Records completion for the exact queue revision that was sent. If the user edited
      * the same entry while the request was in flight, the newer queued revision survives.
      */
-    suspend fun markSynced(completedChange: PendingTrackerChange): LocalTrackerSnapshot = mutate { current ->
+    suspend fun markSynced(
+        completedChange: PendingTrackerChange,
+        providerStatus: String? = null,
+    ): LocalTrackerSnapshot = mutate { current ->
         val currentChange = current.pendingChanges.firstOrNull { it.id == completedChange.id }
         val isLatestRevision = currentChange == completedChange
         val now = System.currentTimeMillis()
@@ -303,7 +306,7 @@ class LocalTrackingStore(context: Context) {
                             progress = completedChange.progress,
                             // Keep numeric provider-native status codes intact. Textual statuses
                             // (such as AniList's enums) can be replaced with the synced state.
-                            status = if (provider.status.toLongOrNull() == null) {
+                            status = providerStatus ?: if (provider.status.toLongOrNull() == null) {
                                 completedChange.status
                             } else {
                                 provider.status

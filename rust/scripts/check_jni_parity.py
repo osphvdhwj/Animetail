@@ -12,9 +12,9 @@ RUST = ROOT / "rust/animetail_core/src/jni_bridge.rs"
 kotlin_source = KOTLIN.read_text(encoding="utf-8")
 rust_source = RUST.read_text(encoding="utf-8")
 
-kotlin_names = re.findall(r"private\\s+external\\s+fun\\s+(native[A-Za-z0-9_]+)", kotlin_source)
+kotlin_names = re.findall(r"private\s+external\s+fun\s+(native[A-Za-z0-9_]+)", kotlin_source)
 rust_names = re.findall(
-    r'pub\\s+extern\\s+"system"\\s+fn\\s+Java_eu_kanade_tachiyomi_rust_RustCoreEngine_(native[A-Za-z0-9_]+)',
+    r'pub\s+extern\s+"system"\s+fn\s+Java_eu_kanade_tachiyomi_rust_RustCoreEngine_(native[A-Za-z0-9_]+)',
     rust_source,
 )
 

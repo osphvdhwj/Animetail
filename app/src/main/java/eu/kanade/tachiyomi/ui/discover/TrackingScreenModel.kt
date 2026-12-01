@@ -59,7 +59,7 @@ enum class TrackerSource(
     ANILIST(TrackerManager.ANILIST, "AniList", true, true),
     MYANIMELIST(TrackerManager.MYANIMELIST, "MyAnimeList", true, true),
     KITSU(TrackerManager.KITSU, "Kitsu", true, true),
-    SHIKIMORI(4L, "Shikimori", true, true),
+    SHIKIMORI(TrackerManager.SHIKIMORI, "Shikimori", true, true),
     BANGUMI(TrackerManager.BANGUMI, "Bangumi", true, true),
     SIMKL(TrackerManager.SIMKL, "Simkl", true, false),
     MANGAUPDATES(7L, "MangaUpdates", false, true),
@@ -841,7 +841,7 @@ class TrackingScreenModel(
                     score = (newScoreRaw / 10.0).coerceIn(0.0, 10.0),
                     targetTrackerIds = setOf(TrackerManager.ANILIST),
                 )
-                _trackerLibraryState.value = trackerLibrary.snapshot()
+                trackerLibrary.snapshot()
             }
         }
     }

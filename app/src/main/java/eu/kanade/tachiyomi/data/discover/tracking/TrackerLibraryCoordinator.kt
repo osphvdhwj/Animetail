@@ -67,7 +67,7 @@ class TrackerLibraryCoordinator(
         trackerManager.trackers.map { tracker ->
             val supportsAnime = tracker is AnimeTracker
             val supportsManga = tracker is MangaTracker
-            val fullImport = tracker.id in setOf(TrackerManager.ANILIST, TrackerManager.MYANIMELIST, TrackerManager.KITSU, TrackerManager.BANGUMI, TrackerManager.SIMKL)
+            val fullImport = tracker.id in setOf(TrackerManager.ANILIST, TrackerManager.MYANIMELIST, TrackerManager.KITSU, TrackerManager.SHIKIMORI, TrackerManager.BANGUMI, TrackerManager.SIMKL)
             TrackerProviderCapabilities(
                 trackerId = tracker.id,
                 name = tracker.name,
@@ -87,7 +87,7 @@ class TrackerLibraryCoordinator(
 
     /**
      * Imports every provider link already stored in Animetail's existing database, plus
-     * full remote account libraries for AniList, MyAnimeList, Kitsu, Bangumi and Simkl when connected.
+     * full remote account libraries for AniList, MyAnimeList, Kitsu, Shikimori, Bangumi and Simkl when connected.
      * The local tracking store remains usable regardless of network availability.
      */
     suspend fun importConnectedServices(importRemoteAccounts: Boolean = true): TrackerSyncReport {
@@ -307,6 +307,41 @@ class TrackerLibraryCoordinator(
             }
         }
 
+        val shikimori = trackerManager.shikimori
+        if (importRemoteAccounts && shikimori.isLoggedIn) {
+            for (isManga in listOf(false, true)) {
+                val entries = shikimori.getUserLibraryEntries(isManga).getOrElse { error ->
+                    providerErrors[TrackerManager.SHIKIMORI] = error.message ?: "Shikimori library import failed."
+                    emptyList()
+                }
+                entries.forEach { entry ->
+                    imported += LocalTrackerEntry(
+                        id = "",
+                        mediaType = if (entry.isManga) "MANGA" else "ANIME",
+                        title = entry.title,
+                        coverUrl = entry.coverUrl,
+                        totalUnits = entry.totalEpisodes.toLong(),
+                        progress = entry.progress.toDouble(),
+                        status = entry.status,
+                        score = (entry.scoreRaw / 10.0).coerceIn(0.0, 10.0),
+                        providers = listOf(
+                            ProviderTrackingState(
+                                trackerId = TrackerManager.SHIKIMORI,
+                                providerName = "Shikimori",
+                                remoteId = entry.mediaId,
+                                libraryId = entry.entryId.takeIf { it > 0L },
+                                trackingUrl = entry.trackingUrl.orEmpty(),
+                                status = entry.providerStatusCode ?: "5",
+                                progress = entry.progress.toDouble(),
+                                totalUnits = entry.totalEpisodes.toLong(),
+                                score = (entry.scoreRaw / 10.0).coerceIn(0.0, 10.0),
+                            ),
+                        ),
+                    )
+                }
+            }
+        }
+
         val bangumi = trackerManager.bangumi
         if (importRemoteAccounts && bangumi.isLoggedIn) {
             for (isManga in listOf(false, true)) {
@@ -459,6 +494,7 @@ class TrackerLibraryCoordinator(
                     }
                     change.trackerId == TrackerManager.MYANIMELIST -> syncMyAnimeList(change, provider, entry)
                     change.trackerId == TrackerManager.KITSU -> syncKitsu(change, provider, entry)
+                    change.trackerId == TrackerManager.SHIKIMORI -> syncShikimori(change, provider, entry)
                     change.trackerId == TrackerManager.BANGUMI -> syncBangumi(change, provider, entry)
                     change.trackerId == TrackerManager.SIMKL -> syncSimkl(change, provider, entry)
                     entry.mediaType == "ANIME" && provider.localAnimeId != null -> {
@@ -481,6 +517,71 @@ class TrackerLibraryCoordinator(
         }
 
         TrackerSyncReport(synced = synced, failed = failed, waiting = waiting)
+    }
+
+    /** Shikimori account entries are updated using their user-rate IDs. */
+    private suspend fun syncShikimori(
+        change: PendingTrackerChange,
+        provider: ProviderTrackingState,
+        entry: LocalTrackerEntry,
+    ): String {
+        val tracker = trackerManager.shikimori
+        check(tracker.isLoggedIn) { "Shikimori is not connected." }
+        if (change.mediaType == "MANGA") {
+            val service = tracker.mangaService
+            val track = DbMangaTrack.create(TrackerManager.SHIKIMORI).apply {
+                manga_id = provider.localMangaId ?: 0L
+                remote_id = provider.remoteId
+                library_id = provider.libraryId
+                title = entry.title
+                tracking_url = provider.trackingUrl
+                total_chapters = provider.totalUnits
+                last_chapter_read = change.progress.coerceAtLeast(0.0)
+                score = change.score.coerceIn(0.0, 10.0)
+                status = when (change.status.uppercase()) {
+                    "CURRENT", "READING" -> eu.kanade.tachiyomi.data.track.shikimori.Shikimori.READING
+                    "COMPLETED" -> eu.kanade.tachiyomi.data.track.shikimori.Shikimori.COMPLETED
+                    "PAUSED", "ON_HOLD" -> eu.kanade.tachiyomi.data.track.shikimori.Shikimori.ON_HOLD
+                    "DROPPED" -> eu.kanade.tachiyomi.data.track.shikimori.Shikimori.DROPPED
+                    "REPEATING", "REREADING" -> eu.kanade.tachiyomi.data.track.shikimori.Shikimori.REREADING
+                    else -> eu.kanade.tachiyomi.data.track.shikimori.Shikimori.PLAN_TO_READ
+                }
+            }
+            val updated = service.update(track, didReadChapter = false)
+            provider.localMangaId?.let {
+                updated.toMangaDomainTrack(idRequired = false)?.let { domain ->
+                    Injekt.get<android.app.Application>().appGraph.insertMangaTrack.await(domain)
+                }
+            }
+            updated.status.toString()
+        } else {
+            val service = tracker.animeService
+            val track = DbAnimeTrack.create(TrackerManager.SHIKIMORI).apply {
+                anime_id = provider.localAnimeId ?: 0L
+                remote_id = provider.remoteId
+                library_id = provider.libraryId
+                title = entry.title
+                tracking_url = provider.trackingUrl
+                total_episodes = provider.totalUnits
+                last_episode_seen = change.progress.coerceAtLeast(0.0)
+                score = change.score.coerceIn(0.0, 10.0)
+                status = when (change.status.uppercase()) {
+                    "CURRENT", "WATCHING" -> eu.kanade.tachiyomi.data.track.shikimori.Shikimori.READING
+                    "COMPLETED" -> eu.kanade.tachiyomi.data.track.shikimori.Shikimori.COMPLETED
+                    "PAUSED", "ON_HOLD" -> eu.kanade.tachiyomi.data.track.shikimori.Shikimori.ON_HOLD
+                    "DROPPED" -> eu.kanade.tachiyomi.data.track.shikimori.Shikimori.DROPPED
+                    "REPEATING", "REWATCHING" -> eu.kanade.tachiyomi.data.track.shikimori.Shikimori.REREADING
+                    else -> eu.kanade.tachiyomi.data.track.shikimori.Shikimori.PLAN_TO_READ
+                }
+            }
+            val updated = service.update(track, didWatchEpisode = false)
+            provider.localAnimeId?.let {
+                updated.toAnimeDomainTrack(idRequired = false)?.let { domain ->
+                    Injekt.get<android.app.Application>().appGraph.insertAnimeTrack.await(domain)
+                }
+            }
+            updated.status.toString()
+        }
     }
 
     /** Simkl account entries can be updated directly by their remote IDs. */

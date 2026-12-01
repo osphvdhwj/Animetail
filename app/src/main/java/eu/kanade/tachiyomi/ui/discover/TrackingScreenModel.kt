@@ -56,7 +56,7 @@ enum class TrackerSource(
     val supportsManga: Boolean
 ) {
     ANILIST(TrackerManager.ANILIST, "AniList", true, true),
-    MYANIMELIST(1L, "MyAnimeList", true, true),
+    MYANIMELIST(TrackerManager.MYANIMELIST, "MyAnimeList", true, true),
     KITSU(TrackerManager.KITSU, "Kitsu", true, true),
     SHIKIMORI(4L, "Shikimori", true, true),
     BANGUMI(5L, "Bangumi", true, true),

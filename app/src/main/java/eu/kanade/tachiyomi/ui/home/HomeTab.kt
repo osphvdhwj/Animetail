@@ -50,7 +50,7 @@ data object HomeTab : Tab {
     private fun readResolve(): Any = HomeTab
 
     val openSettingsSheetEvent = Channel<Unit>()
-    val activeSubTab = MutableStateFlow(0) // 0: For You (Feed), 1: Discover & Trackers
+    val activeSubTab = MutableStateFlow(0) // 0: For You (Feed), 1: Tracker
 
     suspend fun requestOpenSettingsSheet() {
         openSettingsSheetEvent.send(Unit)
@@ -205,7 +205,7 @@ fun HomeTabSwitcher(
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
-                        text = "Discover",
+                        text = "Tracker",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = if (selectedTab == 1) FontWeight.Bold else FontWeight.Medium,
                         maxLines = 1,

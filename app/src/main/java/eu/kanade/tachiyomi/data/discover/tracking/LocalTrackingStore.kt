@@ -97,7 +97,8 @@ class LocalTrackingStore(context: Context) {
         encodeDefaults = true
         explicitNulls = false
     }
-    private val mutableSnapshot = MutableStateFlow(LocalTrackerSnapshot())
+    // Shared in-process so a WorkManager instance and the visible ScreenModel observe the same state.
+    private val mutableSnapshot = processSnapshot
     val snapshot: StateFlow<LocalTrackerSnapshot> = mutableSnapshot.asStateFlow()
 
     suspend fun refresh(): LocalTrackerSnapshot = mutex.withLock {
@@ -405,6 +406,7 @@ class LocalTrackingStore(context: Context) {
 
     companion object {
         private val processMutex = Mutex()
+        private val processSnapshot = MutableStateFlow(LocalTrackerSnapshot())
     }
 
     private fun normalizeTitle(title: String): String {

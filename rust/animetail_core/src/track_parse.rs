@@ -141,10 +141,9 @@ fn parse_json_string(json: &str, start: usize, end: usize) -> Option<&str> {
     Some(raw)
 }
 
-fn parse_json_number(json: &str, start: usize, end: usize) -> Option<f64> {
+fn parse_json_number(json: &str, start: usize, end: usize) -> Option<&str> {
     let raw = &json[start..end];
-    let value = raw.parse::<f64>().ok()?;
-    value.is_finite().then_some(value)
+    raw.parse::<f64>().ok()?.is_finite().then_some(raw)
 }
 
 /// Extracts idMal from a nested AniList response. The scan ignores all string contents
@@ -297,9 +296,9 @@ fn scan_json_number_end(bytes: &[u8], start: usize) -> Option<usize> {
         }
     }
 
-    if matches!(bytes.get(cursor), Some(b'e' | b'E')) {
+    if matches!(bytes.get(cursor).copied(), Some(b'e' | b'E')) {
         cursor += 1;
-        if matches!(bytes.get(cursor), Some(b'+' | b'-')) {
+        if matches!(bytes.get(cursor).copied(), Some(b'+' | b'-')) {
             cursor += 1;
         }
         let exponent_start = cursor;
@@ -324,7 +323,7 @@ mod tests {
         let parsed = parse_aniskip_response(body);
         assert_eq!(
             parsed,
-            vec!["0", "85.5", "175", "1", "1320", "1410.25"]
+            vec!["0", "85.5", "175.0", "1", "1320.0", "1410.25"]
         );
 
         let al = r#"{"data":{"Media":{"idMal":52991}}}"#;
@@ -346,7 +345,7 @@ mod tests {
 
         assert_eq!(
             parse_aniskip_response(body),
-            vec!["0", "85.5", "175", "3", "100", "120.25"]
+            vec!["0", "85.5e0", "175.0", "3", "100", "120.25"]
         );
     }
 

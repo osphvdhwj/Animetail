@@ -107,7 +107,6 @@ class TrackingScreenModel(
     private val _trackerProviderCapabilities = MutableStateFlow<List<TrackerProviderCapabilities>>(emptyList())
     val trackerProviderCapabilities: StateFlow<List<TrackerProviderCapabilities>> = _trackerProviderCapabilities.asStateFlow()
 
-
     private val _state = MutableStateFlow<TrackingState>(TrackingState.Loading)
     val state: StateFlow<TrackingState> = _state.asStateFlow()
 
@@ -200,6 +199,7 @@ class TrackingScreenModel(
      * available through the AniList API adapter).
      */
     fun loadTrackerLibrary(importRemoteAccounts: Boolean = false) {
+        trackerLibrary.schedulePendingSync()
         screenModelScope.launch {
             _trackerProviderCapabilities.value = trackerLibrary.providerCapabilities()
             trackerLibrary.importConnectedServices(importRemoteAccounts)

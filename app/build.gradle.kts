@@ -187,7 +187,7 @@ val buildRustCore by tasks.registering(Exec::class) {
             osName.contains("win") -> "windows-x86_64"
             osName.contains("mac") && (osArch == "aarch64" || osArch == "arm64") -> "darwin-arm64"
             osName.contains("mac") -> "darwin-x86_64"
-            osArch == "aarch64" || osArch == "arm64" -> "linux-aarch64"
+            osName.contains("linux") -> "linux-x86_64"
             else -> "linux-x86_64"
         }
         val linkerName = if (osName.contains("win")) {
@@ -216,8 +216,8 @@ val buildRustCore by tasks.registering(Exec::class) {
     }
 
     doLast {
-        val builtLibrary = workingDir!!.resolve(
-            "target/aarch64-linux-android/release/libanimetail_rust.so",
+        val builtLibrary = rootProject.file(
+            "rust/animetail_core/target/aarch64-linux-android/release/libanimetail_rust.so",
         )
         if (!builtLibrary.isFile) {
             throw GradleException("Rust build did not produce $builtLibrary")

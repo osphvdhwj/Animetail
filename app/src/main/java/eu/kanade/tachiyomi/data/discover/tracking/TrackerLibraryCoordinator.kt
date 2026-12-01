@@ -227,6 +227,15 @@ class TrackerLibraryCoordinator(
         return TrackerSyncReport(importedEntries = imported.size, synced = 0, failed = 0, waiting = store.pendingChanges().size)
     }
 
+    suspend fun addLocalEntry(entry: LocalTrackerEntry): LocalTrackerSnapshot =
+        store.addLocalEntry(entry)
+
+    suspend fun updateLocalDetails(
+        entryId: String,
+        notes: String,
+        tags: List<String>,
+    ): LocalTrackerSnapshot = store.updateLocalDetails(entryId, notes, tags)
+
     /** Applies local edits immediately and schedules network sync only when connected. */
     suspend fun updateOffline(
         entryId: String,

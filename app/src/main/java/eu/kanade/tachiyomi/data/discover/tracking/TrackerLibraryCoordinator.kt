@@ -1,0 +1,406 @@
+package eu.kanade.tachiyomi.data.discover.tracking
+
+import android.content.Context
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import eu.kanade.domain.track.anime.model.toDbTrack
+import eu.kanade.domain.track.anime.model.toDomainTrack
+import eu.kanade.domain.track.manga.model.toDbTrack
+import eu.kanade.domain.track.manga.model.toDomainTrack
+import eu.kanade.tachiyomi.data.track.AnimeTracker
+import eu.kanade.tachiyomi.data.track.MangaTracker
+import eu.kanade.tachiyomi.data.track.TrackerManager
+import eu.kanade.tachiyomi.data.track.anilist.AnilistApi
+import eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch
+import eu.kanade.tachiyomi.data.track.model.MangaTrackSearch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import mihon.app.di.appGraph
+import tachiyomi.domain.track.anime.interactor.GetAnimeTracks
+import tachiyomi.domain.track.manga.interactor.GetMangaTracks
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/** Describes what the current backend can actually read and write for a provider. */
+data class TrackerProviderCapabilities(
+    val trackerId: Long,
+    val name: String,
+    val supportsAnime: Boolean,
+    val supportsManga: Boolean,
+    val importsFullAccountLibrary: Boolean,
+    val importsExistingAnimetailLinks: Boolean,
+    val supportsQueuedUpdates: Boolean,
+    val loggedIn: Boolean,
+    val limitation: String? = null,
+)
+
+data class TrackerSyncReport(
+    val importedEntries: Int = 0,
+    val synced: Int = 0,
+    val failed: Int = 0,
+    val waiting: Int = 0,
+)
+
+class TrackerLibraryCoordinator(
+    context: Context,
+    private val trackerManager: TrackerManager,
+    private val getAnimeTracks: GetAnimeTracks,
+    private val getMangaTracks: GetMangaTracks,
+) {
+    private val appContext = context.applicationContext
+    val store = LocalTrackingStore(appContext)
+    private val syncMutex = Mutex()
+
+    suspend fun snapshot(): LocalTrackerSnapshot = store.refresh()
+
+    fun providerCapabilities(): List<TrackerProviderCapabilities> =
+        trackerManager.trackers.map { tracker ->
+            val supportsAnime = tracker is AnimeTracker
+            val supportsManga = tracker is MangaTracker
+            val fullImport = tracker.id == TrackerManager.ANILIST
+            TrackerProviderCapabilities(
+                trackerId = tracker.id,
+                name = tracker.name,
+                supportsAnime = supportsAnime,
+                supportsManga = supportsManga,
+                importsFullAccountLibrary = fullImport,
+                importsExistingAnimetailLinks = supportsAnime || supportsManga,
+                supportsQueuedUpdates = fullImport || supportsAnime || supportsManga,
+                loggedIn = tracker.isLoggedIn,
+                limitation = if (fullImport) {
+                    null
+                } else {
+                    "Imports existing Animetail-linked entries. A complete remote account-library importer is not implemented for this provider yet."
+                },
+            )
+        }
+
+    /**
+     * Imports every provider link already stored in Animetail's existing database, plus
+     * the complete AniList anime and manga lists when an AniList account is connected.
+     * The local tracking store remains usable regardless of network availability.
+     */
+    suspend fun importConnectedServices(): TrackerSyncReport {
+        val imported = ArrayList<LocalTrackerEntry>()
+        val animeTracks = getAnimeTracks.await()
+        val mangaTracks = getMangaTracks.await()
+
+        animeTracks.forEach { track ->
+            val service = trackerManager.get(track.trackerId)
+            val score = runCatching {
+                service?.animeService?.get10PointScore(track) ?: track.score / 10.0
+            }.getOrDefault(track.score / 10.0).coerceIn(0.0, 10.0)
+            val status = runCatching {
+                val adapter = service?.animeService
+                when {
+                    adapter == null -> "UNKNOWN"
+                    track.status == adapter.getCompletionStatus() -> "COMPLETED"
+                    track.status == adapter.getWatchingStatus() -> "CURRENT"
+                    track.status == adapter.getRewatchingStatus() -> "REPEATING"
+                    else -> "PLANNING"
+                }
+            }.getOrDefault("UNKNOWN")
+            imported += LocalTrackerEntry(
+                id = "",
+                mediaType = "ANIME",
+                title = track.title,
+                totalUnits = track.totalEpisodes,
+                progress = track.lastEpisodeSeen,
+                status = status,
+                score = score,
+                startedAt = track.startDate,
+                finishedAt = track.finishDate,
+                providers = listOf(
+                    ProviderTrackingState(
+                        trackerId = track.trackerId,
+                        providerName = service?.name ?: "Tracker ${track.trackerId}",
+                        remoteId = track.remoteId,
+                        libraryId = track.libraryId,
+                        trackingUrl = track.remoteUrl,
+                        status = track.status.toString(),
+                        progress = track.lastEpisodeSeen,
+                        totalUnits = track.totalEpisodes,
+                        score = score,
+                        startedAt = track.startDate,
+                        finishedAt = track.finishDate,
+                        isPrivate = track.private,
+                        localAnimeId = track.animeId,
+                    ),
+                ),
+            )
+        }
+
+        mangaTracks.forEach { track ->
+            val service = trackerManager.get(track.trackerId)
+            val score = runCatching {
+                service?.mangaService?.get10PointScore(track) ?: track.score / 10.0
+            }.getOrDefault(track.score / 10.0).coerceIn(0.0, 10.0)
+            val status = runCatching {
+                val adapter = service?.mangaService
+                when {
+                    adapter == null -> "UNKNOWN"
+                    track.status == adapter.getCompletionStatus() -> "COMPLETED"
+                    track.status == adapter.getReadingStatus() -> "CURRENT"
+                    track.status == adapter.getRereadingStatus() -> "REPEATING"
+                    else -> "PLANNING"
+                }
+            }.getOrDefault("UNKNOWN")
+            imported += LocalTrackerEntry(
+                id = "",
+                mediaType = "MANGA",
+                title = track.title,
+                totalUnits = track.totalChapters,
+                progress = track.lastChapterRead,
+                status = status,
+                score = score,
+                startedAt = track.startDate,
+                finishedAt = track.finishDate,
+                providers = listOf(
+                    ProviderTrackingState(
+                        trackerId = track.trackerId,
+                        providerName = service?.name ?: "Tracker ${track.trackerId}",
+                        remoteId = track.remoteId,
+                        libraryId = track.libraryId,
+                        trackingUrl = track.remoteUrl,
+                        status = track.status.toString(),
+                        progress = track.lastChapterRead,
+                        totalUnits = track.totalChapters,
+                        score = score,
+                        startedAt = track.startDate,
+                        finishedAt = track.finishDate,
+                        isPrivate = track.private,
+                        localMangaId = track.mangaId,
+                    ),
+                ),
+            )
+        }
+
+        var remoteImported = 0
+        val aniList = trackerManager.aniList
+        if (aniList.isLoggedIn) {
+            val statuses = listOf("CURRENT", "PLANNING", "COMPLETED", "PAUSED", "DROPPED", "REPEATING")
+            for (isManga in listOf(false, true)) {
+                for (status in statuses) {
+                    val result = if (isManga) {
+                        aniList.api.getUserMangaList(status)
+                    } else {
+                        aniList.api.getUserAnimeList(status)
+                    }
+                    val entries = result.getOrElse { emptyList() }
+                    entries.forEach { entry ->
+                        val mediaType = if (entry.isManga) "MANGA" else "ANIME"
+                        imported += LocalTrackerEntry(
+                            id = "",
+                            mediaType = mediaType,
+                            title = entry.title,
+                            coverUrl = entry.coverUrl,
+                            totalUnits = entry.totalEpisodes.toLong(),
+                            progress = entry.progress.toDouble(),
+                            status = entry.status,
+                            score = (entry.scoreRaw / 10.0).coerceIn(0.0, 10.0),
+                            providers = listOf(
+                                ProviderTrackingState(
+                                    trackerId = TrackerManager.ANILIST,
+                                    providerName = "AniList",
+                                    remoteId = entry.mediaId,
+                                    libraryId = entry.entryId.takeIf { it > 0L },
+                                    trackingUrl = if (entry.isManga) {
+                                        AnilistApi.mangaUrl(entry.mediaId)
+                                    } else {
+                                        AnilistApi.animeUrl(entry.mediaId)
+                                    },
+                                    status = entry.status,
+                                    progress = entry.progress.toDouble(),
+                                    totalUnits = entry.totalEpisodes.toLong(),
+                                    score = (entry.scoreRaw / 10.0).coerceIn(0.0, 10.0),
+                                ),
+                            ),
+                        )
+                        remoteImported++
+                    }
+                }
+            }
+        }
+
+        store.mergeProviderEntries(imported)
+        return TrackerSyncReport(importedEntries = imported.size, synced = 0, failed = 0, waiting = store.pendingChanges().size)
+    }
+
+    /** Applies local edits immediately and schedules network sync only when connected. */
+    suspend fun updateOffline(
+        entryId: String,
+        progress: Double,
+        status: String,
+        score: Double,
+        startedAt: Long? = null,
+        finishedAt: Long? = null,
+        targetTrackerIds: Set<Long>? = null,
+    ): LocalTrackerSnapshot {
+        val updated = store.updateOffline(
+            entryId = entryId,
+            progress = progress,
+            status = status,
+            score = score,
+            startedAt = startedAt,
+            finishedAt = finishedAt,
+            targetTrackerIds = targetTrackerIds,
+        )
+        enqueueSync()
+        return updated
+    }
+
+    suspend fun syncPending(): TrackerSyncReport = syncMutex.withLock {
+        var synced = 0
+        var failed = 0
+        var waiting = 0
+        val now = System.currentTimeMillis()
+        val changes = store.pendingChanges()
+
+        for (change in changes) {
+            if (change.nextAttemptAt > now) {
+                waiting++
+                continue
+            }
+            val snapshot = store.snapshot.value.let { current ->
+                if (current.entries.isNotEmpty()) current else store.refresh()
+            }
+            val entry = snapshot.entries.firstOrNull { it.id == change.entryId }
+            val provider = entry?.providers?.firstOrNull { it.trackerId == change.trackerId }
+            if (entry == null || provider == null) {
+                store.markFailed(change.id, "The local entry or provider link no longer exists.")
+                failed++
+                continue
+            }
+
+            try {
+                when {
+                    change.trackerId == TrackerManager.ANILIST -> syncAniList(change)
+                    entry.mediaType == "ANIME" && provider.localAnimeId != null -> {
+                        syncLinkedAnime(change, provider)
+                    }
+                    entry.mediaType == "MANGA" && provider.localMangaId != null -> {
+                        syncLinkedManga(change, provider)
+                    }
+                    else -> throw UnsupportedOperationException(
+                        "This provider has no write adapter for this imported account entry.",
+                    )
+                }
+                store.markSynced(change.id)
+                synced++
+            } catch (error: Throwable) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                store.markFailed(change.id, error.message ?: error.javaClass.simpleName)
+                failed++
+            }
+        }
+
+        if (failed > 0 || waiting > 0) enqueueSync()
+        TrackerSyncReport(synced = synced, failed = failed, waiting = waiting)
+    }
+
+    private suspend fun syncAniList(change: PendingTrackerChange) {
+        val aniList = trackerManager.aniList
+        check(aniList.isLoggedIn) { "AniList is not connected." }
+        val remoteStatus = when (change.status.uppercase()) {
+            "CURRENT", "WATCHING", "READING" -> "CURRENT"
+            "PLANNING", "PLAN_TO_WATCH", "PLAN_TO_READ" -> "PLANNING"
+            "COMPLETED" -> "COMPLETED"
+            "PAUSED", "ON_HOLD" -> "PAUSED"
+            "DROPPED" -> "DROPPED"
+            "REPEATING", "REWATCHING", "REREADING" -> "REPEATING"
+            else -> null
+        }
+        val result = aniList.api.updateMediaProgress(
+            mediaId = changeEntryRemoteId(change),
+            progress = change.progress.roundToInt().coerceAtLeast(0),
+            status = remoteStatus,
+            score = (change.score * 10.0).roundToInt().coerceIn(0, 100),
+        )
+        result.getOrThrow()
+    }
+
+    private suspend fun syncLinkedAnime(change: PendingTrackerChange, provider: ProviderTrackingState) {
+        val tracker = trackerManager.get(change.trackerId) ?: error("Tracker is no longer available.")
+        val service = tracker.animeService
+        val existing = getAnimeTracks.await(provider.localAnimeId!!)
+            .firstOrNull { it.trackerId == change.trackerId }
+            ?: error("This title is no longer linked to ${tracker.name}.")
+        val dbTrack = existing.toDbTrack().apply {
+            last_episode_seen = change.progress.coerceAtLeast(0.0)
+            total_episodes = maxOf(total_episodes, provider.totalUnits)
+            score = localScoreToRemote(change.score, service.getScoreList(), service::indexToScore)
+            status = when (change.status.uppercase()) {
+                "CURRENT", "WATCHING" -> service.getWatchingStatus()
+                "COMPLETED" -> service.getCompletionStatus()
+                "REPEATING", "REWATCHING" -> service.getRewatchingStatus()
+                else -> status
+            }
+            if (change.startedAt > 0L) started_watching_date = change.startedAt
+            if (change.finishedAt > 0L) finished_watching_date = change.finishedAt
+        }
+        val updated = service.update(dbTrack, didWatchEpisode = change.progress > existing.lastEpisodeSeen)
+        val domain = updated.toDomainTrack(idRequired = false) ?: error("Provider update returned an invalid track.")
+        Injekt.get<android.app.Application>().appGraph.insertAnimeTrack.await(domain)
+    }
+
+    private suspend fun syncLinkedManga(change: PendingTrackerChange, provider: ProviderTrackingState) {
+        val tracker = trackerManager.get(change.trackerId) ?: error("Tracker is no longer available.")
+        val service = tracker.mangaService
+        val existing = getMangaTracks.await(provider.localMangaId!!)
+            .firstOrNull { it.trackerId == change.trackerId }
+            ?: error("This title is no longer linked to ${tracker.name}.")
+        val dbTrack = existing.toDbTrack().apply {
+            last_chapter_read = change.progress.coerceAtLeast(0.0)
+            total_chapters = maxOf(total_chapters, provider.totalUnits)
+            score = localScoreToRemote(change.score, service.getScoreList(), service::indexToScore)
+            status = when (change.status.uppercase()) {
+                "CURRENT", "READING" -> service.getReadingStatus()
+                "COMPLETED" -> service.getCompletionStatus()
+                "REPEATING", "REREADING" -> service.getRereadingStatus()
+                else -> status
+            }
+            if (change.startedAt > 0L) started_reading_date = change.startedAt
+            if (change.finishedAt > 0L) finished_reading_date = change.finishedAt
+        }
+        val updated = service.update(dbTrack, didReadChapter = change.progress > existing.lastChapterRead)
+        val domain = updated.toDomainTrack(idRequired = false) ?: error("Provider update returned an invalid track.")
+        Injekt.get<android.app.Application>().appGraph.insertMangaTrack.await(domain)
+    }
+
+    private fun localScoreToRemote(
+        score: Double,
+        values: List<String>,
+        mapper: (Int) -> Double,
+    ): Double {
+        if (values.isEmpty() || score <= 0.0) return 0.0
+        val bestIndex = values.indices.minByOrNull { index ->
+            abs(mapper(index) / 10.0 - score)
+        } ?: return 0.0
+        return mapper(bestIndex)
+    }
+
+    private fun changeEntryRemoteId(change: PendingTrackerChange): Long {
+        val entry = store.snapshot.value.entries.firstOrNull { it.id == change.entryId }
+        return entry?.providers?.firstOrNull { it.trackerId == change.trackerId }?.remoteId
+            ?: error("AniList media ID is missing.")
+    }
+
+    private fun enqueueSync() {
+        val constraints = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .build()
+        val request = OneTimeWorkRequestBuilder<TrackerSyncWorker>()
+            .setConstraints(constraints)
+            .build()
+        WorkManager.getInstance(appContext).enqueueUniqueWork(
+            TrackerSyncWorker.UNIQUE_WORK_NAME,
+            ExistingWorkPolicy.KEEP,
+            request,
+        )
+    }
+}

@@ -102,8 +102,7 @@ class TrackingScreenModel(
         )
     }
 
-    private val _trackerLibraryState = MutableStateFlow(LocalTrackerSnapshot())
-    val trackerLibraryState: StateFlow<LocalTrackerSnapshot> = _trackerLibraryState.asStateFlow()
+    val trackerLibraryState: StateFlow<LocalTrackerSnapshot> by lazy { trackerLibrary.store.snapshot }
 
     private val _trackerProviderCapabilities = MutableStateFlow<List<TrackerProviderCapabilities>>(emptyList())
     val trackerProviderCapabilities: StateFlow<List<TrackerProviderCapabilities>> = _trackerProviderCapabilities.asStateFlow()
@@ -207,7 +206,7 @@ class TrackingScreenModel(
         screenModelScope.launch {
             _trackerProviderCapabilities.value = trackerLibrary.providerCapabilities()
             _trackerSyncReport.value = trackerLibrary.importConnectedServices(importRemoteAccounts)
-            _trackerLibraryState.value = trackerLibrary.snapshot()
+            trackerLibrary.snapshot()
         }
     }
 
@@ -226,7 +225,7 @@ class TrackingScreenModel(
         targetTrackerIds: Set<Long>? = null,
     ) {
         screenModelScope.launch {
-            _trackerLibraryState.value = trackerLibrary.updateOffline(
+            trackerLibrary.updateOffline(
                 entryId = entryId,
                 progress = progress,
                 status = status,
@@ -249,7 +248,7 @@ class TrackingScreenModel(
         notes: String = "",
     ) {
         screenModelScope.launch {
-            _trackerLibraryState.value = trackerLibrary.addLocalEntry(
+            trackerLibrary.addLocalEntry(
                 LocalTrackerEntry(
                     id = "",
                     mediaType = mediaType.uppercase(),
@@ -266,7 +265,7 @@ class TrackingScreenModel(
 
     fun updateOfflineTrackerDetails(entryId: String, notes: String, tags: List<String>) {
         screenModelScope.launch {
-            _trackerLibraryState.value = trackerLibrary.updateLocalDetails(entryId, notes, tags)
+            trackerLibrary.updateLocalDetails(entryId, notes, tags)
         }
     }
 

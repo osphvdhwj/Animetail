@@ -86,6 +86,23 @@ data class KitsuListSearchResult(
 data class KitsuListSearchItemData(
     val id: Long,
     val attributes: KitsuListSearchItemDataAttributes,
+    val relationships: KitsuListSearchItemDataRelationships? = null,
+)
+
+@Serializable
+data class KitsuListSearchItemDataRelationships(
+    val anime: KitsuListSearchRelationship? = null,
+    val manga: KitsuListSearchRelationship? = null,
+)
+
+@Serializable
+data class KitsuListSearchRelationship(
+    val data: KitsuListSearchRelationshipData? = null,
+)
+
+@Serializable
+data class KitsuListSearchRelationshipData(
+    val id: String? = null,
 )
 
 @Serializable

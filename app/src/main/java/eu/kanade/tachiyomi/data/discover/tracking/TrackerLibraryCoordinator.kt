@@ -410,7 +410,7 @@ class TrackerLibraryCoordinator(
                 finished_watching_date = change.finishedAt
                 private = provider.isPrivate
             }
-            val updated = service.update(track, didWatchEpisode = change.progress > provider.progress)
+            val updated = service.update(track, didWatchEpisode = false)
             provider.localAnimeId?.let {
                 updated.toAnimeDomainTrack(idRequired = false)?.let { domain ->
                     Injekt.get<android.app.Application>().appGraph.insertAnimeTrack.await(domain)
@@ -439,7 +439,7 @@ class TrackerLibraryCoordinator(
                 finished_reading_date = change.finishedAt
                 private = provider.isPrivate
             }
-            val updated = service.update(track, didReadChapter = change.progress > provider.progress)
+            val updated = service.update(track, didReadChapter = false)
             provider.localMangaId?.let {
                 updated.toMangaDomainTrack(idRequired = false)?.let { domain ->
                     Injekt.get<android.app.Application>().appGraph.insertMangaTrack.await(domain)
@@ -562,7 +562,7 @@ class TrackerLibraryCoordinator(
             if (change.startedAt > 0L) started_watching_date = change.startedAt
             if (change.finishedAt > 0L) finished_watching_date = change.finishedAt
         }
-        val updated = service.update(dbTrack, didWatchEpisode = change.progress > existing.lastEpisodeSeen)
+        val updated = service.update(dbTrack, didWatchEpisode = false)
         val domain = updated.toAnimeDomainTrack(idRequired = false) ?: error("Provider update returned an invalid track.")
         Injekt.get<android.app.Application>().appGraph.insertAnimeTrack.await(domain)
     }
@@ -588,7 +588,7 @@ class TrackerLibraryCoordinator(
             if (change.startedAt > 0L) started_reading_date = change.startedAt
             if (change.finishedAt > 0L) finished_reading_date = change.finishedAt
         }
-        val updated = service.update(dbTrack, didReadChapter = change.progress > existing.lastChapterRead)
+        val updated = service.update(dbTrack, didReadChapter = false)
         val domain = updated.toMangaDomainTrack(idRequired = false) ?: error("Provider update returned an invalid track.")
         Injekt.get<android.app.Application>().appGraph.insertMangaTrack.await(domain)
     }

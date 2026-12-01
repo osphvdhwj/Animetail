@@ -20,6 +20,7 @@ import eu.kanade.tachiyomi.ui.discover.DailyALCharacterRole
 import eu.kanade.tachiyomi.ui.discover.DailyALFilterState
 import eu.kanade.tachiyomi.ui.discover.DailyALMediaDetails
 import eu.kanade.tachiyomi.ui.discover.DailyALProfileStats
+import eu.kanade.tachiyomi.ui.discover.DailyALUserListEntry
 import eu.kanade.tachiyomi.ui.discover.DailyALRecommendation
 import eu.kanade.tachiyomi.ui.discover.DailyALRelation
 import eu.kanade.tachiyomi.ui.discover.DailyALReview
@@ -232,6 +233,62 @@ class SimklApi(private val client: OkHttpClient, interceptor: SimklInterceptor) 
             }
         }
     }
+
+    /**
+     * Imports all personal Simkl anime, TV and movie items grouped by list status.
+     * Simkl exposes each status as an independent sync/all-items page.
+     */
+    suspend fun getUserLibraryEntries(type: String): Result<List<DailyALUserListEntry>> =
+        withIOContext {
+            runCatching {
+                require(type in setOf("anime", "shows", "movies")) { "Unsupported Simkl media type: $type" }
+                val statuses = listOf("watching", "plantowatch", "completed", "hold", "dropped", "notinteresting")
+                val entries = ArrayList<DailyALUserListEntry>()
+                for (status in statuses) {
+                    val body = executeSimklCall(
+                        "$API_URL/sync/all-items/$type/$status?extended=full",
+                        requireAuth = true,
+                    )
+                    val response = with(json) {
+                        json.decodeFromString<SimklSyncResult>(body)
+                    }
+                    response.getFromType(type).orEmpty().forEach { item ->
+                        val isMovie = type == "movies"
+                        val media = (if (isMovie) item.movie else item.show) ?: return@forEach
+                        val normalizedStatus = when (status) {
+                            "watching" -> "CURRENT"
+                            "completed" -> "COMPLETED"
+                            "hold" -> "PAUSED"
+                            "dropped", "notinteresting" -> "DROPPED"
+                            else -> "PLANNING"
+                        }
+                        val totalUnits = if (isMovie) 1L else item.totalEpisodesCount ?: 0L
+                        val progress = if (isMovie) {
+                            if (normalizedStatus == "COMPLETED") 1.0 else 0.0
+                        } else {
+                            item.watchedEpisodesCount ?: 0.0
+                        }
+                        entries += DailyALUserListEntry(
+                            mediaId = media.ids.simkl,
+                            title = media.title,
+                            scoreRaw = ((item.userRating ?: 0) * 10).coerceIn(0, 100),
+                            progress = progress.toInt(),
+                            status = normalizedStatus,
+                            totalEpisodes = totalUnits.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+                            trackingUrl = "/$type/\${media.ids.simkl}",
+                            mediaType = when (type) {
+                                "anime" -> "ANIME"
+                                "shows" -> "TV"
+                                else -> "MOVIE"
+                            },
+                        )
+                    }
+                }
+                entries.distinctBy { it.mediaId }
+            }.onFailure { error ->
+                logcat(LogPriority.ERROR, error) { "Failed to import Simkl $type library" }
+            }
+        }
 
     /**
      * Checks if the given [track] exists in the user's list and

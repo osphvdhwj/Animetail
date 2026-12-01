@@ -265,6 +265,14 @@ class RustCoreEngineTest {
         assertEquals(1, RustCoreEngine.classifyMediaKind("Your Name Movie", "Drama", "AnimePahe", true))
         assertEquals(2, RustCoreEngine.classifyMediaKind("Breaking Bad", "Drama", "TMDB", true))
         assertEquals(0, RustCoreEngine.classifyMediaKind("Frieren", "Fantasy", "AniWave", true))
+        assertEquals(
+            0,
+            RustCoreEngine.classifyMediaKind("Your Lie in April", "Drama, Music, Romance", "AnimePahe", true),
+        )
+        assertEquals(
+            2,
+            RustCoreEngine.classifyMediaKind("Crash Landing on You", "Dorama, Romance", "AnimePahe", true),
+        )
         assertEquals(4, RustCoreEngine.classifyMediaKind("Solo Leveling", "Manhwa, Action", "", false))
         assertEquals(7, RustCoreEngine.classifyMediaKind("Mushoku Tensei", "Light Novel", "", false))
 
@@ -298,6 +306,20 @@ class RustCoreEngineTest {
         assertEquals(1, tick.activeChapterIndex)
         assertEquals(2, tick.skipUiMode)
         assertEquals(4, tick.nextWaitingTime)
+
+        val minCountdown = RustCoreEngine.evaluatePlaybackTick(
+            positionSec = 15f,
+            durationSec = 1420f,
+            chapterStarts = floatArrayOf(0f, 10f, 100f),
+            chapterTypes = intArrayOf(0, 1, 0),
+            introSkipEnabled = true,
+            autoSkip = false,
+            netflixStyle = true,
+            waitingSkipIntro = Int.MIN_VALUE,
+            defaultWaitingTime = 5,
+            watchedProgressThreshold = 0.85f,
+        )
+        assertEquals(Int.MIN_VALUE, minCountdown.nextWaitingTime)
     }
 
     @Test
@@ -553,6 +575,21 @@ class RustCoreEngineTest {
         assertTrue(tick.markComplete)
         assertEquals(3, tick.deleteTargetIndex)
         assertTrue(tick.shouldDownloadAhead)
+
+        val extremeCleanup = RustCoreEngine.evaluateReaderPageTick(
+            pageIndex = 19,
+            pageNumber = 20,
+            totalPages = 20,
+            pageHasError = false,
+            incognito = false,
+            removeAfterReadSlots = Int.MAX_VALUE,
+            downloadAheadAmount = 0,
+            currentChapIdx = Int.MIN_VALUE,
+            totalChapters = 10,
+            isDownloadedLoader = false,
+            markDupEnabled = false,
+        )
+        assertEquals(-1, extremeCleanup.deleteTargetIndex)
 
         val dlIndices = RustCoreEngine.selectActiveDownloadIndices(
             sourceIds = longArrayOf(10L, 10L, 10L, 20L, 30L, 40L),

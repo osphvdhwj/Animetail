@@ -134,7 +134,10 @@ class LocalTrackingStore(context: Context) {
                         existing.providers
                     } else {
                         existing.providers.filterNot {
-                            it.trackerId == incomingProvider.trackerId && it.remoteId == incomingProvider.remoteId
+                            // One authenticated account is configured per tracker ID in TrackerManager.
+                            // Replace that provider's link when its remote media ID changes instead of
+                            // accumulating stale duplicate links for the same service.
+                            it.trackerId == incomingProvider.trackerId
                         } + incomingProvider
                     }
                     val merged = existing.copy(
@@ -162,16 +165,18 @@ class LocalTrackingStore(context: Context) {
         val duplicate = current.entries.firstOrNull {
             normalized.isNotEmpty() &&
                 it.mediaType == entry.mediaType &&
-                normalizeTitle(it.title) == normalized &&
-                it.providers.isEmpty()
+                normalizeTitle(it.title) == normalized
         }
         if (duplicate != null) {
             current.copy(
                 entries = current.entries.map {
                     if (it.id == duplicate.id) it.copy(
                         totalUnits = maxOf(it.totalUnits, entry.totalUnits),
-                        coverUrl = it.coverUrl ?: entry.coverUrl,
-                        description = it.description ?: entry.description,
+                        coverUrl = entry.coverUrl ?: it.coverUrl,
+                        description = entry.description ?: it.description,
+                        alternateTitles = (it.alternateTitles + entry.alternateTitles).distinct(),
+                        notes = entry.notes.ifBlank { it.notes },
+                        tags = (it.tags + entry.tags).map(String::trim).filter(String::isNotEmpty).distinct(),
                         modifiedAt = now,
                     ) else it
                 },

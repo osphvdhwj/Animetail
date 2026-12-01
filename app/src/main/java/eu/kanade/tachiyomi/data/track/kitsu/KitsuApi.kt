@@ -29,12 +29,14 @@ import eu.kanade.tachiyomi.ui.discover.DailyALCharacterRole
 import eu.kanade.tachiyomi.ui.discover.DailyALFilterState
 import eu.kanade.tachiyomi.ui.discover.DailyALMediaDetails
 import eu.kanade.tachiyomi.ui.discover.DailyALProfileStats
+import eu.kanade.tachiyomi.ui.discover.DailyALUserListEntry
 import eu.kanade.tachiyomi.ui.discover.DailyALRecommendation
 import eu.kanade.tachiyomi.ui.discover.DailyALRelation
 import eu.kanade.tachiyomi.ui.discover.DailyALReview
 import eu.kanade.tachiyomi.ui.discover.DailyALStaffRole
 import eu.kanade.tachiyomi.ui.discover.DailyALVoiceActor
 import eu.kanade.tachiyomi.util.lang.htmlDecode
+import eu.kanade.tachiyomi.data.track.kitsu.KitsuDateHelper
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -407,6 +409,76 @@ class KitsuApi(private val client: OkHttpClient, interceptor: KitsuInterceptor) 
             }
         }
     }
+
+    /**
+     * Imports the authenticated user's complete Kitsu library. Each page contains
+     * library-entry attributes plus included anime/manga resources.
+     */
+    suspend fun getUserLibraryEntries(userId: String, isManga: Boolean): Result<List<DailyALUserListEntry>> =
+        withIOContext {
+            runCatching {
+                val entries = ArrayList<DailyALUserListEntry>()
+                var offset = 0
+                var pageCount = 0
+                while (pageCount < 500) {
+                    val url = "${BASE_URL}library-entries".toUri().buildUpon()
+                        .encodedQuery("filter[user_id]=$userId&page[limit]=20&page[offset]=$offset")
+                        .appendQueryParameter("include", "anime,manga")
+                        .build()
+                    val page = authClient.newCall(GET(url.toString()))
+                        .awaitSuccess()
+                        .parseAs<KitsuListSearchResult>()
+                    if (page.data.isEmpty()) break
+
+                    page.data.forEach { libraryEntry ->
+                        val relationship = if (isManga) {
+                            libraryEntry.relationships?.manga?.data
+                        } else {
+                            libraryEntry.relationships?.anime?.data
+                        }
+                        val relatedId = relationship?.id
+                        val media = page.included.firstOrNull { it.id.toString() == relatedId }
+                            ?: return@forEach
+                        val attributes = libraryEntry.attributes
+                        val status = when (attributes.status) {
+                            "current" -> "CURRENT"
+                            "completed" -> "COMPLETED"
+                            "on_hold" -> "PAUSED"
+                            "dropped" -> "DROPPED"
+                            "planned" -> "PLANNING"
+                            else -> "PLANNING"
+                        }
+                        val mediaAttributes = media.attributes
+                        val mediaId = media.id
+                        val localScore = (attributes.ratingTwenty?.toDouble()?.div(2.0) ?: 0.0)
+                            .coerceIn(0.0, 10.0)
+                        entries += DailyALUserListEntry(
+                            mediaId = libraryEntry.id,
+                            title = mediaAttributes.canonicalTitle,
+                            coverUrl = mediaAttributes.posterImage?.original,
+                            scoreRaw = (localScore * 10.0).toInt(),
+                            progress = attributes.progress,
+                            status = status,
+                            format = if (isManga) mediaAttributes.mangaType else mediaAttributes.showType,
+                            mediaStatus = mediaAttributes.status,
+                            averageScore = mediaAttributes.averageRating?.toDoubleOrNull()?.let { (it * 100.0).toInt() } ?: -1,
+                            totalEpisodes = (if (isManga) mediaAttributes.chapterCount else mediaAttributes.episodeCount)
+                                ?.coerceAtMost(Int.MAX_VALUE.toLong())?.toInt() ?: 0,
+                            isManga = isManga,
+                        )
+                    }
+
+                    if (page.data.size < 20) break
+                    offset += page.data.size
+                    pageCount++
+                }
+                entries
+            }.onFailure { error ->
+                logcat(LogPriority.ERROR, error) {
+                    "Failed to import Kitsu ${if (isManga) "manga" else "anime"} library"
+                }
+            }
+        }
 
     suspend fun findLibManga(track: MangaTrack, userId: String): MangaTrack? {
         return withIOContext {

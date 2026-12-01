@@ -28,6 +28,7 @@ import eu.kanade.tachiyomi.ui.discover.DailyALCharacterRole
 import eu.kanade.tachiyomi.ui.discover.DailyALFilterState
 import eu.kanade.tachiyomi.ui.discover.DailyALMediaDetails
 import eu.kanade.tachiyomi.ui.discover.DailyALProfileStats
+import eu.kanade.tachiyomi.ui.discover.DailyALUserListEntry
 import eu.kanade.tachiyomi.ui.discover.DailyALRecommendation
 import eu.kanade.tachiyomi.ui.discover.DailyALRelation
 import eu.kanade.tachiyomi.ui.discover.DailyALReview
@@ -425,6 +426,106 @@ class ShikimoriApi(
             }
         }
     }
+
+    /**
+     * Fetches all personal Shikimori anime or manga rates, preserving each user-rate
+     * ID separately from its target media ID. The endpoint supports page/limit pagination.
+     */
+    suspend fun getUserLibraryEntries(isManga: Boolean): Result<List<DailyALUserListEntry>> =
+        withIOContext {
+            runCatching {
+                val userId = getCurrentUser().id
+                val endpoint = if (isManga) "manga_rates" else "anime_rates"
+                val mediaType = if (isManga) "MANGA" else "ANIME"
+                val entries = ArrayList<DailyALUserListEntry>()
+                val pageSize = 500
+                var page = 1
+
+                while (page <= 100) {
+                    val url = "$API_URL/users/$userId/$endpoint?limit=$pageSize&page=$page"
+                    val responseBody = executeShikimoriCall(url, requireAuth = true)
+                    val items = json.parseToJsonElement(responseBody).jsonArray
+                    if (items.isEmpty()) break
+
+                    items.forEach { element ->
+                        val rate = element.jsonObject
+                        val target = rate["target"].asJsonObjectOrNull ?: rate
+                        val remoteId = rate["target_id"]?.jsonPrimitive?.longOrNull
+                            ?: target["id"]?.jsonPrimitive?.longOrNull
+                            ?: return@forEach
+                        val rawStatus = rate["status"]?.jsonPrimitive?.contentOrNull ?: "planned"
+                        val status = when (rawStatus.lowercase()) {
+                            "watching" -> "CURRENT"
+                            "rewatching" -> "REPEATING"
+                            "completed" -> "COMPLETED"
+                            "on_hold" -> "PAUSED"
+                            "dropped" -> "DROPPED"
+                            else -> "PLANNING"
+                        }
+                        val targetImage = target["image"].asJsonObjectOrNull
+                        val cover = targetImage?.get("original")?.jsonPrimitive?.contentOrNull
+                            ?: targetImage?.get("preview")?.jsonPrimitive?.contentOrNull
+                        val coverUrl = cover?.let {
+                            if (it.startsWith("/")) "https://shikimori.one$it" else it
+                        }
+                        val urlPath = target["url"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                        val trackingUrl = when {
+                            urlPath.startsWith("http://") || urlPath.startsWith("https://") -> urlPath
+                            urlPath.startsWith("/") -> "https://shikimori.one$urlPath"
+                            else -> "https://shikimori.one/$urlPath"
+                        }
+                        val total = if (isManga) {
+                            target["chapters"]?.jsonPrimitive?.longOrNull
+                        } else {
+                            target["episodes"]?.jsonPrimitive?.longOrNull
+                        } ?: 0L
+                        val progress = if (isManga) {
+                            rate["chapters"]?.jsonPrimitive?.longOrNull
+                        } else {
+                            rate["episodes"]?.jsonPrimitive?.longOrNull
+                        } ?: 0L
+                        val nativeStatus = when (rawStatus.lowercase()) {
+                            "watching" -> "1"
+                            "completed" -> "2"
+                            "on_hold" -> "3"
+                            "dropped" -> "4"
+                            "planned" -> "5"
+                            "rewatching" -> "6"
+                            else -> "5"
+                        }
+
+                        entries += DailyALUserListEntry(
+                            entryId = rate["id"]?.jsonPrimitive?.longOrNull ?: 0L,
+                            mediaId = remoteId,
+                            title = target["russian"]?.jsonPrimitive?.contentOrNull
+                                ?.takeIf { it.isNotBlank() }
+                                ?: target["name"]?.jsonPrimitive?.contentOrNull
+                                ?: "Unknown",
+                            coverUrl = coverUrl,
+                            scoreRaw = ((rate["score"]?.jsonPrimitive?.intOrNull ?: 0) * 10).coerceIn(0, 100),
+                            progress = progress.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+                            status = status,
+                            totalEpisodes = total.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+                            isManga = isManga,
+                            trackingUrl = trackingUrl,
+                            mediaType = mediaType,
+                            format = target["kind"]?.jsonPrimitive?.contentOrNull,
+                        ).copy(
+                            // Provider-native status code is encoded in this field by the importer.
+                            mediaStatus = nativeStatus,
+                        )
+                    }
+
+                    if (items.size < pageSize) break
+                    page++
+                }
+                entries
+            }.onFailure { error ->
+                logcat(LogPriority.ERROR, error) {
+                    "Failed to import Shikimori ${if (isManga) "manga" else "anime"} library"
+                }
+            }
+        }
 
     suspend fun findLibManga(track: MangaTrack): MangaTrack? {
         return withIOContext {

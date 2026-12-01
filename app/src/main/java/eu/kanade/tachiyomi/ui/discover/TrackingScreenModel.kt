@@ -272,7 +272,7 @@ class TrackingScreenModel(
     fun syncPendingTrackerChanges() {
         screenModelScope.launch {
             _trackerSyncReport.value = trackerLibrary.syncPending()
-            _trackerLibraryState.value = trackerLibrary.snapshot()
+            trackerLibrary.snapshot()
         }
     }
 

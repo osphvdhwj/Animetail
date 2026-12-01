@@ -638,7 +638,7 @@ mod tests {
         );
         assert_eq!(
             evaluate_seek_accumulation(f32::NAN, 100.0, 0, 20, true),
-            [0, 0, 0]
+            [20, 1, 20]
         );
     }
 

@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 /// Selects active queue indices up to `max_sources` distinct sources and `max_per_source` per source,
 /// ignoring entries whose status exceeds `max_active_status` (e.g. already DOWNLOADED/ERROR).
@@ -16,17 +16,23 @@ pub fn select_active_download_indices(
     let max_s = max_sources as usize;
     let max_p = max_per_source as usize;
 
+    // Keep the first-seen source order while using an index map for O(1)
+    // bucket lookup. The previous Vec::find scan became quadratic as source
+    // diversity and queue size grew.
     let mut source_order: Vec<(i64, Vec<i32>)> = Vec::new();
+    let mut source_positions: HashMap<i64, usize> = HashMap::with_capacity(max_s.min(n));
     for i in 0..n {
         if statuses[i] > max_active_status {
             continue;
         }
         let sid = source_ids[i];
-        if let Some((_, list)) = source_order.iter_mut().find(|(s, _)| *s == sid) {
+        if let Some(&bucket_idx) = source_positions.get(&sid) {
+            let list = &mut source_order[bucket_idx].1;
             if list.len() < max_p {
                 list.push(i as i32);
             }
         } else if source_order.len() < max_s {
+            source_positions.insert(sid, source_order.len());
             source_order.push((sid, vec![i as i32]));
         }
     }
@@ -129,6 +135,16 @@ mod tests {
         );
         // Takes source 10 (indices 0, 1) and source 20 (index 3); ignores 30/40 (>2 sources)
         assert_eq!(active, vec![0, 1, 3]);
+
+        // Interleaved queue items remain grouped in the order each source first appeared.
+        let interleaved = select_active_download_indices(
+            &[20, 10, 20, 10, 30, 20],
+            &[1, 1, 1, 1, 1, 1],
+            2,
+            2,
+            2,
+        );
+        assert_eq!(interleaved, vec![0, 2, 1, 3]);
     }
 
     #[test]

@@ -509,10 +509,8 @@ class ShikimoriApi(
                             isManga = isManga,
                             trackingUrl = trackingUrl,
                             mediaType = mediaType,
+                            providerStatusCode = nativeStatus,
                             format = target["kind"]?.jsonPrimitive?.contentOrNull,
-                        ).copy(
-                            // Provider-native status code is encoded in this field by the importer.
-                            mediaStatus = nativeStatus,
                         )
                     }
 

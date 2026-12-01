@@ -275,7 +275,7 @@ class SimklApi(private val client: OkHttpClient, interceptor: SimklInterceptor) 
                             progress = progress.toInt(),
                             status = normalizedStatus,
                             totalEpisodes = totalUnits.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
-                            trackingUrl = "/$type/\${media.ids.simkl}",
+                            trackingUrl = "/$type/" + media.ids.simkl,
                             mediaType = when (type) {
                                 "anime" -> "ANIME"
                                 "shows" -> "TV"

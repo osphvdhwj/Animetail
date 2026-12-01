@@ -180,7 +180,10 @@ val buildRustCore by tasks.registering(Exec::class) {
     workingDir(rootProject.file("rust/animetail_core"))
 
     doFirst {
-        val ndkDirectory = androidComponents.sdkComponents.ndkDirectory.get().asFile
+        val ndkDirectory = System.getenv("ANDROID_NDK_HOME")
+            ?.takeIf { it.isNotBlank() }
+            ?.let(::file)
+            ?: androidComponents.sdkComponents.ndkDirectory.get().asFile
         val osName = System.getProperty("os.name").lowercase()
         val osArch = System.getProperty("os.arch").lowercase()
         val hostTag = when {

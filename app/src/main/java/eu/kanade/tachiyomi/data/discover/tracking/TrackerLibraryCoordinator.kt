@@ -397,7 +397,7 @@ class TrackerLibraryCoordinator(
                 tracking_url = provider.trackingUrl
                 total_episodes = provider.totalUnits
                 last_episode_seen = change.progress.coerceAtLeast(0.0)
-                score = localScoreToRemote(change.score, service.getScoreList(), service::indexToScore)
+                score = localScoreToRemote(change.score, service.getScoreList(), service::indexToScore) { it } { it / 2.0 }
                 status = when (change.status.uppercase()) {
                     "CURRENT", "WATCHING" -> eu.kanade.tachiyomi.data.track.kitsu.Kitsu.WATCHING
                     "PLANNING", "PLAN_TO_WATCH" -> eu.kanade.tachiyomi.data.track.kitsu.Kitsu.PLAN_TO_WATCH
@@ -550,7 +550,9 @@ class TrackerLibraryCoordinator(
         val dbTrack = existing.toAnimeDbTrack().apply {
             last_episode_seen = change.progress.coerceAtLeast(0.0)
             total_episodes = maxOf(total_episodes, provider.totalUnits)
-            score = localScoreToRemote(change.score, service.getScoreList(), service::indexToScore)
+            score = localScoreToRemote(change.score, service.getScoreList(), service::indexToScore) { nativeScore ->
+                service.get10PointScore(existing.copy(score = nativeScore))
+            }
             status = when (change.status.uppercase()) {
                 "CURRENT", "WATCHING" -> service.getWatchingStatus()
                 "COMPLETED" -> service.getCompletionStatus()
@@ -574,7 +576,9 @@ class TrackerLibraryCoordinator(
         val dbTrack = existing.toMangaDbTrack().apply {
             last_chapter_read = change.progress.coerceAtLeast(0.0)
             total_chapters = maxOf(total_chapters, provider.totalUnits)
-            score = localScoreToRemote(change.score, service.getScoreList(), service::indexToScore)
+            score = localScoreToRemote(change.score, service.getScoreList(), service::indexToScore) { nativeScore ->
+                service.get10PointScore(existing.copy(score = nativeScore))
+            }
             status = when (change.status.uppercase()) {
                 "CURRENT", "READING" -> service.getReadingStatus()
                 "COMPLETED" -> service.getCompletionStatus()
@@ -593,10 +597,11 @@ class TrackerLibraryCoordinator(
         score: Double,
         values: List<String>,
         mapper: (Int) -> Double,
+        normalizeProviderScore: (Double) -> Double,
     ): Double {
         if (values.isEmpty() || score <= 0.0) return 0.0
         val bestIndex = values.indices.minByOrNull { index ->
-            abs(mapper(index) / 10.0 - score)
+            abs(normalizeProviderScore(mapper(index)) - score)
         } ?: return 0.0
         return mapper(bestIndex)
     }

@@ -682,10 +682,6 @@ class TrackingScreenModel(
         userListJob?.cancel()
         userListJob = screenModelScope.launch {
             val aniList = trackerManager.aniList
-            if (!aniList.isLoggedIn) {
-                _userListState.value = UserListState.NotLoggedIn
-                return@launch
-            }
             if (!forceRefresh) {
                 userListCache[cacheKey]?.let {
                     _userListState.value = UserListState.Success(status, it)
@@ -702,6 +698,10 @@ class TrackingScreenModel(
                     _userListState.value = UserListState.Success(status, cachedEntries)
                     return@launch
                 }
+            }
+            if (!aniList.isLoggedIn) {
+                _userListState.value = UserListState.NotLoggedIn
+                return@launch
             }
             _userListState.value = UserListState.Loading
             try {
@@ -754,8 +754,8 @@ class TrackingScreenModel(
     }
 
     /**
-     * Optimistically applies a progress/score edit to the loaded list and pushes
-     * the change to AniList; the profile stats refresh afterwards.
+     * Applies a progress/score edit to the local library immediately and queues
+     * its AniList update for connectivity-constrained background synchronization.
      */
     fun updateUserListEntry(entry: DailyALUserListEntry, newProgress: Int, newScoreRaw: Int) {
         // Optimistic local update

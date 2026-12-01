@@ -48,7 +48,9 @@ pub fn filter_and_sort_media_items(
     }
 
     let names_lower: Vec<String> = if sort_type == 3 {
-        names.iter().map(|s| s.to_lowercase()).collect()
+        (0..n)
+            .map(|i| names.get(i).map(|name| name.to_lowercase()).unwrap_or_default())
+            .collect()
     } else {
         Vec::new()
     };
@@ -195,6 +197,21 @@ mod tests {
             &[],
         );
         assert_eq!(kept, vec![2, 0]); // source_order 20 before 30
+    }
+
+    #[test]
+    fn alphabetic_sort_handles_short_name_arrays_without_panicking() {
+        let sorted = filter_and_sort_media_items(
+            &[0, 0, 0],
+            &[0, 0, 0, 0],
+            3,
+            false,
+            &[],
+            &[],
+            &[],
+            &["Beta".into()],
+        );
+        assert_eq!(sorted, vec![1, 2, 0]);
     }
 
     #[test]

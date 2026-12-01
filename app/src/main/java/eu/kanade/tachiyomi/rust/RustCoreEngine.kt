@@ -1,11 +1,5 @@
 package eu.kanade.tachiyomi.rust
 
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-
 import androidx.annotation.Keep
 import androidx.annotation.VisibleForTesting
 import java.nio.ByteBuffer
@@ -14,6 +8,11 @@ import java.nio.charset.CodingErrorAction
 import java.security.MessageDigest
 import kotlin.math.max
 import kotlin.math.min
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * Native Rust backend bridge (`animetail_rust`) with deterministic pure-Kotlin fallbacks

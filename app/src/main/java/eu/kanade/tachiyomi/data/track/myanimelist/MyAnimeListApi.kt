@@ -469,6 +469,87 @@ class MyAnimeListApi(
         }
     }
 
+    /**
+     * Imports the authenticated user's complete anime or manga list from MyAnimeList.
+     * The MAL API returns paged list records; the caller receives all pages in one result.
+     */
+    suspend fun getUserLibraryEntries(isManga: Boolean): Result<List<DailyALUserListEntry>> =
+        withIOContext {
+            runCatching {
+                val entries = ArrayList<DailyALUserListEntry>()
+                var offset = 0
+                var hasNextPage: Boolean
+                do {
+                    if (isManga) {
+                        val page = getListPage(offset)
+                        page.data.forEach { wrapper ->
+                            val media = wrapper.node
+                            val personal = media.myListStatus ?: return@forEach
+                            val status = when {
+                                personal.isRereading -> "REPEATING"
+                                personal.status == "reading" -> "CURRENT"
+                                personal.status == "completed" -> "COMPLETED"
+                                personal.status == "on_hold" -> "PAUSED"
+                                personal.status == "dropped" -> "DROPPED"
+                                else -> "PLANNING"
+                            }
+                            entries += DailyALUserListEntry(
+                                mediaId = media.id,
+                                title = media.title,
+                                coverUrl = media.covers?.large?.takeIf { it.isNotBlank() }
+                                    ?: media.covers?.medium,
+                                scoreRaw = personal.score * 10,
+                                progress = personal.numChaptersRead.toInt(),
+                                status = status,
+                                format = media.mediaType,
+                                mediaStatus = media.status,
+                                averageScore = if (media.mean >= 0.0) (media.mean * 10.0).toInt() else -1,
+                                totalEpisodes = media.numChapters.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+                                isManga = true,
+                            )
+                        }
+                        hasNextPage = !page.paging.next.isNullOrBlank()
+                    } else {
+                        val page = getAnimeListPage(offset)
+                        page.data.forEach { wrapper ->
+                            val media = wrapper.node
+                            val personal = media.myListStatus ?: return@forEach
+                            val status = when {
+                                personal.isRewatching -> "REPEATING"
+                                personal.status == "watching" -> "CURRENT"
+                                personal.status == "completed" -> "COMPLETED"
+                                personal.status == "on_hold" -> "PAUSED"
+                                personal.status == "dropped" -> "DROPPED"
+                                else -> "PLANNING"
+                            }
+                            entries += DailyALUserListEntry(
+                                mediaId = media.id,
+                                title = media.title,
+                                coverUrl = media.covers?.large?.takeIf { it.isNotBlank() }
+                                    ?: media.covers?.medium,
+                                scoreRaw = personal.score * 10,
+                                progress = personal.numEpisodesWatched.toInt(),
+                                status = status,
+                                format = media.mediaType,
+                                mediaStatus = media.status,
+                                averageScore = if (media.mean >= 0.0) (media.mean * 10.0).toInt() else -1,
+                                totalEpisodes = media.numEpisodes.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+                                isManga = false,
+                            )
+                        }
+                        hasNextPage = !page.paging.next.isNullOrBlank()
+                    }
+                    offset += LIST_PAGINATION_AMOUNT
+                } while (hasNextPage && offset / LIST_PAGINATION_AMOUNT < 100)
+
+                entries
+            }.onFailure { error ->
+                logcat(LogPriority.ERROR, error) {
+                    "Failed to import MyAnimeList ${if (isManga) "manga" else "anime"} library"
+                }
+            }
+        }
+
     private suspend fun getListPage(offset: Int): MALSearchResult {
         return withIOContext {
             val urlBuilder = "$BASE_API_URL/users/@me/mangalist".toUri().buildUpon()

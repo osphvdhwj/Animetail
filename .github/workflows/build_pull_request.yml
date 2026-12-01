@@ -41,10 +41,11 @@ jobs:
         with:
           targets: aarch64-linux-android
 
-      - name: Install Android NDK
+      - name: Install Android NDK for Rust core
+        id: ndk
         uses: nttld/setup-ndk@v1
         with:
-          ndk-version: 29.0.14206865
+          ndk-version: r28c
           add-to-path: false
 
       - name: Verify Kotlin and Rust JNI declarations
@@ -77,6 +78,8 @@ jobs:
           path: app/build/reports/tests/testDebugUnitTest
 
       - name: Build app
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
         run: ./gradlew assembleRelease
 
       - name: Upload APK

@@ -320,6 +320,8 @@ data class DailyALUserListEntry(
     val startedAt: Long = 0L,
     val finishedAt: Long = 0L,
     val isPrivate: Boolean = false,
+    /** Canonical local media kind such as ANIME, MANGA, TV or MOVIE. */
+    val mediaType: String? = null,
 )
 
 /**

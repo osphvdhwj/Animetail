@@ -316,6 +316,10 @@ data class DailyALUserListEntry(
     val averageScore: Int = -1,
     val totalEpisodes: Int = 0,
     val isManga: Boolean = false,
+    val trackingUrl: String? = null,
+    val startedAt: Long = 0L,
+    val finishedAt: Long = 0L,
+    val isPrivate: Boolean = false,
 )
 
 /**

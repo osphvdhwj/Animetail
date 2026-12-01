@@ -507,6 +507,7 @@ class MyAnimeListApi(
                                 averageScore = if (media.mean >= 0.0) (media.mean * 10.0).toInt() else -1,
                                 totalEpisodes = media.numChapters.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
                                 isManga = true,
+                                trackingUrl = "https://myanimelist.net/manga/${media.id}",
                             )
                         }
                         hasNextPage = !page.paging.next.isNullOrBlank()
@@ -536,6 +537,7 @@ class MyAnimeListApi(
                                 averageScore = if (media.mean >= 0.0) (media.mean * 10.0).toInt() else -1,
                                 totalEpisodes = media.numEpisodes.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
                                 isManga = false,
+                                trackingUrl = "https://myanimelist.net/anime/${media.id}",
                             )
                         }
                         hasNextPage = !page.paging.next.isNullOrBlank()

@@ -780,7 +780,7 @@ object RustCoreEngine {
                         } else {
                             skipMode = 1
                         }
-                        nextWaiting = waitingSkipIntro - 1
+                        nextWaiting = if (waitingSkipIntro == Int.MIN_VALUE) Int.MIN_VALUE else waitingSkipIntro - 1
                     }
                     autoSkip -> {
                         skipMode = 4
@@ -1845,8 +1845,8 @@ object RustCoreEngine {
         val save = if (!incognito && !pageHasError) 1 else 0
         val complete = if (save == 1 && totalPages > 0 && pageIndex == totalPages - 1) 1 else 0
         val delIdx = if (complete == 1 && removeAfterReadSlots >= 0) {
-            val t = currentChapIdx - removeAfterReadSlots
-            if (t in 0 until totalChapters) t else -1
+            val t = currentChapIdx.toLong() - removeAfterReadSlots.toLong()
+            if (t >= 0L && t < totalChapters.toLong()) t.toInt() else -1
         } else {
             -1
         }

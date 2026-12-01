@@ -1,0 +1,40 @@
+package eu.kanade.tachiyomi.data.discover.tracking
+
+import android.app.Application
+import android.content.Context
+import androidx.work.CoroutineWorker
+import androidx.work.WorkerParameters
+import eu.kanade.tachiyomi.data.track.TrackerManager
+import tachiyomi.domain.track.anime.interactor.GetAnimeTracks
+import tachiyomi.domain.track.manga.interactor.GetMangaTracks
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
+
+/**
+ * Replays offline edits only when WorkManager confirms network connectivity.
+ * Failed operations remain in the durable queue with retry metadata.
+ */
+class TrackerSyncWorker(
+    appContext: Context,
+    params: WorkerParameters,
+) : CoroutineWorker(appContext, params) {
+
+    override suspend fun doWork(): Result {
+        return try {
+            val coordinator = TrackerLibraryCoordinator(
+                context = applicationContext,
+                trackerManager = Injekt.get<TrackerManager>(),
+                getAnimeTracks = Injekt.get<GetAnimeTracks>(),
+                getMangaTracks = Injekt.get<GetMangaTracks>(),
+            )
+            val report = coordinator.syncPending()
+            if (report.failed > 0) Result.retry() else Result.success()
+        } catch (_: Exception) {
+            Result.retry()
+        }
+    }
+
+    companion object {
+        const val UNIQUE_WORK_NAME = "animetail-tracker-offline-sync"
+    }
+}

@@ -234,6 +234,38 @@ class TrackingScreenModel(
         }
     }
 
+    /** Add a standalone entry to the local library without requiring a provider account. */
+    fun addOfflineTrackerEntry(
+        title: String,
+        mediaType: String,
+        totalUnits: Long = 0L,
+        coverUrl: String? = null,
+        description: String? = null,
+        tags: List<String> = emptyList(),
+        notes: String = "",
+    ) {
+        screenModelScope.launch {
+            _trackerLibraryState.value = trackerLibrary.addLocalEntry(
+                LocalTrackerEntry(
+                    id = "",
+                    mediaType = mediaType.uppercase(),
+                    title = title.trim(),
+                    totalUnits = totalUnits.coerceAtLeast(0L),
+                    coverUrl = coverUrl,
+                    description = description,
+                    tags = tags,
+                    notes = notes,
+                ),
+            )
+        }
+    }
+
+    fun updateOfflineTrackerDetails(entryId: String, notes: String, tags: List<String>) {
+        screenModelScope.launch {
+            _trackerLibraryState.value = trackerLibrary.updateLocalDetails(entryId, notes, tags)
+        }
+    }
+
     fun syncPendingTrackerChanges() {
         screenModelScope.launch {
             trackerLibrary.syncPending()

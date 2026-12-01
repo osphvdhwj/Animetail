@@ -58,7 +58,6 @@ pub fn classify_media_kind(
         || s.contains("series")
         || s.contains("tv")
         || g.contains("dorama")
-        || g.contains("drama")
     {
         return 2;
     }
@@ -75,6 +74,14 @@ mod tests {
         assert_eq!(classify_media_kind("Your Name Movie", "Drama", "AnimePahe", true), 1);
         assert_eq!(classify_media_kind("Breaking Bad", "Drama", "TMDB", true), 2);
         assert_eq!(classify_media_kind("Frieren", "Fantasy", "AniWave", true), 0);
+        assert_eq!(
+            classify_media_kind("Your Lie in April", "Drama, Music, Romance", "AnimePahe", true),
+            0
+        );
+        assert_eq!(
+            classify_media_kind("Crash Landing on You", "Dorama, Romance", "AnimePahe", true),
+            2
+        );
         assert_eq!(classify_media_kind("Solo Leveling", "Manhwa, Action", "", false), 4);
         assert_eq!(classify_media_kind("Tales of Demons", "Manhua", "", false), 5);
         assert_eq!(classify_media_kind("Tower of God", "Webtoon", "", false), 6);

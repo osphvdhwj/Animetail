@@ -377,6 +377,47 @@ class RustCoreEngineTest {
         val acc = RustCoreEngine.evaluateSeekAccumulation(50f, 1200f, 10, 15, isAbsolute = false)
         assertEquals(25, acc.nextAccum)
         assertTrue(acc.isForward)
+
+        val invalidDrag = RustCoreEngine.evaluateHorizontalSeekDrag(
+            100,
+            100f,
+            300f,
+            Float.NaN,
+            150f,
+            5f,
+            100,
+        )
+        assertFalse(invalidDrag.shouldApply)
+
+        val extremeDrag = RustCoreEngine.evaluateHorizontalSeekDrag(
+            Int.MIN_VALUE,
+            1f,
+            10f,
+            0f,
+            Float.MAX_VALUE,
+            1f,
+            100,
+        )
+        assertEquals(0, extremeDrag.targetSec)
+        assertEquals(Int.MAX_VALUE, extremeDrag.deltaFromStartSec)
+
+        val saturated = RustCoreEngine.evaluateSeekAccumulation(
+            10f,
+            100f,
+            Int.MAX_VALUE,
+            1,
+            isAbsolute = false,
+        )
+        assertEquals(Int.MAX_VALUE, saturated.nextAccum)
+
+        val nonFinitePosition = RustCoreEngine.evaluateSeekAccumulation(
+            Float.NaN,
+            100f,
+            0,
+            20,
+            isAbsolute = true,
+        )
+        assertEquals(20, nonFinitePosition.nextAccum)
     }
 
     @Test

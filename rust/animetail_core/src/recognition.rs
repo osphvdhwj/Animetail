@@ -216,7 +216,7 @@ fn find_prefixed_number(s: &str, is_anime: bool) -> Option<NumberToken> {
         }
         let before = &s[..p];
         if is_anime {
-            if before.ends_with("episode")
+            if ends_with_word(before, "episode")
                 || ends_with_word(before, "ep")
                 || ends_with_word(before, "e.")
                 || ends_with_word(before, "e")
@@ -383,6 +383,14 @@ mod tests {
         assert_eq!(
             parse_entry_number("Manga", "Ch. 10 extra", -1.0, false),
             10.99
+        );
+    }
+
+    #[test]
+    fn episode_prefix_requires_a_word_boundary() {
+        assert_eq!(
+            parse_entry_number("Show", "NotEpisode 9 Episode 12", -1.0, true),
+            12.0
         );
     }
 

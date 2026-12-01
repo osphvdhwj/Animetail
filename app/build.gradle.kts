@@ -182,7 +182,7 @@ val buildRustCore by tasks.registering(Exec::class) {
     doFirst {
         val ndkDirectory = System.getenv("ANDROID_NDK_HOME")
             ?.takeIf { it.isNotBlank() }
-            ?.let(::file)
+            ?.let { file(it) }
             ?: androidComponents.sdkComponents.ndkDirectory.get().asFile
         val osName = System.getProperty("os.name").lowercase()
         val osArch = System.getProperty("os.arch").lowercase()

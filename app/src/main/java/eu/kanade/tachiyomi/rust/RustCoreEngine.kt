@@ -1,5 +1,11 @@
 package eu.kanade.tachiyomi.rust
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
 import androidx.annotation.Keep
 import androidx.annotation.VisibleForTesting
 import java.nio.ByteBuffer
@@ -2349,54 +2355,35 @@ object RustCoreEngine {
 
     @VisibleForTesting
     internal fun parseAniSkipResponseKotlin(jsonBody: String): Array<String> {
-        if (!jsonBody.contains("\"found\":true") && !jsonBody.contains("\"found\": true")) {
-            return emptyArray()
-        }
-        val resultsIdx = jsonBody.indexOf("\"results\"").takeIf { it >= 0 } ?: return emptyArray()
-        val arrStart = jsonBody.indexOf('[', resultsIdx).takeIf { it >= 0 } ?: return emptyArray()
-        var pos = arrStart + 1
-        val out = ArrayList<String>()
-        val startRegex = Regex(""""startTime"\s*:\s*([-+]?\d+(?:\.\d+)?)""")
-        val endRegex = Regex(""""endTime"\s*:\s*([-+]?\d+(?:\.\d+)?)""")
-        val typeRegex = Regex(""""skipType"\s*:\s*"([^"]+)"""")
-        while (pos < jsonBody.length) {
-            val objStart = jsonBody.indexOf('{', pos)
-            val arrEnd = jsonBody.indexOf(']', pos)
-            if (objStart < 0 || (arrEnd >= 0 && arrEnd < objStart)) break
-            var depth = 0
-            var inStr = false
-            var esc = false
-            var objEnd = -1
-            for (k in objStart until jsonBody.length) {
-                val c = jsonBody[k]
-                if (esc) { esc = false; continue }
-                if (inStr) {
-                    if (c == '\\') esc = true else if (c == '"') inStr = false
-                    continue
-                }
-                if (c == '"') inStr = true
-                else if (c == '{') depth++
-                else if (c == '}') {
-                    depth--
-                    if (depth == 0) { objEnd = k + 1; break }
-                }
-            }
-            if (objEnd < 0) break
-            val obj = jsonBody.substring(objStart, objEnd)
-            val st = startRegex.find(obj)?.groupValues?.get(1)
-            val en = endRegex.find(obj)?.groupValues?.get(1)
-            val ty = typeRegex.find(obj)?.groupValues?.get(1)
-            val code = when (ty) {
+        val root = runCatching { Json.parseToJsonElement(jsonBody) }.getOrNull() as? JsonObject
+            ?: return emptyArray()
+        val found = root["found"] as? JsonPrimitive
+        if (found == null || found.isString || found.content != "true") return emptyArray()
+
+        val results = root["results"] as? JsonArray ?: return emptyArray()
+        val out = ArrayList<String>(results.size * 3)
+        for (entry in results) {
+            val stamp = entry as? JsonObject ?: continue
+            val interval = stamp["interval"] as? JsonObject ?: continue
+            val startPrimitive = interval["startTime"] as? JsonPrimitive ?: continue
+            val endPrimitive = interval["endTime"] as? JsonPrimitive ?: continue
+            val skipTypePrimitive = stamp["skipType"] as? JsonPrimitive ?: continue
+            if (startPrimitive.isString || endPrimitive.isString || !skipTypePrimitive.isString) continue
+
+            val start = startPrimitive.content.toDoubleOrNull() ?: continue
+            val end = endPrimitive.content.toDoubleOrNull() ?: continue
+            if (!start.isFinite() || !end.isFinite() || start < 0.0 || end <= start) continue
+
+            val code = when (skipTypePrimitive.content) {
                 "op" -> "0"
                 "ed" -> "1"
                 "recap" -> "2"
                 "mixed-op" -> "3"
-                else -> null
+                else -> continue
             }
-            if (st != null && en != null && code != null) {
-                out.add(code); out.add(st); out.add(en)
-            }
-            pos = objEnd
+            out.add(code)
+            out.add(startPrimitive.content)
+            out.add(endPrimitive.content)
         }
         return out.toTypedArray()
     }
@@ -2412,9 +2399,20 @@ object RustCoreEngine {
 
     @VisibleForTesting
     internal fun extractAnilistMalIdKotlin(jsonBody: String): Long {
-        val raw = jsonBody.substringAfter("\"idMal\":", "").trimStart()
-        val digits = raw.takeWhile { it in '0'..'9' }
-        return digits.toLongOrNull() ?: 0L
+        val root = runCatching { Json.parseToJsonElement(jsonBody) }.getOrNull() ?: return 0L
+        return findJsonLongValue(root, "idMal") ?: 0L
+    }
+
+    private fun findJsonLongValue(element: JsonElement, key: String): Long? {
+        return when (element) {
+            is JsonObject -> {
+                val value = element[key] as? JsonPrimitive
+                val direct = value?.takeIf { !it.isString }?.content?.toLongOrNull()
+                direct ?: element.values.firstNotNullOfOrNull { child -> findJsonLongValue(child, key) }
+            }
+            is JsonArray -> element.firstNotNullOfOrNull { child -> findJsonLongValue(child, key) }
+            else -> null
+        }
     }
 
     data class StartupPlan(

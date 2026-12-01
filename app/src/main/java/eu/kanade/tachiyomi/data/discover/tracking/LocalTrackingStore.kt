@@ -287,38 +287,51 @@ class LocalTrackingStore(context: Context) {
             }
         }
 
-    suspend fun markSynced(changeId: String): LocalTrackerSnapshot = mutate { current ->
-        val change = current.pendingChanges.firstOrNull { it.id == changeId }
-            ?: return@mutate current
+    /**
+     * Records completion for the exact queue revision that was sent. If the user edited
+     * the same entry while the request was in flight, the newer queued revision survives.
+     */
+    suspend fun markSynced(completedChange: PendingTrackerChange): LocalTrackerSnapshot = mutate { current ->
+        val currentChange = current.pendingChanges.firstOrNull { it.id == completedChange.id }
+        val isLatestRevision = currentChange == completedChange
         val now = System.currentTimeMillis()
         current.copy(
             entries = current.entries.map { entry ->
-                if (entry.id != change.entryId) entry else entry.copy(
+                if (entry.id != completedChange.entryId) entry else entry.copy(
                     providers = entry.providers.map { provider ->
-                        if (provider.trackerId != change.trackerId) provider else provider.copy(
-                            progress = change.progress,
+                        if (provider.trackerId != completedChange.trackerId) provider else provider.copy(
+                            progress = completedChange.progress,
                             // Keep numeric provider-native status codes intact. Textual statuses
                             // (such as AniList's enums) can be replaced with the synced state.
-                            status = if (provider.status.toLongOrNull() == null) change.status else provider.status,
-                            score = change.score,
-                            startedAt = change.startedAt,
-                            finishedAt = change.finishedAt,
+                            status = if (provider.status.toLongOrNull() == null) {
+                                completedChange.status
+                            } else {
+                                provider.status
+                            },
+                            score = completedChange.score,
+                            startedAt = completedChange.startedAt,
+                            finishedAt = completedChange.finishedAt,
                             lastSyncedAt = now,
                         )
                     },
                     modifiedAt = now,
                 )
             },
-            pendingChanges = current.pendingChanges.filterNot { it.id == changeId },
+            pendingChanges = if (isLatestRevision) {
+                current.pendingChanges.filterNot { it.id == completedChange.id }
+            } else {
+                current.pendingChanges
+            },
             updatedAt = now,
         )
     }
 
-    suspend fun markFailed(changeId: String, error: String): LocalTrackerSnapshot = mutate { current ->
+    /** A failed stale request must not delay or overwrite a newer local edit. */
+    suspend fun markFailed(failedChange: PendingTrackerChange, error: String): LocalTrackerSnapshot = mutate { current ->
         val now = System.currentTimeMillis()
         current.copy(
             pendingChanges = current.pendingChanges.map { change ->
-                if (change.id != changeId) change else {
+                if (change != failedChange) change else {
                     val attempts = change.attempts + 1
                     val backoffMs = (30_000L * (1L shl attempts.coerceAtMost(7))).coerceAtMost(3_600_000L)
                     change.copy(

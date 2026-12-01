@@ -111,7 +111,9 @@ class LocalTrackingStore(context: Context) {
                 val remoteProvider = remote.providers.firstOrNull()
                 val normalized = normalizeTitle(remote.title)
                 val matchIndex = entries.indexOfFirst { existing ->
-                    if (remoteProvider != null && existing.providers.any {
+                    if (remoteProvider != null &&
+                        existing.mediaType == remote.mediaType &&
+                        existing.providers.any {
                             it.trackerId == remoteProvider.trackerId && it.remoteId == remoteProvider.remoteId
                         }
                     ) {
@@ -143,8 +145,8 @@ class LocalTrackingStore(context: Context) {
                     val merged = existing.copy(
                         title = existing.title.ifBlank { remote.title },
                         alternateTitles = (existing.alternateTitles + remote.alternateTitles).distinct(),
-                        coverUrl = existing.coverUrl ?: remote.coverUrl,
-                        description = existing.description ?: remote.description,
+                        coverUrl = remote.coverUrl ?: existing.coverUrl,
+                        description = remote.description ?: existing.description,
                         totalUnits = maxOf(existing.totalUnits, remote.totalUnits),
                         providers = mergedProviders,
                         modifiedAt = System.currentTimeMillis(),
@@ -176,7 +178,7 @@ class LocalTrackingStore(context: Context) {
                         description = entry.description ?: it.description,
                         alternateTitles = (it.alternateTitles + entry.alternateTitles).distinct(),
                         notes = entry.notes.ifBlank { it.notes },
-                        tags = (it.tags + entry.tags).map(String::trim).filter(String::isNotEmpty).distinct(),
+                        tags = (it.tags + entry.tags).map { tag -> tag.trim() }.filter { tag -> tag.isNotEmpty() }.distinct(),
                         modifiedAt = now,
                     ) else it
                 },

@@ -38,37 +38,47 @@ fn session_registry() -> &'static Mutex<HashMap<i64, PlayerSessionState>> {
     REGISTRY.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
+/// Recovers the registry after a poisoned lock. Session operations only mutate plain data and
+/// never call application code while holding the lock, so retaining the registry is safe.
+fn lock_session_registry() -> std::sync::MutexGuard<'static, HashMap<i64, PlayerSessionState>> {
+    session_registry()
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// Creates a session and returns a positive, unique ID, or `-1` if the ID space is exhausted.
 pub fn create_session(episode_id: i64) -> i64 {
-    let id = NEXT_SESSION_ID.fetch_add(1, Ordering::Relaxed);
+    let id = match NEXT_SESSION_ID.fetch_update(
+        Ordering::Relaxed,
+        Ordering::Relaxed,
+        |current| current.checked_add(1),
+    ) {
+        Ok(id) if id > 0 => id,
+        _ => return -1,
+    };
     let state = PlayerSessionState {
         episode_id,
         ..PlayerSessionState::default()
     };
-    if let Ok(mut map) = session_registry().lock() {
-        map.insert(id, state);
-    }
+    lock_session_registry().insert(id, state);
     id
 }
 
 pub fn destroy_session(session_id: i64) -> bool {
-    session_registry()
-        .lock()
-        .map(|mut map| map.remove(&session_id).is_some())
-        .unwrap_or(false)
+    lock_session_registry().remove(&session_id).is_some()
 }
 
 pub fn session_step_sleep_timer(session_id: i64, set_seconds: i32) -> i32 {
-    if let Ok(mut map) = session_registry().lock() {
-        if let Some(s) = map.get_mut(&session_id) {
-            if set_seconds >= 0 {
-                s.sleep_timer_remaining = set_seconds;
-            } else if s.sleep_timer_remaining > 0 {
-                s.sleep_timer_remaining -= 1;
-            }
-            return s.sleep_timer_remaining;
-        }
+    let mut map = lock_session_registry();
+    let Some(s) = map.get_mut(&session_id) else {
+        return -1;
+    };
+    if set_seconds >= 0 {
+        s.sleep_timer_remaining = set_seconds;
+    } else if s.sleep_timer_remaining > 0 {
+        s.sleep_timer_remaining -= 1;
     }
-    -1
+    s.sleep_timer_remaining
 }
 
 /// Evaluates an A-B loop toggle given optional A & B points (`< 0.0` or NaN means unset).
@@ -98,38 +108,35 @@ pub fn evaluate_ab_loop_toggle(point_a: f64, point_b: f64, current_pos: f64) -> 
 }
 
 pub fn session_toggle_ab_loop(session_id: i64, current_pos: f64) -> [f64; 3] {
-    if let Ok(mut map) = session_registry().lock() {
-        if let Some(s) = map.get_mut(&session_id) {
-            let a = s.ab_point_a.unwrap_or(-1.0);
-            let b = s.ab_point_b.unwrap_or(-1.0);
-            let res = evaluate_ab_loop_toggle(a, b, current_pos);
-            match res[0] as i32 {
-                1 => {
-                    s.ab_point_a = Some(res[1]);
-                    s.ab_point_b = None;
-                }
-                2 => {
-                    s.ab_point_a = Some(res[1]);
-                    s.ab_point_b = Some(res[2]);
-                }
-                3 => {
-                    s.ab_point_a = None;
-                    s.ab_point_b = None;
-                }
-                _ => {}
-            }
-            return res;
+    let mut map = lock_session_registry();
+    let Some(s) = map.get_mut(&session_id) else {
+        return [0.0, -1.0, -1.0];
+    };
+    let a = s.ab_point_a.unwrap_or(-1.0);
+    let b = s.ab_point_b.unwrap_or(-1.0);
+    let res = evaluate_ab_loop_toggle(a, b, current_pos);
+    match res[0] as i32 {
+        1 => {
+            s.ab_point_a = Some(res[1]);
+            s.ab_point_b = None;
         }
-    }
-    [0.0, -1.0, -1.0]
-}
-
-pub fn session_clear_ab_loop(session_id: i64) {
-    if let Ok(mut map) = session_registry().lock() {
-        if let Some(s) = map.get_mut(&session_id) {
+        2 => {
+            s.ab_point_a = Some(res[1]);
+            s.ab_point_b = Some(res[2]);
+        }
+        3 => {
             s.ab_point_a = None;
             s.ab_point_b = None;
         }
+        _ => {}
+    }
+    res
+}
+
+pub fn session_clear_ab_loop(session_id: i64) {
+    if let Some(s) = lock_session_registry().get_mut(&session_id) {
+        s.ab_point_a = None;
+        s.ab_point_b = None;
     }
 }
 
@@ -272,6 +279,9 @@ pub fn evaluate_hold_speed_drag(
 ) -> i32 {
     if speeds_len <= 0 {
         return 0;
+    }
+    if !start_x.is_finite() || !cur_x.is_finite() {
+        return start_speed_idx.clamp(0, speeds_len - 1);
     }
     let shift = ((cur_x - start_x) / 100.0) as i32;
     start_speed_idx
@@ -691,6 +701,28 @@ mod tests {
             evaluate_seek_accumulation(f32::NAN, 100.0, 0, 20, true),
             [20, 1, 20]
         );
+    }
+
+    #[test]
+    fn non_finite_speed_drag_preserves_the_current_speed() {
+        assert_eq!(evaluate_hold_speed_drag(3, f32::NAN, 100.0, 5), 3);
+        assert_eq!(evaluate_hold_speed_drag(3, 100.0, f32::INFINITY, 5), 3);
+        assert_eq!(evaluate_hold_speed_drag(-3, f32::NAN, 0.0, 5), 0);
+        assert_eq!(evaluate_hold_speed_drag(3, 0.0, 100.0, 0), 0);
+    }
+
+    #[test]
+    fn poisoned_session_registry_is_recovered() {
+        let _ = std::thread::spawn(|| {
+            let _guard = session_registry().lock().expect("registry should start unpoisoned");
+            panic!("intentionally poison the session registry for recovery coverage");
+        })
+        .join();
+
+        let session_id = create_session(99);
+        assert!(session_id > 0);
+        assert_eq!(session_step_sleep_timer(session_id, 5), 5);
+        assert!(destroy_session(session_id));
     }
 
     #[test]

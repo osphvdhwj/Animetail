@@ -54,3 +54,13 @@ CI also runs `python3 rust/scripts/check_jni_parity.py` to ensure every Kotlin
 The JNI exports and Kotlin fallback implementations form a compatibility
 contract. When changing a native method, update its Kotlin fallback and the
 Rust JNI export together, then add regression tests for the affected behavior.
+
+Release builds use panic unwinding so the JNI bridge's `catch_unwind` guards can
+convert an unexpected Rust panic into the documented fallback return value
+instead of terminating the Android process. Panics must still be prevented by
+normal input validation; unwinding is a final containment boundary, not normal
+control flow.
+
+The native and Kotlin fallback engine identifiers are versioned together. Bump
+both when changing their shared behavior, and keep `Cargo.lock` in sync with
+the crate version.

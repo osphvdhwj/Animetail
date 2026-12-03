@@ -20,7 +20,7 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 object RustCoreEngine {
 
-    private const val FALLBACK_VERSION = "animetail-kotlin/0.2.0"
+    private const val FALLBACK_VERSION = "animetail-kotlin/0.3.0"
     private const val FNV_OFFSET_BASIS = 0xcbf29ce484222325uL
     private const val FNV_PRIME = 0x00000100000001b3uL
 
@@ -1088,6 +1088,9 @@ object RustCoreEngine {
     @VisibleForTesting
     internal fun evaluateHoldSpeedDragKotlin(startSpeedIdx: Int, startX: Float, curX: Float, speedsLen: Int): Int {
         if (speedsLen <= 0) return 0
+        if (!startX.isFinite() || !curX.isFinite()) {
+            return startSpeedIdx.coerceIn(0, speedsLen - 1)
+        }
         val shift = ((curX - startX) / 100f).toInt()
         val target = startSpeedIdx.toLong() + shift.toLong()
         return target.coerceIn(0L, (speedsLen - 1).toLong()).toInt()

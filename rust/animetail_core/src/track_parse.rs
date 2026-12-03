@@ -206,6 +206,7 @@ fn skip_whitespace(json: &str, mut cursor: usize) -> usize {
     cursor
 }
 
+/// Finds the end of a JSON string while rejecting invalid escapes and unescaped control bytes.
 fn scan_json_string_end(json: &str, start: usize) -> Option<usize> {
     let bytes = json.as_bytes();
     if bytes.get(start) != Some(&b'"') {
@@ -217,11 +218,24 @@ fn scan_json_string_end(json: &str, start: usize) -> Option<usize> {
         match bytes[cursor] {
             b'"' => return Some(cursor + 1),
             b'\\' => {
-                cursor += 2;
-                if cursor > bytes.len() {
-                    return None;
+                cursor += 1;
+                match bytes.get(cursor).copied()? {
+                    b'"' | b'\\' | b'/' | b'b' | b'f' | b'n' | b'r' | b't' => {
+                        cursor += 1;
+                    }
+                    b'u' => {
+                        let hex_start = cursor.checked_add(1)?;
+                        let hex_end = hex_start.checked_add(4)?;
+                        let digits = bytes.get(hex_start..hex_end)?;
+                        if !digits.iter().all(|byte| byte.is_ascii_hexdigit()) {
+                            return None;
+                        }
+                        cursor = hex_end;
+                    }
+                    _ => return None,
                 }
             }
+            0x00..=0x1f => return None,
             _ => cursor += 1,
         }
     }
@@ -329,6 +343,19 @@ fn scan_json_number_end(bytes: &[u8], start: usize) -> Option<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rejects_invalid_json_string_escapes_and_raw_control_bytes() {
+        let invalid_escape = r#"{"found":true,"results":[],"note":"invalid \q escape"}"#;
+        assert!(parse_aniskip_response(invalid_escape).is_empty());
+
+        let raw_control = format!(
+            r#"{{"found":true,"results":[],"note":"invalid{}control"}}"#,
+            '\u{1}',
+        );
+        assert!(parse_aniskip_response(&raw_control).is_empty());
+        assert_eq!(extract_anilist_mal_id(r#"{"note":"invalid \q escape","idMal":42}"#), 0);
+    }
 
     #[test]
     fn parses_aniskip_response_and_anilist_mal_id() {

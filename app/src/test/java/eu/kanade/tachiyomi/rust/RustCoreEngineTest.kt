@@ -399,6 +399,9 @@ class RustCoreEngineTest {
         val acc = RustCoreEngine.evaluateSeekAccumulation(50f, 1200f, 10, 15, isAbsolute = false)
         assertEquals(25, acc.nextAccum)
         assertTrue(acc.isForward)
+        assertEquals(3, RustCoreEngine.evaluateHoldSpeedDrag(3, Float.NaN, 100f, 5))
+        assertEquals(3, RustCoreEngine.evaluateHoldSpeedDrag(3, 100f, Float.POSITIVE_INFINITY, 5))
+        assertEquals(0, RustCoreEngine.evaluateHoldSpeedDrag(-3, Float.NaN, 0f, 5))
 
         val invalidDrag = RustCoreEngine.evaluateHorizontalSeekDrag(
             100,

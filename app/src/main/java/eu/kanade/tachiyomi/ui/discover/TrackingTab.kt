@@ -41,6 +41,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerEntry
 import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerSnapshot
+import eu.kanade.tachiyomi.data.discover.tracking.TrackerProviderCapabilities
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -329,6 +330,7 @@ data object TrackingTab : VoyagerTab {
         val state by screenModel.state.collectAsState()
         val trackerLibrarySnapshot by screenModel.trackerLibraryState.collectAsState()
         val trackerSyncReport by screenModel.trackerSyncReport.collectAsState()
+        val trackerProviderCapabilities by screenModel.trackerProviderCapabilities.collectAsState()
         val selectedTracker by screenModel.selectedTracker.collectAsState()
         val searchQuery by screenModel.searchQuery.collectAsState()
         val selectedAnimeDetails by screenModel.selectedAnimeDetails.collectAsState()
@@ -958,6 +960,7 @@ data object TrackingTab : VoyagerTab {
                                         tracker.trackerWebUrl()?.let { uriHandler.openUri(it) }
                                     },
                                 )
+                                TrackerProviderCapabilitiesList(capabilities = trackerProviderCapabilities)
                                 Spacer(modifier = Modifier.height(bottomPadding))
                             }
                         }
@@ -1522,6 +1525,64 @@ data object TrackingTab : VoyagerTab {
                     }
                     TextButton(onClick = onComplete, enabled = entry.status != "COMPLETED") {
                         Text("Mark complete")
+                    }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun TrackerProviderCapabilitiesList(
+        capabilities: List<TrackerProviderCapabilities>,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text("Provider capabilities", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            capabilities.forEach { capability ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = DS.radiusCard,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Text(capability.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            buildString {
+                                append(if (capability.supportsAnime) "Anime" else "")
+                                if (capability.supportsAnime && capability.supportsManga) append(" • ")
+                                append(if (capability.supportsManga) "Manga" else "")
+                                if (!capability.supportsAnime && !capability.supportsManga) append("No supported media types reported")
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            if (capability.importsFullAccountLibrary) {
+                                "Full account-library import supported"
+                            } else if (capability.importsExistingAnimetailLinks) {
+                                "Imports existing Animetail links; full account import is unavailable"
+                            } else {
+                                "Account-library import unavailable"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Text(
+                            if (capability.supportsQueuedUpdates) "Queued updates supported" else "Queued updates unavailable",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        capability.limitation?.let { limitation ->
+                            Text(
+                                limitation,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
                     }
                 }
             }

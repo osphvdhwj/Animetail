@@ -48,7 +48,7 @@ fn lock_session_registry() -> std::sync::MutexGuard<'static, HashMap<i64, Player
 
 /// Creates a session and returns a positive, unique ID, or `-1` if the ID space is exhausted.
 pub fn create_session(episode_id: i64) -> i64 {
-    let id = match NEXT_SESSION_ID.fetch_update(
+    let id = match NEXT_SESSION_ID.try_update(
         Ordering::Relaxed,
         Ordering::Relaxed,
         |current| current.checked_add(1),

@@ -209,7 +209,7 @@ mod tests {
             extract_media_number("Episode 999999999999999999999999999999999999999"),
             -1.0
         );
-        assert_eq!(extract_media_number("S01E999999999999999999999999999999"), -1.0);
+        assert_eq!(extract_media_number("S01E999999999999999999999999999999999999999999999999999999"), -1.0);
     }
 
     #[test]

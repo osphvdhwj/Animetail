@@ -932,6 +932,23 @@ data object TrackingTab : VoyagerTab {
                                     .fillMaxSize()
                                     .verticalScroll(rememberScrollState()),
                             ) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Button(onClick = screenModel::importAllTrackerAccounts) {
+                                        Text("Import connected libraries")
+                                    }
+                                    Text(
+                                        if (trackerSyncReport.providerErrors.isEmpty()) {
+                                            "${trackerSyncReport.importedEntries} library records imported in the latest import."
+                                        } else {
+                                            "Some providers reported import errors. Review the provider details below."
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                                 UniversalTrackerSyncDashboard(
                                     trackersState = trackerManager.trackers.map { tracker ->
                                         TrackerStatusItem(
@@ -1380,7 +1397,8 @@ data object TrackingTab : VoyagerTab {
                             val nextProgress = (entry.progress + 1.0).let { value ->
                                 if (entry.totalUnits > 0L) value.coerceAtMost(entry.totalUnits.toDouble()) else value
                             }
-                            onUpdateEntry(entry.id, nextProgress, entry.status, entry.score, null, null, null)
+                            val nextStatus = if (entry.status.equals("PLANNING", ignoreCase = true)) "CURRENT" else entry.status
+                            onUpdateEntry(entry.id, nextProgress, nextStatus, entry.score, null, null, null)
                         },
                         onComplete = {
                             onUpdateEntry(

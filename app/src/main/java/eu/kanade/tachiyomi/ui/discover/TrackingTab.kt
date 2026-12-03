@@ -31,6 +31,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerEntry
+import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerSnapshot
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -158,6 +168,7 @@ private enum class DiscoverSection(val index: Int) {
     Shorts(5),
     SyncHub(6),
     Profile(7),
+    MyLibrary(8),
     ;
 
     companion object {
@@ -316,6 +327,7 @@ data object TrackingTab : VoyagerTab {
         val navigator = cafe.adriel.voyager.navigator.LocalNavigator.currentOrThrow
         val screenModel = rememberScreenModel { TrackingScreenModel() }
         val state by screenModel.state.collectAsState()
+        val trackerLibrarySnapshot by screenModel.trackerLibraryState.collectAsState()
         val selectedTracker by screenModel.selectedTracker.collectAsState()
         val searchQuery by screenModel.searchQuery.collectAsState()
         val selectedAnimeDetails by screenModel.selectedAnimeDetails.collectAsState()
@@ -661,11 +673,13 @@ data object TrackingTab : VoyagerTab {
                     Triple(1, "Airing", Icons.Outlined.CalendarMonth),
                     Triple(2, "Explore", Icons.Outlined.Category),
                     Triple(3, "Profile", Icons.Outlined.Person),
+                    Triple(4, "My Library", Icons.Outlined.VideoLibrary),
                 )
                 val pickerSelection = when (selectedSection) {
                     DiscoverSection.Airing -> 1
                     DiscoverSection.Explore -> 2
                     DiscoverSection.Profile -> 3
+                    DiscoverSection.MyLibrary -> 4
                     else -> 0
                 }
                 DiscoverSectionBar(
@@ -676,6 +690,7 @@ data object TrackingTab : VoyagerTab {
                             1 -> DiscoverSection.Airing
                             2 -> DiscoverSection.Explore
                             3 -> DiscoverSection.Profile
+                            4 -> DiscoverSection.MyLibrary
                             else -> if (isMangaMode) DiscoverSection.MangaHome else DiscoverSection.AnimeHome
                         }
                     },
@@ -897,6 +912,13 @@ data object TrackingTab : VoyagerTab {
                                 items = emptyList(),
                                 onWatchFullEpisode = { },
                                 bottomPadding = bottomPadding,
+                            )
+                        }
+                        DiscoverSection.MyLibrary -> {
+                            TrackerLibraryContent(
+                                snapshot = trackerLibrarySnapshot,
+                                onAddEntry = screenModel::addOfflineTrackerEntry,
+                                onUpdateEntry = screenModel::updateOfflineTrackerEntry,
                             )
                         }
                         DiscoverSection.SyncHub -> {
@@ -1180,6 +1202,317 @@ data object TrackingTab : VoyagerTab {
                     selectedAnimeFormat = "ALL"
                 },
             )
+        }
+    }
+
+    /**
+     * Unified local-first library. Provider records remain independent; local edits are
+     * persisted immediately and queued per linked provider by TrackingScreenModel.
+     */
+    @Composable
+    private fun TrackerLibraryContent(
+        snapshot: LocalTrackerSnapshot,
+        onAddEntry: (String, String, Long, String?, String?, List<String>, String) -> Unit,
+        onUpdateEntry: (String, Double, String, Double, Long?, Long?, Set<Long>?) -> Unit,
+    ) {
+        var query by rememberSaveable { mutableStateOf("") }
+        var selectedType by rememberSaveable { mutableStateOf("ALL") }
+        var selectedStatus by rememberSaveable { mutableStateOf("ALL") }
+        var showAddDialog by rememberSaveable { mutableStateOf(false) }
+
+        val filteredEntries = remember(snapshot.entries, query, selectedType, selectedStatus) {
+            snapshot.entries
+                .asSequence()
+                .filter { selectedType == "ALL" || it.mediaType.equals(selectedType, ignoreCase = true) }
+                .filter { selectedStatus == "ALL" || it.status.equals(selectedStatus, ignoreCase = true) }
+                .filter {
+                    query.isBlank() ||
+                        it.title.contains(query, ignoreCase = true) ||
+                        it.alternateTitles.any { alternate -> alternate.contains(query, ignoreCase = true) } ||
+                        it.tags.any { tag -> tag.contains(query, ignoreCase = true) }
+                }
+                .sortedByDescending { it.modifiedAt }
+                .toList()
+        }
+        val pendingCount = snapshot.pendingChanges.size
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("My Library", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text(
+                        "${snapshot.entries.size} titles • local-first tracking",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Button(onClick = { showAddDialog = true }) {
+                    Icon(Icons.Outlined.Category, contentDescription = null)
+                    Spacer(Modifier.size(6.dp))
+                    Text("Add")
+                }
+            }
+
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                shape = DS.radiusCard,
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Icon(Icons.Outlined.Sync, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            if (pendingCount == 0) "No queued changes" else "$pendingCount change(s) waiting to sync",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            "Your local library stays available offline. Provider updates sync separately.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Search your library") },
+            )
+
+            Text("Media type", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf("ALL", "ANIME", "MANGA", "MOVIE", "TV", "OTHER").forEach { type ->
+                    FilterChip(
+                        selected = selectedType == type,
+                        onClick = { selectedType = type },
+                        label = { Text(if (type == "ALL") "All" else type.lowercase().replaceFirstChar(Char::uppercase)) },
+                    )
+                }
+            }
+
+            Text("Status", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf("ALL", "CURRENT", "PLANNING", "COMPLETED", "PAUSED", "DROPPED").forEach { status ->
+                    FilterChip(
+                        selected = selectedStatus == status,
+                        onClick = { selectedStatus = status },
+                        label = { Text(if (status == "ALL") "All" else status.lowercase().replace('_', ' ').replaceFirstChar(Char::uppercase)) },
+                    )
+                }
+            }
+
+            if (filteredEntries.isEmpty()) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    shape = DS.radiusCard,
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(Icons.Outlined.VideoLibrary, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Text(
+                            if (snapshot.entries.isEmpty()) "Your library is empty" else "No matching titles",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            if (snapshot.entries.isEmpty()) "Add a title to start tracking locally, even without an account." else "Try another search or filter.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                        if (snapshot.entries.isEmpty()) {
+                            Button(onClick = { showAddDialog = true }) { Text("Add your first title") }
+                        }
+                    }
+                }
+            } else {
+                Text(
+                    "${filteredEntries.size} title(s)",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                filteredEntries.forEach { entry ->
+                    val isPending = snapshot.pendingChanges.any { it.entryId == entry.id }
+                    TrackerLibraryEntryCard(
+                        entry = entry,
+                        isPending = isPending,
+                        onIncrement = {
+                            val nextProgress = (entry.progress + 1.0).let { value ->
+                                if (entry.totalUnits > 0L) value.coerceAtMost(entry.totalUnits.toDouble()) else value
+                            }
+                            onUpdateEntry(entry.id, nextProgress, entry.status, entry.score, null, null, null)
+                        },
+                        onComplete = {
+                            onUpdateEntry(
+                                entry.id,
+                                if (entry.totalUnits > 0L) entry.totalUnits.toDouble() else entry.progress,
+                                "COMPLETED",
+                                entry.score,
+                                null,
+                                System.currentTimeMillis(),
+                                null,
+                            )
+                        },
+                    )
+                }
+            }
+            Spacer(Modifier.height(24.dp))
+        }
+
+        if (showAddDialog) {
+            var title by rememberSaveable { mutableStateOf("") }
+            var mediaType by rememberSaveable { mutableStateOf("ANIME") }
+            var totalUnits by rememberSaveable { mutableStateOf("") }
+            AlertDialog(
+                onDismissRequest = { showAddDialog = false },
+                title = { Text("Add to your library") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedTextField(
+                            value = title,
+                            onValueChange = { title = it },
+                            label = { Text("Title") },
+                            singleLine = true,
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            listOf("ANIME", "MANGA", "MOVIE", "TV", "OTHER").forEach { type ->
+                                FilterChip(
+                                    selected = mediaType == type,
+                                    onClick = { mediaType = type },
+                                    label = { Text(type) },
+                                )
+                            }
+                        }
+                        OutlinedTextField(
+                            value = totalUnits,
+                            onValueChange = { value -> totalUnits = value.filter(Char::isDigit) },
+                            label = { Text("Total episodes / chapters (optional)") },
+                            singleLine = true,
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = title.isNotBlank(),
+                        onClick = {
+                            onAddEntry(title.trim(), mediaType, totalUnits.toLongOrNull() ?: 0L, null, null, emptyList(), "")
+                            showAddDialog = false
+                        },
+                    ) { Text("Add") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showAddDialog = false }) { Text("Cancel") }
+                },
+            )
+        }
+    }
+
+    @Composable
+    private fun TrackerLibraryEntryCard(
+        entry: LocalTrackerEntry,
+        isPending: Boolean,
+        onIncrement: () -> Unit,
+        onComplete: () -> Unit,
+    ) {
+        val progress = entry.progress.coerceAtLeast(0.0)
+        val progressFraction = if (entry.totalUnits > 0L) {
+            (progress / entry.totalUnits.toDouble()).toFloat().coerceIn(0f, 1f)
+        } else {
+            0f
+        }
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = DS.radiusCard,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(entry.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "${entry.mediaType} • ${entry.status.lowercase().replace('_', ' ')}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    AssistChip(
+                        onClick = {},
+                        enabled = false,
+                        label = { Text(if (isPending) "Pending sync" else "Local saved") },
+                    )
+                }
+                if (entry.totalUnits > 0L) {
+                    LinearProgressIndicator(
+                        progress = { progressFraction },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        "${progress.toInt()} / ${entry.totalUnits}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    Text(
+                        "Progress: ${progress.toInt()}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (entry.providers.isNotEmpty()) {
+                    Text("Linked services", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                    entry.providers.forEach { provider ->
+                        Text(
+                            "${provider.providerName}: ${provider.progress.toInt()} / ${provider.totalUnits.takeIf { it > 0L }?.toString() ?: "—"} • ${provider.status.ifBlank { "Status unavailable" }}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = onIncrement, enabled = entry.status != "COMPLETED") {
+                        Text("＋1 progress")
+                    }
+                    TextButton(onClick = onComplete, enabled = entry.status != "COMPLETED") {
+                        Text("Mark complete")
+                    }
+                }
+            }
         }
     }
 

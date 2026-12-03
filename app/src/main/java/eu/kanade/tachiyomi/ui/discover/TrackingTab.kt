@@ -328,6 +328,7 @@ data object TrackingTab : VoyagerTab {
         val screenModel = rememberScreenModel { TrackingScreenModel() }
         val state by screenModel.state.collectAsState()
         val trackerLibrarySnapshot by screenModel.trackerLibraryState.collectAsState()
+        val trackerSyncReport by screenModel.trackerSyncReport.collectAsState()
         val selectedTracker by screenModel.selectedTracker.collectAsState()
         val searchQuery by screenModel.searchQuery.collectAsState()
         val selectedAnimeDetails by screenModel.selectedAnimeDetails.collectAsState()
@@ -935,12 +936,23 @@ data object TrackingTab : VoyagerTab {
                                         TrackerStatusItem(
                                             tracker = tracker,
                                             isLoggedIn = tracker.isLoggedIn,
-                                            syncStatus = if (tracker.isLoggedIn) SyncItemStatus.SYNCED else SyncItemStatus.NOT_LOGGED_IN,
+                                            syncStatus = when {
+                                                !tracker.isLoggedIn -> SyncItemStatus.NOT_LOGGED_IN
+                                                trackerSyncReport.providerErrors.containsKey(tracker.id) ||
+                                                    trackerLibrarySnapshot.pendingChanges.any {
+                                                        it.trackerId == tracker.id && it.lastError != null
+                                                    } -> SyncItemStatus.FAILED
+                                                trackerLibrarySnapshot.pendingChanges.any { it.trackerId == tracker.id } -> SyncItemStatus.PENDING
+                                                trackerLibrarySnapshot.entries
+                                                    .flatMap { it.providers }
+                                                    .any { it.trackerId == tracker.id && it.lastSyncedAt > 0L } -> SyncItemStatus.SYNCED
+                                                else -> SyncItemStatus.IDLE
+                                            },
                                         )
                                     },
                                     syncProgressState = SyncProgressState.Idle,
                                     onSyncAll = {
-                                        screenModel.forceRefreshAllTrackers()
+                                        screenModel.syncPendingTrackerChanges()
                                     },
                                     onTrackerClick = { tracker ->
                                         tracker.trackerWebUrl()?.let { uriHandler.openUri(it) }

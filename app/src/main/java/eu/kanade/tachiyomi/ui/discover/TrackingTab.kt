@@ -31,17 +31,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.TextButton
-import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerEntry
-import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerSnapshot
-import eu.kanade.tachiyomi.data.discover.tracking.TrackerProviderCapabilities
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -62,6 +51,13 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import eu.kanade.presentation.components.DropdownMenu
@@ -117,6 +113,9 @@ import eu.kanade.presentation.track.components.SyncItemStatus
 import eu.kanade.presentation.track.components.TrackerStatusItem
 import eu.kanade.presentation.track.components.UniversalTrackerSyncDashboard
 import eu.kanade.presentation.util.Tab as VoyagerTab
+import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerEntry
+import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerSnapshot
+import eu.kanade.tachiyomi.data.discover.tracking.TrackerProviderCapabilities
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.model.AiringEpisode
 import eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch
@@ -1320,7 +1319,7 @@ data object TrackingTab : VoyagerTab {
                     FilterChip(
                         selected = selectedType == type,
                         onClick = { selectedType = type },
-                        label = { Text(if (type == "ALL") "All" else type.lowercase().replaceFirstChar(Char::uppercase)) },
+                        label = { Text(if (type == "ALL") "All" else type.lowercase().replaceFirstChar { it.uppercase() }) },
                     )
                 }
             }
@@ -1334,7 +1333,7 @@ data object TrackingTab : VoyagerTab {
                     FilterChip(
                         selected = selectedStatus == status,
                         onClick = { selectedStatus = status },
-                        label = { Text(if (status == "ALL") "All" else status.lowercase().replace('_', ' ').replaceFirstChar(Char::uppercase)) },
+                        label = { Text(if (status == "ALL") "All" else status.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }) },
                     )
                 }
             }

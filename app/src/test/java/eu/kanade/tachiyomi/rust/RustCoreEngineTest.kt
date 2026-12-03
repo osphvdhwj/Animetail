@@ -158,6 +158,11 @@ class RustCoreEngineTest {
         assertEquals(17.0f, RustCoreEngine.extractMediaNumber("Attack on Titan S03E17 1080p"), 0.001f)
         assertEquals(42.0f, RustCoreEngine.extractMediaNumber("Ch. 42: Awakening"), 0.001f)
         assertEquals(108.0f, RustCoreEngine.extractMediaNumber("Episode 108 - Finale"), 0.001f)
+        assertEquals(
+            -1.0f,
+            RustCoreEngine.extractMediaNumber("Episode 999999999999999999999999999999999999999"),
+            0.001f,
+        )
         assertEquals(-1.0f, RustCoreEngine.extractMediaNumber("Special OVA"), 0.001f)
 
         val items = listOf("Ep 10", "ep 2", "Ep 1", "Ep 100")
@@ -265,6 +270,8 @@ class RustCoreEngineTest {
         assertEquals(1, RustCoreEngine.classifyMediaKind("Your Name Movie", "Drama", "AnimePahe", true))
         assertEquals(2, RustCoreEngine.classifyMediaKind("Breaking Bad", "Drama", "TMDB", true))
         assertEquals(0, RustCoreEngine.classifyMediaKind("Frieren", "Fantasy", "AniWave", true))
+        assertEquals(0, RustCoreEngine.classifyMediaKind("Frieren", "Fantasy", "AniWaveTV", true))
+        assertEquals(2, RustCoreEngine.classifyMediaKind("Frieren", "Fantasy", "Viki TV", true))
         assertEquals(
             0,
             RustCoreEngine.classifyMediaKind("Your Lie in April", "Drama, Music, Romance", "AnimePahe", true),
@@ -277,14 +284,14 @@ class RustCoreEngineTest {
         assertEquals(7, RustCoreEngine.classifyMediaKind("Mushoku Tensei", "Light Novel", "", false))
 
         val mergedChapters = RustCoreEngine.mergeTimelineChapters(
-            playerNames = listOf("Part A"),
-            playerStarts = floatArrayOf(120f),
-            playerTypes = intArrayOf(0),
-            playerIndices = intArrayOf(0),
-            stampNames = listOf("Opening"),
-            stampStarts = doubleArrayOf(10.0),
-            stampEnds = doubleArrayOf(100.0),
-            stampTypes = intArrayOf(1),
+            playerNames = listOf("Invalid NaN", "Part A", "Negative", "Beyond duration"),
+            playerStarts = floatArrayOf(Float.NaN, 120f, -1f, 2000f),
+            playerTypes = intArrayOf(0, 0, 0, 0),
+            playerIndices = intArrayOf(0, 1, 2, 3),
+            stampNames = listOf("Opening", "NaN stamp", "Reverse stamp"),
+            stampStarts = doubleArrayOf(10.0, Double.NaN, 120.0),
+            stampEnds = doubleArrayOf(100.0, 200.0, 100.0),
+            stampTypes = intArrayOf(1, 1, 1),
             durationSec = 1420,
         )
         assertEquals(4, mergedChapters.size)

@@ -168,7 +168,8 @@ fn parse_number_at(s: &str, start: usize) -> Option<(f32, usize)> {
             end += 1;
         }
     }
-    s[start..end].parse::<f32>().ok().map(|n| (n, end))
+    let number = s[start..end].parse::<f32>().ok()?;
+    number.is_finite().then_some((number, end))
 }
 
 fn strip_brackets_and_resolutions(input: &str) -> String {
@@ -200,6 +201,15 @@ mod tests {
         assert_eq!(extract_media_number("Ch. 42: Awakening"), 42.0);
         assert_eq!(extract_media_number("Episode 108 - Finale"), 108.0);
         assert_eq!(extract_media_number("Special OVA"), -1.0);
+    }
+
+    #[test]
+    fn rejects_episode_numbers_that_overflow_f32() {
+        assert_eq!(
+            extract_media_number("Episode 999999999999999999999999999999999999999"),
+            -1.0
+        );
+        assert_eq!(extract_media_number("S01E999999999999999999999999999999"), -1.0);
     }
 
     #[test]

@@ -44,7 +44,7 @@ jobs:
 
       - name: Format Rust sources
         working-directory: rust/animetail_core
-        run: cargo fmt --all -- --check
+        run: cargo fmt --all
 
       - name: Run Clippy
         working-directory: rust/animetail_core

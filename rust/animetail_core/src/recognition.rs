@@ -8,7 +8,7 @@ pub fn parse_entry_number(
     existing_number: f64,
     is_anime: bool,
 ) -> f64 {
-    if existing_number == -2.0 || existing_number > -1.0 {
+    if existing_number == -2.0 || (existing_number.is_finite() && existing_number > -1.0) {
         return existing_number;
     }
 
@@ -290,12 +290,15 @@ fn find_number_tokens(s: &str) -> Vec<NumberToken> {
                 alpha_str = Some(&s[a_start..cur]);
             }
 
-            let base: f64 = s[start..int_end].parse().unwrap_or(0.0);
+            let Ok(base) = s[start..int_end].parse::<f64>() else {
+                i = cur;
+                continue;
+            };
             let add = decimal_addition(dec_str, alpha_str);
-            out.push(NumberToken {
-                start,
-                value: base + add,
-            });
+            let value = base + add;
+            if value.is_finite() {
+                out.push(NumberToken { start, value });
+            }
             i = cur;
         } else {
             i += 1;
@@ -306,7 +309,7 @@ fn find_number_tokens(s: &str) -> Vec<NumberToken> {
 
 fn decimal_addition(decimal: Option<&str>, alpha: Option<&str>) -> f64 {
     if let Some(d) = decimal {
-        return d.parse::<f64>().unwrap_or(0.0);
+        return d.parse::<f64>().ok().filter(|value| value.is_finite()).unwrap_or(0.0);
     }
     if let Some(a) = alpha {
         if a.contains("extra") {
@@ -396,6 +399,26 @@ mod tests {
             parse_entry_number("Show", "NotEpisode 9 Episode 12", -1.0, true),
             12.0
         );
+    }
+
+    #[test]
+    fn recognition_rejects_non_finite_existing_values_and_overflowed_numbers() {
+        assert_eq!(
+            parse_entry_number("Show", "Episode 12", f64::INFINITY, true),
+            12.0
+        );
+        assert_eq!(
+            parse_entry_number("Show", "Episode 13", f64::NAN, true),
+            13.0
+        );
+        assert_eq!(
+            parse_entry_number("Show", "Episode 12", f64::NEG_INFINITY, true),
+            12.0
+        );
+        let huge = format!("Episode {}", "9".repeat(400));
+        assert_eq!(parse_entry_number("Show", &huge, -1.0, true), -1.0);
+        assert_eq!(parse_entry_number("Show", "Episode 12", 99.0, true), 99.0);
+        assert_eq!(parse_entry_number("Show", "Episode 12", -2.0, true), -2.0);
     }
 
     #[test]

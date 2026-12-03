@@ -246,6 +246,7 @@ object RustCoreEngine {
     ): DoubleArray {
         return DoubleArray(entryNames.size) { idx ->
             val existing = existingNumbers.getOrElse(idx) { -1.0 }
+                .takeIf { it.isFinite() } ?: -1.0
             if (isAnime) {
                 tachiyomi.domain.items.episode.service.EpisodeRecognition.parseEpisodeNumber(
                     mediaTitle,

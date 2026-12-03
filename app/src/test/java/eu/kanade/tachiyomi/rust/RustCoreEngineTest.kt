@@ -224,6 +224,22 @@ class RustCoreEngineTest {
         )
         assertArrayEquals(doubleArrayOf(1.0, 12.5, 99.0), parsedEpisodes, 0.001)
 
+        val sanitizedNativeEpisodes = RustCoreEngine.batchParseEntryNumbers(
+            mediaTitle = "Frieren",
+            entryNames = listOf("Episode 12", "Episode 13", "Episode 14"),
+            existingNumbers = doubleArrayOf(Double.POSITIVE_INFINITY, Double.NaN, Double.NEGATIVE_INFINITY),
+            isAnime = true,
+        )
+        assertArrayEquals(doubleArrayOf(12.0, 13.0, 14.0), sanitizedNativeEpisodes, 0.001)
+
+        val sanitizedFallbackEpisodes = RustCoreEngine.batchParseEntryNumbersKotlin(
+            mediaTitle = "Frieren",
+            entryNames = listOf("Episode 12", "Episode 13", "Episode 14"),
+            existingNumbers = doubleArrayOf(Double.POSITIVE_INFINITY, Double.NaN, Double.NEGATIVE_INFINITY),
+            isAnime = true,
+        )
+        assertArrayEquals(doubleArrayOf(12.0, 13.0, 14.0), sanitizedFallbackEpisodes, 0.001)
+
         val genreCandidates = listOf(
             "Romance, Drama",
             "Action, Slice of Life",

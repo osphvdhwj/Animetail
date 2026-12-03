@@ -356,6 +356,7 @@ class AnimeUpdatesViewModel(
      * @param updatesItem list of episodes
      */
     fun deleteEpisodes(updatesItem: List<AnimeUpdatesItem>) {
+        val count = updatesItem.size
         viewModelScope.launchNonCancellable {
             updatesItem
                 .groupBy { it.update.animeId }
@@ -366,6 +367,12 @@ class AnimeUpdatesViewModel(
                     val episodes = updates.mapNotNull { getEpisode.await(it.update.episodeId) }
                     downloadManager.deleteEpisodes(episodes, anime, source)
                 }
+        }
+        if (count > 0) {
+            eu.kanade.presentation.util.DataLossToast.show(
+                context,
+                "Deleted $count downloaded episode${if (count == 1) "" else "s"}",
+            )
         }
         toggleAllSelection(false)
     }

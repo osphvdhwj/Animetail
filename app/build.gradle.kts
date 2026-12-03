@@ -84,8 +84,8 @@ android {
     }
 
     // The Rust engine is built from source for every APK; never package a stale checked-in .so.
-    sourceSets.getByName("main").jniLibs.srcDir(
-        layout.buildDirectory.dir("generated/rustJniLibs"),
+    sourceSets.getByName("main").jniLibs.directories.add(
+        layout.buildDirectory.dir("generated/rustJniLibs").get().asFile.absolutePath,
     )
 
     splits {

@@ -41,7 +41,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.glassSurface
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.presentation.track.components.TrackLogoIcon
 import eu.kanade.presentation.track.manga.TrackDetailsItem
@@ -224,15 +223,11 @@ private fun TrackInfoItem(
 
         // AM (hide detail boxes for seasons) -->
         if (!isSeason) {
-            Box(
+            androidx.compose.material3.Surface(
+                shape = DS.radiusCard,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier
                     .padding(top = 12.dp)
-                    .glassSurface(
-                        shape = DS.radiusCard,
-                        containerColor = DS.Glass.containerColorHighest(0.90f),
-                        borderColor = DS.Glass.borderColor(0.32f),
-                        borderWidth = DS.strokeHairline,
-                    )
                     .padding(8.dp)
                     .clip(DS.radiusMedium),
             ) {

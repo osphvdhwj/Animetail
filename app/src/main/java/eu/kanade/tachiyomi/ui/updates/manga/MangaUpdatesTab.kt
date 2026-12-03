@@ -74,6 +74,7 @@ fun Screen.mangaUpdatesTab(
                 state = state,
                 snackbarHostState = viewModel.snackbarHostState,
                 lastUpdated = viewModel.lastUpdated,
+                contentPadding = contentPadding,
                 onClickCover = { item -> navigator.push(MangaScreen(item.update.mangaId)) },
                 onSelectAll = viewModel::toggleAllSelection,
                 onInvertSelection = viewModel::invertSelection,

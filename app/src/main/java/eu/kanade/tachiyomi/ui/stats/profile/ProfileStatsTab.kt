@@ -50,7 +50,6 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import coil3.compose.AsyncImage
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.glassBento
 import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.screens.LoadingScreen
@@ -235,15 +234,9 @@ fun Screen.profileStatsTab(): TabContent {
                             ) {
                                 // Connected Trackers List Card
                                 Card(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .glassBento(
-                                            shape = DS.radiusCard,
-                                            containerColor = DS.Glass.containerColorHigh(0.84f),
-                                            borderColor = DS.Glass.borderColor(0.32f),
-                                        ),
+                                    modifier = Modifier.fillMaxWidth(),
                                     shape = DS.radiusCard,
-                                    colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                                 ) {
                                     Column(modifier = Modifier.padding(16.dp)) {
                                         Text(
@@ -311,15 +304,9 @@ fun Screen.profileStatsTab(): TabContent {
                                 if (stats != null) {
                                     stats.statistics?.anime?.let { animeStats ->
                                         Card(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .glassBento(
-                                                    shape = DS.radiusCard,
-                                                    containerColor = DS.Glass.containerColorHigh(0.84f),
-                                                    borderColor = DS.Glass.borderColor(0.32f),
-                                                ),
+                                            modifier = Modifier.fillMaxWidth(),
                                             shape = DS.radiusCard,
-                                            colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                                         ) {
                                             Column(modifier = Modifier.padding(16.dp)) {
                                                 Text(
@@ -345,15 +332,9 @@ fun Screen.profileStatsTab(): TabContent {
 
                                     stats.statistics?.manga?.let { mangaStats ->
                                         Card(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .glassBento(
-                                                    shape = DS.radiusCard,
-                                                    containerColor = DS.Glass.containerColorHigh(0.84f),
-                                                    borderColor = DS.Glass.borderColor(0.32f),
-                                                ),
+                                            modifier = Modifier.fillMaxWidth(),
                                             shape = DS.radiusCard,
-                                            colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                                         ) {
                                             Column(modifier = Modifier.padding(16.dp)) {
                                                 Text(

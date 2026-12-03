@@ -23,12 +23,12 @@ class TorrentServerUtils(
         TorrServer.addTrackers(animeTrackers)
     }
 
-    fun getTorrentPlayLink(torr: Torrent, index: Int): String {
+    fun getTorrentPlayLink(torr: Torrent, index: Int, host: String = "127.0.0.1"): String {
         val file = torr.fileStats?.firstOrNull {
             it.id == index
         }
         val name = file?.let { File(it.path).name } ?: torr.title
-        return "http://127.0.0.1:${api.getPort()}/stream/${name.urlEncode()}?link=${torr.hash}&index=$index&play"
+        return "http://$host:${api.getPort()}/stream/${name.urlEncode()}?link=${torr.hash}&index=$index&play"
     }
 
     private fun String.urlEncode(): String = URLEncoder.encode(this, "utf8")

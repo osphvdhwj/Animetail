@@ -64,7 +64,10 @@ fun ExposedTextDropDownMenu(
                 .fillMaxWidth(),
         )
 
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
             options.forEach { option: String ->
                 DropdownMenuItem(
                     text = { Text(text = option) },

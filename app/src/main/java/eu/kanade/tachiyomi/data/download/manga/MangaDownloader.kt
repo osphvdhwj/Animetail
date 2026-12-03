@@ -219,12 +219,12 @@ class MangaDownloader(
                     emit(activeDownloads)
 
                     if (activeDownloads.isEmpty()) break
-                    // Suspend until a download enters the ERROR state
-                    val activeDownloadsErroredFlow =
+                    // Suspend until any active download completes (DOWNLOADED) or fails (ERROR)
+                    val activeDownloadsTerminalFlow =
                         combine(activeDownloads.map(MangaDownload::statusFlow)) { states ->
-                            states.contains(MangaDownload.State.ERROR)
+                            states.any { it == MangaDownload.State.ERROR || it == MangaDownload.State.DOWNLOADED }
                         }.filter { it }
-                    activeDownloadsErroredFlow.first()
+                    activeDownloadsTerminalFlow.first()
                 }
             }.distinctUntilChanged()
 

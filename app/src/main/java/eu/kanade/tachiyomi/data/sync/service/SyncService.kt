@@ -391,149 +391,30 @@ abstract class SyncService(
         }
     }
 
+    private fun <T, K> mergeKeyedLists(
+        local: List<T>?,
+        remote: List<T>?,
+        keySelector: (T) -> K,
+    ): List<T> {
+        if (local.isNullOrEmpty()) return remote.orEmpty()
+        if (remote.isNullOrEmpty()) return local
+        return (local + remote).associateBy(keySelector).values.toList()
+    }
+
     private fun mergeMangaSourcesLists(
         localSources: List<BackupSource>?,
         remoteSources: List<BackupSource>?,
-    ): List<BackupSource> {
-        val logTag = "MergeSources"
-
-        // Create maps using sourceId as key
-        val localSourceMap = localSources?.associateBy { it.sourceId } ?: emptyMap()
-        val remoteSourceMap = remoteSources?.associateBy { it.sourceId } ?: emptyMap()
-
-        logcat(LogPriority.DEBUG, logTag) {
-            "Starting source merge. Local sources: ${localSources?.size}, Remote sources: ${remoteSources?.size}"
-        }
-
-        // Merge both source maps
-        val mergedSources = (localSourceMap.keys + remoteSourceMap.keys).distinct().mapNotNull { sourceId ->
-            val localSource = localSourceMap[sourceId]
-            val remoteSource = remoteSourceMap[sourceId]
-
-            logcat(LogPriority.DEBUG, logTag) {
-                "Processing source ID: $sourceId. Local source: ${localSource != null}, " +
-                    "Remote source: ${remoteSource != null}"
-            }
-
-            when {
-                localSource != null && remoteSource == null -> {
-                    logcat(LogPriority.DEBUG, logTag) { "Using local source: ${localSource.name}." }
-                    localSource
-                }
-
-                remoteSource != null && localSource == null -> {
-                    logcat(LogPriority.DEBUG, logTag) { "Using remote source: ${remoteSource.name}." }
-                    remoteSource
-                }
-
-                else -> {
-                    logcat(LogPriority.DEBUG, logTag) { "Remote and local is not empty: $sourceId. Skipping." }
-                    null
-                }
-            }
-        }
-
-        logcat(LogPriority.DEBUG, logTag) { "Source merge completed. Total merged sources: ${mergedSources.size}" }
-
-        return mergedSources
-    }
+    ): List<BackupSource> = mergeKeyedLists(localSources, remoteSources) { it.sourceId }
 
     private fun mergeAnimeSourcesLists(
         localSources: List<BackupAnimeSource>?,
         remoteSources: List<BackupAnimeSource>?,
-    ): List<BackupAnimeSource> {
-        val logTag = "MergeSources"
-
-        // Create maps using sourceId as key
-        val localSourceMap = localSources?.associateBy { it.sourceId } ?: emptyMap()
-        val remoteSourceMap = remoteSources?.associateBy { it.sourceId } ?: emptyMap()
-
-        logcat(LogPriority.DEBUG, logTag) {
-            "Starting source merge. Local sources: ${localSources?.size}, Remote sources: ${remoteSources?.size}"
-        }
-
-        // Merge both source maps
-        val mergedSources = (localSourceMap.keys + remoteSourceMap.keys).distinct().mapNotNull { sourceId ->
-            val localSource = localSourceMap[sourceId]
-            val remoteSource = remoteSourceMap[sourceId]
-
-            logcat(LogPriority.DEBUG, logTag) {
-                "Processing source ID: $sourceId. Local source: ${localSource != null}, " +
-                    "Remote source: ${remoteSource != null}"
-            }
-
-            when {
-                localSource != null && remoteSource == null -> {
-                    logcat(LogPriority.DEBUG, logTag) { "Using local source: ${localSource.name}." }
-                    localSource
-                }
-
-                remoteSource != null && localSource == null -> {
-                    logcat(LogPriority.DEBUG, logTag) { "Using remote source: ${remoteSource.name}." }
-                    remoteSource
-                }
-
-                else -> {
-                    logcat(LogPriority.DEBUG, logTag) { "Remote and local is not empty: $sourceId. Skipping." }
-                    null
-                }
-            }
-        }
-
-        logcat(LogPriority.DEBUG, logTag) { "Source merge completed. Total merged sources: ${mergedSources.size}" }
-
-        return mergedSources
-    }
+    ): List<BackupAnimeSource> = mergeKeyedLists(localSources, remoteSources) { it.sourceId }
 
     private fun mergePreferencesLists(
         localPreferences: List<BackupPreference>?,
         remotePreferences: List<BackupPreference>?,
-    ): List<BackupPreference> {
-        val logTag = "MergePreferences"
-
-        // Create maps using key as the unique identifier
-        val localPreferencesMap = localPreferences?.associateBy { it.key } ?: emptyMap()
-        val remotePreferencesMap = remotePreferences?.associateBy { it.key } ?: emptyMap()
-
-        logcat(LogPriority.DEBUG, logTag) {
-            "Starting preferences merge. Local preferences: ${localPreferences?.size}, " +
-                "Remote preferences: ${remotePreferences?.size}"
-        }
-
-        // Merge both preferences maps
-        val mergedPreferences = (localPreferencesMap.keys + remotePreferencesMap.keys).distinct().mapNotNull { key ->
-            val localPreference = localPreferencesMap[key]
-            val remotePreference = remotePreferencesMap[key]
-
-            logcat(LogPriority.DEBUG, logTag) {
-                "Processing preference key: $key. Local preference: ${localPreference != null}, " +
-                    "Remote preference: ${remotePreference != null}"
-            }
-
-            when {
-                localPreference != null && remotePreference == null -> {
-                    logcat(LogPriority.DEBUG, logTag) { "Using local preference: ${localPreference.key}." }
-                    localPreference
-                }
-
-                remotePreference != null && localPreference == null -> {
-                    logcat(LogPriority.DEBUG, logTag) { "Using remote preference: ${remotePreference.key}." }
-                    remotePreference
-                }
-
-                else -> {
-                    logcat(LogPriority.DEBUG, logTag) { "Both remote and local have keys. Skipping: $key" }
-                    null
-                }
-            }
-        }
-
-        logcat(LogPriority.DEBUG, logTag) {
-            "Preferences merge completed. Total merged preferences: ${mergedPreferences.size}"
-        }
-
-        return mergedPreferences
-    }
+    ): List<BackupPreference> = mergeKeyedLists(localPreferences, remotePreferences) { it.key }
 
     private fun mergeSourcePreferencesLists(
         localPreferences: List<BackupSourcePreferences>?,

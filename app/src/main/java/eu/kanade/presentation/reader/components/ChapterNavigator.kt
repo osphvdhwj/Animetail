@@ -1,9 +1,8 @@
 ﻿package eu.kanade.presentation.reader.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
-import eu.kanade.presentation.design.glassIsland
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -181,14 +180,6 @@ fun HorizontalChapterNavigator(
                 onClick = if (isRtl) onNextChapter else onPreviousChapter,
                 shape = CircleShape,
                 colors = buttonColor,
-                modifier = Modifier
-                    .bouncyPress(enabled = if (isRtl) enabledNext else enabledPrevious, pressedScale = 0.88f)
-                    .glassIsland(
-                        shape = CircleShape,
-                        containerColor = backgroundColor,
-                        borderColor = DS.Glass.borderColor(0.35f),
-                        elevation = DS.elevationLow,
-                    ),
             ) {
                 Icon(
                     imageVector = Icons.Outlined.SkipPrevious,
@@ -204,12 +195,8 @@ fun HorizontalChapterNavigator(
                         modifier = Modifier
                             .weight(1f)
                             .padding(horizontal = 8.dp)
-                            .glassIsland(
-                                shape = DS.radiusPill,
-                                containerColor = backgroundColor,
-                                borderColor = DS.Glass.borderColor(0.38f),
-                                elevation = DS.elevationMedium,
-                            )
+                            .clip(DS.radiusPill)
+                            .background(backgroundColor, DS.radiusPill)
                             .padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -241,14 +228,6 @@ fun HorizontalChapterNavigator(
                 onClick = if (isRtl) onPreviousChapter else onNextChapter,
                 shape = CircleShape,
                 colors = buttonColor,
-                modifier = Modifier
-                    .bouncyPress(enabled = if (isRtl) enabledPrevious else enabledNext, pressedScale = 0.88f)
-                    .glassIsland(
-                        shape = CircleShape,
-                        containerColor = backgroundColor,
-                        borderColor = DS.Glass.borderColor(0.35f),
-                        elevation = DS.elevationLow,
-                    ),
             ) {
                 Icon(
                     imageVector = Icons.Outlined.SkipNext,
@@ -288,14 +267,6 @@ fun VerticalChapterNavigator(
             onClick = onPreviousChapter,
             shape = CircleShape,
             colors = buttonColor,
-            modifier = Modifier
-                .bouncyPress(enabled = enabledPrevious, pressedScale = 0.88f)
-                .glassIsland(
-                    shape = CircleShape,
-                    containerColor = backgroundColor,
-                    borderColor = DS.Glass.borderColor(0.35f),
-                    elevation = DS.elevationLow,
-                ),
         ) {
             Icon(
                 imageVector = Icons.Outlined.SkipPrevious,
@@ -309,12 +280,8 @@ fun VerticalChapterNavigator(
                 modifier = Modifier
                     .weight(1f)
                     .padding(vertical = 8.dp)
-                    .glassIsland(
-                        shape = DS.radiusPill,
-                        containerColor = backgroundColor,
-                        borderColor = DS.Glass.borderColor(0.38f),
-                        elevation = DS.elevationMedium,
-                    )
+                    .clip(DS.radiusPill)
+                    .background(backgroundColor, DS.radiusPill)
                     .padding(vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -339,14 +306,6 @@ fun VerticalChapterNavigator(
             onClick = onNextChapter,
             shape = CircleShape,
             colors = buttonColor,
-            modifier = Modifier
-                .bouncyPress(enabled = enabledNext, pressedScale = 0.88f)
-                .glassIsland(
-                    shape = CircleShape,
-                    containerColor = backgroundColor,
-                    borderColor = DS.Glass.borderColor(0.35f),
-                    elevation = DS.elevationLow,
-                ),
         ) {
             Icon(
                 imageVector = Icons.Outlined.SkipNext,

@@ -9,17 +9,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.glassSurface
 import tachiyomi.presentation.core.components.material.AlertDialogContent
 
-/**
- * Shared frosted glass dialog matching [DS] radii, high-legibility overlay surface,
- * and specular hairline border.
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AppAlertDialog(
@@ -39,15 +33,9 @@ fun AppAlertDialog(
     ) {
         Surface(
             shape = DS.radiusBento,
-            color = Color.Transparent,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
             contentColor = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.glassSurface(
-                shape = DS.radiusBento,
-                containerColor = DS.Glass.containerColorOverlay(),
-                borderColor = DS.Glass.borderColor(0.42f),
-                borderWidth = DS.strokeHairline,
-                shadowElevation = DS.elevationHigh,
-            ),
+            tonalElevation = 6.dp,
         ) {
             AlertDialogContent(
                 icon = icon,

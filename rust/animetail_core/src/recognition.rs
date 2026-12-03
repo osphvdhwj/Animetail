@@ -94,7 +94,9 @@ fn collapse_special_whitespace(s: &str) -> String {
                 continue;
             }
         }
-        let ch = s[i..].chars().next().unwrap();
+        let Some(ch) = s[i..].chars().next() else {
+            break;
+        };
         out.push(ch);
         i += ch.len_utf8();
     }
@@ -151,7 +153,9 @@ fn strip_unwanted_tokens(s: &str, is_anime: bool) -> String {
                 continue;
             }
         }
-        let ch = s[i..].chars().next().unwrap();
+        let Some(ch) = s[i..].chars().next() else {
+            break;
+        };
         out.push(ch);
         i += ch.len_utf8();
     }

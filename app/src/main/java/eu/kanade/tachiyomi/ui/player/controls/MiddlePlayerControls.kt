@@ -27,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.unit.dp
-import eu.kanade.presentation.design.bouncyPress
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsSurface
@@ -105,9 +104,7 @@ fun MiddlePlayerControls(
                     exit = exit,
                 ) {
                     ControlsSurface(
-                        modifier = Modifier
-                            .size(64.dp)
-                            .bouncyPress(pressedScale = 0.86f, interactionSource = interaction),
+                        modifier = Modifier.size(64.dp),
                         shape = CircleShape,
                     ) {
                         Box(

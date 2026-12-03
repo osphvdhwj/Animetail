@@ -1,10 +1,12 @@
 package eu.kanade.tachiyomi.ui.stats.anime
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
@@ -23,28 +25,27 @@ fun Screen.animeStatsTab(): TabContent {
     val viewModel = metroViewModel<AnimeStatsViewModel>()
     val state by viewModel.state.collectAsState()
 
-    if (state is StatsScreenState.Loading) {
-        LoadingScreen()
-    }
-
     return TabContent(
         titleRes = AYMR.strings.label_anime,
         actions = kotlinx.collections.immutable.persistentListOf(
             eu.kanade.presentation.components.AppBar.Action(
                 title = "Export CSV",
-                icon = androidx.compose.material.icons.Icons.Default.Share,
+                icon = Icons.Default.Share,
                 onClick = { viewModel.exportToCsv(context) },
             ),
         ),
         content = { contentPadding, _ ->
-
-            if (state is StatsScreenState.Loading) {
-                LoadingScreen()
-            } else {
-                AnimeStatsScreenContent(
-                    state = state as StatsScreenState.SuccessAnime,
-                    paddingValues = contentPadding,
-                )
+            when (val currentState = state) {
+                is StatsScreenState.Loading -> {
+                    LoadingScreen(Modifier.padding(contentPadding))
+                }
+                is StatsScreenState.SuccessAnime -> {
+                    AnimeStatsScreenContent(
+                        state = currentState,
+                        paddingValues = contentPadding,
+                    )
+                }
+                else -> {}
             }
         },
         navigateUp = navigator::pop,

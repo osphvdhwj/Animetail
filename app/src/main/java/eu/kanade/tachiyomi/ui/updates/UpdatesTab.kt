@@ -3,6 +3,7 @@
 import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -16,6 +17,7 @@ import eu.kanade.core.preference.asState
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.NavStyle
 import eu.kanade.presentation.components.TabbedScreen
+import eu.kanade.presentation.library.components.LibraryMediaSwitcher
 import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.browse.feed.FeedScreenModel
@@ -24,6 +26,7 @@ import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.updates.anime.animeUpdatesTab
 import eu.kanade.tachiyomi.ui.updates.manga.mangaUpdatesTab
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -70,13 +73,25 @@ data object UpdatesTab : Tab {
         val feedScreenModel = rememberScreenModel { FeedScreenModel() }
         // KMK <--
 
+        val scope = rememberCoroutineScope()
+        val pagerState = rememberPagerState { 2 }
+
         TabbedScreen(
             titleRes = MR.strings.label_recent_updates,
+            state = pagerState,
             tabs = persistentListOf(
                 animeUpdatesTab(context, fromMore),
                 mangaUpdatesTab(context, fromMore),
             ),
             feedScreenModel = feedScreenModel,
+            titleContent = {
+                LibraryMediaSwitcher(
+                    isAnime = pagerState.currentPage == 0,
+                    onSelectAnime = { scope.launch { pagerState.animateScrollToPage(0) } },
+                    onSelectManga = { scope.launch { pagerState.animateScrollToPage(1) } },
+                )
+            },
+            showTabRow = false,
         )
 
         LaunchedEffect(Unit) {

@@ -127,8 +127,9 @@ class DiscoverCacheStore(
         return File(cacheDir, "tracker_${tracker.name.lowercase()}.json")
     }
 
-    private fun getAiringFile(): File {
-        return File(cacheDir, "airing_schedule.json")
+    private fun getAiringFile(key: String = "week"): File {
+        val safeKey = key.lowercase().replace(Regex("[^a-z0-9_]"), "_")
+        return File(cacheDir, "airing_schedule_$safeKey.json")
     }
 
     private fun getDeepMediaFile(mediaId: Long): File {
@@ -179,9 +180,9 @@ class DiscoverCacheStore(
         }
     }
 
-    suspend fun loadAiringCache(maxAgeMs: Long? = null): List<AiringEpisode>? = withContext(Dispatchers.IO) {
+    suspend fun loadAiringCache(maxAgeMs: Long? = null, key: String = "week"): List<AiringEpisode>? = withContext(Dispatchers.IO) {
         try {
-            val file = getAiringFile()
+            val file = getAiringFile(key)
             if (file.exists()) {
                 val data = json.decodeFromString<AiringScheduleCacheData>(file.readText())
                 if (maxAgeMs != null && System.currentTimeMillis() - data.timestamp > maxAgeMs) {
@@ -208,7 +209,7 @@ class DiscoverCacheStore(
         }
     }
 
-    suspend fun saveAiringCache(episodes: List<AiringEpisode>) = withContext(Dispatchers.IO) {
+    suspend fun saveAiringCache(episodes: List<AiringEpisode>, key: String = "week") = withContext(Dispatchers.IO) {
         try {
             val cached = episodes.map {
                 CachedAiringEpisode(
@@ -223,7 +224,7 @@ class DiscoverCacheStore(
                     summary = it.summary,
                 )
             }
-            getAiringFile().writeText(json.encodeToString(AiringScheduleCacheData(episodes = cached)))
+            getAiringFile(key).writeText(json.encodeToString(AiringScheduleCacheData(episodes = cached)))
         } catch (_: Exception) {
             // Ignored
         }

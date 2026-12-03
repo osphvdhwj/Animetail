@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
 import eu.kanade.presentation.entries.components.ItemCover
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.BadgeGroup
@@ -410,9 +409,7 @@ private fun ContinueViewingButton(
                 containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f),
                 contentColor = contentColorFor(MaterialTheme.colorScheme.primaryContainer),
             ),
-            modifier = Modifier
-                .size(size)
-                .bouncyPress(pressedScale = 0.90f, interactionSource = interactionSource),
+            modifier = Modifier.size(size),
         ) {
             Icon(
                 imageVector = Icons.Filled.PlayArrow,

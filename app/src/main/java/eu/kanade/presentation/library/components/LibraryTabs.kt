@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.category.visualName
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
 import tachiyomi.domain.category.model.Category
 import tachiyomi.presentation.core.components.material.TabText
 
@@ -29,20 +28,11 @@ internal fun LibraryTabs(
         selectedTabIndex = currentPageIndex,
         edgePadding = 0.dp,
         divider = {
-            HorizontalDivider(
-                thickness = DS.strokeHairline,
-                color = DS.Glass.borderColor(0.25f),
-            )
+            HorizontalDivider()
         },
     ) {
         categories.forEachIndexed { index, category ->
-            val interactionSource = remember(index) { MutableInteractionSource() }
             Tab(
-                modifier = Modifier.bouncyPress(
-                    pressedScale = 0.94f,
-                    interactionSource = interactionSource,
-                ),
-                interactionSource = interactionSource,
                 selected = currentPageIndex == index,
                 onClick = { onTabItemClick(index) },
                 text = {

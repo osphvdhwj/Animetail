@@ -3,7 +3,6 @@ package eu.kanade.presentation.more.stats.components
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Color
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.glassBento
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,17 +43,18 @@ fun StorageFootprintCard(
     totalTitles: Int,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .glassBento(
-                shape = DS.radiusBento,
-                containerColor = DS.Glass.containerColorHigh(0.85f),
-                borderColor = DS.Glass.borderColor(0.35f),
-            )
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+    Surface(
+        shape = DS.radiusBento,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        tonalElevation = 1.dp,
+        modifier = modifier.fillMaxWidth(),
     ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
             // Header
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -102,8 +102,8 @@ fun StorageFootprintCard(
                 Box(
                     modifier = Modifier
                         .height(30.dp)
-                        .width(DS.strokeHairline)
-                        .background(DS.Glass.borderColor(0.38f)),
+                        .width(1.dp)
+                        .background(MaterialTheme.colorScheme.outlineVariant),
                 )
                 FootprintItem(
                     value = localTitlesCount.toString(),
@@ -112,14 +112,15 @@ fun StorageFootprintCard(
                 Box(
                     modifier = Modifier
                         .height(30.dp)
-                        .width(DS.strokeHairline)
-                        .background(DS.Glass.borderColor(0.38f)),
+                        .width(1.dp)
+                        .background(MaterialTheme.colorScheme.outlineVariant),
                 )
                 FootprintItem(
                     value = globalUpdateCount.toString(),
                     label = "Auto-Updates",
                 )
             }
+        }
     }
 }
 

@@ -1,15 +1,21 @@
 package eu.kanade.tachiyomi.ui.player.controls.components
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -19,10 +25,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,20 +36,48 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.design.DS
+import java.math.BigDecimal
 import kotlin.math.abs
 
-private val SPEED_STOPS = listOf(0.5f, 1.0f, 1.25f, 1.5f, 2.0f, 2.5f, 3.0f, 4.0f)
+private val DISPLAY_SPEED_STOPS = listOf(0.5f, 1.0f, 1.5f, 2.0f, 2.5f, 3.0f)
+private const val MIN_HOLD_SPEED = 0.25f
+private const val MAX_HOLD_SPEED = 3.0f
 
 private fun formatSpeedBadge(speed: Float): String {
-    return if (speed % 1f == 0f) {
-        "${speed.toInt()}×"
-    } else {
-        String.format("%.2g×", speed).replace("0×", "×")
-    }
+    if (speed % 1f == 0f) return "${speed.toInt()}×"
+    val clean = BigDecimal(speed.toString()).stripTrailingZeros().toPlainString()
+    return "$clean×"
+}
+
+@Composable
+private fun AnimatedFastForwardIcon(
+    iconSize: androidx.compose.ui.unit.Dp,
+    maxOffset: Float,
+) {
+    val infiniteTransition = rememberInfiniteTransition(label = "speed_chevron")
+    val chevronOffset by infiniteTransition.animateFloat(
+        initialValue = -maxOffset * 0.75f,
+        targetValue = maxOffset,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 520, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "chevron_offset",
+    )
+    Icon(
+        imageVector = Icons.Filled.FastForward,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .size(iconSize)
+            .offset(x = chevronOffset.dp),
+    )
 }
 
 /**
- * mpvEx-style dynamic speed control bar shown during initial hold-to-speed boost.
+ * Sleek frosted-glass hold-to-speed pill shown when holding on the video player.
+ * Supports horizontal drag to scrub playback speed smoothly across 0.25x–3.0x.
  */
 @Composable
 fun SpeedControlSlider(
@@ -52,65 +85,93 @@ fun SpeedControlSlider(
     onSpeedChange: (Float) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    val trackFraction by animateFloatAsState(
+        targetValue = ((currentSpeed - MIN_HOLD_SPEED) / (MAX_HOLD_SPEED - MIN_HOLD_SPEED)).coerceIn(0f, 1f),
+        animationSpec = DS.Motion.fast(),
+        label = "speed_track_fraction",
+    )
+
+    ControlsSurface(
         modifier = modifier
-            .widthIn(min = 240.dp, max = 360.dp)
+            .widthIn(min = 248.dp, max = 336.dp)
             .padding(horizontal = 8.dp),
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f),
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-        ),
+        shape = RoundedCornerShape(22.dp),
+        hideBackground = false,
+        alpha = 0.74f,
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Icon(
-                    imageVector = Icons.Filled.FastForward,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(16.dp),
-                )
-                Text(
-                    text = "${formatSpeedBadge(currentSpeed)} Speed Playing",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    AnimatedFastForwardIcon(iconSize = 18.dp, maxOffset = 2f)
+                    Text(
+                        text = "${formatSpeedBadge(currentSpeed)} Speed",
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        text = "◄ Drag ►",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Medium,
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
+                    )
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(trackFraction.coerceAtLeast(0.04f))
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.primary),
                 )
             }
 
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(28.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SPEED_STOPS.forEach { stop ->
-                    val isSelected = abs(currentSpeed - stop) < 0.06f
-                    val interaction = remember(stop) { MutableInteractionSource() }
+                DISPLAY_SPEED_STOPS.forEach { stop ->
+                    val isSelected = abs(currentSpeed - stop) < 0.13f
                     Box(
                         modifier = Modifier
                             .clip(CircleShape)
-                            .clickable(
-                                interactionSource = interaction,
-                                indication = null,
-                            ) { onSpeedChange(stop) }
                             .background(
-                                if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else Color.Transparent,
                                 shape = CircleShape,
                             )
-                            .padding(horizontal = 6.dp, vertical = 3.dp),
+                            .padding(horizontal = 7.dp, vertical = 2.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
@@ -121,9 +182,9 @@ fun SpeedControlSlider(
                                 fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
                             ),
                             color = if (isSelected) {
-                                MaterialTheme.colorScheme.onPrimary
+                                MaterialTheme.colorScheme.primary
                             } else {
-                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f)
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.68f)
                             },
                         )
                     }
@@ -134,7 +195,7 @@ fun SpeedControlSlider(
 }
 
 /**
- * mpvEx-style compact pill indicator collapsed from SpeedControlSlider after ~1.5s.
+ * Compact pill indicator collapsed from SpeedControlSlider after ~1.5s while holding.
  */
 @Composable
 fun CompactSpeedIndicator(
@@ -142,20 +203,17 @@ fun CompactSpeedIndicator(
     modifier: Modifier = Modifier,
 ) {
     ControlsSurface(
-        modifier = modifier.height(45.dp),
+        modifier = modifier.height(40.dp),
         shape = RoundedCornerShape(50),
+        hideBackground = false,
+        alpha = 0.72f,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier.padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Icon(
-                imageVector = Icons.Filled.FastForward,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(16.dp),
-            )
+            AnimatedFastForwardIcon(iconSize = 16.dp, maxOffset = 1.5f)
             Text(
                 text = formatSpeedBadge(currentSpeed),
                 style = MaterialTheme.typography.bodyMedium.copy(

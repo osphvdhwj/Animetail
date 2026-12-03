@@ -199,7 +199,7 @@ class BackupRestorer(
                         chunk.forEach {
                             ensureActive()
                             val seasons = backupAnimes.filter { s -> s.parentId == it.id }
-                            animeRestorer.restore(it, backupAnimeCategories, seasons)
+                            animeRestorer.restore(it, backupAnimeCategories, seasons, isSync = isSync)
                         }
                     }
                     true
@@ -217,7 +217,7 @@ class BackupRestorer(
 
                         val seasons = backupAnimes.filter { s -> s.parentId == it.id }
                         try {
-                            animeRestorer.restore(it, backupAnimeCategories, seasons)
+                            animeRestorer.restore(it, backupAnimeCategories, seasons, isSync = isSync)
                         } catch (e: Exception) {
                             ensureActive()
                             val sourceName = animeSourceMapping[it.source] ?: it.source.toString()
@@ -243,7 +243,7 @@ class BackupRestorer(
                     mangaHandler.await(inTransaction = true) {
                         chunk.forEach {
                             ensureActive()
-                            mangaRestorer.restore(it, backupMangaCategories)
+                            mangaRestorer.restore(it, backupMangaCategories, isSync = isSync)
                         }
                     }
                     true
@@ -260,7 +260,7 @@ class BackupRestorer(
                         ensureActive()
 
                         try {
-                            mangaRestorer.restore(it, backupMangaCategories)
+                            mangaRestorer.restore(it, backupMangaCategories, isSync = isSync)
                         } catch (e: Exception) {
                             ensureActive()
                             val sourceName = mangaSourceMapping[it.source] ?: it.source.toString()

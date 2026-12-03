@@ -89,28 +89,48 @@ class AnimeHistoryViewModel(
     /** 0 = newest, 1 = oldest, 2 = title A–Z. */
     private val sortMode = MutableStateFlow(uiPreferences.historySortMode.get())
 
-    private val history = combine(searchQuery, sortMode) { query, sort -> query to sort }
+    private val retryTrigger = MutableStateFlow(0)
+    private val hasError = MutableStateFlow(false)
+
+    private val history = combine(searchQuery, sortMode, retryTrigger) { query, sort, _ -> query to sort }
         .flatMapLatest { (query, sort) ->
+            hasError.value = false
             getHistory.subscribe(query ?: "")
                 .distinctUntilChanged()
+                .map<List<AnimeHistoryWithRelations>, List<AnimeHistoryUiModel>?> {
+                    hasError.value = false
+                    it.toAnimeHistoryUiModels(sort)
+                }
                 .catch { error ->
                     logcat(LogPriority.ERROR, error)
+                    hasError.value = true
                     _events.send(Event.InternalError)
                 }
-                .map { it.toAnimeHistoryUiModels(sort) }
                 .flowOn(Dispatchers.IO)
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
 
     val state: StateFlow<State> = combine(
         searchQuery,
         history,
         dialog,
         sortMode,
-    ) { searchQuery, history, dialog, sortMode ->
-        State(searchQuery = searchQuery, list = history, dialog = dialog, sortMode = sortMode)
+        hasError,
+    ) { searchQuery, history, dialog, sortMode, error ->
+        State(
+            searchQuery = searchQuery,
+            list = history,
+            dialog = dialog,
+            sortMode = sortMode,
+            hasError = error,
+        )
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
+
+    fun retry() {
+        hasError.value = false
+        retryTrigger.update { it + 1 }
+    }
 
     fun search(query: String?) {
         updateSearchQuery(query)
@@ -305,6 +325,7 @@ class AnimeHistoryViewModel(
         val list: List<AnimeHistoryUiModel>? = null,
         val dialog: Dialog? = null,
         val sortMode: Int = 0,
+        val hasError: Boolean = false,
     )
 
     sealed interface Dialog {

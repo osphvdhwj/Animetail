@@ -1,6 +1,13 @@
 package eu.kanade.presentation.components
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -18,11 +25,9 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +53,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -64,7 +70,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.Pill
 import tachiyomi.presentation.core.i18n.stringResource
@@ -140,27 +145,26 @@ fun AppBar(
     ) {
         TopAppBar(
             navigationIcon = {
-                if (isActionMode) {
-                    val cancelInteraction = remember { MutableInteractionSource() }
-                    IconButton(
-                        onClick = onCancelActionMode,
-                        interactionSource = cancelInteraction,
-                        modifier = Modifier.bouncyPress(pressedScale = 0.88f, interactionSource = cancelInteraction),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Close,
-                            contentDescription = stringResource(MR.strings.action_cancel),
-                        )
-                    }
-                } else {
-                    navigateUp?.let {
-                        val upInteraction = remember { MutableInteractionSource() }
-                        IconButton(
-                            onClick = it,
-                            interactionSource = upInteraction,
-                            modifier = Modifier.bouncyPress(pressedScale = 0.88f, interactionSource = upInteraction),
-                        ) {
-                            UpIcon(navigationIcon = navigationIcon)
+                AnimatedContent(
+                    targetState = isActionMode,
+                    transitionSpec = {
+                        (scaleIn(initialScale = 0.78f, animationSpec = DS.Motion.pop()) + fadeIn(DS.Motion.fast()))
+                            .togetherWith(scaleOut(targetScale = 0.78f) + fadeOut(DS.Motion.fast()))
+                    },
+                    label = "appbar_nav_icon",
+                ) { actionMode ->
+                    if (actionMode) {
+                        IconButton(onClick = onCancelActionMode) {
+                            Icon(
+                                imageVector = Icons.Outlined.Close,
+                                contentDescription = stringResource(MR.strings.action_cancel),
+                            )
+                        }
+                    } else {
+                        navigateUp?.let {
+                            IconButton(onClick = it) {
+                                UpIcon(navigationIcon = navigationIcon)
+                            }
                         }
                     }
                 }
@@ -169,7 +173,7 @@ fun AppBar(
             actions = actions,
             colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = backgroundColor ?: if (isActionMode) {
-                    DS.Glass.containerColorOverlay(0.96f)
+                    MaterialTheme.colorScheme.surfaceContainerHigh
                 } else {
                     MaterialTheme.colorScheme.surfaceColorAtElevation(0.dp)
                 },
@@ -177,10 +181,7 @@ fun AppBar(
             scrollBehavior = scrollBehavior,
         )
         if (isActionMode) {
-            HorizontalDivider(
-                thickness = DS.strokeHairline,
-                color = DS.Glass.borderColor(0.32f),
-            )
+            HorizontalDivider()
         }
     }
 }
@@ -251,16 +252,9 @@ fun AppBarActions(
                     state = rememberTooltipState(),
                     focusable = false,
                 ) {
-                    val actionInteraction = remember(action.title) { MutableInteractionSource() }
                     IconButton(
                         onClick = action.onClick,
                         enabled = action.enabled,
-                        interactionSource = actionInteraction,
-                        modifier = Modifier.bouncyPress(
-                            enabled = action.enabled,
-                            pressedScale = 0.88f,
-                            interactionSource = actionInteraction,
-                        ),
                     ) {
                         Icon(
                             imageVector = action.icon,
@@ -291,17 +285,20 @@ fun AppBarActions(
             state = rememberTooltipState(),
             focusable = false,
         ) {
-            val overflowInteraction = remember { MutableInteractionSource() }
+            val overflowRotation by animateFloatAsState(
+                targetValue = if (showMenu) 90f else 0f,
+                animationSpec = DS.Motion.pop(),
+                label = "overflow_icon_rotation",
+            )
             IconButton(
                 onClick = { showMenu = !showMenu },
-                interactionSource = overflowInteraction,
-                modifier = Modifier.bouncyPress(pressedScale = 0.88f, interactionSource = overflowInteraction),
             ) {
                 Icon(
                     Icons.Outlined.MoreVert,
                     contentDescription = stringResource(
                         MR.strings.action_menu_overflow_description,
                     ),
+                    modifier = Modifier.rotate(overflowRotation),
                 )
             }
         }
@@ -505,14 +502,11 @@ fun SearchToolbar(
                         state = rememberTooltipState(),
                         focusable = false,
                     ) {
-                        val searchInteraction = remember { MutableInteractionSource() }
                         IconButton(
                             onClick = {
                                 shouldAutoFocus = true
                                 onChangeSearchQuery("")
                             },
-                            interactionSource = searchInteraction,
-                            modifier = Modifier.bouncyPress(pressedScale = 0.88f, interactionSource = searchInteraction),
                         ) {
                             Icon(
                                 Icons.Outlined.Search,
@@ -531,7 +525,6 @@ fun SearchToolbar(
                         state = rememberTooltipState(),
                         focusable = false,
                     ) {
-                        val clearInteraction = remember { MutableInteractionSource() }
                         IconButton(
                             onClick = {
                                 if (textFieldValueState.text.isNotEmpty()) {
@@ -542,8 +535,6 @@ fun SearchToolbar(
                                 focusRequester.requestFocus()
                                 keyboardController?.show()
                             },
-                            interactionSource = clearInteraction,
-                            modifier = Modifier.bouncyPress(pressedScale = 0.88f, interactionSource = clearInteraction),
                         ) {
                             Icon(
                                 Icons.Outlined.Close,

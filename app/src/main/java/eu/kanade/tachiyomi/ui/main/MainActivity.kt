@@ -234,12 +234,17 @@ class MainActivity : BaseActivity() {
             return
         }
 
-        // AM (DISCORD) -->
-        // Initialize Discord RPC Manager early so native library is loaded
-        DiscordRpcManager.init(applicationContext)
-        // <-- AM (DISCORD)
+        // Initialize Discord RPC native library asynchronously off main thread when enabled
+        lifecycleScope.launchIO {
+            if (connectionsPreferences.enableDiscordRPC().get()) {
+                DiscordRpcManager.init(applicationContext)
+            }
+        }
 
         setComposeContent {
+            androidx.compose.runtime.SideEffect {
+                if (!ready) ready = true
+            }
             val context = LocalContext.current
 
             var incognito by remember { mutableStateOf(getMangaIncognitoState.await(null)) }

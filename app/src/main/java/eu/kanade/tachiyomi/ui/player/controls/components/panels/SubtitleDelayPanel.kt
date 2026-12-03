@@ -37,8 +37,8 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import eu.kanade.presentation.components.DropdownMenu
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -60,6 +60,7 @@ import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.player.components.OutlinedNumericChooser
 import eu.kanade.tachiyomi.ui.player.controls.CARDS_MAX_WIDTH
 import eu.kanade.tachiyomi.ui.player.controls.panelCardsColors
+import eu.kanade.tachiyomi.ui.player.controls.playerPanelGlass
 import eu.kanade.tachiyomi.ui.player.settings.SubtitlePreferences
 import `is`.xyz.mpv.MPV
 import kotlinx.coroutines.delay
@@ -214,8 +215,11 @@ fun DelayCard(
     Card(
         modifier = modifier
             .widthIn(max = CARDS_MAX_WIDTH)
-            .animateContentSize(),
-        colors = panelCardsColors(),
+            .animateContentSize()
+            .playerPanelGlass(),
+        colors = androidx.compose.material3.CardDefaults.cardColors(
+            containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        ),
     ) {
         Column(
             Modifier

@@ -16,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsViewModel
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
@@ -65,7 +64,6 @@ internal fun ColumnScope.GeneralPage(viewModel: ReaderSettingsViewModel) {
                 onClick = { viewModel.preferences.readerTheme.set(value) },
                 interactionSource = chipInteraction,
                 shape = DS.radiusPill,
-                modifier = Modifier.bouncyPress(pressedScale = 0.94f, interactionSource = chipInteraction),
                 label = { Text(stringResource(labelRes)) },
             )
         }
@@ -93,7 +91,6 @@ internal fun ColumnScope.GeneralPage(viewModel: ReaderSettingsViewModel) {
                 },
                 interactionSource = chipInteraction,
                 shape = DS.radiusPill,
-                modifier = Modifier.bouncyPress(pressedScale = 0.94f, interactionSource = chipInteraction),
                 label = { Text(stringResource(mode.stringRes)) },
             )
         }
@@ -192,7 +189,6 @@ internal fun ColumnScope.GeneralPage(viewModel: ReaderSettingsViewModel) {
                         onClick = { flashColorPref.set(value) },
                         interactionSource = chipInteraction,
                         shape = DS.radiusPill,
-                        modifier = Modifier.bouncyPress(pressedScale = 0.94f, interactionSource = chipInteraction),
                         label = { Text(stringResource(labelRes)) },
                     )
                 }

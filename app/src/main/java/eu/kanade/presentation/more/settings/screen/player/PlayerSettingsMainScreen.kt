@@ -46,7 +46,6 @@ import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.glassBento
 import eu.kanade.presentation.more.settings.screen.SettingsSearchScreen
 import eu.kanade.presentation.more.settings.screen.player.custombutton.PlayerSettingsCustomButtonScreen
 import eu.kanade.presentation.more.settings.screen.player.editor.PlayerSettingsEditorScreen
@@ -149,64 +148,44 @@ class PlayerSettingsMainScreen(private val mainSettings: Boolean) : Screen() {
                             contentType = "player_group",
                         ) {
                             Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = if (twoPane) 10.dp else 16.dp, vertical = 6.dp),
+                                modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Text(
                                     text = group.title,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(start = 8.dp, bottom = 6.dp),
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                                 )
-                                Surface(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .glassBento(
-                                            shape = DS.radiusBento,
-                                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.80f),
-                                            borderColor = DS.Glass.borderColor(0.25f),
-                                            elevation = DS.elevationLow,
-                                        ),
-                                    shape = DS.radiusBento,
-                                    color = Color.Transparent,
-                                ) {
-                                    Column {
-                                        group.items.forEachIndexed { idx, item ->
-                                            val selected = twoPane &&
-                                                selectedGroupIndex == groupIndex &&
-                                                item.screen::class == activeClass
-                                            val rowModifier = if (twoPane && selected) {
-                                                Modifier
-                                                    .padding(4.dp)
-                                                    .clip(DS.radiusCard)
-                                                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                                            } else {
-                                                Modifier
-                                            }
-                                            val rowContentColor = if (selected) {
-                                                MaterialTheme.colorScheme.onSurfaceVariant
-                                            } else {
-                                                LocalContentColor.current
-                                            }
-                                            CompositionLocalProvider(LocalContentColor provides rowContentColor) {
-                                                TextPreferenceWidget(
-                                                    modifier = rowModifier,
-                                                    title = stringResource(item.titleRes),
-                                                    subtitle = item.formatSubtitle(),
-                                                    icon = item.icon,
-                                                    onPreferenceClick = { navigator.navigate(item.screen, twoPane) },
-                                                )
-                                            }
-                                            if (idx < group.items.lastIndex) {
-                                                HorizontalDivider(
-                                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.15f),
-                                                    modifier = Modifier.padding(horizontal = 16.dp),
-                                                )
-                                            }
-                                        }
+                                group.items.forEachIndexed { idx, item ->
+                                    val selected = twoPane &&
+                                        selectedGroupIndex == groupIndex &&
+                                        item.screen::class == activeClass
+                                    val rowModifier = if (twoPane && selected) {
+                                        Modifier
+                                            .padding(horizontal = 12.dp)
+                                            .clip(MaterialTheme.shapes.extraLarge)
+                                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                                    } else {
+                                        Modifier
                                     }
+                                    val rowContentColor = if (selected) {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    } else {
+                                        LocalContentColor.current
+                                    }
+                                    CompositionLocalProvider(LocalContentColor provides rowContentColor) {
+                                        TextPreferenceWidget(
+                                            modifier = rowModifier,
+                                            title = stringResource(item.titleRes),
+                                            subtitle = item.formatSubtitle(),
+                                            icon = item.icon,
+                                            onPreferenceClick = { navigator.navigate(item.screen, twoPane) },
+                                        )
+                                    }
+                                }
+                                if (groupIndex < groups.lastIndex) {
+                                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                                 }
                             }
                         }

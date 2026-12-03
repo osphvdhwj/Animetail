@@ -47,8 +47,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
-import eu.kanade.presentation.design.glassSurface
 
 /**
  * Data item representing an individual action inside a Speed Dial stack.
@@ -161,7 +159,6 @@ fun SpeedDialFab(
                         defaultElevation = 3.dp,
                         pressedElevation = 6.dp,
                     ),
-                    modifier = Modifier.bouncyPress(pressedScale = 0.94f, interactionSource = mainInteractionSource),
                 )
             } else {
                 FloatingActionButton(
@@ -180,9 +177,7 @@ fun SpeedDialFab(
                         defaultElevation = 4.dp,
                         pressedElevation = 7.dp,
                     ),
-                    modifier = Modifier
-                        .size(56.dp)
-                        .bouncyPress(pressedScale = 0.90f, interactionSource = mainInteractionSource),
+                    modifier = Modifier.size(56.dp),
                 ) {
                     Icon(
                         imageVector = if (isDialOpen) Icons.Default.Close else mainIcon,
@@ -214,17 +209,11 @@ private fun SpeedDialActionRow(
         // Label Chip
         Surface(
             shape = DS.radiusMedium,
-            color = Color.Transparent,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
             contentColor = MaterialTheme.colorScheme.onSurface,
+            tonalElevation = 3.dp,
+            shadowElevation = DS.elevationLow,
             modifier = Modifier
-                .bouncyPress(pressedScale = 0.94f, interactionSource = labelInteraction)
-                .glassSurface(
-                    shape = DS.radiusMedium,
-                    containerColor = DS.Glass.containerColorOverlay(),
-                    borderColor = DS.Glass.borderColor(0.36f),
-                    borderWidth = DS.strokeHairline,
-                    shadowElevation = DS.elevationLow,
-                )
                 .clickable(
                     interactionSource = labelInteraction,
                     indication = androidx.compose.material3.ripple(bounded = true),
@@ -261,9 +250,7 @@ private fun SpeedDialActionRow(
                 MaterialTheme.colorScheme.onSecondaryContainer
             },
             elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 2.dp),
-            modifier = Modifier
-                .size(44.dp)
-                .bouncyPress(pressedScale = 0.90f, interactionSource = fabInteraction),
+            modifier = Modifier.size(44.dp),
         ) {
             Icon(
                 imageVector = item.icon,

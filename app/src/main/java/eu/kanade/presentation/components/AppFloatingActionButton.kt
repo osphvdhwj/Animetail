@@ -30,7 +30,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
 
 /**
  * Contextual Floating Action Button modes for quick actions across primary tabs and screens.
@@ -115,7 +114,6 @@ fun AppFloatingActionButton(
                     defaultElevation = 3.dp,
                     pressedElevation = 6.dp,
                 ),
-                modifier = Modifier.bouncyPress(pressedScale = 0.94f, interactionSource = interactionSource),
             )
         } else {
             FloatingActionButton(
@@ -128,9 +126,7 @@ fun AppFloatingActionButton(
                     defaultElevation = 3.dp,
                     pressedElevation = 6.dp,
                 ),
-                modifier = Modifier
-                    .size(56.dp)
-                    .bouncyPress(pressedScale = 0.90f, interactionSource = interactionSource),
+                modifier = Modifier.size(56.dp),
             ) {
                 Icon(
                     imageVector = icon,

@@ -142,8 +142,7 @@ fun MediaPosterCard(
                 .aspectRatio(2f / 3f)
                 .clip(DS.radiusCard),
             shape = DS.radiusCard,
-            shadowElevation = 2.dp,
-            border = BorderStroke(DS.strokeHairline, DS.Glass.borderColor(0.25f)),
+            tonalElevation = 1.dp,
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 eu.kanade.presentation.entries.components.ItemCover.Book(
@@ -208,8 +207,7 @@ fun ContinueWatchingReadingCard(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        border = BorderStroke(DS.strokeHairline, DS.Glass.borderColor(0.30f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Column {
             Box(

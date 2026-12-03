@@ -1,8 +1,10 @@
 package eu.kanade.tachiyomi.ui.stats.manga
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
@@ -20,21 +22,20 @@ fun Screen.mangaStatsTab(): TabContent {
     val viewModel = metroViewModel<MangaStatsViewModel>()
     val state by viewModel.state.collectAsState()
 
-    if (state is StatsScreenState.Loading) {
-        LoadingScreen()
-    }
-
     return TabContent(
         titleRes = AYMR.strings.label_manga,
         content = { contentPadding, _ ->
-
-            if (state is StatsScreenState.Loading) {
-                LoadingScreen()
-            } else {
-                MangaStatsScreenContent(
-                    state = state as StatsScreenState.SuccessManga,
-                    paddingValues = contentPadding,
-                )
+            when (val currentState = state) {
+                is StatsScreenState.Loading -> {
+                    LoadingScreen(Modifier.padding(contentPadding))
+                }
+                is StatsScreenState.SuccessManga -> {
+                    MangaStatsScreenContent(
+                        state = currentState,
+                        paddingValues = contentPadding,
+                    )
+                }
+                else -> {}
             }
         },
         navigateUp = navigator::pop,

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,7 +42,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.vivvvek.seeker.Segment
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.playerFrostedGlass
 import kotlinx.collections.immutable.ImmutableList
 
 // From https://github.com/MakD/AFinity/blob/master/app/src/main/java/com/makd/afinity/ui/player/components/TrickplayPreview.kt
@@ -116,8 +116,8 @@ fun ThumbnailPreview(
                     modifier = Modifier
                         .offset(x = constrainedX)
                         .size(previewWidth, previewHeight)
-                        .playerFrostedGlass(shape = DS.radiusSmall, alpha = 0.72f)
-                        .clip(DS.radiusSmall),
+                        .clip(DS.radiusSmall)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f)),
                 ) {
                     Image(
                         bitmap = activeImage,
@@ -140,7 +140,8 @@ fun ThumbnailPreview(
                         if (chapterName?.name?.isEmpty() == false) {
                             Box(
                                 modifier = Modifier
-                                    .playerFrostedGlass(shape = DS.radiusSmall, alpha = 0.62f)
+                                    .clip(DS.radiusSmall)
+                                    .background(Color.Black.copy(alpha = 0.65f))
                                     .padding(horizontal = 8.dp, vertical = 4.dp),
                             ) {
                                 Text(

@@ -39,17 +39,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyClickable
-import eu.kanade.presentation.design.bouncyPress
-import eu.kanade.presentation.design.glassBento
-import eu.kanade.presentation.design.glassPill
-import eu.kanade.presentation.design.glassSurface
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
@@ -96,18 +93,17 @@ fun UniversalTrackerSyncDashboard(
         label = "rotation",
     )
 
-    Column(
+    Surface(
+        shape = DS.radiusBento,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        tonalElevation = 1.dp,
         modifier = modifier
             .fillMaxWidth()
-            .padding(16.dp)
-            .glassBento(
-                shape = DS.radiusBento,
-                containerColor = DS.Glass.containerColorHigh(0.86f),
-                borderColor = DS.Glass.borderColor(0.36f),
-                elevation = DS.elevationMedium,
-            )
             .padding(16.dp),
     ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+        ) {
             // Header Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -143,15 +139,12 @@ fun UniversalTrackerSyncDashboard(
                     }
                 }
 
-                val syncInteraction = remember { MutableInteractionSource() }
                 Button(
                     onClick = onSyncAll,
-                    interactionSource = syncInteraction,
                     shape = DS.radiusPill,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                     ),
-                    modifier = Modifier.bouncyPress(pressedScale = 0.94f, interactionSource = syncInteraction),
                 ) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
@@ -214,6 +207,7 @@ fun UniversalTrackerSyncDashboard(
                 }
             }
         }
+    }
 }
 
 @Composable
@@ -222,25 +216,19 @@ private fun TrackerStatusRow(
     rotationAngle: Float,
     onClick: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .glassSurface(
-                shape = DS.radiusCard,
-                containerColor = DS.Glass.containerColor(0.82f),
-                borderColor = DS.Glass.borderColor(0.28f),
-                borderWidth = DS.strokeHairline,
-                shadowElevation = DS.elevationNone,
-            )
-            .bouncyClickable(
-                pressedScale = 0.97f,
-                shape = DS.radiusCard,
-                onClick = onClick,
-            )
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+    Surface(
+        shape = DS.radiusCard,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
     ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
@@ -279,21 +267,20 @@ private fun TrackerStatusRow(
             }
 
             // Status Chip
-            Box(
-                modifier = Modifier
-                    .glassPill(
-                        containerColor = when (item.syncStatus) {
-                            SyncItemStatus.SYNCED -> Color(0xFF1B5E20).copy(alpha = 0.22f)
-                            SyncItemStatus.SYNCING -> MaterialTheme.colorScheme.primaryContainer
-                            SyncItemStatus.FAILED -> Color(0xFFB71C1C).copy(alpha = 0.22f)
-                            SyncItemStatus.IDLE -> MaterialTheme.colorScheme.surfaceContainerHigh
-                            SyncItemStatus.NOT_LOGGED_IN -> Color.Gray.copy(alpha = 0.14f)
-                        },
-                        borderColor = DS.Glass.borderColor(0.28f),
-                    )
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            Surface(
+                shape = DS.radiusPill,
+                color = when (item.syncStatus) {
+                    SyncItemStatus.SYNCED -> Color(0xFF1B5E20).copy(alpha = 0.22f)
+                    SyncItemStatus.SYNCING -> MaterialTheme.colorScheme.primaryContainer
+                    SyncItemStatus.FAILED -> Color(0xFFB71C1C).copy(alpha = 0.22f)
+                    SyncItemStatus.IDLE -> MaterialTheme.colorScheme.surfaceContainerHigh
+                    SyncItemStatus.NOT_LOGGED_IN -> Color.Gray.copy(alpha = 0.14f)
+                },
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     when (item.syncStatus) {
                         SyncItemStatus.SYNCED -> {
                             Icon(
@@ -337,4 +324,5 @@ private fun TrackerStatusRow(
                 }
             }
         }
+    }
 }

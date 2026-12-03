@@ -331,16 +331,27 @@ class PlayerActivity : BaseActivity() {
                 val exception = initResult.second.exceptionOrNull() ?: IllegalStateException(
                     "Unknown error",
                 )
+                viewModel.updateIsLoadingHosters(false)
+                viewModel.updateIsLoadingEpisode(false)
                 withUIContext {
                     setInitialEpisodeError(exception)
                 }
+                return@launchNonCancellable
             }
 
             viewModel.updateIsLoadingHosters(false)
 
+            val source = viewModel.currentSource.value ?: run {
+                viewModel.updateIsLoadingEpisode(false)
+                withUIContext {
+                    setInitialEpisodeError(IllegalStateException("Missing anime source"))
+                }
+                return@launchNonCancellable
+            }
+
             lifecycleScope.launch {
                 viewModel.loadHosters(
-                    source = viewModel.currentSource.value!!,
+                    source = source,
                     hosterList = initResult.first.hosterList ?: emptyList(),
                     hosterIndex = initResult.first.videoIndex.first,
                     videoIndex = initResult.first.videoIndex.second,
@@ -426,12 +437,11 @@ class PlayerActivity : BaseActivity() {
             }
             .launchIn(lifecycleScope)
 
-        val showStatusBar = playerPreferences.showSystemStatusBar().get()
+        // Always keep Android's status bar hidden in fullscreen playback so toggling HUD controls
+        // never reveals a status bar strip that shifts or crowds the top control row.
         viewModel.controlsShown
-            .onEach { shown ->
-                if (shown && showStatusBar) {
-                    windowInsetsController.show(WindowInsetsCompat.Type.statusBars())
-                } else {
+            .onEach {
+                if (!isInPictureInPictureMode) {
                     windowInsetsController.hide(WindowInsetsCompat.Type.statusBars())
                 }
             }
@@ -638,14 +648,8 @@ class PlayerActivity : BaseActivity() {
         super.onStart()
         runCatching { setPictureInPictureParams(createPipParams()) }
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        window.setFlags(
-            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-        )
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        windowInsetsController.hide(WindowInsetsCompat.Type.systemBars())
-        windowInsetsController.hide(WindowInsetsCompat.Type.navigationBars())
-        windowInsetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        applyImmersiveSystemBars()
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             window.attributes.layoutInDisplayCutoutMode = if (playerPreferences.playerFullscreen().get()) {
@@ -789,6 +793,20 @@ class PlayerActivity : BaseActivity() {
         }
     }
 
+    private fun applyImmersiveSystemBars() {
+        windowInsetsController.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        windowInsetsController.hide(WindowInsetsCompat.Type.navigationBars())
+        windowInsetsController.hide(WindowInsetsCompat.Type.statusBars())
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && !isInPictureInPictureMode) {
+            applyImmersiveSystemBars()
+        }
+    }
+
     override fun onResume() {
         castManager.apply {
             reconnect()
@@ -910,7 +928,7 @@ class PlayerActivity : BaseActivity() {
         when (it) {
             "auto" -> null
             "no" -> -1
-            else -> it.toInt()
+            else -> it.toIntOrNull()
         }
     }
 
@@ -1230,7 +1248,9 @@ class PlayerActivity : BaseActivity() {
                     override fun onStop() {
                         super.onStop()
                         isActive = false
-                        this@PlayerActivity.onStop()
+                        viewModel.pause()
+                        viewModel.saveCurrentEpisodeWatchingProgress()
+                        finish()
                     }
                 },
             )

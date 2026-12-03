@@ -8,6 +8,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntOffset
@@ -41,8 +43,6 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
-import eu.kanade.presentation.design.glassIsland
 import eu.kanade.presentation.reader.components.ChapterNavigator
 import eu.kanade.presentation.reader.components.ChapterNavigatorType
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
@@ -134,13 +134,8 @@ fun ReaderAppBars(
                 Column(
                     modifier = Modifier
                         .padding(top = 6.dp)
-                        .glassIsland(
-                            shape = DS.radiusBento,
-                            containerColor = backgroundColor,
-                            borderColor = DS.Glass.borderColor(0.38f),
-                            elevation = DS.elevationMedium,
-                        )
-                        .bouncyPress(pressedScale = 0.99f)
+                        .clip(DS.radiusBento)
+                        .background(backgroundColor, DS.radiusBento)
                         .clickable(onClick = onClickTopAppBar),
                 ) {
                     AppBar(

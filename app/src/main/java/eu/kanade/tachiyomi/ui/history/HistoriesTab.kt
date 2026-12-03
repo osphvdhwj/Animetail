@@ -30,9 +30,6 @@ import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.presentation.history.anime.AnimeHistoryUiModel
 import eu.kanade.presentation.history.manga.MangaHistoryUiModel
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import eu.kanade.presentation.design.FoldingTopBar
-import eu.kanade.presentation.design.rememberTopBarFoldState
 import eu.kanade.presentation.library.components.LibraryMediaSwitcher
 import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.R
@@ -110,41 +107,36 @@ data object HistoriesTab : Tab {
 
         val animeCount = animeHistoryState.list?.count { it is AnimeHistoryUiModel.Item }
         val mangaCount = mangaHistoryState.list?.count { it is MangaHistoryUiModel.Item }
-        val foldState = rememberTopBarFoldState()
         val activeQuery = if (isAnime) animeSearchQuery else mangaSearchQuery
-        LaunchedEffect(isAnime) { foldState.reset() }
 
         Scaffold(
-            modifier = Modifier.nestedScroll(foldState.nestedScrollConnection),
             topBar = {
-                FoldingTopBar(visible = foldState.isVisible || !activeQuery.isNullOrEmpty()) {
-                    SearchToolbar(
-                        titleContent = {
-                            LibraryMediaSwitcher(
-                                isAnime = isAnime,
-                                onSelectAnime = {
-                                    scope.launch { pagerState.animateScrollToPage(TAB_ANIME) }
-                                },
-                                onSelectManga = {
-                                    scope.launch { pagerState.animateScrollToPage(TAB_MANGA) }
-                                },
-                                animeCount = animeCount,
-                                mangaCount = mangaCount,
-                            )
-                        },
-                        searchEnabled = true,
-                        searchQuery = activeQuery,
-                        onChangeSearchQuery = { query ->
-                            if (isAnime) {
-                                animeHistoryViewModel.search(query)
-                            } else {
-                                mangaHistoryViewModel.updateSearchQuery(query)
-                            }
-                        },
-                        actions = { AppBarActions(currentTab.actions) },
-                        navigateUp = currentTab.navigateUp,
-                    )
-                }
+                SearchToolbar(
+                    titleContent = {
+                        LibraryMediaSwitcher(
+                            isAnime = isAnime,
+                            onSelectAnime = {
+                                scope.launch { pagerState.animateScrollToPage(TAB_ANIME) }
+                            },
+                            onSelectManga = {
+                                scope.launch { pagerState.animateScrollToPage(TAB_MANGA) }
+                            },
+                            animeCount = animeCount,
+                            mangaCount = mangaCount,
+                        )
+                    },
+                    searchEnabled = true,
+                    searchQuery = activeQuery,
+                    onChangeSearchQuery = { query ->
+                        if (isAnime) {
+                            animeHistoryViewModel.search(query)
+                        } else {
+                            mangaHistoryViewModel.updateSearchQuery(query)
+                        }
+                    },
+                    actions = { AppBarActions(currentTab.actions) },
+                    navigateUp = currentTab.navigateUp,
+                )
             },
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         ) { contentPadding ->

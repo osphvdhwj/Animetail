@@ -20,8 +20,7 @@ import androidx.compose.material.icons.outlined.DragIndicator
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,7 +38,6 @@ import sh.calvin.reorderable.ReorderableCollectionItemScope
 import tachiyomi.domain.category.model.Category
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
 private val CATEGORY_PALETTE = listOf(
@@ -54,13 +52,7 @@ private val CATEGORY_PALETTE = listOf(
 )
 
 /**
- * Modern Material 3 Category Card.
- *
- * Displays a category with:
- * - Deterministic color accent strip
- * - Drag handle with reordering feedback
- * - Visibility status badge (Active vs Hidden)
- * - Quick rename, toggle visibility, and delete actions
+ * Clean Material 3 Category Row.
  */
 @Composable
 fun ReorderableCollectionItemScope.CategoryListItem(
@@ -72,31 +64,17 @@ fun ReorderableCollectionItemScope.CategoryListItem(
 ) {
     val accentColor = CATEGORY_PALETTE[(category.id.hashCode() and 0x7FFFFFFF) % CATEGORY_PALETTE.size]
 
-    ElevatedCard(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp)),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = if (category.hidden) {
-                MaterialTheme.colorScheme.surfaceContainerLowest
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerLow
-            },
-        ),
-        elevation = CardDefaults.elevatedCardElevation(
-            defaultElevation = 1.dp,
-            pressedElevation = 4.dp,
-        ),
+    Column(
+        modifier = modifier.fillMaxWidth(),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onRename)
-                .padding(vertical = 6.dp)
-                .padding(start = 12.dp, end = 6.dp),
+                .padding(vertical = 8.dp)
+                .padding(start = 16.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             // Drag Handle
             Box(
@@ -187,5 +165,6 @@ fun ReorderableCollectionItemScope.CategoryListItem(
                 )
             }
         }
+        HorizontalDivider()
     }
 }

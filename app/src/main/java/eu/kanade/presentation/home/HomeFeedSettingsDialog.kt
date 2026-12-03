@@ -9,10 +9,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -31,8 +37,6 @@ import tachiyomi.presentation.core.components.HeadingItem
 import tachiyomi.presentation.core.i18n.stringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import eu.kanade.core.preference.asState
 import eu.kanade.domain.discover.DiscoverPreferences
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
@@ -106,6 +110,7 @@ fun HomeFeedSettingsDialog(
     onToggleHideCompleted: () -> Unit,
     onToggleEnableTmdb: () -> Unit,
     onToggleEnableAnilist: () -> Unit,
+    onMoveSection: (String, Int) -> Unit = { _, _ -> },
     onDismissRequest: () -> Unit,
 ) {
     TabbedDialog(
@@ -140,6 +145,7 @@ fun HomeFeedSettingsDialog(
                 2 -> VisibleSectionsTab(
                     state = state,
                     onToggleSection = onToggleSection,
+                    onMoveSection = onMoveSection,
                 )
             }
         }
@@ -214,8 +220,7 @@ private fun FeaturedSettingsTab(
     onSetHeroSource: (HeroSource) -> Unit,
 ) {
     val discoverPrefs = remember { Injekt.get<DiscoverPreferences>() }
-    val scope = rememberCoroutineScope()
-    val bothSidesDismiss by discoverPrefs.swipeBothSidesDismiss().asState(scope)
+    val bothSidesDismiss by discoverPrefs.swipeBothSidesDismiss().collectAsState()
 
     HeadingItem(stringResource(MR.strings.show_featured))
     CheckboxItem(
@@ -250,51 +255,51 @@ private fun FeaturedSettingsTab(
 private fun VisibleSectionsTab(
     state: HomeFeedScreenModel.State,
     onToggleSection: (String) -> Unit,
+    onMoveSection: (String, Int) -> Unit,
 ) {
     HeadingItem(stringResource(MR.strings.visible_sections_title))
-    CheckboxItem(
-        label = stringResource(MR.strings.show_featured),
-        checked = state.showFeatured,
-        onClick = { onToggleSection("featured") },
-    )
-    CheckboxItem(
-        label = stringResource(MR.strings.show_continue),
-        checked = state.showContinue,
-        onClick = { onToggleSection("continue") },
-    )
-    CheckboxItem(
-        label = stringResource(TLMR.strings.home_feed_airing_today),
-        checked = state.showAiringToday,
-        onClick = { onToggleSection("airing_today") },
-    )
-    CheckboxItem(
-        label = stringResource(MR.strings.show_because_you_watched),
-        checked = state.showBecauseYouWatched,
-        onClick = { onToggleSection("because_you_watched") },
-    )
-    CheckboxItem(
-        label = stringResource(MR.strings.show_recommended),
-        checked = state.showRecommended,
-        onClick = { onToggleSection("recommended") },
-    )
-    CheckboxItem(
-        label = stringResource(MR.strings.label_popular_movies),
-        checked = state.showPopularMovies,
-        onClick = { onToggleSection("popular_movies") },
-    )
-    CheckboxItem(
-        label = stringResource(MR.strings.label_popular_series),
-        checked = state.showPopularSeries,
-        onClick = { onToggleSection("popular_series") },
-    )
-    CheckboxItem(
-        label = stringResource(MR.strings.show_popular_anime),
-        checked = state.showPopularAnime,
-        onClick = { onToggleSection("popular_anime") },
-    )
-    CheckboxItem(
-        label = stringResource(MR.strings.show_popular_manga),
-        checked = state.showPopularManga,
-        onClick = { onToggleSection("popular_manga") },
-    )
+    val sections = state.sectionOrder
+    sections.forEachIndexed { index, key ->
+        val (label, checked) = when (key) {
+            "featured" -> stringResource(MR.strings.show_featured) to state.showFeatured
+            "continue" -> stringResource(MR.strings.show_continue) to state.showContinue
+            "airing_today" -> stringResource(TLMR.strings.home_feed_airing_today) to state.showAiringToday
+            "because_you_watched" -> stringResource(MR.strings.show_because_you_watched) to state.showBecauseYouWatched
+            "recommended" -> stringResource(MR.strings.show_recommended) to state.showRecommended
+            "popular_movies" -> stringResource(MR.strings.label_popular_movies) to state.showPopularMovies
+            "popular_series" -> stringResource(MR.strings.label_popular_series) to state.showPopularSeries
+            "popular_anime" -> stringResource(MR.strings.show_popular_anime) to state.showPopularAnime
+            else -> stringResource(MR.strings.show_popular_manga) to state.showPopularManga
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                CheckboxItem(
+                    label = label,
+                    checked = checked,
+                    onClick = { onToggleSection(key) },
+                )
+            }
+            IconButton(
+                onClick = { onMoveSection(key, -1) },
+                enabled = index > 0,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.ArrowUpward,
+                    contentDescription = "Move up",
+                )
+            }
+            IconButton(
+                onClick = { onMoveSection(key, 1) },
+                enabled = index < sections.lastIndex,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.ArrowDownward,
+                    contentDescription = "Move down",
+                )
+            }
+        }
+    }
 }

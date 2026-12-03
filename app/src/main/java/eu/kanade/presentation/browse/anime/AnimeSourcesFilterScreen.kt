@@ -11,8 +11,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.browse.anime.components.BaseAnimeSourceItem
 import eu.kanade.presentation.components.AppBar
-import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.glassSurface
 import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.tachiyomi.ui.browse.anime.source.AnimeSourcesFilterViewModel
 import eu.kanade.tachiyomi.util.system.LocaleHelper
@@ -103,22 +101,12 @@ fun AnimeSourcesFilterHeader(
     onClickItem: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(
-        modifier = modifier
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-            .glassSurface(
-                shape = DS.radiusCard,
-                containerColor = DS.Glass.containerColor(0.84f),
-                borderColor = DS.Glass.borderColor(0.32f),
-                borderWidth = DS.strokeHairline,
-            ),
-    ) {
-        SwitchPreferenceWidget(
-            title = LocaleHelper.getSourceDisplayName(language, LocalContext.current),
-            checked = enabled,
-            onCheckedChanged = { onClickItem(language) },
-        )
-    }
+    SwitchPreferenceWidget(
+        modifier = modifier,
+        title = LocaleHelper.getSourceDisplayName(language, LocalContext.current),
+        checked = enabled,
+        onCheckedChanged = { onClickItem(language) },
+    )
 }
 
 @Composable

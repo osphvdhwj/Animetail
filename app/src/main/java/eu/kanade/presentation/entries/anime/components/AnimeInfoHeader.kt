@@ -83,8 +83,6 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
-import eu.kanade.presentation.design.glassSurface
 import eu.kanade.presentation.entries.components.DotSeparatorText
 import eu.kanade.presentation.entries.components.ItemCover
 import eu.kanade.tachiyomi.R
@@ -206,14 +204,7 @@ fun AnimeActionRow(
 
     Row(
         modifier = modifier
-            .padding(horizontal = 16.dp, vertical = 6.dp)
-            .glassSurface(
-                shape = DS.radiusCard,
-                containerColor = DS.Glass.containerColor(0.75f),
-                borderColor = DS.Glass.borderColor(0.28f),
-                borderWidth = DS.strokeHairline,
-            )
-            .padding(horizontal = 4.dp, vertical = 2.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         AnimeActionButton(
             title = if (favorite) {
@@ -338,7 +329,7 @@ fun ExpandableAnimeDescription(
                 modifier = Modifier
                     .padding(top = 8.dp)
                     .padding(vertical = 12.dp)
-                    .animateContentSize(animationSpec = spring())
+                    .animateContentSize(animationSpec = DS.Motion.fold())
                     .fillMaxWidth(),
             ) {
                 var showMenu by remember { mutableStateOf(false) }
@@ -813,15 +804,10 @@ private fun TagsChip(
     val interactionSource = remember { MutableInteractionSource() }
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
         SuggestionChip(
-            modifier = modifier.bouncyPress(pressedScale = 0.94f, interactionSource = interactionSource),
+            modifier = modifier,
             onClick = onClick,
             interactionSource = interactionSource,
             shape = DS.radiusPill,
-            border = SuggestionChipDefaults.suggestionChipBorder(
-                enabled = true,
-                borderColor = DS.Glass.borderColor(0.32f),
-                borderWidth = DS.strokeHairline,
-            ),
             label = { Text(text = text, style = MaterialTheme.typography.bodySmall) },
         )
     }

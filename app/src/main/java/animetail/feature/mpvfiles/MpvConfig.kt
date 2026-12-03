@@ -30,9 +30,13 @@ class MpvConfig(
 ) {
     private val scope = CoroutineScope(Dispatchers.IO)
     private var copyJob: Job? = null
+    @Volatile
+    private var copiedThisSession = false
 
-    fun copyFiles() {
+    fun copyFiles(force: Boolean = false) {
+        if (!force && copiedThisSession) return
         if (copyJob?.isActive == true) return
+        copiedThisSession = true
 
         copyJob = scope.launchIO {
             val mpvDir = getMpvDir()

@@ -20,8 +20,6 @@ package eu.kanade.presentation.player.components
 import android.content.res.Configuration.ORIENTATION_LANDSCAPE
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.clickable
@@ -139,6 +137,7 @@ fun PlayerSheet(
             },
         contentAlignment = Alignment.BottomCenter,
     ) {
+        val sheetShape = DS.radiusBento.copy(bottomEnd = ZeroCornerSize, bottomStart = ZeroCornerSize)
         Surface(
             modifier = Modifier
                 .sizeIn(maxWidth = maxWidth, maxHeight = maxHeight)
@@ -172,9 +171,9 @@ fun PlayerSheet(
                     WindowInsets.systemBars
                         .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                 ),
-            shape = DS.radiusBento.copy(bottomEnd = ZeroCornerSize, bottomStart = ZeroCornerSize),
-            color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.94f),
-            border = BorderStroke(DS.strokeHairline, DS.Glass.borderColor(0.35f)),
+            shape = sheetShape,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             tonalElevation = tonalElevation,
             content = {
                 BackHandler(

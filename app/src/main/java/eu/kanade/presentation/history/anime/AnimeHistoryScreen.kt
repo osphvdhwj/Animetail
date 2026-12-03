@@ -1,25 +1,43 @@
 ﻿package eu.kanade.presentation.history.anime
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.relativeDateText
 import eu.kanade.presentation.history.anime.components.AnimeHistoryItem
+import eu.kanade.presentation.history.components.HistoryDateHeader
+import eu.kanade.presentation.history.components.HistoryQuickFilterBar
+import eu.kanade.presentation.history.components.HistoryTimeFilter
+import eu.kanade.presentation.history.components.filterHistoryByTimeRange
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.tachiyomi.ui.history.anime.AnimeHistoryViewModel
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.LocalDate
 import tachiyomi.domain.history.anime.model.AnimeHistoryWithRelations
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
-import tachiyomi.presentation.core.components.ListGroupHeader
+import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
+import tachiyomi.presentation.core.screens.EmptyScreenAction
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.plus
 
@@ -33,36 +51,55 @@ fun AnimeHistoryScreen(
     onClickFavorite: (animeId: Long) -> Unit,
     onDialogChange: (AnimeHistoryViewModel.Dialog?) -> Unit,
     onMarkSeen: (AnimeHistoryWithRelations, Boolean) -> Unit,
+    onQuickRemove: ((AnimeHistoryWithRelations) -> Unit)? = null,
+    onCycleSortMode: () -> Unit = {},
+    onRetry: () -> Unit = {},
     searchQuery: String? = null,
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
-    state.list.let {
-        when {
-            it == null -> LoadingScreen(Modifier.padding(contentPadding))
+    val list = state.list
+    when {
+        state.hasError -> {
+            EmptyScreen(
+                stringRes = MR.strings.internal_error,
+                modifier = Modifier.padding(contentPadding),
+                actions = persistentListOf(
+                    EmptyScreenAction(
+                        stringRes = MR.strings.action_retry,
+                        icon = Icons.Outlined.Refresh,
+                        onClick = onRetry,
+                    ),
+                ),
+            )
+        }
 
-            it.isEmpty() -> {
-                val msg = if (!searchQuery.isNullOrEmpty()) {
-                    MR.strings.no_results_found
-                } else {
-                    AYMR.strings.information_no_recent_anime
-                }
-                EmptyScreen(
-                    stringRes = msg,
-                    modifier = Modifier.padding(contentPadding),
-                )
-            }
+        list == null -> LoadingScreen(Modifier.padding(contentPadding))
 
-            else -> {
-                AnimeHistoryScreenContent(
-                    history = it,
-                    contentPadding = contentPadding + PaddingValues(top = 4.dp, bottom = 96.dp),
-                    onClickCover = { history -> onClickCover(history.animeId) },
-                    onClickResume = { history -> onClickResume(history.animeId, history.episodeId) },
-                    onClickDelete = { item -> onDialogChange(AnimeHistoryViewModel.Dialog.Delete(item)) },
-                    onClickFavorite = { history -> onClickFavorite(history.animeId) },
-                    onMarkSeen = onMarkSeen,
-                )
+        list.isEmpty() -> {
+            val msg = if (!searchQuery.isNullOrEmpty()) {
+                MR.strings.no_results_found
+            } else {
+                AYMR.strings.information_no_recent_anime
             }
+            EmptyScreen(
+                stringRes = msg,
+                modifier = Modifier.padding(contentPadding),
+            )
+        }
+
+        else -> {
+            AnimeHistoryScreenContent(
+                history = list,
+                sortMode = state.sortMode,
+                onCycleSortMode = onCycleSortMode,
+                onQuickRemove = onQuickRemove,
+                contentPadding = contentPadding + PaddingValues(top = 4.dp, bottom = 96.dp),
+                onClickCover = { history -> onClickCover(history.animeId) },
+                onClickResume = { history -> onClickResume(history.animeId, history.episodeId) },
+                onClickDelete = { item -> onDialogChange(AnimeHistoryViewModel.Dialog.Delete(item)) },
+                onClickFavorite = { history -> onClickFavorite(history.animeId) },
+                onMarkSeen = onMarkSeen,
+            )
         }
     }
 }
@@ -70,18 +107,62 @@ fun AnimeHistoryScreen(
 @Composable
 private fun AnimeHistoryScreenContent(
     history: List<AnimeHistoryUiModel>,
+    sortMode: Int,
+    onCycleSortMode: () -> Unit,
     contentPadding: PaddingValues,
     onClickCover: (AnimeHistoryWithRelations) -> Unit,
     onClickResume: (AnimeHistoryWithRelations) -> Unit,
     onClickDelete: (AnimeHistoryWithRelations) -> Unit,
     onClickFavorite: (AnimeHistoryWithRelations) -> Unit,
     onMarkSeen: (AnimeHistoryWithRelations, Boolean) -> Unit,
+    onQuickRemove: ((AnimeHistoryWithRelations) -> Unit)?,
 ) {
+    var selectedFilter by rememberSaveable { mutableStateOf(HistoryTimeFilter.ALL) }
+    var compactMode by rememberSaveable { mutableStateOf(false) }
+    val filteredHistory = remember(history, selectedFilter) {
+        filterHistoryByTimeRange(
+            entries = history,
+            filter = selectedFilter,
+            headerDateOrNull = { (it as? AnimeHistoryUiModel.Header)?.date },
+            isFavoriteItem = { (it as? AnimeHistoryUiModel.Item)?.item?.coverData?.isAnimeFavorite == true },
+        )
+    }
+    val itemCount = remember(filteredHistory) {
+        filteredHistory.count { it is AnimeHistoryUiModel.Item }
+    }
+
     FastScrollLazyColumn(
         contentPadding = contentPadding,
     ) {
-        items(
-            items = history,
+        item(key = "history_quick_filters", contentType = "filter_bar") {
+            HistoryQuickFilterBar(
+                selectedFilter = selectedFilter,
+                onSelectFilter = { selectedFilter = it },
+                entryCount = itemCount,
+                sortMode = sortMode,
+                onCycleSortMode = onCycleSortMode,
+                compactMode = compactMode,
+                onToggleCompactMode = { compactMode = !compactMode },
+            )
+        }
+        if (filteredHistory.isEmpty()) {
+            item(key = "history_filter_empty", contentType = "empty") {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 48.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(MR.strings.no_results_found),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        } else {
+            items(
+            items = filteredHistory,
             key = {
                 when (it) {
                     is AnimeHistoryUiModel.Header -> "header_${it.date}"
@@ -97,7 +178,7 @@ private fun AnimeHistoryScreenContent(
         ) { item ->
             when (item) {
                 is AnimeHistoryUiModel.Header -> {
-                    ListGroupHeader(
+                    HistoryDateHeader(
                         modifier = Modifier.animateItem(),
                         text = relativeDateText(item.date),
                     )
@@ -108,14 +189,17 @@ private fun AnimeHistoryScreenContent(
                     AnimeHistoryItem(
                         modifier = Modifier.animateItem(),
                         history = value,
+                        compact = compactMode,
                         onClickCover = { onClickCover(value) },
                         onClickResume = { onClickResume(value) },
                         onClickDelete = { onClickDelete(value) },
                         onClickFavorite = { onClickFavorite(value) },
                         onMarkSeen = { onMarkSeen(value, it) },
+                        onQuickRemove = onQuickRemove?.let { handler -> { handler(value) } },
                     )
                 }
             }
+        }
         }
     }
 }

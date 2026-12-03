@@ -62,9 +62,16 @@ object PlayerSettingsCustomButtonScreen : Screen() {
             }
 
             is CustomButtonDialog.Delete -> {
+                val context = androidx.compose.ui.platform.LocalContext.current
                 CustomButtonDeleteDialog(
                     onDismissRequest = screenModel::dismissDialog,
-                    onDelete = { screenModel.deleteCustomButton(dialog.customButton) },
+                    onDelete = {
+                        screenModel.deleteCustomButton(dialog.customButton)
+                        eu.kanade.presentation.util.DataLossToast.show(
+                            context,
+                            "Deleted button \"${dialog.customButton.name}\"",
+                        )
+                    },
                     buttonTitle = dialog.customButton.name,
                 )
             }

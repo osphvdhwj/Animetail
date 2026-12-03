@@ -29,39 +29,47 @@ ON chapters.manga_id = max_last_read.manga_id;
 
 history:
 SELECT
-id,
-mangaId,
-chapterId,
-title,
-thumbnailUrl,
-source,
-favorite,
-cover_last_modified,
-chapterNumber,
-    lastPageRead,
-    readAt,
-    readDuration
+    historyView.id,
+    historyView.mangaId,
+    historyView.chapterId,
+    historyView.title,
+    historyView.thumbnailUrl,
+    historyView.source,
+    historyView.favorite,
+    historyView.cover_last_modified,
+    historyView.chapterNumber,
+    chapters.name AS chapterName,
+    chapters.read AS isRead,
+    historyView.lastPageRead,
+    historyView.readAt,
+    historyView.readDuration
 FROM historyView
+JOIN chapters
+ON historyView.chapterId = chapters._id
 WHERE historyView.readAt > 0
-AND maxReadAtChapterId = historyView.chapterId
+AND historyView.maxReadAtChapterId = historyView.chapterId
 AND lower(historyView.title) LIKE ('%' || :query || '%')
-ORDER BY readAt DESC;
+ORDER BY historyView.readAt DESC;
 
 getLatestHistory:
 SELECT
-id,
-mangaId,
-chapterId,
-title,
-thumbnailUrl,
-source,
-favorite,
-cover_last_modified,
-chapterNumber,
- lastPageRead,
-readAt,
-readDuration
+    historyView.id,
+    historyView.mangaId,
+    historyView.chapterId,
+    historyView.title,
+    historyView.thumbnailUrl,
+    historyView.source,
+    historyView.favorite,
+    historyView.cover_last_modified,
+    historyView.chapterNumber,
+    chapters.name AS chapterName,
+    chapters.read AS isRead,
+    historyView.lastPageRead,
+    historyView.readAt,
+    historyView.readDuration
 FROM historyView
+JOIN chapters
+ON historyView.chapterId = chapters._id
 WHERE historyView.readAt > 0
-ORDER BY readAt DESC
+ORDER BY historyView.readAt DESC
 LIMIT 1;

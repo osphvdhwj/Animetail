@@ -748,11 +748,26 @@ class RustCoreEngineTest {
     }
 
     @Test
+    fun `batchCanonicalHashes and filterHistoryIndices match Rust semantics`() {
+        val hashes = RustCoreEngine.batchCanonicalHashes(
+            listOf("[SubsPlease] Frieren (2023)", "Frieren - Season 1", "Mob Psycho 100"),
+        )
+        assertEquals(3, hashes.size)
+        assertEquals(hashes[0], hashes[1])
+        assertTrue(hashes[0] != hashes[2])
+
+        val days = longArrayOf(100L, Long.MIN_VALUE, Long.MIN_VALUE, 95L, Long.MIN_VALUE, 80L, Long.MIN_VALUE)
+        assertEquals(listOf(0, 1, 2, 3, 4), RustCoreEngine.filterHistoryIndices(days, 95L).toList())
+        assertEquals(listOf(0, 1, 2), RustCoreEngine.filterHistoryIndices(days, 100L).toList())
+        assertTrue(RustCoreEngine.filterHistoryIndices(days, 101L).isEmpty())
+    }
+
+    @Test
     fun `main activity splash, changelog, and intent routing work via RustEngine`() {
-        assertTrue(RustCoreEngine.evaluateSplashKeepOnScreen(300L, ready = true))
-        assertTrue(RustCoreEngine.evaluateSplashKeepOnScreen(2000L, ready = false))
+        assertFalse(RustCoreEngine.evaluateSplashKeepOnScreen(300L, ready = true))
+        assertTrue(RustCoreEngine.evaluateSplashKeepOnScreen(1200L, ready = false))
         assertFalse(RustCoreEngine.evaluateSplashKeepOnScreen(2000L, ready = true))
-        assertFalse(RustCoreEngine.evaluateSplashKeepOnScreen(5500L, ready = false))
+        assertFalse(RustCoreEngine.evaluateSplashKeepOnScreen(3000L, ready = false))
         assertTrue(RustCoreEngine.shouldShowChangelog(didMigration = true, isDebug = false))
         assertFalse(RustCoreEngine.shouldShowChangelog(didMigration = true, isDebug = true))
 

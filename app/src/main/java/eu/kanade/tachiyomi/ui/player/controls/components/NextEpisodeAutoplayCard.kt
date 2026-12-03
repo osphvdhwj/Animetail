@@ -5,6 +5,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,13 +42,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
-import eu.kanade.presentation.design.playerFrostedGlass
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
 /**
- * Frosted-glass Next Episode Autoplay Card overlay aligned with the video player's DS HUD style.
+ * Next Episode Autoplay Card overlay aligned with the Material 3 video player HUD style.
  */
 @Composable
 fun NextEpisodeAutoplayCard(
@@ -69,7 +69,8 @@ fun NextEpisodeAutoplayCard(
         Box(
             modifier = Modifier
                 .widthIn(min = 240.dp, max = 300.dp)
-                .playerFrostedGlass(shape = DS.radiusCard, alpha = 0.72f),
+                .clip(DS.radiusCard)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f), DS.radiusCard),
         ) {
             Column(
                 modifier = Modifier.padding(14.dp),
@@ -88,14 +89,14 @@ fun NextEpisodeAutoplayCard(
                         Icon(
                             imageVector = Icons.Default.SkipNext,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primaryContainer,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp),
                         )
                         Text(
                             text = "Up Next in ${countdownSeconds}s",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primaryContainer,
+                            color = MaterialTheme.colorScheme.primary,
                         )
                     }
 
@@ -103,13 +104,12 @@ fun NextEpisodeAutoplayCard(
                         onClick = onDismiss,
                         modifier = Modifier
                             .defaultMinSize(minWidth = 40.dp, minHeight = 40.dp)
-                            .size(32.dp)
-                            .bouncyPress(pressedScale = 0.88f),
+                            .size(32.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = stringResource(MR.strings.action_cancel),
-                            tint = Color.White.copy(alpha = 0.8f),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(16.dp),
                         )
                     }
@@ -120,7 +120,7 @@ fun NextEpisodeAutoplayCard(
                     text = nextEpisodeTitle,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -138,8 +138,8 @@ fun NextEpisodeAutoplayCard(
                         .fillMaxWidth()
                         .height(4.dp)
                         .clip(DS.radiusPill),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    trackColor = Color.White.copy(alpha = 0.18f),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 )
 
                 Spacer(modifier = Modifier.height(2.dp))
@@ -151,24 +151,19 @@ fun NextEpisodeAutoplayCard(
                 ) {
                     OutlinedButton(
                         onClick = onDismiss,
-                        modifier = Modifier
-                            .weight(1f)
-                            .bouncyPress(pressedScale = 0.94f),
+                        modifier = Modifier.weight(1f),
                         shape = DS.radiusPill,
                         contentPadding = PaddingValues(vertical = 6.dp),
                     ) {
                         Text(
                             text = stringResource(MR.strings.action_cancel),
-                            color = Color.White,
                             fontSize = 12.sp,
                         )
                     }
 
                     Button(
                         onClick = onPlayNext,
-                        modifier = Modifier
-                            .weight(1f)
-                            .bouncyPress(pressedScale = 0.94f),
+                        modifier = Modifier.weight(1f),
                         shape = DS.radiusPill,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,

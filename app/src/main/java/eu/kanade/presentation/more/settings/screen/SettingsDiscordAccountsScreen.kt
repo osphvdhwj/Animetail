@@ -35,6 +35,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.model.StateScreenModel
+import cafe.adriel.voyager.core.model.rememberScreenModel
+import cafe.adriel.voyager.core.model.screenModelScope
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
@@ -47,7 +49,6 @@ import eu.kanade.tachiyomi.ui.setting.connections.DiscordLoginActivity
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import logcat.logcat
-import mihon.core.migration.Migrator.scope
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -60,7 +61,8 @@ object DiscordAccountsScreen : Screen {
 
     @Composable
     override fun Content() {
-        DiscordAccountsScreenContent()
+        val screenModel = rememberScreenModel { DiscordAccountsScreenModel() }
+        DiscordAccountsScreenContent(screenModel)
     }
 }
 
@@ -72,10 +74,9 @@ data class DiscordAccountsScreenState(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DiscordAccountsScreenContent() {
+private fun DiscordAccountsScreenContent(screenModel: DiscordAccountsScreenModel) {
     val context = LocalContext.current
     val navigator = LocalNavigator.currentOrThrow
-    val screenModel = remember { DiscordAccountsScreenModel() }
     val state by screenModel.state.collectAsState()
 
     val noAccountsFoundString = stringResource(TLMR.strings.no_accounts_found)
@@ -161,7 +162,7 @@ class DiscordAccountsScreenModel : StateScreenModel<DiscordAccountsScreenState>(
     private var noAccountsFoundString: String = ""
 
     init {
-        scope.launch {
+        screenModelScope.launch {
             connectionsPreferences.discordAccounts().changes()
                 .collect { loadAccounts() }
         }
@@ -173,7 +174,7 @@ class DiscordAccountsScreenModel : StateScreenModel<DiscordAccountsScreenState>(
     }
 
     private fun loadAccounts() {
-        scope.launch {
+        screenModelScope.launch {
             mutableState.update { it.copy(isLoading = true, error = null) }
             runCatching {
                 val accounts = discord.getAccounts()
@@ -206,7 +207,7 @@ class DiscordAccountsScreenModel : StateScreenModel<DiscordAccountsScreenState>(
     }
 
     fun removeAccount(accountId: String) {
-        scope.launch {
+        screenModelScope.launch {
             mutableState.update { it.copy(isLoading = true, error = null) }
             runCatching {
                 discord.removeAccount(accountId)
@@ -218,7 +219,7 @@ class DiscordAccountsScreenModel : StateScreenModel<DiscordAccountsScreenState>(
     }
 
     fun setActiveAccount(accountId: String) {
-        scope.launch {
+        screenModelScope.launch {
             mutableState.update { it.copy(isLoading = true, error = null) }
             runCatching {
                 discord.setActiveAccount(accountId)

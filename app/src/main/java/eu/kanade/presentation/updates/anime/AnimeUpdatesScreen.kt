@@ -58,6 +58,7 @@ fun AnimeUpdateScreen(
     onMultiDeleteClicked: (List<AnimeUpdatesItem>) -> Unit,
     onUpdateSelected: (AnimeUpdatesItem, Boolean, Boolean, Boolean) -> Unit,
     onOpenEpisode: (AnimeUpdatesItem, altPlayer: Boolean) -> Unit,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     BackHandler(enabled = state.selectionMode, onBack = { onSelectAll(false) })
 
@@ -75,52 +76,34 @@ fun AnimeUpdateScreen(
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         containerColor = Color.Transparent,
-        contentWindowInsets = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
-    ) { contentPadding ->
+        contentWindowInsets = WindowInsets(0),
+    ) { innerPadding ->
+        val combinedPadding = innerPadding + contentPadding
         when {
-            state.isLoading -> LoadingScreen(Modifier.padding(contentPadding))
+            state.isLoading -> LoadingScreen(Modifier.padding(combinedPadding))
 
             state.items.isEmpty() -> EmptyScreen(
                 stringRes = MR.strings.information_no_recent,
-                modifier = Modifier.padding(contentPadding),
+                modifier = Modifier.padding(combinedPadding),
             )
 
             else -> {
-                val scope = rememberCoroutineScope()
-                var isRefreshing by remember { mutableStateOf(false) }
-
-                PullRefresh(
-                    refreshing = isRefreshing,
-                    onRefresh = {
-                        val started = onUpdateLibrary()
-                        if (!started) return@PullRefresh
-                        scope.launch {
-                            // Fake refresh status but hide it after a second as it's a long running task
-                            isRefreshing = true
-                            delay(1.seconds)
-                            isRefreshing = false
-                        }
-                    },
-                    enabled = !state.selectionMode,
-                    indicatorPadding = contentPadding,
+                eu.kanade.presentation.updates.UpdatesRefreshList(
+                    contentPadding = combinedPadding,
+                    selectionMode = state.selectionMode,
+                    onUpdateLibrary = onUpdateLibrary,
                 ) {
-                    FastScrollLazyColumn(
-                        contentPadding = contentPadding + PaddingValues(
-                            bottom = if (state.selectionMode) 0.dp else DS.navIslandBottomClearance,
-                        ),
-                    ) {
-                        animeUpdatesLastUpdatedItem(lastUpdated)
-                        animeUpdatesSummaryItem(state.items.size)
+                    animeUpdatesLastUpdatedItem(lastUpdated)
+                    animeUpdatesSummaryItem(state.items.size)
 
-                        animeUpdatesUiItems(
-                            uiModels = state.getUiModel(),
-                            selectionMode = state.selectionMode,
-                            onUpdateSelected = onUpdateSelected,
-                            onClickCover = onClickCover,
-                            onClickUpdate = onOpenEpisode,
-                            onDownloadEpisode = onDownloadEpisode,
-                        )
-                    }
+                    animeUpdatesUiItems(
+                        uiModels = state.getUiModel(),
+                        selectionMode = state.selectionMode,
+                        onUpdateSelected = onUpdateSelected,
+                        onClickCover = onClickCover,
+                        onClickUpdate = onOpenEpisode,
+                        onDownloadEpisode = onDownloadEpisode,
+                    )
                 }
             }
         }

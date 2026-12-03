@@ -1,52 +1,35 @@
 package eu.kanade.presentation.more
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.exclude
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.GetApp
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.QueryStats
-import androidx.compose.material.icons.outlined.SdStorage
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material.icons.outlined.VideoSettings
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ScaffoldDefaults
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.ui.model.NavStyle
-import eu.kanade.presentation.components.AppBar
-import eu.kanade.presentation.components.QuickActionTile
-import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.glassBento
-import eu.kanade.presentation.more.settings.screen.about.AboutScreen
 import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.tachiyomi.R
@@ -57,11 +40,11 @@ import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.util.plus
 
 /**
- * A recently watched/read entry surfaced as a native preference row on More.
+ * A recently watched/read entry surfaced when History is moved into More.
  */
 data class RecentHistoryEntry(
     val id: Long,
@@ -75,115 +58,6 @@ data class RecentHistoryEntry(
 )
 
 @Composable
-private fun MoreQuickActionsGrid(
-    downloadQueueState: DownloadQueueState,
-    onClickDownloadQueue: () -> Unit,
-    onClickStats: () -> Unit,
-    onClickCategories: () -> Unit,
-    onClickStorage: () -> Unit,
-) {
-    val downloadCount = when (downloadQueueState) {
-        is DownloadQueueState.Downloading -> downloadQueueState.pending
-        is DownloadQueueState.Paused -> downloadQueueState.pending
-        else -> 0
-    }
-    val downloadLabel = if (downloadCount > 0) {
-        "${stringResource(MR.strings.label_download_queue)} ($downloadCount)"
-    } else {
-        stringResource(MR.strings.label_download_queue)
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            QuickActionTile(
-                icon = Icons.Outlined.GetApp,
-                label = downloadLabel,
-                onClick = onClickDownloadQueue,
-                modifier = Modifier.weight(1f),
-            )
-            QuickActionTile(
-                icon = Icons.Outlined.QueryStats,
-                label = stringResource(MR.strings.label_stats),
-                onClick = onClickStats,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            QuickActionTile(
-                icon = Icons.AutoMirrored.Outlined.Label,
-                label = stringResource(AYMR.strings.general_categories),
-                onClick = onClickCategories,
-                modifier = Modifier.weight(1f),
-            )
-            QuickActionTile(
-                icon = Icons.Outlined.Storage,
-                label = stringResource(AYMR.strings.label_storage),
-                onClick = onClickStorage,
-                modifier = Modifier.weight(1f),
-            )
-        }
-    }
-}
-
-@Composable
-private fun MoreGroupCard(
-    title: String? = null,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-    ) {
-        if (!title.isNullOrBlank()) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 6.dp, bottom = 6.dp),
-            )
-        }
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .glassBento(
-                    shape = DS.radiusHero,
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.78f),
-                    borderColor = DS.Glass.borderColor(0.24f),
-                    elevation = DS.elevationNone,
-                ),
-            shape = DS.radiusHero,
-            color = Color.Transparent,
-        ) {
-            Column {
-                content()
-            }
-        }
-    }
-}
-
-@Composable
-private fun MoreGroupDivider() {
-    HorizontalDivider(
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.16f),
-        modifier = Modifier.padding(horizontal = 16.dp),
-    )
-}
-
-@Composable
 fun MoreScreen(
     downloadQueueStateProvider: () -> DownloadQueueState,
     downloadedOnly: Boolean,
@@ -191,6 +65,7 @@ fun MoreScreen(
     incognitoMode: Boolean,
     onIncognitoModeChange: (Boolean) -> Unit,
     // SY -->
+    @Suppress("UNUSED_PARAMETER")
     showNavUpdates: Boolean,
     showNavHistory: Boolean,
     // SY <--
@@ -212,54 +87,87 @@ fun MoreScreen(
     onClickAbout: () -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
-    val navBottomInset = WindowInsets.navigationBars
-        .only(WindowInsetsSides.Bottom)
-        .asPaddingValues()
-        .calculateBottomPadding()
+    val downloadQueueState = downloadQueueStateProvider()
+    val downloadSubtitle = when (downloadQueueState) {
+        DownloadQueueState.Stopped -> null
+        is DownloadQueueState.Paused -> {
+            val pending = downloadQueueState.pending
+            if (pending == 0) {
+                stringResource(MR.strings.paused)
+            } else {
+                "${stringResource(MR.strings.paused)} • ${
+                    pluralStringResource(
+                        MR.plurals.download_queue_summary,
+                        count = pending,
+                        pending,
+                    )
+                }"
+            }
+        }
+        is DownloadQueueState.Downloading -> {
+            val pending = downloadQueueState.pending
+            pluralStringResource(MR.plurals.download_queue_summary, count = pending, pending)
+        }
+    }
 
     Scaffold(
-        topBar = { scrollBehavior ->
-            AppBar(
-                title = stringResource(MR.strings.label_more),
-                actions = {
-                    IconButton(onClick = onClickSettings) {
-                        Icon(
-                            imageVector = Icons.Outlined.Settings,
-                            contentDescription = stringResource(MR.strings.label_settings),
-                        )
-                    }
-                },
-                scrollBehavior = scrollBehavior,
-            )
-        },
-        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.exclude(
-            WindowInsets.navigationBars.only(WindowInsetsSides.Bottom),
-        ),
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Horizontal),
     ) { contentPadding ->
         ScrollbarLazyColumn(
-            contentPadding = contentPadding + PaddingValues(bottom = maxOf(104.dp, 96.dp + navBottomInset)),
+            modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars),
+            contentPadding = contentPadding,
         ) {
-            item(
-                key = "more_quick_actions",
-                contentType = "quick_actions",
-            ) {
-                MoreQuickActionsGrid(
-                    downloadQueueState = downloadQueueStateProvider(),
-                    onClickDownloadQueue = onClickDownloadQueue,
-                    onClickStats = onClickStats,
-                    onClickCategories = onClickCategories,
-                    onClickStorage = onClickStorage,
+            item(key = "logo_header") {
+                LogoHeader()
+            }
+
+            item(key = "downloaded_only") {
+                SwitchPreferenceWidget(
+                    title = stringResource(MR.strings.label_downloaded_only),
+                    subtitle = stringResource(MR.strings.downloaded_only_summary),
+                    icon = Icons.Outlined.CloudOff,
+                    checked = downloadedOnly,
+                    onCheckedChanged = onDownloadedOnlyChange,
+                )
+            }
+
+            item(key = "incognito_mode") {
+                SwitchPreferenceWidget(
+                    title = stringResource(MR.strings.pref_incognito_mode),
+                    subtitle = stringResource(MR.strings.pref_incognito_mode_summary),
+                    icon = ImageVector.vectorResource(R.drawable.ic_glasses_24dp),
+                    checked = incognitoMode,
+                    onCheckedChanged = onIncognitoModeChange,
+                )
+            }
+
+            item(key = "divider_modes") {
+                HorizontalDivider()
+            }
+
+            item(key = "alt_nav_tab") {
+                TextPreferenceWidget(
+                    title = navStyle.moreTab.options.title,
+                    icon = navStyle.moreIcon,
+                    onPreferenceClick = onClickAlt,
                 )
             }
 
             val isHistoryInNavBar = showNavHistory && navStyle != NavStyle.MOVE_HISTORY_TO_MORE
+            if (!isHistoryInNavBar && navStyle != NavStyle.MOVE_HISTORY_TO_MORE) {
+                item(key = "history_row") {
+                    TextPreferenceWidget(
+                        title = stringResource(MR.strings.history),
+                        icon = Icons.Outlined.History,
+                        onPreferenceClick = onClickHistory,
+                    )
+                }
+            }
+
             if (!isHistoryInNavBar) {
                 val recentHistory = recentHistoryProvider()
                 if (recentHistory.isNotEmpty()) {
-                    item(
-                        key = "more_recent_rail",
-                        contentType = "recent_rail",
-                    ) {
+                    item(key = "more_recent_rail") {
                         val mappedHistory = remember(recentHistory) {
                             recentHistory.map { entry ->
                                 eu.kanade.presentation.history.components.RecentHistoryEntry(
@@ -284,88 +192,98 @@ fun MoreScreen(
                 }
             }
 
-            item(
-                key = "more_prefs_group",
-                contentType = "bento_group",
-            ) {
-                MoreGroupCard(title = stringResource(TLMR.strings.more_group_preferences)) {
-                    SwitchPreferenceWidget(
-                        title = stringResource(MR.strings.label_downloaded_only),
-                        icon = Icons.Outlined.CloudOff,
-                        checked = downloadedOnly,
-                        onCheckedChanged = onDownloadedOnlyChange,
-                    )
-                    MoreGroupDivider()
-                    SwitchPreferenceWidget(
-                        title = stringResource(MR.strings.pref_incognito_mode),
-                        icon = ImageVector.vectorResource(R.drawable.ic_glasses_24dp),
-                        checked = incognitoMode,
-                        onCheckedChanged = onIncognitoModeChange,
-                    )
-                    MoreGroupDivider()
-                    TextPreferenceWidget(
-                        title = navStyle.moreTab.options.title,
-                        icon = navStyle.moreIcon,
-                        onPreferenceClick = onClickAlt,
-                    )
-                }
+            item(key = "download_queue") {
+                TextPreferenceWidget(
+                    title = stringResource(MR.strings.label_download_queue),
+                    subtitle = downloadSubtitle,
+                    icon = Icons.Outlined.GetApp,
+                    onPreferenceClick = onClickDownloadQueue,
+                )
             }
 
-            item(
-                key = "more_media_tools_group",
-                contentType = "bento_group",
-            ) {
-                MoreGroupCard(title = stringResource(AYMR.strings.label_player)) {
-                    TextPreferenceWidget(
-                        title = stringResource(TLMR.strings.local_video_title),
-                        icon = Icons.Outlined.VideoLibrary,
-                        onPreferenceClick = onClickPlayLocalVideo,
-                    )
-                    MoreGroupDivider()
-                    TextPreferenceWidget(
-                        title = stringResource(TLMR.strings.network_stream),
-                        icon = Icons.Outlined.Link,
-                        onPreferenceClick = onClickNetworkStream,
-                    )
-                    MoreGroupDivider()
-                    TextPreferenceWidget(
-                        title = stringResource(AYMR.strings.label_player_settings),
-                        icon = Icons.Outlined.VideoSettings,
-                        onPreferenceClick = onClickPlayerSettings,
-                    )
-                }
+            item(key = "categories") {
+                TextPreferenceWidget(
+                    title = stringResource(AYMR.strings.general_categories),
+                    icon = Icons.AutoMirrored.Outlined.Label,
+                    onPreferenceClick = onClickCategories,
+                )
             }
 
-            item(
-                key = "more_settings_group",
-                contentType = "bento_group",
-            ) {
-                MoreGroupCard(title = stringResource(TLMR.strings.more_group_settings)) {
-                    TextPreferenceWidget(
-                        title = stringResource(MR.strings.label_data_storage),
-                        icon = Icons.Outlined.SdStorage,
-                        onPreferenceClick = onClickDataAndStorage,
-                    )
-                    MoreGroupDivider()
-                    TextPreferenceWidget(
-                        title = stringResource(MR.strings.label_settings),
-                        icon = Icons.Outlined.Settings,
-                        onPreferenceClick = onClickSettings,
-                    )
-                    MoreGroupDivider()
-                    TextPreferenceWidget(
-                        title = stringResource(MR.strings.pref_category_about),
-                        subtitle = "${stringResource(MR.strings.app_name)} ${AboutScreen.getVersionName(withBuildDate = false)}",
-                        icon = Icons.Outlined.Info,
-                        onPreferenceClick = onClickAbout,
-                    )
-                    MoreGroupDivider()
-                    TextPreferenceWidget(
-                        title = stringResource(MR.strings.label_help),
-                        icon = Icons.AutoMirrored.Outlined.HelpOutline,
-                        onPreferenceClick = { uriHandler.openUri(Constants.URL_HELP) },
-                    )
-                }
+            item(key = "stats") {
+                TextPreferenceWidget(
+                    title = stringResource(MR.strings.label_stats),
+                    icon = Icons.Outlined.QueryStats,
+                    onPreferenceClick = onClickStats,
+                )
+            }
+
+            item(key = "storage") {
+                TextPreferenceWidget(
+                    title = stringResource(AYMR.strings.label_storage),
+                    icon = Icons.Outlined.Storage,
+                    onPreferenceClick = onClickStorage,
+                )
+            }
+
+            item(key = "network_stream") {
+                TextPreferenceWidget(
+                    title = stringResource(TLMR.strings.network_stream),
+                    subtitle = stringResource(TLMR.strings.network_stream_summary),
+                    icon = Icons.Outlined.Link,
+                    onPreferenceClick = onClickNetworkStream,
+                )
+            }
+
+            item(key = "local_video") {
+                TextPreferenceWidget(
+                    title = stringResource(TLMR.strings.local_video_title),
+                    icon = Icons.Outlined.VideoLibrary,
+                    onPreferenceClick = onClickPlayLocalVideo,
+                )
+            }
+
+            item(key = "data_and_storage") {
+                TextPreferenceWidget(
+                    title = stringResource(MR.strings.label_data_storage),
+                    icon = Icons.Outlined.Storage,
+                    onPreferenceClick = onClickDataAndStorage,
+                )
+            }
+
+            item(key = "divider_settings") {
+                HorizontalDivider()
+            }
+
+            item(key = "player_settings") {
+                TextPreferenceWidget(
+                    title = stringResource(AYMR.strings.label_player_settings),
+                    icon = Icons.Outlined.VideoSettings,
+                    onPreferenceClick = onClickPlayerSettings,
+                )
+            }
+
+            item(key = "settings") {
+                TextPreferenceWidget(
+                    title = stringResource(MR.strings.label_settings),
+                    icon = Icons.Outlined.Settings,
+                    onPreferenceClick = onClickSettings,
+                )
+            }
+
+            item(key = "about") {
+                TextPreferenceWidget(
+                    title = stringResource(MR.strings.pref_category_about),
+                    icon = Icons.Outlined.Info,
+                    onPreferenceClick = onClickAbout,
+                )
+            }
+
+            item(key = "help") {
+                TextPreferenceWidget(
+                    title = stringResource(MR.strings.label_help),
+                    icon = Icons.AutoMirrored.Outlined.HelpOutline,
+                    onPreferenceClick = { uriHandler.openUri(Constants.URL_HELP) },
+                )
             }
         }
     }

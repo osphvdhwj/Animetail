@@ -34,7 +34,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.glassBento
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -102,18 +101,18 @@ fun StorageScreenContent(
 
                     // Proportional Visualizer Bar
                     if (state.items.isNotEmpty() && totalSize > 0f) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .glassBento(
-                                    shape = DS.radiusBento,
-                                    containerColor = DS.Glass.containerColor(0.84f),
-                                    borderColor = DS.Glass.borderColor(0.32f),
-                                    elevation = DS.elevationLow,
-                                )
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        Surface(
+                            shape = DS.radiusBento,
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            tonalElevation = 1.dp,
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -176,6 +175,7 @@ fun StorageScreenContent(
                                         }
                                     }
                                 }
+                            }
                         }
                     }
 
@@ -195,8 +195,8 @@ fun StorageScreenContent(
                         singleLine = true,
                         shape = DS.radiusPill,
                         colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedContainerColor = DS.Glass.containerColor(0.78f),
-                            focusedContainerColor = DS.Glass.containerColorHigh(0.90f),
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                         ),
                     )
                 }

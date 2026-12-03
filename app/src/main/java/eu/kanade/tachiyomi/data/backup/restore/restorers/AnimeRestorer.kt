@@ -96,10 +96,10 @@ class AnimeRestorer(
                 isSync = isSync,
             )
 
-            if (isSync) {
-                animesQueries.resetIsSyncing()
-                episodesQueries.resetIsSyncing()
-            }
+            // Always clear is_syncing after restore because updateAnime sets is_syncing = 1
+            // even during non-sync manual restores.
+            animesQueries.resetIsSyncing()
+            episodesQueries.resetIsSyncing()
         }
     }
 

@@ -17,7 +17,7 @@
 
 package eu.kanade.tachiyomi.ui.player.controls.components
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -38,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,7 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import eu.kanade.presentation.design.bouncyPress
+import eu.kanade.presentation.design.DS
 import eu.kanade.tachiyomi.ui.player.controls.LocalPlayerButtonsClickEvent
 import tachiyomi.presentation.core.components.material.Button
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
@@ -77,21 +78,24 @@ fun ControlsGroup(
     }
 }
 
-/** Shared mpvEx translucent M3 Expressive surface for player controls, pills, and cards. */
+/** Shared Material 3 surface for player overlay controls, pills, and cards. */
 @Composable
 fun ControlsSurface(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(50),
     hideBackground: Boolean = LocalHidePlayerButtonsBackground.current,
-    alpha: Float = 0.55f,
+    alpha: Float = 0.72f,
     content: @Composable () -> Unit,
 ) {
     Surface(
         modifier = modifier,
         shape = shape,
-        color = if (hideBackground) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer.copy(alpha = alpha),
+        color = if (hideBackground) {
+            Color.Transparent
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = alpha)
+        },
         contentColor = if (hideBackground) Color.White else MaterialTheme.colorScheme.onSurface,
-        border = if (hideBackground) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
         content = content,
     )
 }
@@ -115,7 +119,11 @@ fun ControlsButton(
     val interactionSource = remember { MutableInteractionSource() }
     val clickEvent = LocalPlayerButtonsClickEvent.current
     val resolvedColor = color ?: MaterialTheme.colorScheme.onSurface
-    val iconColor = if (enabled) resolvedColor else resolvedColor.copy(alpha = DISABLED_ALPHA)
+    val iconColor by animateColorAsState(
+        targetValue = if (enabled) resolvedColor else resolvedColor.copy(alpha = DISABLED_ALPHA),
+        animationSpec = DS.Motion.fast(),
+        label = "controls_button_tint",
+    )
 
     val content: @Composable () -> Unit = {
         Box(
@@ -147,7 +155,6 @@ fun ControlsButton(
         ControlsSurface(
             modifier = modifier
                 .padding(horizontal = horizontalSpacing)
-                .bouncyPress(enabled = enabled, pressedScale = 0.88f, interactionSource = interactionSource)
                 .alpha(if (enabled) 1f else 0.5f),
             shape = CircleShape,
             hideBackground = hideBackground,
@@ -155,9 +162,7 @@ fun ControlsButton(
         )
     } else {
         Box(
-            modifier = modifier
-                .padding(horizontal = horizontalSpacing)
-                .bouncyPress(enabled = enabled, pressedScale = 0.88f, interactionSource = interactionSource),
+            modifier = modifier.padding(horizontal = horizontalSpacing),
             contentAlignment = Alignment.Center,
         ) {
             content()
@@ -211,14 +216,14 @@ fun ControlsButton(
 
     if (useSurface) {
         ControlsSurface(
-            modifier = modifier.bouncyPress(pressedScale = 0.90f, interactionSource = interactionSource),
+            modifier = modifier,
             shape = RoundedCornerShape(50),
             hideBackground = hideBackground,
             content = innerContent,
         )
     } else {
         Box(
-            modifier = modifier.bouncyPress(pressedScale = 0.90f, interactionSource = interactionSource),
+            modifier = modifier,
             contentAlignment = Alignment.Center,
         ) {
             innerContent()

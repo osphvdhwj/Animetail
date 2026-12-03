@@ -23,15 +23,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.FoldingTopBar
-import eu.kanade.presentation.design.bouncyPress
-import eu.kanade.presentation.design.rememberTopBarFoldState
 import eu.kanade.tachiyomi.ui.browse.feed.FeedScreenModel
 import kotlinx.coroutines.launch
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -55,14 +51,12 @@ fun TabbedScreen(
     feedScreenModel: FeedScreenModel? = null,
     // KMK <--
     titleContent: (@Composable (TabContent) -> Unit)? = null,
+    showTabRow: Boolean = true,
 ) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-    val foldState = rememberTopBarFoldState()
-    LaunchedEffect(state.currentPage) { foldState.reset() }
 
     Scaffold(
-        modifier = Modifier.nestedScroll(foldState.nestedScrollConnection),
         topBar = {
             if (titleRes != null) {
                 val currentPage = state.currentPage.coerceIn(0, tabs.lastIndex)
@@ -81,27 +75,25 @@ fun TabbedScreen(
                     else -> ({})
                 }
 
-                FoldingTopBar(visible = foldState.isVisible || !actualQuery.isNullOrEmpty()) {
-                    SearchToolbar(
-                        titleContent = {
-                            if (titleContent != null) {
-                                titleContent(tab)
-                            } else {
-                                AppBarTitle(
-                                    stringResource(titleRes),
-                                    modifier = modifier,
-                                    null,
-                                    tab.numberTitle,
-                                )
-                            }
-                        },
-                        searchEnabled = searchEnabled,
-                        searchQuery = if (searchEnabled) actualQuery else null,
-                        onChangeSearchQuery = actualOnChange,
-                        actions = { AppBarActions(tab.actions) },
-                        navigateUp = tab.navigateUp,
-                    )
-                }
+                SearchToolbar(
+                    titleContent = {
+                        if (titleContent != null) {
+                            titleContent(tab)
+                        } else {
+                            AppBarTitle(
+                                stringResource(titleRes),
+                                modifier = modifier,
+                                null,
+                                tab.numberTitle,
+                            )
+                        }
+                    },
+                    searchEnabled = searchEnabled,
+                    searchQuery = if (searchEnabled) actualQuery else null,
+                    onChangeSearchQuery = actualOnChange,
+                    actions = { AppBarActions(tab.actions) },
+                    navigateUp = tab.navigateUp,
+                )
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -113,28 +105,24 @@ fun TabbedScreen(
                 end = contentPadding.calculateEndPadding(LocalLayoutDirection.current),
             ),
         ) {
-            FlexibleTabRow(
-                scrollable = scrollable,
-                selectedTabIndex = state.currentPage.coerceIn(0, tabs.lastIndex),
-            ) {
-                tabs.forEachIndexed { index, tab ->
-                    val interactionSource = remember(index) { MutableInteractionSource() }
-                    Tab(
-                        modifier = Modifier.bouncyPress(
-                            pressedScale = 0.94f,
-                            interactionSource = interactionSource,
-                        ),
-                        interactionSource = interactionSource,
-                        selected = state.currentPage == index,
-                        onClick = { scope.launch { state.animateScrollToPage(index) } },
-                        text = {
-                            TabText(
-                                text = stringResource(tab.titleRes),
-                                badgeCount = tab.badgeNumber,
-                            )
-                        },
-                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+            if (showTabRow) {
+                FlexibleTabRow(
+                    scrollable = scrollable,
+                    selectedTabIndex = state.currentPage.coerceIn(0, tabs.lastIndex),
+                ) {
+                    tabs.forEachIndexed { index, tab ->
+                        Tab(
+                            selected = state.currentPage == index,
+                            onClick = { scope.launch { state.animateScrollToPage(index) } },
+                            text = {
+                                TabText(
+                                    text = stringResource(tab.titleRes),
+                                    badgeCount = tab.badgeNumber,
+                                )
+                            },
+                            unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
 
@@ -170,10 +158,7 @@ private fun FlexibleTabRow(
     block: @Composable () -> Unit,
 ) {
     val tabDivider: @Composable () -> Unit = {
-        HorizontalDivider(
-            thickness = DS.strokeHairline,
-            color = DS.Glass.borderColor(0.28f),
-        )
+        HorizontalDivider()
     }
     return if (scrollable) {
         PrimaryScrollableTabRow(

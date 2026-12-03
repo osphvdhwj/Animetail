@@ -2,6 +2,7 @@ package eu.kanade.presentation.more.stats.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -14,19 +15,19 @@ import androidx.compose.material.icons.outlined.QueryStats
 import androidx.compose.material.icons.outlined.ViewStream
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyClickable
-import eu.kanade.presentation.design.glassPill
 
 enum class StatsGranularity(
     val title: String,
@@ -46,69 +47,69 @@ fun StatsGranularitySelector(
     onSelectMode: (StatsGranularity) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    Surface(
+        shape = DS.radiusPill,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp)
-            .glassPill(
-                containerColor = DS.Glass.containerColor(0.84f),
-                borderColor = DS.Glass.borderColor(0.32f),
-            )
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+            .padding(vertical = 4.dp),
     ) {
-        StatsGranularity.values().forEach { mode ->
-            val isSelected = mode == selectedMode
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            StatsGranularity.values().forEach { mode ->
+                val isSelected = mode == selectedMode
 
-            val containerColor by animateColorAsState(
-                targetValue = if (isSelected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    Color.Transparent
-                },
-                animationSpec = DS.Motion.emphasized(),
-                label = "granularityContainer",
-            )
+                val containerColor by animateColorAsState(
+                    targetValue = if (isSelected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        Color.Transparent
+                    },
+                    animationSpec = DS.Motion.emphasized(),
+                    label = "granularityContainer",
+                )
 
-            val contentColor by animateColorAsState(
-                targetValue = if (isSelected) {
-                    MaterialTheme.colorScheme.onPrimary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                animationSpec = DS.Motion.emphasized(),
-                label = "granularityContent",
-            )
+                val contentColor by animateColorAsState(
+                    targetValue = if (isSelected) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    animationSpec = DS.Motion.emphasized(),
+                    label = "granularityContent",
+                )
 
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .bouncyClickable(
-                        pressedScale = 0.94f,
-                        shape = DS.radiusPill,
-                        onClick = { onSelectMode(mode) },
-                    )
-                    .background(containerColor, DS.radiusPill)
-                    .padding(vertical = 10.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(DS.radiusPill)
+                        .background(containerColor, DS.radiusPill)
+                        .clickable { onSelectMode(mode) }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        imageVector = mode.icon,
-                        contentDescription = null,
-                        tint = contentColor,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Text(
-                        text = mode.title,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = contentColor,
-                        fontSize = 12.sp,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = mode.icon,
+                            contentDescription = null,
+                            tint = contentColor,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = mode.title,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = contentColor,
+                            fontSize = 12.sp,
+                        )
+                    }
                 }
             }
         }

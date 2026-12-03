@@ -26,6 +26,10 @@ object AnimeHistoryMapper {
         isFavorite: Boolean,
         coverLastModified: Long,
         episodeNumber: Double,
+        episodeName: String,
+        seen: Boolean,
+        lastSecondSeen: Long,
+        totalSeconds: Long,
         seenAt: Date?,
     ): AnimeHistoryWithRelations = AnimeHistoryWithRelations(
         id = historyId,
@@ -41,5 +45,9 @@ object AnimeHistoryMapper {
             url = thumbnailUrl,
             lastModified = coverLastModified,
         ),
+        episodeName = episodeName,
+        seen = seen,
+        lastSecondSeen = lastSecondSeen,
+        totalSeconds = totalSeconds,
     )
 }

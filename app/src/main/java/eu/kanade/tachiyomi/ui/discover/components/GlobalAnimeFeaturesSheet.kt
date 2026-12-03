@@ -224,7 +224,6 @@ private fun HubFeatureCard(
     Surface(
         shape = DS.radiusCard,
         color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(DS.strokeHairline, DS.Glass.borderColor(0.25f)),
         modifier = modifier
             .clip(DS.radiusCard)
             .clickable(onClick = onClick),

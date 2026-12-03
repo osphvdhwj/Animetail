@@ -191,6 +191,24 @@ pub fn evaluate_library_update_filters(flags_bitmask: &[i32], restrictions_mask:
         .collect()
 }
 
+/// Filters grouped history entries by minimum epoch day.
+/// `header_epoch_days[i] == i64::MIN` marks an item row; any other value is a header epoch day.
+pub fn filter_history_indices(header_epoch_days: &[i64], min_epoch_day: i64) -> Vec<i32> {
+    let mut kept = Vec::with_capacity(header_epoch_days.len());
+    let mut include_group = false;
+    for (idx, &day) in header_epoch_days.iter().enumerate() {
+        if day != i64::MIN {
+            include_group = day >= min_epoch_day;
+            if include_group {
+                kept.push(idx as i32);
+            }
+        } else if include_group {
+            kept.push(idx as i32);
+        }
+    }
+    kept
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -229,5 +247,13 @@ mod tests {
     fn evaluates_update_restrictions() {
         let res = evaluate_library_update_filters(&[0b00000, 0b00011, 0b00101, 0b01001, 0b10001, 0b00001], 0b1111);
         assert_eq!(res, vec![1, 2, 3, 4, 5, 0]);
+    }
+
+    #[test]
+    fn filters_history_groups_by_min_epoch_day() {
+        let days = [100, i64::MIN, i64::MIN, 95, i64::MIN, 80, i64::MIN];
+        assert_eq!(filter_history_indices(&days, 95), vec![0, 1, 2, 3, 4]);
+        assert_eq!(filter_history_indices(&days, 100), vec![0, 1, 2]);
+        assert_eq!(filter_history_indices(&days, 101), Vec::<i32>::new());
     }
 }

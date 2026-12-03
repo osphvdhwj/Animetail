@@ -107,7 +107,22 @@ class HomeFeedScreenModel(
         val hideCompletedInRecommended: Boolean = false,
         val enableTmdb: Boolean = true,
         val enableAnilist: Boolean = true,
+        val sectionOrder: List<String> = DEFAULT_SECTION_ORDER,
     )
+
+    companion object {
+        val DEFAULT_SECTION_ORDER = listOf(
+            "featured",
+            "continue",
+            "airing_today",
+            "because_you_watched",
+            "recommended",
+            "popular_movies",
+            "popular_series",
+            "popular_anime",
+            "popular_manga",
+        )
+    }
 
     // In-memory caches updated by individual observers
     private var cachedLibraryAnime: List<LibraryAnime> = emptyList()
@@ -180,6 +195,22 @@ class HomeFeedScreenModel(
             "popular_series" -> uiPreferences.homeShowPopularSeries.set(!uiPreferences.homeShowPopularSeries.get())
         }
         updateStateWithData()
+    }
+
+    fun moveSection(key: String, delta: Int) {
+        val current = parseSectionOrder(uiPreferences.homeSectionOrder.get()).toMutableList()
+        val idx = current.indexOf(key)
+        val target = idx + delta
+        if (idx >= 0 && target in current.indices) {
+            current[idx] = current[target].also { current[target] = current[idx] }
+            uiPreferences.homeSectionOrder.set(current.joinToString(","))
+            updateStateWithData()
+        }
+    }
+
+    private fun parseSectionOrder(raw: String): List<String> {
+        val parsed = raw.split(",").map { it.trim() }.filter { it in DEFAULT_SECTION_ORDER }.distinct()
+        return parsed + DEFAULT_SECTION_ORDER.filter { it !in parsed }
     }
 
     fun setMediaFilter(filter: HomeMediaFilter) {
@@ -377,6 +408,7 @@ class HomeFeedScreenModel(
                     uiPreferences.homeShowPopularManga.changes(),
                     uiPreferences.homeShowPopularMovies.changes(),
                     uiPreferences.homeShowPopularSeries.changes(),
+                    uiPreferences.homeSectionOrder.changes(),
                     uiPreferences.homeMediaFilter.changes(),
                     uiPreferences.homeAutoScrollHero.changes(),
                     uiPreferences.homeHeroSource.changes(),
@@ -546,6 +578,7 @@ class HomeFeedScreenModel(
             val showPopularManga = uiPreferences.homeShowPopularManga.get()
             val showPopularMovies = uiPreferences.homeShowPopularMovies.get()
             val showPopularSeries = uiPreferences.homeShowPopularSeries.get()
+            val sectionOrder = parseSectionOrder(uiPreferences.homeSectionOrder.get())
 
             val enableTmdb = uiPreferences.homeEnableTmdb.get()
             val enableAnilist = uiPreferences.homeEnableAnilist.get()
@@ -713,82 +746,54 @@ class HomeFeedScreenModel(
                 )
             }
 
-            // Cross-reference remote items with local library using Rust canonical title matching
-            val animeTitleMap = libraryAnimeList.associateBy {
-                eu.kanade.tachiyomi.rust.RustCoreEngine.canonicalMatchKey(it.anime.title)
-            }
-            val processedRemoteAnime = rawRemoteAnime.map { item ->
-                val match = animeTitleMap[eu.kanade.tachiyomi.rust.RustCoreEngine.canonicalMatchKey(item.title)]
-                if (match != null) {
+            // Cross-reference remote items with local library using batch Rust canonical title hashing
+            val processedRemoteAnime = crossReferenceWithLibrary(
+                remoteItems = rawRemoteAnime,
+                libraryItems = libraryAnimeList,
+                libraryTitle = { it.anime.title },
+                applyLibraryMatch = { item, match ->
                     item.copy(
                         id = match.anime.id,
                         inLibrary = true,
                         coverData = match.anime.asAnimeCover(),
                         genres = match.anime.genre?.joinToString(", ") ?: item.genres,
                     )
-                } else {
-                    item
-                }
-            }
-
-            val mangaTitleMap = libraryMangaList.associateBy {
-                eu.kanade.tachiyomi.rust.RustCoreEngine.canonicalMatchKey(it.manga.title)
-            }
-            val processedRemoteManga = rawRemoteManga.map { item ->
-                val match = mangaTitleMap[eu.kanade.tachiyomi.rust.RustCoreEngine.canonicalMatchKey(item.title)]
-                if (match != null) {
+                },
+            )
+            val processedRemoteManga = crossReferenceWithLibrary(
+                remoteItems = rawRemoteManga,
+                libraryItems = libraryMangaList,
+                libraryTitle = { it.manga.title },
+                applyLibraryMatch = { item, match ->
                     item.copy(
                         id = match.manga.id,
                         inLibrary = true,
                         coverData = match.manga.asMangaCover(),
                         genres = match.manga.genre?.joinToString(", ") ?: item.genres,
                     )
-                } else {
-                    item
-                }
-            }
+                },
+            )
 
-            val finalPopularAnime = when (heroSource) {
-                HeroSource.LIBRARY_ONLY -> animeItems.filter { it.mediaType == MediaType.ANIME }
-
-                HeroSource.TRACKERS_ONLY -> processedRemoteAnime
-
-                HeroSource.BOTH -> processedRemoteAnime.ifEmpty {
-                    animeItems.filter { it.mediaType == MediaType.ANIME }
-                }
-            }
-
-            val finalPopularManga = when (heroSource) {
-                HeroSource.LIBRARY_ONLY -> mangaItems
-                HeroSource.TRACKERS_ONLY -> processedRemoteManga
-                HeroSource.BOTH -> processedRemoteManga.ifEmpty { mangaItems }
-            }
-
-            val movieItems = when (heroSource) {
-                HeroSource.LIBRARY_ONLY -> animeItems.filter { it.mediaType == MediaType.MOVIES }
-
-                HeroSource.TRACKERS_ONLY -> movieSeriesList.filter { it.mediaType == MediaType.MOVIES }
-
-                HeroSource.BOTH -> movieSeriesList.filter { it.mediaType == MediaType.MOVIES }.ifEmpty {
-                    animeItems.filter {
-                        it.mediaType ==
-                            MediaType.MOVIES
-                    }
-                }
-            }
-
-            val seriesItems = when (heroSource) {
-                HeroSource.LIBRARY_ONLY -> animeItems.filter { it.mediaType == MediaType.SERIES }
-
-                HeroSource.TRACKERS_ONLY -> movieSeriesList.filter { it.mediaType == MediaType.SERIES }
-
-                HeroSource.BOTH -> movieSeriesList.filter { it.mediaType == MediaType.SERIES }.ifEmpty {
-                    animeItems.filter {
-                        it.mediaType ==
-                            MediaType.SERIES
-                    }
-                }
-            }
+            val finalPopularAnime = selectByHeroSource(
+                heroSource = heroSource,
+                libraryItems = animeItems.filter { it.mediaType == MediaType.ANIME },
+                remoteItems = processedRemoteAnime,
+            )
+            val finalPopularManga = selectByHeroSource(
+                heroSource = heroSource,
+                libraryItems = mangaItems,
+                remoteItems = processedRemoteManga,
+            )
+            val movieItems = selectByHeroSource(
+                heroSource = heroSource,
+                libraryItems = animeItems.filter { it.mediaType == MediaType.MOVIES },
+                remoteItems = movieSeriesList.filter { it.mediaType == MediaType.MOVIES },
+            )
+            val seriesItems = selectByHeroSource(
+                heroSource = heroSource,
+                libraryItems = animeItems.filter { it.mediaType == MediaType.SERIES },
+                remoteItems = movieSeriesList.filter { it.mediaType == MediaType.SERIES },
+            )
 
             val displayPopularAnime = if (filter != HomeMediaFilter.MANGA_ONLY) finalPopularAnime else emptyList()
             val displayPopularManga = if (filter != HomeMediaFilter.VIDEO_ONLY) finalPopularManga else emptyList()
@@ -923,6 +928,7 @@ class HomeFeedScreenModel(
                 hideCompletedInRecommended = hideCompleted,
                 enableTmdb = enableTmdb,
                 enableAnilist = enableAnilist,
+                sectionOrder = sectionOrder,
                 // airingToday is loaded asynchronously from the Discover cache; keep the
                 // latest loaded value instead of resetting it on every state rebuild
             ).copy(airingToday = _state.value.airingToday)
@@ -954,5 +960,35 @@ class HomeFeedScreenModel(
             7 -> MediaType.NOVEL
             else -> MediaType.ANIME
         }
+    }
+
+    private inline fun <T> crossReferenceWithLibrary(
+        remoteItems: List<HomeItemData>,
+        libraryItems: List<T>,
+        libraryTitle: (T) -> String,
+        applyLibraryMatch: (HomeItemData, T) -> HomeItemData,
+    ): List<HomeItemData> {
+        if (remoteItems.isEmpty() || libraryItems.isEmpty()) return remoteItems
+        val libHashes = eu.kanade.tachiyomi.rust.RustCoreEngine.batchCanonicalHashes(libraryItems.map(libraryTitle))
+        val libByHash = HashMap<Long, T>(libraryItems.size)
+        for (i in libraryItems.indices) {
+            libByHash[libHashes[i]] = libraryItems[i]
+        }
+        val remoteHashes = eu.kanade.tachiyomi.rust.RustCoreEngine.batchCanonicalHashes(remoteItems.map { it.title })
+        return List(remoteItems.size) { i ->
+            val item = remoteItems[i]
+            val match = libByHash[remoteHashes[i]]
+            if (match != null) applyLibraryMatch(item, match) else item
+        }
+    }
+
+    private fun selectByHeroSource(
+        heroSource: HeroSource,
+        libraryItems: List<HomeItemData>,
+        remoteItems: List<HomeItemData>,
+    ): List<HomeItemData> = when (heroSource) {
+        HeroSource.LIBRARY_ONLY -> libraryItems
+        HeroSource.TRACKERS_ONLY -> remoteItems
+        HeroSource.BOTH -> remoteItems.ifEmpty { libraryItems }
     }
 }

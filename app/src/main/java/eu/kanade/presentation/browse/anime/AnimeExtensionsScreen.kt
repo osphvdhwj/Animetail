@@ -46,7 +46,6 @@ import eu.kanade.presentation.browse.manga.ExtensionHeader
 import eu.kanade.presentation.browse.manga.ExtensionTrustDialog
 import eu.kanade.presentation.components.WarningBanner
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
 import eu.kanade.presentation.entries.components.DotSeparatorNoSpaceText
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
 import eu.kanade.presentation.util.rememberRequestPackageInstallsPermissionState
@@ -175,15 +174,9 @@ private fun AnimeExtensionContent(
                         val action: @Composable RowScope.() -> Unit =
                             if (header.textRes == MR.strings.ext_updates_pending) {
                                 {
-                                    val updateInteraction = remember { MutableInteractionSource() }
                                     Button(
                                         onClick = { onClickUpdateAll() },
-                                        interactionSource = updateInteraction,
                                         shape = DS.radiusPill,
-                                        modifier = Modifier.bouncyPress(
-                                            pressedScale = 0.94f,
-                                            interactionSource = updateInteraction,
-                                        ),
                                     ) {
                                         Text(
                                             text = stringResource(MR.strings.ext_update_all),

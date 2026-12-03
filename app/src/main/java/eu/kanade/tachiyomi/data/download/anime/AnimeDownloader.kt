@@ -206,12 +206,12 @@ class AnimeDownloader(
 
                     if (activeDownloads.isEmpty()) break
 
-                    // Suspend until a download enters the ERROR state
-                    val activeDownloadsErroredFlow =
+                    // Suspend until any active download completes (DOWNLOADED) or fails (ERROR)
+                    val activeDownloadsTerminalFlow =
                         combine(activeDownloads.map(AnimeDownload::statusFlow)) { states ->
-                            states.contains(AnimeDownload.State.ERROR)
+                            states.any { it == AnimeDownload.State.ERROR || it == AnimeDownload.State.DOWNLOADED }
                         }.filter { it }
-                    activeDownloadsErroredFlow.first()
+                    activeDownloadsTerminalFlow.first()
                 }
 
                 if (areAllAnimeDownloadsFinished()) stop()
@@ -244,7 +244,10 @@ class AnimeDownloader(
         // This try-catch manages the job cancellation
         try {
             downloadEpisode(download)
-            // Keep successful downloads in queue for UI visibility.
+            // Keep successful downloads in queue for UI visibility, and stop service when queue drains.
+            if (areAllAnimeDownloadsFinished()) {
+                stop()
+            }
         } catch (e: Throwable) {
             if (e is CancellationException) throw e
             logcat(LogPriority.ERROR, e)

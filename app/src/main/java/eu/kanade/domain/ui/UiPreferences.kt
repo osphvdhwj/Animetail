@@ -65,6 +65,15 @@ class UiPreferences(
     val showNavBrowse: Preference<Boolean> = preferenceStore.getBoolean("pref_show_browse_button", true)
     val showHomeTab: Preference<Boolean> = preferenceStore.getBoolean("pref_show_home_tab", false)
     val bottomBarLabels: Preference<Boolean> = preferenceStore.getBoolean("pref_show_bottom_bar_labels", true)
+    val navBarStyle: Preference<eu.kanade.domain.ui.model.NavBarStyle> = preferenceStore.getEnum(
+        "pref_nav_bar_style",
+        eu.kanade.domain.ui.model.NavBarStyle.STANDARD,
+    )
+    val navPillDensity: Preference<eu.kanade.domain.ui.model.NavPillDensity> = preferenceStore.getEnum(
+        "pref_nav_pill_density",
+        eu.kanade.domain.ui.model.NavPillDensity.STANDARD,
+    )
+    val lastUsedTabName: Preference<String> = preferenceStore.getString("pref_last_used_tab", "")
     val hideFeedTab: Preference<Boolean> = preferenceStore.getBoolean("hide_latest_tab", false)
     val feedTabInFront: Preference<Boolean> = preferenceStore.getBoolean("latest_tab_position", false)
     val expandFilters: Preference<Boolean> = preferenceStore.getBoolean("eh_expand_filters", false)
@@ -97,6 +106,10 @@ class UiPreferences(
     val homeShowPopularManga: Preference<Boolean> = preferenceStore.getBoolean("home_show_popular_manga", true)
     val homeShowPopularMovies: Preference<Boolean> = preferenceStore.getBoolean("home_show_popular_movies", true)
     val homeShowPopularSeries: Preference<Boolean> = preferenceStore.getBoolean("home_show_popular_series", true)
+    val homeSectionOrder: Preference<String> = preferenceStore.getString(
+        "home_section_order",
+        "featured,continue,airing_today,because_you_watched,recommended,popular_movies,popular_series,popular_anime,popular_manga",
+    )
 
     // SY <--
     // KMK -->

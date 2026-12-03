@@ -120,6 +120,14 @@ fn strip_balanced_brackets(input: &str) -> String {
     result
 }
 
+/// Computes 64-bit FNV-1a canonical title hashes for a batch of titles in one JNI call.
+pub fn batch_canonical_hashes(titles: &[String]) -> Vec<i64> {
+    titles
+        .iter()
+        .map(|t| fast_hash64(&canonical_title(t)) as i64)
+        .collect()
+}
+
 fn is_number_or_roman(token: &str) -> bool {
     if token.chars().all(|c| c.is_ascii_digit()) {
         return !token.is_empty();

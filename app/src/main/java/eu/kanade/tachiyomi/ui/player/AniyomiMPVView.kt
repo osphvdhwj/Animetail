@@ -103,6 +103,7 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
             Decoder.SW.value
         }
         setSafeOptionString("hwdec", hwdecValue)
+        setSafeOptionString("hwdec-codecs", "all")
 
         mpv?.setOptionString("msg-level", "all=" + if (networkPreferences.verboseLogging.get()) "v" else "warn")
 
@@ -113,6 +114,17 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
         setSafeOptionString("tls-verify", "yes")
         setSafeOptionString("tls-ca-file", "${context.filesDir.path}/${PlayerActivity.MPV_DIR}/cacert.pem")
 
+        // Snappy seeking, low-overhead threading, and broad streaming resilience
+        setSafeOptionString("cache", "yes")
+        setSafeOptionString("cache-pause", "yes")
+        setSafeOptionString("cache-pause-wait", "0.5")
+        setSafeOptionString("network-timeout", "15")
+        setSafeOptionString("hr-seek", "yes")
+        setSafeOptionString("hr-seek-framedrop", "yes")
+        setSafeOptionString("vd-lavc-threads", "0")
+        setSafeOptionString("ad-lavc-threads", "2")
+        setSafeOptionString("sub-fix-timing", "yes")
+
         // We handle selecting this in the viewmodel
         mpv?.setOptionString("sid", "no")
         mpv?.setOptionString("aid", "no")
@@ -122,9 +134,9 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
         val cacheMegs = if (configuredMb > 0) {
             configuredMb.coerceIn(16, 256)
         } else {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) 64 else 32
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) 48 else 24
         }
-        val backMegs = (cacheMegs / 2).coerceAtLeast(16)
+        val backMegs = (cacheMegs / 3).coerceAtLeast(12)
         setSafeOptionString("demuxer-max-bytes", "${cacheMegs * 1024 * 1024}")
         setSafeOptionString("demuxer-max-back-bytes", "${backMegs * 1024 * 1024}")
 

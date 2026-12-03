@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
 import coil3.compose.SubcomposeAsyncImage
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
 import eu.kanade.tachiyomi.R
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.anime.model.asAnimeCover
@@ -75,13 +74,6 @@ enum class AnimeCover(val ratio: Float) {
         val interactionSource = if (onClick != null) remember { MutableInteractionSource() } else null
 
         val modifierColored = modifier
-            .then(
-                if (onClick != null && interactionSource != null) {
-                    Modifier.bouncyPress(pressedScale = 0.95f, interactionSource = interactionSource)
-                } else {
-                    Modifier
-                },
-            )
             .aspectRatio(ratio)
             .clip(shape)
             // KMK -->

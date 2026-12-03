@@ -27,7 +27,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
 import eu.kanade.tachiyomi.ui.player.controls.LocalPlayerButtonsClickEvent
 
 @Composable
@@ -66,7 +65,6 @@ fun AutoPlaySwitch(
     Box(
         modifier = modifier
             .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
-            .bouncyPress(pressedScale = 0.90f, interactionSource = interactionSource)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,

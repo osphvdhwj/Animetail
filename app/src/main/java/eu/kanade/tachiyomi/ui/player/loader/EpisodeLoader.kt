@@ -32,10 +32,10 @@ class EpisodeLoader {
          * @param source the source of the anime.
          */
         suspend fun getHosters(episode: Episode, anime: Anime, source: AnimeSource): List<Hoster> {
-            val isDownloaded = isDownload(episode, anime)
-            val externalFile = if (!isDownloaded) getExternalDownloadFile(anime.title, episode.name) else null
+            val isInternalDownloaded = isInternalDownload(episode, anime)
+            val externalFile = if (!isInternalDownloaded) getExternalDownloadFile(anime.title, episode.name) else null
             return when {
-                isDownloaded -> getHostersOnDownloaded(episode, anime, source)
+                isInternalDownloaded -> getHostersOnDownloaded(episode, anime, source)
                 externalFile != null -> {
                     val video = Video(
                         externalFile.toURI().toString(),
@@ -52,15 +52,9 @@ class EpisodeLoader {
             }
         }
 
-        /**
-         * Returns true if the given [episode] is downloaded.
-         *
-         * @param episode the episode being parsed.
-         * @param anime the anime of the episode.
-         */
-        fun isDownload(episode: Episode, anime: Anime): Boolean {
+        private fun isInternalDownload(episode: Episode, anime: Anime): Boolean {
             val downloadManager: eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager = Injekt.get()
-            val isInternal = downloadManager.isEpisodeDownloaded(
+            return downloadManager.isEpisodeDownloaded(
                 episode.name,
                 episode.scanlator,
                 episode.url,
@@ -68,7 +62,16 @@ class EpisodeLoader {
                 anime.source,
                 skipCache = true,
             )
-            return isInternal || getExternalDownloadFile(anime.title, episode.name) != null
+        }
+
+        /**
+         * Returns true if the given [episode] is downloaded.
+         *
+         * @param episode the episode being parsed.
+         * @param anime the anime of the episode.
+         */
+        fun isDownload(episode: Episode, anime: Anime): Boolean {
+            return isInternalDownload(episode, anime) || getExternalDownloadFile(anime.title, episode.name) != null
         }
 
         private fun getExternalDownloadFile(animeTitle: String, episodeName: String): java.io.File? {

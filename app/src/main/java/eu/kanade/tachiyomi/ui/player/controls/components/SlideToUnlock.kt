@@ -43,7 +43,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
- * mpvEx-style horizontal slide-to-unlock pill shown when player controls are locked.
+ * Horizontal slide-to-unlock pill shown when player controls are locked.
  */
 @Composable
 fun SlideToUnlock(
@@ -71,11 +71,7 @@ fun SlideToUnlock(
             .width(trackWidth)
             .height(trackHeight),
         shape = RoundedCornerShape(32.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.65f),
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-        ),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.80f),
     ) {
         Box(
             modifier = Modifier

@@ -17,11 +17,11 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import eu.kanade.presentation.design.bouncyClickable
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsGroup
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsSurface
@@ -45,7 +45,7 @@ fun TopLeftPlayerControls(
         ControlsSurface(
             modifier = Modifier
                 .height(buttonSize)
-                .bouncyClickable(pressedScale = 0.96f, onClick = onTitleClick),
+                .clickable(onClick = onTitleClick),
             shape = RoundedCornerShape(50),
         ) {
             Box(

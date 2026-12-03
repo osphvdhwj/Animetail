@@ -1,5 +1,6 @@
 package eu.kanade.presentation.home
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +20,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Book
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
@@ -27,6 +30,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +41,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,6 +63,8 @@ fun HeroMediaCarousel(
     onItemClick: (HomeItemData) -> Unit,
     modifier: Modifier = Modifier,
     autoScrollHero: Boolean = true,
+    onDetailsClick: ((HomeItemData) -> Unit)? = null,
+    onToggleAutoScroll: (() -> Unit)? = null,
 ) {
     if (heroList.isEmpty()) return
 
@@ -80,6 +88,7 @@ fun HeroMediaCarousel(
             modifier = Modifier.fillMaxWidth(),
         ) { page ->
             val item = displayList[page]
+            val pageOffset = (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
             HeroMediaBanner(
                 title = item.title,
                 genres = item.genres.ifBlank { item.subtitle },
@@ -88,37 +97,63 @@ fun HeroMediaCarousel(
                 coverUrl = item.coverUrl,
                 coverData = item.coverData,
                 mediaType = item.mediaType,
+                parallaxOffset = pageOffset,
                 onPrimaryAction = { onItemClick(item) },
+                onDetailsAction = onDetailsClick?.let { handler -> { handler(item) } },
             )
         }
 
-        // Indicadores de páginas (puntos estilizados)
+        // Indicadores de páginas + toggle de auto-scroll
         if (displayList.size > 1) {
-            Surface(
+            Row(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(top = 12.dp, end = 12.dp),
-                shape = DS.radiusMedium,
-                color = Color.Black.copy(alpha = 0.55f),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                if (onToggleAutoScroll != null) {
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.Black.copy(alpha = 0.58f),
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .clickable(onClick = onToggleAutoScroll),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (autoScrollHero) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                contentDescription = if (autoScrollHero) "Pause auto-scroll" else "Resume auto-scroll",
+                                tint = Color.White,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    }
+                }
+                Surface(
+                    shape = DS.radiusMedium,
+                    color = Color.Black.copy(alpha = 0.58f),
                 ) {
-                    repeat(displayList.size) { index ->
-                        val isSelected = pagerState.currentPage == index
-                        Box(
-                            modifier = Modifier
-                                .size(
-                                    width = if (isSelected) 14.dp else 6.dp,
-                                    height = 6.dp,
-                                )
-                                .clip(CircleShape)
-                                .background(
-                                    if (isSelected) Color(0xFFFFC107) else Color.White.copy(alpha = 0.45f),
-                                ),
-                        )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        repeat(displayList.size) { index ->
+                            val isSelected = pagerState.currentPage == index
+                            Box(
+                                modifier = Modifier
+                                    .size(
+                                        width = if (isSelected) 14.dp else 6.dp,
+                                        height = 6.dp,
+                                    )
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (isSelected) Color(0xFFFFC107) else Color.White.copy(alpha = 0.45f),
+                                    ),
+                            )
+                        }
                     }
                 }
             }
@@ -140,19 +175,27 @@ fun HeroMediaBanner(
     mediaType: MediaType,
     onPrimaryAction: () -> Unit,
     modifier: Modifier = Modifier,
+    parallaxOffset: Float = 0f,
+    onDetailsAction: (() -> Unit)? = null,
 ) {
     Card(
         modifier = modifier
             .fillMaxWidth()
             .height(270.dp),
         shape = DS.radiusHero,
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             AsyncImage(
                 model = coverData ?: coverUrl,
                 contentDescription = title,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        translationX = parallaxOffset * 48f
+                        scaleX = 1.06f
+                        scaleY = 1.06f
+                    },
                 contentScale = ContentScale.Crop,
                 placeholder = androidx.compose.ui.graphics.painter.ColorPainter(Color(0x1F888888)),
                 error = eu.kanade.presentation.util.rememberResourceBitmapPainter(
@@ -264,26 +307,55 @@ fun HeroMediaBanner(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                Button(
-                    onClick = onPrimaryAction,
-                    colors = ButtonDefaults.buttonColors(containerColor = mediaType.color),
-                    shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        imageVector = if (mediaType == MediaType.MANGA) Icons.Default.Book else Icons.Default.PlayArrow,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = if (mediaType == MediaType.MANGA) {
-                            stringResource(MR.strings.action_read_now)
-                        } else {
-                            stringResource(MR.strings.action_watch_now)
-                        },
-                        fontWeight = FontWeight.Bold,
-                    )
+                    Button(
+                        onClick = onPrimaryAction,
+                        colors = ButtonDefaults.buttonColors(containerColor = mediaType.color),
+                        shape = DS.radiusPill,
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    ) {
+                        Icon(
+                            imageVector = if (mediaType == MediaType.MANGA) Icons.Default.Book else Icons.Default.PlayArrow,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (mediaType == MediaType.MANGA) {
+                                stringResource(MR.strings.action_read_now)
+                            } else {
+                                stringResource(MR.strings.action_watch_now)
+                            },
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+
+                    if (onDetailsAction != null) {
+                        OutlinedButton(
+                            onClick = onDetailsAction,
+                            shape = DS.radiusPill,
+                            border = BorderStroke(DS.strokeHairline, Color.White.copy(alpha = 0.45f)),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = Color.Black.copy(alpha = 0.48f),
+                                contentColor = Color.White,
+                            ),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Info,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Details",
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                    }
                 }
             }
         }

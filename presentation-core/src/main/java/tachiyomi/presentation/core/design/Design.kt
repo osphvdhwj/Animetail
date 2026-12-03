@@ -10,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,7 +19,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
@@ -27,6 +31,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -97,8 +103,17 @@ object DS {
 
         fun <T> emphasizedSlow() = tween<T>(durationSlow, easing = easing)
 
-        /** Deliberate, visible fold/unfold curve for collapsible headers & bars. */
-        fun <T> fold() = tween<T>(450, easing = easing)
+        /** Deliberate, interruptible spring fold/unfold curve for collapsible headers, bars, and accordions. */
+        fun <T> fold() = spring<T>(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        )
+
+        /** Snappy fold curve for compact inline banners and chips. */
+        fun <T> foldFast() = spring<T>(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMedium,
+        )
 
         fun <T> fast() = tween<T>(durationFast, easing = easing)
 
@@ -128,129 +143,67 @@ object DS {
     }
 
     /**
-     * Glassmorphism color palette and border tokens.
+     * Surface and subtle hairline outline tokens aligned with Material 3 flat surfaces.
      */
     object Glass {
-        /** Default translucent container color respecting dark, light, and AMOLED modes. */
+        /** Default container color respecting dark, light, and AMOLED modes. */
         @Composable
-        fun containerColor(alpha: Float = 0.85f): Color {
-            return MaterialTheme.colorScheme.surfaceContainer.copy(alpha = alpha)
+        fun containerColor(@Suppress("UNUSED_PARAMETER") alpha: Float = 1f): Color {
+            return MaterialTheme.colorScheme.surfaceContainer
         }
 
-        /** High-emphasis translucent container color (e.g. for elevated cards). */
+        /** High-emphasis container color. */
         @Composable
-        fun containerColorHigh(alpha: Float = 0.88f): Color {
-            return MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = alpha)
+        fun containerColorHigh(@Suppress("UNUSED_PARAMETER") alpha: Float = 1f): Color {
+            return MaterialTheme.colorScheme.surfaceContainerHigh
         }
 
-        /** Highest-emphasis translucent container color (e.g. for chrome bars & highlights). */
+        /** Highest-emphasis container color. */
         @Composable
-        fun containerColorHighest(alpha: Float = 0.92f): Color {
-            return MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = alpha)
+        fun containerColorHighest(@Suppress("UNUSED_PARAMETER") alpha: Float = 1f): Color {
+            return MaterialTheme.colorScheme.surfaceContainerHighest
         }
 
-        /** High-legibility translucent fill for modals, sheets, dialogs, and menus without blur. */
+        /** Overlay surface fill for modals, sheets, dialogs, and menus. */
         @Composable
-        fun containerColorOverlay(alpha: Float = 0.96f): Color {
-            return MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = alpha)
+        fun containerColorOverlay(@Suppress("UNUSED_PARAMETER") alpha: Float = 1f): Color {
+            return MaterialTheme.colorScheme.surfaceContainerHigh
         }
 
-        /** Subtle translucent border stroke color for glass highlights. */
+        /** Subtle outline divider stroke color. */
         @Composable
-        fun borderColor(alpha: Float = 0.35f): Color {
+        fun borderColor(alpha: Float = 0.24f): Color {
             return MaterialTheme.colorScheme.outlineVariant.copy(alpha = alpha)
         }
 
-        /** Primary-tinted border stroke color for active or highlighted elements. */
+        /** Primary-tinted stroke color for active or highlighted elements. */
         @Composable
-        fun activeBorderColor(alpha: Float = 0.55f): Color {
+        fun activeBorderColor(alpha: Float = 0.58f): Color {
             return MaterialTheme.colorScheme.primary.copy(alpha = alpha)
         }
     }
 }
 
-/**
- * Applies an M3 Expressive glassmorphic surface treatment:
- * - Translucent container fill.
- * - Soft specular top highlight & gradient border highlight.
- * - Optional tonal elevation shadow with ambient and spot colors.
- * - Shape clipping.
- */
 @Composable
 fun Modifier.glassSurface(
     shape: Shape = DS.radiusCard,
-    containerColor: Color = DS.Glass.containerColorHigh(),
-    borderColor: Color = DS.Glass.borderColor(),
-    borderWidth: Dp = DS.strokeThin,
-    shadowElevation: Dp = 0.dp,
-): Modifier {
-    val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
-    val highlightBrush = remember(isLight) {
-        Brush.verticalGradient(
-            colors = if (isLight) {
-                listOf(
-                    Color.White.copy(alpha = 0.18f),
-                    Color.White.copy(alpha = 0.04f),
-                    Color.Transparent,
-                )
-            } else {
-                listOf(
-                    Color.White.copy(alpha = 0.08f),
-                    Color.White.copy(alpha = 0.02f),
-                    Color.Transparent,
-                )
-            },
-        )
-    }
-    val borderBrush = remember(isLight, borderColor) {
-        Brush.verticalGradient(
-            colors = listOf(
-                borderColor.copy(
-                    alpha = if (isLight) {
-                        (borderColor.alpha * 1.35f).coerceIn(0.28f, 0.72f)
-                    } else {
-                        (borderColor.alpha * 1.4f).coerceAtMost(0.75f)
-                    },
-                ),
-                borderColor.copy(alpha = (borderColor.alpha * 0.55f).coerceAtLeast(0.12f)),
-            ),
-        )
-    }
-    return this
-        .then(
-            if (shadowElevation > 0.dp) {
-                Modifier.shadow(
-                    elevation = shadowElevation,
-                    shape = shape,
-                    ambientColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.14f),
-                    spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-                )
-            } else {
-                Modifier
-            },
-        )
-        .clip(shape)
-        .background(containerColor, shape)
-        .background(highlightBrush, shape)
-        .border(borderWidth, borderBrush, shape)
-}
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    @Suppress("UNUSED_PARAMETER") borderColor: Color = Color.Transparent,
+    @Suppress("UNUSED_PARAMETER") borderWidth: Dp = 0.dp,
+    @Suppress("UNUSED_PARAMETER") shadowElevation: Dp = 0.dp,
+): Modifier = this
+    .clip(shape)
+    .background(containerColor, shape)
 
-/**
- * Floating glass island modifier tuned for floating navigation bars, pills, and reader/player overlays.
- */
 @Composable
 fun Modifier.glassIsland(
     shape: Shape = DS.radiusPill,
-    containerColor: Color = DS.Glass.containerColor(0.88f),
-    borderColor: Color = DS.Glass.borderColor(0.42f),
-    elevation: Dp = DS.elevationIsland,
-): Modifier = glassSurface(
-    shape = shape,
-    containerColor = containerColor,
-    borderColor = borderColor,
-    borderWidth = DS.strokeHairline,
-    shadowElevation = elevation,
-)
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    @Suppress("UNUSED_PARAMETER") borderColor: Color = Color.Transparent,
+    @Suppress("UNUSED_PARAMETER") elevation: Dp = 0.dp,
+): Modifier = this
+    .clip(shape)
+    .background(containerColor, shape)
 
 /**
  * Dark-scrim frosted glass pill tuned for video player HUD controls overlaid on bright video frames.
@@ -258,31 +211,32 @@ fun Modifier.glassIsland(
 @Composable
 fun Modifier.playerFrostedGlass(
     shape: Shape = DS.radiusPill,
-    alpha: Float = 0.54f,
-): Modifier {
-    val highlight = remember {
-        Brush.verticalGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.12f),
-                Color.White.copy(alpha = 0.03f),
-                Color.Transparent,
-            ),
-        )
-    }
-    val border = remember {
-        Brush.verticalGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.28f),
-                Color.White.copy(alpha = 0.08f),
-            ),
-        )
-    }
-    return this
-        .clip(shape)
-        .background(Color.Black.copy(alpha = alpha), shape)
-        .background(highlight, shape)
-        .border(DS.strokeHairline, border, shape)
-}
+    alpha: Float = 0.56f,
+): Modifier = this
+    .clip(shape)
+    .background(Color(0xFF14121A).copy(alpha = alpha), shape)
+
+@Composable
+fun Modifier.frostLiquidGlass(
+    shape: Shape = DS.radiusCard,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    @Suppress("UNUSED_PARAMETER") accentTint: Color = MaterialTheme.colorScheme.primary,
+    @Suppress("UNUSED_PARAMETER") borderWidth: Dp = 0.dp,
+    @Suppress("UNUSED_PARAMETER") shadowElevation: Dp = 0.dp,
+): Modifier = this
+    .clip(shape)
+    .background(containerColor, shape)
+
+@Composable
+fun Modifier.liquidGlassSurface(
+    shape: Shape = DS.radiusCard,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    @Suppress("UNUSED_PARAMETER") accentTint: Color = MaterialTheme.colorScheme.primary,
+    @Suppress("UNUSED_PARAMETER") borderWidth: Dp = 0.dp,
+    @Suppress("UNUSED_PARAMETER") shadowElevation: Dp = 0.dp,
+): Modifier = this
+    .clip(shape)
+    .background(containerColor, shape)
 
 /**
  * Bouncy spring press scale feedback matching the nav bar spring feel across interactive surfaces.
@@ -291,22 +245,10 @@ fun Modifier.bouncyPress(
     enabled: Boolean = true,
     pressedScale: Float = 0.95f,
     interactionSource: MutableInteractionSource? = null,
-): Modifier = composed {
-    val source = interactionSource ?: remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (enabled && pressed) pressedScale else 1f,
-        animationSpec = DS.Motion.pop(),
-        label = "bouncy_press_scale",
-    )
-    this.graphicsLayer {
-        scaleX = scale
-        scaleY = scale
-    }
-}
+): Modifier = this
 
 /**
- * Convenience clickable with ripple + spring scale bounce sharing one [MutableInteractionSource].
+ * Convenience clickable with Material 3 ripple sharing one [MutableInteractionSource].
  */
 fun Modifier.bouncyClickable(
     enabled: Boolean = true,
@@ -316,7 +258,6 @@ fun Modifier.bouncyClickable(
 ): Modifier = composed {
     val interactionSource = remember { MutableInteractionSource() }
     this
-        .bouncyPress(enabled = enabled, pressedScale = pressedScale, interactionSource = interactionSource)
         .clip(shape)
         .clickable(
             enabled = enabled,
@@ -327,7 +268,7 @@ fun Modifier.bouncyClickable(
 }
 
 /**
- * Convenience combinedClickable with ripple + spring scale bounce sharing one [MutableInteractionSource].
+ * Convenience combinedClickable with Material 3 ripple sharing one [MutableInteractionSource].
  */
 fun Modifier.bouncyCombinedClickable(
     enabled: Boolean = true,
@@ -338,7 +279,6 @@ fun Modifier.bouncyCombinedClickable(
 ): Modifier = composed {
     val interactionSource = remember { MutableInteractionSource() }
     this
-        .bouncyPress(enabled = enabled, pressedScale = pressedScale, interactionSource = interactionSource)
         .clip(shape)
         .combinedClickable(
             enabled = enabled,

@@ -55,8 +55,6 @@ import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
-import eu.kanade.presentation.design.glassSurface
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.presentation.track.components.TrackLogoIcon
 import eu.kanade.tachiyomi.data.track.MangaTracker
@@ -225,15 +223,11 @@ private fun TrackInfoItem(
             )
         }
 
-        Box(
+        androidx.compose.material3.Surface(
+            shape = DS.radiusCard,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier = Modifier
                 .padding(top = 12.dp)
-                .glassSurface(
-                    shape = DS.radiusCard,
-                    containerColor = DS.Glass.containerColorHighest(0.90f),
-                    borderColor = DS.Glass.borderColor(0.32f),
-                    borderWidth = DS.strokeHairline,
-                )
                 .padding(8.dp)
                 .clip(DS.radiusMedium),
         ) {
@@ -293,19 +287,10 @@ fun TrackDetailsItem(
     modifier: Modifier = Modifier,
     placeholder: String = "",
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
-            .bouncyPress(
-                pressedScale = 0.95f,
-                interactionSource = interactionSource,
-            )
             .clip(DS.radiusMedium)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = ripple(bounded = true),
-                onClick = onClick,
-            )
+            .clickable(onClick = onClick)
             .fillMaxHeight()
             .padding(12.dp),
         contentAlignment = Alignment.Center,

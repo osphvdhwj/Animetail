@@ -46,8 +46,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.clickable
 import dev.vivvvek.seeker.Segment
-import eu.kanade.presentation.design.bouncyClickable
 import `is`.xyz.mpv.Utils
 
 @Composable
@@ -59,7 +59,7 @@ fun CurrentChapter(
     ControlsSurface(
         modifier = modifier
             .height(45.dp)
-            .bouncyClickable(pressedScale = 0.94f, onClick = onClick),
+            .clickable(onClick = onClick),
         shape = RoundedCornerShape(50),
     ) {
         Box(

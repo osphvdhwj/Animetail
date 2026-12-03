@@ -2,6 +2,8 @@
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -22,12 +24,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
+import eu.kanade.presentation.design.DS
 import androidx.compose.ui.util.fastMap
 import androidx.compose.ui.util.fastMaxBy
 import dev.icerock.moko.resources.StringResource
@@ -40,6 +44,25 @@ val IncognitoModeBannerBackgroundColor
     @Composable get() = MaterialTheme.colorScheme.primary
 val IndexingBannerBackgroundColor
     @Composable get() = MaterialTheme.colorScheme.secondary
+
+@Composable
+private fun FoldingWarningBannerSlot(
+    visible: Boolean,
+    content: @Composable () -> Unit,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = expandVertically(
+            expandFrom = Alignment.Top,
+            animationSpec = DS.Motion.foldFast(),
+        ) + fadeIn(DS.Motion.fast()),
+        exit = shrinkVertically(
+            shrinkTowards = Alignment.Top,
+            animationSpec = DS.Motion.foldFast(),
+        ) + fadeOut(DS.Motion.fast()),
+        content = { content() },
+    )
+}
 
 @Composable
 fun WarningBanner(
@@ -70,11 +93,7 @@ fun AppStateBanners(
     val mainInsetsTop = mainInsets.getTop(density)
     SubcomposeLayout(modifier = modifier) { constraints ->
         val indexingPlaceable = subcompose(0) {
-            AnimatedVisibility(
-                visible = indexing,
-                enter = expandVertically(),
-                exit = shrinkVertically(),
-            ) {
+            FoldingWarningBannerSlot(visible = indexing) {
                 IndexingDownloadBanner(
                     modifier = Modifier.windowInsetsPadding(mainInsets),
                 )
@@ -83,11 +102,7 @@ fun AppStateBanners(
         val indexingHeight = indexingPlaceable.fastMaxBy { it.height }?.height ?: 0
 
         val downloadedOnlyPlaceable = subcompose(1) {
-            AnimatedVisibility(
-                visible = downloadedOnlyMode,
-                enter = expandVertically(),
-                exit = shrinkVertically(),
-            ) {
+            FoldingWarningBannerSlot(visible = downloadedOnlyMode) {
                 val top = (mainInsetsTop - indexingHeight).coerceAtLeast(0)
                 DownloadedOnlyModeBanner(
                     modifier = Modifier.windowInsetsPadding(WindowInsets(top = top)),
@@ -97,11 +112,7 @@ fun AppStateBanners(
         val downloadedOnlyHeight = downloadedOnlyPlaceable.fastMaxBy { it.height }?.height ?: 0
 
         val incognitoPlaceable = subcompose(2) {
-            AnimatedVisibility(
-                visible = incognitoMode,
-                enter = expandVertically(),
-                exit = shrinkVertically(),
-            ) {
+            FoldingWarningBannerSlot(visible = incognitoMode) {
                 val top = (mainInsetsTop - indexingHeight - downloadedOnlyHeight).coerceAtLeast(0)
                 IncognitoModeBanner(
                     modifier = Modifier.windowInsetsPadding(WindowInsets(top = top)),

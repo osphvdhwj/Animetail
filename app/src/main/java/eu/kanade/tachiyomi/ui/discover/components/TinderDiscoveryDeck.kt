@@ -42,6 +42,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -107,7 +108,13 @@ fun TinderDiscoveryDeck(
         }
     }
 
-    if (filteredItems.isEmpty()) {
+    var currentIndex by remember(filteredItems) { mutableIntStateOf(0) }
+    val historyStack = remember { mutableStateListOf<SwipeableMediaCard>() }
+    LaunchedEffect(mediaTypeFilter, filteredItems) {
+        historyStack.clear()
+    }
+
+    if (filteredItems.isEmpty() || currentIndex >= filteredItems.size) {
         Box(
             modifier = modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
@@ -140,11 +147,31 @@ fun TinderDiscoveryDeck(
         return
     }
 
-    var currentIndex by remember(filteredItems) { mutableIntStateOf(0) }
-    val historyStack = remember { mutableStateListOf<SwipeableMediaCard>() }
     val scope = rememberCoroutineScope()
     val offsetX = remember { Animatable(0f) }
     val offsetY = remember { Animatable(0f) }
+    var isAnimatingSwipe by remember { mutableStateOf(false) }
+
+    fun launchCardSwipe(card: SwipeableMediaCard, isRight: Boolean) {
+        if (isAnimatingSwipe) return
+        scope.launch {
+            isAnimatingSwipe = true
+            try {
+                offsetX.animateTo(if (isRight) 1000f else -1000f, tween(200))
+                historyStack.add(card)
+                if (isRight && !bothSidesDismiss) {
+                    onSaveToLibrary(card)
+                } else {
+                    onPass(card)
+                }
+                currentIndex++
+                offsetX.snapTo(0f)
+                offsetY.snapTo(0f)
+            } finally {
+                isAnimatingSwipe = false
+            }
+        }
+    }
 
     val currentCard = filteredItems.getOrNull(currentIndex)
     val nextCard = filteredItems.getOrNull(currentIndex + 1)
@@ -262,31 +289,17 @@ fun TinderDiscoveryDeck(
                         .pointerInput(currentCard.id) {
                             detectDragGestures(
                                 onDragEnd = {
-                                    scope.launch {
-                                        if (offsetX.value > 150f) {
-                                            // Swiped Right -> Save / Explore
-                                            offsetX.animateTo(1000f, tween(200))
-                                            historyStack.add(currentCard)
-                                            if (bothSidesDismiss) {
-                                                onPass(currentCard)
-                                            } else {
-                                                onSaveToLibrary(currentCard)
+                                    when {
+                                        offsetX.value > 150f -> launchCardSwipe(currentCard, isRight = true)
+                                        offsetX.value < -150f -> launchCardSwipe(currentCard, isRight = false)
+                                        !isAnimatingSwipe -> scope.launch {
+                                            isAnimatingSwipe = true
+                                            try {
+                                                offsetX.animateTo(0f, spring(dampingRatio = 0.8f))
+                                                offsetY.animateTo(0f, spring(dampingRatio = 0.8f))
+                                            } finally {
+                                                isAnimatingSwipe = false
                                             }
-                                            currentIndex++
-                                            offsetX.snapTo(0f)
-                                            offsetY.snapTo(0f)
-                                        } else if (offsetX.value < -150f) {
-                                            // Swiped Left -> Pass / Dismiss
-                                            offsetX.animateTo(-1000f, tween(200))
-                                            historyStack.add(currentCard)
-                                            onPass(currentCard)
-                                            currentIndex++
-                                            offsetX.snapTo(0f)
-                                            offsetY.snapTo(0f)
-                                        } else {
-                                            // Snap back seamlessly
-                                            offsetX.animateTo(0f, spring(dampingRatio = 0.8f))
-                                            offsetY.animateTo(0f, spring(dampingRatio = 0.8f))
                                         }
                                     }
                                 },
@@ -338,18 +351,7 @@ fun TinderDiscoveryDeck(
 
             // Dismiss / Pass Left Button
             FilledIconButton(
-                onClick = {
-                    if (currentCard != null) {
-                        scope.launch {
-                            offsetX.animateTo(-1000f, tween(200))
-                            historyStack.add(currentCard)
-                            onPass(currentCard)
-                            currentIndex++
-                            offsetX.snapTo(0f)
-                            offsetY.snapTo(0f)
-                        }
-                    }
-                },
+                onClick = { currentCard?.let { launchCardSwipe(it, isRight = false) } },
                 modifier = Modifier.size(54.dp),
                 colors = IconButtonDefaults.filledIconButtonColors(
                     containerColor = MaterialTheme.colorScheme.errorContainer,
@@ -385,22 +387,7 @@ fun TinderDiscoveryDeck(
 
             // Like / Save to Library Right Button
             FilledIconButton(
-                onClick = {
-                    if (currentCard != null) {
-                        scope.launch {
-                            offsetX.animateTo(1000f, tween(200))
-                            historyStack.add(currentCard)
-                            if (bothSidesDismiss) {
-                                onPass(currentCard)
-                            } else {
-                                onSaveToLibrary(currentCard)
-                            }
-                            currentIndex++
-                            offsetX.snapTo(0f)
-                            offsetY.snapTo(0f)
-                        }
-                    }
-                },
+                onClick = { currentCard?.let { launchCardSwipe(it, isRight = true) } },
                 modifier = Modifier.size(54.dp),
                 colors = IconButtonDefaults.filledIconButtonColors(
                     containerColor = if (bothSidesDismiss) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.primaryContainer,

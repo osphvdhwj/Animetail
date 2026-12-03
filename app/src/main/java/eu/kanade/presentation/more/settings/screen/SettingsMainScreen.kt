@@ -4,9 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -25,10 +23,8 @@ import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.VideoSettings
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
@@ -41,7 +37,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -50,8 +45,6 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
-import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.glassBento
 import eu.kanade.presentation.more.settings.screen.about.AboutScreen
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.util.LocalBackPress
@@ -132,86 +125,41 @@ object SettingsMainScreen : Screen() {
                     null
                 }
 
+                val flattenedItems = remember { groups.flatMap { it.items } }
                 LazyColumn(
                     state = state,
-                    contentPadding = PaddingValues(
-                        top = contentPadding.calculateTopPadding() + 4.dp,
-                        bottom = contentPadding.calculateBottomPadding() + 16.dp,
-                    ),
+                    contentPadding = contentPadding,
                 ) {
-                    groups.forEachIndexed { groupIndex, group ->
+                    flattenedItems.forEachIndexed { idx, item ->
                         item(
-                            key = "settings_group_${group.title}",
-                            contentType = "settings_group",
+                            key = "settings_item_${item.titleRes.resourceId}",
+                            contentType = "settings_item",
                         ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = if (twoPane) 10.dp else 16.dp, vertical = 6.dp),
+                            val selected = twoPane && item.screen::class == activeClass
+                            val modifier = if (twoPane && selected) {
+                                Modifier
+                                    .padding(horizontal = 12.dp)
+                                    .clip(MaterialTheme.shapes.extraLarge)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                            } else {
+                                Modifier
+                            }
+                            CompositionLocalProvider(
+                                LocalContentColor provides if (selected) {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                } else {
+                                    LocalContentColor.current
+                                },
                             ) {
-                                Text(
-                                    text = group.title,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(start = 8.dp, bottom = 6.dp),
+                                TextPreferenceWidget(
+                                    modifier = modifier,
+                                    title = stringResource(item.titleRes),
+                                    subtitle = item.formatSubtitle(),
+                                    icon = item.icon,
+                                    onPreferenceClick = { navigator.navigate(item.screen, twoPane) },
                                 )
-                                Surface(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .glassBento(
-                                            shape = DS.radiusBento,
-                                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.80f),
-                                            borderColor = DS.Glass.borderColor(0.25f),
-                                            elevation = DS.elevationLow,
-                                        ),
-                                    shape = DS.radiusBento,
-                                    color = Color.Transparent,
-                                ) {
-                                    Column {
-                                        group.items.forEachIndexed { idx, item ->
-                                            val selected = twoPane &&
-                                                selectedGroupIndex == groupIndex &&
-                                                item.screen::class == activeClass
-                                            val rowModifier = if (twoPane && selected) {
-                                                Modifier
-                                                    .padding(4.dp)
-                                                    .clip(DS.radiusCard)
-                                                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                                            } else {
-                                                Modifier
-                                            }
-                                            val rowContentColor = if (selected) {
-                                                MaterialTheme.colorScheme.onSurfaceVariant
-                                            } else {
-                                                LocalContentColor.current
-                                            }
-                                            CompositionLocalProvider(LocalContentColor provides rowContentColor) {
-                                                TextPreferenceWidget(
-                                                    modifier = rowModifier,
-                                                    title = stringResource(item.titleRes),
-                                                    subtitle = item.formatSubtitle(),
-                                                    icon = item.icon,
-                                                    onPreferenceClick = { navigator.navigate(item.screen, twoPane) },
-                                                )
-                                            }
-                                            if (idx < group.items.lastIndex) {
-                                                HorizontalDivider(
-                                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.15f),
-                                                    modifier = Modifier.padding(horizontal = 16.dp),
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
                             }
                         }
-                    }
-                    item(
-                        key = "settings_bottom_spacer",
-                        contentType = "spacer",
-                    ) {
-                        Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
             },

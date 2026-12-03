@@ -264,7 +264,6 @@ data object AnimeLibraryTab : Tab {
         val defaultTitle = stringResource(AYMR.strings.label_anime_library)
 
         Scaffold(
-            modifier = Modifier.nestedScroll(topBarScrollConnection),
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = { scrollBehavior ->
                 val tabVisible = state.showCategoryTabs && state.categories.size > 1
@@ -280,23 +279,12 @@ data object AnimeLibraryTab : Tab {
                         .windowInsetsPadding(WindowInsets.statusBars)
                         .clipToBounds(),
                 ) {
-                    AnimatedVisibility(
-                        visible = isToolbarVisible || state.selectionMode,
-                        enter = expandVertically(
-                            expandFrom = androidx.compose.ui.Alignment.Top,
-                            animationSpec = DS.Motion.fold(),
-                        ) + fadeIn(animationSpec = DS.Motion.emphasized()),
-                        exit = shrinkVertically(
-                            shrinkTowards = androidx.compose.ui.Alignment.Top,
-                            animationSpec = DS.Motion.fold(),
-                        ) + fadeOut(animationSpec = DS.Motion.emphasized()),
-                    ) {
-                        val title = state.getToolbarTitle(
-                            defaultTitle = defaultTitle,
-                            defaultCategoryTitle = stringResource(MR.strings.label_default),
-                            page = viewModel.activeCategoryIndex,
-                        )
-                        LibraryToolbar(
+                    val title = state.getToolbarTitle(
+                        defaultTitle = defaultTitle,
+                        defaultCategoryTitle = stringResource(MR.strings.label_default),
+                        page = viewModel.activeCategoryIndex,
+                    )
+                    LibraryToolbar(
                             hasActiveFilters = state.hasActiveFilters,
                             selectedCount = state.selection.size,
                             title = title,
@@ -336,12 +324,11 @@ data object AnimeLibraryTab : Tab {
                                     context.toast(TLMR.strings.sync_in_progress)
                                 }
                             },
-                            searchQuery = state.searchQuery,
-                            onSearchQueryChange = viewModel::search,
-                            scrollBehavior = scrollBehavior.takeIf { !tabVisible }, // For scroll overlay when no tab
-                            mediaSwitcher = mediaSwitcher,
-                        )
-                    }
+                        searchQuery = state.searchQuery,
+                        onSearchQueryChange = viewModel::search,
+                        scrollBehavior = scrollBehavior.takeIf { !tabVisible }, // For scroll overlay when no tab
+                        mediaSwitcher = mediaSwitcher,
+                    )
                 }
             },
             bottomBar = {
@@ -424,7 +411,7 @@ data object AnimeLibraryTab : Tab {
                             )
                         },
                         getAnimeLibraryForPage = { state.getAnimelibItemsByPage(it) },
-                        isTopBarsVisible = isGroupBarVisible,
+                        isTopBarsVisible = true,
                     )
                 }
             }
@@ -466,6 +453,13 @@ data object AnimeLibraryTab : Tab {
                     onDismissRequest = onDismissRequest,
                     onConfirm = { deleteAnime, deleteEpisode ->
                         viewModel.removeAnimes(dialog.anime, deleteAnime, deleteEpisode)
+                        if (deleteAnime || deleteEpisode) {
+                            val count = dialog.anime.size
+                            eu.kanade.presentation.util.DataLossToast.show(
+                                context,
+                                "Removed $count anime entr${if (count == 1) "y" else "ies"} / downloads",
+                            )
+                        }
                         viewModel.clearSelection()
                     },
                     isManga = false,

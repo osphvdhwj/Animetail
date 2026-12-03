@@ -1,8 +1,8 @@
 ﻿package eu.kanade.presentation.category
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.category.components.CategoryFloatingActionButton
 import eu.kanade.presentation.category.components.CategoryListItem
 import eu.kanade.tachiyomi.ui.category.manga.MangaCategoryScreenState
@@ -25,9 +26,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.screens.EmptyScreen
-
-import eu.kanade.presentation.category.components.CategoryHeaderCard
-import eu.kanade.presentation.category.components.EmptyCategoryCard
+import tachiyomi.presentation.core.util.plus
 
 @Composable
 fun MangaCategoryScreen(
@@ -38,7 +37,8 @@ fun MangaCategoryScreen(
     onClickDelete: (Category) -> Unit,
     onChangeOrder: (Category, Int) -> Unit,
     onPreloadDefaults: (() -> Unit)? = null,
-    onAddPreset: ((String) -> Unit)? = null,
+    @Suppress("UNUSED_PARAMETER") onAddPreset: ((String) -> Unit)? = null,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val lazyListState = rememberLazyListState()
     Scaffold(
@@ -49,12 +49,13 @@ fun MangaCategoryScreen(
                 onPreloadDefaults = onPreloadDefaults,
             )
         },
-    ) { paddingValues ->
+        contentWindowInsets = WindowInsets(0),
+    ) { innerPadding ->
+        val combinedPadding = innerPadding + contentPadding
         if (state.isEmpty) {
-            EmptyCategoryCard(
-                onCreateClick = onClickCreate,
-                modifier = Modifier.padding(paddingValues),
-                onPreloadDefaults = onPreloadDefaults,
+            EmptyScreen(
+                stringRes = MR.strings.information_empty_category,
+                modifier = Modifier.padding(combinedPadding),
             )
             return@Scaffold
         }
@@ -62,12 +63,11 @@ fun MangaCategoryScreen(
         CategoryContent(
             categories = state.categories,
             lazyListState = lazyListState,
-            paddingValues = paddingValues,
+            paddingValues = combinedPadding,
             onClickRename = onClickRename,
             onClickHide = onClickHide,
             onClickDelete = onClickDelete,
             onChangeOrder = onChangeOrder,
-            onAddPreset = onAddPreset,
         )
     }
 }
@@ -81,7 +81,6 @@ private fun CategoryContent(
     onClickHide: (Category) -> Unit,
     onClickDelete: (Category) -> Unit,
     onChangeOrder: (Category, Int) -> Unit,
-    onAddPreset: ((String) -> Unit)? = null,
 ) {
     val categoriesState = remember { categories.toMutableStateList() }
     val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
@@ -102,53 +101,28 @@ private fun CategoryContent(
         }
     }
 
-    val activeCount = remember(categories) { categories.count { !it.hidden } }
-    val hiddenCount = remember(categories) { categories.count { it.hidden } }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(paddingValues),
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        state = lazyListState,
+        contentPadding = paddingValues + PaddingValues(
+            top = MaterialTheme.padding.small,
+            bottom = 88.dp,
+        ),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
-        CategoryHeaderCard(
-            totalCount = categories.size,
-            activeCount = activeCount,
-            hiddenCount = hiddenCount,
-            isAnime = false,
-            existingCategories = categoriesState.map { it.name },
-            onAddPreset = onAddPreset,
-            modifier = Modifier.padding(
-                start = MaterialTheme.padding.medium,
-                end = MaterialTheme.padding.medium,
-                top = MaterialTheme.padding.small,
-                bottom = MaterialTheme.padding.small,
-            ),
-        )
-
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            state = lazyListState,
-            contentPadding = PaddingValues(
-                start = MaterialTheme.padding.medium,
-                end = MaterialTheme.padding.medium,
-                bottom = MaterialTheme.padding.medium,
-            ),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-        ) {
-            items(
-                items = categoriesState,
-                key = { category -> category.key },
-                contentType = { "category_item" },
-            ) { category ->
-                ReorderableItem(reorderableState, category.key) {
-                    CategoryListItem(
-                        modifier = Modifier.animateItem(),
-                        category = category,
-                        onRename = { onClickRename(category) },
-                        onHide = { onClickHide(category) },
-                        onDelete = { onClickDelete(category) },
-                    )
-                }
+        items(
+            items = categoriesState,
+            key = { category -> category.key },
+            contentType = { "category_item" },
+        ) { category ->
+            ReorderableItem(reorderableState, category.key) {
+                CategoryListItem(
+                    modifier = Modifier.animateItem(),
+                    category = category,
+                    onRename = { onClickRename(category) },
+                    onHide = { onClickHide(category) },
+                    onDelete = { onClickDelete(category) },
+                )
             }
         }
     }

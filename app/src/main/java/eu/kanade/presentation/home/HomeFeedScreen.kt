@@ -46,9 +46,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import eu.kanade.presentation.design.FoldingTopBar
-import eu.kanade.presentation.design.rememberTopBarFoldState
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -147,60 +144,56 @@ fun HomeFeedScreen(
             onToggleHideCompleted = { model.toggleHideCompletedInRecommended() },
             onToggleEnableTmdb = { model.toggleEnableTmdb() },
             onToggleEnableAnilist = { model.toggleEnableAnilist() },
+            onMoveSection = { key, delta -> model.moveSection(key, delta) },
             onDismissRequest = { showSettingsDialog = false },
         )
     }
 
-    val foldState = rememberTopBarFoldState()
-
     Scaffold(
-        modifier = Modifier.nestedScroll(foldState.nestedScrollConnection),
         topBar = {
-            FoldingTopBar(visible = foldState.isVisible) {
-                TopAppBar(
-                    title = {
-                        HomeTabSwitcher(
-                            selectedTab = 0,
-                            onSelectTab = { if (it != 0) HomeTab.activeSubTab.value = it },
+            TopAppBar(
+                title = {
+                    HomeTabSwitcher(
+                        selectedTab = 0,
+                        onSelectTab = { if (it != 0) HomeTab.activeSubTab.value = it },
+                    )
+                },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            if (selectedMediaType == MediaType.MANGA) {
+                                navigator?.push(GlobalMangaSearchScreen())
+                            } else {
+                                navigator?.push(GlobalAnimeSearchScreen())
+                            }
+                        },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = stringResource(MR.strings.action_search),
                         )
-                    },
-                    actions = {
-                        IconButton(
-                            onClick = {
-                                if (selectedMediaType == MediaType.MANGA) {
-                                    navigator?.push(GlobalMangaSearchScreen())
-                                } else {
-                                    navigator?.push(GlobalAnimeSearchScreen())
-                                }
-                            },
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Search,
-                                contentDescription = stringResource(MR.strings.action_search),
-                            )
-                        }
-                        IconButton(
-                            onClick = {
-                                scope.launch { HomeScreen.openTab(HomeScreen.Tab.Updates) }
-                            },
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Notifications,
-                                contentDescription = stringResource(MR.strings.label_notifications),
-                            )
-                        }
-                        IconButton(onClick = { showSettingsDialog = true }) {
-                            Icon(
-                                imageVector = Icons.Default.Tune,
-                                contentDescription = "Customize Home Feed",
-                            )
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                    ),
-                )
-            }
+                    }
+                    IconButton(
+                        onClick = {
+                            scope.launch { HomeScreen.openTab(HomeScreen.Tab.Updates) }
+                        },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Notifications,
+                            contentDescription = stringResource(MR.strings.label_notifications),
+                        )
+                    }
+                    IconButton(onClick = { showSettingsDialog = true }) {
+                        Icon(
+                            imageVector = Icons.Default.Tune,
+                            contentDescription = "Customize Home Feed",
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                ),
+            )
         },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { padding ->
@@ -266,163 +259,172 @@ fun HomeFeedScreen(
                         }
                     }
 
-                    if (state.showFeatured && filteredHeroList.isNotEmpty()) {
-                        item(
-                            key = "home_hero_carousel",
-                            contentType = "hero_carousel",
-                        ) {
-                            HeroMediaCarousel(
-                                heroList = filteredHeroList,
-                                onItemClick = onContinueItemClick,
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                                autoScrollHero = state.autoScrollHero,
-                            )
-                        }
-                    }
-
-                    if (state.showContinue && filteredContinue.isNotEmpty()) {
-                        item(
-                            key = "home_continue_rail",
-                            contentType = "continue_rail",
-                        ) {
-                            val historyItems = remember(filteredContinue) {
-                                filteredContinue.map { item ->
-                                    eu.kanade.presentation.history.components.RecentHistoryEntry(
-                                        id = item.id,
-                                        title = item.title,
-                                        subtitle = item.subtitle,
-                                        coverUrl = item.coverUrl ?: "",
-                                        progress = item.progress,
-                                        isAnime = item.isAnime,
-                                        onClick = { onItemClick(item) },
-                                        onResumeClick = { onContinueItemClick(item) },
+                    state.sectionOrder.forEach { sectionKey ->
+                        when (sectionKey) {
+                            "featured" -> if (state.showFeatured && filteredHeroList.isNotEmpty()) {
+                                item(
+                                    key = "home_hero_carousel",
+                                    contentType = "hero_carousel",
+                                ) {
+                                    HeroMediaCarousel(
+                                        heroList = filteredHeroList,
+                                        onItemClick = onContinueItemClick,
+                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                        autoScrollHero = state.autoScrollHero,
+                                        onDetailsClick = onItemClick,
+                                        onToggleAutoScroll = { model.toggleAutoScrollHero() },
                                     )
                                 }
                             }
-                            eu.kanade.presentation.history.components.YouTubeRecentHistoryRail(
-                                historyItems = historyItems,
-                                onViewAllClick = {
-                                    scope.launch { HomeScreen.openTab(HomeScreen.Tab.History) }
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                    }
 
-                    if (state.showAiringToday && state.airingToday.isNotEmpty()) {
-                        item(
-                            key = "airing_today",
-                            contentType = "airing_rail",
-                        ) {
-                            DailyALAiringRail(
-                                title = stringResource(TLMR.strings.home_feed_airing_today),
-                                items = state.airingToday,
-                                onItemClick = { episode ->
-                                    navigator?.push(GlobalAnimeSearchScreen(episode.title))
-                                },
-                            )
-                        }
-                    }
-
-                    val becauseTitle = state.becauseYouWatchedTitle
-                    if (state.showBecauseYouWatched && becauseTitle != null) {
-                        item(
-                            key = "home_because_you_watched",
-                            contentType = "section_rail",
-                        ) {
-                            val headerText = if (state.becauseYouWatchedIsAnime) {
-                                stringResource(MR.strings.because_you_watched, becauseTitle)
-                            } else {
-                                stringResource(MR.strings.because_you_read, becauseTitle)
+                            "continue" -> if (state.showContinue && filteredContinue.isNotEmpty()) {
+                                item(
+                                    key = "home_continue_rail",
+                                    contentType = "continue_rail",
+                                ) {
+                                    val historyItems = remember(filteredContinue) {
+                                        filteredContinue.map { item ->
+                                            eu.kanade.presentation.history.components.RecentHistoryEntry(
+                                                id = item.id,
+                                                title = item.title,
+                                                subtitle = item.subtitle,
+                                                coverUrl = item.coverUrl ?: "",
+                                                coverData = item.coverData,
+                                                progress = item.progress,
+                                                isAnime = item.isAnime,
+                                                onClick = { onItemClick(item) },
+                                                onResumeClick = { onContinueItemClick(item) },
+                                            )
+                                        }
+                                    }
+                                    eu.kanade.presentation.history.components.YouTubeRecentHistoryRail(
+                                        historyItems = historyItems,
+                                        onViewAllClick = {
+                                            scope.launch { HomeScreen.openTab(HomeScreen.Tab.History) }
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
                             }
-                            HomeFeedSection(
-                                title = headerText,
-                                items = state.becauseYouWatchedList,
-                                selectedMediaType = selectedMediaType,
-                                selectedGenre = selectedGenre,
-                                itemsPerSection = state.itemsPerSection,
-                                onItemClick = onItemClick,
-                            )
-                        }
-                    }
 
-                    if (state.showRecommended) {
-                        item(
-                            key = "home_recommended",
-                            contentType = "section_rail",
-                        ) {
-                            HomeFeedSection(
-                                title = stringResource(MR.strings.label_recommended_for_you),
-                                items = state.recommendedList,
-                                selectedMediaType = selectedMediaType,
-                                selectedGenre = selectedGenre,
-                                itemsPerSection = state.itemsPerSection,
-                                onItemClick = onItemClick,
-                            )
-                        }
-                    }
+                            "airing_today" -> if (state.showAiringToday && state.airingToday.isNotEmpty()) {
+                                item(
+                                    key = "airing_today",
+                                    contentType = "airing_rail",
+                                ) {
+                                    DailyALAiringRail(
+                                        title = stringResource(TLMR.strings.home_feed_airing_today),
+                                        items = state.airingToday,
+                                        onItemClick = { episode ->
+                                            navigator?.push(GlobalAnimeSearchScreen(episode.title))
+                                        },
+                                    )
+                                }
+                            }
 
-                    if (state.showPopularMovies) {
-                        item(
-                            key = "home_popular_movies",
-                            contentType = "section_rail",
-                        ) {
-                            HomeFeedSection(
-                                title = stringResource(MR.strings.label_popular_movies),
-                                items = state.movieList,
-                                selectedMediaType = selectedMediaType,
-                                selectedGenre = selectedGenre,
-                                itemsPerSection = state.itemsPerSection,
-                                onItemClick = onItemClick,
-                            )
-                        }
-                    }
+                            "because_you_watched" -> {
+                                val becauseTitle = state.becauseYouWatchedTitle
+                                if (state.showBecauseYouWatched && becauseTitle != null) {
+                                    item(
+                                        key = "home_because_you_watched",
+                                        contentType = "section_rail",
+                                    ) {
+                                        val headerText = if (state.becauseYouWatchedIsAnime) {
+                                            stringResource(MR.strings.because_you_watched, becauseTitle)
+                                        } else {
+                                            stringResource(MR.strings.because_you_read, becauseTitle)
+                                        }
+                                        HomeFeedSection(
+                                            title = headerText,
+                                            items = state.becauseYouWatchedList,
+                                            selectedMediaType = selectedMediaType,
+                                            selectedGenre = selectedGenre,
+                                            itemsPerSection = state.itemsPerSection,
+                                            onItemClick = onItemClick,
+                                        )
+                                    }
+                                }
+                            }
 
-                    if (state.showPopularSeries) {
-                        item(
-                            key = "home_popular_series",
-                            contentType = "section_rail",
-                        ) {
-                            HomeFeedSection(
-                                title = stringResource(MR.strings.label_popular_series),
-                                items = state.seriesList,
-                                selectedMediaType = selectedMediaType,
-                                selectedGenre = selectedGenre,
-                                itemsPerSection = state.itemsPerSection,
-                                onItemClick = onItemClick,
-                            )
-                        }
-                    }
+                            "recommended" -> if (state.showRecommended) {
+                                item(
+                                    key = "home_recommended",
+                                    contentType = "section_rail",
+                                ) {
+                                    HomeFeedSection(
+                                        title = stringResource(MR.strings.label_recommended_for_you),
+                                        items = state.recommendedList,
+                                        selectedMediaType = selectedMediaType,
+                                        selectedGenre = selectedGenre,
+                                        itemsPerSection = state.itemsPerSection,
+                                        onItemClick = onItemClick,
+                                    )
+                                }
+                            }
 
-                    if (state.showPopularAnime) {
-                        item(
-                            key = "home_popular_anime",
-                            contentType = "section_rail",
-                        ) {
-                            HomeFeedSection(
-                                title = stringResource(MR.strings.label_popular_anime),
-                                items = state.animeList,
-                                selectedMediaType = selectedMediaType,
-                                selectedGenre = selectedGenre,
-                                itemsPerSection = state.itemsPerSection,
-                                onItemClick = onItemClick,
-                            )
-                        }
-                    }
+                            "popular_movies" -> if (state.showPopularMovies) {
+                                item(
+                                    key = "home_popular_movies",
+                                    contentType = "section_rail",
+                                ) {
+                                    HomeFeedSection(
+                                        title = stringResource(MR.strings.label_popular_movies),
+                                        items = state.movieList,
+                                        selectedMediaType = selectedMediaType,
+                                        selectedGenre = selectedGenre,
+                                        itemsPerSection = state.itemsPerSection,
+                                        onItemClick = onItemClick,
+                                    )
+                                }
+                            }
 
-                    if (state.showPopularManga) {
-                        item(
-                            key = "home_popular_manga",
-                            contentType = "section_rail",
-                        ) {
-                            HomeFeedSection(
-                                title = stringResource(MR.strings.label_popular_manga),
-                                items = state.mangaList,
-                                selectedMediaType = selectedMediaType,
-                                selectedGenre = selectedGenre,
-                                itemsPerSection = state.itemsPerSection,
-                                onItemClick = onItemClick,
-                            )
+                            "popular_series" -> if (state.showPopularSeries) {
+                                item(
+                                    key = "home_popular_series",
+                                    contentType = "section_rail",
+                                ) {
+                                    HomeFeedSection(
+                                        title = stringResource(MR.strings.label_popular_series),
+                                        items = state.seriesList,
+                                        selectedMediaType = selectedMediaType,
+                                        selectedGenre = selectedGenre,
+                                        itemsPerSection = state.itemsPerSection,
+                                        onItemClick = onItemClick,
+                                    )
+                                }
+                            }
+
+                            "popular_anime" -> if (state.showPopularAnime) {
+                                item(
+                                    key = "home_popular_anime",
+                                    contentType = "section_rail",
+                                ) {
+                                    HomeFeedSection(
+                                        title = stringResource(MR.strings.label_popular_anime),
+                                        items = state.animeList,
+                                        selectedMediaType = selectedMediaType,
+                                        selectedGenre = selectedGenre,
+                                        itemsPerSection = state.itemsPerSection,
+                                        onItemClick = onItemClick,
+                                    )
+                                }
+                            }
+
+                            "popular_manga" -> if (state.showPopularManga) {
+                                item(
+                                    key = "home_popular_manga",
+                                    contentType = "section_rail",
+                                ) {
+                                    HomeFeedSection(
+                                        title = stringResource(MR.strings.label_popular_manga),
+                                        items = state.mangaList,
+                                        selectedMediaType = selectedMediaType,
+                                        selectedGenre = selectedGenre,
+                                        itemsPerSection = state.itemsPerSection,
+                                        onItemClick = onItemClick,
+                                    )
+                                }
+                            }
                         }
                     }
                 }

@@ -13,4 +13,6 @@ data class MangaHistoryWithRelations(
     val readAt: Date?,
     val readDuration: Long,
     val coverData: MangaCover,
+    val chapterName: String = "",
+    val isRead: Boolean = false,
 )

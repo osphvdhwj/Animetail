@@ -1,6 +1,7 @@
 ﻿package eu.kanade.presentation.more.settings.screen.player.custombutton.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -10,7 +11,7 @@ import androidx.compose.material.icons.outlined.DragHandle
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.StarOutline
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,8 +36,10 @@ fun ReorderableCollectionItemScope.CustomButtonListItem(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ElevatedCard(
-        modifier = modifier.clickable(onClick = onEdit),
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onEdit),
     ) {
         Row(
             modifier = Modifier
@@ -94,7 +97,9 @@ fun ReorderableCollectionItemScope.CustomButtonListItem(
                 .padding(
                     bottom = MaterialTheme.padding.medium,
                     start = MaterialTheme.padding.medium,
+                    end = MaterialTheme.padding.medium,
                 ),
         )
+        HorizontalDivider()
     }
 }

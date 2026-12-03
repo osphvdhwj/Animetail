@@ -426,9 +426,11 @@ class KitsuApi(private val client: OkHttpClient, interceptor: KitsuInterceptor) 
                         .encodedQuery("filter[user_id]=$userId&page[limit]=20&page[offset]=$offset")
                         .appendQueryParameter("include", "anime,manga")
                         .build()
-                    val page = authClient.newCall(GET(url.toString()))
-                        .awaitSuccess()
-                        .parseAs<KitsuListSearchResult>()
+                    val page = with(json) {
+                        authClient.newCall(GET(url.toString()))
+                            .awaitSuccess()
+                            .parseAs<KitsuListSearchResult>()
+                    }
                     if (page.data.isEmpty()) break
 
                     page.data.forEach { libraryEntry ->

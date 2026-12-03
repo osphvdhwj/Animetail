@@ -72,10 +72,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.combinedClickable
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyCombinedClickable
-import eu.kanade.presentation.design.bouncyPress
-import eu.kanade.presentation.design.glassSurface
 import eu.kanade.presentation.player.components.PlayerSheet
 import eu.kanade.tachiyomi.ui.player.ABLoopState
 import eu.kanade.tachiyomi.ui.player.Decoder
@@ -281,14 +279,9 @@ fun MoreSheet(
                 AnimatedVisibility(visible = showMediaInfo && mediaInfo != null) {
                     mediaInfo?.let { info ->
                         Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .glassSurface(
-                                    shape = DS.radiusCard,
-                                    containerColor = DS.Glass.containerColor(0.84f),
-                                ),
+                            modifier = Modifier.fillMaxWidth(),
                             shape = DS.radiusCard,
-                            color = androidx.compose.ui.graphics.Color.Transparent,
+                            color = MaterialTheme.colorScheme.surfaceContainer,
                         ) {
                             Column(
                                 modifier = Modifier.padding(MaterialTheme.padding.mediumSmall),
@@ -453,20 +446,20 @@ fun MoreSheet(
                     maxItemsInEachRow = Int.MAX_VALUE,
                 ) {
                     customButtons.forEach { button ->
-                        Box(
+                        Surface(
+                            shape = DS.radiusSmall,
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
                             modifier = Modifier
                                 .clip(DS.radiusSmall)
-                                .glassSurface(shape = DS.radiusSmall, containerColor = DS.Glass.containerColor(0.70f))
-                                .bouncyCombinedClickable(
-                                    pressedScale = 0.94f,
+                                .combinedClickable(
                                     onClick = { button.execute(mpv) },
                                     onLongClick = { button.executeLongPress(mpv) },
-                                )
-                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                                ),
                         ) {
                             Text(
                                 text = button.name,
                                 style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                             )
                         }
                     }

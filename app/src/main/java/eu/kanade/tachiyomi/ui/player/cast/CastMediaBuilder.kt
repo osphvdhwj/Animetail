@@ -9,6 +9,7 @@ import com.google.android.gms.cast.MediaMetadata
 import com.google.android.gms.cast.MediaTrack
 import com.google.android.gms.common.images.WebImage
 import eu.kanade.tachiyomi.animesource.model.Video
+import eu.kanade.tachiyomi.data.torrent.service.TorrentServerService
 import eu.kanade.tachiyomi.ui.player.PlayerActivity
 import eu.kanade.tachiyomi.ui.player.PlayerViewModel
 import eu.kanade.tachiyomi.util.LocalHttpServerHolder
@@ -38,12 +39,9 @@ class CastMediaBuilder(
         logcat(LogPriority.DEBUG) { "Video URL: $videoUrl" }
 
         videoUrl = when {
-            videoUrl.startsWith("content://") -> getLocalServerUrl(videoUrl)
+            isTorrentUrl(videoUrl) -> torrentLinkHandler(videoUrl, video.videoTitle)
 
-            videoUrl.startsWith(
-                "magnet",
-            ) ||
-                videoUrl.endsWith(".torrent") -> torrentLinkHandler(videoUrl, video.videoTitle)
+            videoUrl.startsWith("content://") -> getLocalServerUrl(videoUrl)
 
             else -> videoUrl
         }
@@ -63,14 +61,32 @@ class CastMediaBuilder(
             .build()
     }
 
+    private fun isTorrentUrl(url: String): Boolean {
+        if (url.startsWith("magnet", ignoreCase = true) || url.endsWith(".torrent", ignoreCase = true)) {
+            return true
+        }
+        if (url.startsWith("content://")) {
+            val mime = activity.applicationContext.contentResolver.getType(Uri.parse(url))
+            if (mime == "application/x-bittorrent") return true
+        }
+        return false
+    }
+
     private suspend fun torrentLinkHandler(videoUrl: String, quality: String): String {
+        TorrentServerService.start()
+        if (!TorrentServerService.wait(20)) {
+            throw IllegalStateException("TorrentServer failed to start for casting")
+        }
+        torrentServerUtils.setTrackersList()
+
+        val castHost = getLocalIpAddress()
         var index = 0
 
         if (videoUrl.startsWith("content://")) {
             val torrent = activity.applicationContext.contentResolver.openInputStream(Uri.parse(videoUrl))?.use { stream ->
                 torrentServerApi.uploadTorrent(stream, quality, false)
             } ?: throw IllegalStateException("Unable to open InputStream for content: $videoUrl")
-            return torrentServerUtils.getTorrentPlayLink(torrent, 0)
+            return torrentServerUtils.getTorrentPlayLink(torrent, 0, host = castHost)
         }
 
         if (videoUrl.startsWith("magnet") && videoUrl.contains("index=")) {
@@ -83,7 +99,7 @@ class CastMediaBuilder(
 
         val currentTorrent = torrentServerApi.addTorrent(videoUrl, quality, "", "", false)
         logcat(LogPriority.DEBUG) { "Torrent URL: $videoUrl" }
-        return torrentServerUtils.getTorrentPlayLink(currentTorrent, index)
+        return torrentServerUtils.getTorrentPlayLink(currentTorrent, index, host = castHost)
     }
 
     private fun MediaInfo.Builder.addMetadata(video: Video): MediaInfo.Builder {

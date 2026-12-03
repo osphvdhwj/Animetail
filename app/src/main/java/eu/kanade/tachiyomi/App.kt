@@ -135,6 +135,7 @@ import eu.kanade.tachiyomi.util.system.notify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import logcat.AndroidLogcatLogger
 import logcat.LogPriority
@@ -389,14 +390,6 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
         setAppCompatDelegateThemeMode(uiPreferences.themeMode.get())
 
-        // Updates widget update
-        with(mangaWidgetManager) {
-            init(scope)
-        }
-        with(animeWidgetManager) {
-            init(scope)
-        }
-
         if (!LogcatLogger.isInstalled) {
             val minLogPriority = when (startupPlan.logPriorityCode) {
                 0 -> LogPriority.VERBOSE
@@ -408,14 +401,19 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
         initializeMigrator()
 
-        if (startupPlan.shouldSyncOnStart) {
-            SyncDataJob.startNow(this@App)
-        }
+        scope.launch(Dispatchers.Default) {
+            with(mangaWidgetManager) { init(scope) }
+            with(animeWidgetManager) { init(scope) }
 
-        // Keep the airing-episode check scheduled (worker no-ops when disabled)
-        try {
-            eu.kanade.tachiyomi.data.airing.AiringNotificationJob.setupTask(this)
-        } catch (_: Throwable) {}
+            if (startupPlan.shouldSyncOnStart) {
+                SyncDataJob.startNow(this@App)
+            }
+
+            // Keep the airing-episode check scheduled (worker no-ops when disabled)
+            try {
+                eu.kanade.tachiyomi.data.airing.AiringNotificationJob.setupTask(this@App)
+            } catch (_: Throwable) {}
+        }
     }
 
     private fun setupInjekt(graph: AppGraph) {
@@ -739,14 +737,22 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
     override fun getPackageName(): String {
         try {
-            // Override the value passed as X-Requested-With in WebView requests
-            val stackTrace = Thread.currentThread().stackTrace
-            val isChromiumCall = eu.kanade.tachiyomi.rust.RustCoreEngine.shouldSpoofChromiumPackageName(
-                classNames = stackTrace.map { it.className },
-                methodNames = stackTrace.map { it.methodName },
-            )
-
-            if (isChromiumCall) return WebViewUtil.spoofedPackageName(applicationContext)
+            // Fast path: avoid allocating two Lists + crossing JNI unless Chromium BuildInfo is on the stack
+            val stackTrace = Throwable().stackTrace
+            var hasChromiumBuildInfo = false
+            for (i in stackTrace.indices) {
+                if (stackTrace[i].className == "org.chromium.base.BuildInfo") {
+                    hasChromiumBuildInfo = true
+                    break
+                }
+            }
+            if (hasChromiumBuildInfo) {
+                val isChromiumCall = eu.kanade.tachiyomi.rust.RustCoreEngine.shouldSpoofChromiumPackageName(
+                    classNames = stackTrace.map { it.className },
+                    methodNames = stackTrace.map { it.methodName },
+                )
+                if (isChromiumCall) return WebViewUtil.spoofedPackageName(applicationContext)
+            }
         } catch (_: Exception) {
         }
 

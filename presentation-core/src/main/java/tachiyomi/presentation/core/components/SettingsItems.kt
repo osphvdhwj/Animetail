@@ -1,6 +1,7 @@
 package tachiyomi.presentation.core.components
 
 import android.view.MotionEvent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -31,6 +32,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuBoxScope
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -69,6 +71,7 @@ import tachiyomi.core.common.preference.toggle
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.Slider
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.design.DS
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.header
 import tachiyomi.presentation.core.util.collectAsState
@@ -333,8 +336,7 @@ fun SelectItem(
             colors = ExposedDropdownMenuDefaults.textFieldColors(),
         )
 
-        ExposedDropdownMenu(
-            modifier = Modifier.exposedDropdownSize(),
+        GlassExposedDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
         ) {
@@ -350,6 +352,20 @@ fun SelectItem(
             }
         }
     }
+}
+
+@Composable
+private fun ExposedDropdownMenuBoxScope.GlassExposedDropdownMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    ExposedDropdownMenu(
+        modifier = Modifier.exposedDropdownSize(),
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+        content = content,
+    )
 }
 
 @Composable
@@ -442,8 +458,7 @@ fun <T> SelectItem(
             colors = ExposedDropdownMenuDefaults.textFieldColors(),
         )
 
-        ExposedDropdownMenu(
-            modifier = Modifier.exposedDropdownSize(),
+        GlassExposedDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
         ) {

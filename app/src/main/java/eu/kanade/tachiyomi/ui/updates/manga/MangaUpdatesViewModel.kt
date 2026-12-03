@@ -347,6 +347,7 @@ class MangaUpdatesViewModel(
      * @param updatesItem list of chapters
      */
     fun deleteChapters(updatesItem: List<MangaUpdatesItem>) {
+        val count = updatesItem.size
         viewModelScope.launchNonCancellable {
             updatesItem
                 .groupBy { it.update.mangaId }
@@ -357,6 +358,12 @@ class MangaUpdatesViewModel(
                     val chapters = updates.mapNotNull { getChapter.await(it.update.chapterId) }
                     downloadManager.deleteChapters(chapters, manga, source)
                 }
+        }
+        if (count > 0) {
+            eu.kanade.presentation.util.DataLossToast.show(
+                context,
+                "Deleted $count downloaded chapter${if (count == 1) "" else "s"}",
+            )
         }
         toggleAllSelection(false)
     }

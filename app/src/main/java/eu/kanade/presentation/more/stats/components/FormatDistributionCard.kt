@@ -5,7 +5,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.glassBento
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,14 +72,9 @@ fun FormatDistributionCard(
 
     Surface(
         shape = DS.radiusHero,
-        color = Color.Transparent,
-        modifier = modifier
-            .fillMaxWidth()
-            .glassBento(
-                shape = DS.radiusHero,
-                containerColor = DS.Glass.containerColorHigh(0.85f),
-                borderColor = DS.Glass.borderColor(0.35f),
-            ),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        tonalElevation = 1.dp,
+        modifier = modifier.fillMaxWidth(),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),

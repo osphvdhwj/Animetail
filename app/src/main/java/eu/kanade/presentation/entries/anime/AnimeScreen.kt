@@ -1439,6 +1439,14 @@ private fun LazyGridScope.sharedEpisodeItems(
                                 formatTime(episodeItem.episode.totalSeconds),
                             )
                         },
+                    watchProgressFraction = if (!episodeItem.episode.seen &&
+                        episodeItem.episode.lastSecondSeen > 0L &&
+                        episodeItem.episode.totalSeconds > 0L
+                    ) {
+                        episodeItem.episode.lastSecondSeen.toFloat() / episodeItem.episode.totalSeconds.toFloat()
+                    } else {
+                        null
+                    },
                     scanlator = episodeItem.episode.scanlator.takeIf { !it.isNullOrBlank() },
                     summary = episodeItem.episode.summary.takeIf { !it.isNullOrBlank() && showSummaries },
                     previewUrl = episodeItem.episode.previewUrl.takeIf { !it.isNullOrBlank() && showPreviews },

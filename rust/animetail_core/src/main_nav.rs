@@ -1,7 +1,7 @@
 /// Evaluates whether the Android 12+ splash screen should remain visible.
-/// Minimum hold: 500 ms; maximum hold: 5000 ms while `ready == false`.
+/// Releases immediately once `ready == true`, with a 2500 ms safety ceiling while `!ready`.
 pub fn evaluate_splash_keep_on_screen(elapsed_ms: i64, ready: bool) -> bool {
-    elapsed_ms <= 500 || (!ready && elapsed_ms <= 5000)
+    !ready && elapsed_ms <= 2500
 }
 
 /// Resolves `MainActivity` top-level intent/deep-link routing into an opcode + arguments.
@@ -166,10 +166,10 @@ mod tests {
 
     #[test]
     fn evaluates_splash_and_changelog() {
-        assert!(evaluate_splash_keep_on_screen(300, true));
-        assert!(evaluate_splash_keep_on_screen(2000, false));
+        assert!(!evaluate_splash_keep_on_screen(300, true));
+        assert!(evaluate_splash_keep_on_screen(1200, false));
         assert!(!evaluate_splash_keep_on_screen(2000, true));
-        assert!(!evaluate_splash_keep_on_screen(5500, false));
+        assert!(!evaluate_splash_keep_on_screen(3000, false));
         assert!(should_show_changelog(true, false));
         assert!(!should_show_changelog(true, true));
     }

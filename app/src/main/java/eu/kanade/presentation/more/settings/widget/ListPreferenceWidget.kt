@@ -25,7 +25,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AppAlertDialog
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.TextButton
@@ -73,15 +72,11 @@ fun <T> ListPreferenceWidget(
                     }
                     if (state.canScrollBackward) {
                         HorizontalDivider(
-                            thickness = DS.strokeHairline,
-                            color = DS.Glass.borderColor(0.30f),
                             modifier = Modifier.align(Alignment.TopCenter),
                         )
                     }
                     if (state.canScrollForward) {
                         HorizontalDivider(
-                            thickness = DS.strokeHairline,
-                            color = DS.Glass.borderColor(0.30f),
                             modifier = Modifier.align(Alignment.BottomCenter),
                         )
                     }
@@ -106,7 +101,6 @@ private fun DialogRow(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
-            .bouncyPress(pressedScale = 0.97f, interactionSource = interactionSource)
             .clip(DS.radiusMedium)
             .selectable(
                 selected = isSelected,

@@ -19,7 +19,6 @@ import androidx.core.graphics.blue
 import androidx.core.graphics.green
 import androidx.core.graphics.red
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences.Companion.ColorFilterMode
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsViewModel
 import tachiyomi.core.common.preference.getAndSet
@@ -128,7 +127,6 @@ internal fun ColumnScope.ColorFilterPage(viewModel: ReaderSettingsViewModel) {
                         onClick = { viewModel.preferences.colorFilterMode.set(index) },
                         interactionSource = chipInteraction,
                         shape = DS.radiusPill,
-                        modifier = Modifier.bouncyPress(pressedScale = 0.94f, interactionSource = chipInteraction),
                         label = { Text(stringResource(it.first)) },
                     )
                 }

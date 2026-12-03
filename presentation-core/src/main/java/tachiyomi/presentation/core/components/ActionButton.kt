@@ -15,7 +15,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.design.DS
-import tachiyomi.presentation.core.design.bouncyPress
 
 @Composable
 fun ActionButton(
@@ -24,10 +23,8 @@ fun ActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
     TextButton(
-        modifier = modifier.bouncyPress(pressedScale = 0.93f, interactionSource = interactionSource),
-        interactionSource = interactionSource,
+        modifier = modifier,
         shape = DS.radiusPill,
         onClick = onClick,
     ) {

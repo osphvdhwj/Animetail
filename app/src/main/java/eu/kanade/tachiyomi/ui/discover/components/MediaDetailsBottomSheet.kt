@@ -112,9 +112,10 @@ fun MediaDetailsBottomSheet(
     val authors = anime?.authors ?: manga?.authors ?: emptyList()
 
     val context = LocalContext.current
-    var isSummaryExpanded by remember { mutableStateOf(false) }
-    var userStatus by remember { mutableStateOf(if (isAnime) "Watching" else "Reading") }
-    var userProgress by remember { mutableIntStateOf(0) }
+    val mediaKey = anime?.remote_id ?: manga?.remote_id
+    var isSummaryExpanded by remember(mediaKey, isAnime) { mutableStateOf(false) }
+    var userStatus by remember(mediaKey, isAnime) { mutableStateOf(if (isAnime) "Watching" else "Reading") }
+    var userProgress by remember(mediaKey, isAnime) { mutableIntStateOf(0) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,

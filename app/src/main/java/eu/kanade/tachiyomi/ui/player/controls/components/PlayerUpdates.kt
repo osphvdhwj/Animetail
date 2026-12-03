@@ -24,11 +24,16 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -57,6 +63,8 @@ fun PlayerUpdate(
             .height(45.dp)
             .animateContentSize(),
         shape = RoundedCornerShape(50),
+        hideBackground = false,
+        alpha = 0.68f,
     ) {
         Box(
             modifier = Modifier.padding(horizontal = 16.dp),
@@ -88,34 +96,72 @@ fun TextPlayerUpdate(
 fun SeekPlayerUpdate(
     currentTime: Float,
     delta: Float,
+    duration: Float = 0f,
     modifier: Modifier = Modifier,
 ) {
-    val targetSec = (currentTime + delta).toInt().coerceAtLeast(0)
+    val maxSec = if (duration > 0f) duration.toInt() else Int.MAX_VALUE
+    val targetSec = (currentTime + delta).toInt().coerceIn(0, maxSec)
     val deltaInt = delta.toInt()
     val sign = if (deltaInt >= 0) "+" else "-"
-    val deltaText = "[$sign${Utils.prettyTime(abs(deltaInt))}]"
+    val deltaText = "$sign${Utils.prettyTime(abs(deltaInt))}"
+    val fraction = if (duration > 1f) (targetSec / duration).coerceIn(0f, 1f) else null
 
-    PlayerUpdate(modifier = modifier) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ControlsSurface(
+        modifier = modifier.animateContentSize(),
+        shape = RoundedCornerShape(22.dp),
+        hideBackground = false,
+        alpha = 0.72f,
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(
-                text = Utils.prettyTime(targetSec),
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                ),
-            )
-            Text(
-                text = deltaText,
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.SemiBold,
-                ),
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = Utils.prettyTime(targetSec),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                )
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        text = deltaText,
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                    )
+                }
+            }
+            if (fraction != null) {
+                Box(
+                    modifier = Modifier
+                        .width(148.dp)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .fillMaxWidth(fraction)
+                            .clip(RoundedCornerShape(50))
+                            .background(MaterialTheme.colorScheme.primary),
+                    )
+                }
+            }
         }
     }
 }

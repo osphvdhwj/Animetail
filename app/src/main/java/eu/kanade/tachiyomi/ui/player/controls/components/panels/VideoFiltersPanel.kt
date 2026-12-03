@@ -45,6 +45,7 @@ import eu.kanade.tachiyomi.ui.player.VideoFilters
 import eu.kanade.tachiyomi.ui.player.controls.CARDS_MAX_WIDTH
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
 import eu.kanade.tachiyomi.ui.player.controls.panelCardsColors
+import eu.kanade.tachiyomi.ui.player.controls.playerPanelGlass
 import eu.kanade.tachiyomi.ui.player.settings.DecoderPreferences
 import `is`.xyz.mpv.MPV
 import tachiyomi.core.common.preference.deleteAndGet
@@ -88,9 +89,12 @@ fun FiltersCard(
 ) {
     val decoderPreferences = remember { Injekt.get<DecoderPreferences>() }
     Card(
-        colors = panelCardsColors(),
+        colors = androidx.compose.material3.CardDefaults.cardColors(
+            containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        ),
         modifier = modifier
-            .widthIn(max = CARDS_MAX_WIDTH),
+            .widthIn(max = CARDS_MAX_WIDTH)
+            .playerPanelGlass(),
     ) {
         Row(
             Modifier

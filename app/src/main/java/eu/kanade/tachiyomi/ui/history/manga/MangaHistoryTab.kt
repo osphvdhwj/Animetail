@@ -90,6 +90,16 @@ fun Screen.mangaHistoryTab(
                 onDialogChange = viewModel::setDialog,
                 onClickFavorite = viewModel::addFavorite,
                 onMarkRead = viewModel::markChapterRead,
+                onQuickRemove = { item ->
+                    viewModel.removeFromHistory(item)
+                    scope.launch {
+                        with(eu.kanade.presentation.util.DataLossToast) {
+                            snackbarHostState.showDataLossSnackbar("Removed ${item.title}")
+                        }
+                    }
+                },
+                onCycleSortMode = { viewModel.setSortMode((state.sortMode + 1) % 3) },
+                onRetry = viewModel::retry,
             )
 
             val onDismissRequest = { viewModel.setDialog(null) }
@@ -172,7 +182,9 @@ fun Screen.mangaHistoryTab(
                             snackbarHostState.showSnackbar(context.stringResource(MR.strings.internal_error))
 
                         MangaHistoryViewModel.Event.HistoryCleared ->
-                            snackbarHostState.showSnackbar(context.stringResource(MR.strings.clear_history_completed))
+                            with(eu.kanade.presentation.util.DataLossToast) {
+                                snackbarHostState.showDataLossSnackbar(context.stringResource(MR.strings.clear_history_completed))
+                            }
 
                         is MangaHistoryViewModel.Event.OpenChapter -> openChapter(context, e.chapter)
                     }

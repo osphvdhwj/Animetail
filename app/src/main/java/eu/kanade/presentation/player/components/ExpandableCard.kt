@@ -50,7 +50,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.tooling.preview.Preview
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
 import tachiyomi.presentation.core.components.material.padding
 
 @SuppressLint("UnrememberedMutableState")
@@ -61,10 +60,10 @@ fun ExpandableCard(
     onExpand: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     colors: CardColors = CardDefaults.cardColors(
-        containerColor = DS.Glass.containerColor(0.84f),
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ),
     shape: Shape = DS.radiusCard,
-    border: BorderStroke? = BorderStroke(DS.strokeHairline, DS.Glass.borderColor(0.32f)),
+    border: BorderStroke? = null,
     elevation: CardElevation = CardDefaults.cardElevation(defaultElevation = DS.elevationNone),
     content: @Composable () -> Unit,
 ) {
@@ -83,7 +82,6 @@ fun ExpandableCard(
     ) {
         Row(
             modifier = Modifier
-                .bouncyPress(pressedScale = 0.98f, interactionSource = headerInteraction)
                 .clip(shape)
                 .clickable(
                     interactionSource = headerInteraction,

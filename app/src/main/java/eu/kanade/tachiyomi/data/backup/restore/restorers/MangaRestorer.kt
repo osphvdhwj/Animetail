@@ -81,10 +81,10 @@ class MangaRestorer(
                 isSync = isSync,
             )
 
-            if (isSync) {
-                mangasQueries.resetIsSyncing()
-                chaptersQueries.resetIsSyncing()
-            }
+            // Always clear is_syncing after restore because updateMangaInDb sets is_syncing = 1
+            // even during non-sync manual restores.
+            mangasQueries.resetIsSyncing()
+            chaptersQueries.resetIsSyncing()
         }
     }
 

@@ -162,18 +162,20 @@ fun BrightnessSlider(
     modifier: Modifier = Modifier,
 ) {
     val overflowMax = negativeRange.endInclusive
+    val brightnessPercent = (brightness * 100f).roundToInt()
     ControlsSurface(
         modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(24.dp),
+        alpha = 0.68f,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 16.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
         ) {
             Text(
-                text = "${(brightness * 100f).roundToInt()}%",
-                style = MaterialTheme.typography.bodySmall.copy(
+                text = "$brightnessPercent%",
+                style = MaterialTheme.typography.labelLarge.copy(
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                 ),
@@ -194,7 +196,7 @@ fun BrightnessSlider(
                     else -> Icons.Default.BrightnessHigh
                 },
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface,
+                tint = if (brightness < 0f) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(22.dp),
             )
         }
@@ -208,50 +210,46 @@ fun VolumeSlider(
     range: ClosedRange<Int>,
     boostRange: ClosedRange<Int>?,
     modifier: Modifier = Modifier,
-    displayAsPercentage: Boolean = false,
+    displayAsPercentage: Boolean = true,
 ) {
     val pctFloat = percentage(volume, range)
-    val percentageInt = (pctFloat * 100).roundToInt()
+    val percentageInt = (pctFloat * 100f).roundToInt()
     val boostVolume = (mpvVolume - 100).coerceAtLeast(0)
-    val (deviceVolumeString, boostVolumeString) = getVolumeSliderText(
-        volume,
-        boostVolume,
-        percentageInt,
-        displayAsPercentage,
-    )
+    val totalPercent = percentageInt + boostVolume
     ControlsSurface(
         modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(24.dp),
+        alpha = 0.68f,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 16.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
         ) {
             Text(
-                text = if (boostVolumeString.isNotEmpty()) "$deviceVolumeString $boostVolumeString" else deviceVolumeString,
-                style = MaterialTheme.typography.bodySmall.copy(
+                text = "$totalPercent%",
+                style = MaterialTheme.typography.labelLarge.copy(
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                 ),
-                color = MaterialTheme.colorScheme.onSurface,
+                color = if (boostVolume > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
             )
             VerticalSlider(
-                value = if (displayAsPercentage) percentageInt else volume,
-                range = if (displayAsPercentage) 0..100 else range,
+                value = percentageInt,
+                range = 0..100,
                 overflowValue = boostVolume,
                 overflowRange = boostRange,
             )
             Icon(
                 imageVector = when {
-                    percentageInt == 0 -> Icons.AutoMirrored.Default.VolumeOff
+                    totalPercent == 0 -> Icons.AutoMirrored.Default.VolumeOff
                     percentageInt <= 30 -> Icons.AutoMirrored.Default.VolumeMute
                     percentageInt <= 60 -> Icons.AutoMirrored.Default.VolumeDown
                     else -> Icons.AutoMirrored.Default.VolumeUp
                 },
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface,
+                tint = if (boostVolume > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(22.dp),
             )
         }

@@ -27,35 +27,47 @@ ON episodes.anime_id = max_last_seen.anime_id;
 
 animehistory:
 SELECT
-id,
-animeId,
-episodeId,
-title,
-thumbnailUrl,
-source,
-favorite,
-cover_last_modified,
-episodeNumber,
-seenAt
+    animehistoryView.id,
+    animehistoryView.animeId,
+    animehistoryView.episodeId,
+    animehistoryView.title,
+    animehistoryView.thumbnailUrl,
+    animehistoryView.source,
+    animehistoryView.favorite,
+    animehistoryView.cover_last_modified,
+    animehistoryView.episodeNumber,
+    episodes.name AS episodeName,
+    episodes.seen AS seen,
+    episodes.last_second_seen AS lastSecondSeen,
+    episodes.total_seconds AS totalSeconds,
+    animehistoryView.seenAt
 FROM animehistoryView
+JOIN episodes
+ON animehistoryView.episodeId = episodes._id
 WHERE animehistoryView.seenAt > 0
-AND maxSeenAtEpisodeId = animehistoryView.episodeId
+AND animehistoryView.maxSeenAtEpisodeId = animehistoryView.episodeId
 AND lower(animehistoryView.title) LIKE ('%' || :query || '%')
-ORDER BY seenAt DESC;
+ORDER BY animehistoryView.seenAt DESC;
 
 getLatestAnimeHistory:
 SELECT
-id,
-animeId,
-episodeId,
-title,
-thumbnailUrl,
-source,
-favorite,
-cover_last_modified,
-episodeNumber,
-seenAt
+    animehistoryView.id,
+    animehistoryView.animeId,
+    animehistoryView.episodeId,
+    animehistoryView.title,
+    animehistoryView.thumbnailUrl,
+    animehistoryView.source,
+    animehistoryView.favorite,
+    animehistoryView.cover_last_modified,
+    animehistoryView.episodeNumber,
+    episodes.name AS episodeName,
+    episodes.seen AS seen,
+    episodes.last_second_seen AS lastSecondSeen,
+    episodes.total_seconds AS totalSeconds,
+    animehistoryView.seenAt
 FROM animehistoryView
+JOIN episodes
+ON animehistoryView.episodeId = episodes._id
 WHERE animehistoryView.seenAt > 0
-ORDER BY seenAt DESC
+ORDER BY animehistoryView.seenAt DESC
 LIMIT 1;

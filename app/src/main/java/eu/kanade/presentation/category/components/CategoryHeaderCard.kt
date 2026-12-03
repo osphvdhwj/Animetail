@@ -43,8 +43,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.glassBento
-import eu.kanade.presentation.design.glassSurface
 import eu.kanade.tachiyomi.util.system.toast
 
 /**
@@ -166,14 +164,9 @@ fun Category2x4PresetBar(
 
     Surface(
         shape = DS.radiusBento,
-        color = Color.Transparent,
-        modifier = modifier.glassSurface(
-            shape = DS.radiusBento,
-            containerColor = DS.Glass.containerColor(0.85f),
-            borderColor = DS.Glass.borderColor(0.35f),
-            borderWidth = DS.strokeHairline,
-            shadowElevation = DS.elevationLow,
-        ),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        tonalElevation = 1.dp,
+        modifier = modifier,
     ) {
         Column(
             modifier = Modifier
@@ -280,15 +273,9 @@ private fun Category2x4Tile(
     modifier: Modifier = Modifier,
 ) {
     val containerColor = if (isAdded) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
+        MaterialTheme.colorScheme.primaryContainer
     } else {
-        DS.Glass.containerColorHigh(0.82f)
-    }
-
-    val borderColor = if (isAdded) {
-        DS.Glass.activeBorderColor(0.55f)
-    } else {
-        DS.Glass.borderColor(0.32f)
+        MaterialTheme.colorScheme.surfaceContainerHigh
     }
 
     val contentColor = if (isAdded) {
@@ -297,45 +284,44 @@ private fun Category2x4Tile(
         MaterialTheme.colorScheme.onSurface
     }
 
-    Box(
-        modifier = modifier
-            .heightIn(min = 48.dp)
-            .glassSurface(
-                shape = DS.radiusMedium,
-                containerColor = containerColor,
-                borderColor = borderColor,
-                borderWidth = DS.strokeHairline,
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 5.dp),
-        contentAlignment = Alignment.Center,
+    Surface(
+        shape = DS.radiusMedium,
+        color = containerColor,
+        contentColor = contentColor,
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 48.dp),
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+        Box(
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = if (isAdded) Icons.Filled.Check else Icons.Outlined.Add,
-                contentDescription = null,
-                tint = if (isAdded) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.80f)
-                },
-                modifier = Modifier.size(13.dp),
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                fontSize = 10.5.sp,
-                lineHeight = 12.sp,
-                fontWeight = if (isAdded) FontWeight.Bold else FontWeight.Medium,
-                color = contentColor,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Icon(
+                    imageVector = if (isAdded) Icons.Filled.Check else Icons.Outlined.Add,
+                    contentDescription = null,
+                    tint = if (isAdded) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.80f)
+                    },
+                    modifier = Modifier.size(13.dp),
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontSize = 10.5.sp,
+                    lineHeight = 12.sp,
+                    fontWeight = if (isAdded) FontWeight.Bold else FontWeight.Medium,
+                    color = contentColor,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
@@ -347,7 +333,7 @@ private fun CategoryBadge(
 ) {
     Surface(
         shape = DS.radiusMedium,
-        color = DS.Glass.containerColorHighest(0.88f),
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
     ) {
         Text(
             text = label,
@@ -370,15 +356,11 @@ fun EmptyCategoryCard(
 ) {
     Surface(
         shape = DS.radiusBento,
-        color = Color.Transparent,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        tonalElevation = 1.dp,
         modifier = modifier
             .fillMaxWidth()
-            .padding(24.dp)
-            .glassBento(
-                shape = DS.radiusBento,
-                containerColor = DS.Glass.containerColorHigh(0.88f),
-                borderColor = DS.Glass.borderColor(0.35f),
-            ),
+            .padding(24.dp),
     ) {
         Column(
             modifier = Modifier.padding(28.dp),

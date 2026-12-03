@@ -2594,7 +2594,7 @@ object RustCoreEngine {
 
     @VisibleForTesting
     internal fun evaluateSplashKeepOnScreenKotlin(elapsedMs: Long, ready: Boolean): Boolean {
-        return elapsedMs <= 500L || (!ready && elapsedMs <= 5000L)
+        return !ready && elapsedMs <= 2500L
     }
 
     fun shouldShowChangelog(didMigration: Boolean, isDebug: Boolean): Boolean {
@@ -2723,6 +2723,26 @@ object RustCoreEngine {
             nativeBuildDeepSearchQueries(cleanedTitle).toList()
         } catch (_: UnsatisfiedLinkError) {
             buildDeepSearchQueriesKotlin(cleanedTitle)
+        }
+    }
+
+    fun batchCanonicalHashes(titles: List<String>): LongArray {
+        if (titles.isEmpty()) return LongArray(0)
+        if (!isNativeActive) return batchCanonicalHashesKotlin(titles)
+        return try {
+            nativeBatchCanonicalHashes(titles.toTypedArray())
+        } catch (_: UnsatisfiedLinkError) {
+            batchCanonicalHashesKotlin(titles)
+        }
+    }
+
+    fun filterHistoryIndices(headerEpochDays: LongArray, minEpochDay: Long): IntArray {
+        if (headerEpochDays.isEmpty()) return IntArray(0)
+        if (!isNativeActive) return filterHistoryIndicesKotlin(headerEpochDays, minEpochDay)
+        return try {
+            nativeFilterHistoryIndices(headerEpochDays, minEpochDay)
+        } catch (_: UnsatisfiedLinkError) {
+            filterHistoryIndicesKotlin(headerEpochDays, minEpochDay)
         }
     }
 
@@ -3633,6 +3653,35 @@ object RustCoreEngine {
     @Keep
     @JvmStatic
     private external fun nativeBuildDeepSearchQueries(cleanedTitle: String): Array<String>
+
+    @Keep
+    @JvmStatic
+    private external fun nativeBatchCanonicalHashes(titles: Array<String>): LongArray
+
+    @Keep
+    @JvmStatic
+    private external fun nativeFilterHistoryIndices(headerEpochDays: LongArray, minEpochDay: Long): IntArray
+
+    private fun batchCanonicalHashesKotlin(titles: List<String>): LongArray {
+        return LongArray(titles.size) { idx ->
+            fastHash64Kotlin(canonicalTitleKotlin(titles[idx]))
+        }
+    }
+
+    private fun filterHistoryIndicesKotlin(headerEpochDays: LongArray, minEpochDay: Long): IntArray {
+        val kept = ArrayList<Int>(headerEpochDays.size)
+        var includeGroup = false
+        for (i in headerEpochDays.indices) {
+            val day = headerEpochDays[i]
+            if (day != Long.MIN_VALUE) {
+                includeGroup = day >= minEpochDay
+                if (includeGroup) kept.add(i)
+            } else if (includeGroup) {
+                kept.add(i)
+            }
+        }
+        return kept.toIntArray()
+    }
 
     @VisibleForTesting
     internal fun fastHash64Kotlin(input: String): Long {

@@ -527,7 +527,7 @@ class TrackerLibraryCoordinator(
     ): String {
         val tracker = trackerManager.shikimori
         check(tracker.isLoggedIn) { "Shikimori is not connected." }
-        if (change.mediaType == "MANGA") {
+        return if (change.mediaType == "MANGA") {
             val service = tracker.mangaService
             val track = DbMangaTrack.create(TrackerManager.SHIKIMORI).apply {
                 manga_id = provider.localMangaId ?: 0L
@@ -635,7 +635,7 @@ class TrackerLibraryCoordinator(
     ): String {
         val tracker = trackerManager.bangumi
         check(tracker.isLoggedIn) { "Bangumi is not connected." }
-        if (change.mediaType == "MANGA") {
+        return if (change.mediaType == "MANGA") {
             val service = tracker.mangaService
             val track = DbMangaTrack.create(TrackerManager.BANGUMI).apply {
                 manga_id = provider.localMangaId ?: 0L
@@ -700,7 +700,7 @@ class TrackerLibraryCoordinator(
     ): String {
         val tracker = trackerManager.kitsu
         check(tracker.isLoggedIn) { "Kitsu is not connected." }
-        if (change.mediaType == "ANIME") {
+        return if (change.mediaType == "ANIME") {
             val service = tracker.animeService
             val track = DbAnimeTrack.create(TrackerManager.KITSU).apply {
                 anime_id = provider.localAnimeId ?: 0L
@@ -774,7 +774,7 @@ class TrackerLibraryCoordinator(
     ): String {
         val tracker = trackerManager.myAnimeList
         check(tracker.isLoggedIn) { "MyAnimeList is not connected." }
-        if (change.mediaType == "ANIME") {
+        return if (change.mediaType == "ANIME") {
             val service = tracker.animeService
             val track = DbAnimeTrack.create(TrackerManager.MYANIMELIST).apply {
                 anime_id = provider.localAnimeId ?: 0L
@@ -882,7 +882,7 @@ class TrackerLibraryCoordinator(
         val updated = service.update(dbTrack, didWatchEpisode = false)
         val domain = updated.toAnimeDomainTrack(idRequired = false) ?: error("Provider update returned an invalid track.")
         Injekt.get<android.app.Application>().appGraph.insertAnimeTrack.await(domain)
-        updated.status
+        return updated.status
     }
 
     private suspend fun syncLinkedManga(change: PendingTrackerChange, provider: ProviderTrackingState): Long {
@@ -909,7 +909,7 @@ class TrackerLibraryCoordinator(
         val updated = service.update(dbTrack, didReadChapter = false)
         val domain = updated.toMangaDomainTrack(idRequired = false) ?: error("Provider update returned an invalid track.")
         Injekt.get<android.app.Application>().appGraph.insertMangaTrack.await(domain)
-        updated.status
+        return updated.status
     }
 
     private fun localScoreToRemote(

@@ -234,7 +234,7 @@ object SettingsDiscordScreen : SearchableSettings {
     ): Preference.PreferenceGroup {
         val getAnimeCategories = remember { Injekt.get<GetAnimeCategories>() }
         val allAnimeCategories by getAnimeCategories.subscribe().collectAsState(
-            initial = runBlocking { getAnimeCategories.await() },
+            initial = emptyList(),
         )
 
         val discordRPCIncognitoPref = connectionsPreferences.discordRPCIncognito()

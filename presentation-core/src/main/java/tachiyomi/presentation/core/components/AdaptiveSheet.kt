@@ -54,7 +54,6 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import tachiyomi.presentation.core.design.DS
-import tachiyomi.presentation.core.design.glassSurface
 import kotlin.math.roundToInt
 
 @Composable
@@ -67,8 +66,7 @@ fun AdaptiveSheet(
 ) {
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
-    val overlayColor = DS.Glass.containerColorOverlay()
-    val borderColor = DS.Glass.borderColor(0.40f)
+    val overlayColor = MaterialTheme.colorScheme.surfaceContainerHigh
     if (isTabletUi) {
         var targetAlpha by remember { mutableFloatStateOf(0f) }
         val alpha by animateFloatAsState(
@@ -104,16 +102,9 @@ fun AdaptiveSheet(
                     )
                     .systemBarsPadding()
                     .padding(vertical = 16.dp)
-                    .then(modifier)
-                    .glassSurface(
-                        shape = DS.radiusBento,
-                        containerColor = overlayColor,
-                        borderColor = borderColor,
-                        borderWidth = DS.strokeHairline,
-                        shadowElevation = DS.elevationHigh,
-                    ),
+                    .then(modifier),
                 shape = DS.radiusBento,
-                color = Color.Transparent,
+                color = overlayColor,
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 content = {
                     BackHandler(
@@ -196,16 +187,9 @@ fun AdaptiveSheet(
                         orientation = Orientation.Vertical,
                         enabled = enableImplicitDismiss,
                         flingBehavior = flingBehavior,
-                    )
-                    .glassSurface(
-                        shape = DS.radiusSheetTop,
-                        containerColor = overlayColor,
-                        borderColor = borderColor,
-                        borderWidth = DS.strokeHairline,
-                        shadowElevation = DS.elevationHigh,
                     ),
                 shape = DS.radiusSheetTop,
-                color = Color.Transparent,
+                color = overlayColor,
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 content = {
                     BackHandler(

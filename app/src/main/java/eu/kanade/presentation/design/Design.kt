@@ -5,6 +5,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -29,10 +31,12 @@ import tachiyomi.presentation.core.design.DS as CoreDS
 import tachiyomi.presentation.core.design.bouncyClickable as coreBouncyClickable
 import tachiyomi.presentation.core.design.bouncyCombinedClickable as coreBouncyCombinedClickable
 import tachiyomi.presentation.core.design.bouncyPress as coreBouncyPress
+import tachiyomi.presentation.core.design.frostLiquidGlass as coreFrostLiquidGlass
 import tachiyomi.presentation.core.design.glassBento as coreGlassBento
 import tachiyomi.presentation.core.design.glassIsland as coreGlassIsland
 import tachiyomi.presentation.core.design.glassPill as coreGlassPill
 import tachiyomi.presentation.core.design.glassSurface as coreGlassSurface
+import tachiyomi.presentation.core.design.liquidGlassSurface as coreLiquidGlassSurface
 import tachiyomi.presentation.core.design.playerFrostedGlass as corePlayerFrostedGlass
 
 /**
@@ -95,10 +99,40 @@ fun Modifier.glassIsland(
 @Composable
 fun Modifier.playerFrostedGlass(
     shape: Shape = DS.radiusPill,
-    alpha: Float = 0.54f,
+    alpha: Float = 0.56f,
 ): Modifier = corePlayerFrostedGlass(
     shape = shape,
     alpha = alpha,
+)
+
+@Composable
+fun Modifier.frostLiquidGlass(
+    shape: Shape = DS.radiusCard,
+    containerColor: Color = DS.Glass.containerColorHigh(0.74f),
+    accentTint: Color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+    borderWidth: Dp = DS.strokeHairline,
+    shadowElevation: Dp = DS.elevationLow,
+): Modifier = coreFrostLiquidGlass(
+    shape = shape,
+    containerColor = containerColor,
+    accentTint = accentTint,
+    borderWidth = borderWidth,
+    shadowElevation = shadowElevation,
+)
+
+@Composable
+fun Modifier.liquidGlassSurface(
+    shape: Shape = DS.radiusCard,
+    containerColor: Color = DS.Glass.containerColorHigh(0.74f),
+    accentTint: Color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+    borderWidth: Dp = DS.strokeHairline,
+    shadowElevation: Dp = DS.elevationLow,
+): Modifier = coreLiquidGlassSurface(
+    shape = shape,
+    containerColor = containerColor,
+    accentTint = accentTint,
+    borderWidth = borderWidth,
+    shadowElevation = shadowElevation,
 )
 
 fun Modifier.bouncyPress(
@@ -222,6 +256,9 @@ fun rememberTopBarFoldState(
     }
 
     return remember(connection, visibleState) {
+        if (!enabled && !visibleState.value) {
+            visibleState.value = true
+        }
         TopBarFoldState(
             nestedScrollConnection = connection,
             visibilityState = visibleState,
@@ -230,7 +267,7 @@ fun rememberTopBarFoldState(
 }
 
 /**
- * Wraps a top bar in a smooth vertical fold/unfold [AnimatedVisibility].
+ * Wraps a top bar in a smooth vertical fold/unfold [AnimatedVisibility] with subtle drawer glide.
  */
 @Composable
 fun FoldingTopBar(
@@ -244,11 +281,17 @@ fun FoldingTopBar(
         enter = expandVertically(
             expandFrom = Alignment.Top,
             animationSpec = DS.Motion.fold(),
-        ) + fadeIn(animationSpec = DS.Motion.emphasized()),
+        ) + slideInVertically(
+            animationSpec = DS.Motion.fold(),
+            initialOffsetY = { -it / 5 },
+        ) + fadeIn(animationSpec = DS.Motion.fast()),
         exit = shrinkVertically(
             shrinkTowards = Alignment.Top,
             animationSpec = DS.Motion.fold(),
-        ) + fadeOut(animationSpec = DS.Motion.emphasized()),
+        ) + slideOutVertically(
+            animationSpec = DS.Motion.fold(),
+            targetOffsetY = { -it / 5 },
+        ) + fadeOut(animationSpec = DS.Motion.fast()),
     ) {
         content()
     }

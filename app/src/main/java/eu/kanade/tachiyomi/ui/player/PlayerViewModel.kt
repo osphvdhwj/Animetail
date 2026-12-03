@@ -86,6 +86,7 @@ import eu.kanade.tachiyomi.ui.player.controls.components.IndexedSegment
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.HosterState
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.getChangedAt
 import eu.kanade.tachiyomi.ui.player.loader.EpisodeLoader
+import eu.kanade.tachiyomi.ui.player.loader.EpisodeStreamCache
 import eu.kanade.tachiyomi.ui.player.loader.HosterLoader
 import eu.kanade.tachiyomi.ui.player.network.NetworkStreamRequest
 import eu.kanade.tachiyomi.ui.player.network.NetworkStreamSource
@@ -346,7 +347,7 @@ class PlayerViewModel(
 
     private val _controlsShown = MutableStateFlow(!playerPreferences.hideControls().get())
     val controlsShown = _controlsShown.asStateFlow()
-    private val _seekBarShown = MutableStateFlow(!playerPreferences.hideControls().get())
+    private val _seekBarShown = MutableStateFlow(false)
     val seekBarShown = _seekBarShown.asStateFlow()
     private val _areControlsLocked = MutableStateFlow(false)
     val areControlsLocked = _areControlsLocked.asStateFlow()
@@ -832,6 +833,7 @@ class PlayerViewModel(
 
     fun hideControls() {
         _controlsShown.update { false }
+        _seekBarShown.update { false }
     }
 
     fun hideSeekBar() {
@@ -1059,7 +1061,9 @@ class PlayerViewModel(
     }
 
     fun seekTo(position: Int, precise: Boolean = true) {
-        if (position !in 0..(mpv.getPropertyInt("duration") ?: 0)) return
+        val dur = mpv.getPropertyInt("duration")
+        if (dur != null && dur > 0 && position !in 0..dur) return
+        if (position < 0) return
         mpv.command("seek", position.toString(), if (precise) "absolute" else "absolute+keyframes")
     }
 
@@ -1661,6 +1665,8 @@ class PlayerViewModel(
 
                 val currentEp = currentEpisode.value
                     ?: throw ExceptionWithStringResource("No episode loaded", AYMR.strings.no_episode_loaded)
+                var resolvedHostIdx = hostIndex
+                var resolvedVidIdx = vidIndex
                 if (hostList.isNotBlank()) {
                     currentHosterList = hostList.toHosterList().ifEmpty {
                         currentHosterList = null
@@ -1671,18 +1677,34 @@ class PlayerViewModel(
                     }
                     qualityIndex = Pair(hostIndex, vidIndex)
                 } else {
-                    EpisodeLoader.getHosters(currentEp.toDomainEpisode()!!, anime, source)
-                        .takeIf { it.isNotEmpty() }
-                        ?.also { currentHosterList = it }
-                        ?: run {
-                            currentHosterList = null
-                            throw ExceptionWithStringResource("Hoster list is empty", AYMR.strings.no_hosters)
+                    val cached = EpisodeStreamCache.get(anime.id, episodeId, anime.source)
+                    if (cached != null) {
+                        currentHosterList = cached.hosterList
+                        if (cached.thumbnailInfo != null) {
+                            thumbnailInfo.update { cached.thumbnailInfo }
                         }
+                        if (resolvedHostIdx == -1 && cached.hosterIndex >= 0 && cached.videoIndex >= 0) {
+                            resolvedHostIdx = cached.hosterIndex
+                            resolvedVidIdx = cached.videoIndex
+                            qualityIndex = Pair(resolvedHostIdx, resolvedVidIdx)
+                        }
+                    } else {
+                        EpisodeLoader.getHosters(currentEp.toDomainEpisode()!!, anime, source)
+                            .takeIf { it.isNotEmpty() }
+                            ?.also { loadedHosters ->
+                                currentHosterList = loadedHosters
+                                EpisodeStreamCache.put(anime.id, episodeId, anime.source, loadedHosters)
+                            }
+                            ?: run {
+                                currentHosterList = null
+                                throw ExceptionWithStringResource("Hoster list is empty", AYMR.strings.no_hosters)
+                            }
+                    }
                 }
 
                 val result = InitResult(
                     hosterList = currentHosterList,
-                    videoIndex = qualityIndex,
+                    videoIndex = if (resolvedHostIdx >= 0) Pair(resolvedHostIdx, resolvedVidIdx) else qualityIndex,
                     position = episodePosition,
                 )
                 Pair(result, Result.success(true))
@@ -1823,7 +1845,7 @@ class PlayerViewModel(
                         HosterState.Ready(
                             hoster.hosterName,
                             videoList,
-                            List(videoList.size) { Video.State.QUEUE },
+                            videoList.map { v -> if (v.initialized) Video.State.READY else Video.State.QUEUE },
                         )
                     }
                 }
@@ -1913,9 +1935,10 @@ class PlayerViewModel(
     }
 
     fun setCurrentVideoError() {
+        currentEpisode.value?.id?.let { EpisodeStreamCache.invalidate(it) }
         val (hosterIdx, videoIdx) = selectedHosterVideoIndex.value
-        val currentHosterState = (hosterState.value[hosterIdx] as? HosterState.Ready) ?: return
-        val currentVideo = currentHosterState.videoList[videoIdx]
+        val currentHosterState = (hosterState.value.getOrNull(hosterIdx) as? HosterState.Ready) ?: return
+        val currentVideo = currentHosterState.videoList.getOrNull(videoIdx) ?: return
 
         _hosterState.updateAt(
             hosterIdx,
@@ -1998,6 +2021,30 @@ class PlayerViewModel(
         _currentVideo.update { _ -> resolvedVideo }
 
         qualityIndex = Pair(hosterIndex, videoIndex)
+        val activeAnime = currentAnime.value
+        val activeEpId = currentEpisode.value?.id
+        if (activeAnime != null && activeEpId != null && activeEpId > 0L) {
+            val updatedHosters = _hosterState.value.mapIndexed { hIdx, st ->
+                val rawHoster = _hosterList.value.getOrNull(hIdx)
+                if (st is HosterState.Ready && rawHoster != null) {
+                    rawHoster.copy(videoList = st.videoList)
+                } else {
+                    rawHoster
+                }
+            }.filterNotNull()
+            if (updatedHosters.isNotEmpty()) {
+                EpisodeStreamCache.put(
+                    animeId = activeAnime.id,
+                    episodeId = activeEpId,
+                    sourceId = activeAnime.source,
+                    hosterList = updatedHosters,
+                    hosterIndex = hosterIndex,
+                    videoIndex = videoIndex,
+                )
+            } else {
+                EpisodeStreamCache.updateSelection(activeEpId, hosterIndex, videoIndex)
+            }
+        }
 
         viewModelScope.launchIO {
             loadThumbnails(resolvedVideo, source)
@@ -2066,11 +2113,13 @@ class PlayerViewModel(
             try {
                 val thumbInfo = source.getVideoThumbnails(video)
                 if (thumbInfo != null) {
-                    thumbnailInfo.update { _ ->
-                        ThumbnailInfo(
-                            tileInfo = thumbInfo.tileInfo.sortedBy { it.timeMs },
-                            imageTileUrls = thumbInfo.imageTileUrls,
-                        )
+                    val sortedThumbInfo = ThumbnailInfo(
+                        tileInfo = thumbInfo.tileInfo.sortedBy { it.timeMs },
+                        imageTileUrls = thumbInfo.imageTileUrls,
+                    )
+                    thumbnailInfo.update { _ -> sortedThumbInfo }
+                    if (episodeId > 0L) {
+                        EpisodeStreamCache.updateThumbnails(episodeId, sortedThumbInfo)
                     }
 
                     // Preload first 2 tilemaps safely on IO
@@ -2117,13 +2166,24 @@ class PlayerViewModel(
                 val currentEpisode =
                     currentEpisode.value
                         ?: throw ExceptionWithStringResource("No episode loaded", AYMR.strings.no_episode_loaded)
-                currentHosterList = EpisodeLoader.getHosters(
-                    currentEpisode.toDomainEpisode()!!,
-                    anime,
-                    source,
-                )
+                val targetEpId = currentEpisode.id!!
+                val cached = EpisodeStreamCache.get(anime.id, targetEpId, anime.source)
+                if (cached != null) {
+                    currentHosterList = cached.hosterList
+                    if (cached.thumbnailInfo != null) {
+                        thumbnailInfo.update { _ -> cached.thumbnailInfo }
+                    }
+                } else {
+                    currentHosterList = EpisodeLoader.getHosters(
+                        currentEpisode.toDomainEpisode()!!,
+                        anime,
+                        source,
+                    ).also { loadedHosters ->
+                        EpisodeStreamCache.put(anime.id, targetEpId, anime.source, loadedHosters)
+                    }
+                }
 
-                this@PlayerViewModel.episodeId = currentEpisode.id!!
+                this@PlayerViewModel.episodeId = targetEpId
                 if (rustSessionId > 0L) {
                     eu.kanade.tachiyomi.rust.RustCoreEngine.destroyPlayerSession(rustSessionId)
                 }

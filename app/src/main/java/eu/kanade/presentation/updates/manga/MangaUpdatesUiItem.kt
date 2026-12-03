@@ -42,7 +42,7 @@ import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
 import eu.kanade.tachiyomi.ui.updates.manga.MangaUpdatesItem
 import tachiyomi.domain.updates.manga.model.MangaUpdatesWithRelations
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.ListGroupHeader
+import eu.kanade.presentation.history.components.HistoryDateHeader
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
@@ -118,7 +118,7 @@ internal fun LazyListScope.mangaUpdatesUiItems(
     ) { item ->
         when (item) {
             is MangaUpdatesUiModel.Header -> {
-                ListGroupHeader(
+                HistoryDateHeader(
                     modifier = Modifier.animateItem(),
                     text = relativeDateText(item.date),
                 )

@@ -85,8 +85,8 @@ data object LibraryTab : Tab {
                 isAnime = isAnime,
                 onSelectAnime = { selectedMediaType = LibraryMediaType.ANIME },
                 onSelectManga = { selectedMediaType = LibraryMediaType.MANGA },
-                animeCount = animeToolbarTitle.numberOfEntries,
-                mangaCount = mangaToolbarTitle.numberOfEntries,
+                animeCount = if (isAnime && !animeState.isLoading) animeState.libraryCount else null,
+                mangaCount = if (!isAnime && !mangaState.isLoading) mangaState.libraryCount else null,
             )
         }
 

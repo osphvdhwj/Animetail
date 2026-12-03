@@ -50,7 +50,7 @@ import tachiyomi.domain.updates.anime.model.AnimeUpdatesWithRelations
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
-import tachiyomi.presentation.core.components.ListGroupHeader
+import eu.kanade.presentation.history.components.HistoryDateHeader
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
@@ -128,7 +128,7 @@ internal fun LazyListScope.animeUpdatesUiItems(
     ) { item ->
         when (item) {
             is AnimeUpdatesUiModel.Header -> {
-                ListGroupHeader(
+                HistoryDateHeader(
                     modifier = Modifier.animateItem(),
                     text = relativeDateText(item.date),
                 )

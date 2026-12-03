@@ -51,6 +51,7 @@ data class RecentHistoryEntry(
     val title: String,
     val subtitle: String,
     val coverUrl: String,
+    val coverData: Any? = null,
     val progress: Float = 0f, // 0.0 to 1.0
     val isAnime: Boolean = true,
     val onClick: () -> Unit,
@@ -95,10 +96,7 @@ fun YouTubeRecentHistoryRail(
                 )
             }
 
-            TextButton(
-                onClick = onViewAllClick,
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-            ) {
+            TextButton(onClick = onViewAllClick) {
                 Text(
                     text = "View all",
                     style = MaterialTheme.typography.labelLarge,
@@ -138,20 +136,21 @@ private fun YouTubeHistoryCard(
 ) {
     Column(
         modifier = modifier
-            .width(150.dp)
-            .clickable { item.onClick() },
+            .width(160.dp)
+            .clip(DS.radiusMedium)
+            .clickable(onClick = item.onClick)
+            .padding(4.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Card(
-            shape = DS.radiusMedium,
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(16f / 9f),
+                .aspectRatio(16f / 9f)
+                .clip(DS.radiusMedium),
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 AsyncImage(
-                    model = item.coverUrl,
+                    model = item.coverData ?: item.coverUrl,
                     contentDescription = item.title,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
@@ -173,11 +172,12 @@ private fun YouTubeHistoryCard(
                 Surface(
                     onClick = item.onResumeClick,
                     shape = CircleShape,
-                    color = Color.Black.copy(alpha = 0.65f),
+                    color = Color(0xCC121118),
                     contentColor = Color.White,
                     modifier = Modifier
-                        .align(Alignment.Center)
-                        .size(32.dp),
+                        .align(Alignment.BottomEnd)
+                        .padding(6.dp)
+                        .size(30.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(

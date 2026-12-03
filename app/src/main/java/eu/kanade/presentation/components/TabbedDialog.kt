@@ -31,7 +31,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
 import kotlinx.coroutines.launch
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.TabText
@@ -66,19 +65,12 @@ fun TabbedDialog(
                     selectedTabIndex = pagerState.currentPage,
                     containerColor = Color.Transparent,
                     divider = {
-                        HorizontalDivider(
-                            thickness = DS.strokeHairline,
-                            color = DS.Glass.borderColor(0.28f),
-                        )
+                        HorizontalDivider()
                     },
                 ) {
                     tabTitles.fastForEachIndexed { index, tab ->
                         val interactionSource = remember(index) { MutableInteractionSource() }
                         Tab(
-                            modifier = Modifier.bouncyPress(
-                                pressedScale = 0.94f,
-                                interactionSource = interactionSource,
-                            ),
                             interactionSource = interactionSource,
                             selected = pagerState.currentPage == index,
                             onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
@@ -111,16 +103,10 @@ private fun MoreMenu(
 
     var expanded by remember { mutableStateOf(false) }
     val onClick = onClickIcon ?: { expanded = true }
-    val interactionSource = remember { MutableInteractionSource() }
 
     Box(modifier = Modifier.wrapContentSize(Alignment.TopStart)) {
         IconButton(
             onClick = onClick,
-            interactionSource = interactionSource,
-            modifier = Modifier.bouncyPress(
-                pressedScale = 0.88f,
-                interactionSource = interactionSource,
-            ),
         ) {
             Icon(
                 imageVector = overflowIcon ?: Icons.Outlined.MoreVert,

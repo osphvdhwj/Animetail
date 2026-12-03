@@ -23,6 +23,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,7 +56,7 @@ import eu.kanade.presentation.entries.EditCoverAction
 import eu.kanade.tachiyomi.data.coil.ImageDecoder
 import eu.kanade.tachiyomi.data.coil.newDecoder
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import mihon.app.di.appGraph
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.i18n.MR
@@ -163,35 +164,30 @@ fun MangaCoverDialog(
             },
         ) { contentPadding ->
             if (useNewRenderer) {
-                val state = ImageViewerState()
-
+                val state = remember { ImageViewerState() }
                 state.dpi = view.resources.displayMetrics.densityDpi / 100f
 
-                ImageRequest.Builder(view.context)
-                    .data(manga)
-                    .size(Size.ORIGINAL)
-                    .memoryCachePolicy(CachePolicy.DISABLED)
-                    .newDecoder(true)
-                    .target { result ->
-                        val res = (result as ImageDecoder.DecodeResultImage).res
-                        val page = runBlocking(WebGpuRenderer.dispatcher) {
-                            ImagePage(res.image, res.width, res.height)
-                        }.apply {
-                            image?.backgroundColor = 0
-                        }
-                        state.apply {
-                            fetchPage = { index ->
-                                if (index == 0) {
-                                    page
-                                } else {
-                                    null
-                                }
-                            }
-                            invalidate()
-                        }
+                LaunchedEffect(manga) {
+                    val request = ImageRequest.Builder(view.context)
+                        .data(manga)
+                        .size(Size.ORIGINAL)
+                        .memoryCachePolicy(CachePolicy.DISABLED)
+                        .newDecoder(true)
+                        .build()
+                    val result = view.context.imageLoader.execute(request)
+                    val res = (result.image as? ImageDecoder.DecodeResultImage)?.res ?: return@LaunchedEffect
+                    val page = withContext(WebGpuRenderer.dispatcher) {
+                        ImagePage(res.image, res.width, res.height)
+                    }.apply {
+                        image?.backgroundColor = 0
                     }
-                    .build()
-                    .let(view.context.imageLoader::enqueue)
+                    state.apply {
+                        fetchPage = { index ->
+                            if (index == 0) page else null
+                        }
+                        invalidate()
+                    }
+                }
 
                 ImageViewer(state = state)
                 return@Scaffold

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -175,11 +176,11 @@ fun HomeFeedSection(
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                items(
+                itemsIndexed(
                     items = filteredItems,
-                    key = { "${it.mediaType.name}_${it.id}" },
-                    contentType = { "poster_card" },
-                ) { item ->
+                    key = { index, item -> "${item.mediaType.name}_${item.id}_${item.title.hashCode()}_$index" },
+                    contentType = { _, _ -> "poster_card" },
+                ) { _, item ->
                     MediaPosterCard(
                         item = item,
                         onClick = { onItemClick(item) },

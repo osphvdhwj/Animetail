@@ -34,8 +34,8 @@ import androidx.compose.material.icons.outlined.EditCalendar
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.NewLabel
 import androidx.compose.material.icons.outlined.RemoveDone
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import eu.kanade.presentation.components.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -58,8 +58,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.EntryDownloadDropdownMenu
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
-import eu.kanade.presentation.design.glassSurface
 import eu.kanade.presentation.entries.DownloadAction
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
@@ -103,16 +101,11 @@ fun EntryBottomActionMenu(
         val scope = rememberCoroutineScope()
         val playerPreferences: PlayerPreferences = Injekt.get()
         Surface(
-            modifier = modifier.glassSurface(
-                shape = DS.radiusSheetTop,
-                containerColor = DS.Glass.containerColorOverlay(),
-                borderColor = DS.Glass.borderColor(0.38f),
-                borderWidth = DS.strokeHairline,
-                shadowElevation = DS.elevationIsland,
-            ),
+            modifier = modifier,
             shape = DS.radiusSheetTop,
-            color = androidx.compose.ui.graphics.Color.Transparent,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
             contentColor = MaterialTheme.colorScheme.onSurface,
+            tonalElevation = 3.dp,
         ) {
             val haptic = LocalHapticFeedback.current
             val confirm = remember {
@@ -282,7 +275,6 @@ private fun RowScope.Button(
         modifier = Modifier
             .size(48.dp)
             .weight(animatedWeight)
-            .bouncyPress(pressedScale = 0.90f, interactionSource = interactionSource)
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = ripple(bounded = false),
@@ -336,16 +328,11 @@ fun LibraryBottomActionMenu(
     ) {
         val scope = rememberCoroutineScope()
         Surface(
-            modifier = modifier.glassSurface(
-                shape = DS.radiusSheetTop,
-                containerColor = DS.Glass.containerColorOverlay(),
-                borderColor = DS.Glass.borderColor(0.38f),
-                borderWidth = DS.strokeHairline,
-                shadowElevation = DS.elevationIsland,
-            ),
+            modifier = modifier,
             shape = DS.radiusSheetTop,
-            color = androidx.compose.ui.graphics.Color.Transparent,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
             contentColor = MaterialTheme.colorScheme.onSurface,
+            tonalElevation = 3.dp,
         ) {
             val haptic = LocalHapticFeedback.current
             val confirm = remember { mutableStateListOf(false, false, false, false, false, false, false) }

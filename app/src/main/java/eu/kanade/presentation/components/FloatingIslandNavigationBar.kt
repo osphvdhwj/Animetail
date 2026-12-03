@@ -2,13 +2,16 @@ package eu.kanade.presentation.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,17 +35,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.kanade.domain.ui.model.NavPillDensity
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
 
 /**
  * Compact frosted-glass floating pill navigation bar shell.
@@ -50,60 +56,18 @@ import eu.kanade.presentation.design.bouncyPress
 @Composable
 fun FloatingIslandGlassPill(
     modifier: Modifier = Modifier,
-    containerColor: Color = DS.Glass.containerColor(0.88f),
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
-    elevation: Dp = DS.elevationIsland,
+    elevation: Dp = 3.dp,
     content: @Composable () -> Unit,
 ) {
-    val isLightTheme = MaterialTheme.colorScheme.surface.luminance() > 0.5f
-    val outlineVariant = MaterialTheme.colorScheme.outlineVariant
-    val highlightBrush = remember(isLightTheme) {
-        Brush.verticalGradient(
-            colors = if (isLightTheme) {
-                listOf(
-                    Color.White.copy(alpha = 0.45f),
-                    Color.White.copy(alpha = 0.12f),
-                    Color.Transparent,
-                )
-            } else {
-                listOf(
-                    Color.White.copy(alpha = 0.09f),
-                    Color.White.copy(alpha = 0.02f),
-                    Color.Transparent,
-                )
-            },
-        )
-    }
-    val borderBrush = remember(isLightTheme, outlineVariant) {
-        Brush.verticalGradient(
-            colors = if (isLightTheme) {
-                listOf(
-                    Color.White.copy(alpha = 0.85f),
-                    outlineVariant.copy(alpha = 0.32f),
-                )
-            } else {
-                listOf(
-                    outlineVariant.copy(alpha = 0.55f),
-                    outlineVariant.copy(alpha = 0.18f),
-                )
-            },
-        )
-    }
-
     Surface(
-        modifier = modifier
-            .shadow(
-                elevation = elevation,
-                shape = DS.radiusPill,
-                ambientColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.18f),
-                spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-            )
-            .clip(DS.radiusPill)
-            .background(containerColor, DS.radiusPill)
-            .background(highlightBrush, DS.radiusPill)
-            .border(DS.strokeHairline, borderBrush, DS.radiusPill),
-        color = Color.Transparent,
+        modifier = modifier,
+        shape = DS.radiusPill,
+        color = containerColor,
         contentColor = contentColor,
+        tonalElevation = elevation,
+        shadowElevation = elevation,
         content = content,
     )
 }
@@ -111,11 +75,17 @@ fun FloatingIslandGlassPill(
 @Composable
 fun FloatingIslandNavigationBar(
     modifier: Modifier = Modifier,
-    containerColor: Color = DS.Glass.containerColor(0.88f),
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
-    elevation: Dp = DS.elevationIsland,
+    elevation: Dp = 3.dp,
+    density: NavPillDensity = NavPillDensity.STANDARD,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val barHeight = when (density) {
+        NavPillDensity.COMPACT -> 46.dp
+        NavPillDensity.ICON_ONLY -> 48.dp
+        NavPillDensity.STANDARD -> 54.dp
+    }
     Box(
         modifier = modifier
             .navigationBarsPadding()
@@ -129,8 +99,8 @@ fun FloatingIslandNavigationBar(
         ) {
             Row(
                 modifier = Modifier
-                    .height(54.dp)
-                    .padding(horizontal = 6.dp, vertical = 5.dp)
+                    .height(barHeight)
+                    .padding(horizontal = 6.dp, vertical = 4.dp)
                     .selectableGroup(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -142,19 +112,44 @@ fun FloatingIslandNavigationBar(
 
 /**
  * Pill navigation item: inactive tabs display clean icons, while the active tab
- * expands smoothly horizontally into an inline pill showing icon + label.
+ * expands smoothly horizontally into an inline pill showing icon + label (unless [density]
+ * is [NavPillDensity.ICON_ONLY] or [alwaysShowLabel] is false). Supports optional [onLongClick]
+ * quick shortcuts with haptic feedback.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun RowScope.FloatingIslandNavItem(
     selected: Boolean,
     onClick: () -> Unit,
     icon: @Composable () -> Unit,
     label: String,
-    @Suppress("UNUSED_PARAMETER")
     alwaysShowLabel: Boolean = true,
+    density: NavPillDensity = NavPillDensity.STANDARD,
+    onLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val haptic = LocalHapticFeedback.current
+    val showLabel = selected && alwaysShowLabel && density != NavPillDensity.ICON_ONLY
+    val itemHeight = when (density) {
+        NavPillDensity.COMPACT -> 38.dp
+        NavPillDensity.ICON_ONLY -> 40.dp
+        NavPillDensity.STANDARD -> 44.dp
+    }
+    val horizontalPad by animateDpAsState(
+        targetValue = when (density) {
+            NavPillDensity.COMPACT -> if (showLabel) 11.dp else 9.dp
+            NavPillDensity.ICON_ONLY -> 12.dp
+            NavPillDensity.STANDARD -> if (showLabel) 14.dp else 11.dp
+        },
+        animationSpec = DS.Motion.pop(),
+        label = "island_item_pad",
+    )
+    val iconScale by animateFloatAsState(
+        targetValue = if (selected) 1.08f else 1f,
+        animationSpec = DS.Motion.pop(),
+        label = "island_icon_scale",
+    )
 
     val capsuleColor by animateColorAsState(
         targetValue = if (selected) {
@@ -178,8 +173,7 @@ fun RowScope.FloatingIslandNavItem(
 
     Box(
         modifier = modifier
-            .height(44.dp)
-            .bouncyPress(pressedScale = 0.92f, interactionSource = interactionSource)
+            .height(itemHeight)
             .clip(DS.radiusPill)
             .background(capsuleColor, DS.radiusPill)
             .then(
@@ -193,12 +187,18 @@ fun RowScope.FloatingIslandNavItem(
                     Modifier
                 },
             )
-            .clickable(
+            .combinedClickable(
                 interactionSource = interactionSource,
                 indication = ripple(bounded = true),
                 onClick = onClick,
+                onLongClick = onLongClick?.let { handler ->
+                    {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        handler()
+                    }
+                },
             )
-            .padding(horizontal = if (selected) 14.dp else 11.dp),
+            .padding(horizontal = horizontalPad),
         contentAlignment = Alignment.Center,
     ) {
         CompositionLocalProvider(LocalContentColor provides contentColor) {
@@ -206,16 +206,18 @@ fun RowScope.FloatingIslandNavItem(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
-                icon()
+                Box(modifier = Modifier.scale(iconScale)) {
+                    icon()
+                }
 
                 AnimatedVisibility(
-                    visible = selected,
+                    visible = showLabel,
                     enter = expandHorizontally(
-                        animationSpec = DS.Motion.emphasized(),
+                        animationSpec = DS.Motion.pop(),
                         expandFrom = Alignment.Start,
                     ) + fadeIn(animationSpec = DS.Motion.fast()),
                     exit = shrinkHorizontally(
-                        animationSpec = DS.Motion.emphasized(),
+                        animationSpec = DS.Motion.foldFast(),
                         shrinkTowards = Alignment.Start,
                     ) + fadeOut(animationSpec = DS.Motion.fast()),
                 ) {

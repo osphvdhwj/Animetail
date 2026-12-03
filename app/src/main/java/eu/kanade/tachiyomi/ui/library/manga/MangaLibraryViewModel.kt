@@ -1140,7 +1140,7 @@ class MangaLibraryViewModel(
         val groupType: Int = MangaLibraryGroup.BY_DEFAULT,
         // SY <--
     ) {
-        private val libraryCount by lazy {
+        val libraryCount by lazy {
             library.values
                 .flatten()
                 .fastDistinctBy { it.libraryManga.manga.id }

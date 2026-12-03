@@ -28,6 +28,8 @@ object MangaHistoryMapper {
         isFavorite: Boolean,
         coverLastModified: Long,
         chapterNumber: Double,
+        chapterName: String,
+        isRead: Boolean,
         lastPageRead: Long,
         readAt: Date?,
         readDuration: Long,
@@ -47,5 +49,7 @@ object MangaHistoryMapper {
             url = thumbnailUrl,
             lastModified = coverLastModified,
         ),
+        chapterName = chapterName,
+        isRead = isRead,
     )
 }

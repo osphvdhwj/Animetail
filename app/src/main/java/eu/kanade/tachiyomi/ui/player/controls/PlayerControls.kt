@@ -24,22 +24,29 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -73,7 +80,6 @@ import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyClickable
 import eu.kanade.presentation.more.settings.screen.player.custombutton.getButtons
 import eu.kanade.presentation.theme.playerRippleConfiguration
 import eu.kanade.tachiyomi.ui.player.CastManager
@@ -260,8 +266,12 @@ fun PlayerControls(
                         ),
                         alpha = transparentOverlay,
                     )
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(horizontal = MaterialTheme.padding.medium),
+                    .windowInsetsPadding(
+                        WindowInsets.displayCutout
+                            .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
+                            .union(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)),
+                    )
+                    .padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.extraSmall),
             ) {
                 val (
                     topLeftControls, topRightControls, castButton,
@@ -404,8 +414,11 @@ fun PlayerControls(
                 }
                 AnimatedVisibility(
                     visible = currentPlayerUpdate !is PlayerUpdates.None || gestureSeekAmount != null,
-                    enter = fadeIn(playerControlsEnterAnimationSpec()),
-                    exit = fadeOut(playerControlsExitAnimationSpec()),
+                    enter = fadeIn(DS.Motion.fast()) + scaleIn(
+                        initialScale = 0.92f,
+                        animationSpec = DS.Motion.emphasized(),
+                    ),
+                    exit = fadeOut(DS.Motion.fast()) + scaleOut(targetScale = 0.94f),
                     modifier = Modifier.constrainAs(playerUpdates) {
                         linkTo(parent.start, parent.end)
                         top.linkTo(parent.top, if (isPortrait) 104.dp else 64.dp)
@@ -416,6 +429,7 @@ fun PlayerControls(
                         SeekPlayerUpdate(
                             currentTime = seekDelta.first.toFloat(),
                             delta = seekDelta.second.toFloat(),
+                            duration = duration,
                         )
                     } else {
                         when (val update = currentPlayerUpdate) {
@@ -629,10 +643,7 @@ fun PlayerControls(
                         if (hasZoomBadge) {
                             ControlsSurface(
                                 shape = RoundedCornerShape(50),
-                                modifier = Modifier.bouncyClickable(
-                                    pressedScale = 0.94f,
-                                    onClick = { viewModel.resetVideoTransform() },
-                                ),
+                                modifier = Modifier.clickable { viewModel.resetVideoTransform() },
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -659,10 +670,7 @@ fun PlayerControls(
                         if (hasSleepBadge) {
                             ControlsSurface(
                                 shape = RoundedCornerShape(50),
-                                modifier = Modifier.bouncyClickable(
-                                    pressedScale = 0.94f,
-                                    onClick = { viewModel.showSheet(Sheets.More) },
-                                ),
+                                modifier = Modifier.clickable { viewModel.showSheet(Sheets.More) },
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,

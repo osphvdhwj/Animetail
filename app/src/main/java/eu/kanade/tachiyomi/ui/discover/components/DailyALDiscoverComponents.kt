@@ -98,11 +98,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
-import eu.kanade.presentation.design.glassBento
-import eu.kanade.presentation.design.glassIsland
-import eu.kanade.presentation.design.glassPill
-import eu.kanade.presentation.design.glassSurface
 import eu.kanade.tachiyomi.data.track.model.AiringEpisode
 import eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch
 import eu.kanade.tachiyomi.data.track.model.MangaTrackSearch
@@ -234,16 +229,11 @@ fun DailyALSegmentedPicker(
 ) {
     Surface(
         shape = DS.radiusHero,
-        color = Color.Transparent,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        tonalElevation = 1.dp,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
-            .glassSurface(
-                shape = DS.radiusHero,
-                containerColor = DS.Glass.containerColorHigh(0.85f),
-                borderColor = DS.Glass.borderColor(0.35f),
-                shadowElevation = DS.elevationLow,
-            ),
+            .padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
         Row(
             modifier = Modifier
@@ -375,24 +365,13 @@ fun DailyALWebsiteSelector(
 
             Surface(
                 shape = DS.radiusPill,
-                color = Color.Transparent,
+                color = if (isSelected) {
+                    MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                },
                 contentColor = contentColor,
-                modifier = Modifier
-                    .bouncyPress(pressedScale = 0.94f)
-                    .glassPill(
-                        containerColor = if (isSelected) {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.88f)
-                        } else {
-                            DS.Glass.containerColorHigh(0.72f)
-                        },
-                        borderColor = if (isSelected) {
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
-                        } else {
-                            DS.Glass.borderColor(0.30f)
-                        },
-                    )
-                    .clip(DS.radiusPill)
-                    .clickable { onSelectTracker(tracker) },
+                onClick = { onSelectTracker(tracker) },
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -419,7 +398,7 @@ fun DailyALWebsiteSelector(
 }
 
 /**
- * Discover's frosted glass section bar with a bouncy spring sliding capsule indicator.
+ * Discover's segmented section bar.
  */
 @Composable
 fun DiscoverSectionBar(
@@ -430,16 +409,10 @@ fun DiscoverSectionBar(
 ) {
     Surface(
         shape = DS.radiusPill,
-        color = Color.Transparent,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-            .glassIsland(
-                shape = DS.radiusPill,
-                containerColor = DS.Glass.containerColor(0.84f),
-                borderColor = DS.Glass.borderColor(0.42f),
-                elevation = DS.elevationLow,
-            ),
+            .padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
         BoxWithConstraints(
             modifier = Modifier
@@ -467,20 +440,10 @@ fun DiscoverSectionBar(
             ) {
                 tabs.forEach { (index, title, icon) ->
                     val isSelected = selectedIndex == index
-                    val scale by animateFloatAsState(
-                        targetValue = if (isSelected) 1f else 0.94f,
-                        animationSpec = DS.Motion.pop(),
-                        label = "section_scale_$index",
-                    )
                     Row(
                         modifier = Modifier
                             .weight(1f)
                             .height(38.dp)
-                            .bouncyPress(pressedScale = 0.93f)
-                            .graphicsLayer {
-                                scaleX = scale
-                                scaleY = scale
-                            }
                             .clip(DS.radiusPill)
                             .clickable { onSelect(index) },
                         horizontalArrangement = Arrangement.Center,
@@ -671,15 +634,8 @@ private fun DailyALActionChip(
 ) {
     Surface(
         shape = DS.radiusPill,
-        color = Color.Transparent,
-        modifier = Modifier
-            .bouncyPress(pressedScale = 0.94f)
-            .glassPill(
-                containerColor = DS.Glass.containerColorHigh(0.85f),
-                borderColor = DS.Glass.borderColor(0.35f),
-            )
-            .clip(DS.radiusPill)
-            .clickable(onClick = onClick),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        onClick = onClick,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -734,14 +690,12 @@ fun DailyALHeroBanner(
 ) {
     Card(
         shape = DS.radiusBento,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-        border = BorderStroke(DS.strokeHairline, DS.Glass.borderColor(0.42f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = modifier
             .fillMaxWidth()
             .height(210.dp)
             .padding(horizontal = 16.dp, vertical = 4.dp)
-            .bouncyPress(pressedScale = 0.97f)
             .clip(DS.radiusBento)
             .clickable(onClick = onClick),
     ) {
@@ -1026,10 +980,9 @@ fun DailyALRankingCategoryGrid(
                 Card(
                     shape = DS.radiusCard,
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                     ),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    border = BorderStroke(DS.strokeHairline, DS.Glass.borderColor(0.30f)),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                     modifier = Modifier
                         .weight(1f)
                         .height(76.dp)
@@ -1232,15 +1185,13 @@ fun DailyALMediaCard(
     Column(
         modifier = modifier
             .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier.width(140.dp))
-            .bouncyPress(pressedScale = 0.95f)
             .clip(DS.radiusCard)
             .clickable(onClick = onClick),
     ) {
         Card(
             shape = DS.radiusCard,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            border = BorderStroke(DS.strokeHairline, DS.Glass.borderColor(0.32f)),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f / 1.4f),
@@ -1740,8 +1691,8 @@ fun DailyALGenreGrid(
             genres.forEach { genre ->
                 Surface(
                     shape = DS.radiusCard,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    border = BorderStroke(DS.strokeHairline, DS.Glass.borderColor(0.30f)),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    tonalElevation = 1.dp,
                     modifier = Modifier
                         .weight(1f)
                         .clip(DS.radiusCard)
@@ -1811,8 +1762,7 @@ fun DailyALSearchTagStrip(
         tags.forEach { (tag, label) ->
             Surface(
                 shape = DS.radiusPill,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f),
-                border = BorderStroke(DS.strokeHairline, DS.Glass.borderColor(0.30f)),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier
                     .clip(DS.radiusPill)
                     .clickable { onTagClick(tag) },

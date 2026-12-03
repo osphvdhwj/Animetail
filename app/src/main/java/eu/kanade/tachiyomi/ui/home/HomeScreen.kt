@@ -27,59 +27,44 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.BiasAlignment
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.material3.NavigationBarItem as M3NavigationBarItem
+import androidx.compose.material3.NavigationRailItem as M3NavigationRailItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.fastFilter
-import androidx.compose.ui.util.fastForEach
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import cafe.adriel.voyager.navigator.tab.TabNavigator
 import eu.kanade.core.preference.asState
-import eu.kanade.presentation.components.FloatingIslandGlassPill
+import eu.kanade.domain.ui.model.NavBarStyle
+import eu.kanade.domain.ui.model.StartScreen
 import eu.kanade.presentation.components.FloatingIslandNavItem
+import eu.kanade.presentation.components.FloatingIslandNavigationBar
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.glassSurface
 import eu.kanade.presentation.util.Screen
 import eu.kanade.presentation.util.isTabletUi
 import eu.kanade.tachiyomi.ui.browse.BrowseTab
+import eu.kanade.tachiyomi.ui.browse.anime.source.globalsearch.GlobalAnimeSearchScreen
 import eu.kanade.tachiyomi.ui.download.DownloadsTab
 import eu.kanade.tachiyomi.ui.entries.anime.AnimeScreen
 import eu.kanade.tachiyomi.ui.entries.manga.MangaScreen
@@ -130,8 +115,9 @@ object HomeScreen : Screen() {
         // SY <--
         val activity = context as? ComponentActivity
         val preferences = context.appGraph.preferenceStore
-        val castManager = remember(activity) {
-            activity?.let { CastManager(it, preferences) }
+        val isCastEnabled = remember { context.appGraph.playerPreferences.enableCast().get() }
+        val castManager = remember(activity, isCastEnabled) {
+            if (isCastEnabled) activity?.let { CastManager(it, preferences) } else null
         }
 
         LaunchedEffect(castManager) {
@@ -140,14 +126,24 @@ object HomeScreen : Screen() {
         }
 
         val showHomeTab by uiPreferences.showHomeTab.collectAsState()
+        val navBarStyle by uiPreferences.navBarStyle.collectAsState()
+        val navPillDensity by uiPreferences.navPillDensity.collectAsState()
         val startScreenPref by uiPreferences.startScreen.collectAsState()
+        val lastUsedTabName = remember { uiPreferences.lastUsedTabName.get() }
 
-        val effectiveStartTab = remember(showHomeTab, startScreenPref) {
-            val configuredTab = startScreenPref.tab
-            if (configuredTab == HomeTab && !showHomeTab) {
-                LibraryTab
+        val enabledTabs = navStyle.tabs.filter { it.isEnabled() }
+        val effectiveStartTab = remember(showHomeTab, startScreenPref, enabledTabs, lastUsedTabName) {
+            val fallbackTab = if (showHomeTab) HomeTab else LibraryTab
+            if (startScreenPref == StartScreen.LAST_USED) {
+                enabledTabs.firstOrNull { it::class.simpleName == lastUsedTabName }
+                    ?: fallbackTab
             } else {
-                configuredTab
+                val configuredTab = startScreenPref.tab
+                if ((configuredTab == HomeTab && !showHomeTab) || !navStyle.tabs.contains(configuredTab)) {
+                    fallbackTab
+                } else {
+                    configuredTab
+                }
             }
         }
 
@@ -155,231 +151,135 @@ object HomeScreen : Screen() {
             tab = effectiveStartTab,
             key = TAB_NAVIGATOR_KEY,
         ) { tabNavigator ->
-            var isNavVisibleOnScroll by rememberSaveable { mutableStateOf(true) }
-            var scrollAccumulator by remember { mutableFloatStateOf(0f) }
-            val nestedScrollConnection = remember {
-                object : NestedScrollConnection {
-                    override fun onPostScroll(
-                        consumed: Offset,
-                        available: Offset,
-                        source: NestedScrollSource,
-                    ): Offset {
-                        // React only to actual vertical scroll (or manual pull-down at top to reveal bar)
-                        val deltaY = when {
-                            consumed.y != 0f -> consumed.y
-                            source == NestedScrollSource.UserInput &&
-                                available.y > 0f &&
-                                !isNavVisibleOnScroll -> available.y
-                            else -> 0f
-                        }
-                        if (deltaY == 0f || kotlin.math.abs(deltaY) <= kotlin.math.abs(consumed.x)) {
-                            return Offset.Zero
-                        }
-                        if (deltaY < 0f) {
-                            if (scrollAccumulator > 0f) scrollAccumulator = 0f
-                            scrollAccumulator = (scrollAccumulator + deltaY).coerceAtLeast(-120f)
-                            if (scrollAccumulator <= -90f) {
-                                isNavVisibleOnScroll = false
-                            }
-                        } else {
-                            if (scrollAccumulator < 0f) scrollAccumulator = 0f
-                            scrollAccumulator = (scrollAccumulator + deltaY).coerceAtMost(96f)
-                            if (scrollAccumulator >= 72f) {
-                                isNavVisibleOnScroll = true
-                            }
-                        }
-                        return Offset.Zero
-                    }
+            LaunchedEffect(tabNavigator.current) {
+                val name = tabNavigator.current::class.simpleName ?: return@LaunchedEffect
+                if (navStyle.tabs.any { it::class.simpleName == name }) {
+                    uiPreferences.lastUsedTabName.set(name)
                 }
-            }
-
-            val homeSubTab by HomeTab.activeSubTab.collectAsState()
-            LaunchedEffect(tabNavigator.current, homeSubTab) {
-                isNavVisibleOnScroll = true
-                scrollAccumulator = 0f
             }
 
             // Provide usable navigator to content screen
             CompositionLocalProvider(LocalNavigator provides navigator) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .nestedScroll(nestedScrollConnection),
-                ) {
-                    Scaffold(
-                        startBar = {
-                            if (isTabletUi()) {
-                                NavigationRail(
-                                    modifier = Modifier
-                                        .padding(vertical = 12.dp, horizontal = 8.dp)
-                                        .glassSurface(
-                                            shape = DS.radiusHero,
-                                            containerColor = DS.Glass.containerColor(0.85f),
-                                            shadowElevation = DS.elevationMedium,
-                                        ),
-                                    containerColor = androidx.compose.ui.graphics.Color.Transparent,
-                                ) {
-                                    navStyle.tabs
-                                        .fastFilter { it.isEnabled() }
-                                        .fastForEach {
-                                            NavigationRailItem(it, alwaysShowLabel)
-                                        }
-                                }
-                            }
-                        },
-                        contentWindowInsets = WindowInsets(0),
-                    ) { contentPadding ->
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(contentPadding)
-                                .consumeWindowInsets(contentPadding),
-                        ) {
-                            AnimatedContent(
-                                targetState = tabNavigator.current,
-                                transitionSpec = {
-                                    materialFadeThroughIn(
-                                        initialScale = 1f,
-                                        durationMillis = TAB_FADE_DURATION,
-                                    ) togetherWith
-                                        materialFadeThroughOut(durationMillis = TAB_FADE_DURATION)
-                                },
-                                label = "tabContent",
-                            ) {
-                                tabNavigator.saveableState(key = "currentTab", it) {
-                                    it.Content()
-                                }
+                val bottomNavVisible by produceState(initialValue = true) {
+                    showBottomNavEvent.receiveAsFlow().collectLatest { value = it }
+                }
+
+                Scaffold(
+                    startBar = {
+                        if (isTabletUi()) {
+                            NavigationRail {
+                                navStyle.tabs
+                                    .filter { it.isEnabled() }
+                                    .forEach {
+                                        NavigationRailItem(it, alwaysShowLabel)
+                                    }
                             }
                         }
-                    }
-
-                    // Morphing floating frosted glass navigation pill + left-corner shortcut pill
-                    if (!isTabletUi()) {
-                        val bottomNavVisible by produceState(initialValue = true) {
-                            showBottomNavEvent.receiveAsFlow().collectLatest { value = it }
-                        }
-                        val showIslandShell = bottomNavVisible && tabNavigator.current != navStyle.moreTab
-                        val isCollapsedToCornerPill = !isNavVisibleOnScroll
-                        val pillHorizontalBias by animateFloatAsState(
-                            targetValue = if (isCollapsedToCornerPill) -1f else 0f,
-                            animationSpec = spring(
-                                dampingRatio = 0.86f,
-                                stiffness = Spring.StiffnessMediumLow,
-                            ),
-                            label = "nav_pill_bias",
-                        )
-
-                        Column(
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth(),
-                        ) {
-                            if (castManager != null) {
-                                val isConnected =
-                                    castManager.castState.collectAsState().value == CastManager.CastState.CONNECTED
-                                AnimatedVisibility(
-                                    visible = isConnected,
-                                    enter = expandVertically(),
-                                    exit = shrinkVertically(),
-                                ) {
-                                    CastMiniController(
-                                        castManager = castManager,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 16.dp, vertical = 4.dp)
-                                            .glassSurface(shape = DS.radiusCard),
-                                    )
-                                }
-                            }
-
-                            AnimatedVisibility(
-                                visible = showIslandShell,
-                                enter = androidx.compose.animation.slideInVertically(
-                                    animationSpec = tween(320, easing = DS.Motion.easing),
-                                ) { it } + fadeIn(animationSpec = tween(220)),
-                                exit = androidx.compose.animation.slideOutVertically(
-                                    animationSpec = tween(260, easing = DS.Motion.easing),
-                                ) { it } + fadeOut(animationSpec = tween(180)),
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .navigationBarsPadding()
-                                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                                ) {
-                                    FloatingIslandGlassPill(
-                                        modifier = Modifier
-                                            .align(BiasAlignment(pillHorizontalBias, 1f))
-                                            .animateContentSize(
-                                                animationSpec = spring(
-                                                    dampingRatio = 0.84f,
-                                                    stiffness = Spring.StiffnessMediumLow,
-                                                ),
-                                            ),
+                    },
+                    bottomBar = {
+                        if (!isTabletUi()) {
+                            Column {
+                                if (castManager != null) {
+                                    val isConnected =
+                                        castManager.castState.collectAsState().value == CastManager.CastState.CONNECTED
+                                    AnimatedVisibility(
+                                        visible = isConnected,
+                                        enter = expandVertically(
+                                            expandFrom = Alignment.Bottom,
+                                            animationSpec = DS.Motion.fold(),
+                                        ) + fadeIn(animationSpec = DS.Motion.fast()),
+                                        exit = shrinkVertically(
+                                            shrinkTowards = Alignment.Bottom,
+                                            animationSpec = DS.Motion.fold(),
+                                        ) + fadeOut(animationSpec = DS.Motion.fast()),
                                     ) {
-                                        @OptIn(ExperimentalFoundationApi::class)
-                                        AnimatedContent(
-                                            targetState = isCollapsedToCornerPill,
-                                            transitionSpec = {
-                                                (fadeIn(animationSpec = tween(220, delayMillis = 40)) + scaleIn(
-                                                    initialScale = 0.88f,
-                                                    animationSpec = tween(240, easing = DS.Motion.easing),
-                                                )) togetherWith (fadeOut(animationSpec = tween(140)) + scaleOut(
-                                                    targetScale = 0.88f,
-                                                    animationSpec = tween(140, easing = DS.Motion.easing),
-                                                ))
-                                            },
-                                            label = "nav_bar_pill_morph",
-                                        ) { collapsed ->
-                                            if (collapsed) {
-                                                val currentTab = tabNavigator.current
-                                                val pillNavigator = LocalNavigator.currentOrThrow
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(52.dp)
-                                                        .combinedClickable(
-                                                            onClick = {
-                                                                isNavVisibleOnScroll = true
-                                                                scrollAccumulator = 0f
-                                                            },
-                                                            onDoubleClick = {
+                                        CastMiniController(
+                                            castManager = castManager,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                                        )
+                                    }
+                                }
+
+                                AnimatedVisibility(
+                                    visible = bottomNavVisible,
+                                    enter = expandVertically(expandFrom = Alignment.Bottom),
+                                    exit = shrinkVertically(shrinkTowards = Alignment.Bottom),
+                                ) {
+                                    val visibleTabs = navStyle.tabs.filter { it.isEnabled() }
+                                    if (navBarStyle == NavBarStyle.FLOATING_PILL) {
+                                        Box(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            FloatingIslandNavigationBar(density = navPillDensity) {
+                                                visibleTabs.forEach { tab ->
+                                                    val tabNavigator = LocalTabNavigator.current
+                                                    val selected = tabNavigator.current::class == tab::class
+                                                    val lastClickTime = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+                                                    FloatingIslandNavItem(
+                                                        selected = selected,
+                                                        onClick = {
+                                                            val now = System.currentTimeMillis()
+                                                            if (selected && now - lastClickTime.longValue < 350L) {
+                                                                lastClickTime.longValue = 0L
                                                                 scope.launch {
-                                                                    (currentTab as? eu.kanade.presentation.util.Tab)?.onReselect(
-                                                                        pillNavigator,
-                                                                    )
+                                                                    if (tab is eu.kanade.tachiyomi.ui.home.HomeTab) {
+                                                                        eu.kanade.tachiyomi.ui.discover.TrackingTab.onDoubleTapNav()
+                                                                    } else {
+                                                                        tab.onReselect(navigator)
+                                                                    }
                                                                 }
-                                                            },
-                                                        ),
-                                                    contentAlignment = Alignment.Center,
-                                                ) {
-                                                    currentTab.options.icon?.let { icon ->
-                                                        Icon(
-                                                            painter = icon,
-                                                            contentDescription = currentTab.options.title,
-                                                            tint = MaterialTheme.colorScheme.primary,
-                                                            modifier = Modifier.size(24.dp),
-                                                        )
-                                                    }
+                                                            } else {
+                                                                lastClickTime.longValue = now
+                                                                if (!selected) {
+                                                                    tabNavigator.current = tab
+                                                                } else {
+                                                                    scope.launch { tab.onReselect(navigator) }
+                                                                }
+                                                            }
+                                                        },
+                                                        icon = { NavigationIconItem(tab) },
+                                                        label = tab.options.title,
+                                                        alwaysShowLabel = alwaysShowLabel,
+                                                        density = navPillDensity,
+                                                    )
                                                 }
-                                            } else {
-                                                Row(
-                                                    modifier = Modifier
-                                                        .height(54.dp)
-                                                        .padding(horizontal = 6.dp, vertical = 5.dp)
-                                                        .selectableGroup(),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                                ) {
-                                                    navStyle.tabs
-                                                        .fastFilter { it.isEnabled() }
-                                                        .fastForEach {
-                                                            NavigationBarItem(it, alwaysShowLabel)
-                                                        }
-                                                }
+                                            }
+                                        }
+                                    } else {
+                                        NavigationBar {
+                                            visibleTabs.forEach {
+                                                NavigationBarItem(it, alwaysShowLabel)
                                             }
                                         }
                                     }
                                 }
+                            }
+                        }
+                    },
+                    contentWindowInsets = WindowInsets(0),
+                ) { contentPadding ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(contentPadding)
+                            .consumeWindowInsets(contentPadding),
+                    ) {
+                        AnimatedContent(
+                            targetState = tabNavigator.current,
+                            transitionSpec = {
+                                materialFadeThroughIn(
+                                    initialScale = 0.96f,
+                                    durationMillis = TAB_FADE_DURATION,
+                                ) togetherWith
+                                    materialFadeThroughOut(durationMillis = TAB_FADE_DURATION)
+                            },
+                            label = "tabContent",
+                        ) {
+                            tabNavigator.saveableState(key = "currentTab", it) {
+                                it.Content()
                             }
                         }
                     }
@@ -458,7 +358,6 @@ object HomeScreen : Screen() {
         }
     }
 
-    @OptIn(ExperimentalFoundationApi::class)
     @Composable
     private fun RowScope.NavigationBarItem(
         tab: eu.kanade.presentation.util.Tab,
@@ -471,7 +370,7 @@ object HomeScreen : Screen() {
         val scope = rememberCoroutineScope()
         val selected = tabNavigator.current::class == tab::class
         val lastClickTime = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
-        FloatingIslandNavItem(
+        M3NavigationBarItem(
             selected = selected,
             onClick = {
                 val now = System.currentTimeMillis()
@@ -494,12 +393,18 @@ object HomeScreen : Screen() {
                 }
             },
             icon = { NavigationIconItem(tab) },
-            label = tab.options.title,
+            label = {
+                Text(
+                    text = tab.options.title,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
             alwaysShowLabel = alwaysShowLabel,
         )
     }
 
-    @OptIn(ExperimentalFoundationApi::class)
     @Composable
     fun NavigationRailItem(
         tab: eu.kanade.presentation.util.Tab,
@@ -512,7 +417,7 @@ object HomeScreen : Screen() {
         val scope = rememberCoroutineScope()
         val selected = tabNavigator.current::class == tab::class
         val lastRailClickTime = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
-        NavigationRailItem(
+        M3NavigationRailItem(
             selected = selected,
             onClick = {
                 val now = System.currentTimeMillis()
@@ -541,16 +446,8 @@ object HomeScreen : Screen() {
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                 )
             },
-            colors = NavigationRailItemDefaults.colors(
-                selectedIconColor = MaterialTheme.colorScheme.primary,
-                selectedTextColor = MaterialTheme.colorScheme.primary,
-                indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-            ),
             alwaysShowLabel = alwaysShowLabel,
         )
     }
@@ -611,35 +508,11 @@ object HomeScreen : Screen() {
                 }
             },
         ) {
-            val isTrackingTab = eu.kanade.tachiyomi.ui.discover.TrackingTab::class.isInstance(tab)
-            val tabNavigator = cafe.adriel.voyager.navigator.tab.LocalTabNavigator.current
-            val isSelected = tabNavigator.current::class == tab::class
-            // Discover icon: spring pop when selected, gentle settle when not
-            val iconScale by androidx.compose.animation.core.animateFloatAsState(
-                targetValue = if (isSelected) 1.1f else 1f,
-                animationSpec = if (isSelected) {
-                    androidx.compose.animation.core.spring(
-                        dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
-                        stiffness = androidx.compose.animation.core.Spring.StiffnessMedium,
-                    )
-                } else {
-                    androidx.compose.animation.core.spring(
-                        dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy,
-                        stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow,
-                    )
-                },
-                label = "nav_icon_scale",
-            )
-
             tab.options.icon?.let { painter ->
                 Icon(
                     painter = painter,
                     contentDescription = tab.options.title,
                     tint = LocalContentColor.current,
-                    modifier = Modifier.graphicsLayer(
-                        scaleX = iconScale,
-                        scaleY = iconScale,
-                    ),
                 )
             }
         }

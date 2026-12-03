@@ -55,6 +55,7 @@ fun Screen.mangaCategoryTab(): TabContent {
                     onChangeOrder = screenModel::changeOrder,
                     onPreloadDefaults = screenModel::preloadDefaultSeparation,
                     onAddPreset = screenModel::createCategory,
+                    contentPadding = contentPadding,
                 )
 
                 when (val dialog = successState.dialog) {
@@ -80,9 +81,16 @@ fun Screen.mangaCategoryTab(): TabContent {
                     }
 
                     is MangaCategoryDialog.Delete -> {
+                        val context = androidx.compose.ui.platform.LocalContext.current
                         CategoryDeleteDialog(
                             onDismissRequest = screenModel::dismissDialog,
-                            onDelete = { screenModel.deleteCategory(dialog.category.id) },
+                            onDelete = {
+                                screenModel.deleteCategory(dialog.category.id)
+                                eu.kanade.presentation.util.DataLossToast.show(
+                                    context,
+                                    "Deleted category \"${dialog.category.name}\"",
+                                )
+                            },
                             category = dialog.category.name,
                         )
                     }

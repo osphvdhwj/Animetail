@@ -1177,7 +1177,7 @@ class AnimeLibraryViewModel(
         val groupType: Int = AnimeLibraryGroup.BY_DEFAULT,
         // SY <--
     ) {
-        private val libraryCount by lazy {
+        val libraryCount by lazy {
             library.values
                 .flatten()
                 .fastDistinctBy { it.libraryAnime.anime.id }

@@ -15,7 +15,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import coil3.compose.AsyncImage
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
 import eu.kanade.presentation.util.rememberResourceBitmapPainter
 import eu.kanade.tachiyomi.R
 
@@ -43,7 +42,6 @@ enum class ItemCover(val ratio: Float) {
                 .then(
                     if (onClick != null && interactionSource != null) {
                         Modifier
-                            .bouncyPress(pressedScale = 0.95f, interactionSource = interactionSource)
                             .aspectRatio(ratio)
                             .clip(shape)
                             .clickable(

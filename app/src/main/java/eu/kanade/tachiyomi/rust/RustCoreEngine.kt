@@ -20,7 +20,7 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 object RustCoreEngine {
 
-    private const val FALLBACK_VERSION = "animetail-kotlin/0.2.0"
+    private const val FALLBACK_VERSION = "animetail-kotlin/0.3.0"
     private const val FNV_OFFSET_BASIS = 0xcbf29ce484222325uL
     private const val FNV_PRIME = 0x00000100000001b3uL
 
@@ -246,6 +246,7 @@ object RustCoreEngine {
     ): DoubleArray {
         return DoubleArray(entryNames.size) { idx ->
             val existing = existingNumbers.getOrElse(idx) { -1.0 }
+                .takeIf { it.isFinite() } ?: -1.0
             if (isAnime) {
                 tachiyomi.domain.items.episode.service.EpisodeRecognition.parseEpisodeNumber(
                     mediaTitle,
@@ -559,8 +560,8 @@ object RustCoreEngine {
         if (isLiveSourceOrTag) {
             return if (isMovieKeyword) 1 else 2
         }
-        if (t.contains("serie") || s.contains("series") || s.contains("tv") ||
-            g.contains("dorama")
+        if (t.contains("serie") || s.contains("series") ||
+            s.split(Regex("[^a-z0-9]+")).any { it == "tv" } || g.contains("dorama")
         ) {
             return 2
         }
@@ -680,11 +681,18 @@ object RustCoreEngine {
         durationSec: Int,
     ): List<MergedChapterSpec> {
         data class StampEntry(val name: String, val start: Double, val end: Double, val type: Int)
-        val stamps = (stampStarts.indices).map { i ->
+        val stamps = stampStarts.indices.mapNotNull { i ->
+            val start = stampStarts[i]
+            val rawEnd = stampEnds.getOrElse(i) { start }
+            if (!start.isFinite() || !rawEnd.isFinite() || start < 0.0 || rawEnd <= start) {
+                return@mapNotNull null
+            }
+            val end = if (durationSec > 0) minOf(rawEnd, durationSec.toDouble()) else rawEnd
+            if (end <= start) return@mapNotNull null
             StampEntry(
                 name = stampNames.getOrElse(i) { "" },
-                start = stampStarts[i],
-                end = stampEnds.getOrElse(i) { stampStarts[i] },
+                start = start,
+                end = end,
                 type = stampTypes.getOrElse(i) { 0 },
             )
         }.sortedBy { it.start }
@@ -705,7 +713,10 @@ object RustCoreEngine {
         val playerChapters = playerStarts.indices
             .filter { i ->
                 val pStart = playerStarts[i]
-                extChapters.none { kotlin.math.abs(it.start - pStart) < 1.0f && it.index == -2 }
+                pStart.isFinite() &&
+                    pStart >= 0f &&
+                    (durationSec <= 0 || pStart <= durationSec.toFloat()) &&
+                    extChapters.none { kotlin.math.abs(it.start - pStart) < 1.0f && it.index == -2 }
             }
             .map { i ->
                 MergedChapterSpec(
@@ -1088,6 +1099,9 @@ object RustCoreEngine {
     @VisibleForTesting
     internal fun evaluateHoldSpeedDragKotlin(startSpeedIdx: Int, startX: Float, curX: Float, speedsLen: Int): Int {
         if (speedsLen <= 0) return 0
+        if (!startX.isFinite() || !curX.isFinite()) {
+            return startSpeedIdx.coerceIn(0, speedsLen - 1)
+        }
         val shift = ((curX - startX) / 100f).toInt()
         val target = startSpeedIdx.toLong() + shift.toLong()
         return target.coerceIn(0L, (speedsLen - 1).toLong()).toInt()
@@ -4028,7 +4042,7 @@ object RustCoreEngine {
         // 1. SxxExx
         val sxeMatch = Regex("""s\d+e(\d+(?:\.\d+)?)""").find(lower)
         if (sxeMatch != null) {
-            return sxeMatch.groupValues[1].toFloatOrNull() ?: -1f
+            return sxeMatch.groupValues[1].toFloatOrNull()?.takeIf { it.isFinite() } ?: -1f
         }
 
         // 2. Explicit episode/chapter markers
@@ -4036,14 +4050,14 @@ object RustCoreEngine {
             .findAll(lower)
             .lastOrNull()
         if (prefixed != null) {
-            return prefixed.groupValues[1].toFloatOrNull() ?: -1f
+            return prefixed.groupValues[1].toFloatOrNull()?.takeIf { it.isFinite() } ?: -1f
         }
 
         // 3. Fallback standalone number (ignoring resolutions like 1080p)
         val standalone = Regex("""(?<![a-z0-9])(\d+(?:\.\d+)?)(?![a-z])""")
             .findAll(lower)
             .lastOrNull()
-        return standalone?.groupValues?.get(1)?.toFloatOrNull() ?: -1f
+        return standalone?.groupValues?.get(1)?.toFloatOrNull()?.takeIf { it.isFinite() } ?: -1f
     }
 
     @VisibleForTesting

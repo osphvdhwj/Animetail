@@ -134,13 +134,23 @@ pub fn merge_timeline_chapters(
     duration_sec: i32,
 ) -> Vec<MergedChapter> {
     let mut stamps: Vec<(&str, f64, f64, i32)> = (0..stamp_starts.len())
-        .map(|i| {
-            (
+        .filter_map(|i| {
+            let start = stamp_starts[i];
+            let raw_end = stamp_ends.get(i).copied().unwrap_or(start);
+            if !start.is_finite() || !raw_end.is_finite() || start < 0.0 || raw_end <= start {
+                return None;
+            }
+            let end = if duration_sec > 0 {
+                raw_end.min(duration_sec as f64)
+            } else {
+                raw_end
+            };
+            (end > start).then(|| (
                 stamp_names.get(i).map(|s| s.as_str()).unwrap_or(""),
-                stamp_starts[i],
-                stamp_ends.get(i).copied().unwrap_or(stamp_starts[i]),
+                start,
+                end,
                 stamp_types.get(i).copied().unwrap_or(0),
-            )
+            ))
         })
         .collect();
     stamps.sort_by(|a, b| a.1.total_cmp(&b.1));
@@ -171,9 +181,12 @@ pub fn merge_timeline_chapters(
     let mut player_chapters: Vec<MergedChapter> = (0..player_starts.len())
         .filter(|&i| {
             let pstart = player_starts[i];
-            !ext_chapters
-                .iter()
-                .any(|c| (c.start - pstart).abs() < 1.0 && c.index == -2)
+            pstart.is_finite()
+                && pstart >= 0.0
+                && (duration_sec <= 0 || pstart <= duration_sec as f32)
+                && !ext_chapters
+                    .iter()
+                    .any(|c| (c.start - pstart).abs() < 1.0 && c.index == -2)
         })
         .map(|i| MergedChapter {
             index: player_indices.get(i).copied().unwrap_or(0),
@@ -349,6 +362,30 @@ fn is_numbered_short_tag(s: &str, tag: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn merge_timeline_chapters_discards_invalid_and_out_of_range_timestamps() {
+        let merged = merge_timeline_chapters(
+            &["Invalid NaN".into(), "Valid".into(), "Negative".into(), "Beyond duration".into()],
+            &[f32::NAN, 12.0, -1.0, 200.0],
+            &[0, 0, 0, 0],
+            &[0, 1, 2, 3],
+            &["Valid stamp".into(), "NaN stamp".into(), "Reverse stamp".into()],
+            &[2.0, f64::NAN, 40.0],
+            &[10.0, 50.0, 30.0],
+            &[1, 1, 1],
+            100,
+        );
+
+        assert!(merged.iter().all(|chapter| chapter.start.is_finite()));
+        assert!(merged.iter().all(|chapter| chapter.start >= 0.0));
+        assert!(merged.iter().any(|chapter| chapter.name == "Valid"));
+        assert!(merged.iter().any(|chapter| chapter.name == "Valid stamp"));
+        assert!(!merged.iter().any(|chapter| chapter.name == "Invalid NaN"));
+        assert!(!merged.iter().any(|chapter| chapter.name == "Beyond duration"));
+        assert!(!merged.iter().any(|chapter| chapter.name == "NaN stamp"));
+        assert!(!merged.iter().any(|chapter| chapter.name == "Reverse stamp"));
+    }
 
     #[test]
     fn classifies_embedded_chapter_titles() {

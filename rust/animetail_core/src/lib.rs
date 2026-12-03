@@ -38,4 +38,4 @@ pub mod title;
 #[deny(unsafe_code)]
 pub mod track_parse;
 
-pub const ENGINE_VERSION: &str = "animetail-rust/0.2.0";
+pub const ENGINE_VERSION: &str = "animetail-rust/0.3.0";

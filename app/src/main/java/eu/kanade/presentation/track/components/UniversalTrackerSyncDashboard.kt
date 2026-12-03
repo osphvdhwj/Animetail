@@ -68,6 +68,7 @@ data class TrackerStatusItem(
 
 enum class SyncItemStatus {
     IDLE,
+    PENDING,
     SYNCING,
     SYNCED,
     FAILED,
@@ -127,12 +128,12 @@ fun UniversalTrackerSyncDashboard(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = "Universal Multi-Sync Hub",
+                            text = "Provider sync",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
-                            text = "MAL • AniList • Kitsu • Simkl & 11 more",
+                            text = "Account connections and update status",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -271,6 +272,7 @@ private fun TrackerStatusRow(
                 shape = DS.radiusPill,
                 color = when (item.syncStatus) {
                     SyncItemStatus.SYNCED -> Color(0xFF1B5E20).copy(alpha = 0.22f)
+                    SyncItemStatus.PENDING -> MaterialTheme.colorScheme.secondaryContainer
                     SyncItemStatus.SYNCING -> MaterialTheme.colorScheme.primaryContainer
                     SyncItemStatus.FAILED -> Color(0xFFB71C1C).copy(alpha = 0.22f)
                     SyncItemStatus.IDLE -> MaterialTheme.colorScheme.surfaceContainerHigh
@@ -282,6 +284,16 @@ private fun TrackerStatusRow(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     when (item.syncStatus) {
+                        SyncItemStatus.PENDING -> {
+                            Icon(
+                                imageVector = Icons.Default.CloudSync,
+                                contentDescription = "Queued",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(text = "Queued", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        }
                         SyncItemStatus.SYNCED -> {
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,

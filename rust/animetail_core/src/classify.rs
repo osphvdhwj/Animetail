@@ -9,6 +9,12 @@
 /// - `5`: MANHUA
 /// - `6`: WEBTOON
 /// - `7`: NOVEL
+fn contains_ascii_word(value: &str, word: &str) -> bool {
+    value
+        .split(|ch: char| !ch.is_ascii_alphanumeric())
+        .any(|part| part == word)
+}
+
 pub fn classify_media_kind(
     title: &str,
     genres: &str,
@@ -56,7 +62,7 @@ pub fn classify_media_kind(
 
     if t.contains("serie")
         || s.contains("series")
-        || s.contains("tv")
+        || contains_ascii_word(&s, "tv")
         || g.contains("dorama")
     {
         return 2;
@@ -74,6 +80,8 @@ mod tests {
         assert_eq!(classify_media_kind("Your Name Movie", "Drama", "AnimePahe", true), 1);
         assert_eq!(classify_media_kind("Breaking Bad", "Drama", "TMDB", true), 2);
         assert_eq!(classify_media_kind("Frieren", "Fantasy", "AniWave", true), 0);
+        assert_eq!(classify_media_kind("Frieren", "Fantasy", "AniWaveTV", true), 0);
+        assert_eq!(classify_media_kind("Frieren", "Fantasy", "Viki TV", true), 2);
         assert_eq!(
             classify_media_kind("Your Lie in April", "Drama, Music, Romance", "AnimePahe", true),
             0

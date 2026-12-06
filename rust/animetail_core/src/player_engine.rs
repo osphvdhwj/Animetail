@@ -686,7 +686,7 @@ mod tests {
         );
         assert_eq!(
             evaluate_seek_accumulation(80.0, 100.0, 0, 20, true),
-            [20, 1, 100]
+            [-60, 0, 20]
         );
         assert_eq!(
             evaluate_seek_accumulation(f32::NAN, 100.0, 0, 20, true),

@@ -1,6 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Mutex, OnceLock};
+use crate::player_engine_hardening;
 
 #[derive(Debug, Clone)]
 pub struct PlayerSessionState {
@@ -227,6 +228,7 @@ pub fn evaluate_horizontal_seek_drag(
     drag_amount: f32,
     sens_percent: i32,
 ) -> [i32; 3] {
+    let safe_start = start_pos_sec.max(0);
     if !current_pos_sec.is_finite()
         || !duration_sec.is_finite()
         || !start_x.is_finite()
@@ -234,33 +236,25 @@ pub fn evaluate_horizontal_seek_drag(
         || !drag_amount.is_finite()
         || duration_sec <= 0.0
     {
-        return [0, start_pos_sec.max(0), 0];
+        return [0, safe_start, 0];
     }
     if (current_pos_sec <= 0.0 && drag_amount < 0.0)
         || (current_pos_sec >= duration_sec && drag_amount > 0.0)
     {
-        return [0, start_pos_sec.max(0), 0];
+        return [0, safe_start, 0];
     }
 
-    let sens = 0.15_f32 * (sens_percent as f32 / 100.0);
-    let drag_delta = (cur_x - start_x) * sens;
-    if !drag_delta.is_finite() {
-        return [0, start_pos_sec.max(0), 0];
-    }
-
-    // Keep the original i32 drag-offset semantics, but do the subsequent
-    // arithmetic in i64 so extreme start positions cannot overflow.
-    let start = i64::from(start_pos_sec);
-    let raw_target = start + i64::from(drag_delta as i32);
-    let max_sec = duration_sec as i32;
-    let clamped_target = raw_target.clamp(0, i64::from(max_sec.max(0))) as i32;
-    let delta_min = -start;
-    let delta_max = i64::from((duration_sec - start_pos_sec as f32) as i32);
-    let delta = raw_target
-        .saturating_sub(start)
-        .clamp(delta_min.min(delta_max), delta_max.max(delta_min))
-        .clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
-    [1, clamped_target, delta]
+    let target = player_engine_hardening::horizontal_seek_target(
+        f64::from(start_pos_sec.max(0)),
+        f64::from(duration_sec),
+        f64::from(start_x),
+        f64::from(cur_x),
+        sens_percent,
+    );
+    let max_sec = f64::from(duration_sec.floor().clamp(0.0, i32::MAX as f32)) as i32;
+    let target_sec = target.trunc().clamp(0.0, f64::from(max_sec)) as i32;
+    let start_sec = safe_start.min(max_sec);
+    [1, target_sec, target_sec.saturating_sub(start_sec)]
 }
 
 /// Computes discrete speed index during long-press horizontal slide.
@@ -273,10 +267,13 @@ pub fn evaluate_hold_speed_drag(
     if speeds_len <= 0 {
         return 0;
     }
-    let shift = ((cur_x - start_x) / 100.0) as i32;
-    start_speed_idx
-        .saturating_add(shift)
-        .clamp(0, speeds_len - 1)
+    player_engine_hardening::hold_speed_index(
+        start_speed_idx.max(0) as usize,
+        f64::from(start_x),
+        f64::from(cur_x),
+        speeds_len as usize,
+    )
+    .unwrap_or(0) as i32
 }
 
 /// Evaluates vertical gesture drag for brightness, system volume, or MPV boost volume.
@@ -366,12 +363,7 @@ pub fn evaluate_vertical_drag(
 
 /// Computes clamped log2 zoom factor for MPV `video-zoom` pinch-to-zoom gestures.
 pub fn compute_pinch_zoom_log2(current_zoom_log2: f64, zoom_factor: f32) -> f64 {
-    if !current_zoom_log2.is_finite() || !zoom_factor.is_finite() || zoom_factor <= 0.0 {
-        return 0.0;
-    }
-    let current_scale = 2.0_f64.powf(current_zoom_log2);
-    let next_scale = (current_scale * zoom_factor as f64).clamp(0.25, 4.0);
-    next_scale.log2()
+    player_engine_hardening::pinch_zoom_log2(current_zoom_log2, f64::from(zoom_factor))
 }
 
 /// Evaluates double-tap or Lua seek accumulation.

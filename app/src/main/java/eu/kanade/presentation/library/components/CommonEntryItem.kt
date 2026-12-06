@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -80,6 +81,7 @@ fun EntryCompactGridItem(
     isSelected: Boolean = false,
     title: String? = null,
     onClickContinueViewing: (() -> Unit)? = null,
+    continueViewingIsRead: Boolean = false,
     coverAlpha: Float = 1f,
     coverBadgeStart: @Composable (RowScope.() -> Unit)? = null,
     coverBadgeEnd: @Composable (RowScope.() -> Unit)? = null,
@@ -128,6 +130,7 @@ fun EntryCompactGridItem(
 private fun BoxScope.CoverTextOverlay(
     title: String,
     onClickContinueViewing: (() -> Unit)? = null,
+    continueViewingIsRead: Boolean = false,
 ) {
     Box(
         modifier = Modifier
@@ -342,6 +345,7 @@ fun EntryListItem(
     onClick: () -> Unit,
     badge: @Composable (RowScope.() -> Unit),
     onClickContinueViewing: (() -> Unit)? = null,
+    continueViewingIsRead: Boolean = false,
     entries: Int = 0,
     containerHeight: Int = 0,
     modifier: Modifier = Modifier,
@@ -412,8 +416,8 @@ private fun ContinueViewingButton(
             modifier = Modifier.size(size),
         ) {
             Icon(
-                imageVector = Icons.Filled.PlayArrow,
-                contentDescription = stringResource(MR.strings.action_resume),
+                imageVector = if (continueViewingIsRead) Icons.Outlined.MenuBook else Icons.Filled.PlayArrow,
+                contentDescription = if (continueViewingIsRead) "Read" else stringResource(MR.strings.action_resume),
                 modifier = Modifier.size(iconSize),
             )
         }

@@ -19,7 +19,6 @@ import androidx.compose.material.icons.outlined.QueryStats
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.VideoLibrary
-import androidx.compose.material.icons.outlined.VideoSettings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
@@ -80,6 +79,7 @@ fun MoreScreen(
     onClickNetworkStream: () -> Unit,
     onClickStorage: () -> Unit,
     onClickDataAndStorage: () -> Unit,
+    @Suppress("UNUSED_PARAMETER")
     onClickPlayerSettings: () -> Unit,
     onClickSettings: () -> Unit,
     @Suppress("UNUSED_PARAMETER")
@@ -252,14 +252,6 @@ fun MoreScreen(
 
             item(key = "divider_settings") {
                 HorizontalDivider()
-            }
-
-            item(key = "player_settings") {
-                TextPreferenceWidget(
-                    title = stringResource(AYMR.strings.label_player_settings),
-                    icon = Icons.Outlined.VideoSettings,
-                    onPreferenceClick = onClickPlayerSettings,
-                )
             }
 
             item(key = "settings") {

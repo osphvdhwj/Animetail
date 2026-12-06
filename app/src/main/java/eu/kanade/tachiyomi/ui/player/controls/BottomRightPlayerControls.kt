@@ -22,9 +22,11 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AspectRatio
@@ -47,8 +49,12 @@ import eu.kanade.tachiyomi.ui.player.controls.components.ControlsSurface
 import eu.kanade.tachiyomi.ui.player.controls.components.FilledControlsButton
 import eu.kanade.tachiyomi.ui.player.execute
 import eu.kanade.tachiyomi.ui.player.executeLongPress
+import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import `is`.xyz.mpv.MPV
 import tachiyomi.domain.custombuttons.model.CustomButton
+import tachiyomi.presentation.core.util.collectAsState
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 
 @Composable
 fun BottomRightPlayerControls(
@@ -65,11 +71,16 @@ fun BottomRightPlayerControls(
     buttonSize: Dp = 45.dp,
     onFrameStep: (Boolean) -> Unit = {},
     onSnapshotClick: () -> Unit = {},
+    onAspectLongClick: () -> Unit = {},
 ) {
+    val playerPreferences = remember { Injekt.get<PlayerPreferences>() }
+    val showSnapshotButton by playerPreferences.showSnapshotButton().collectAsState()
+    val showAspectButton by playerPreferences.showAspectButton().collectAsState()
+    val enablePip by playerPreferences.enablePip().collectAsState()
     var showFramePill by remember { mutableStateOf(false) }
 
     ControlsGroup(
-        modifier = modifier,
+        modifier = modifier.horizontalScroll(rememberScrollState()),
         horizontalSpacing = 6.dp,
     ) {
         if (skipIntroButton != null) {
@@ -89,52 +100,54 @@ fun BottomRightPlayerControls(
 
         if (controlsShown) {
             ControlsGroup {
-                AnimatedVisibility(
-                    visible = showFramePill,
-                    enter = expandHorizontally() + fadeIn(),
-                    exit = shrinkHorizontally() + fadeOut(),
-                ) {
-                    ControlsSurface(
-                        modifier = Modifier.height(buttonSize),
-                        shape = RoundedCornerShape(50),
+                if (showSnapshotButton) {
+                    AnimatedVisibility(
+                        visible = showFramePill,
+                        enter = expandHorizontally() + fadeIn(),
+                        exit = shrinkHorizontally() + fadeOut(),
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ControlsSurface(
+                            modifier = Modifier.height(buttonSize),
+                            shape = RoundedCornerShape(50),
                         ) {
-                            ControlsButton(
-                                text = "-1f",
-                                onClick = { onFrameStep(false) },
-                                buttonHeight = buttonSize,
-                                useSurface = false,
-                            )
-                            ControlsButton(
-                                icon = Icons.Default.CameraAlt,
-                                title = "Snapshot",
-                                onClick = onSnapshotClick,
-                                onLongClick = { showFramePill = false },
-                                buttonSize = buttonSize,
-                                useSurface = false,
-                            )
-                            ControlsButton(
-                                text = "+1f",
-                                onClick = { onFrameStep(true) },
-                                buttonHeight = buttonSize,
-                                useSurface = false,
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                ControlsButton(
+                                    text = "-1f",
+                                    onClick = { onFrameStep(false) },
+                                    buttonHeight = buttonSize,
+                                    useSurface = false,
+                                )
+                                ControlsButton(
+                                    icon = Icons.Default.CameraAlt,
+                                    title = "Snapshot",
+                                    onClick = onSnapshotClick,
+                                    onLongClick = { showFramePill = false },
+                                    buttonSize = buttonSize,
+                                    useSurface = false,
+                                )
+                                ControlsButton(
+                                    text = "+1f",
+                                    onClick = { onFrameStep(true) },
+                                    buttonHeight = buttonSize,
+                                    useSurface = false,
+                                )
+                            }
                         }
                     }
+                    if (!showFramePill) {
+                        ControlsButton(
+                            icon = Icons.Default.CameraAlt,
+                            title = "Frame navigation & snapshot",
+                            onClick = { showFramePill = true },
+                            onLongClick = onSnapshotClick,
+                            buttonSize = buttonSize,
+                        )
+                    }
                 }
-                if (!showFramePill) {
-                    ControlsButton(
-                        icon = Icons.Default.CameraAlt,
-                        title = "Frame navigation & snapshot",
-                        onClick = { showFramePill = true },
-                        onLongClick = onSnapshotClick,
-                        buttonSize = buttonSize,
-                    )
-                }
-                if (isPipAvailable) {
+                if (isPipAvailable && enablePip) {
                     ControlsButton(
                         icon = Icons.Default.PictureInPictureAlt,
                         title = "Picture-in-Picture",
@@ -142,12 +155,15 @@ fun BottomRightPlayerControls(
                         buttonSize = buttonSize,
                     )
                 }
-                ControlsButton(
-                    icon = Icons.Default.AspectRatio,
-                    title = "Aspect ratio",
-                    onClick = onAspectClick,
-                    buttonSize = buttonSize,
-                )
+                if (showAspectButton) {
+                    ControlsButton(
+                        icon = Icons.Default.AspectRatio,
+                        title = "Aspect ratio",
+                        onClick = onAspectClick,
+                        onLongClick = onAspectLongClick,
+                        buttonSize = buttonSize,
+                    )
+                }
             }
         }
     }

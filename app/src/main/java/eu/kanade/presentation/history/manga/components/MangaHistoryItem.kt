@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import eu.kanade.domain.ui.model.HistorySwipeAction
 import eu.kanade.presentation.history.components.HistoryMediaCard
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.presentation.util.formatChapterNumber
@@ -22,6 +23,12 @@ fun MangaHistoryItem(
     onClickFavorite: () -> Unit,
     onMarkRead: ((Boolean) -> Unit)? = null,
     onQuickRemove: (() -> Unit)? = null,
+    onToggleFavorite: (() -> Unit)? = null,
+    swipeRightAction: HistorySwipeAction = HistorySwipeAction.MARK_WATCHED_READ,
+    swipeLeftAction: HistorySwipeAction = HistorySwipeAction.REMOVE_FROM_HISTORY,
+    selected: Boolean = false,
+    selectionMode: Boolean = false,
+    onLongPress: (() -> Unit)? = null,
     compact: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
@@ -55,6 +62,12 @@ fun MangaHistoryItem(
         onClickFavorite = onClickFavorite,
         onMarkToggle = onMarkRead?.let { handler -> { handler(!readState) } },
         onQuickRemove = onQuickRemove,
+        onToggleFavorite = onToggleFavorite,
+        swipeRightAction = swipeRightAction,
+        swipeLeftAction = swipeLeftAction,
+        selected = selected,
+        selectionMode = selectionMode,
+        onLongPress = onLongPress,
         compact = compact,
         modifier = modifier,
     )

@@ -23,6 +23,7 @@ import eu.kanade.tachiyomi.ui.player.MX_PLAYER_FREE
 import eu.kanade.tachiyomi.ui.player.MX_PLAYER_PRO
 import eu.kanade.tachiyomi.ui.player.NEXT_PLAYER
 import eu.kanade.tachiyomi.ui.player.PlayerOrientation
+import eu.kanade.tachiyomi.ui.player.SeekbarStyle
 import eu.kanade.tachiyomi.ui.player.VLC_PLAYER
 import eu.kanade.tachiyomi.ui.player.WEB_VIDEO_CASTER
 import eu.kanade.tachiyomi.ui.player.X_PLAYER
@@ -82,6 +83,7 @@ object PlayerSettingsPlayerScreen : Screen(), SearchableSettings {
                 title = stringResource(AYMR.strings.pref_category_player_orientation),
             ),
             getControlsGroup(playerPreferences = playerPreferences),
+            getControlsAndButtonsGroup(playerPreferences = playerPreferences),
             getHosterGroup(playerPreferences = playerPreferences),
             getDisplayGroup(playerPreferences = playerPreferences),
             getIntroSkipGroup(playerPreferences = playerPreferences),
@@ -125,6 +127,61 @@ object PlayerSettingsPlayerScreen : Screen(), SearchableSettings {
                 Preference.PreferenceItem.SwitchPreference(
                     preference = rememberPlayerVolume,
                     title = stringResource(AYMR.strings.pref_remember_volume),
+                ),
+            ),
+        )
+    }
+
+    @Composable
+    private fun getControlsAndButtonsGroup(playerPreferences: PlayerPreferences): Preference.PreferenceGroup {
+        return Preference.PreferenceGroup(
+            title = "Controls & Buttons",
+            preferenceItems = persistentListOf(
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.compactPortraitControls(),
+                    title = "Compact portrait controls",
+                    subtitle = "Collapse secondary top-bar buttons in portrait so the title and primary controls stay clear",
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.holdSpeedSliderExpanded(),
+                    title = "Expanded hold-to-speed slider",
+                    subtitle = "Show the full speed slider card immediately on long-press instead of a compact speed pill",
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.showDecoderButton(),
+                    title = "Show decoder button",
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.showAutoPlayButton(),
+                    title = "Show auto-play toggle",
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.showLockButton(),
+                    title = "Show lock controls button",
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.showRotateButton(),
+                    title = "Show screen rotation button",
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.showSpeedButton(),
+                    title = "Show playback speed button",
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.showRepeatButton(),
+                    title = "Show repeat button",
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.showAbLoopButton(),
+                    title = "Show A-B loop button",
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.showSnapshotButton(),
+                    title = "Show snapshot button",
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.showAspectButton(),
+                    title = "Show aspect ratio button",
                 ),
             ),
         )
@@ -186,6 +243,16 @@ object PlayerSettingsPlayerScreen : Screen(), SearchableSettings {
                 Preference.PreferenceItem.SwitchPreference(
                     preference = reduceMotion,
                     title = stringResource(AYMR.strings.pref_reduce_motion),
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = playerPreferences.seekbarStyle(),
+                    entries = SeekbarStyle.entries.associateWith { it.title }.toPersistentMap(),
+                    title = "Seekbar style",
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.hidePlayerButtonsBackground(),
+                    title = "Hide player button backgrounds",
+                    subtitle = "Remove the translucent circular background behind player overlay buttons",
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = hideTime,

@@ -5,6 +5,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.domain.ui.model.AppTheme
+import eu.kanade.domain.ui.model.HistorySwipeAction
 import eu.kanade.domain.ui.model.NavStyle
 import eu.kanade.domain.ui.model.StartScreen
 import eu.kanade.domain.ui.model.TabletUiMode
@@ -93,6 +94,16 @@ class UiPreferences(
 
     /** History list ordering: 0 = newest first, 1 = oldest first, 2 = title A–Z. */
     val historySortMode: Preference<Int> = preferenceStore.getInt("history_sort_mode", 0)
+
+    val historySwipeRightAction: Preference<HistorySwipeAction> = preferenceStore.getEnum(
+        "history_swipe_right_action",
+        HistorySwipeAction.MARK_WATCHED_READ,
+    )
+
+    val historySwipeLeftAction: Preference<HistorySwipeAction> = preferenceStore.getEnum(
+        "history_swipe_left_action",
+        HistorySwipeAction.REMOVE_FROM_HISTORY,
+    )
 
     val homeShowFeatured: Preference<Boolean> = preferenceStore.getBoolean("home_show_featured", true)
     val homeShowContinue: Preference<Boolean> = preferenceStore.getBoolean("home_show_continue", true)

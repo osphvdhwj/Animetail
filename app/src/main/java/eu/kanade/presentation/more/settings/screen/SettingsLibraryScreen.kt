@@ -15,6 +15,8 @@ import androidx.core.content.ContextCompat
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.currentOrThrow
+import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.domain.ui.model.HistorySwipeAction
 import eu.kanade.presentation.category.visualName
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.widget.TriStateListDialog
@@ -62,6 +64,7 @@ object SettingsLibraryScreen : SearchableSettings {
         val getAnimeCategories = remember { context.appGraph.getAnimeCategories }
         val allAnimeCategories by getAnimeCategories.subscribe().collectAsState(initial = emptyList())
         val libraryPreferences = remember { context.appGraph.libraryPreferences }
+        val uiPreferences = remember { context.appGraph.uiPreferences }
 
         return listOf(
             getCategoriesGroup(
@@ -74,6 +77,7 @@ object SettingsLibraryScreen : SearchableSettings {
             getSeasonBehaviorGroup(libraryPreferences),
             getAnimeBehaviorGroup(libraryPreferences),
             getBehaviorGroup(libraryPreferences),
+            getHistoryBehaviorGroup(uiPreferences),
         )
     }
 
@@ -458,6 +462,30 @@ object SettingsLibraryScreen : SearchableSettings {
                             stringResource(AYMR.strings.pref_mark_duplicate_seen_episode_seen_new),
                     ),
                     title = stringResource(AYMR.strings.pref_mark_duplicate_seen_episode_seen),
+                ),
+            ),
+        )
+    }
+
+    @Composable
+    private fun getHistoryBehaviorGroup(
+        uiPreferences: UiPreferences,
+    ): Preference.PreferenceGroup {
+        val swipeEntries = remember {
+            HistorySwipeAction.entries.associateWith { it.label }
+        }
+        return Preference.PreferenceGroup(
+            title = stringResource(MR.strings.history),
+            preferenceItems = listOf(
+                Preference.PreferenceItem.ListPreference(
+                    preference = uiPreferences.historySwipeRightAction,
+                    entries = swipeEntries,
+                    title = "Swipe right action",
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = uiPreferences.historySwipeLeftAction,
+                    entries = swipeEntries,
+                    title = "Swipe left action",
                 ),
             ),
         )

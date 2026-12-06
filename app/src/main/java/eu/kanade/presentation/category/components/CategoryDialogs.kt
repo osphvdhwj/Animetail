@@ -9,22 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import tachiyomi.domain.category.model.CategoryMediaTarget
-import tachiyomi.domain.category.model.CategoryPreloadGroup
-import tachiyomi.domain.category.model.CategoryPreloadOptions
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -54,7 +39,9 @@ fun CategoryCreateDialog(
     onDismissRequest: () -> Unit,
     onCreate: (String) -> Unit,
     categories: List<String>,
+    @Suppress("UNUSED_PARAMETER")
     target: CategoryMediaTarget = CategoryMediaTarget.ALL,
+    @Suppress("UNUSED_PARAMETER")
     onPreloadBatch: ((List<String>) -> Unit)? = null,
 ) {
     var name by remember { mutableStateOf("") }
@@ -62,11 +49,6 @@ fun CategoryCreateDialog(
     val focusRequester = remember { FocusRequester() }
     val nameAlreadyExists = remember(name, categories) {
         categories.any { it.equals(name.trim(), ignoreCase = true) }
-    }
-
-    val preloadedGroups = remember(target) {
-        CategoryPreloadOptions.getOptionsByGroup(target)
-            .filter { it.key != CategoryPreloadGroup.CUSTOM }
     }
 
     AlertDialog(
@@ -91,149 +73,22 @@ fun CategoryCreateDialog(
             Text(text = stringResource(MR.strings.action_add_category))
         },
         text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                OutlinedTextField(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(focusRequester),
-                    value = name,
-                    onValueChange = { name = it },
-                    label = {
-                        val labelText = if (target == CategoryMediaTarget.ANIME) {
-                            "Anime or Category Name"
-                        } else {
-                            "Title or Category Name"
-                        }
-                        Text(text = labelText)
-                    },
-                    placeholder = {
-                        val placeholderText = if (target == CategoryMediaTarget.ANIME) {
-                            "e.g. One Piece, TV Series, Hentai"
-                        } else {
-                            "e.g. Manhwa, Solo Leveling, Manga"
-                        }
-                        Text(text = placeholderText)
-                    },
-                    supportingText = {
-                        val msgRes = if (name.isNotBlank() && nameAlreadyExists) {
-                            stringResource(MR.strings.error_category_exists)
-                        } else {
-                            "Custom name or tap a preloaded separation preset below"
-                        }
-                        Text(text = msgRes)
-                    },
-                    isError = name.isNotBlank() && nameAlreadyExists,
-                    singleLine = true,
-                )
-
-                Text(
-                    text = "Preloaded Separation Options",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-
-                preloadedGroups.forEach { (group, options) ->
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = group.title,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            options.forEach { option ->
-                                val isSelected = name.equals(option.name, ignoreCase = true)
-                                val isAlreadyAdded = categories.any { it.equals(option.name, ignoreCase = true) }
-
-                                FilterChip(
-                                    selected = isSelected || isAlreadyAdded,
-                                    onClick = {
-                                        if (!isAlreadyAdded) {
-                                            name = option.name
-                                        }
-                                    },
-                                    leadingIcon = if (isSelected || isAlreadyAdded) {
-                                        {
-                                            Icon(
-                                                imageVector = Icons.Filled.Check,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(FilterChipDefaults.IconSize),
-                                            )
-                                        }
-                                    } else {
-                                        null
-                                    },
-                                    label = {
-                                        Text(
-                                            text = option.name,
-                                            style = MaterialTheme.typography.labelSmall,
-                                        )
-                                    },
-                                    enabled = !isAlreadyAdded,
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        selectedLeadingIconColor = MaterialTheme.colorScheme.primary,
-                                        disabledSelectedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                                        disabledLabelColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f),
-                                        disabledLeadingIconColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.72f),
-                                    ),
-                                )
-                            }
-                        }
+            OutlinedTextField(
+                modifier = Modifier.focusRequester(focusRequester),
+                value = name,
+                onValueChange = { name = it },
+                label = { Text(text = stringResource(MR.strings.name)) },
+                supportingText = {
+                    val msgRes = if (name.isNotBlank() && nameAlreadyExists) {
+                        MR.strings.error_category_exists
+                    } else {
+                        MR.strings.information_required_plain
                     }
-                }
-
-                if (onPreloadBatch != null) {
-                    val recommended = remember(target) {
-                        if (target == CategoryMediaTarget.ANIME) {
-                            CategoryPreloadOptions.getDefaultAnimePresets()
-                        } else {
-                            CategoryPreloadOptions.getDefaultMangaPresets()
-                        }
-                    }
-                    val missingRecommended = recommended.filter { rec ->
-                        categories.none { it.equals(rec, ignoreCase = true) }
-                    }
-
-                    if (missingRecommended.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        TextButton(
-                            onClick = {
-                                onPreloadBatch(missingRecommended)
-                                onDismissRequest()
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Bolt,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "Preload Recommended (${missingRecommended.size} categories)",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+                    Text(text = stringResource(msgRes))
+                },
+                isError = name.isNotBlank() && nameAlreadyExists,
+                singleLine = true,
+            )
         },
     )
 

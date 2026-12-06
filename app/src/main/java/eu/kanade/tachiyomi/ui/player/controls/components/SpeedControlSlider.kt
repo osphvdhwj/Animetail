@@ -195,7 +195,8 @@ fun SpeedControlSlider(
 }
 
 /**
- * Compact pill indicator collapsed from SpeedControlSlider after ~1.5s while holding.
+ * Compact pill indicator shown by default during hold-for-2x, and collapsed back
+ * from SpeedControlSlider ~1s after horizontal speed scrubbing stops.
  */
 @Composable
 fun CompactSpeedIndicator(
@@ -203,8 +204,8 @@ fun CompactSpeedIndicator(
     modifier: Modifier = Modifier,
 ) {
     ControlsSurface(
-        modifier = modifier.height(40.dp),
-        shape = RoundedCornerShape(50),
+        modifier = modifier.height(38.dp),
+        shape = CircleShape,
         hideBackground = false,
         alpha = 0.72f,
     ) {

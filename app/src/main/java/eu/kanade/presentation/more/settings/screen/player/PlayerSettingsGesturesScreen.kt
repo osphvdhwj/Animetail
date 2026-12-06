@@ -109,11 +109,14 @@ object PlayerSettingsGesturesScreen : Screen(), SearchableSettings {
     @Composable
     private fun getSeekingGroup(gesturePreferences: GesturePreferences): Preference.PreferenceGroup {
         val scope = rememberCoroutineScope()
+        val playerPreferences = remember { Injekt.get<PlayerPreferences>() }
         val enableHorizontalSeekGesture = gesturePreferences.gestureHorizontalSeek()
         val showSeekbar = gesturePreferences.showSeekBar()
         val defaultSkipIntroLength by gesturePreferences.defaultIntroLength().stateIn(scope).collectAsState()
         val skipLengthPreference = gesturePreferences.skipLengthPreference()
         val playerSmoothSeek = gesturePreferences.playerSmoothSeek()
+        val enableHoldToSpeed = gesturePreferences.enableHoldToSpeed()
+        val isHoldToSpeedEnabled by enableHoldToSpeed.stateIn(scope).collectAsState()
 
         var showDialog by rememberSaveable { mutableStateOf(false) }
         if (showDialog) {
@@ -162,7 +165,7 @@ object PlayerSettingsGesturesScreen : Screen(), SearchableSettings {
                     subtitle = stringResource(AYMR.strings.pref_player_smooth_seek_summary),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
-                    preference = gesturePreferences.enableHoldToSpeed(),
+                    preference = enableHoldToSpeed,
                     title = stringResource(TLMR.strings.pref_gesture_hold_speed_title),
                     subtitle = stringResource(TLMR.strings.pref_gesture_hold_speed_summary),
                 ),
@@ -177,6 +180,13 @@ object PlayerSettingsGesturesScreen : Screen(), SearchableSettings {
                         3.0f to "3.0x",
                     ),
                     title = stringResource(TLMR.strings.pref_hold_speed_title),
+                    enabled = isHoldToSpeedEnabled,
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.holdSpeedSliderExpanded(),
+                    title = "Expanded hold-to-speed slider",
+                    subtitle = "Show the full speed slider card immediately on long-press instead of a compact speed pill",
+                    enabled = isHoldToSpeedEnabled,
                 ),
             ),
         )

@@ -402,6 +402,10 @@ fun PlayerControls(
                 val currentPlayerUpdate by viewModel.playerUpdate.collectAsState()
                 val isHoldingSpeed by viewModel.isHoldingSpeed.collectAsState()
                 val aspectRatio by playerPreferences.aspectState().collectAsState()
+                val hasZoomBadge = kotlin.math.abs(videoZoomScale - 1f) > 0.03f
+                val hasSleepBadge = sleepTimerTimeRemaining > 0
+                val hasStatusBadges = hasZoomBadge || hasSleepBadge
+                val areTopControlsVisible = controlsShown && !areControlsLocked
                 LaunchedEffect(currentPlayerUpdate, aspectRatio, isHoldingSpeed) {
                     if (currentPlayerUpdate is PlayerUpdates.None) return@LaunchedEffect
                     if (currentPlayerUpdate is PlayerUpdates.DoubleSpeed && isHoldingSpeed) {
@@ -421,7 +425,11 @@ fun PlayerControls(
                     exit = fadeOut(DS.Motion.fast()) + scaleOut(targetScale = 0.94f),
                     modifier = Modifier.constrainAs(playerUpdates) {
                         linkTo(parent.start, parent.end)
-                        top.linkTo(parent.top, if (isPortrait) 104.dp else 64.dp)
+                        when {
+                            areTopControlsVisible && hasStatusBadges -> top.linkTo(statusBadges.bottom, spacing.small)
+                            areTopControlsVisible -> top.linkTo(topRightControls.bottom, spacing.small)
+                            else -> top.linkTo(parent.top, if (isPortrait) 32.dp else 64.dp)
+                        }
                     },
                 ) {
                     val seekDelta = gestureSeekAmount
@@ -577,6 +585,9 @@ fun PlayerControls(
                 // Top right controls
                 val autoPlayEnabled by playerPreferences.autoplayEnabled().collectAsState()
                 val enableCast by playerPreferences.enableCast().collectAsState()
+                val compactPortraitControls by playerPreferences.compactPortraitControls().collectAsState()
+                val showDecoderButton by playerPreferences.showDecoderButton().collectAsState()
+                val showAutoPlayButton by playerPreferences.showAutoPlayButton().collectAsState()
                 val isEpisodeOnline by viewModel.isEpisodeOnline.collectAsState()
                 AnimatedVisibility(
                     controlsShown && !areControlsLocked,
@@ -612,6 +623,10 @@ fun PlayerControls(
                         onCastClick = { showCastSheet = true },
                         isCastEnabled = { enableCast },
                         buttonSize = buttonSize,
+                        isPortrait = isPortrait,
+                        compactPortraitControls = compactPortraitControls,
+                        showDecoderButton = showDecoderButton,
+                        showAutoPlayButton = showAutoPlayButton,
                         decoderTitle = decoder.title,
                         onDecoderClick = {
                             val entries = Decoder.entries
@@ -625,8 +640,6 @@ fun PlayerControls(
                 }
 
                 // Active feature badges (Zoom reset / Sleep Timer) — only rendered when active
-                val hasZoomBadge = kotlin.math.abs(videoZoomScale - 1f) > 0.03f
-                val hasSleepBadge = sleepTimerTimeRemaining > 0
                 AnimatedVisibility(
                     visible = controlsShown && !areControlsLocked && (hasZoomBadge || hasSleepBadge),
                     enter = fadeIn(playerControlsEnterAnimationSpec()),
@@ -716,6 +729,10 @@ fun PlayerControls(
                     modifier = Modifier.constrainAs(bottomRightControls) {
                         bottom.linkTo(seekbar.top, 6.dp)
                         end.linkTo(seekbar.end)
+                        if (isPortrait) {
+                            start.linkTo(seekbar.start)
+                            width = Dimension.preferredWrapContent
+                        }
                     },
                 ) {
                     val activity = LocalContext.current as PlayerActivity
@@ -744,6 +761,10 @@ fun PlayerControls(
                         buttonSize = buttonSize,
                         onFrameStep = viewModel::frameStep,
                         onSnapshotClick = { viewModel.showSheet(Sheets.Screenshot) },
+                        onAspectLongClick = {
+                            viewModel.resetVideoTransform()
+                            viewModel.playerUpdate.update { PlayerUpdates.ShowText("Reset zoom & pan") }
+                        },
                     )
                 }
 

@@ -68,66 +68,81 @@ fun BottomLeftPlayerControls(
 ) {
     val playerPreferences = remember { Injekt.get<PlayerPreferences>() }
     val showCurrentChapter by playerPreferences.showCurrentChapter().collectAsState()
+    val showLockButton by playerPreferences.showLockButton().collectAsState()
+    val showRotateButton by playerPreferences.showRotateButton().collectAsState()
+    val showSpeedButton by playerPreferences.showSpeedButton().collectAsState()
+    val showRepeatButton by playerPreferences.showRepeatButton().collectAsState()
+    val showAbLoopButton by playerPreferences.showAbLoopButton().collectAsState()
 
     ControlsGroup(
         modifier = modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState()),
     ) {
-        ControlsButton(
-            icon = Icons.Default.LockOpen,
-            title = "Lock controls",
-            onClick = onLockControls,
-            buttonSize = buttonSize,
-        )
-        ControlsButton(
-            icon = Icons.Default.ScreenRotation,
-            title = "Rotate screen",
-            onClick = onCycleRotation,
-            buttonSize = buttonSize,
-        )
-        if (abs(playbackSpeed - 1f) < 0.01f) {
+        if (showLockButton) {
             ControlsButton(
-                icon = Icons.Default.Speed,
-                title = "Playback speed",
-                onClick = { onOpenSheet(Sheets.PlaybackSpeed) },
-                onLongClick = {
-                    onPlaybackSpeedChange(1.0f)
-                    playerPreferences.playerSpeed().set(1.0f)
-                },
+                icon = Icons.Default.LockOpen,
+                title = "Lock controls",
+                onClick = onLockControls,
                 buttonSize = buttonSize,
             )
-        } else {
+        }
+        if (showRotateButton) {
             ControlsButton(
-                text = String.format("%.2g×", playbackSpeed),
-                onClick = { onOpenSheet(Sheets.PlaybackSpeed) },
-                onLongClick = {
-                    onPlaybackSpeedChange(1.0f)
-                    playerPreferences.playerSpeed().set(1.0f)
-                },
-                color = MaterialTheme.colorScheme.primary,
+                icon = Icons.Default.ScreenRotation,
+                title = "Rotate screen",
+                onClick = onCycleRotation,
+                buttonSize = buttonSize,
+            )
+        }
+        if (showSpeedButton) {
+            if (abs(playbackSpeed - 1f) < 0.01f) {
+                ControlsButton(
+                    icon = Icons.Default.Speed,
+                    title = "Playback speed",
+                    onClick = { onOpenSheet(Sheets.PlaybackSpeed) },
+                    onLongClick = {
+                        onPlaybackSpeedChange(1.0f)
+                        playerPreferences.playerSpeed().set(1.0f)
+                    },
+                    buttonSize = buttonSize,
+                )
+            } else {
+                ControlsButton(
+                    text = String.format("%.2g×", playbackSpeed),
+                    onClick = { onOpenSheet(Sheets.PlaybackSpeed) },
+                    onLongClick = {
+                        onPlaybackSpeedChange(1.0f)
+                        playerPreferences.playerSpeed().set(1.0f)
+                    },
+                    color = MaterialTheme.colorScheme.primary,
+                    buttonHeight = buttonSize,
+                )
+            }
+        }
+        if (showRepeatButton) {
+            ControlsButton(
+                icon = Icons.Default.Repeat,
+                title = "Loop",
+                onClick = onToggleLoopFile,
+                color = if (loopFileEnabled) MaterialTheme.colorScheme.primary else null,
+                buttonSize = buttonSize,
+            )
+        }
+        if (showAbLoopButton) {
+            val abLabel = when {
+                abLoopState.pointB != null -> "A↔B"
+                abLoopState.pointA != null -> "A…"
+                else -> "AB"
+            }
+            ControlsButton(
+                text = abLabel,
+                onClick = onToggleABLoop,
+                onLongClick = onClearABLoop,
+                color = if (abLoopState.pointA != null) AB_GOLD else null,
                 buttonHeight = buttonSize,
             )
         }
-        ControlsButton(
-            icon = Icons.Default.Repeat,
-            title = "Loop",
-            onClick = onToggleLoopFile,
-            color = if (loopFileEnabled) MaterialTheme.colorScheme.primary else null,
-            buttonSize = buttonSize,
-        )
-        val abLabel = when {
-            abLoopState.pointB != null -> "A↔B"
-            abLoopState.pointA != null -> "A…"
-            else -> "AB"
-        }
-        ControlsButton(
-            text = abLabel,
-            onClick = onToggleABLoop,
-            onLongClick = onClearABLoop,
-            color = if (abLoopState.pointA != null) AB_GOLD else null,
-            buttonHeight = buttonSize,
-        )
         AnimatedVisibility(
             visible = currentChapter != null && showCurrentChapter,
             enter = fadeIn(DS.Motion.fast()),

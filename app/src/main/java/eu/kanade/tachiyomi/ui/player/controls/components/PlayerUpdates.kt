@@ -49,8 +49,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.design.DS
+import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import `is`.xyz.mpv.Utils
 import kotlinx.coroutines.delay
+import tachiyomi.presentation.core.util.collectAsState
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 import kotlin.math.abs
 
 @Composable
@@ -172,19 +177,29 @@ fun SpeedPlayerUpdate(
     onSpeedChange: (Float) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    var showFullBar by remember { mutableStateOf(true) }
+    val playerPreferences = remember { Injekt.get<PlayerPreferences>() }
+    val alwaysExpandSlider by playerPreferences.holdSpeedSliderExpanded().collectAsState()
+    var showFullBar by remember { mutableStateOf(false) }
+    val initialSpeed = remember { speed }
+    var hasDragged by remember { mutableStateOf(false) }
 
     LaunchedEffect(speed) {
+        if (!hasDragged) {
+            if (abs(speed - initialSpeed) < 0.001) {
+                return@LaunchedEffect
+            }
+            hasDragged = true
+        }
         showFullBar = true
-        delay(1500)
+        delay(1000)
         showFullBar = false
     }
 
     AnimatedContent(
-        targetState = showFullBar,
+        targetState = alwaysExpandSlider || showFullBar,
         transitionSpec = {
-            (fadeIn() + scaleIn(initialScale = 0.94f))
-                .togetherWith(fadeOut() + scaleOut(targetScale = 0.94f))
+            (fadeIn(DS.Motion.fast()) + scaleIn(initialScale = 0.94f, animationSpec = DS.Motion.fast()))
+                .togetherWith(fadeOut(DS.Motion.fast()) + scaleOut(targetScale = 0.94f, animationSpec = DS.Motion.fast()))
         },
         modifier = modifier,
         label = "speed_update_collapse",

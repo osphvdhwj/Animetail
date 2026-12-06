@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
+import eu.kanade.domain.ui.model.HistorySwipeAction
 import eu.kanade.presentation.components.relativeDateText
 import eu.kanade.presentation.history.components.HistoryDateHeader
 import eu.kanade.presentation.history.components.HistoryQuickFilterBar
@@ -51,6 +52,8 @@ fun MangaHistoryScreen(
     onDialogChange: (MangaHistoryViewModel.Dialog?) -> Unit,
     onMarkRead: (MangaHistoryWithRelations, Boolean) -> Unit,
     onQuickRemove: ((MangaHistoryWithRelations) -> Unit)? = null,
+    onToggleFavorite: ((mangaId: Long) -> Unit)? = null,
+    onToggleSelect: ((historyId: Long) -> Unit)? = null,
     onCycleSortMode: () -> Unit = {},
     onRetry: () -> Unit = {},
     searchQuery: String? = null,
@@ -90,8 +93,14 @@ fun MangaHistoryScreen(
             MangaHistoryScreenContent(
                 history = list,
                 sortMode = state.sortMode,
+                selectedIds = state.selectedIds,
+                selectionMode = state.selectionMode,
+                swipeRightAction = state.swipeRightAction,
+                swipeLeftAction = state.swipeLeftAction,
                 onCycleSortMode = onCycleSortMode,
                 onQuickRemove = onQuickRemove,
+                onToggleFavorite = onToggleFavorite?.let { handler -> { history -> handler(history.mangaId) } },
+                onToggleSelect = onToggleSelect?.let { handler -> { history -> handler(history.id) } },
                 contentPadding = contentPadding + PaddingValues(top = 4.dp, bottom = 96.dp),
                 onClickCover = { history -> onClickCover(history.mangaId) },
                 onClickResume = { history -> onClickResume(history.mangaId, history.chapterId) },
@@ -107,6 +116,10 @@ fun MangaHistoryScreen(
 private fun MangaHistoryScreenContent(
     history: List<MangaHistoryUiModel>,
     sortMode: Int,
+    selectedIds: Set<Long>,
+    selectionMode: Boolean,
+    swipeRightAction: HistorySwipeAction,
+    swipeLeftAction: HistorySwipeAction,
     onCycleSortMode: () -> Unit,
     contentPadding: PaddingValues,
     onClickCover: (MangaHistoryWithRelations) -> Unit,
@@ -115,6 +128,8 @@ private fun MangaHistoryScreenContent(
     onClickFavorite: (MangaHistoryWithRelations) -> Unit,
     onMarkRead: (MangaHistoryWithRelations, Boolean) -> Unit,
     onQuickRemove: ((MangaHistoryWithRelations) -> Unit)?,
+    onToggleFavorite: ((MangaHistoryWithRelations) -> Unit)?,
+    onToggleSelect: ((MangaHistoryWithRelations) -> Unit)?,
 ) {
     var selectedFilter by rememberSaveable { mutableStateOf(HistoryTimeFilter.ALL) }
     var compactMode by rememberSaveable { mutableStateOf(false) }
@@ -189,6 +204,12 @@ private fun MangaHistoryScreenContent(
                         modifier = Modifier.animateItem(),
                         history = value,
                         compact = compactMode,
+                        selected = value.id in selectedIds,
+                        selectionMode = selectionMode,
+                        swipeRightAction = swipeRightAction,
+                        swipeLeftAction = swipeLeftAction,
+                        onLongPress = onToggleSelect?.let { handler -> { handler(value) } },
+                        onToggleFavorite = onToggleFavorite?.let { handler -> { handler(value) } },
                         onClickCover = { onClickCover(value) },
                         onClickResume = { onClickResume(value) },
                         onClickDelete = { onClickDelete(value) },

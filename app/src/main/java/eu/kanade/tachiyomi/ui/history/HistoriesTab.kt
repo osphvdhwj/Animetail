@@ -8,6 +8,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.DoneAll
+import androidx.compose.material.icons.outlined.FlipToBack
+import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -26,6 +31,7 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.core.preference.asState
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.NavStyle
+import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.presentation.history.anime.AnimeHistoryUiModel
@@ -39,6 +45,7 @@ import eu.kanade.tachiyomi.ui.history.anime.resumeLastEpisodeSeenEvent
 import eu.kanade.tachiyomi.ui.history.manga.MangaHistoryViewModel
 import eu.kanade.tachiyomi.ui.history.manga.mangaHistoryTab
 import eu.kanade.tachiyomi.ui.main.MainActivity
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -108,35 +115,101 @@ data object HistoriesTab : Tab {
         val animeCount = animeHistoryState.list?.count { it is AnimeHistoryUiModel.Item }
         val mangaCount = mangaHistoryState.list?.count { it is MangaHistoryUiModel.Item }
         val activeQuery = if (isAnime) animeSearchQuery else mangaSearchQuery
+        val isSelectionMode = if (isAnime) animeHistoryState.selectionMode else mangaHistoryState.selectionMode
+        val selectedCount = if (isAnime) animeHistoryState.selectedIds.size else mangaHistoryState.selectedIds.size
 
         Scaffold(
             topBar = {
-                SearchToolbar(
-                    titleContent = {
-                        LibraryMediaSwitcher(
-                            isAnime = isAnime,
-                            onSelectAnime = {
-                                scope.launch { pagerState.animateScrollToPage(TAB_ANIME) }
-                            },
-                            onSelectManga = {
-                                scope.launch { pagerState.animateScrollToPage(TAB_MANGA) }
-                            },
-                            animeCount = animeCount,
-                            mangaCount = mangaCount,
-                        )
-                    },
-                    searchEnabled = true,
-                    searchQuery = activeQuery,
-                    onChangeSearchQuery = { query ->
-                        if (isAnime) {
-                            animeHistoryViewModel.search(query)
-                        } else {
-                            mangaHistoryViewModel.updateSearchQuery(query)
-                        }
-                    },
-                    actions = { AppBarActions(currentTab.actions) },
-                    navigateUp = currentTab.navigateUp,
-                )
+                if (isSelectionMode) {
+                    AppBar(
+                        title = null,
+                        actionModeCounter = selectedCount,
+                        onCancelActionMode = {
+                            if (isAnime) {
+                                animeHistoryViewModel.clearSelection()
+                            } else {
+                                mangaHistoryViewModel.clearSelection()
+                            }
+                        },
+                        actionModeActions = {
+                            AppBarActions(
+                                persistentListOf(
+                                    AppBar.Action(
+                                        title = stringResource(MR.strings.action_select_all),
+                                        icon = Icons.Outlined.SelectAll,
+                                        onClick = {
+                                            if (isAnime) {
+                                                animeHistoryViewModel.toggleAllSelection()
+                                            } else {
+                                                mangaHistoryViewModel.toggleAllSelection()
+                                            }
+                                        },
+                                    ),
+                                    AppBar.Action(
+                                        title = stringResource(MR.strings.action_select_inverse),
+                                        icon = Icons.Outlined.FlipToBack,
+                                        onClick = {
+                                            if (isAnime) {
+                                                animeHistoryViewModel.invertSelection()
+                                            } else {
+                                                mangaHistoryViewModel.invertSelection()
+                                            }
+                                        },
+                                    ),
+                                    AppBar.Action(
+                                        title = if (isAnime) "Mark watched / unwatched" else "Mark read / unread",
+                                        icon = Icons.Outlined.DoneAll,
+                                        onClick = {
+                                            if (isAnime) {
+                                                animeHistoryViewModel.markSelectedSeen()
+                                            } else {
+                                                mangaHistoryViewModel.markSelectedRead()
+                                            }
+                                        },
+                                    ),
+                                    AppBar.Action(
+                                        title = stringResource(MR.strings.action_delete),
+                                        icon = Icons.Outlined.DeleteOutline,
+                                        onClick = {
+                                            if (isAnime) {
+                                                animeHistoryViewModel.removeSelectedFromHistory()
+                                            } else {
+                                                mangaHistoryViewModel.removeSelectedFromHistory()
+                                            }
+                                        },
+                                    ),
+                                ),
+                            )
+                        },
+                    )
+                } else {
+                    SearchToolbar(
+                        titleContent = {
+                            LibraryMediaSwitcher(
+                                isAnime = isAnime,
+                                onSelectAnime = {
+                                    scope.launch { pagerState.animateScrollToPage(TAB_ANIME) }
+                                },
+                                onSelectManga = {
+                                    scope.launch { pagerState.animateScrollToPage(TAB_MANGA) }
+                                },
+                                animeCount = animeCount,
+                                mangaCount = mangaCount,
+                            )
+                        },
+                        searchEnabled = true,
+                        searchQuery = activeQuery,
+                        onChangeSearchQuery = { query ->
+                            if (isAnime) {
+                                animeHistoryViewModel.search(query)
+                            } else {
+                                mangaHistoryViewModel.updateSearchQuery(query)
+                            }
+                        },
+                        actions = { AppBarActions(currentTab.actions) },
+                        navigateUp = currentTab.navigateUp,
+                    )
+                }
             },
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         ) { contentPadding ->

@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 data class SegmentedPillOption(
     val label: String,
     val icon: ImageVector,
+    val count: Int? = null,
 )
 
 /**
@@ -67,9 +68,9 @@ fun SegmentedPillSwitcher(
                     contentColor = contentColor,
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Icon(
                             imageVector = option.icon,
@@ -83,6 +84,16 @@ fun SegmentedPillSwitcher(
                             maxLines = 1,
                             softWrap = false,
                         )
+                        if (option.count != null && option.count > 0) {
+                            Text(
+                                text = option.count.toString(),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Medium,
+                                color = contentColor.copy(alpha = 0.85f),
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
                     }
                 }
             }

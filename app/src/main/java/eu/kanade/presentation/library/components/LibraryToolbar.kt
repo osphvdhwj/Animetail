@@ -191,15 +191,17 @@ fun LibraryMediaSwitcher(
     mangaCount: Int? = null,
     modifier: Modifier = Modifier,
 ) {
-    val options = remember(animeCount, mangaCount) {
+    val options = remember(isAnime, animeCount, mangaCount) {
         listOf(
             SegmentedPillOption(
-                label = if (animeCount != null) "Anime ($animeCount)" else "Anime",
+                label = "Anime",
                 icon = Icons.Outlined.Movie,
+                count = if (isAnime) animeCount?.takeIf { it > 0 } else null,
             ),
             SegmentedPillOption(
-                label = if (mangaCount != null) "Manga ($mangaCount)" else "Manga",
+                label = "Manga",
                 icon = Icons.Outlined.AutoStories,
+                count = if (!isAnime) mangaCount?.takeIf { it > 0 } else null,
             ),
         )
     }

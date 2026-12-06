@@ -42,46 +42,52 @@ fun TopLeftPlayerControls(
             onClick = onBackClick,
             buttonSize = buttonSize,
         )
-        ControlsSurface(
-            modifier = Modifier
-                .height(buttonSize)
-                .clickable(onClick = onTitleClick),
-            shape = RoundedCornerShape(50),
-        ) {
-            Box(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                contentAlignment = Alignment.CenterStart,
+        if (animeTitle.isNotBlank() || mediaTitle.isNotBlank()) {
+            ControlsSurface(
+                modifier = Modifier
+                    .height(buttonSize)
+                    .clickable(onClick = onTitleClick),
+                shape = RoundedCornerShape(50),
             ) {
-                val titleText = buildAnnotatedString {
-                    withStyle(
-                        SpanStyle(
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                    ) {
-                        append(animeTitle)
-                    }
-                    if (mediaTitle.isNotBlank()) {
-                        withStyle(
-                            SpanStyle(
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
-                                fontWeight = FontWeight.Medium,
-                            ),
-                        ) {
-                            append(" ${Typography.bullet} ")
-                            append(mediaTitle)
+                Box(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    val titleText = buildAnnotatedString {
+                        if (animeTitle.isNotBlank()) {
+                            withStyle(
+                                SpanStyle(
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                            ) {
+                                append(animeTitle)
+                            }
+                        }
+                        if (mediaTitle.isNotBlank()) {
+                            withStyle(
+                                SpanStyle(
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
+                                    fontWeight = FontWeight.Medium,
+                                ),
+                            ) {
+                                if (animeTitle.isNotBlank()) {
+                                    append(" ${Typography.bullet} ")
+                                }
+                                append(mediaTitle)
+                            }
                         }
                     }
+                    Text(
+                        text = titleText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = FontFamily.Monospace,
+                        ),
+                        modifier = Modifier.basicMarquee(),
+                    )
                 }
-                Text(
-                    text = titleText,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = FontFamily.Monospace,
-                    ),
-                    modifier = Modifier.basicMarquee(),
-                )
             }
         }
     }

@@ -22,11 +22,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Sort
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material.icons.outlined.ViewStream
 import androidx.compose.material.icons.outlined.Visibility
@@ -62,6 +65,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.kanade.domain.ui.model.HistorySwipeAction
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.entries.components.ItemCover
 import kotlinx.datetime.DateTimeUnit
@@ -279,6 +283,12 @@ internal fun HistoryMediaCard(
     onClickFavorite: () -> Unit,
     onMarkToggle: (() -> Unit)?,
     onQuickRemove: (() -> Unit)? = null,
+    onToggleFavorite: (() -> Unit)? = null,
+    swipeRightAction: HistorySwipeAction = HistorySwipeAction.MARK_WATCHED_READ,
+    swipeLeftAction: HistorySwipeAction = HistorySwipeAction.REMOVE_FROM_HISTORY,
+    selected: Boolean = false,
+    selectionMode: Boolean = false,
+    onLongPress: (() -> Unit)? = null,
     compact: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
@@ -286,16 +296,29 @@ internal fun HistoryMediaCard(
     val haptic = LocalHapticFeedback.current
     val dismissState = rememberSwipeToDismissBoxState()
 
+    val canSwipeRight = !selectionMode && canPerformSwipeAction(swipeRightAction, onMarkToggle)
+    val canSwipeLeft = !selectionMode && canPerformSwipeAction(swipeLeftAction, onMarkToggle)
+
+    fun performSwipeAction(action: HistorySwipeAction) {
+        when (action) {
+            HistorySwipeAction.DISABLED -> {}
+            HistorySwipeAction.MARK_WATCHED_READ -> onMarkToggle?.invoke()
+            HistorySwipeAction.REMOVE_FROM_HISTORY -> (onQuickRemove ?: onClickDelete).invoke()
+            HistorySwipeAction.TOGGLE_LIBRARY -> (onToggleFavorite ?: onClickFavorite).invoke()
+            HistorySwipeAction.OPEN_INFO -> onClickCover()
+        }
+    }
+
     LaunchedEffect(dismissState.currentValue) {
         when (dismissState.currentValue) {
             SwipeToDismissBoxValue.StartToEnd -> {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                onMarkToggle?.invoke()
+                performSwipeAction(swipeRightAction)
                 dismissState.snapTo(SwipeToDismissBoxValue.Settled)
             }
             SwipeToDismissBoxValue.EndToStart -> {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                (onQuickRemove ?: onClickDelete).invoke()
+                performSwipeAction(swipeLeftAction)
                 dismissState.snapTo(SwipeToDismissBoxValue.Settled)
             }
             SwipeToDismissBoxValue.Settled -> {}
@@ -303,10 +326,10 @@ internal fun HistoryMediaCard(
     }
 
     val isInProgress = progressFraction != null && progressFraction in 0.01f..0.98f
-    val rowBackground = if (isInProgress) {
-        accentColor.copy(alpha = 0.08f)
-    } else {
-        Color.Transparent
+    val rowBackground = when {
+        selected -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
+        isInProgress -> accentColor.copy(alpha = 0.08f)
+        else -> Color.Transparent
     }
     val statusDetail = progressDetailText ?: if (coverBadgeCompleted) "Completed" else null
     val metaLine = listOfNotNull(
@@ -321,55 +344,60 @@ internal fun HistoryMediaCard(
     ) {
         SwipeToDismissBox(
             state = dismissState,
-            enableDismissFromStartToEnd = onMarkToggle != null,
-            enableDismissFromEndToStart = true,
+            enableDismissFromStartToEnd = canSwipeRight,
+            enableDismissFromEndToStart = canSwipeLeft,
             backgroundContent = {
                 val direction = dismissState.dismissDirection
-                val isMarkSwipe = direction == SwipeToDismissBoxValue.StartToEnd
-                val bgColor = when (direction) {
-                    SwipeToDismissBoxValue.StartToEnd -> accentColor.copy(alpha = 0.18f)
-                    SwipeToDismissBoxValue.EndToStart -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.85f)
-                    SwipeToDismissBoxValue.Settled -> Color.Transparent
+                val action = when (direction) {
+                    SwipeToDismissBoxValue.StartToEnd -> swipeRightAction
+                    SwipeToDismissBoxValue.EndToStart -> swipeLeftAction
+                    SwipeToDismissBoxValue.Settled -> HistorySwipeAction.DISABLED
                 }
+                val isStartToEnd = direction == SwipeToDismissBoxValue.StartToEnd
+                val swipeVisual = swipeActionVisual(
+                    action = action,
+                    accentColor = accentColor,
+                    markActionLabel = markActionLabel,
+                    markActionCompleted = markActionCompleted,
+                    isFavorite = isFavorite,
+                )
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(ROW_SHAPE)
-                        .background(bgColor)
+                        .background(swipeVisual.backgroundColor)
                         .padding(horizontal = 20.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = if (isMarkSwipe) Arrangement.Start else Arrangement.End,
+                    horizontalArrangement = if (isStartToEnd) Arrangement.Start else Arrangement.End,
                 ) {
-                    if (isMarkSwipe && markActionLabel != null) {
-                        Icon(
-                            imageVector = if (markActionCompleted) {
-                                Icons.Outlined.VisibilityOff
-                            } else {
-                                Icons.Outlined.Visibility
-                            },
-                            contentDescription = markActionLabel,
-                            tint = accentColor,
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = markActionLabel,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = accentColor,
-                        )
-                    } else if (direction == SwipeToDismissBoxValue.EndToStart) {
-                        Text(
-                            text = "Remove",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Icon(
-                            imageVector = Icons.Outlined.DeleteOutline,
-                            contentDescription = stringResource(MR.strings.action_delete),
-                            tint = MaterialTheme.colorScheme.onErrorContainer,
-                        )
+                    if (swipeVisual.icon != null && swipeVisual.label != null) {
+                        if (isStartToEnd) {
+                            Icon(
+                                imageVector = swipeVisual.icon,
+                                contentDescription = swipeVisual.label,
+                                tint = swipeVisual.contentColor,
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = swipeVisual.label,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = swipeVisual.contentColor,
+                            )
+                        } else {
+                            Text(
+                                text = swipeVisual.label,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = swipeVisual.contentColor,
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Icon(
+                                imageVector = swipeVisual.icon,
+                                contentDescription = swipeVisual.label,
+                                tint = swipeVisual.contentColor,
+                            )
+                        }
                     }
                 }
             },
@@ -380,8 +408,21 @@ internal fun HistoryMediaCard(
                     .clip(ROW_SHAPE)
                     .background(rowBackground, ROW_SHAPE)
                     .combinedClickable(
-                        onClick = onClickResume,
-                        onLongClick = { showSheet = true },
+                        onClick = {
+                            if (selectionMode) {
+                                onLongPress?.invoke()
+                            } else {
+                                onClickResume()
+                            }
+                        },
+                        onLongClick = {
+                            if (onLongPress != null) {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onLongPress()
+                            } else {
+                                showSheet = true
+                            }
+                        },
                     )
                     .padding(horizontal = 8.dp, vertical = if (compact) 7.dp else 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -395,7 +436,13 @@ internal fun HistoryMediaCard(
                     ItemCover.Book(
                         modifier = Modifier.fillMaxSize(),
                         data = coverData,
-                        onClick = onClickCover,
+                        onClick = {
+                            if (selectionMode) {
+                                onLongPress?.invoke()
+                            } else {
+                                onClickCover()
+                            }
+                        },
                     )
                 }
 
@@ -482,26 +529,25 @@ internal fun HistoryMediaCard(
 
                 Spacer(modifier = Modifier.width(10.dp))
 
-                // Right-aligned tonal Resume button + secondary Options sheet trigger
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    IconButton(
-                        onClick = onClickResume,
+                // Selection indicator in multi-select mode, or 3-dot Options sheet trigger
+                if (selectionMode) {
+                    Icon(
+                        imageVector = if (selected) {
+                            Icons.Outlined.CheckCircle
+                        } else {
+                            Icons.Outlined.RadioButtonUnchecked
+                        },
+                        contentDescription = null,
+                        tint = if (selected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                        },
                         modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(accentColor.copy(alpha = 0.14f)),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.PlayArrow,
-                            contentDescription = null,
-                            tint = accentColor,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-
+                            .padding(end = 6.dp)
+                            .size(22.dp),
+                    )
+                } else {
                     IconButton(
                         onClick = { showSheet = true },
                         modifier = Modifier
@@ -666,4 +712,63 @@ private fun HistorySheetActionRow(
             color = tint,
         )
     }
+}
+
+private data class SwipeActionVisual(
+    val icon: ImageVector?,
+    val label: String?,
+    val backgroundColor: Color,
+    val contentColor: Color,
+)
+
+private fun canPerformSwipeAction(
+    action: HistorySwipeAction,
+    onMarkToggle: (() -> Unit)?,
+): Boolean = when (action) {
+    HistorySwipeAction.DISABLED -> false
+    HistorySwipeAction.MARK_WATCHED_READ -> onMarkToggle != null
+    HistorySwipeAction.REMOVE_FROM_HISTORY,
+    HistorySwipeAction.TOGGLE_LIBRARY,
+    HistorySwipeAction.OPEN_INFO,
+    -> true
+}
+
+@Composable
+private fun swipeActionVisual(
+    action: HistorySwipeAction,
+    accentColor: Color,
+    markActionLabel: String?,
+    markActionCompleted: Boolean,
+    isFavorite: Boolean,
+): SwipeActionVisual = when (action) {
+    HistorySwipeAction.DISABLED -> SwipeActionVisual(
+        icon = null,
+        label = null,
+        backgroundColor = Color.Transparent,
+        contentColor = Color.Transparent,
+    )
+    HistorySwipeAction.MARK_WATCHED_READ -> SwipeActionVisual(
+        icon = if (markActionCompleted) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+        label = markActionLabel ?: "Mark watched / read",
+        backgroundColor = accentColor.copy(alpha = 0.18f),
+        contentColor = accentColor,
+    )
+    HistorySwipeAction.REMOVE_FROM_HISTORY -> SwipeActionVisual(
+        icon = Icons.Outlined.DeleteOutline,
+        label = "Remove",
+        backgroundColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.85f),
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+    )
+    HistorySwipeAction.TOGGLE_LIBRARY -> SwipeActionVisual(
+        icon = if (isFavorite) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
+        label = if (isFavorite) "Remove from library" else "Add to library",
+        backgroundColor = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    )
+    HistorySwipeAction.OPEN_INFO -> SwipeActionVisual(
+        icon = Icons.Outlined.Info,
+        label = "Open info",
+        backgroundColor = MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+    )
 }

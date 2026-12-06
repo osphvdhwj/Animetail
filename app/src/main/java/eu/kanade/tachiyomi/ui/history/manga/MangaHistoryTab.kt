@@ -1,10 +1,12 @@
 ﻿package eu.kanade.tachiyomi.ui.history.manga
 
 import android.content.Context
+import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Sort
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -90,17 +92,18 @@ fun Screen.mangaHistoryTab(
                 onDialogChange = viewModel::setDialog,
                 onClickFavorite = viewModel::addFavorite,
                 onMarkRead = viewModel::markChapterRead,
-                onQuickRemove = { item ->
-                    viewModel.removeFromHistory(item)
-                    scope.launch {
-                        with(eu.kanade.presentation.util.DataLossToast) {
-                            snackbarHostState.showDataLossSnackbar("Removed ${item.title}")
-                        }
-                    }
-                },
+                onQuickRemove = viewModel::removeFromHistory,
+                onToggleFavorite = viewModel::toggleFavorite,
+                onToggleSelect = viewModel::toggleSelection,
                 onCycleSortMode = { viewModel.setSortMode((state.sortMode + 1) % 3) },
                 onRetry = viewModel::retry,
             )
+
+            BackHandler(enabled = state.selectionMode, onBack = viewModel::clearSelection)
+
+            LaunchedEffect(state.selectionMode) {
+                HomeScreen.showBottomNav(!state.selectionMode)
+            }
 
             val onDismissRequest = { viewModel.setDialog(null) }
             when (val dialog = state.dialog) {
@@ -187,6 +190,26 @@ fun Screen.mangaHistoryTab(
                             }
 
                         is MangaHistoryViewModel.Event.OpenChapter -> openChapter(context, e.chapter)
+
+                        is MangaHistoryViewModel.Event.HistoryRemoved -> {
+                            val message = if (e.items.size == 1) {
+                                "Removed ${e.items.first().title}"
+                            } else {
+                                "Removed ${e.items.size} items from history"
+                            }
+                            scope.launch {
+                                with(eu.kanade.presentation.util.DataLossToast) {
+                                    val result = snackbarHostState.showDataLossSnackbar(
+                                        message = message,
+                                        actionLabel = "Undo",
+                                        maxDurationMs = 5_000L,
+                                    )
+                                    if (result == SnackbarResult.ActionPerformed) {
+                                        viewModel.restoreHistory(e.items)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }

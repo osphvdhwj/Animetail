@@ -50,11 +50,17 @@ fun TopRightPlayerControls(
 
     modifier: Modifier = Modifier,
     buttonSize: Dp = 45.dp,
+    isPortrait: Boolean = false,
+    compactPortraitControls: Boolean = true,
+    showDecoderButton: Boolean = true,
+    showAutoPlayButton: Boolean = true,
     decoderTitle: String? = null,
     onDecoderClick: () -> Unit = {},
 ) {
+    val isCompactPortrait = isPortrait && compactPortraitControls
+
     ControlsGroup(modifier = modifier) {
-        if (!decoderTitle.isNullOrBlank()) {
+        if (!isCompactPortrait && showDecoderButton && !decoderTitle.isNullOrBlank()) {
             ControlsButton(
                 text = decoderTitle,
                 onClick = onDecoderClick,
@@ -62,21 +68,23 @@ fun TopRightPlayerControls(
                 buttonHeight = buttonSize,
             )
         }
-        ControlsSurface(
-            modifier = Modifier.height(buttonSize),
-            shape = RoundedCornerShape(50),
-        ) {
-            Box(
-                modifier = Modifier.padding(horizontal = 8.dp),
-                contentAlignment = Alignment.Center,
+        if (!isCompactPortrait && showAutoPlayButton) {
+            ControlsSurface(
+                modifier = Modifier.height(buttonSize),
+                shape = RoundedCornerShape(50),
             ) {
-                AutoPlaySwitch(
-                    isChecked = autoPlayEnabled,
-                    onToggleAutoPlay = onToggleAutoPlay,
-                )
+                Box(
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AutoPlaySwitch(
+                        isChecked = autoPlayEnabled,
+                        onToggleAutoPlay = onToggleAutoPlay,
+                    )
+                }
             }
         }
-        if (isCastEnabled()) {
+        if (isCastEnabled() || castState != CastManager.CastState.DISCONNECTED) {
             CastButton(
                 castState = castState,
                 onClick = onCastClick,
@@ -96,7 +104,7 @@ fun TopRightPlayerControls(
             onLongClick = onSubtitlesLongClick,
             buttonSize = buttonSize,
         )
-        if (isEpisodeOnline == true) {
+        if (!isCompactPortrait && isEpisodeOnline == true) {
             ControlsButton(
                 icon = Icons.Default.HighQuality,
                 title = "Quality",

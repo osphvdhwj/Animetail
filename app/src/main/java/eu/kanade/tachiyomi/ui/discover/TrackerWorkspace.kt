@@ -1,17 +1,17 @@
 package eu.kanade.tachiyomi.ui.discover
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -77,7 +77,11 @@ internal fun TrackerOverviewScreen(
     modifier: Modifier = Modifier,
 ) {
     val entries = snapshot.entries
-    val current = entries.count { it.status.equals("CURRENT", true) || it.status.equals("WATCHING", true) || it.status.equals("READING", true) }
+    val current = entries.count { entry ->
+        entry.status.equals("CURRENT", true) ||
+            entry.status.equals("WATCHING", true) ||
+            entry.status.equals("READING", true)
+    }
     val planned = entries.count { it.status.equals("PLANNING", true) }
     val completed = entries.count { it.status.equals("COMPLETED", true) }
     val connected = capabilities.count { it.loggedIn }
@@ -89,7 +93,11 @@ internal fun TrackerOverviewScreen(
     ) {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                Text("Your tracking, in one place", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(
+                    "Your tracking, in one place",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                )
                 Text(
                     "Your local library stays available offline. Provider updates are queued separately.",
                     style = MaterialTheme.typography.bodyMedium,
@@ -98,7 +106,10 @@ internal fun TrackerOverviewScreen(
             }
         }
         item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 TrackerMetricCard("Library", entries.size.toString(), Modifier.weight(1f))
                 TrackerMetricCard("In progress", current.toString(), Modifier.weight(1f))
             }
@@ -176,7 +187,11 @@ internal fun TrackerLibraryScreen(
         ) {
             Column(Modifier.weight(1f)) {
                 Text("My library", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("${snapshot.entries.size} locally saved titles", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "${snapshot.entries.size} locally saved titles",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             Button(onClick = { showAddDialog = true }) { Text("Add title") }
         }
@@ -188,7 +203,10 @@ internal fun TrackerLibraryScreen(
             singleLine = true,
         )
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             statuses.forEach { status ->
@@ -212,20 +230,36 @@ internal fun TrackerLibraryScreen(
             }
         }
         val visible = snapshot.entries.filter { entry ->
-            (query.isBlank() || entry.title.contains(query, ignoreCase = true) || entry.tags.any { it.contains(query, true) }) &&
+            (
+                query.isBlank() ||
+                    entry.title.contains(query, ignoreCase = true) ||
+                    entry.tags.any { it.contains(query, true) }
+                ) &&
                 (selectedStatus == "ALL" || entry.status.equals(selectedStatus, true)) &&
                 (selectedType == "ALL" || entry.mediaType.equals(selectedType, true))
         }
         if (visible.isEmpty()) {
             Column(Modifier.fillMaxSize().weight(1f).padding(24.dp), verticalArrangement = Arrangement.Center) {
-                Text(if (snapshot.entries.isEmpty()) "Your library is empty" else "No matching titles", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    if (snapshot.entries.isEmpty()) "Add a title locally or import an account from a tracking service." else "Try another search or status filter.",
+                    if (snapshot.entries.isEmpty()) "Your library is empty" else "No matching titles",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    if (snapshot.entries.isEmpty()) {
+                        "Add a title locally or import an account from a tracking service."
+                    } else {
+                        "Try another search or status filter."
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (snapshot.entries.isEmpty()) {
-                    Button(onClick = { showAddDialog = true }, modifier = Modifier.padding(top = 12.dp)) { Text("Add your first title") }
+                    Button(
+                        onClick = { showAddDialog = true },
+                        modifier = Modifier.padding(top = 12.dp),
+                    ) {
+                        Text("Add your first title")
+                    }
                 }
             }
         } else {
@@ -239,29 +273,56 @@ internal fun TrackerLibraryScreen(
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Column(Modifier.weight(1f)) {
-                                    Text(entry.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                    Text("${entry.mediaType} · ${entry.status.lowercase().replaceFirstChar { it.uppercase() }}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(
+                                        entry.title,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    Text(
+                                        "${entry.mediaType} · ${entry.status.lowercase().replaceFirstChar { it.uppercase() }}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
                                 }
-                                Text("${entry.progress.toInt()} / ${if (entry.totalUnits > 0) entry.totalUnits else "—"}", style = MaterialTheme.typography.labelLarge)
+                                Text(
+                                    "${entry.progress.toInt()} / ${if (entry.totalUnits > 0) entry.totalUnits else "—"}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
                             }
                             if (entry.tags.isNotEmpty()) {
-                                Text(entry.tags.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    entry.tags.joinToString(" · "),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = { editingEntryId = entry.id }) { Text("Edit") }
                                 OutlinedButton(
-                                    onClick = { onUpdateEntry(entry, (entry.progress - 1).coerceAtLeast(0.0), emptySet()) },
+                                    onClick = {
+                                        onUpdateEntry(entry, (entry.progress - 1).coerceAtLeast(0.0), emptySet())
+                                    },
                                     enabled = entry.progress > 0,
                                 ) { Text("−1") }
                                 Button(
-                                    onClick = { onUpdateEntry(entry, (entry.progress + 1).let { if (entry.totalUnits > 0) it.coerceAtMost(entry.totalUnits.toDouble()) else it }, emptySet()) },
+                                    onClick = {
+                                        val next = (entry.progress + 1).let {
+                                            if (entry.totalUnits > 0) it.coerceAtMost(entry.totalUnits.toDouble()) else it
+                                        }
+                                        onUpdateEntry(entry, next, emptySet())
+                                    },
                                     enabled = entry.totalUnits <= 0 || entry.progress < entry.totalUnits,
                                 ) { Text("Local +1") }
                                 if (entry.providers.any { it.syncEnabled }) {
                                     OutlinedButton(
                                         onClick = {
-                                            val targets = entry.providers.filter { it.syncEnabled }.map { it.trackerId }.toSet()
-                                            val next = (entry.progress + 1).let { if (entry.totalUnits > 0) it.coerceAtMost(entry.totalUnits.toDouble()) else it }
+                                            val targets = entry.providers
+                                                .filter { it.syncEnabled }
+                                                .map { it.trackerId }
+                                                .toSet()
+                                            val next = (entry.progress + 1).let {
+                                                if (entry.totalUnits > 0) it.coerceAtMost(entry.totalUnits.toDouble()) else it
+                                            }
                                             onUpdateEntry(entry, next, targets)
                                         },
                                     ) { Text("Queue provider update") }
@@ -283,14 +344,31 @@ internal fun TrackerLibraryScreen(
             title = { Text("Add to local library") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") }, singleLine = true)
-                    OutlinedTextField(value = totalUnits, onValueChange = { totalUnits = it.filter(Char::isDigit) }, label = { Text("Total episodes / chapters (optional)") }, singleLine = true)
+                    OutlinedTextField(
+                        value = title,
+                        onValueChange = { title = it },
+                        label = { Text("Title") },
+                        singleLine = true,
+                    )
+                    OutlinedTextField(
+                        value = totalUnits,
+                        onValueChange = { totalUnits = it.filter(Char::isDigit) },
+                        label = { Text("Total episodes / chapters (optional)") },
+                        singleLine = true,
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("ANIME", "MANGA", "MOVIE", "TV").forEach { type ->
-                            FilterChip(selected = mediaType == type, onClick = { mediaType = type }, label = { Text(type) })
+                            FilterChip(
+                                selected = mediaType == type,
+                                onClick = { mediaType = type },
+                                label = { Text(type) },
+                            )
                         }
                     }
-                    Text("This saves locally. You can link a provider after adding it.", style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        "This saves locally. You can link a provider after adding it.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                 }
             },
             confirmButton = {
@@ -329,17 +407,44 @@ internal fun TrackerLibraryScreen(
                             )
                         }
                     }
-                    OutlinedTextField(value = score, onValueChange = { score = it }, label = { Text("Local score (0–10)") }, singleLine = true)
-                    OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("Private notes") }, minLines = 2)
-                    OutlinedTextField(value = tags, onValueChange = { tags = it }, label = { Text("Tags, separated by commas") }, singleLine = true)
-                    Text("These edits are saved locally. Use “Queue provider update” on the title to send progress to linked services.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedTextField(
+                        value = score,
+                        onValueChange = { score = it },
+                        label = { Text("Local score (0–10)") },
+                        singleLine = true,
+                    )
+                    OutlinedTextField(
+                        value = notes,
+                        onValueChange = { notes = it },
+                        label = { Text("Private notes") },
+                        minLines = 2,
+                    )
+                    OutlinedTextField(
+                        value = tags,
+                        onValueChange = { tags = it },
+                        label = { Text("Tags, separated by commas") },
+                        singleLine = true,
+                    )
+                    Text(
+                        "These edits are saved locally. Use “Queue provider update” on the title to send progress to linked services.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        onSaveEntry(entryBeingEdited, status, score.toDoubleOrNull()?.coerceIn(0.0, 10.0) ?: entryBeingEdited.score)
-                        onUpdateDetails(entryBeingEdited.id, notes, tags.split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinct())
+                        onSaveEntry(
+                            entryBeingEdited,
+                            status,
+                            score.toDoubleOrNull()?.coerceIn(0.0, 10.0) ?: entryBeingEdited.score,
+                        )
+                        onUpdateDetails(
+                            entryBeingEdited.id,
+                            notes,
+                            tags.split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
+                        )
                         editingEntryId = null
                     },
                 ) { Text("Save") }
@@ -359,7 +464,11 @@ internal fun TrackerServicesScreen(
     Column(modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text("Services", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text("See what each integration can actually import and sync.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "See what each integration can actually import and sync.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         LazyColumn(
             modifier = Modifier.fillMaxSize().weight(1f),
@@ -371,8 +480,20 @@ internal fun TrackerServicesScreen(
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(service.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            Text(if (service.loggedIn) "Connected" else "Not connected", style = MaterialTheme.typography.labelMedium, color = if (service.loggedIn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                service.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                if (service.loggedIn) "Connected" else "Not connected",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (service.loggedIn) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
                         }
                         Text(
                             buildString {
@@ -385,21 +506,44 @@ internal fun TrackerServicesScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            if (service.importsFullAccountLibrary) "Full account-library import supported" else if (service.importsExistingAnimetailLinks) "Imports entries already linked in Animetail" else "No library import capability reported",
+                            when {
+                                service.importsFullAccountLibrary -> "Full account-library import supported"
+                                service.importsExistingAnimetailLinks -> "Imports entries already linked in Animetail"
+                                else -> "No library import capability reported"
+                            },
                             style = MaterialTheme.typography.bodySmall,
                         )
                         Text(
-                            if (service.supportsQueuedUpdates) "Queued updates supported" else "Queued updates not available",
+                            if (service.supportsQueuedUpdates) {
+                                "Queued updates supported"
+                            } else {
+                                "Queued updates not available"
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        if (pending > 0) Text("$pending pending changes", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary)
-                        service.limitation?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        if (pending > 0) {
+                            Text(
+                                "$pending pending changes",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.tertiary,
+                            )
+                        }
+                        service.limitation?.let {
+                            Text(
+                                it,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }
             item {
-                OutlinedButton(onClick = onManageAccounts, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                OutlinedButton(
+                    onClick = onManageAccounts,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                ) {
                     Text("Connect or manage accounts")
                 }
             }
@@ -416,15 +560,27 @@ internal fun TrackerSyncScreen(
     Column(modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text("Sync centre", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text("${snapshot.pendingChanges.size} changes waiting to reach their services", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Button(onClick = onSync, enabled = snapshot.pendingChanges.isNotEmpty(), modifier = Modifier.padding(top = 10.dp)) {
+            Text(
+                "${snapshot.pendingChanges.size} changes waiting to reach their services",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Button(
+                onClick = onSync,
+                enabled = snapshot.pendingChanges.isNotEmpty(),
+                modifier = Modifier.padding(top = 10.dp),
+            ) {
                 Text("Retry pending updates")
             }
         }
         if (snapshot.pendingChanges.isEmpty()) {
             Column(Modifier.fillMaxSize().weight(1f).padding(24.dp), verticalArrangement = Arrangement.Center) {
                 Text("Queue is clear", style = MaterialTheme.typography.titleMedium)
-                Text("Local changes will appear here when a provider update needs to be sent.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "Local changes will appear here when a provider update needs to be sent.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         } else {
             LazyColumn(
@@ -437,10 +593,25 @@ internal fun TrackerSyncScreen(
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                            val providerName = TrackerSource.entries.firstOrNull { it.id == change.trackerId }?.displayName ?: "Service ${change.trackerId}"
-                            Text("$providerName · ${change.status} · progress ${change.progress}", style = MaterialTheme.typography.bodySmall)
-                            Text("Attempts: ${change.attempts}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            change.lastError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+                            val providerName = TrackerSource.entries
+                                .firstOrNull { it.id == change.trackerId }
+                                ?.displayName ?: "Service ${change.trackerId}"
+                            Text(
+                                "$providerName · ${change.status} · progress ${change.progress}",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            Text(
+                                "Attempts: ${change.attempts}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            change.lastError?.let {
+                                Text(
+                                    it,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            }
                         }
                     }
                 }

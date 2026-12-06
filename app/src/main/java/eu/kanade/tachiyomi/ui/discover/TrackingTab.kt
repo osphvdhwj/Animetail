@@ -98,15 +98,10 @@ import cafe.adriel.voyager.navigator.tab.TabOptions
 import eu.kanade.core.preference.asState
 import eu.kanade.domain.discover.DiscoverPreferences
 import eu.kanade.presentation.design.DS
-import eu.kanade.domain.track.service.TrackSyncEngine.SyncProgressState
 import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.presentation.library.components.LibraryMediaSwitcher
 import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
-import eu.kanade.presentation.track.components.SyncItemStatus
-import eu.kanade.presentation.track.components.TrackerStatusItem
-import eu.kanade.presentation.track.components.UniversalTrackerSyncDashboard
 import eu.kanade.presentation.util.Tab as VoyagerTab
-import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.model.AiringEpisode
 import eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch
 import eu.kanade.tachiyomi.data.track.model.MangaTrackSearch
@@ -158,6 +153,9 @@ private enum class DiscoverSection(val index: Int) {
     Shorts(5),
     SyncHub(6),
     Profile(7),
+    Overview(8),
+    Library(9),
+    Services(10),
     ;
 
     companion object {
@@ -316,6 +314,8 @@ data object TrackingTab : VoyagerTab {
         val navigator = cafe.adriel.voyager.navigator.LocalNavigator.currentOrThrow
         val screenModel = rememberScreenModel { TrackingScreenModel() }
         val state by screenModel.state.collectAsState()
+        val trackerLibrarySnapshot by screenModel.trackerLibraryState.collectAsState()
+        val trackerProviderCapabilities by screenModel.trackerProviderCapabilities.collectAsState()
         val selectedTracker by screenModel.selectedTracker.collectAsState()
         val searchQuery by screenModel.searchQuery.collectAsState()
         val selectedAnimeDetails by screenModel.selectedAnimeDetails.collectAsState()
@@ -341,7 +341,7 @@ data object TrackingTab : VoyagerTab {
         val enableSwipeDeck by discoverPrefs.enableTinderSwipeDeck().asState(scope)
         val swipeBothSides by discoverPrefs.swipeBothSidesDismiss().asState(scope)
 
-        var selectedSection by remember { mutableStateOf(DiscoverSection.AnimeHome) }
+        var selectedSection by remember { mutableStateOf(DiscoverSection.Overview) }
         var lastBrowseIsManga by rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(selectedSection) {
             when (selectedSection) {
@@ -392,11 +392,22 @@ data object TrackingTab : VoyagerTab {
             }
         }
 
-        BackHandler(enabled = searchQuery != null || selectedSection != DiscoverSection.AnimeHome) {
+        BackHandler(enabled = searchQuery != null || selectedSection != DiscoverSection.Overview) {
             if (searchQuery != null) {
                 screenModel.updateSearchQuery(null)
-            } else if (selectedSection != DiscoverSection.AnimeHome) {
+            } else if (
+                selectedSection in setOf(
+                    DiscoverSection.Airing,
+                    DiscoverSection.Explore,
+                    DiscoverSection.MangaHome,
+                    DiscoverSection.Profile,
+                    DiscoverSection.SwipeDeck,
+                    DiscoverSection.Shorts,
+                )
+            ) {
                 selectedSection = DiscoverSection.AnimeHome
+            } else if (selectedSection != DiscoverSection.Overview) {
+                selectedSection = DiscoverSection.Overview
             }
         }
 
@@ -488,19 +499,34 @@ data object TrackingTab : VoyagerTab {
             topBar = {
                 SearchToolbar(
                     titleContent = {
-                        LibraryMediaSwitcher(
-                            isAnime = selectedSection != DiscoverSection.MangaHome,
-                            onSelectAnime = {
-                                if (selectedSection == DiscoverSection.MangaHome) {
-                                    selectedSection = DiscoverSection.AnimeHome
-                                }
-                            },
-                            onSelectManga = {
-                                if (selectedSection != DiscoverSection.MangaHome) {
-                                    selectedSection = DiscoverSection.MangaHome
-                                }
-                            },
-                        )
+                        if (
+                            selectedSection !in setOf(
+                                DiscoverSection.Overview,
+                                DiscoverSection.Library,
+                                DiscoverSection.Services,
+                                DiscoverSection.SyncHub,
+                            )
+                        ) {
+                            LibraryMediaSwitcher(
+                                isAnime = selectedSection != DiscoverSection.MangaHome,
+                                onSelectAnime = {
+                                    if (selectedSection == DiscoverSection.MangaHome) {
+                                        selectedSection = DiscoverSection.AnimeHome
+                                    }
+                                },
+                                onSelectManga = {
+                                    if (selectedSection != DiscoverSection.MangaHome) {
+                                        selectedSection = DiscoverSection.MangaHome
+                                    }
+                                },
+                            )
+                        } else {
+                            Text(
+                                "Tracker",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
                     },
                     searchQuery = searchQuery,
                     onChangeSearchQuery = { screenModel.updateSearchQuery(it) },
@@ -582,7 +608,7 @@ data object TrackingTab : VoyagerTab {
                                         contentDescription = null,
                                     )
                                 },
-                                text = { Text("Universal Multi-Sync") },
+                                text = { Text("Sync Center") },
                                 onClick = {
                                     showMenu = false
                                     selectedSection = DiscoverSection.SyncHub
@@ -643,6 +669,26 @@ data object TrackingTab : VoyagerTab {
                         end = contentPadding.calculateEndPadding(layoutDirection),
                     ),
             ) {
+                val workspacePage = when (selectedSection) {
+                    DiscoverSection.Overview -> TrackerWorkspacePage.OVERVIEW
+                    DiscoverSection.Library -> TrackerWorkspacePage.LIBRARY
+                    DiscoverSection.Services -> TrackerWorkspacePage.SERVICES
+                    DiscoverSection.SyncHub -> TrackerWorkspacePage.SYNC
+                    else -> TrackerWorkspacePage.DISCOVER
+                }
+                TrackerWorkspaceNavigation(
+                    selected = workspacePage,
+                    onSelect = { page ->
+                        selectedSection = when (page) {
+                            TrackerWorkspacePage.OVERVIEW -> DiscoverSection.Overview
+                            TrackerWorkspacePage.LIBRARY -> DiscoverSection.Library
+                            TrackerWorkspacePage.DISCOVER -> DiscoverSection.AnimeHome
+                            TrackerWorkspacePage.SERVICES -> DiscoverSection.Services
+                            TrackerWorkspacePage.SYNC -> DiscoverSection.SyncHub
+                        }
+                    },
+                )
+
                 val showWebsiteSelector = selectedSection.index < 4 && searchQuery.isNullOrBlank()
 
                 if (showWebsiteSelector) {
@@ -654,6 +700,16 @@ data object TrackingTab : VoyagerTab {
                     )
                 }
 
+                // Discover-only navigation. The workspace navigation above stays visible on every Tracker page.
+                if (
+                    selectedSection in setOf(
+                        DiscoverSection.AnimeHome,
+                        DiscoverSection.Airing,
+                        DiscoverSection.MangaHome,
+                        DiscoverSection.Explore,
+                        DiscoverSection.Profile,
+                    )
+                ) {
                 // Contextual section picker: Home | Airing | Explore | Profile
                 val isMangaMode = selectedSection == DiscoverSection.MangaHome
                 val pickerTabs = listOf(
@@ -680,6 +736,7 @@ data object TrackingTab : VoyagerTab {
                         }
                     },
                 )
+                }
 
                 Box(
                     modifier = Modifier
@@ -899,33 +956,64 @@ data object TrackingTab : VoyagerTab {
                                 bottomPadding = bottomPadding,
                             )
                         }
+                        DiscoverSection.Overview -> {
+                            TrackerOverviewScreen(
+                                snapshot = trackerLibrarySnapshot,
+                                capabilities = trackerProviderCapabilities,
+                                onOpenLibrary = { selectedSection = DiscoverSection.Library },
+                                onOpenServices = { selectedSection = DiscoverSection.Services },
+                                onOpenSync = { selectedSection = DiscoverSection.SyncHub },
+                                onImport = screenModel::importAllTrackerAccounts,
+                                onSync = screenModel::syncPendingTrackerChanges,
+                            )
+                        }
+                        DiscoverSection.Library -> {
+                            TrackerLibraryScreen(
+                                snapshot = trackerLibrarySnapshot,
+                                onAddEntry = { title, mediaType, totalUnits ->
+                                    screenModel.addOfflineTrackerEntry(
+                                        title = title,
+                                        mediaType = mediaType,
+                                        totalUnits = totalUnits,
+                                    )
+                                },
+                                onUpdateEntry = { entry, progress, targetTrackerIds ->
+                                    screenModel.updateOfflineTrackerEntry(
+                                        entryId = entry.id,
+                                        progress = progress,
+                                        status = entry.status,
+                                        score = entry.score,
+                                        startedAt = entry.startedAt.takeIf { it > 0L },
+                                        finishedAt = entry.finishedAt.takeIf { it > 0L },
+                                        targetTrackerIds = targetTrackerIds,
+                                    )
+                                },
+                                onSaveEntry = { entry, status, score ->
+                                    screenModel.updateOfflineTrackerEntry(
+                                        entryId = entry.id,
+                                        progress = entry.progress,
+                                        status = status,
+                                        score = score,
+                                        startedAt = entry.startedAt.takeIf { it > 0L },
+                                        finishedAt = entry.finishedAt.takeIf { it > 0L },
+                                        targetTrackerIds = emptySet(),
+                                    )
+                                },
+                                onUpdateDetails = screenModel::updateOfflineTrackerDetails,
+                            )
+                        }
+                        DiscoverSection.Services -> {
+                            TrackerServicesScreen(
+                                capabilities = trackerProviderCapabilities,
+                                snapshot = trackerLibrarySnapshot,
+                                onManageAccounts = { navigator.push(SettingsTrackingScreen) },
+                            )
+                        }
                         DiscoverSection.SyncHub -> {
-                            val trackerManager = remember { Injekt.get<TrackerManager>() }
-                            val uriHandler = LocalUriHandler.current
-
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .verticalScroll(rememberScrollState()),
-                            ) {
-                                UniversalTrackerSyncDashboard(
-                                    trackersState = trackerManager.trackers.map { tracker ->
-                                        TrackerStatusItem(
-                                            tracker = tracker,
-                                            isLoggedIn = tracker.isLoggedIn,
-                                            syncStatus = if (tracker.isLoggedIn) SyncItemStatus.SYNCED else SyncItemStatus.NOT_LOGGED_IN,
-                                        )
-                                    },
-                                    syncProgressState = SyncProgressState.Idle,
-                                    onSyncAll = {
-                                        screenModel.forceRefreshAllTrackers()
-                                    },
-                                    onTrackerClick = { tracker ->
-                                        tracker.trackerWebUrl()?.let { uriHandler.openUri(it) }
-                                    },
-                                )
-                                Spacer(modifier = Modifier.height(bottomPadding))
-                            }
+                            TrackerSyncScreen(
+                                snapshot = trackerLibrarySnapshot,
+                                onSync = screenModel::syncPendingTrackerChanges,
+                            )
                         }
                         DiscoverSection.Profile -> {
                             LaunchedEffect(Unit) {

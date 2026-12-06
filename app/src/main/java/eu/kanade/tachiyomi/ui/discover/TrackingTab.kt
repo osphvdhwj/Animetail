@@ -400,7 +400,16 @@ data object TrackingTab : VoyagerTab {
         BackHandler(enabled = searchQuery != null || selectedSection != DiscoverSection.Overview) {
             if (searchQuery != null) {
                 screenModel.updateSearchQuery(null)
-            } else if (selectedSection in setOf(DiscoverSection.Airing, DiscoverSection.Explore, DiscoverSection.MangaHome, DiscoverSection.Profile, DiscoverSection.SwipeDeck, DiscoverSection.Shorts)) {
+            } else if (
+                selectedSection in setOf(
+                    DiscoverSection.Airing,
+                    DiscoverSection.Explore,
+                    DiscoverSection.MangaHome,
+                    DiscoverSection.Profile,
+                    DiscoverSection.SwipeDeck,
+                    DiscoverSection.Shorts,
+                )
+            ) {
                 selectedSection = DiscoverSection.AnimeHome
             } else if (selectedSection != DiscoverSection.Overview) {
                 selectedSection = DiscoverSection.Overview
@@ -495,7 +504,14 @@ data object TrackingTab : VoyagerTab {
             topBar = {
                 SearchToolbar(
                     titleContent = {
-                        if (selectedSection !in setOf(DiscoverSection.Overview, DiscoverSection.Library, DiscoverSection.Services, DiscoverSection.SyncHub)) {
+                        if (
+                            selectedSection !in setOf(
+                                DiscoverSection.Overview,
+                                DiscoverSection.Library,
+                                DiscoverSection.Services,
+                                DiscoverSection.SyncHub,
+                            )
+                        ) {
                             LibraryMediaSwitcher(
                                 isAnime = selectedSection != DiscoverSection.MangaHome,
                                 onSelectAnime = {
@@ -510,7 +526,11 @@ data object TrackingTab : VoyagerTab {
                                 },
                             )
                         } else {
-                            Text("Tracker", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "Tracker",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.SemiBold,
+                            )
                         }
                     },
                     searchQuery = searchQuery,
@@ -686,7 +706,15 @@ data object TrackingTab : VoyagerTab {
                 }
 
                 // Discover-only navigation. The workspace navigation above stays visible on every Tracker page.
-                if (selectedSection in setOf(DiscoverSection.AnimeHome, DiscoverSection.Airing, DiscoverSection.MangaHome, DiscoverSection.Explore, DiscoverSection.Profile)) {
+                if (
+                    selectedSection in setOf(
+                        DiscoverSection.AnimeHome,
+                        DiscoverSection.Airing,
+                        DiscoverSection.MangaHome,
+                        DiscoverSection.Explore,
+                        DiscoverSection.Profile,
+                    )
+                ) {
                 // Contextual section picker: Home | Airing | Explore | Profile
                 val isMangaMode = selectedSection == DiscoverSection.MangaHome
                 val pickerTabs = listOf(

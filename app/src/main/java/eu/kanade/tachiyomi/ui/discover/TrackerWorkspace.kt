@@ -408,7 +408,7 @@ internal fun TrackerSyncScreen(
             }
         }
         if (snapshot.pendingChanges.isEmpty()) {
-            Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
+            Column(Modifier.fillMaxSize().weight(1f).padding(24.dp), verticalArrangement = Arrangement.Center) {
                 Text("Queue is clear", style = MaterialTheme.typography.titleMedium)
                 Text("Local changes will appear here when a provider update needs to be sent.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

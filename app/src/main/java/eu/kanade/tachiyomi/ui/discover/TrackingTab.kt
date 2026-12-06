@@ -346,7 +346,7 @@ data object TrackingTab : VoyagerTab {
         val enableSwipeDeck by discoverPrefs.enableTinderSwipeDeck().asState(scope)
         val swipeBothSides by discoverPrefs.swipeBothSidesDismiss().asState(scope)
 
-        var selectedSection by remember { mutableStateOf(DiscoverSection.AnimeHome) }
+        var selectedSection by remember { mutableStateOf(DiscoverSection.Overview) }
         var lastBrowseIsManga by rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(selectedSection) {
             when (selectedSection) {
@@ -397,11 +397,13 @@ data object TrackingTab : VoyagerTab {
             }
         }
 
-        BackHandler(enabled = searchQuery != null || selectedSection != DiscoverSection.AnimeHome) {
+        BackHandler(enabled = searchQuery != null || selectedSection != DiscoverSection.Overview) {
             if (searchQuery != null) {
                 screenModel.updateSearchQuery(null)
-            } else if (selectedSection != DiscoverSection.AnimeHome) {
+            } else if (selectedSection.index < 4 && selectedSection != DiscoverSection.AnimeHome) {
                 selectedSection = DiscoverSection.AnimeHome
+            } else if (selectedSection != DiscoverSection.Overview) {
+                selectedSection = DiscoverSection.Overview
             }
         }
 
@@ -493,19 +495,23 @@ data object TrackingTab : VoyagerTab {
             topBar = {
                 SearchToolbar(
                     titleContent = {
-                        LibraryMediaSwitcher(
-                            isAnime = selectedSection != DiscoverSection.MangaHome,
-                            onSelectAnime = {
-                                if (selectedSection == DiscoverSection.MangaHome) {
-                                    selectedSection = DiscoverSection.AnimeHome
-                                }
-                            },
-                            onSelectManga = {
-                                if (selectedSection != DiscoverSection.MangaHome) {
-                                    selectedSection = DiscoverSection.MangaHome
-                                }
-                            },
-                        )
+                        if (selectedSection.index < 4) {
+                            LibraryMediaSwitcher(
+                                isAnime = selectedSection != DiscoverSection.MangaHome,
+                                onSelectAnime = {
+                                    if (selectedSection == DiscoverSection.MangaHome) {
+                                        selectedSection = DiscoverSection.AnimeHome
+                                    }
+                                },
+                                onSelectManga = {
+                                    if (selectedSection != DiscoverSection.MangaHome) {
+                                        selectedSection = DiscoverSection.MangaHome
+                                    }
+                                },
+                            )
+                        } else {
+                            Text("Tracker", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                        }
                     },
                     searchQuery = searchQuery,
                     onChangeSearchQuery = { screenModel.updateSearchQuery(it) },

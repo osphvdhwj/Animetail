@@ -123,7 +123,7 @@ static NEXT_PLAYER_SESSION_ID: AtomicI64 = AtomicI64::new(1);
 
 pub fn next_player_session_id() -> Option<i64> {
     NEXT_PLAYER_SESSION_ID
-        .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+        .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
             if current > 0 && current < i64::MAX {
                 Some(current + 1)
             } else {

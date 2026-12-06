@@ -38,8 +38,7 @@ pub fn normalize_playback_speed(speed: f64) -> f64 {
     if !speed.is_finite() {
         1.0
     } else {
-        (speed * 100.0).round() / 100.0_f64.max(1.0)
-            .clamp(0.25, 4.0)
+        ((speed * 100.0).round() / 100.0).clamp(0.25, 4.0)
     }
 }
 

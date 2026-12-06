@@ -98,15 +98,10 @@ import cafe.adriel.voyager.navigator.tab.TabOptions
 import eu.kanade.core.preference.asState
 import eu.kanade.domain.discover.DiscoverPreferences
 import eu.kanade.presentation.design.DS
-import eu.kanade.domain.track.service.TrackSyncEngine.SyncProgressState
 import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.presentation.library.components.LibraryMediaSwitcher
 import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
-import eu.kanade.presentation.track.components.SyncItemStatus
-import eu.kanade.presentation.track.components.TrackerStatusItem
-import eu.kanade.presentation.track.components.UniversalTrackerSyncDashboard
 import eu.kanade.presentation.util.Tab as VoyagerTab
-import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.model.AiringEpisode
 import eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch
 import eu.kanade.tachiyomi.data.track.model.MangaTrackSearch

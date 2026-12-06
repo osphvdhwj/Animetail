@@ -156,13 +156,16 @@ private fun TrackerMetricCard(label: String, value: String, modifier: Modifier =
 @Composable
 internal fun TrackerLibraryScreen(
     snapshot: LocalTrackerSnapshot,
-    onAddEntry: (String, String) -> Unit,
+    onAddEntry: (String, String, Long) -> Unit,
     onUpdateEntry: (LocalTrackerEntry, Double, Set<Long>) -> Unit,
+    onSaveEntry: (LocalTrackerEntry, String, Double) -> Unit,
+    onUpdateDetails: (String, String, List<String>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var selectedStatus by rememberSaveable { mutableStateOf("ALL") }
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
+    var editingEntryId by rememberSaveable { mutableStateOf<String?>(null) }
     val statuses = listOf("ALL", "CURRENT", "PLANNING", "COMPLETED", "PAUSED", "DROPPED", "REPEATING")
 
     Column(modifier.fillMaxSize()) {
@@ -231,6 +234,7 @@ internal fun TrackerLibraryScreen(
                                 Text(entry.tags.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = { editingEntryId = entry.id }) { Text("Edit") }
                                 OutlinedButton(
                                     onClick = { onUpdateEntry(entry, (entry.progress - 1).coerceAtLeast(0.0), emptySet()) },
                                     enabled = entry.progress > 0,
@@ -258,6 +262,7 @@ internal fun TrackerLibraryScreen(
 
     if (showAddDialog) {
         var title by remember { mutableStateOf("") }
+        var totalUnits by remember { mutableStateOf("") }
         var mediaType by remember { mutableStateOf("ANIME") }
         AlertDialog(
             onDismissRequest = { showAddDialog = false },
@@ -265,6 +270,7 @@ internal fun TrackerLibraryScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") }, singleLine = true)
+                    OutlinedTextField(value = totalUnits, onValueChange = { totalUnits = it.filter(Char::isDigit) }, label = { Text("Total episodes / chapters (optional)") }, singleLine = true)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("ANIME", "MANGA", "MOVIE", "TV").forEach { type ->
                             FilterChip(selected = mediaType == type, onClick = { mediaType = type }, label = { Text(type) })
@@ -276,13 +282,55 @@ internal fun TrackerLibraryScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        if (title.isNotBlank()) onAddEntry(title.trim(), mediaType)
+                        if (title.isNotBlank()) onAddEntry(title.trim(), mediaType, totalUnits.toLongOrNull() ?: 0L)
                         showAddDialog = false
                     },
                     enabled = title.isNotBlank(),
                 ) { Text("Add") }
             },
             dismissButton = { TextButton(onClick = { showAddDialog = false }) { Text("Cancel") } },
+        )
+    }
+
+    val entryBeingEdited = snapshot.entries.firstOrNull { it.id == editingEntryId }
+    if (entryBeingEdited != null) {
+        var status by remember(entryBeingEdited.id) { mutableStateOf(entryBeingEdited.status) }
+        var score by remember(entryBeingEdited.id) { mutableStateOf(entryBeingEdited.score.toString()) }
+        var notes by remember(entryBeingEdited.id) { mutableStateOf(entryBeingEdited.notes) }
+        var tags by remember(entryBeingEdited.id) { mutableStateOf(entryBeingEdited.tags.joinToString(", ")) }
+        AlertDialog(
+            onDismissRequest = { editingEntryId = null },
+            title = { Text("Edit ${entryBeingEdited.title}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        listOf("CURRENT", "PLANNING", "COMPLETED", "PAUSED", "DROPPED", "REPEATING").forEach { option ->
+                            FilterChip(
+                                selected = status.equals(option, true),
+                                onClick = { status = option },
+                                label = { Text(option.lowercase().replaceFirstChar { it.uppercase() }) },
+                            )
+                        }
+                    }
+                    OutlinedTextField(value = score, onValueChange = { score = it }, label = { Text("Local score (0–10)") }, singleLine = true)
+                    OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("Private notes") }, minLines = 2)
+                    OutlinedTextField(value = tags, onValueChange = { tags = it }, label = { Text("Tags, separated by commas") }, singleLine = true)
+                    Text("These edits are saved locally. Use “Queue provider update” on the title to send progress to linked services.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onSaveEntry(entryBeingEdited, status, score.toDoubleOrNull()?.coerceIn(0.0, 10.0) ?: entryBeingEdited.score)
+                        onUpdateDetails(entryBeingEdited.id, notes, tags.split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinct())
+                        editingEntryId = null
+                    },
+                ) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { editingEntryId = null }) { Text("Cancel") } },
         )
     }
 }

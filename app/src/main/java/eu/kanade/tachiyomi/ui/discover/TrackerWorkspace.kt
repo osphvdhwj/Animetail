@@ -115,7 +115,10 @@ internal fun TrackerOverviewScreen(
             }
         }
         item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 TrackerMetricCard("Planned", planned.toString(), Modifier.weight(1f))
                 TrackerMetricCard("Completed", completed.toString(), Modifier.weight(1f))
             }
@@ -279,13 +282,15 @@ internal fun TrackerLibraryScreen(
                                         fontWeight = FontWeight.SemiBold,
                                     )
                                     Text(
-                                        "${entry.mediaType} · ${entry.status.lowercase().replaceFirstChar { it.uppercase() }}",
+                                        "${entry.mediaType} · " +
+                                            entry.status.lowercase().replaceFirstChar { it.uppercase() },
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
                                 Text(
-                                    "${entry.progress.toInt()} / ${if (entry.totalUnits > 0) entry.totalUnits else "—"}",
+                                    "${entry.progress.toInt()} / " +
+                                        if (entry.totalUnits > 0) entry.totalUnits else "—",
                                     style = MaterialTheme.typography.labelLarge,
                                 )
                             }
@@ -307,7 +312,11 @@ internal fun TrackerLibraryScreen(
                                 Button(
                                     onClick = {
                                         val next = (entry.progress + 1).let {
-                                            if (entry.totalUnits > 0) it.coerceAtMost(entry.totalUnits.toDouble()) else it
+                                            if (entry.totalUnits > 0) {
+                                                it.coerceAtMost(entry.totalUnits.toDouble())
+                                            } else {
+                                                it
+                                            }
                                         }
                                         onUpdateEntry(entry, next, emptySet())
                                     },
@@ -321,7 +330,11 @@ internal fun TrackerLibraryScreen(
                                                 .map { it.trackerId }
                                                 .toSet()
                                             val next = (entry.progress + 1).let {
-                                                if (entry.totalUnits > 0) it.coerceAtMost(entry.totalUnits.toDouble()) else it
+                                                if (entry.totalUnits > 0) {
+                                                    it.coerceAtMost(entry.totalUnits.toDouble())
+                                                } else {
+                                                    it
+                                                }
                                             }
                                             onUpdateEntry(entry, next, targets)
                                         },
@@ -426,7 +439,8 @@ internal fun TrackerLibraryScreen(
                         singleLine = true,
                     )
                     Text(
-                        "These edits are saved locally. Use “Queue provider update” on the title to send progress to linked services.",
+                        "These edits are saved locally. Use “Queue provider update” on the title " +
+                            "to send progress to linked services.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

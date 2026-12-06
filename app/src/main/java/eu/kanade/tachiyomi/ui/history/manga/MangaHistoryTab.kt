@@ -88,7 +88,7 @@ fun Screen.mangaHistoryTab(
                 onClickCover = { navigator.push(MangaScreen(it)) },
                 onClickResume = viewModel::getNextChapterForManga,
                 onDialogChange = viewModel::setDialog,
-                onClickFavorite = viewModel::addFavorite,
+                onClickFavorite = viewModel::showChangeCategoryDialog,
                 onMarkRead = viewModel::markChapterRead,
                 onQuickRemove = { item ->
                     viewModel.removeFromHistory(item)

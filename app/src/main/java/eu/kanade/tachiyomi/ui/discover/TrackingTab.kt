@@ -947,8 +947,12 @@ data object TrackingTab : VoyagerTab {
                         DiscoverSection.Library -> {
                             TrackerLibraryScreen(
                                 snapshot = trackerLibrarySnapshot,
-                                onAddEntry = { title, mediaType ->
-                                    screenModel.addOfflineTrackerEntry(title = title, mediaType = mediaType)
+                                onAddEntry = { title, mediaType, totalUnits ->
+                                    screenModel.addOfflineTrackerEntry(
+                                        title = title,
+                                        mediaType = mediaType,
+                                        totalUnits = totalUnits,
+                                    )
                                 },
                                 onUpdateEntry = { entry, progress, targetTrackerIds ->
                                     screenModel.updateOfflineTrackerEntry(
@@ -961,6 +965,18 @@ data object TrackingTab : VoyagerTab {
                                         targetTrackerIds = targetTrackerIds,
                                     )
                                 },
+                                onSaveEntry = { entry, status, score ->
+                                    screenModel.updateOfflineTrackerEntry(
+                                        entryId = entry.id,
+                                        progress = entry.progress,
+                                        status = status,
+                                        score = score,
+                                        startedAt = entry.startedAt.takeIf { it > 0L },
+                                        finishedAt = entry.finishedAt.takeIf { it > 0L },
+                                        targetTrackerIds = emptySet(),
+                                    )
+                                },
+                                onUpdateDetails = screenModel::updateOfflineTrackerDetails,
                             )
                         }
                         DiscoverSection.Services -> {

@@ -164,6 +164,7 @@ internal fun TrackerLibraryScreen(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var selectedStatus by rememberSaveable { mutableStateOf("ALL") }
+    var selectedType by rememberSaveable { mutableStateOf("ALL") }
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var editingEntryId by rememberSaveable { mutableStateOf<String?>(null) }
     val statuses = listOf("ALL", "CURRENT", "PLANNING", "COMPLETED", "PAUSED", "DROPPED", "REPEATING")
@@ -198,9 +199,22 @@ internal fun TrackerLibraryScreen(
                 )
             }
         }
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            listOf("ALL", "ANIME", "MANGA", "MOVIE", "TV").forEach { type ->
+                FilterChip(
+                    selected = selectedType == type,
+                    onClick = { selectedType = type },
+                    label = { Text(type) },
+                )
+            }
+        }
         val visible = snapshot.entries.filter { entry ->
             (query.isBlank() || entry.title.contains(query, ignoreCase = true) || entry.tags.any { it.contains(query, true) }) &&
-                (selectedStatus == "ALL" || entry.status.equals(selectedStatus, true))
+                (selectedStatus == "ALL" || entry.status.equals(selectedStatus, true)) &&
+                (selectedType == "ALL" || entry.mediaType.equals(selectedType, true))
         }
         if (visible.isEmpty()) {
             Column(Modifier.fillMaxSize().weight(1f).padding(24.dp), verticalArrangement = Arrangement.Center) {

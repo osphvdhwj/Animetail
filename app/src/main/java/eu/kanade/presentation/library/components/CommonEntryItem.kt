@@ -113,6 +113,7 @@ fun EntryCompactGridItem(
                         size = ContinueViewingButtonSizeLarge,
                         iconSize = ContinueViewingButtonIconSizeLarge,
                         onClick = onClickContinueViewing,
+                        isRead = continueViewingIsRead,
                         modifier = Modifier
                             .padding(ContinueViewingButtonGridPadding)
                             .align(Alignment.BottomEnd),
@@ -168,6 +169,7 @@ private fun BoxScope.CoverTextOverlay(
                 size = ContinueViewingButtonSizeSmall,
                 iconSize = ContinueViewingButtonIconSizeSmall,
                 onClick = onClickContinueViewing,
+                isRead = continueViewingIsRead,
                 modifier = Modifier.padding(
                     end = ContinueViewingButtonGridPadding,
                     bottom = ContinueViewingButtonGridPadding,
@@ -401,6 +403,7 @@ private fun ContinueViewingButton(
     size: Dp,
     iconSize: Dp,
     onClick: () -> Unit,
+    isRead: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -416,8 +419,8 @@ private fun ContinueViewingButton(
             modifier = Modifier.size(size),
         ) {
             Icon(
-                imageVector = if (continueViewingIsRead) Icons.Outlined.MenuBook else Icons.Filled.PlayArrow,
-                contentDescription = if (continueViewingIsRead) "Read" else stringResource(MR.strings.action_resume),
+                imageVector = if (isRead) Icons.Outlined.MenuBook else Icons.Filled.PlayArrow,
+                contentDescription = if (isRead) "Read" else stringResource(MR.strings.action_resume),
                 modifier = Modifier.size(iconSize),
             )
         }

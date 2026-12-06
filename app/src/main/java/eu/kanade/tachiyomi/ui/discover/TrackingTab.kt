@@ -587,7 +587,7 @@ data object TrackingTab : VoyagerTab {
                                         contentDescription = null,
                                     )
                                 },
-                                text = { Text("Universal Multi-Sync") },
+                                text = { Text("Sync Center") },
                                 onClick = {
                                     showMenu = false
                                     selectedSection = DiscoverSection.SyncHub
@@ -944,7 +944,7 @@ data object TrackingTab : VoyagerTab {
                                 onAddEntry = { title, mediaType ->
                                     screenModel.addOfflineTrackerEntry(title = title, mediaType = mediaType)
                                 },
-                                onUpdateEntry = { entry, progress ->
+                                onUpdateEntry = { entry, progress, targetTrackerIds ->
                                     screenModel.updateOfflineTrackerEntry(
                                         entryId = entry.id,
                                         progress = progress,
@@ -952,6 +952,7 @@ data object TrackingTab : VoyagerTab {
                                         score = entry.score,
                                         startedAt = entry.startedAt.takeIf { it > 0L },
                                         finishedAt = entry.finishedAt.takeIf { it > 0L },
+                                        targetTrackerIds = targetTrackerIds,
                                     )
                                 },
                             )

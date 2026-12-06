@@ -1,5 +1,4 @@
 use std::collections::{HashMap, HashSet};
-use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Mutex, OnceLock};
 use crate::player_engine_hardening;
 
@@ -32,23 +31,26 @@ impl Default for PlayerSessionState {
     }
 }
 
-static NEXT_SESSION_ID: AtomicI64 = AtomicI64::new(1);
-
 fn session_registry() -> &'static Mutex<HashMap<i64, PlayerSessionState>> {
     static REGISTRY: OnceLock<Mutex<HashMap<i64, PlayerSessionState>>> = OnceLock::new();
     REGISTRY.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
 pub fn create_session(episode_id: i64) -> i64 {
-    let id = NEXT_SESSION_ID.fetch_add(1, Ordering::Relaxed);
+    let Some(id) = player_engine_hardening::next_player_session_id() else {
+        return -1;
+    };
     let state = PlayerSessionState {
         episode_id,
         ..PlayerSessionState::default()
     };
-    if let Ok(mut map) = session_registry().lock() {
-        map.insert(id, state);
+    match session_registry().lock() {
+        Ok(mut map) => {
+            map.insert(id, state);
+            id
+        }
+        Err(_) => -1,
     }
-    id
 }
 
 pub fn destroy_session(session_id: i64) -> bool {

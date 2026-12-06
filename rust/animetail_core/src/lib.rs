@@ -18,6 +18,8 @@ pub mod player;
 #[deny(unsafe_code)]
 pub mod player_engine;
 #[deny(unsafe_code)]
+pub mod player_config;
+#[deny(unsafe_code)]
 pub mod reader;
 #[deny(unsafe_code)]
 pub mod recognition;

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -80,6 +81,7 @@ fun EntryCompactGridItem(
     isSelected: Boolean = false,
     title: String? = null,
     onClickContinueViewing: (() -> Unit)? = null,
+    continueViewingIsRead: Boolean = false,
     coverAlpha: Float = 1f,
     coverBadgeStart: @Composable (RowScope.() -> Unit)? = null,
     coverBadgeEnd: @Composable (RowScope.() -> Unit)? = null,
@@ -105,12 +107,14 @@ fun EntryCompactGridItem(
                     CoverTextOverlay(
                         title = title,
                         onClickContinueViewing = onClickContinueViewing,
+                        continueViewingIsRead = continueViewingIsRead,
                     )
                 } else if (onClickContinueViewing != null) {
                     ContinueViewingButton(
                         size = ContinueViewingButtonSizeLarge,
                         iconSize = ContinueViewingButtonIconSizeLarge,
                         onClick = onClickContinueViewing,
+                        isRead = continueViewingIsRead,
                         modifier = Modifier
                             .padding(ContinueViewingButtonGridPadding)
                             .align(Alignment.BottomEnd),
@@ -128,6 +132,7 @@ fun EntryCompactGridItem(
 private fun BoxScope.CoverTextOverlay(
     title: String,
     onClickContinueViewing: (() -> Unit)? = null,
+    continueViewingIsRead: Boolean = false,
 ) {
     Box(
         modifier = Modifier
@@ -165,6 +170,7 @@ private fun BoxScope.CoverTextOverlay(
                 size = ContinueViewingButtonSizeSmall,
                 iconSize = ContinueViewingButtonIconSizeSmall,
                 onClick = onClickContinueViewing,
+                isRead = continueViewingIsRead,
                 modifier = Modifier.padding(
                     end = ContinueViewingButtonGridPadding,
                     bottom = ContinueViewingButtonGridPadding,
@@ -213,6 +219,7 @@ fun EntryComfortableGridItem(
                             size = ContinueViewingButtonSizeLarge,
                             iconSize = ContinueViewingButtonIconSizeLarge,
                             onClick = onClickContinueViewing,
+                            isRead = continueViewingIsRead,
                             modifier = Modifier
                                 .padding(ContinueViewingButtonGridPadding)
                                 .align(Alignment.BottomEnd),
@@ -342,6 +349,7 @@ fun EntryListItem(
     onClick: () -> Unit,
     badge: @Composable (RowScope.() -> Unit),
     onClickContinueViewing: (() -> Unit)? = null,
+    continueViewingIsRead: Boolean = false,
     entries: Int = 0,
     containerHeight: Int = 0,
     modifier: Modifier = Modifier,
@@ -386,6 +394,7 @@ fun EntryListItem(
                 size = ContinueViewingButtonSizeSmall,
                 iconSize = ContinueViewingButtonIconSizeSmall,
                 onClick = onClickContinueViewing,
+                isRead = continueViewingIsRead,
                 modifier = Modifier.padding(start = ContinueViewingButtonListSpacing),
             )
         }
@@ -397,6 +406,7 @@ private fun ContinueViewingButton(
     size: Dp,
     iconSize: Dp,
     onClick: () -> Unit,
+    isRead: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -412,8 +422,8 @@ private fun ContinueViewingButton(
             modifier = Modifier.size(size),
         ) {
             Icon(
-                imageVector = Icons.Filled.PlayArrow,
-                contentDescription = stringResource(MR.strings.action_resume),
+                imageVector = if (isRead) Icons.Outlined.MenuBook else Icons.Filled.PlayArrow,
+                contentDescription = if (isRead) "Read" else stringResource(MR.strings.action_resume),
                 modifier = Modifier.size(iconSize),
             )
         }

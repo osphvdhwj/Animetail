@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
-use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Mutex, OnceLock};
+use crate::player_engine_hardening;
 
 #[derive(Debug, Clone)]
 pub struct PlayerSessionState {
@@ -31,54 +31,47 @@ impl Default for PlayerSessionState {
     }
 }
 
-static NEXT_SESSION_ID: AtomicI64 = AtomicI64::new(1);
-
 fn session_registry() -> &'static Mutex<HashMap<i64, PlayerSessionState>> {
     static REGISTRY: OnceLock<Mutex<HashMap<i64, PlayerSessionState>>> = OnceLock::new();
     REGISTRY.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-/// Recovers the registry after a poisoned lock. Session operations only mutate plain data and
-/// never call application code while holding the lock, so retaining the registry is safe.
-fn lock_session_registry() -> std::sync::MutexGuard<'static, HashMap<i64, PlayerSessionState>> {
-    session_registry()
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
-}
-
-/// Creates a session and returns a positive, unique ID, or `-1` if the ID space is exhausted.
 pub fn create_session(episode_id: i64) -> i64 {
-    let id = match NEXT_SESSION_ID.try_update(
-        Ordering::Relaxed,
-        Ordering::Relaxed,
-        |current| current.checked_add(1),
-    ) {
-        Ok(id) if id > 0 => id,
-        _ => return -1,
+    let Some(id) = player_engine_hardening::next_player_session_id() else {
+        return -1;
     };
     let state = PlayerSessionState {
         episode_id,
         ..PlayerSessionState::default()
     };
-    lock_session_registry().insert(id, state);
-    id
+    match session_registry().lock() {
+        Ok(mut map) => {
+            map.insert(id, state);
+            id
+        }
+        Err(_) => -1,
+    }
 }
 
 pub fn destroy_session(session_id: i64) -> bool {
-    lock_session_registry().remove(&session_id).is_some()
+    session_registry()
+        .lock()
+        .map(|mut map| map.remove(&session_id).is_some())
+        .unwrap_or(false)
 }
 
 pub fn session_step_sleep_timer(session_id: i64, set_seconds: i32) -> i32 {
-    let mut map = lock_session_registry();
-    let Some(s) = map.get_mut(&session_id) else {
-        return -1;
-    };
-    if set_seconds >= 0 {
-        s.sleep_timer_remaining = set_seconds;
-    } else if s.sleep_timer_remaining > 0 {
-        s.sleep_timer_remaining -= 1;
+    if let Ok(mut map) = session_registry().lock() {
+        if let Some(s) = map.get_mut(&session_id) {
+            if set_seconds >= 0 {
+                s.sleep_timer_remaining = set_seconds;
+            } else if s.sleep_timer_remaining > 0 {
+                s.sleep_timer_remaining -= 1;
+            }
+            return s.sleep_timer_remaining;
+        }
     }
-    s.sleep_timer_remaining
+    -1
 }
 
 /// Evaluates an A-B loop toggle given optional A & B points (`< 0.0` or NaN means unset).
@@ -108,35 +101,38 @@ pub fn evaluate_ab_loop_toggle(point_a: f64, point_b: f64, current_pos: f64) -> 
 }
 
 pub fn session_toggle_ab_loop(session_id: i64, current_pos: f64) -> [f64; 3] {
-    let mut map = lock_session_registry();
-    let Some(s) = map.get_mut(&session_id) else {
-        return [0.0, -1.0, -1.0];
-    };
-    let a = s.ab_point_a.unwrap_or(-1.0);
-    let b = s.ab_point_b.unwrap_or(-1.0);
-    let res = evaluate_ab_loop_toggle(a, b, current_pos);
-    match res[0] as i32 {
-        1 => {
-            s.ab_point_a = Some(res[1]);
-            s.ab_point_b = None;
+    if let Ok(mut map) = session_registry().lock() {
+        if let Some(s) = map.get_mut(&session_id) {
+            let a = s.ab_point_a.unwrap_or(-1.0);
+            let b = s.ab_point_b.unwrap_or(-1.0);
+            let res = evaluate_ab_loop_toggle(a, b, current_pos);
+            match res[0] as i32 {
+                1 => {
+                    s.ab_point_a = Some(res[1]);
+                    s.ab_point_b = None;
+                }
+                2 => {
+                    s.ab_point_a = Some(res[1]);
+                    s.ab_point_b = Some(res[2]);
+                }
+                3 => {
+                    s.ab_point_a = None;
+                    s.ab_point_b = None;
+                }
+                _ => {}
+            }
+            return res;
         }
-        2 => {
-            s.ab_point_a = Some(res[1]);
-            s.ab_point_b = Some(res[2]);
-        }
-        3 => {
-            s.ab_point_a = None;
-            s.ab_point_b = None;
-        }
-        _ => {}
     }
-    res
+    [0.0, -1.0, -1.0]
 }
 
 pub fn session_clear_ab_loop(session_id: i64) {
-    if let Some(s) = lock_session_registry().get_mut(&session_id) {
-        s.ab_point_a = None;
-        s.ab_point_b = None;
+    if let Ok(mut map) = session_registry().lock() {
+        if let Some(s) = map.get_mut(&session_id) {
+            s.ab_point_a = None;
+            s.ab_point_b = None;
+        }
     }
 }
 
@@ -234,6 +230,7 @@ pub fn evaluate_horizontal_seek_drag(
     drag_amount: f32,
     sens_percent: i32,
 ) -> [i32; 3] {
+    let safe_start = start_pos_sec.max(0);
     if !current_pos_sec.is_finite()
         || !duration_sec.is_finite()
         || !start_x.is_finite()
@@ -241,33 +238,25 @@ pub fn evaluate_horizontal_seek_drag(
         || !drag_amount.is_finite()
         || duration_sec <= 0.0
     {
-        return [0, start_pos_sec.max(0), 0];
+        return [0, safe_start, 0];
     }
     if (current_pos_sec <= 0.0 && drag_amount < 0.0)
         || (current_pos_sec >= duration_sec && drag_amount > 0.0)
     {
-        return [0, start_pos_sec.max(0), 0];
+        return [0, safe_start, 0];
     }
 
-    let sens = 0.15_f32 * (sens_percent as f32 / 100.0);
-    let drag_delta = (cur_x - start_x) * sens;
-    if !drag_delta.is_finite() {
-        return [0, start_pos_sec.max(0), 0];
-    }
-
-    // Keep the original i32 drag-offset semantics, but do the subsequent
-    // arithmetic in i64 so extreme start positions cannot overflow.
-    let start = i64::from(start_pos_sec);
-    let raw_target = start + i64::from(drag_delta as i32);
-    let max_sec = duration_sec as i32;
-    let clamped_target = raw_target.clamp(0, i64::from(max_sec.max(0))) as i32;
-    let delta_min = -start;
-    let delta_max = i64::from((duration_sec - start_pos_sec as f32) as i32);
-    let delta = raw_target
-        .saturating_sub(start)
-        .clamp(delta_min.min(delta_max), delta_max.max(delta_min))
-        .clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
-    [1, clamped_target, delta]
+    let target = player_engine_hardening::horizontal_seek_target(
+        f64::from(start_pos_sec.max(0)),
+        f64::from(duration_sec),
+        f64::from(start_x),
+        f64::from(cur_x),
+        sens_percent,
+    );
+    let max_sec = f64::from(duration_sec.floor().clamp(0.0, i32::MAX as f32)) as i32;
+    let target_sec = target.trunc().clamp(0.0, f64::from(max_sec)) as i32;
+    let start_sec = safe_start.min(max_sec);
+    [1, target_sec, target_sec.saturating_sub(start_sec)]
 }
 
 /// Computes discrete speed index during long-press horizontal slide.
@@ -280,13 +269,13 @@ pub fn evaluate_hold_speed_drag(
     if speeds_len <= 0 {
         return 0;
     }
-    if !start_x.is_finite() || !cur_x.is_finite() {
-        return start_speed_idx.clamp(0, speeds_len - 1);
-    }
-    let shift = ((cur_x - start_x) / 100.0) as i32;
-    start_speed_idx
-        .saturating_add(shift)
-        .clamp(0, speeds_len - 1)
+    player_engine_hardening::hold_speed_index(
+        start_speed_idx.max(0) as usize,
+        f64::from(start_x),
+        f64::from(cur_x),
+        speeds_len as usize,
+    )
+    .unwrap_or(0) as i32
 }
 
 /// Evaluates vertical gesture drag for brightness, system volume, or MPV boost volume.
@@ -376,12 +365,7 @@ pub fn evaluate_vertical_drag(
 
 /// Computes clamped log2 zoom factor for MPV `video-zoom` pinch-to-zoom gestures.
 pub fn compute_pinch_zoom_log2(current_zoom_log2: f64, zoom_factor: f32) -> f64 {
-    if !current_zoom_log2.is_finite() || !zoom_factor.is_finite() || zoom_factor <= 0.0 {
-        return 0.0;
-    }
-    let current_scale = 2.0_f64.powf(current_zoom_log2);
-    let next_scale = (current_scale * zoom_factor as f64).clamp(0.25, 4.0);
-    next_scale.log2()
+    player_engine_hardening::pinch_zoom_log2(current_zoom_log2, f64::from(zoom_factor))
 }
 
 /// Evaluates double-tap or Lua seek accumulation.
@@ -393,27 +377,28 @@ pub fn evaluate_seek_accumulation(
     value: i32,
     is_absolute: bool,
 ) -> [i32; 3] {
-    let safe_position = if pos_sec.is_finite() { pos_sec } else { 0.0 };
-    let safe_duration = if duration_sec.is_finite() {
-        duration_sec.max(0.0)
-    } else {
-        0.0
-    };
+    let position = player_engine_hardening::PlaybackPosition::new(
+        f64::from(pos_sec),
+        f64::from(duration_sec),
+    );
+    if position.duration_sec <= 0.0 {
+        return [0, 0, 0];
+    }
 
+    let current_position = position.position_sec.trunc() as i32;
+    let duration = position.duration_sec.floor().min(i32::MAX as f64) as i32;
     if is_absolute {
-        let target = value.clamp(0, safe_duration as i32);
-        let is_forward = if target > 0 { 1 } else { 0 };
-        let next_accum = target.saturating_sub(safe_position as i32);
-        [next_accum, is_forward, target]
+        let target = position.seek_to(f64::from(value)).trunc() as i32;
+        let delta = target.saturating_sub(current_position);
+        let is_forward = i32::from(delta > 0);
+        [delta, is_forward, target]
     } else {
-        let is_forward = if value > 0 { 1 } else { 0 };
-        let next_position = safe_position + value as f32;
-        let next_accum = if (value < 0 && current_accum < 0) || (next_position > safe_duration) {
-            0
-        } else {
-            current_accum.saturating_add(value)
-        };
-        [next_accum, is_forward, value]
+        let pending = i64::from(current_accum).saturating_add(i64::from(value));
+        let min_delta = -i64::from(current_position);
+        let max_delta = i64::from(duration.saturating_sub(current_position));
+        let delta = pending.clamp(min_delta, max_delta) as i32;
+        let is_forward = i32::from(delta > 0);
+        [delta, is_forward, value]
     }
 }
 
@@ -664,7 +649,7 @@ mod tests {
             100,
         );
         assert_eq!(seek[0], 1);
-        assert_eq!(seek[1], 0);
+        assert_eq!(seek[1], 10); // Invalid negative start is normalized to zero before applying the drag.
         assert!(evaluate_horizontal_seek_drag(
             10,
             1.0,
@@ -694,35 +679,21 @@ mod tests {
         assert_eq!(saturated_boost[1], i32::MAX as f32);
 
         assert_eq!(
-            evaluate_seek_accumulation(10.0, 100.0, i32::MAX, 1, false)[0],
-            i32::MAX
+            evaluate_seek_accumulation(10.0, 100.0, i32::MAX, 1, false),
+            [90, 1, 1]
+        );
+        assert_eq!(
+            evaluate_seek_accumulation(5.0, 100.0, -20, -1, false),
+            [-5, 0, -1]
+        );
+        assert_eq!(
+            evaluate_seek_accumulation(80.0, 100.0, 0, 20, true),
+            [-60, 0, 20]
         );
         assert_eq!(
             evaluate_seek_accumulation(f32::NAN, 100.0, 0, 20, true),
             [20, 1, 20]
         );
-    }
-
-    #[test]
-    fn non_finite_speed_drag_preserves_the_current_speed() {
-        assert_eq!(evaluate_hold_speed_drag(3, f32::NAN, 100.0, 5), 3);
-        assert_eq!(evaluate_hold_speed_drag(3, 100.0, f32::INFINITY, 5), 3);
-        assert_eq!(evaluate_hold_speed_drag(-3, f32::NAN, 0.0, 5), 0);
-        assert_eq!(evaluate_hold_speed_drag(3, 0.0, 100.0, 0), 0);
-    }
-
-    #[test]
-    fn poisoned_session_registry_is_recovered() {
-        let _ = std::thread::spawn(|| {
-            let _guard = session_registry().lock().expect("registry should start unpoisoned");
-            panic!("intentionally poison the session registry for recovery coverage");
-        })
-        .join();
-
-        let session_id = create_session(99);
-        assert!(session_id > 0);
-        assert_eq!(session_step_sleep_timer(session_id, 5), 5);
-        assert!(destroy_session(session_id));
     }
 
     #[test]

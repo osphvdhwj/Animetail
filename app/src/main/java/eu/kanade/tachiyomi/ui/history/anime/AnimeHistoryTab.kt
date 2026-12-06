@@ -122,7 +122,7 @@ fun Screen.animeHistoryTab(
                 onClickCover = { navigator.push(AnimeScreen(it)) },
                 onClickResume = viewModel::getNextEpisodeForAnime,
                 onDialogChange = viewModel::setDialog,
-                onClickFavorite = viewModel::addFavorite,
+                onClickFavorite = viewModel::showChangeCategoryDialog,
                 onMarkSeen = viewModel::markEpisodeSeen,
                 onQuickRemove = viewModel::removeFromHistory,
                 onToggleFavorite = viewModel::toggleFavorite,

@@ -417,6 +417,13 @@ class MangaHistoryViewModel(
         dialog.update { Dialog.Migrate(newManga = currentManga, oldManga = duplicate) }
     }
 
+    fun showChangeCategoryDialog(mangaId: Long) {
+        viewModelScope.launchIO {
+            val manga = getManga.await(mangaId) ?: return@launchIO
+            showChangeCategoryDialog(manga)
+        }
+    }
+
     fun showChangeCategoryDialog(manga: Manga) {
         viewModelScope.launch {
             val categories = getCategories()

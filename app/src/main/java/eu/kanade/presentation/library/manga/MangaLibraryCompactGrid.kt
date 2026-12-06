@@ -68,6 +68,7 @@ internal fun MangaLibraryCompactGrid(
                 } else {
                     null
                 },
+                continueViewingIsRead = true,
             )
         }
     }

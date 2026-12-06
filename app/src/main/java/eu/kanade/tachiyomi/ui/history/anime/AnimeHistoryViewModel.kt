@@ -421,6 +421,13 @@ class AnimeHistoryViewModel(
         dialog.update { Dialog.Migrate(newAnime = currentAnime, oldAnime = duplicate) }
     }
 
+    fun showChangeCategoryDialog(animeId: Long) {
+        viewModelScope.launchIO {
+            val anime = getAnime.await(animeId) ?: return@launchIO
+            showChangeCategoryDialog(anime)
+        }
+    }
+
     fun showChangeCategoryDialog(anime: Anime) {
         viewModelScope.launch {
             val categories = getCategories()

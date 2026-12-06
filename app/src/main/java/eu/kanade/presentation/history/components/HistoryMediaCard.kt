@@ -529,7 +529,7 @@ internal fun HistoryMediaCard(
 
                 Spacer(modifier = Modifier.width(10.dp))
 
-                // Selection indicator in multi-select mode, or 3-dot Options sheet trigger
+                // Selection indicator in multi-select mode, or Delete / Options trigger
                 if (selectionMode) {
                     Icon(
                         imageVector = if (selected) {
@@ -549,16 +549,16 @@ internal fun HistoryMediaCard(
                     )
                 } else {
                     IconButton(
-                        onClick = { showSheet = true },
+                        onClick = onClickDelete,
                         modifier = Modifier
-                            .size(32.dp)
+                            .size(38.dp)
                             .clip(CircleShape),
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.MoreVert,
-                            contentDescription = null,
+                            imageVector = Icons.Outlined.DeleteOutline,
+                            contentDescription = stringResource(MR.strings.action_delete),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
@@ -656,16 +656,6 @@ internal fun HistoryMediaCard(
                         onClick = {
                             showSheet = false
                             onMarkToggle()
-                        },
-                    )
-                }
-                if (!isFavorite) {
-                    HistorySheetActionRow(
-                        icon = Icons.Outlined.FavoriteBorder,
-                        label = stringResource(MR.strings.add_to_library),
-                        onClick = {
-                            showSheet = false
-                            onClickFavorite()
                         },
                     )
                 }

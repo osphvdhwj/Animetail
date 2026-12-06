@@ -76,6 +76,7 @@ internal fun MangaLibraryList(
                 } else {
                     null
                 },
+                continueViewingIsRead = true,
                 entries = entries,
                 containerHeight = containerHeight,
             )

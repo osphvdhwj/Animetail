@@ -495,7 +495,7 @@ data object TrackingTab : VoyagerTab {
             topBar = {
                 SearchToolbar(
                     titleContent = {
-                        if (selectedSection.index < 4) {
+                        if (selectedSection !in setOf(DiscoverSection.Overview, DiscoverSection.Library, DiscoverSection.Services, DiscoverSection.SyncHub)) {
                             LibraryMediaSwitcher(
                                 isAnime = selectedSection != DiscoverSection.MangaHome,
                                 onSelectAnime = {
@@ -686,7 +686,7 @@ data object TrackingTab : VoyagerTab {
                 }
 
                 // Discover-only navigation. The workspace navigation above stays visible on every Tracker page.
-                if (selectedSection.index < 4) {
+                if (selectedSection in setOf(DiscoverSection.AnimeHome, DiscoverSection.Airing, DiscoverSection.MangaHome, DiscoverSection.Explore, DiscoverSection.Profile)) {
                 // Contextual section picker: Home | Airing | Explore | Profile
                 val isMangaMode = selectedSection == DiscoverSection.MangaHome
                 val pickerTabs = listOf(

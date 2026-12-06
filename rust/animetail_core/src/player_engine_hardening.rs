@@ -97,7 +97,7 @@ pub fn normalize_speed(speed: f64) -> f64 {
     if !speed.is_finite() {
         1.0
     } else {
-        (speed * 100.0).round().div_euclid(100.0).clamp(0.25, 4.0)
+        ((speed * 100.0).round() / 100.0).clamp(0.25, 4.0)
     }
 }
 

@@ -157,7 +157,7 @@ private fun TrackerMetricCard(label: String, value: String, modifier: Modifier =
 internal fun TrackerLibraryScreen(
     snapshot: LocalTrackerSnapshot,
     onAddEntry: (String, String) -> Unit,
-    onUpdateEntry: (LocalTrackerEntry, Double) -> Unit,
+    onUpdateEntry: (LocalTrackerEntry, Double, Set<Long>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -232,13 +232,22 @@ internal fun TrackerLibraryScreen(
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(
-                                    onClick = { onUpdateEntry(entry, (entry.progress - 1).coerceAtLeast(0.0)) },
+                                    onClick = { onUpdateEntry(entry, (entry.progress - 1).coerceAtLeast(0.0), emptySet()) },
                                     enabled = entry.progress > 0,
                                 ) { Text("−1") }
                                 Button(
-                                    onClick = { onUpdateEntry(entry, (entry.progress + 1).let { if (entry.totalUnits > 0) it.coerceAtMost(entry.totalUnits.toDouble()) else it }) },
+                                    onClick = { onUpdateEntry(entry, (entry.progress + 1).let { if (entry.totalUnits > 0) it.coerceAtMost(entry.totalUnits.toDouble()) else it }, emptySet()) },
                                     enabled = entry.totalUnits <= 0 || entry.progress < entry.totalUnits,
-                                ) { Text("+1 progress") }
+                                ) { Text("Local +1") }
+                                if (entry.providers.any { it.syncEnabled }) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            val targets = entry.providers.filter { it.syncEnabled }.map { it.trackerId }.toSet()
+                                            val next = (entry.progress + 1).let { if (entry.totalUnits > 0) it.coerceAtMost(entry.totalUnits.toDouble()) else it }
+                                            onUpdateEntry(entry, next, targets)
+                                        },
+                                    ) { Text("Queue provider update") }
+                                }
                             }
                         }
                     }
@@ -366,7 +375,8 @@ internal fun TrackerSyncScreen(
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                            Text("Service ID: ${change.trackerId} · ${change.status} · progress ${change.progress}", style = MaterialTheme.typography.bodySmall)
+                            val providerName = TrackerSource.entries.firstOrNull { it.id == change.trackerId }?.displayName ?: "Service ${change.trackerId}"
+                            Text("$providerName · ${change.status} · progress ${change.progress}", style = MaterialTheme.typography.bodySmall)
                             Text("Attempts: ${change.attempts}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             change.lastError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
                         }

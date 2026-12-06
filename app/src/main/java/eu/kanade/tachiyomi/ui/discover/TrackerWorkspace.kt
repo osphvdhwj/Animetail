@@ -329,16 +329,9 @@ internal fun TrackerLibraryScreen(
                                                 .filter { it.syncEnabled }
                                                 .map { it.trackerId }
                                                 .toSet()
-                                            val next = (entry.progress + 1).let {
-                                                if (entry.totalUnits > 0) {
-                                                    it.coerceAtMost(entry.totalUnits.toDouble())
-                                                } else {
-                                                    it
-                                                }
-                                            }
-                                            onUpdateEntry(entry, next, targets)
+                                            onUpdateEntry(entry, entry.progress, targets)
                                         },
-                                    ) { Text("Queue provider update") }
+                                    ) { Text("Sync to providers") }
                                 }
                             }
                         }
@@ -439,7 +432,7 @@ internal fun TrackerLibraryScreen(
                         singleLine = true,
                     )
                     Text(
-                        "These edits are saved locally. Use “Queue provider update” on the title " +
+                        "These edits are saved locally. Use “Sync to providers” on the title " +
                             "to send progress to linked services.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

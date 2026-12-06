@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.PlayArrow
@@ -488,31 +489,31 @@ internal fun HistoryMediaCard(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     IconButton(
-                        onClick = onClickResume,
+                        onClick = onClickFavorite,
                         modifier = Modifier
                             .size(38.dp)
                             .clip(CircleShape)
                             .background(accentColor.copy(alpha = 0.14f)),
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.PlayArrow,
-                            contentDescription = null,
+                            imageVector = Icons.Outlined.FavoriteBorder,
+                            contentDescription = "Set categories",
                             tint = accentColor,
                             modifier = Modifier.size(20.dp),
                         )
                     }
 
                     IconButton(
-                        onClick = { showSheet = true },
+                        onClick = onClickDelete,
                         modifier = Modifier
-                            .size(32.dp)
+                            .size(38.dp)
                             .clip(CircleShape),
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.MoreVert,
-                            contentDescription = null,
+                            imageVector = Icons.Outlined.DeleteOutline,
+                            contentDescription = stringResource(MR.strings.action_delete),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
@@ -610,16 +611,6 @@ internal fun HistoryMediaCard(
                         onClick = {
                             showSheet = false
                             onMarkToggle()
-                        },
-                    )
-                }
-                if (!isFavorite) {
-                    HistorySheetActionRow(
-                        icon = Icons.Outlined.FavoriteBorder,
-                        label = stringResource(MR.strings.add_to_library),
-                        onClick = {
-                            showSheet = false
-                            onClickFavorite()
                         },
                     )
                 }

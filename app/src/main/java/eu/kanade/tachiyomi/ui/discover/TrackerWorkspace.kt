@@ -163,7 +163,7 @@ internal fun TrackerLibraryScreen(
     var query by rememberSaveable { mutableStateOf("") }
     var selectedStatus by rememberSaveable { mutableStateOf("ALL") }
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
-    val statuses = listOf("ALL", "CURRENT", "PLANNING", "COMPLETED", "PAUSED", "DROPPED")
+    val statuses = listOf("ALL", "CURRENT", "PLANNING", "COMPLETED", "PAUSED", "DROPPED", "REPEATING")
 
     Column(modifier.fillMaxSize()) {
         Row(
@@ -200,7 +200,7 @@ internal fun TrackerLibraryScreen(
                 (selectedStatus == "ALL" || entry.status.equals(selectedStatus, true))
         }
         if (visible.isEmpty()) {
-            Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
+            Column(Modifier.fillMaxSize().weight(1f).padding(24.dp), verticalArrangement = Arrangement.Center) {
                 Text(if (snapshot.entries.isEmpty()) "Your library is empty" else "No matching titles", style = MaterialTheme.typography.titleMedium)
                 Text(
                     if (snapshot.entries.isEmpty()) "Add a title locally or import an account from a tracking service." else "Try another search or status filter.",
@@ -213,7 +213,7 @@ internal fun TrackerLibraryScreen(
             }
         } else {
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().weight(1f),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -300,7 +300,7 @@ internal fun TrackerServicesScreen(
             Text("See what each integration can actually import and sync.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().weight(1f),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -366,7 +366,7 @@ internal fun TrackerSyncScreen(
             }
         } else {
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().weight(1f),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {

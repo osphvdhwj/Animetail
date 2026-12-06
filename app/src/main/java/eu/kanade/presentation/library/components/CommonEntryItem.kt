@@ -107,6 +107,7 @@ fun EntryCompactGridItem(
                     CoverTextOverlay(
                         title = title,
                         onClickContinueViewing = onClickContinueViewing,
+                        continueViewingIsRead = continueViewingIsRead,
                     )
                 } else if (onClickContinueViewing != null) {
                     ContinueViewingButton(
@@ -218,6 +219,7 @@ fun EntryComfortableGridItem(
                             size = ContinueViewingButtonSizeLarge,
                             iconSize = ContinueViewingButtonIconSizeLarge,
                             onClick = onClickContinueViewing,
+                            isRead = continueViewingIsRead,
                             modifier = Modifier
                                 .padding(ContinueViewingButtonGridPadding)
                                 .align(Alignment.BottomEnd),
@@ -392,6 +394,7 @@ fun EntryListItem(
                 size = ContinueViewingButtonSizeSmall,
                 iconSize = ContinueViewingButtonIconSizeSmall,
                 onClick = onClickContinueViewing,
+                isRead = continueViewingIsRead,
                 modifier = Modifier.padding(start = ContinueViewingButtonListSpacing),
             )
         }

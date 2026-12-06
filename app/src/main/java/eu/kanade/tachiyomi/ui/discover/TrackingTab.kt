@@ -400,7 +400,7 @@ data object TrackingTab : VoyagerTab {
         BackHandler(enabled = searchQuery != null || selectedSection != DiscoverSection.Overview) {
             if (searchQuery != null) {
                 screenModel.updateSearchQuery(null)
-            } else if (selectedSection.index < 4 && selectedSection != DiscoverSection.AnimeHome) {
+            } else if (selectedSection in setOf(DiscoverSection.Airing, DiscoverSection.Explore, DiscoverSection.MangaHome, DiscoverSection.Profile, DiscoverSection.SwipeDeck, DiscoverSection.Shorts)) {
                 selectedSection = DiscoverSection.AnimeHome
             } else if (selectedSection != DiscoverSection.Overview) {
                 selectedSection = DiscoverSection.Overview

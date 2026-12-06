@@ -646,7 +646,7 @@ mod tests {
             100,
         );
         assert_eq!(seek[0], 1);
-        assert_eq!(seek[1], 0);
+        assert_eq!(seek[1], 10); // Invalid negative start is normalized to zero before applying the drag.
         assert!(evaluate_horizontal_seek_drag(
             10,
             1.0,

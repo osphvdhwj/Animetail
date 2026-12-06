@@ -375,27 +375,28 @@ pub fn evaluate_seek_accumulation(
     value: i32,
     is_absolute: bool,
 ) -> [i32; 3] {
-    let safe_position = if pos_sec.is_finite() { pos_sec } else { 0.0 };
-    let safe_duration = if duration_sec.is_finite() {
-        duration_sec.max(0.0)
-    } else {
-        0.0
-    };
+    let position = player_engine_hardening::PlaybackPosition::new(
+        f64::from(pos_sec),
+        f64::from(duration_sec),
+    );
+    if position.duration_sec <= 0.0 {
+        return [0, 0, 0];
+    }
 
+    let current_position = position.position_sec.trunc() as i32;
+    let duration = position.duration_sec.floor().min(i32::MAX as f64) as i32;
     if is_absolute {
-        let target = value.clamp(0, safe_duration as i32);
-        let is_forward = if target > 0 { 1 } else { 0 };
-        let next_accum = target.saturating_sub(safe_position as i32);
-        [next_accum, is_forward, target]
+        let target = position.seek_to(f64::from(value)).trunc() as i32;
+        let delta = target.saturating_sub(current_position);
+        let is_forward = i32::from(delta > 0);
+        [delta, is_forward, target]
     } else {
-        let is_forward = if value > 0 { 1 } else { 0 };
-        let next_position = safe_position + value as f32;
-        let next_accum = if (value < 0 && current_accum < 0) || (next_position > safe_duration) {
-            0
-        } else {
-            current_accum.saturating_add(value)
-        };
-        [next_accum, is_forward, value]
+        let pending = i64::from(current_accum).saturating_add(i64::from(value));
+        let min_delta = -i64::from(current_position);
+        let max_delta = i64::from(duration.saturating_sub(current_position));
+        let delta = pending.clamp(min_delta, max_delta) as i32;
+        let is_forward = i32::from(delta > 0);
+        [delta, is_forward, value]
     }
 }
 
@@ -676,8 +677,16 @@ mod tests {
         assert_eq!(saturated_boost[1], i32::MAX as f32);
 
         assert_eq!(
-            evaluate_seek_accumulation(10.0, 100.0, i32::MAX, 1, false)[0],
-            i32::MAX
+            evaluate_seek_accumulation(10.0, 100.0, i32::MAX, 1, false),
+            [90, 1, 1]
+        );
+        assert_eq!(
+            evaluate_seek_accumulation(5.0, 100.0, -20, -1, false),
+            [-5, 0, -1]
+        );
+        assert_eq!(
+            evaluate_seek_accumulation(80.0, 100.0, 0, 20, true),
+            [20, 1, 100]
         );
         assert_eq!(
             evaluate_seek_accumulation(f32::NAN, 100.0, 0, 20, true),

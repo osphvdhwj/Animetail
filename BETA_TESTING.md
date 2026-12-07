@@ -18,7 +18,7 @@ keytool -genkeypair -v \
 Encode the keystore as a single-line Base64 value:
 
 - Linux: `base64 -w 0 animetail-beta-upload.jks`
-- macOS: `base64 < animetail-beta-upload.jks | tr -d '\\n'`
+- macOS: `base64 < animetail-beta-upload.jks | tr -d '\n'`
 - PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("animetail-beta-upload.jks"))`
 
 In the GitHub repository, open **Settings → Secrets and variables → Actions → New repository secret** and add:

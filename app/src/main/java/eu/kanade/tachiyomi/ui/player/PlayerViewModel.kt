@@ -124,6 +124,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.runBlocking
 import logcat.LogPriority
 import tachiyomi.core.common.i18n.stringResource
@@ -334,6 +336,9 @@ class PlayerViewModel(
         override fun sizeOf(key: Long, value: Bitmap): Int = value.allocationByteCount.coerceAtLeast(1)
     }
     private var liveFrameFetchJob: Job? = null
+    // A retriever call is blocking and may outlive coroutine cancellation.
+    // Serialize extraction so rapid scrubbing never starts parallel decoders.
+    private val liveFrameExtractionMutex = Mutex()
     private var lastLiveFrameBucket = Long.MIN_VALUE
     private var liveFrameRenderedForBucket = Long.MIN_VALUE
     @Volatile
@@ -746,13 +751,16 @@ class PlayerViewModel(
                 val video = currentVideo.value
                 if (video != null) {
                     liveFrameFetchJob = viewModelScope.launchIO {
-                        val frame = extractSeekPreviewFrame(video, safePosition)
-                        if (frame != null) {
-                            liveFrameCache.put(frameBucket, frame)
-                            withUIContext {
-                                if (requestId == liveFrameRequestId && _isSeeking.value) {
-                                    liveFrameRenderedForBucket = frameBucket
-                                    _thumbnailImage.update { frame.asImageBitmap() }
+                        liveFrameExtractionMutex.withLock {
+                            if (requestId != liveFrameRequestId) return@withLock
+                            val frame = extractSeekPreviewFrame(video, safePosition)
+                            if (frame != null && requestId == liveFrameRequestId) {
+                                liveFrameCache.put(frameBucket, frame)
+                                withUIContext {
+                                    if (requestId == liveFrameRequestId && _isSeeking.value) {
+                                        liveFrameRenderedForBucket = frameBucket
+                                        _thumbnailImage.update { frame.asImageBitmap() }
+                                    }
                                 }
                             }
                         }
@@ -825,7 +833,7 @@ class PlayerViewModel(
 
             val frame = retriever.getFrameAtTime(
                 (positionSeconds * 1_000_000L).toLong().coerceAtLeast(0L),
-                MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                MediaMetadataRetriever.OPTION_CLOSEST,
             ) ?: return null
             val scale = minOf(1f, 480f / frame.width.coerceAtLeast(1))
             val targetWidth = (frame.width * scale).toInt().coerceAtLeast(1)

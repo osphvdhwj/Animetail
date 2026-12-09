@@ -50,7 +50,7 @@ class Trakt(
         const val CLIENT_ID = "8c0053aa008708d212e8d6651194866455110802f33c8ba82c5e7ee5f15d3a16"
         private const val CLIENT_SECRET = "24b1314e8a6f0176eb6c4249c72381e7aa1ef91f64743293676476a461fb20d4"
         const val REDIRECT_URI = "animetail://trakt-auth"
-        const val SCOPES = "public"
+        const val SCOPES = "public,private"
 
         private const val SEARCH_ID_PREFIX = "id:"
     }
@@ -129,7 +129,12 @@ class Trakt(
         }
     }
 
-    /** Trakt exposes watched history, not a complete watchlist/collection import. */
+    /** Trakt account-list imports require the private scope in addition to public access. */
+    suspend fun getWatchlistShows() = withContext(Dispatchers.IO) { api.getUserWatchlistShows() }
+
+    suspend fun getWatchlistMovies() = withContext(Dispatchers.IO) { api.getUserWatchlistMovies() }
+
+    /** Trakt exposes watched history and watchlists; collection import remains separate. */
     suspend fun getWatchedShows() = withContext(Dispatchers.IO) { api.getUserShows() }
 
     suspend fun getWatchedMovies() = withContext(Dispatchers.IO) { api.getUserMovies() }

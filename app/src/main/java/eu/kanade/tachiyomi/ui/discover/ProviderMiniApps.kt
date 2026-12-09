@@ -108,8 +108,8 @@ private fun SimklApp(c: TrackerProviderCapabilities, s: LocalTrackerSnapshot, a:
 @Composable
 private fun TraktApp(c: TrackerProviderCapabilities, s: LocalTrackerSnapshot, a: MiniActions, m: Modifier) =
     ProviderMiniApp(c, s, a, m, MiniSpec("Trakt", "Your watched shows and movies.", Color(0xFFED1C24),
-        menu("HOME" to "Dashboard", "WATCHED" to "Watched", "SHOWS" to "Shows", "MOVIES" to "Movies", "ACTIVITY" to "Sync activity", "ACCOUNT" to "Account"),
-        "Watched shows and movies are imported. Watchlist and collection imports are not currently implemented.", 5, ratings = false))
+        menu("HOME" to "Dashboard", "WATCHED" to "Watched", "WATCHLIST" to "Watchlist", "SHOWS" to "Shows", "MOVIES" to "Movies", "ACTIVITY" to "Sync activity", "ACCOUNT" to "Account"),
+        "Watched history and watchlist shows/movies are imported. Collection management is not yet exposed.", 5, ratings = false))
 
 @Composable
 private fun HikkaApp(c: TrackerProviderCapabilities, s: LocalTrackerSnapshot, a: MiniActions, m: Modifier) =

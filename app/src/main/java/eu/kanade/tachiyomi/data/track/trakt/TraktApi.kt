@@ -419,6 +419,44 @@ class TraktApi(private val client: OkHttpClient, private val interceptor: TraktI
     }
 
     /**
+     * Fetch a user's Trakt watchlist. Items are returned as stable Trakt IDs and titles.
+     * The same parser handles show and movie response envelopes.
+     */
+    fun getUserWatchlistShows(): List<eu.kanade.tachiyomi.data.track.trakt.dto.TraktLibraryItem> =
+        getUserListItems("shows", "show")
+
+    fun getUserWatchlistMovies(): List<eu.kanade.tachiyomi.data.track.trakt.dto.TraktLibraryItem> =
+        getUserListItems("movies", "movie")
+
+    private fun getUserListItems(
+        mediaPath: String,
+        mediaKey: String,
+    ): List<eu.kanade.tachiyomi.data.track.trakt.dto.TraktLibraryItem> {
+        val request = Request.Builder()
+            .url("$baseUrl/sync/watchlist/$mediaPath")
+            .applyTraktHeaders(includeContentType = false)
+            .get()
+            .build()
+        val response = authClient.newCall(request).execute()
+        check(response.isSuccessful) {
+            "Trakt watchlist $mediaPath request failed (${response.code})."
+        }
+        val root = json.parseToJsonElement(response.body.string()).jsonArray
+        return root.mapNotNull { element ->
+            runCatching {
+                val media = element.jsonObject[mediaKey]?.jsonObject ?: return@mapNotNull null
+                val ids = media["ids"]?.jsonObject
+                val traktId = ids?.get("trakt")?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+                val title = media["title"]?.jsonPrimitive?.contentOrNull
+                eu.kanade.tachiyomi.data.track.trakt.dto.TraktLibraryItem(
+                    traktId = traktId,
+                    title = title,
+                )
+            }.getOrNull()
+        }
+    }
+
+    /**
      * Remove a show's history entry for the authenticated user (best-effort).
      * Returns true if request succeeded.
      */

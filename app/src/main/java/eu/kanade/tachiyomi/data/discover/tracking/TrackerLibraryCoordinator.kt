@@ -80,7 +80,7 @@ class TrackerLibraryCoordinator(
             val limitation = when {
                 fullImport -> null
                 tracker.id == TrackerManager.TRAKT ->
-                    "Imports watched shows and movies only. Trakt watchlist and collection are not included."
+                    "Imports watched history and watchlists. Trakt collection import is not included."
                 else ->
                     "Imports existing Animetail-linked entries. A complete remote account-library importer is not implemented for this provider yet."
             }
@@ -666,6 +666,9 @@ class TrackerLibraryCoordinator(
         if (importRemoteAccounts && trakt.isLoggedIn) {
             try {
                 val watchedShows = trakt.getWatchedShows()
+                val watchedShowIds = watchedShows.mapTo(mutableSetOf()) { it.traktId }
+                val watchedMovies = trakt.getWatchedMovies()
+                val watchedMovieIds = watchedMovies.mapTo(mutableSetOf()) { it.traktId }
                 watchedShows.forEach { item ->
                     val title = item.title?.takeIf { it.isNotBlank() } ?: return@forEach
                     imported += LocalTrackerEntry(
@@ -691,7 +694,6 @@ class TrackerLibraryCoordinator(
                         ),
                     )
                 }
-                val watchedMovies = trakt.getWatchedMovies()
                 watchedMovies.forEach { item ->
                     val title = item.title?.takeIf { it.isNotBlank() } ?: return@forEach
                     imported += LocalTrackerEntry(
@@ -715,9 +717,55 @@ class TrackerLibraryCoordinator(
                         ),
                     )
                 }
+
+                // Keep watchlist entries separate from watched history. A title already
+                // present in history keeps its watched progress/status instead of being
+                // overwritten as "plan to watch".
+                val watchlistShows = trakt.getWatchlistShows()
+                watchlistShows.filterNot { it.traktId in watchedShowIds }.forEach { item ->
+                    val title = item.title?.takeIf { it.isNotBlank() } ?: return@forEach
+                    imported += LocalTrackerEntry(
+                        id = "",
+                        mediaType = "ANIME",
+                        title = title,
+                        status = "PLANNING",
+                        providers = listOf(
+                            ProviderTrackingState(
+                                trackerId = TrackerManager.TRAKT,
+                                providerName = "Trakt",
+                                remoteId = item.traktId,
+                                libraryId = item.traktId,
+                                trackingUrl = "https://trakt.tv/shows/${item.traktId}",
+                                status = eu.kanade.tachiyomi.data.track.trakt.Trakt.PLAN_TO_WATCH.toString(),
+                            ),
+                        ),
+                    )
+                }
+                val watchlistMovies = trakt.getWatchlistMovies()
+                watchlistMovies.filterNot { it.traktId in watchedMovieIds }.forEach { item ->
+                    val title = item.title?.takeIf { it.isNotBlank() } ?: return@forEach
+                    imported += LocalTrackerEntry(
+                        id = "",
+                        mediaType = "ANIME",
+                        title = title,
+                        totalUnits = 1L,
+                        status = "PLANNING",
+                        providers = listOf(
+                            ProviderTrackingState(
+                                trackerId = TrackerManager.TRAKT,
+                                providerName = "Trakt",
+                                remoteId = item.traktId,
+                                libraryId = item.traktId,
+                                trackingUrl = "https://trakt.tv/movies/${item.traktId}",
+                                status = eu.kanade.tachiyomi.data.track.trakt.Trakt.PLAN_TO_WATCH.toString(),
+                                totalUnits = 1L,
+                            ),
+                        ),
+                    )
+                }
             } catch (error: Exception) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
-                providerErrors[TrackerManager.TRAKT] = error.message ?: "Trakt watched-history import failed."
+                providerErrors[TrackerManager.TRAKT] = error.message ?: "Trakt account-list import failed."
             }
         }
 

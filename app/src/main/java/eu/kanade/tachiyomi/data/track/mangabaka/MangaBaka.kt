@@ -116,6 +116,9 @@ class MangaBaka(id: Long) :
 
     suspend fun getMangaDetails(id: Long): MangaTrackSearch? = api.getMangaDetails(id)
 
+    suspend fun getMangaDetails(ids: Collection<Long>): Map<Long, MangaTrackSearch> =
+        api.getMangaDetails(ids)
+
     override suspend fun searchManga(query: String): List<MangaTrackSearch> {
         if (query.startsWith(SEARCH_ID_PREFIX)) {
             query.substringAfter(SEARCH_ID_PREFIX).trim().toIntOrNull()?.let { id ->

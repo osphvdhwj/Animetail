@@ -10,11 +10,14 @@ SELECT
     animes.cover_last_modified,
     episodes.episode_number AS episodeNumber,
     animehistory.last_seen AS seenAt,
+    animehistorystatsView.watchedCount AS watchedCount,
     max_last_seen.last_seen AS maxSeenAt,
     max_last_seen.episode_id AS maxSeenAtEpisodeId
 FROM animes
 JOIN episodes
 ON animes._id = episodes.anime_id
+JOIN animehistorystatsView
+ON animes._id = animehistorystatsView.anime_id
 JOIN animehistory
 ON episodes._id = animehistory.episode_id
 JOIN (
@@ -40,7 +43,8 @@ SELECT
     episodes.seen AS seen,
     episodes.last_second_seen AS lastSecondSeen,
     episodes.total_seconds AS totalSeconds,
-    animehistoryView.seenAt
+    animehistoryView.seenAt,
+    animehistoryView.watchedCount
 FROM animehistoryView
 JOIN episodes
 ON animehistoryView.episodeId = episodes._id

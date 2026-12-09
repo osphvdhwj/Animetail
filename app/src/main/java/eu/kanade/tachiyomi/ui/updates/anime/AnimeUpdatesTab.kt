@@ -205,19 +205,17 @@ fun Screen.animeUpdatesTab(
                     onClick = { viewModel.showFilterDialog() },
                 ),
                 AppBar.Action(
-                    title = stringResource(MR.strings.action_view_upcoming),
-                    icon = Icons.Outlined.CalendarMonth,
-                    onClick = { navigator.push(UpcomingAnimeScreen()) },
-                ),
-                AppBar.Action(
-                    title = stringResource(TLMR.strings.updates_mark_all_seen),
-                    icon = Icons.Outlined.DoneAll,
-                    onClick = { viewModel.markAllUpdatesSeen() },
-                ),
-                AppBar.Action(
                     title = stringResource(MR.strings.action_update_library),
                     icon = Icons.Outlined.Refresh,
                     onClick = { viewModel.updateLibrary() },
+                ),
+                AppBar.OverflowAction(
+                    title = stringResource(MR.strings.action_view_upcoming),
+                    onClick = { navigator.push(UpcomingAnimeScreen()) },
+                ),
+                AppBar.OverflowAction(
+                    title = stringResource(TLMR.strings.updates_mark_all_seen),
+                    onClick = { viewModel.markAllUpdatesSeen() },
                 ),
             )
         },

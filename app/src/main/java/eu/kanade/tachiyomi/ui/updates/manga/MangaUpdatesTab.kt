@@ -179,19 +179,17 @@ fun Screen.mangaUpdatesTab(
                     onClick = { viewModel.showFilterDialog() },
                 ),
                 AppBar.Action(
-                    title = stringResource(MR.strings.action_view_upcoming),
-                    icon = Icons.Outlined.CalendarMonth,
-                    onClick = { navigator.push(UpcomingMangaScreen()) },
-                ),
-                AppBar.Action(
-                    title = stringResource(TLMR.strings.updates_mark_all_read),
-                    icon = Icons.Outlined.DoneAll,
-                    onClick = { viewModel.markAllUpdatesRead() },
-                ),
-                AppBar.Action(
                     title = stringResource(MR.strings.action_update_library),
                     icon = Icons.Outlined.Refresh,
                     onClick = { viewModel.updateLibrary() },
+                ),
+                AppBar.OverflowAction(
+                    title = stringResource(MR.strings.action_view_upcoming),
+                    onClick = { navigator.push(UpcomingMangaScreen()) },
+                ),
+                AppBar.OverflowAction(
+                    title = stringResource(TLMR.strings.updates_mark_all_read),
+                    onClick = { viewModel.markAllUpdatesRead() },
                 ),
             )
         },

@@ -1,138 +1,90 @@
+# Animetail
+
+Animetail is an open-source Android app for discovering, organizing, reading, and watching anime and manga. It combines source-based browsing, a local library, a built-in media player and reader, discovery tools, and integrations with supported tracking services.
+
+> **Status: pre-release / beta preparation.** The project is under active development. Features and provider integrations may be incomplete, change between builds, or behave differently depending on the source or service. Do not treat beta builds as stable releases.
+
 <div align="center">
 
-<a href="https://github.com/osphvdhwj/Animetail">
-    <img src="./.github/assets/icon.png" alt="Aniyomi Plus logo" title="Aniyomi Plus" width="96"/>
-</a>
-
-# Aniyomi Plus 🚀
-
-### The ultimate all-in-one Anime, Manga, Manhwa, Tracking & Standalone Video Player powerhouse for Android.
-Built upon **Mihon**, **Aniyomi**, **Kuukiyomi**, and **Animetail**, supercharged with a **Unified Frosted Glass & Spring Motion Design System (`DS`)**, **Rust Native Core Engine**, **DailyAL Discover Experience**, **High-Performance MPV Video Player**, and **Universal Multi-Tracker Hub**.
-
-[![GitHub Release](https://img.shields.io/badge/Release-Aniyomi%20Plus-6366f1?style=for-the-badge&logo=android)](https://github.com/osphvdhwj/Animetail/releases)
-[![Architecture](https://img.shields.io/badge/ABI-arm64--v8a-emerald?style=for-the-badge)](https://github.com/osphvdhwj/Animetail)
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=for-the-badge)](/LICENSE)
-[![Developer](https://img.shields.io/badge/Developer-@osphvdhwj-blueviolet?style=for-the-badge&logo=github)](https://github.com/osphvdhwj)
+[![Android](https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white)](https://www.android.com/)
+[![Language](https://img.shields.io/badge/Primary%20language-Kotlin-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
+[![Native core](https://img.shields.io/badge/Native%20core-Rust-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue)](LICENSE)
+[![Releases](https://img.shields.io/github/v/release/osphvdhwj/Animetail?include_prereleases&label=latest%20release)](https://github.com/osphvdhwj/Animetail/releases)
 
 </div>
 
----
+## What Animetail offers
 
-## 🌟 Key Features & Innovations
+- **Anime and manga library** — organize titles and keep track of your local reading and watching progress.
+- **Source-based browsing** — browse and search content through supported extensions/sources. Availability and reliability depend on each third-party source.
+- **Reader** — read supported manga and comic formats with configurable reading behavior.
+- **Built-in video player** — play supported local files and compatible network streams using the app's media playback stack.
+- **Discovery** — explore media information, recommendations, rankings, and airing information where supported by the connected metadata services.
+- **Tracking integrations** — connect supported third-party tracking services and update title status or progress. The available actions vary by provider.
+- **Native Rust component** — selected core operations are implemented in Rust and packaged for the currently configured Android ABI.
 
-### 🌸 1. Complete DailyAL Discover Architecture
-* **Segmented Mode Picker**: Pill-shaped switcher with smooth animated containers (`[ 🎬 Anime | 📅 Airing | 📖 Manga | 🏷️ Genres ]`).
-* **Quick Action Controls**:
-  * 🎲 **Lucky Random Roll**: Picks a surprise trending anime or manga with one tap.
-  * 🌸 **Seasonal Release Chart**: Full season overview with format filters (TV, Movie, OVA, ONA, Specials).
-  * 🏆 **Top 100 Leaderboards**: Quick access to all-time top-rated media worldwide.
-* **DailyAL Ranking Categories Grid (`AllRankingWidget`)**:
-  * 2-column adaptive category cards for Top Airing, Top Upcoming, Most Popular, Anime Movies, Light Novels, Manhwa, and Oneshots.
-* **Search Tag Filter Strip**: Quick-tag chips (`#all`, `#airing`, `#upcoming`, `#bypopularity`, `#favorite`, `#movie`, `#special`, `#ova`, `#ona`) for instant filtered exploration.
-* **DailyAL Media Cards (`AnimeGridCard`)**: 140dp width, 1/1.4 aspect ratio with gold/silver/bronze rank badges (`#1`, `#2`, `#3`), star score pills, format indicators, and `VisibleSection` headers with `"View All →"`.
-* **7-Day Airing Calendar**: Day-by-day airing schedule with real-time broadcast countdowns (`Ep 8 airs in 2h 15m`).
-* **AllGenreWidget**: 18+ vibrant genre & theme cards with colorful indicators and emojis.
+The list describes the app's current areas of functionality, not a guarantee that every feature works with every source, title, device, or provider. Some areas are experimental and are expected to improve during beta testing.
 
----
+## Beta testing
 
-### ⚡ 2. Double-Tap Navigation & Global Anime Power Hub
-* **Double-Tap Bottom Navigation**: Double-tapping the Discover tab icon in the bottom navigation bar instantly opens the **✨ Discover Power Hub**.
-* **Smart Reselect (Single Tap on Active Tab)**:
-  * If scrolled down, smoothly animates back to the top of the feed.
-  * If already at the top, launches the Power Features Hub.
-* **Global Power Features Hub (`GlobalAnimeFeaturesSheet`)**:
-  * 🎵 **Trending Anime Soundtracks & Theme Songs (OSTs)** *(from Dantotsu / Saikou)*: Preview viral opening & ending themes (Creepy Nuts, YOASOBI, King Gnu, Ado, Tatsuya Kitani) with 1-tap playback.
-  * 🎙️ **Popular Seiyuu & Voice Talent Spotlight** *(from DailyAL / MAL)*: Browse celebrated voice actors (Kenjiro Tsuda, Hiroshi Kamiya, Saori Hayami, Mamoru Miyano, Rie Takahashi) and their iconic roles.
-  * 🔄 **Universal Multi-Sync Dashboard**: Quick synchronization across AniList, MyAnimeList, Kitsu, Shikimori, and Simkl.
+The first beta is intended to gather feedback on installation, stability, core navigation, library management, source browsing, reading, playback, and tracking integrations.
 
----
+- Beta builds are **pre-release software** and may contain bugs, incomplete features, performance issues, or data-loss risks.
+- Back up your library and app data before installing a beta or changing builds.
+- Report reproducible issues through [GitHub Issues](https://github.com/osphvdhwj/Animetail/issues). Include the app version, Android version, device/ABI, steps to reproduce, expected behavior, and actual behavior. Remove personal information, access tokens, cookies, and private URLs from logs or screenshots.
+- See [BETA_TESTING.md](BETA_TESTING.md) for the tester checklist and release notes guidance.
 
-### 🃏 3. Refined Tinder Discovery Deck
-* **Disappear & Reappear on Swipe**: During active card drag gestures, bottom buttons and control chips automatically fade away, leaving the artwork completely clean and unobstructed. Controls smoothly fade back when the card is released or transitions.
-* **Zero Harsh Dividing Lines**: Borderless M3 tonal surfaces and seamless multi-stop fractional gradients—no hardcoded pixel gradient cutoff lines or thick borders.
-* **⏮️ Undo / Rewind**: Accidentally passed a card? Tap the Rewind button to spring it right back onto the deck.
-* **🔎 Search in Sources**: Instant bridge to search your installed extension sources (`GlobalAnimeSearchScreen` / `GlobalMangaSearchScreen`) directly from the card.
-* **🏷️ Media Type Filter**: Toggle deck between `[ All | 🎬 Anime | 📖 Manga ]`.
+### Download
 
----
+Official builds will be published on the [GitHub Releases page](https://github.com/osphvdhwj/Animetail/releases). Only install APKs from the official repository.
 
-### 🎬 4. Standalone Video Player Engine (mpvEx Architecture)
-* **Play Any External Video**: Built-in MPV hardware-accelerated playback for local and network video streams.
-* **Full Media & Storage Permissions**: Seamless runtime permission flow supporting Android 13+ (`READ_MEDIA_VIDEO`, `READ_MEDIA_AUDIO`) with All Files Access fallback.
-* **Automatic External Subtitle Detection**: Direct POSIX file descriptor resolution via `/proc/self/fd` so MPV automatically detects and loads same-folder subtitle files (`.srt`, `.ass`).
-* **Universal System Intent Handler**: Comprehensive intent-filters for 20+ media formats (`.mp4`, `.mkv`, `.webm`, `.avi`, `.mov`, `.flv`, `.ts`, `.m2ts`, `.m3u8`, `.3gp`, `.wmv`, etc.) and `ACTION_SEND`.
-* **Zero Root Dependency**: No root access or symlink scripts required.
-* **Quick Access File Pickers**: Open local files anytime from More Screen, More Tab, or Network Stream Screen.
+The current Android build configuration targets **arm64-v8a**. Check the release notes for the exact version, supported ABI, known issues, and upgrade notes before installing.
 
----
+## Building from source
 
-### 🌐 5. Universal Multi-Tracker Client Hub
-* **Two-Way Sync**: Connect with **AniList**, **MyAnimeList (MAL)**, **Kitsu**, **Shikimori**, **Bangumi**, **Simkl**, and **MangaUpdates**.
-* **In-App Tracking Manager**: 1-tap status chips (`Watching`, `Plan to Watch`, `Completed`, `On Hold`, `Dropped`), live progress steppers (`[-] 12 / 24 [+]`), and score distribution charts.
+### Requirements
 
----
+- JDK **21** (the repository's `.java-version` specifies 21)
+- Android SDK and Android NDK **r28c**
+- Rust stable toolchain with the `aarch64-linux-android` target
+- Android SDK Build Tools and the platform components required by the Gradle build
 
-### 📖 6. Multi-Format Reading Engine
-* **Universal Format Support**:
-  * 🇰🇷 **Manhwa (Webtoons)** — Continuous vertical scrolling with custom cyan accents.
-  * 🇨🇳 **Manhua** — High-resolution color reading optimization.
-  * 📚 **Light Novels** — Text and EPUB rendering support.
-  * 🇯🇵 **Manga** — Right-to-left and dual-page spread modes.
-  * 📑 **One-Shots & Anthologies** — Distinct category badges.
+### Build a debug APK
 
----
+On Linux/macOS:
 
-### 🍏 7. Unified Frosted Glass UI & Spring Motion (`DS`)
-* **App-Wide Design System (`tachiyomi.presentation.core.design.DS`)**: Cohesive corner radii (`8dp`–`24dp` & pill capsules), specular hairline glass borders, high-legibility `0.96f` modal/sheet/dialog overlays (`AppAlertDialog`, `AdaptiveSheet`, `TabbedDialog`, `DropdownMenu`), and medium-bouncy spring physics (`bouncyPress`, `bouncyClickable`, `bouncyCombinedClickable`).
-* **Morphing Floating Navigation Island**: Animates smoothly into a compact floating pill on scroll and expands cleanly with bouncy selection indicators.
-* **Redesigned Player HUD, Reader Overlays, Discover, History, More & Grouped Settings**: Frosted dark glass video player HUD (`playerFrostedGlass`), floating capsule manga reader bars, grouped frosted preference cards, unified Bento Stats cards, and streamlined History cards without cluttered action buttons.
+```bash
+rustup target add aarch64-linux-android
+./gradlew :app:assembleDebug
+```
 
----
+On Windows PowerShell:
 
-### 🦀 8. Rust Native Core (`animetail_core` + `RustCoreEngine`)
-* **Zero-Overhead Native Acceleration (`libanimetail_rust.so`)**: Fuzzy ranking, canonical title normalization, natural media-number sorting, FNV-1a hashing, reader page/download scheduling, library filtering, and video aspect/gesture calculations compiled to native `arm64-v8a` JNI with a deterministic pure-JVM fallback (`RustCoreEngineTest`).
-
----
-
-### 📦 9. Extension Installer & UX Polish
-* **Rooted APK Installer (`RootInstaller`)**: Fixed root extension installation via `su -c` with main-thread error/toast dispatching.
-* **Next Episode Autoplay & AniSkip**: 20-second countdown card, floating "Skip Intro" / "Skip Outro" pill, and press-and-hold 2X speed boost.
-* **Scroll-Aware FAB**: Slides and scales smoothly with feed scroll state.
-* **Unique Modern Emblem**: Bespoke cosmic obsidian gradient launcher background with radiant manga-and-play vector icon.
-
----
-
-## 🛠️ Build & Installation
-
-### Local Single APK Build (`arm64-v8a`)
-Run the automated build script in PowerShell:
 ```powershell
-.\build_and_export.ps1
-```
-The output APK will be placed in:
-```text
-C:\platform-tools\APKs\AniyomiPlus-arm64-v8a-debug.apk
+rustup target add aarch64-linux-android
+.\gradlew.bat :app:assembleDebug
 ```
 
-### GitHub Actions Release Build (Production APK)
-1. Push a release tag to GitHub:
-   ```bash
-   git tag v1.0.0
-   git push origin v1.0.0
-   ```
-2. Or go to the **Actions** tab on GitHub → select **"Build Release APK"** → click **"Run workflow"**.
-3. A small, signed, production release APK will be compiled and attached directly to the GitHub Release.
+The APK is generated under `app/build/outputs/apk/debug/`. The debug variant uses a separate application ID suffix and is intended for development/testing.
 
----
+### Beta release build
 
-## 🌐 Repository & Developer
-* **Developer**: [@osphvdhwj](https://github.com/osphvdhwj)
-* **Repository**: [https://github.com/osphvdhwj/Animetail](https://github.com/osphvdhwj/Animetail)
-* **Releases**: [https://github.com/osphvdhwj/Animetail/releases](https://github.com/osphvdhwj/Animetail/releases)
-* **About the Project**: See [ABOUTME.md](ABOUTME.md)
+Beta releases are built by GitHub Actions from a pushed `beta-v*` tag. The workflow builds the arm64-v8a release APK, runs the configured validation tasks, signs the APK using the repository's beta signing secrets, verifies the signature, calculates a SHA-256 checksum, and creates a **draft pre-release** for maintainer review.
 
----
+See [BETA_TESTING.md](BETA_TESTING.md) for the one-time signing-secret setup and exact tag/release procedure. A draft release is not public until a maintainer publishes it.
 
-## 📄 License
-Aniyomi Plus is free and open source software licensed under the [Apache License 2.0](/LICENSE).
+## Project details
 
+- **Repository:** [osphvdhwj/Animetail](https://github.com/osphvdhwj/Animetail)
+- **Issues and feedback:** [GitHub Issues](https://github.com/osphvdhwj/Animetail/issues)
+- **Releases:** [GitHub Releases](https://github.com/osphvdhwj/Animetail/releases)
+- **Developer:** [@osphvdhwj](https://github.com/osphvdhwj)
+
+## Third-party content and services
+
+Animetail is a client application. Sources, extensions, metadata services, tracking providers, and media servers may be operated by third parties and are not necessarily affiliated with or maintained by this project. Their availability, terms, content, and privacy practices are controlled by their respective operators. Users are responsible for complying with applicable laws and the terms of services they use.
+
+## License
+
+Animetail is distributed under the [Apache License 2.0](LICENSE), unless otherwise noted for individual components or bundled third-party assets. See the relevant component notices and licenses for details.

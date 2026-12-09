@@ -157,6 +157,7 @@ private enum class DiscoverSection(val index: Int) {
     Overview(8),
     Library(9),
     Services(10),
+    ProviderWorkspace(11),
     ;
 
     companion object {
@@ -345,6 +346,7 @@ data object TrackingTab : VoyagerTab {
         val swipeBothSides by discoverPrefs.swipeBothSidesDismiss().asState(scope)
 
         var selectedSection by remember { mutableStateOf(DiscoverSection.Overview) }
+        var selectedProviderId by rememberSaveable { mutableStateOf(-1L) }
         var lastBrowseIsManga by rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(selectedSection) {
             when (selectedSection) {
@@ -398,6 +400,8 @@ data object TrackingTab : VoyagerTab {
         BackHandler(enabled = searchQuery != null || selectedSection != DiscoverSection.Overview) {
             if (searchQuery != null) {
                 screenModel.updateSearchQuery(null)
+            } else if (selectedSection == DiscoverSection.ProviderWorkspace) {
+                selectedSection = DiscoverSection.Services
             } else if (
                 selectedSection in setOf(
                     DiscoverSection.Airing,
@@ -675,7 +679,7 @@ data object TrackingTab : VoyagerTab {
                 val workspacePage = when (selectedSection) {
                     DiscoverSection.Overview -> TrackerWorkspacePage.OVERVIEW
                     DiscoverSection.Library -> TrackerWorkspacePage.LIBRARY
-                    DiscoverSection.Services -> TrackerWorkspacePage.SERVICES
+                    DiscoverSection.Services, DiscoverSection.ProviderWorkspace -> TrackerWorkspacePage.SERVICES
                     DiscoverSection.SyncHub -> TrackerWorkspacePage.SYNC
                     else -> TrackerWorkspacePage.DISCOVER
                 }
@@ -1015,7 +1019,23 @@ data object TrackingTab : VoyagerTab {
                                 snapshot = trackerLibrarySnapshot,
                                 onManageAccounts = { navigator.push(SettingsTrackingScreen) },
                                 onProviderSyncChanged = screenModel::setTrackerProviderSyncEnabled,
+                                onOpenProvider = { trackerId ->
+                                    selectedProviderId = trackerId
+                                    selectedSection = DiscoverSection.ProviderWorkspace
+                                },
                             )
+                        }
+                        DiscoverSection.ProviderWorkspace -> {
+                            trackerProviderCapabilities.firstOrNull { it.trackerId == selectedProviderId }?.let { capability ->
+                                TrackerProviderWorkspaceScreen(
+                                    capability = capability,
+                                    snapshot = trackerLibrarySnapshot,
+                                    onManageAccounts = { navigator.push(SettingsTrackingScreen) },
+                                    onSync = screenModel::syncPendingTrackerChanges,
+                                    onProviderSyncChanged = screenModel::setTrackerProviderSyncEnabled,
+                                    onOpenTrackingUrl = { url -> uriHandler.openUri(url) },
+                                )
+                            }
                         }
                         DiscoverSection.SyncHub -> {
                             TrackerSyncScreen(

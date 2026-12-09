@@ -558,6 +558,7 @@ internal fun TrackerServicesScreen(
     snapshot: LocalTrackerSnapshot,
     onManageAccounts: () -> Unit,
     onProviderSyncChanged: (Long, Boolean) -> Unit,
+    onOpenProvider: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize()) {
@@ -647,6 +648,9 @@ internal fun TrackerServicesScreen(
                     }
                     service.limitation?.let {
                         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    TextButton(onClick = { onOpenProvider(service.trackerId) }) {
+                        Text("Open ${service.name} workspace")
                     }
                 }
                 HorizontalDivider()
@@ -937,6 +941,144 @@ internal fun TrackerSyncScreen(
                         modifier = Modifier.padding(vertical = 12.dp),
                     )
                 }
+            }
+        }
+    }
+}
+
+
+/** Provider-scoped workspace; only exposes fields and actions supported by the current adapter. */
+@Composable
+internal fun TrackerProviderWorkspaceScreen(
+    capability: TrackerProviderCapabilities,
+    snapshot: LocalTrackerSnapshot,
+    onManageAccounts: () -> Unit,
+    onSync: () -> Unit,
+    onProviderSyncChanged: (Long, Boolean) -> Unit,
+    onOpenTrackingUrl: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var selectedMedia by rememberSaveable(capability.trackerId) { mutableStateOf("ALL") }
+    var selectedStatus by rememberSaveable(capability.trackerId) { mutableStateOf("ALL") }
+    var query by rememberSaveable(capability.trackerId) { mutableStateOf("") }
+    val linked = snapshot.entries.mapNotNull { entry ->
+        entry.providers.firstOrNull { it.trackerId == capability.trackerId }?.let { entry to it }
+    }
+    val enabled = linked.any { it.second.syncEnabled }
+    val pending = snapshot.pendingChanges.count { it.trackerId == capability.trackerId }
+    val successful = snapshot.syncHistory.count { it.trackerId == capability.trackerId && it.outcome == "SUCCESS" }
+    val failed = snapshot.syncHistory.count { it.trackerId == capability.trackerId && it.outcome == "FAILED" }
+    val visible = linked.filter { (entry, provider) ->
+        (selectedMedia == "ALL" || entry.mediaType.equals(selectedMedia, true)) &&
+            (selectedStatus == "ALL" || entry.status.equals(selectedStatus, true) || provider.status.equals(selectedStatus, true)) &&
+            (query.isBlank() || entry.title.contains(query, true) || entry.alternateTitles.any { it.contains(query, true) })
+    }.sortedBy { it.first.title.lowercase() }
+
+    Column(modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            item {
+                Text(capability.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(
+                    if (capability.loggedIn) "Account connected" else "Account not connected",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (capability.loggedIn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text("Dedicated workspace · provider-linked data stays separate from other services.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TrackerMetric("Titles", linked.size.toString(), Modifier.weight(1f))
+                    TrackerMetric("Queued", pending.toString(), Modifier.weight(1f))
+                    TrackerMetric("Synced", successful.toString(), Modifier.weight(1f))
+                    TrackerMetric("Failed", failed.toString(), Modifier.weight(1f))
+                }
+            }
+            item { HorizontalDivider() }
+            item {
+                Text("Provider controls", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    when {
+                        capability.importsFullAccountLibrary -> "This integration supports full account-library import."
+                        capability.importsExistingAnimetailLinks -> "This integration currently exposes linked Animetail entries; full account import is not available."
+                        else -> "This integration has no account-library importer in the current adapter."
+                    },
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (linked.isNotEmpty()) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Sync this service", style = MaterialTheme.typography.bodyMedium)
+                            Text(if (enabled) "Provider updates are enabled" else "Provider updates are paused",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(checked = enabled, onCheckedChange = { onProviderSyncChanged(capability.trackerId, it) })
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = onManageAccounts) { Text("Account & login") }
+                    Button(onClick = onSync, enabled = pending > 0) { Text("Sync queued") }
+                }
+            }
+            item { HorizontalDivider() }
+            item {
+                Text("Your ${capability.name} library", style = MaterialTheme.typography.titleMedium)
+                Text("Provider-native status, progress and score are shown where Animetail has them. The offline library remains available when this account is disconnected.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (capability.supportsAnime && capability.supportsManga) {
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("ALL", "ANIME", "MANGA").forEach { type ->
+                            FilterChip(selected = selectedMedia == type, onClick = { selectedMedia = type },
+                                label = { Text(if (type == "ALL") "All" else type.lowercase().replaceFirstChar { it.uppercase() }) })
+                        }
+                    }
+                }
+            }
+            item {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("ALL", "CURRENT", "PLANNING", "COMPLETED", "PAUSED", "DROPPED", "REPEATING").forEach { status ->
+                        FilterChip(selected = selectedStatus == status, onClick = { selectedStatus = status },
+                            label = { Text(status.lowercase().replaceFirstChar { it.uppercase() }) })
+                    }
+                }
+            }
+            item {
+                OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
+                    singleLine = true, label = { Text("Search this provider's library") })
+            }
+            if (visible.isEmpty()) {
+                item {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 28.dp)) {
+                        Text("No matching titles", style = MaterialTheme.typography.titleMedium)
+                        Text(if (linked.isEmpty()) "Connect this service and import its supported library, or add provider links from a title in Animetail."
+                            else "Try another status, media type or search term.",
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            } else {
+                items(visible, key = { it.first.id }) { (entry, provider) ->
+                    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                        Text(entry.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text("${entry.mediaType} · ${provider.status.ifBlank { entry.status }} · ${provider.progress.toInt()}/${provider.totalUnits.takeIf { it > 0L } ?: entry.totalUnits}",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (provider.score > 0.0) Text("Provider score: ${provider.score}/10", style = MaterialTheme.typography.labelSmall)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (provider.trackingUrl.isNotBlank()) {
+                                TextButton(onClick = { onOpenTrackingUrl(provider.trackingUrl) }) { Text("Open on ${capability.name}") }
+                            }
+                            if (provider.isPrivate) Text("Private", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
+                        }
+                    }
+                    HorizontalDivider()
+                }
+            }
+            item {
+                capability.limitation?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
     }

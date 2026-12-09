@@ -68,7 +68,8 @@ SELECT
     episodes.seen AS seen,
     episodes.last_second_seen AS lastSecondSeen,
     episodes.total_seconds AS totalSeconds,
-    animehistoryView.seenAt
+    animehistoryView.seenAt,
+    animehistoryView.watchedCount
 FROM animehistoryView
 JOIN episodes
 ON animehistoryView.episodeId = episodes._id

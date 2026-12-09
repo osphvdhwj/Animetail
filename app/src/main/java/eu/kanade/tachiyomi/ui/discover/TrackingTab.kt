@@ -1034,6 +1034,15 @@ data object TrackingTab : VoyagerTab {
                                     onSync = screenModel::syncPendingTrackerChanges,
                                     onProviderSyncChanged = screenModel::setTrackerProviderSyncEnabled,
                                     onOpenTrackingUrl = { url -> uriHandler.openUri(url) },
+                                    onUpdateEntry = { entryId, progress, status, score, trackerId ->
+                                        screenModel.updateOfflineTrackerEntry(
+                                            entryId = entryId,
+                                            progress = progress,
+                                            status = status,
+                                            score = score,
+                                            targetTrackerIds = setOf(trackerId),
+                                        )
+                                    },
                                 )
                             }
                         }

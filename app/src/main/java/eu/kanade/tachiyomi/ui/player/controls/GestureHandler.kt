@@ -83,7 +83,6 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import kotlin.math.abs
 
-private val HOLD_SPEED_OPTIONS = listOf(0.25f, 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 2.5f, 3.0f)
 
 @Composable
 fun GestureHandler(
@@ -113,6 +112,13 @@ fun GestureHandler(
     val enableHoldToSpeed by gesturePreferences.enableHoldToSpeed().collectAsState()
     val enablePinchToZoom by gesturePreferences.enablePinchToZoom().collectAsState()
     val defaultHoldSpeed by gesturePreferences.defaultHoldSpeed().collectAsState()
+    val holdSpeedSteps by gesturePreferences.holdSpeedSteps().collectAsState()
+    val holdSpeedOptions = remember(holdSpeedSteps) {
+        holdSpeedSteps.split(",").mapNotNull { it.trim().toFloatOrNull() }
+            .filter { it in 0.25f..5f }.distinct().sorted()
+            .ifEmpty { listOf(0.5f, 1f, 1.5f, 2f, 2.5f, 3f, 3.5f, 4f, 5f) }
+    }
+    val holdSpeedLocked by viewModel.isHoldSpeedLocked.collectAsState()
     val volumeBoostingCap by audioPreferences.volumeBoostCap().collectAsState()
 
     val currentVolume by viewModel.currentVolume.collectAsState()
@@ -198,7 +204,8 @@ fun GestureHandler(
                     var seekStartingX = downX
                     var pendingSeekTarget: Int? = null
                     var lastMpvSeekMs = 0L
-                    var holdSpeedStartIdx = 3
+                    var holdSpeedStartIdx = 0
+                    var shouldToggleHoldSpeedLock = false
 
                     var vertStartY = 0f
                     var mpvVolStartY = 0f
@@ -207,6 +214,17 @@ fun GestureHandler(
                     var origBrightness = 0f
 
                     fun finishDrag() {
+                        if (axisLock == 4 && shouldToggleHoldSpeedLock) {
+                            if (holdSpeedLocked) {
+                                viewModel.unlockHoldSpeed()
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                viewModel.playerUpdate.update { PlayerUpdates.ShowText("Speed unlocked") }
+                            } else {
+                                viewModel.lockHoldSpeed()
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                viewModel.playerUpdate.update { PlayerUpdates.ShowText("Speed locked") }
+                            }
+                        }
                         if (axisLock == 1) {
                             if (viewModel.isHoldingSpeed.value) {
                                 viewModel.stopHoldSpeed()
@@ -289,9 +307,9 @@ fun GestureHandler(
                                     axisLock = 1
                                     seekStartingX = curX
                                     val curSpeed = viewModel.mpv.getPropertyDouble("speed")?.toFloat() ?: defaultHoldSpeed
-                                    holdSpeedStartIdx = HOLD_SPEED_OPTIONS.indices.minByOrNull { idx ->
-                                        abs(HOLD_SPEED_OPTIONS[idx] - curSpeed)
-                                    } ?: 3
+                                    holdSpeedStartIdx = holdSpeedOptions.indices.minByOrNull { idx ->
+                                        abs(holdSpeedOptions[idx] - curSpeed)
+                                    } ?: 0
                                 } else if (seekGesture && abs(totalDx) > touchSlop && abs(totalDx) > abs(totalDy) * 1.15f) {
                                     axisLock = 1
                                     seekStartingX = curX
@@ -299,6 +317,9 @@ fun GestureHandler(
                                     wasPlayerPausedBeforeDrag = viewModel.paused.value
                                     viewModel.pause()
                                     viewModel.updateIsSeeking(true)
+                                } else if ((viewModel.isHoldingSpeed.value || holdSpeedLocked) && abs(totalDy) > touchSlop && abs(totalDy) > abs(totalDx) * 1.15f) {
+                                    axisLock = 4
+                                    shouldToggleHoldSpeedLock = true
                                 } else if (gestureVolumeBrightness && abs(totalDy) > touchSlop && abs(totalDy) > abs(totalDx) * 1.15f) {
                                     axisLock = 2
                                     prevSingleY = curY
@@ -318,9 +339,9 @@ fun GestureHandler(
                                             startSpeedIdx = holdSpeedStartIdx,
                                             startX = seekStartingX,
                                             curX = curX,
-                                            speedsLen = HOLD_SPEED_OPTIONS.size,
+                                            speedsLen = holdSpeedOptions.size,
                                         )
-                                        val nextSpeed = HOLD_SPEED_OPTIONS[newIndex]
+                                        val nextSpeed = holdSpeedOptions[newIndex.coerceIn(holdSpeedOptions.indices)]
                                         val prevSpeed = (viewModel.playerUpdate.value as? PlayerUpdates.DoubleSpeed)?.speed?.toFloat()
                                         if (prevSpeed == null || abs(prevSpeed - nextSpeed) > 0.01f) {
                                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -353,6 +374,9 @@ fun GestureHandler(
                                             }
                                         }
                                     }
+                                }
+                                4 -> {
+                                    change.consume()
                                 }
                                 2 -> {
                                     change.consume()

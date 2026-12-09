@@ -303,6 +303,7 @@ internal fun HistoryMediaCard(
     unitBadge: String?,
     episodeOrChapterName: String?,
     timestampText: String,
+    activityCountText: String? = null,
     @Suppress("UNUSED_PARAMETER") coverBadgeText: String?,
     coverBadgeCompleted: Boolean,
     progressFraction: Float?,
@@ -370,6 +371,7 @@ internal fun HistoryMediaCard(
     val metaLine = listOfNotNull(
         timestampText.takeIf { it.isNotBlank() },
         statusDetail?.takeIf { it.isNotBlank() },
+        activityCountText?.takeIf { it.isNotBlank() },
     ).joinToString(" • ")
 
     Column(

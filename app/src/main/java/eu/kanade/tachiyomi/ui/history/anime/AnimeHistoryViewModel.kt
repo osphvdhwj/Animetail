@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
@@ -99,7 +100,7 @@ class AnimeHistoryViewModel(
     private val hasError = MutableStateFlow(false)
     private val selectedIds = MutableStateFlow<Set<Long>>(emptySet())
 
-    private val history = combine(searchQuery, sortMode, retryTrigger) { query, sort, _ -> query to sort }
+    private val history = combine(searchQuery.debounce(250), sortMode, retryTrigger) { query, sort, _ -> query to sort }
         .flatMapLatest { (query, sort) ->
             hasError.value = false
             getHistory.subscribe(query ?: "")

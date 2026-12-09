@@ -17,6 +17,7 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.HistorySwipeAction
 import eu.kanade.presentation.history.manga.MangaHistoryUiModel
 import eu.kanade.tachiyomi.util.lang.toLocalDate
+import kotlinx.datetime.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -242,6 +243,19 @@ class MangaHistoryViewModel(
         }
     }
 
+    fun toggleDateSelection(date: LocalDate) {
+        val ids = state.value.list
+            ?.mapNotNull { (it as? MangaHistoryUiModel.Item)?.item }
+            ?.filter { it.readAt?.time?.toLocalDate() == date }
+            ?.map { it.id }
+            ?.toSet()
+            .orEmpty()
+        if (ids.isEmpty()) return
+        selectedIds.update { current ->
+            if (current.containsAll(ids)) current - ids else current + ids
+        }
+    }
+
     fun toggleSelection(historyId: Long) {
         selectedIds.update { current ->
             if (historyId in current) current - historyId else current + historyId
@@ -445,8 +459,8 @@ class MangaHistoryViewModel(
         val sortMode: Int = 0,
         val hasError: Boolean = false,
         val selectedIds: Set<Long> = emptySet(),
-        val swipeRightAction: HistorySwipeAction = HistorySwipeAction.MARK_WATCHED_READ,
-        val swipeLeftAction: HistorySwipeAction = HistorySwipeAction.REMOVE_FROM_HISTORY,
+        val swipeRightAction: HistorySwipeAction = HistorySwipeAction.DISABLED,
+        val swipeLeftAction: HistorySwipeAction = HistorySwipeAction.DISABLED,
     ) {
         val selectionMode: Boolean get() = selectedIds.isNotEmpty()
     }

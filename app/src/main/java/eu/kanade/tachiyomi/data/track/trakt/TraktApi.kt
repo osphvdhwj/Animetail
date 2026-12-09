@@ -405,7 +405,6 @@ class TraktApi(private val client: OkHttpClient, private val interceptor: TraktI
                 eu.kanade.tachiyomi.data.track.trakt.dto.TraktLibraryItem(
                     traktId = traktId,
                     title = title,
-                    isMovie = true,
                 )
             }.getOrNull()
         }

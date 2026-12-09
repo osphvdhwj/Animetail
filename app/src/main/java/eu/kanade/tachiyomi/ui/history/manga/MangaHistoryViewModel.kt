@@ -154,7 +154,7 @@ class MangaHistoryViewModel(
     }
 
     fun setSortMode(mode: Int) {
-        val coerced = mode.coerceIn(0, 2)
+        val coerced = mode.coerceIn(0, 3)
         uiPreferences.historySortMode.set(coerced)
         sortMode.update { coerced }
     }
@@ -167,10 +167,15 @@ class MangaHistoryViewModel(
                 titleSelector = { it.title },
                 secondaryNumberSelector = { it.chapterNumber },
             )
+            3 -> eu.kanade.tachiyomi.rust.RustCoreEngine.naturalSortedBy(
+                items = this,
+                titleSelector = { it.title },
+                secondaryNumberSelector = { it.chapterNumber },
+            ).asReversed()
 
             else -> this // SQL already returns newest-first
         }
-        if (sortMode == 2) {
+        if (sortMode >= 2) {
             return sorted.map { MangaHistoryUiModel.Item(it) }
         }
         return sorted.map { MangaHistoryUiModel.Item(it) }

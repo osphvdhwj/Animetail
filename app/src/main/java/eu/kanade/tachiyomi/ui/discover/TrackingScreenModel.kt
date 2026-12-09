@@ -289,6 +289,12 @@ class TrackingScreenModel(
         }
     }
 
+    fun removeOfflineTrackerEntry(entryId: String) {
+        screenModelScope.launch {
+            trackerLibrary.removeLocalEntry(entryId)
+        }
+    }
+
     fun syncPendingTrackerChanges() {
         screenModelScope.launch {
             _trackerSyncReport.value = trackerLibrary.syncPending()

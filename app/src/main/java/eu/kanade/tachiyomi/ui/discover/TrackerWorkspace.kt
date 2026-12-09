@@ -212,6 +212,7 @@ internal fun TrackerLibraryScreen(
     onUpdateEntry: (LocalTrackerEntry, Double, Set<Long>) -> Unit,
     onSaveEntry: (LocalTrackerEntry, String, Double) -> Unit,
     onUpdateDetails: (String, String, List<String>) -> Unit,
+    onRemoveEntry: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -219,6 +220,7 @@ internal fun TrackerLibraryScreen(
     var selectedType by rememberSaveable { mutableStateOf("ALL") }
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var editingEntryId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showRemoveConfirmation by rememberSaveable { mutableStateOf(false) }
     val statuses = listOf("ALL", "CURRENT", "PLANNING", "COMPLETED", "PAUSED", "DROPPED", "REPEATING")
 
     Column(modifier.fillMaxSize()) {
@@ -440,7 +442,7 @@ internal fun TrackerLibraryScreen(
     }
 
     val entryBeingEdited = snapshot.entries.firstOrNull { it.id == editingEntryId }
-    if (entryBeingEdited != null) {
+    if (entryBeingEdited != null && !showRemoveConfirmation) {
         var status by remember(entryBeingEdited.id) { mutableStateOf(entryBeingEdited.status) }
         var score by remember(entryBeingEdited.id) { mutableStateOf(entryBeingEdited.score.toString()) }
         var notes by remember(entryBeingEdited.id) { mutableStateOf(entryBeingEdited.notes) }
@@ -505,7 +507,39 @@ internal fun TrackerLibraryScreen(
                     },
                 ) { Text("Save") }
             },
-            dismissButton = { TextButton(onClick = { editingEntryId = null }) { Text("Cancel") } },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(
+                        onClick = { showRemoveConfirmation = true },
+                        enabled = entryBeingEdited.providers.isEmpty(),
+                    ) { Text("Remove local") }
+                    TextButton(onClick = { editingEntryId = null }) { Text("Cancel") }
+                }
+            },
+        )
+    }
+
+    if (showRemoveConfirmation && entryBeingEdited != null) {
+        AlertDialog(
+            onDismissRequest = { showRemoveConfirmation = false },
+            title = { Text("Remove from local Tracker?") },
+            text = {
+                Text(
+                    "This removes the local entry and its pending updates. Your account entries on tracking websites are not deleted.",
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onRemoveEntry(entryBeingEdited.id)
+                        editingEntryId = null
+                        showRemoveConfirmation = false
+                    },
+                ) { Text("Remove") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRemoveConfirmation = false }) { Text("Cancel") }
+            },
         )
     }
 }

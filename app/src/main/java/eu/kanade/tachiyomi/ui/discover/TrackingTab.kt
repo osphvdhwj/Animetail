@@ -1005,6 +1005,7 @@ data object TrackingTab : VoyagerTab {
                                     )
                                 },
                                 onUpdateDetails = screenModel::updateOfflineTrackerDetails,
+                                onRemoveEntry = screenModel::removeOfflineTrackerEntry,
                             )
                         }
                         DiscoverSection.Services -> {

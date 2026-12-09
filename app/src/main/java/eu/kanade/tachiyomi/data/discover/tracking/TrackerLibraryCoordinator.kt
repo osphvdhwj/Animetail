@@ -436,6 +436,10 @@ class TrackerLibraryCoordinator(
     suspend fun addLocalEntry(entry: LocalTrackerEntry): LocalTrackerSnapshot =
         store.addLocalEntry(entry)
 
+    /** Removes only the local aggregate and its queued writes; remote account entries are untouched. */
+    suspend fun removeLocalEntry(entryId: String): LocalTrackerSnapshot =
+        store.removeEntry(entryId)
+
     suspend fun updateLocalDetails(
         entryId: String,
         notes: String,

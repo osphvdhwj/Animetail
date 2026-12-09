@@ -459,7 +459,7 @@ class TrackerLibraryCoordinator(
                     hikkaImported += LocalTrackerEntry(
                         id = "",
                         mediaType = "MANGA",
-                        title = manga.titleUa ?: manga.titleEn ?: manga.titleOriginal,
+                        title = manga.titleUa ?: manga.titleEn ?: manga.titleOriginal ?: slug,
                         coverUrl = manga.image,
                         totalUnits = manga.chapters?.toLong() ?: 0L,
                         progress = item.chapters.toDouble(),

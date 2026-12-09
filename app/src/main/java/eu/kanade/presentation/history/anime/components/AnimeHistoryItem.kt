@@ -30,6 +30,7 @@ fun AnimeHistoryItem(
     selected: Boolean = false,
     selectionMode: Boolean = false,
     onLongPress: (() -> Unit)? = null,
+    historyEntryCount: Int = 1,
     compact: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
@@ -68,6 +69,7 @@ fun AnimeHistoryItem(
         unitBadge = if (history.episodeNumber > -1) "Ep ${formatEpisodeNumber(history.episodeNumber)}" else null,
         episodeOrChapterName = episodeName,
         timestampText = seenAt,
+        activityCountText = "$historyEntryCount episodes in history",
         coverBadgeText = coverBadgeText,
         coverBadgeCompleted = isSeen,
         progressFraction = progressFraction,

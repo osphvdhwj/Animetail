@@ -388,6 +388,62 @@ class LocalTrackingStore(context: Context) {
         )
     }
 
+    /**
+     * Dismisses a remote divergence while keeping the local queued edit. The observed
+     * remote values become the comparison baseline, so the same import is not reported
+     * as a fresh conflict again.
+     */
+    suspend fun keepLocalConflict(conflictId: String): LocalTrackerSnapshot = mutate { current ->
+        val conflict = current.syncConflicts.firstOrNull { it.id == conflictId }
+            ?: return@mutate current
+        val now = System.currentTimeMillis()
+        current.copy(
+            entries = current.entries.map { entry ->
+                if (entry.id != conflict.entryId) entry else entry.copy(
+                    providers = entry.providers.map { provider ->
+                        if (provider.trackerId != conflict.trackerId) provider else provider.copy(
+                            progress = conflict.remoteProgress,
+                            score = conflict.remoteScore,
+                        )
+                    },
+                    modifiedAt = now,
+                )
+            },
+            syncConflicts = current.syncConflicts.filterNot { it.id == conflictId },
+            updatedAt = now,
+        )
+    }
+
+    /**
+     * Accepts the provider's values as the local values and discards only this provider's
+     * queued revision. Other provider queues and private local annotations are preserved.
+     */
+    suspend fun acceptRemoteConflict(conflictId: String): LocalTrackerSnapshot = mutate { current ->
+        val conflict = current.syncConflicts.firstOrNull { it.id == conflictId }
+            ?: return@mutate current
+        val now = System.currentTimeMillis()
+        current.copy(
+            entries = current.entries.map { entry ->
+                if (entry.id != conflict.entryId) entry else entry.copy(
+                    progress = conflict.remoteProgress,
+                    score = conflict.remoteScore,
+                    providers = entry.providers.map { provider ->
+                        if (provider.trackerId != conflict.trackerId) provider else provider.copy(
+                            progress = conflict.remoteProgress,
+                            score = conflict.remoteScore,
+                        )
+                    },
+                    modifiedAt = now,
+                )
+            },
+            pendingChanges = current.pendingChanges.filterNot {
+                it.entryId == conflict.entryId && it.trackerId == conflict.trackerId
+            },
+            syncConflicts = current.syncConflicts.filterNot { it.id == conflictId },
+            updatedAt = now,
+        )
+    }
+
     suspend fun providerCursor(trackerId: Long): String? =
         mutex.withLock { readUnlocked().providerCursors[trackerId.toString()] }
 

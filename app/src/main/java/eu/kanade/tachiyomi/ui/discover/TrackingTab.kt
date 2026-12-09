@@ -1051,6 +1051,9 @@ data object TrackingTab : VoyagerTab {
                             TrackerSyncScreen(
                                 snapshot = trackerLibrarySnapshot,
                                 onSync = screenModel::syncPendingTrackerChanges,
+                                onRetryFailure = screenModel::retryTrackerFailure,
+                                onKeepLocalConflict = screenModel::keepLocalTrackerConflict,
+                                onAcceptRemoteConflict = screenModel::acceptRemoteTrackerConflict,
                             )
                         }
                         DiscoverSection.Profile -> {

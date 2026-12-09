@@ -673,6 +673,8 @@ internal fun TrackerSyncScreen(
     snapshot: LocalTrackerSnapshot,
     onSync: () -> Unit,
     onRetryFailure: (String) -> Unit,
+    onKeepLocalConflict: (String) -> Unit,
+    onAcceptRemoteConflict: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var selectedPage by rememberSaveable { mutableStateOf("QUEUE") }
@@ -786,6 +788,23 @@ internal fun TrackerSyncScreen(
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.error,
                         )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            OutlinedButton(
+                                onClick = { onKeepLocalConflict(conflict.id) },
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Text("Keep local")
+                            }
+                            Button(
+                                onClick = { onAcceptRemoteConflict(conflict.id) },
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Text("Accept service")
+                            }
+                        }
                     }
                     HorizontalDivider()
                 }
@@ -797,7 +816,7 @@ internal fun TrackerSyncScreen(
                     )
                 }
                 Text(
-                    "Your local edits remain queued. Review the two values before syncing again; a successful sync clears the conflict.",
+                    "Choose Keep local to retain the queued edit, or Accept service to replace the local progress and score. Other services remain unchanged.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

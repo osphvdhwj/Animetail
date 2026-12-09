@@ -310,6 +310,20 @@ class TrackingScreenModel(
         }
     }
 
+    fun keepLocalTrackerConflict(conflictId: String) {
+        screenModelScope.launch {
+            trackerLibrary.store.keepLocalConflict(conflictId)
+            trackerLibrary.snapshot()
+        }
+    }
+
+    fun acceptRemoteTrackerConflict(conflictId: String) {
+        screenModelScope.launch {
+            trackerLibrary.store.acceptRemoteConflict(conflictId)
+            trackerLibrary.snapshot()
+        }
+    }
+
     fun retryPermanentTrackerFailure(changeId: String) {
         screenModelScope.launch {
             trackerLibrary.retryPermanentFailure(changeId)

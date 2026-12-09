@@ -247,6 +247,25 @@ class LocalTrackingStore(context: Context) {
                     if (detectedConflict != null) {
                         conflicts = (conflicts.filterNot { it.id == detectedConflict.id } + detectedConflict)
                             .takeLast(MAX_SYNC_CONFLICTS)
+                    } else if (
+                        incomingProvider != null &&
+                        previousProvider != null &&
+                        pendingChange != null
+                    ) {
+                        val remoteMatchesPending =
+                            kotlin.math.abs(incomingProvider.progress - pendingChange.progress) <= 0.0001 &&
+                                kotlin.math.abs(incomingProvider.score - pendingChange.score) <= 0.0001 &&
+                                (remote.status.isBlank() || remote.status == pendingChange.status)
+                        val remoteReturnedToBaseline =
+                            kotlin.math.abs(incomingProvider.progress - previousProvider.progress) <= 0.0001 &&
+                                kotlin.math.abs(incomingProvider.score - previousProvider.score) <= 0.0001 &&
+                                (previousProvider.normalizedStatus.isBlank() ||
+                                    remote.status == previousProvider.normalizedStatus)
+                        if (remoteMatchesPending || remoteReturnedToBaseline) {
+                            conflicts = conflicts.filterNot {
+                                it.entryId == existing.id && it.trackerId == incomingProvider.trackerId
+                            }
+                        }
                     }
                     val refreshedProvider = incomingProvider?.copy(
                         normalizedStatus = remote.status,

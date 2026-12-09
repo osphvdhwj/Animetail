@@ -880,7 +880,7 @@ class PlayerViewModel(
         isHoldSpeedLocked.update { false }
         preHoldSpeed = playbackSpeed.value
         isHoldingSpeed.update { true }
-        val clamped = holdSpeed.coerceIn(0.25f, 4.0f)
+        val clamped = holdSpeed.coerceIn(0.25f, 5.0f)
         mpv.setPropertyDouble("speed", clamped.toDouble())
         playerUpdate.update { PlayerUpdates.DoubleSpeed(clamped.toDouble()) }
     }

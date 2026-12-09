@@ -153,6 +153,12 @@ private fun MangaHistoryScreenContent(
         filteredHistory.count { it is MangaHistoryUiModel.Item }
     }
 
+    val seriesEntryCounts = remember(history) {
+        history.filterIsInstance<MangaHistoryUiModel.Item>()
+            .groupingBy { it.item.mangaId }
+            .eachCount()
+    }
+
     FastScrollLazyColumn(
         contentPadding = contentPadding,
     ) {
@@ -218,6 +224,7 @@ private fun MangaHistoryScreenContent(
                     MangaHistoryItem(
                         modifier = Modifier.animateItem(),
                         history = value,
+                        historyEntryCount = seriesEntryCounts[value.mangaId] ?: 1,
                         compact = compactMode,
                         selected = value.id in selectedIds,
                         selectionMode = selectionMode,

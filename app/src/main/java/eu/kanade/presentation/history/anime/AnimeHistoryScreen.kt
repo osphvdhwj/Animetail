@@ -154,12 +154,6 @@ private fun AnimeHistoryScreenContent(
         filteredHistory.count { it is AnimeHistoryUiModel.Item }
     }
 
-    val seriesEntryCounts = remember(history) {
-        history.filterIsInstance<AnimeHistoryUiModel.Item>()
-            .groupingBy { it.item.animeId }
-            .eachCount()
-    }
-
     FastScrollLazyColumn(
         contentPadding = contentPadding,
     ) {
@@ -225,7 +219,6 @@ private fun AnimeHistoryScreenContent(
                     AnimeHistoryItem(
                         modifier = Modifier.animateItem(),
                         history = value,
-                        historyEntryCount = seriesEntryCounts[value.animeId] ?: 1,
                         compact = compactMode,
                         selected = value.id in selectedIds,
                         selectionMode = selectionMode,

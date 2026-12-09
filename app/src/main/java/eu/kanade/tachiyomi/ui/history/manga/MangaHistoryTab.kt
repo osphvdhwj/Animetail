@@ -224,23 +224,6 @@ fun Screen.mangaHistoryTab(
         },
         actions = persistentListOf(
             AppBar.Action(
-                title = stringResource(MR.strings.action_sort),
-                icon = Icons.Outlined.Sort,
-                onClick = {
-                    val nextMode = (state.sortMode + 1) % 3
-                    viewModel.setSortMode(nextMode)
-                    val label = when (nextMode) {
-                        1 -> "Sorted: Oldest first"
-                        2 -> "Sorted: Title A–Z"
-                        else -> "Sorted: Newest first"
-                    }
-                    scope.launch {
-                        snackbarHostState.currentSnackbarData?.dismiss()
-                        snackbarHostState.showSnackbar(label)
-                    }
-                },
-            ),
-            AppBar.Action(
                 title = stringResource(MR.strings.pref_clear_history),
                 icon = Icons.Outlined.DeleteSweep,
                 onClick = { viewModel.setDialog(MangaHistoryViewModel.Dialog.DeleteAll) },

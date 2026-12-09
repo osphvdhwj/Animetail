@@ -21,7 +21,7 @@ class PlayerPreferences(
     fun progressPreference() = preferenceStore.getFloat("pref_progress_preference", 0.85F)
     fun defaultPlayerOrientationType() = preferenceStore.getEnum(
         "pref_default_player_orientation_type_key",
-        PlayerOrientation.SensorLandscape,
+        PlayerOrientation.Video,
     )
 
     // Controls

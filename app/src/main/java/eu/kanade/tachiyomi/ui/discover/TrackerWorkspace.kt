@@ -511,7 +511,6 @@ internal fun TrackerLibraryScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextButton(
                         onClick = { showRemoveConfirmation = true },
-                        enabled = entryBeingEdited.providers.isEmpty(),
                     ) { Text("Remove local") }
                     TextButton(onClick = { editingEntryId = null }) { Text("Cancel") }
                 }

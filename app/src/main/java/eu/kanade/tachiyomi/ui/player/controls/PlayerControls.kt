@@ -401,6 +401,7 @@ fun PlayerControls(
 
                 val currentPlayerUpdate by viewModel.playerUpdate.collectAsState()
                 val isHoldingSpeed by viewModel.isHoldingSpeed.collectAsState()
+                val isHoldSpeedLocked by viewModel.isHoldSpeedLocked.collectAsState()
                 val aspectRatio by playerPreferences.aspectState().collectAsState()
                 val hasZoomBadge = kotlin.math.abs(videoZoomScale - 1f) > 0.03f
                 val hasSleepBadge = sleepTimerTimeRemaining > 0
@@ -443,6 +444,7 @@ fun PlayerControls(
                         when (val update = currentPlayerUpdate) {
                             is PlayerUpdates.DoubleSpeed -> SpeedPlayerUpdate(
                                 speed = update.speed,
+                                isLocked = isHoldSpeedLocked,
                                 onSpeedChange = { viewModel.updateHoldSpeed(it) },
                             )
                             is PlayerUpdates.AspectRatio -> TextPlayerUpdate(stringResource(aspectRatio.titleRes))

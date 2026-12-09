@@ -482,6 +482,13 @@ internal fun TrackerLibraryScreen(
                         label = { Text("Tags, separated by commas") },
                         singleLine = true,
                     )
+                    if (entryBeingEdited.providers.isNotEmpty()) {
+                        Text(
+                            "This title is linked to tracking services. Remove those links from its tracking details before removing the local entry.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     Text(
                         "These edits are saved locally. Use “Sync to providers” on the title " +
                             "to send progress to linked services.",
@@ -511,6 +518,7 @@ internal fun TrackerLibraryScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextButton(
                         onClick = { showRemoveConfirmation = true },
+                        enabled = entryBeingEdited.providers.isEmpty(),
                     ) { Text("Remove local") }
                     TextButton(onClick = { editingEntryId = null }) { Text("Cancel") }
                 }

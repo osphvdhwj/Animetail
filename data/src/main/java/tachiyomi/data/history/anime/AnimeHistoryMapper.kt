@@ -31,6 +31,7 @@ object AnimeHistoryMapper {
         lastSecondSeen: Long,
         totalSeconds: Long,
         seenAt: Date?,
+        watchedCount: Long,
     ): AnimeHistoryWithRelations = AnimeHistoryWithRelations(
         id = historyId,
         episodeId = episodeId,
@@ -49,5 +50,6 @@ object AnimeHistoryMapper {
         seen = seen,
         lastSecondSeen = lastSecondSeen,
         totalSeconds = totalSeconds,
+        watchedCount = watchedCount,
     )
 }

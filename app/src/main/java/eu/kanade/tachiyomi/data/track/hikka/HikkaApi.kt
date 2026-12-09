@@ -257,15 +257,15 @@ class HikkaApi(
         }
     }
 
-    suspend fun getWatch(track: AnimeTrack): HKRead? {
+    suspend fun getWatch(track: AnimeTrack): eu.kanade.tachiyomi.data.track.hikka.dto.HKWatch? {
         return withIOContext {
             val slug = track.tracking_url.split("/")[4]
-            val url = "$BASE_API_URL/read/anime/$slug".toUri().buildUpon().build()
+            val url = "$BASE_API_URL/watch/$slug".toUri().buildUpon().build()
             with(json) {
                 try {
                     authClient.newCall(GET(url.toString()))
                         .awaitSuccess()
-                        .parseAs<HKRead>()
+                        .parseAs<eu.kanade.tachiyomi.data.track.hikka.dto.HKWatch>()
                 } catch (e: HttpException) {
                     if (e.code == 404) {
                         null
@@ -366,22 +366,19 @@ class HikkaApi(
     suspend fun addUserAnime(track: AnimeTrack): AnimeTrack {
         return withIOContext {
             val slug = track.tracking_url.split("/")[4]
+            val url = "$BASE_API_URL/watch/$slug".toUri().buildUpon().build()
 
-            val url = "$BASE_API_URL/read/anime/$slug".toUri().buildUpon()
-                .build()
-
-            var rereads = getWatch(track)?.rereads ?: 0
-            if (track.status == Hikka.REWATCHING && rereads == 0) {
-                rereads = 1
+            var rewatches = getWatch(track)?.rewatches ?: 0
+            if (track.status == Hikka.REWATCHING && rewatches == 0) {
+                rewatches = 1
             }
 
             val payload = buildJsonObject {
                 put("note", "")
-                put("chapters", track.last_episode_seen.toInt())
-                put("volumes", 0)
-                put("rereads", rereads)
+                put("episodes", track.last_episode_seen.toInt())
+                put("rewatches", rewatches)
                 put("score", track.score.toInt())
-                put("status", track.toApiStatus())
+                put("status", track.toWatchApiStatus())
                 put("start_date", if (track.started_watching_date > 0L) track.started_watching_date / 1000 else null)
                 put("end_date", if (track.finished_watching_date > 0L) track.finished_watching_date / 1000 else null)
             }
@@ -389,8 +386,8 @@ class HikkaApi(
             with(json) {
                 authClient.newCall(PUT(url.toString(), body = payload.toString().toRequestBody(jsonMime)))
                     .awaitSuccess()
-                    .parseAs<HKRead>()
-                    .toAnimeTrack(trackId)
+                    .parseAs<eu.kanade.tachiyomi.data.track.hikka.dto.HKWatch>()
+                    .toTrack(trackId, null)
             }
         }
     }

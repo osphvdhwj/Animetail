@@ -24,6 +24,16 @@ fun AnimeTrack.toApiStatus() = when (status) {
     else -> throw NotImplementedError("Hikka: Unknown status: $status")
 }
 
+fun AnimeTrack.toWatchApiStatus() = when (status) {
+    Hikka.WATCHING -> "watching"
+    Hikka.COMPLETED -> "completed"
+    Hikka.ON_HOLD -> "on_hold"
+    Hikka.DROPPED -> "dropped"
+    Hikka.PLAN_TO_WATCH -> "planned"
+    Hikka.REWATCHING -> "watching"
+    else -> throw NotImplementedError("Hikka: Unknown status: $status")
+}
+
 fun toTrackStatus(status: String) = when (status) {
     "reading" -> Hikka.READING
     "completed" -> Hikka.COMPLETED

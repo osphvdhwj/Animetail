@@ -14,7 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -77,10 +77,10 @@ internal fun TrackerOverviewScreen(
     modifier: Modifier = Modifier,
 ) {
     val entries = snapshot.entries
-    val current = entries.count { entry ->
-        entry.status.equals("CURRENT", true) ||
-            entry.status.equals("WATCHING", true) ||
-            entry.status.equals("READING", true)
+    val current = entries.count {
+        it.status.equals("CURRENT", true) ||
+            it.status.equals("WATCHING", true) ||
+            it.status.equals("READING", true)
     }
     val planned = entries.count { it.status.equals("PLANNING", true) }
     val completed = entries.count { it.status.equals("COMPLETED", true) }
@@ -89,17 +89,16 @@ internal fun TrackerOverviewScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp),
     ) {
         item {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text("Your tracking", style = MaterialTheme.typography.titleLarge)
                 Text(
-                    "Your tracking, in one place",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    "Your local library stays available offline. Provider updates are queued separately.",
+                    "Anime and manga lists from your connected services, with a local library that stays available offline.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -107,63 +106,73 @@ internal fun TrackerOverviewScreen(
         }
         item {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
             ) {
-                TrackerMetricCard("Library", entries.size.toString(), Modifier.weight(1f))
-                TrackerMetricCard("In progress", current.toString(), Modifier.weight(1f))
+                TrackerMetric("Titles", entries.size.toString(), Modifier.weight(1f))
+                TrackerMetric("In progress", current.toString(), Modifier.weight(1f))
+                TrackerMetric("Planned", planned.toString(), Modifier.weight(1f))
+                TrackerMetric("Completed", completed.toString(), Modifier.weight(1f))
             }
         }
+        item { HorizontalDivider() }
         item {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                TrackerMetricCard("Planned", planned.toString(), Modifier.weight(1f))
-                TrackerMetricCard("Completed", completed.toString(), Modifier.weight(1f))
-            }
-        }
-        item {
-            Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Sync status", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text("$connected of ${capabilities.size} services connected · $pending changes waiting")
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = onOpenSync) { Text("View queue") }
-                        Button(onClick = onSync, enabled = pending > 0) { Text("Sync now") }
-                    }
+                Text("Sync", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "$connected of ${capabilities.size} services connected · $pending pending changes",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = onOpenSync) { Text("View queue") }
+                    TextButton(onClick = onSync, enabled = pending > 0) { Text("Sync now") }
                 }
             }
         }
+        item { HorizontalDivider() }
         item {
-            Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Get started", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text("Import connected accounts or add titles directly to your local library.")
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = onImport) { Text("Import accounts") }
-                        Button(onClick = onOpenLibrary) { Text("Open library") }
-                    }
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text("Get started", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Import lists from connected accounts or add a title to your offline library.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = onImport) { Text("Import accounts") }
+                    TextButton(onClick = onOpenLibrary) { Text("Open library") }
                 }
             }
         }
+        item { HorizontalDivider() }
         item {
-            OutlinedButton(
-                onClick = onOpenServices,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-            ) { Text("Manage tracking services") }
+            androidx.compose.material3.ListItem(
+                headlineContent = { Text("Tracking services") },
+                supportingContent = {
+                    Text("Connect accounts and review which features each service supports.")
+                },
+                trailingContent = { TextButton(onClick = onOpenServices) { Text("Manage") } },
+            )
         }
-        item { Spacer(Modifier.height(20.dp)) }
     }
 }
 
 @Composable
-private fun TrackerMetricCard(label: String, value: String, modifier: Modifier = Modifier) {
-    Card(modifier) {
-        Column(Modifier.padding(16.dp)) {
-            Text(value, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+private fun TrackerMetric(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier.padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(value, style = MaterialTheme.typography.titleLarge)
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -272,70 +281,70 @@ internal fun TrackerLibraryScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(visible, key = { it.id }) { entry ->
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(
-                                        entry.title,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
-                                    Text(
-                                        "${entry.mediaType} · " +
-                                            entry.status.lowercase().replaceFirstChar { it.uppercase() },
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 10.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(entry.title, style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    "${entry.progress.toInt()} / " +
-                                        if (entry.totalUnits > 0) entry.totalUnits else "—",
-                                    style = MaterialTheme.typography.labelLarge,
-                                )
-                            }
-                            if (entry.tags.isNotEmpty()) {
-                                Text(
-                                    entry.tags.joinToString(" · "),
-                                    style = MaterialTheme.typography.labelSmall,
+                                    "${entry.mediaType} · " +
+                                        entry.status.lowercase().replaceFirstChar { it.uppercase() } +
+                                        if (entry.providers.isNotEmpty()) {
+                                            " · ${entry.providers.size} service${if (entry.providers.size == 1) "" else "s"}"
+                                        } else {
+                                            " · Local only"
+                                        },
+                                    style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = { editingEntryId = entry.id }) { Text("Edit") }
-                                OutlinedButton(
+                            Text(
+                                "${entry.progress.toInt()} / " +
+                                    if (entry.totalUnits > 0) entry.totalUnits else "—",
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                        }
+                        if (entry.totalUnits > 0) {
+                            androidx.compose.material3.LinearProgressIndicator(
+                                progress = { (entry.progress / entry.totalUnits).toFloat().coerceIn(0f, 1f) },
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                            )
+                        }
+                        if (entry.tags.isNotEmpty()) {
+                            Text(
+                                entry.tags.joinToString(" · "),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            TextButton(onClick = { editingEntryId = entry.id }) { Text("Edit") }
+                            TextButton(
+                                onClick = {
+                                    onUpdateEntry(entry, (entry.progress - 1).coerceAtLeast(0.0), emptySet())
+                                },
+                                enabled = entry.progress > 0,
+                            ) { Text("−1") }
+                            TextButton(
+                                onClick = {
+                                    val next = (entry.progress + 1).let {
+                                        if (entry.totalUnits > 0) it.coerceAtMost(entry.totalUnits.toDouble()) else it
+                                    }
+                                    onUpdateEntry(entry, next, emptySet())
+                                },
+                                enabled = entry.totalUnits <= 0 || entry.progress < entry.totalUnits,
+                            ) { Text("+1") }
+                            if (entry.providers.any { it.syncEnabled }) {
+                                TextButton(
                                     onClick = {
-                                        onUpdateEntry(entry, (entry.progress - 1).coerceAtLeast(0.0), emptySet())
+                                        val targets = entry.providers.filter { it.syncEnabled }.map { it.trackerId }.toSet()
+                                        onUpdateEntry(entry, entry.progress, targets)
                                     },
-                                    enabled = entry.progress > 0,
-                                ) { Text("−1") }
-                                Button(
-                                    onClick = {
-                                        val next = (entry.progress + 1).let {
-                                            if (entry.totalUnits > 0) {
-                                                it.coerceAtMost(entry.totalUnits.toDouble())
-                                            } else {
-                                                it
-                                            }
-                                        }
-                                        onUpdateEntry(entry, next, emptySet())
-                                    },
-                                    enabled = entry.totalUnits <= 0 || entry.progress < entry.totalUnits,
-                                ) { Text("Local +1") }
-                                if (entry.providers.any { it.syncEnabled }) {
-                                    OutlinedButton(
-                                        onClick = {
-                                            val targets = entry.providers
-                                                .filter { it.syncEnabled }
-                                                .map { it.trackerId }
-                                                .toSet()
-                                            onUpdateEntry(entry, entry.progress, targets)
-                                        },
-                                    ) { Text("Sync to providers") }
-                                }
+                                ) { Text("Sync") }
                             }
                         }
                     }
+                    HorizontalDivider()
                 }
             }
         }
@@ -484,67 +493,46 @@ internal fun TrackerServicesScreen(
         ) {
             items(capabilities, key = { it.trackerId }) { service ->
                 val pending = snapshot.pendingChanges.count { it.trackerId == service.trackerId }
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(
-                                service.name,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            Text(
-                                if (service.loggedIn) "Connected" else "Not connected",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (service.loggedIn) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                            )
-                        }
+                Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(service.name, style = MaterialTheme.typography.titleSmall)
                         Text(
-                            buildString {
-                                append(if (service.supportsAnime) "Anime" else "")
-                                if (service.supportsAnime && service.supportsManga) append(" · ")
-                                append(if (service.supportsManga) "Manga" else "")
-                                if (!service.supportsAnime && !service.supportsManga) append("No media types reported")
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            if (service.loggedIn) "Connected" else "Not connected",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (service.loggedIn) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    }
+                    Text(
+                        buildString {
+                            append(if (service.supportsAnime) "Anime" else "")
+                            if (service.supportsAnime && service.supportsManga) append(" · ")
+                            append(if (service.supportsManga) "Manga" else "")
+                            if (!service.supportsAnime && !service.supportsManga) append("No media types reported")
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        when {
+                            service.importsFullAccountLibrary -> "Full account-library import"
+                            service.importsExistingAnimetailLinks -> "Existing Animetail links only"
+                            else -> "Account import unavailable"
+                        } + if (service.supportsQueuedUpdates) " · Offline queue" else " · No offline queue",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    if (pending > 0) {
                         Text(
-                            when {
-                                service.importsFullAccountLibrary -> "Full account-library import supported"
-                                service.importsExistingAnimetailLinks -> "Imports entries already linked in Animetail"
-                                else -> "No library import capability reported"
-                            },
-                            style = MaterialTheme.typography.bodySmall,
+                            "$pending pending changes",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.tertiary,
                         )
-                        Text(
-                            if (service.supportsQueuedUpdates) {
-                                "Queued updates supported"
-                            } else {
-                                "Queued updates not available"
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        if (pending > 0) {
-                            Text(
-                                "$pending pending changes",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.tertiary,
-                            )
-                        }
-                        service.limitation?.let {
-                            Text(
-                                it,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                    }
+                    service.limitation?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
+                HorizontalDivider()
             }
             item {
                 OutlinedButton(
@@ -597,30 +585,30 @@ internal fun TrackerSyncScreen(
             ) {
                 items(snapshot.pendingChanges, key = { it.id }) { change ->
                     val title = snapshot.entries.firstOrNull { it.id == change.entryId }?.title ?: "Unknown title"
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                            val providerName = TrackerSource.entries
-                                .firstOrNull { it.id == change.trackerId }
-                                ?.displayName ?: "Service ${change.trackerId}"
-                            Text(
-                                "$providerName · ${change.status} · progress ${change.progress}",
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                            Text(
-                                "Attempts: ${change.attempts}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            change.lastError?.let {
-                                Text(
-                                    it,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.error,
-                                )
-                            }
+                    val providerName = TrackerSource.entries
+                        .firstOrNull { it.id == change.trackerId }
+                        ?.displayName ?: "Service ${change.trackerId}"
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp)) {
+                        Text(title, style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "$providerName · ${change.status} · progress ${change.progress}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            if (change.nextAttemptAt > System.currentTimeMillis()) {
+                                "Retry scheduled · attempt ${change.attempts}"
+                            } else {
+                                "Ready to retry · attempt ${change.attempts}"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        change.lastError?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                         }
                     }
+                    HorizontalDivider()
                 }
             }
         }

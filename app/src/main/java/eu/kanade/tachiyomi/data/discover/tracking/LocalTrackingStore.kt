@@ -115,19 +115,37 @@ class LocalTrackingStore(context: Context) {
             incoming.forEach { remote ->
                 val remoteProvider = remote.providers.firstOrNull()
                 val normalized = normalizeTitle(remote.title)
-                val matchIndex = entries.indexOfFirst { existing ->
-                    if (remoteProvider != null &&
+                // A provider's remote ID is its authoritative identity. Never collapse two
+                // different records from the same provider merely because their titles match.
+                val exactProviderMatch = if (remoteProvider == null) {
+                    -1
+                } else {
+                    entries.indexOfFirst { existing ->
                         existing.mediaType == remote.mediaType &&
-                        existing.providers.any {
-                            it.trackerId == remoteProvider.trackerId && it.remoteId == remoteProvider.remoteId
-                        }
-                    ) {
-                        true
-                    } else {
-                        existing.mediaType == remote.mediaType &&
-                            normalized.isNotEmpty() &&
-                            normalizeTitle(existing.title) == normalized
+                            existing.providers.any {
+                                it.trackerId == remoteProvider.trackerId &&
+                                    it.remoteId == remoteProvider.remoteId
+                            }
                     }
+                }
+                val titleMatches = if (exactProviderMatch >= 0 || normalized.isEmpty()) {
+                    emptyList()
+                } else {
+                    entries.indices.filter { index ->
+                        val existing = entries[index]
+                        existing.mediaType == remote.mediaType &&
+                            normalizeTitle(existing.title) == normalized &&
+                            (remoteProvider == null ||
+                                existing.providers.none { it.trackerId == remoteProvider.trackerId })
+                    }
+                }
+                // Cross-provider title matching is useful for joining accounts, but only
+                // when the title identifies exactly one candidate. Ambiguous matches remain
+                // separate until a stronger media-ID mapping is available.
+                val matchIndex = when {
+                    exactProviderMatch >= 0 -> exactProviderMatch
+                    titleMatches.size == 1 -> titleMatches.single()
+                    else -> -1
                 }
 
                 if (matchIndex < 0) {

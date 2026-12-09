@@ -437,7 +437,8 @@ class TrackerLibraryCoordinator(
                         id = "",
                         mediaType = "ANIME",
                         title = title,
-                        status = "UNKNOWN",
+                        progress = item.progress.toDouble(),
+                        status = if (item.progress > 0) "CURRENT" else "UNKNOWN",
                         providers = listOf(
                             ProviderTrackingState(
                                 trackerId = TrackerManager.TRAKT,
@@ -445,7 +446,12 @@ class TrackerLibraryCoordinator(
                                 remoteId = item.traktId,
                                 libraryId = item.traktId,
                                 trackingUrl = "https://trakt.tv/shows/${item.traktId}",
-                                status = "0",
+                                status = if (item.progress > 0) {
+                                    eu.kanade.tachiyomi.data.track.trakt.Trakt.WATCHING.toString()
+                                } else {
+                                    "0"
+                                },
+                                progress = item.progress.toDouble(),
                             ),
                         ),
                     )

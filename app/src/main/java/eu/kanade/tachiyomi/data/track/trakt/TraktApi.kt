@@ -375,9 +375,17 @@ class TraktApi(private val client: OkHttpClient, private val interceptor: TraktI
                 val ids = show["ids"]?.jsonObject
                 val traktId = ids?.get("trakt")?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
                 val title = show["title"]?.jsonPrimitive?.contentOrNull
+                // Trakt returns watched episodes grouped by season. Count distinct watched
+                // episodes rather than total plays so rewatches do not inflate progress.
+                val progress = elem.jsonObject["seasons"]?.jsonArray.orEmpty().sumOf { season ->
+                    season.jsonObject["episodes"]?.jsonArray.orEmpty().count { episode ->
+                        (episode.jsonObject["plays"]?.jsonPrimitive?.intOrNull ?: 0) > 0
+                    }
+                }
                 eu.kanade.tachiyomi.data.track.trakt.dto.TraktLibraryItem(
                     traktId = traktId,
                     title = title,
+                    progress = progress,
                 )
             }.getOrNull()
         }

@@ -4,6 +4,14 @@ import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -13,6 +21,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cafe.adriel.voyager.core.model.rememberScreenModel
 import cafe.adriel.voyager.navigator.Navigator
@@ -133,9 +143,11 @@ data object BrowseTab : Tab {
         // Hoisted for extensions tab's search bar
         val mangaExtensionsViewModel = metroViewModel<MangaExtensionsViewModel>()
         val mangaExtensionsSearchQuery by mangaExtensionsViewModel.searchQuery.collectAsStateWithLifecycle()
+        val mangaBrowseNotifications by mangaExtensionsViewModel.updatesCount.collectAsStateWithLifecycle()
 
         val animeExtensionsViewModel = metroViewModel<AnimeExtensionsViewModel>()
         val animeExtensionsSearchQuery by animeExtensionsViewModel.searchQuery.collectAsStateWithLifecycle()
+        val animeBrowseNotifications by animeExtensionsViewModel.updatesCount.collectAsStateWithLifecycle()
 
         val animeExtensionsTabContent = animeExtensionsTab(animeExtensionsViewModel)
         val mangaExtensionsTabContent = mangaExtensionsTab(mangaExtensionsViewModel)
@@ -199,11 +211,39 @@ data object BrowseTab : Tab {
             // KMK <--
             scrollable = true,
             titleContent = {
-                LibraryMediaSwitcher(
-                    isAnime = isAnime,
-                    onSelectAnime = { isAnime = true },
-                    onSelectManga = { isAnime = false },
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    LibraryMediaSwitcher(
+                        isAnime = isAnime,
+                        onSelectAnime = { isAnime = true },
+                        onSelectManga = { isAnime = false },
+                    )
+                    val browseNotificationCount = if (isAnime) animeBrowseNotifications else mangaBrowseNotifications
+                    IconButton(
+                        onClick = {
+                            if (isAnime) showAnimeExtension() else showExtension()
+                        },
+                    ) {
+                        BadgedBox(
+                            badge = {
+                                if (browseNotificationCount > 0) {
+                                    Badge {
+                                        androidx.compose.material3.Text(
+                                            text = if (browseNotificationCount > 99) "99+" else browseNotificationCount.toString(),
+                                        )
+                                    }
+                                }
+                            },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Notifications,
+                                contentDescription = "Browse notifications",
+                            )
+                        }
+                    }
+                }
             },
         )
         LaunchedEffect(

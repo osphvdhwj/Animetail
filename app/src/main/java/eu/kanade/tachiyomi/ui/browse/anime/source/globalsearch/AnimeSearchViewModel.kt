@@ -117,7 +117,14 @@ abstract class AnimeSearchViewModel(
     }
 
     fun updateSearchQuery(query: String?) {
-        state.update { it.copy(searchQuery = query) }
+        if (query.isNullOrBlank()) {
+            searchJob?.cancel()
+            lastQuery = null
+            lastSourceFilter = null
+            state.update { it.copy(searchQuery = query, items = persistentMapOf()) }
+        } else {
+            state.update { it.copy(searchQuery = query) }
+        }
     }
 
     fun setSourceFilter(filter: AnimeSourceFilter) {
@@ -130,6 +137,7 @@ abstract class AnimeSearchViewModel(
     }
 
     open fun search() {
+        searchJob?.cancel()
         val query = state.value.searchQuery
         val sourceFilter = state.value.sourceFilter
 

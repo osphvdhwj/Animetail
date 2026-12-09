@@ -309,6 +309,13 @@ class TrackingScreenModel(
         }
     }
 
+    fun retryTrackerFailure(changeId: String) {
+        screenModelScope.launch {
+            trackerLibrary.retryFailedChange(changeId)
+            trackerLibrary.snapshot()
+        }
+    }
+
     fun toggleSwipeMode() {
         _isSwipeMode.value = !_isSwipeMode.value
     }

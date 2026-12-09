@@ -420,6 +420,25 @@ class LocalTrackingStore(context: Context) {
         )
     }
 
+    /** Explicitly retries one failed change without disturbing other queued updates. */
+    suspend fun retryFailedChange(changeId: String): LocalTrackerSnapshot = mutate { current ->
+        val now = System.currentTimeMillis()
+        current.copy(
+            pendingChanges = current.pendingChanges.map { change ->
+                if (change.id == changeId && change.lastError != null) {
+                    change.copy(
+                        attempts = 0,
+                        lastError = null,
+                        nextAttemptAt = 0L,
+                        permanentFailure = false,
+                        createdAt = now,
+                    )
+                } else change
+            },
+            updatedAt = now,
+        )
+    }
+
     /** Defer a disconnected account without consuming retry attempts or treating it as an API failure. */
     suspend fun markDeferred(change: PendingTrackerChange, reason: String): LocalTrackerSnapshot = mutate { current ->
         val now = System.currentTimeMillis()

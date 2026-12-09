@@ -634,20 +634,55 @@ internal fun TrackerSyncScreen(
     onRetryFailure: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var selectedProvider by rememberSaveable { mutableStateOf("ALL") }
+    val providers = snapshot.pendingChanges
+        .map { change ->
+            change.trackerId.toString() to (
+                TrackerSource.entries.firstOrNull { it.id == change.trackerId }?.displayName
+                    ?: "Service ${change.trackerId}"
+                )
+        }
+        .distinctBy { it.first }
+        .sortedBy { it.second }
+    val failedCount = snapshot.pendingChanges.count { it.lastError != null }
+    val permanentCount = snapshot.pendingChanges.count { it.permanentFailure }
+    val visibleChanges = snapshot.pendingChanges.filter {
+        selectedProvider == "ALL" || it.trackerId.toString() == selectedProvider
+    }
+
     Column(modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text("Sync centre", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text(
-                "${snapshot.pendingChanges.size} changes waiting to reach their services",
+                "${snapshot.pendingChanges.size} waiting · $failedCount failed · $permanentCount need manual recovery",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Button(
                 onClick = onSync,
-                enabled = snapshot.pendingChanges.isNotEmpty(),
+                enabled = snapshot.pendingChanges.any { !it.permanentFailure },
                 modifier = Modifier.padding(top = 10.dp),
             ) {
                 Text("Sync ready updates")
+            }
+        }
+        if (snapshot.pendingChanges.isNotEmpty()) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                FilterChip(
+                    selected = selectedProvider == "ALL",
+                    onClick = { selectedProvider = "ALL" },
+                    label = { Text("All services") },
+                )
+                providers.forEach { (id, name) ->
+                    FilterChip(
+                        selected = selectedProvider == id,
+                        onClick = { selectedProvider = id },
+                        label = { Text(name) },
+                    )
+                }
             }
         }
         if (snapshot.pendingChanges.isEmpty()) {
@@ -659,17 +694,31 @@ internal fun TrackerSyncScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        } else if (visibleChanges.isEmpty()) {
+            Column(Modifier.fillMaxSize().weight(1f).padding(24.dp), verticalArrangement = Arrangement.Center) {
+                Text("No updates for this service", style = MaterialTheme.typography.titleMedium)
+                TextButton(onClick = { selectedProvider = "ALL" }) { Text("Show all services") }
+            }
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().weight(1f),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(snapshot.pendingChanges, key = { it.id }) { change ->
+                items(visibleChanges, key = { it.id }) { change ->
                     val title = snapshot.entries.firstOrNull { it.id == change.entryId }?.title ?: "Unknown title"
                     val providerName = TrackerSource.entries
                         .firstOrNull { it.id == change.trackerId }
                         ?.displayName ?: "Service ${change.trackerId}"
+                    val error = change.lastError.orEmpty()
+                    val failureCategory = when {
+                        change.permanentFailure && (error.contains("disconnect", true) || error.contains("login", true) || error.contains("auth", true)) -> "Account / authentication"
+                        change.permanentFailure -> "Provider or data issue"
+                        error.contains("429") || error.contains("rate limit", true) -> "Rate limited"
+                        error.contains("timeout", true) || error.contains("network", true) || error.contains("connect", true) -> "Connection issue"
+                        error.isNotBlank() -> "Temporary provider error"
+                        else -> null
+                    }
                     Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp)) {
                         Text(title, style = MaterialTheme.typography.titleSmall)
                         Text(
@@ -678,25 +727,29 @@ internal fun TrackerSyncScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            if (change.nextAttemptAt > System.currentTimeMillis()) {
-                                "Retry scheduled · attempt ${change.attempts}"
-                            } else {
-                                "Ready to retry · attempt ${change.attempts}"
+                            when {
+                                change.permanentFailure -> "Manual recovery required"
+                                change.lastError != null && change.nextAttemptAt > System.currentTimeMillis() -> "Retry scheduled · attempt ${change.attempts}"
+                                change.lastError != null -> "Retry available · attempt ${change.attempts}"
+                                else -> "Waiting to sync"
                             },
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (change.permanentFailure) MaterialTheme.colorScheme.error
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        if (failureCategory != null) {
+                            Text(
+                                failureCategory,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
                         change.lastError?.let {
                             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                         }
-                        if (change.permanentFailure) {
-                            Text(
-                                "Automatic retry stopped. Fix the account or provider issue, then retry manually.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                        if (change.lastError != null) {
                             TextButton(onClick = { onRetryFailure(change.id) }) {
-                                Text("Retry this update")
+                                Text(if (change.permanentFailure) "Retry this update" else "Retry now")
                             }
                         }
                     }

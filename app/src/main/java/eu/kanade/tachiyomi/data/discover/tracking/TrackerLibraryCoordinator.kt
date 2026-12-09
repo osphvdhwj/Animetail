@@ -781,6 +781,12 @@ class TrackerLibraryCoordinator(
         enqueueSync()
     }
 
+    /** Re-queues an individual failed update, whether it failed permanently or is in backoff. */
+    suspend fun retryFailedChange(changeId: String) {
+        store.retryFailedChange(changeId)
+        enqueueSync()
+    }
+
     suspend fun syncPending(): TrackerSyncReport = syncMutex.withLock {
         var synced = 0
         var failed = 0

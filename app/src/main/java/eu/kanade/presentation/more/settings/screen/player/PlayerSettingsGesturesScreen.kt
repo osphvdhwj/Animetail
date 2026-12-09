@@ -124,7 +124,7 @@ object PlayerSettingsGesturesScreen : Screen(), SearchableSettings {
         val parsedHoldSpeedSteps = holdSpeedStepsDraft.split(",").mapNotNull { it.trim().toFloatOrNull() }
             .filter { it in 0.25f..5f }.distinct().sorted()
         val holdSpeedStepsValid = parsedHoldSpeedSteps.size >= 2 &&
-            holdSpeedStepsDraft.split(",").all { it.trim().toFloatOrNull() in 0.25f..5f }
+            holdSpeedStepsDraft.split(",").all { token -> token.trim().toFloatOrNull()?.let { it in 0.25f..5f } == true }
 
         var showDialog by rememberSaveable { mutableStateOf(false) }
         if (showDialog) {

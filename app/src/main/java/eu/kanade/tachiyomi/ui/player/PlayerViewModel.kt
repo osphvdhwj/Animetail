@@ -264,6 +264,7 @@ class PlayerViewModel(
     val isLoading = MutableStateFlow(true)
     val playbackSpeed = MutableStateFlow(playerPreferences.playerSpeed().get())
     val isHoldingSpeed = MutableStateFlow(false)
+    val isHoldSpeedLocked = MutableStateFlow(false)
     private var preHoldSpeed: Float? = null
 
     val videoZoomScale = MutableStateFlow(1f)
@@ -856,7 +857,8 @@ class PlayerViewModel(
 
     /** Clears transient gesture overlays, speed boosts, and seek previews safely. */
     fun clearGestureStates() {
-        stopHoldSpeed()
+        stopHoldSpeed(force = true)
+        isHoldSpeedLocked.update { false }
         gestureSeekAmount.update { null }
         updateIsSeeking(false)
         hideSeekBar()
@@ -875,6 +877,7 @@ class PlayerViewModel(
 
     fun startHoldSpeed(holdSpeed: Float) {
         if (isHoldingSpeed.value) return
+        isHoldSpeedLocked.update { false }
         preHoldSpeed = playbackSpeed.value
         isHoldingSpeed.update { true }
         val clamped = holdSpeed.coerceIn(0.25f, 4.0f)
@@ -889,8 +892,18 @@ class PlayerViewModel(
         playerUpdate.update { PlayerUpdates.DoubleSpeed(clamped.toDouble()) }
     }
 
-    fun stopHoldSpeed() {
-        if (!isHoldingSpeed.value) return
+    fun lockHoldSpeed() {
+        if (isHoldingSpeed.value) isHoldSpeedLocked.update { true }
+    }
+
+    fun unlockHoldSpeed() {
+        if (!isHoldSpeedLocked.value) return
+        isHoldSpeedLocked.update { false }
+        stopHoldSpeed(force = true)
+    }
+
+    fun stopHoldSpeed(force: Boolean = false) {
+        if (!isHoldingSpeed.value || (isHoldSpeedLocked.value && !force)) return
         val restoreSpeed = preHoldSpeed ?: playbackSpeed.value
         isHoldingSpeed.update { false }
         preHoldSpeed = null

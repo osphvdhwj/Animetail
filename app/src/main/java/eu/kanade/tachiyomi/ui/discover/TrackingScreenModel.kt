@@ -295,6 +295,14 @@ class TrackingScreenModel(
         }
     }
 
+    fun setTrackerProviderSyncEnabled(trackerId: Long, enabled: Boolean) {
+        screenModelScope.launch {
+            trackerLibrary.store.setProviderSyncEnabled(trackerId, enabled)
+            trackerLibrary.snapshot()
+            if (enabled) trackerLibrary.schedulePendingSync()
+        }
+    }
+
     fun syncPendingTrackerChanges() {
         screenModelScope.launch {
             _trackerSyncReport.value = trackerLibrary.syncPending()

@@ -1014,6 +1014,7 @@ data object TrackingTab : VoyagerTab {
                                 capabilities = trackerProviderCapabilities,
                                 snapshot = trackerLibrarySnapshot,
                                 onManageAccounts = { navigator.push(SettingsTrackingScreen) },
+                                onProviderSyncChanged = screenModel::setTrackerProviderSyncEnabled,
                             )
                         }
                         DiscoverSection.SyncHub -> {

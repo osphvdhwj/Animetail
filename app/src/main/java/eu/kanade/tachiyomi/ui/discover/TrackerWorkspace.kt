@@ -21,6 +21,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -556,6 +557,7 @@ internal fun TrackerServicesScreen(
     capabilities: List<TrackerProviderCapabilities>,
     snapshot: LocalTrackerSnapshot,
     onManageAccounts: () -> Unit,
+    onProviderSyncChanged: (Long, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize()) {
@@ -574,6 +576,14 @@ internal fun TrackerServicesScreen(
         ) {
             items(capabilities, key = { it.trackerId }) { service ->
                 val pending = snapshot.pendingChanges.count { it.trackerId == service.trackerId }
+                val linkedEntries = snapshot.entries.filter { entry ->
+                    entry.providers.any { it.trackerId == service.trackerId }
+                }
+                val linkedProviderStates = linkedEntries.flatMap { entry ->
+                    entry.providers.filter { it.trackerId == service.trackerId }
+                }
+                val syncEnabled = linkedProviderStates.any { it.syncEnabled }
+                val lastSyncedAt = linkedProviderStates.maxOfOrNull { it.lastSyncedAt } ?: 0L
                 Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(service.name, style = MaterialTheme.typography.titleSmall)
@@ -602,12 +612,38 @@ internal fun TrackerServicesScreen(
                         } + if (service.supportsQueuedUpdates) " · Offline queue" else " · No offline queue",
                         style = MaterialTheme.typography.bodySmall,
                     )
-                    if (pending > 0) {
-                        Text(
-                            "$pending pending changes",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.tertiary,
-                        )
+                    Text(
+                        "${linkedEntries.size} linked titles · $pending pending updates",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (linkedProviderStates.isNotEmpty()) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Sync updates", style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    if (syncEnabled) "Offline edits can be sent to this service"
+                                    else "Provider updates are paused",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Switch(
+                                checked = syncEnabled,
+                                onCheckedChange = { onProviderSyncChanged(service.trackerId, it) },
+                            )
+                        }
+                        if (lastSyncedAt > 0L) {
+                            Text(
+                                "Last synced: " + java.text.DateFormat.getDateTimeInstance()
+                                    .format(java.util.Date(lastSyncedAt)),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                     service.limitation?.let {
                         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

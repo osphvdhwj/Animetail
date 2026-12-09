@@ -574,6 +574,24 @@ class LocalTrackingStore(context: Context) {
         )
     }
 
+    /** Persist a provider-wide sync preference. Disabling also cancels its unsent writes. */
+    suspend fun setProviderSyncEnabled(trackerId: Long, enabled: Boolean): LocalTrackerSnapshot =
+        mutate { current ->
+            val now = System.currentTimeMillis()
+            current.copy(
+                entries = current.entries.map { entry ->
+                    entry.copy(
+                        providers = entry.providers.map { provider ->
+                            if (provider.trackerId == trackerId) provider.copy(syncEnabled = enabled) else provider
+                        },
+                        modifiedAt = if (entry.providers.any { it.trackerId == trackerId }) now else entry.modifiedAt,
+                    )
+                },
+                pendingChanges = if (enabled) current.pendingChanges else current.pendingChanges.filterNot { it.trackerId == trackerId },
+                updatedAt = now,
+            )
+        }
+
     suspend fun removeEntry(entryId: String): LocalTrackerSnapshot = mutate { current ->
         current.copy(
             entries = current.entries.filterNot { it.id == entryId },

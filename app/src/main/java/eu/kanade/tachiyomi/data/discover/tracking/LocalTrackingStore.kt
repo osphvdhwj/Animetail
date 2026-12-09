@@ -149,6 +149,7 @@ class LocalTrackingStore(context: Context) {
     suspend fun mergeProviderEntries(incoming: List<LocalTrackerEntry>): LocalTrackerSnapshot =
         mutate { current ->
             var entries = current.entries
+            var conflicts = current.syncConflicts
             incoming.forEach { remote ->
                 val remoteProvider = remote.providers.firstOrNull()
                 val normalized = normalizeTitle(remote.title)
@@ -231,6 +232,10 @@ class LocalTrackingStore(context: Context) {
                             )
                         } else null
                     } else null
+                    if (detectedConflict != null) {
+                        conflicts = (conflicts.filterNot { it.id == detectedConflict.id } + detectedConflict)
+                            .takeLast(MAX_SYNC_CONFLICTS)
+                    }
                     val refreshedProvider = incomingProvider?.copy(
                         syncEnabled = previousProvider?.syncEnabled ?: incomingProvider.syncEnabled,
                         lastSyncedAt = previousProvider?.lastSyncedAt ?: incomingProvider.lastSyncedAt,
@@ -256,12 +261,6 @@ class LocalTrackingStore(context: Context) {
                     )
                     entries = entries.toMutableList().also { it[matchIndex] = merged }
                 }
-            }
-            val conflicts = if (detectedConflict == null) {
-                current.syncConflicts
-            } else {
-                (current.syncConflicts.filterNot { it.id == detectedConflict.id } + detectedConflict)
-                    .takeLast(MAX_SYNC_CONFLICTS)
             }
             current.copy(
                 entries = entries,

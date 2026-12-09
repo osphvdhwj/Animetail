@@ -13,6 +13,21 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Added
+- **Anime4K shader foundation for the MPV player**: Added the Anime4K shader catalog and manager plus bundled Anime4K shader assets, including CNN restoration and common preprocessing/debanding/detail filters. Shader availability depends on renderer/device support.
+- **Live seek-frame previews**: Extract actual frames from the playing video around the seek position, scale and cache preview frames, serialize retriever access, and ignore stale requests; use the source thumbnail as a fallback for unsupported/protected streams.
+- **Tracker synchronization recovery**: Added provider-level recovery for failed syncs, queued-edit visibility, actionable conflict resolution, remote conflict detection, conflict refresh/clearing, and Trakt watchlist import.
+
+### Changed
+- **Download and playback settings surfaces**: Refreshed the Download Queue, Storage, and Play Video pages while keeping them within the app's shared visual language.
+- **Release build setup**: Standardized the APK workflow on JDK 21 and added explicit installation of Rust's `aarch64-linux-android` target before the native Rust build.
+
+### Fixed
+- **Tracker sync edge cases**: Preserve sync preferences during library refresh, avoid retry loops for disconnected tracker accounts, and correct conflict collection scope during provider imports.
+
+### Build status
+- The consolidated `master` source has not yet produced a verified release APK. The 2026-12-09 GitHub Actions build stopped in `:app:buildRustCore` because the Android Rust target standard library was not installed. The release workflow is being updated to install that target explicitly; do not treat this source snapshot as a published APK.
+
+### Added
 - **mpvEx M3 Expressive Player UI Port**: Completely overhauled the video player HUD to match the Material 3 Expressive design from [mpvEx](https://github.com/marlboro-advance/mpvEx).
   - `ControlsSurface` circular/pill button system with optional frosted glass background (`LocalHidePlayerButtonsBackground`)
   - `ControlsGroup` for automatic spacing of related circular controls

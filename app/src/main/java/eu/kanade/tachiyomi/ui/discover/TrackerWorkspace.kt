@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerEntry
@@ -947,7 +948,10 @@ internal fun TrackerSyncScreen(
 }
 
 
-/** Provider-scoped workspace; only exposes fields and actions supported by the current adapter. */
+/**
+ * Provider mini-app shell. Each service gets its own visual identity and
+ * independent Home, Library, Activity and Account destinations.
+ */
 @Composable
 internal fun TrackerProviderWorkspaceScreen(
     capability: TrackerProviderCapabilities,
@@ -958,127 +962,345 @@ internal fun TrackerProviderWorkspaceScreen(
     onOpenTrackingUrl: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var selectedMedia by rememberSaveable(capability.trackerId) { mutableStateOf("ALL") }
-    var selectedStatus by rememberSaveable(capability.trackerId) { mutableStateOf("ALL") }
+    val key = capability.name.lowercase().replace(" ", "")
+    val brand = when (key) {
+        "anilist" -> Color(0xFF02A9FF) to "Discover, curate and track anime and manga."
+        "myanimelist" -> Color(0xFF2E51A2) to "Your personal anime and manga catalogue."
+        "kitsu" -> Color(0xFFFF6B8A) to "Your watching and reading progress."
+        "shikimori" -> Color(0xFFE95775) to "Your anime and manga collection."
+        "bangumi" -> Color(0xFFF09136) to "Your media collection and ratings."
+        "simkl" -> Color(0xFF24B7A5) to "Track what you watch across formats."
+        "trakt" -> Color(0xFFED1C24) to "Your watched history and screen collection."
+        "hikka" -> Color(0xFF8B6CE8) to "Your anime and manga list."
+        "mangabaka" -> Color(0xFF4C9B72) to "Your manga reading collection."
+        "mangaupdates", "mangaupdate" -> Color(0xFF647D9B) to "Your manga list and progress."
+        "jellyfin" -> Color(0xFFAA5CC3) to "Your personal media library."
+        "kavita" -> Color(0xFF4C82C3) to "Your self-hosted reading library."
+        "komga" -> Color(0xFFCB8B45) to "Your comics and manga library."
+        "suwayomi" -> Color(0xFF5B8C68) to "Your manga library and progress."
+        "tmdb" -> Color(0xFF01B4E4) to "Your movie and television collection."
+        else -> MaterialTheme.colorScheme.primary to "Your collection, connected to Animetail."
+    }
+    val accent = brand.first
+    var page by rememberSaveable(capability.trackerId) { mutableStateOf("HOME") }
+    var media by rememberSaveable(capability.trackerId) { mutableStateOf("ALL") }
+    var status by rememberSaveable(capability.trackerId) { mutableStateOf("ALL") }
     var query by rememberSaveable(capability.trackerId) { mutableStateOf("") }
+
     val linked = snapshot.entries.mapNotNull { entry ->
         entry.providers.firstOrNull { it.trackerId == capability.trackerId }?.let { entry to it }
     }
-    val enabled = linked.any { it.second.syncEnabled }
     val pending = snapshot.pendingChanges.count { it.trackerId == capability.trackerId }
-    val successful = snapshot.syncHistory.count { it.trackerId == capability.trackerId && it.outcome == "SUCCESS" }
-    val failed = snapshot.syncHistory.count { it.trackerId == capability.trackerId && it.outcome == "FAILED" }
+    val history = snapshot.syncHistory.filter { it.trackerId == capability.trackerId }
+        .sortedByDescending { it.occurredAt }.take(60)
+    val successful = history.count { it.outcome == "SUCCESS" }
+    val failed = history.count { it.outcome == "FAILED" }
+    val syncEnabled = linked.any { it.second.syncEnabled }
     val visible = linked.filter { (entry, provider) ->
-        (selectedMedia == "ALL" || entry.mediaType.equals(selectedMedia, true)) &&
-            (selectedStatus == "ALL" || entry.status.equals(selectedStatus, true) || provider.status.equals(selectedStatus, true)) &&
-            (query.isBlank() || entry.title.contains(query, true) || entry.alternateTitles.any { it.contains(query, true) })
+        (media == "ALL" || entry.mediaType.equals(media, true)) &&
+            (status == "ALL" || entry.status.equals(status, true) || provider.status.equals(status, true)) &&
+            (query.isBlank() || entry.title.contains(query, true) ||
+                entry.alternateTitles.any { it.contains(query, true) })
     }.sortedBy { it.first.title.lowercase() }
 
     Column(modifier.fillMaxSize()) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            item {
-                Text(capability.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text(
-                    if (capability.loggedIn) "Account connected" else "Account not connected",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (capability.loggedIn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text("Dedicated workspace · provider-linked data stays separate from other services.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TrackerMetric("Titles", linked.size.toString(), Modifier.weight(1f))
-                    TrackerMetric("Queued", pending.toString(), Modifier.weight(1f))
-                    TrackerMetric("Synced", successful.toString(), Modifier.weight(1f))
-                    TrackerMetric("Failed", failed.toString(), Modifier.weight(1f))
-                }
-            }
-            item { HorizontalDivider() }
-            item {
-                Text("Provider controls", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    when {
-                        capability.importsFullAccountLibrary -> "This integration supports full account-library import."
-                        capability.importsExistingAnimetailLinks -> "This integration currently exposes linked Animetail entries; full account import is not available."
-                        else -> "This integration has no account-library importer in the current adapter."
-                    },
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (linked.isNotEmpty()) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Sync this service", style = MaterialTheme.typography.bodyMedium)
-                            Text(if (enabled) "Provider updates are enabled" else "Provider updates are paused",
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Switch(checked = enabled, onCheckedChange = { onProviderSyncChanged(capability.trackerId, it) })
+        Surface(color = accent.copy(alpha = 0.10f)) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Surface(color = accent, shape = MaterialTheme.shapes.large) {
+                        Text(
+                            capability.name.take(1).uppercase(),
+                            Modifier.padding(horizontal = 17.dp, vertical = 10.dp),
+                            color = Color.White,
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(capability.name, style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold, color = accent)
+                        Text(if (capability.loggedIn) "CONNECTED ACCOUNT" else "ACCOUNT NOT CONNECTED",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onManageAccounts) { Text("Account & login") }
-                    Button(onClick = onSync, enabled = pending > 0) { Text("Sync queued") }
+                Text(brand.second, style = MaterialTheme.typography.bodyMedium)
+                Text("Independent workspace · " + linked.size + " linked titles",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            listOf("HOME" to "Home", "LIBRARY" to "Library", "ACTIVITY" to "Activity", "ACCOUNT" to "Account")
+                .forEach { (id, label) ->
+                    FilterChip(selected = page == id, onClick = { page = id }, label = { Text(label) })
+                }
+        }
+        HorizontalDivider()
+
+        when (page) {
+            "HOME" -> LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                item {
+                    Text("Your space", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(brand.second, style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TrackerMetric("Library", linked.size.toString(), Modifier.weight(1f))
+                        TrackerMetric("Queued", pending.toString(), Modifier.weight(1f))
+                        TrackerMetric("Synced", successful.toString(), Modifier.weight(1f))
+                        TrackerMetric("Failed", failed.toString(), Modifier.weight(1f))
+                    }
+                }
+                item {
+                    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.large) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Account", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text(if (capability.loggedIn) "Your account is connected."
+                                else "Connect your account to use the features supported by this integration.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = onManageAccounts) {
+                                    Text(if (capability.loggedIn) "Manage account" else "Connect account")
+                                }
+                                OutlinedButton(onClick = onSync, enabled = pending > 0) { Text("Sync · " + pending) }
+                            }
+                        }
+                    }
+                }
+                item { Text("Recently linked", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+                if (linked.isEmpty()) {
+                    item {
+                        Text("Your space is empty. Connect your account and import what this integration supports, or link a title from Animetail.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                } else {
+                    items(linked.sortedByDescending { it.first.modifiedAt }.take(8), key = { it.first.id }) { (entry, provider) ->
+                        Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                            Text(entry.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text(provider.status.ifBlank { entry.status } + " · " +
+                                provider.progress.toInt() + "/" +
+                                (provider.totalUnits.takeIf { it > 0L } ?: entry.totalUnits),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (provider.trackingUrl.isNotBlank()) {
+                                TextButton(onClick = { onOpenTrackingUrl(provider.trackingUrl) }) {
+                                    Text("View on " + capability.name, color = accent)
+                                }
+                            }
+                        }
+                        HorizontalDivider()
+                    }
+                }
+                item {
+                    capability.limitation?.let {
+                        Text(it, style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
-            item { HorizontalDivider() }
-            item {
-                Text("Your ${capability.name} library", style = MaterialTheme.typography.titleMedium)
-                Text("Provider-native status, progress and score are shown where Animetail has them. The offline library remains available when this account is disconnected.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            if (capability.supportsAnime && capability.supportsManga) {
-                item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+
+            "LIBRARY" -> Column(Modifier.fillMaxSize()) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                    Text(capability.name + " library", style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold, color = accent)
+                    Text(visible.size.toString() + " of " + linked.size + " linked titles",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(top = 8.dp),
+                        singleLine = true, label = { Text("Search this library") })
+                }
+                if (capability.supportsAnime && capability.supportsManga) {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("ALL", "ANIME", "MANGA").forEach { type ->
-                            FilterChip(selected = selectedMedia == type, onClick = { selectedMedia = type },
+                            FilterChip(selected = media == type, onClick = { media = type },
                                 label = { Text(if (type == "ALL") "All" else type.lowercase().replaceFirstChar { it.uppercase() }) })
                         }
                     }
                 }
-            }
-            item {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("ALL", "CURRENT", "PLANNING", "COMPLETED", "PAUSED", "DROPPED", "REPEATING").forEach { status ->
-                        FilterChip(selected = selectedStatus == status, onClick = { selectedStatus = status },
-                            label = { Text(status.lowercase().replaceFirstChar { it.uppercase() }) })
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("ALL", "CURRENT", "PLANNING", "COMPLETED", "PAUSED", "DROPPED", "REPEATING").forEach { value ->
+                        FilterChip(selected = status == value, onClick = { status = value },
+                            label = { Text(value.lowercase().replaceFirstChar { it.uppercase() }) })
                     }
                 }
-            }
-            item {
-                OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
-                    singleLine = true, label = { Text("Search this provider's library") })
-            }
-            if (visible.isEmpty()) {
-                item {
-                    Column(Modifier.fillMaxWidth().padding(vertical = 28.dp)) {
-                        Text("No matching titles", style = MaterialTheme.typography.titleMedium)
-                        Text(if (linked.isEmpty()) "Connect this service and import its supported library, or add provider links from a title in Animetail."
-                            else "Try another status, media type or search term.",
-                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (visible.isEmpty()) {
+                    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
+                        Text(if (linked.isEmpty()) "Your " + capability.name + " library is empty" else "No matching titles",
+                            style = MaterialTheme.typography.titleMedium)
+                        Text(if (linked.isEmpty()) "Connect and import the account library if this provider supports it."
+                            else "Change the filters or search term and try again.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                }
-            } else {
-                items(visible, key = { it.first.id }) { (entry, provider) ->
-                    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                        Text(entry.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Text("${entry.mediaType} · ${provider.status.ifBlank { entry.status }} · ${provider.progress.toInt()}/${provider.totalUnits.takeIf { it > 0L } ?: entry.totalUnits}",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (provider.score > 0.0) Text("Provider score: ${provider.score}/10", style = MaterialTheme.typography.labelSmall)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (provider.trackingUrl.isNotBlank()) {
-                                TextButton(onClick = { onOpenTrackingUrl(provider.trackingUrl) }) { Text("Open on ${capability.name}") }
+                } else {
+                    LazyColumn(Modifier.fillMaxSize(),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
+                        items(visible, key = { it.first.id }) { (entry, provider) ->
+                            Column(Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(entry.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                Text(entry.mediaType + " · " + provider.status.ifBlank { entry.status },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("Progress  " + provider.progress.toInt() + " / " +
+                                    (provider.totalUnits.takeIf { it > 0L } ?: entry.totalUnits.takeIf { it > 0L } ?: "—"),
+                                    style = MaterialTheme.typography.bodyMedium)
+                                if (provider.score > 0.0) {
+                                    Text("Your score  " + provider.score + "/10",
+                                        style = MaterialTheme.typography.labelMedium, color = accent)
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    if (provider.trackingUrl.isNotBlank()) {
+                                        TextButton(onClick = { onOpenTrackingUrl(provider.trackingUrl) }) {
+                                            Text("Open on website", color = accent)
+                                        }
+                                    }
+                                    if (provider.isPrivate) Text("Private", style = MaterialTheme.typography.labelSmall)
+                                }
                             }
-                            if (provider.isPrivate) Text("Private", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
+                            HorizontalDivider()
                         }
                     }
-                    HorizontalDivider()
                 }
             }
-            item {
-                capability.limitation?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+
+            "ACTIVITY" -> LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                item {
+                    Text("Activity", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = accent)
+                    Text("Recent sync events recorded for " + capability.name + ".",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TrackerMetric("Successful", successful.toString(), Modifier.weight(1f))
+                        TrackerMetric("Failed", failed.toString(), Modifier.weight(1f))
+                        TrackerMetric("Waiting", pending.toString(), Modifier.weight(1f))
+                    }
+                }
+                if (history.isEmpty()) {
+                    item {
+                        Text("No activity yet. Provider sync results will appear here.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                } else {
+                    items(history, key = { it.id }) { event ->
+                        Column(Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(event.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                Text(event.outcome, style = MaterialTheme.typography.labelSmall,
+                                    color = if (event.outcome == "SUCCESS") accent else MaterialTheme.colorScheme.error)
+                            }
+                            Text(event.mediaType + " · " + event.status + " · " + event.progress.toInt() + " progress",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            event.error?.takeIf { it.isNotBlank() }?.let {
+                                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                            }
+                            Text(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(event.occurredAt)),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        HorizontalDivider()
+                    }
+                }
+            }
+
+            else -> LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                item {
+                    Text("Account & settings", style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold, color = accent)
+                    Text("Manage the connection and sync behaviour for this service.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                item {
+                    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.large) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Account connection", style = MaterialTheme.typography.titleMedium)
+                            Text(if (capability.loggedIn) "Connected" else "Not connected",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (capability.loggedIn) accent else MaterialTheme.colorScheme.onSurfaceVariant)
+                            Button(onClick = onManageAccounts) {
+                                Text(if (capability.loggedIn) "Manage login" else "Connect " + capability.name)
+                            }
+                        }
+                    }
+                }
+                item {
+                    Text("Library capabilities", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        when {
+                            capability.importsFullAccountLibrary -> "Full account-library import is supported by the current integration."
+                            capability.importsExistingAnimetailLinks -> "Existing Animetail links can be updated; full account-library import is not exposed."
+                            else -> "The current integration does not expose account-library import."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        (if (capability.supportsAnime) "Anime" else "") +
+                            (if (capability.supportsAnime && capability.supportsManga) " · " else "") +
+                            (if (capability.supportsManga) "Manga" else "") +
+                            (if (!capability.supportsAnime && !capability.supportsManga) "Media support not reported" else ""),
+                        style = MaterialTheme.typography.labelMedium, color = accent)
+                    capability.limitation?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                item {
+                    HorizontalDivider()
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Sync this service", style = MaterialTheme.typography.titleMedium)
+                            Text(if (syncEnabled) "Offline changes may be sent to this provider."
+                                else "Provider updates are paused.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(checked = syncEnabled,
+                            onCheckedChange = { onProviderSyncChanged(capability.trackerId, it) },
+                            enabled = linked.isNotEmpty())
+                    }
+                }
+                item {
+                    Button(onClick = onSync, enabled = pending > 0, modifier = Modifier.fillMaxWidth()) {
+                        Text("Sync pending updates · " + pending)
+                    }
+                }
+                item {
+                    Text("Only features exposed by this provider's current Animetail integration are shown. Website-only features without adapter/API support are not simulated.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
     }

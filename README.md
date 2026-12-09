@@ -19,10 +19,10 @@ Animetail is an open-source Android app for discovering, organizing, reading, an
 - **Anime and manga library** — organize titles and keep track of your local reading and watching progress.
 - **Source-based browsing** — browse and search content through supported extensions/sources. Availability and reliability depend on each third-party source.
 - **Reader** — read supported manga and comic formats with configurable reading behavior.
-- **Built-in video player** — play supported local files and compatible network streams using the app's media playback stack.
+- **Built-in video player** — play supported local files and compatible network streams, with live video-frame previews while seeking, frame navigation, playback controls, and an Anime4K shader catalog.
 - **Discovery** — explore media information, recommendations, rankings, and airing information where supported by the connected metadata services.
-- **Tracking integrations** — connect supported third-party tracking services and update title status or progress. The available actions vary by provider.
-- **Native Rust component** — selected core operations are implemented in Rust and packaged for the currently configured Android ABI.
+- **Tracking integrations** — connect supported third-party tracking services, sync title status and progress, import supported watchlists, and review/resolve detected sync conflicts. Provider capabilities vary.
+- **Native Rust component** — selected core operations are implemented in Rust and packaged for the currently configured Android ABI. The release workflow installs the Android Rust standard-library target before compiling the native library.
 
 The list describes the app's current areas of functionality, not a guarantee that every feature works with every source, title, device, or provider. Some areas are experimental and are expected to improve during beta testing.
 
@@ -72,11 +72,13 @@ The APK is generated under `app/build/outputs/apk/debug/`. The debug variant use
 
 Beta releases are built by GitHub Actions from a pushed `beta-v*` tag. The workflow builds the arm64-v8a release APK, runs the configured validation tasks, signs the APK using the repository's beta signing secrets, verifies the signature, calculates a SHA-256 checksum, and creates a **draft pre-release** for maintainer review.
 
-See [BETA_TESTING.md](BETA_TESTING.md) for the one-time signing-secret setup and exact tag/release procedure. A draft release is not public until a maintainer publishes it.
+See [BETA_TESTING.md](BETA_TESTING.md) for the one-time signing-secret setup and exact tag/release procedure. The GitHub Actions APK workflow also installs the `aarch64-linux-android` Rust target before invoking Gradle. A draft release is not public until a maintainer publishes it.
 
 ## Project details
 
 - **Repository:** [osphvdhwj/Animetail](https://github.com/osphvdhwj/Animetail)
+- **Development branch:** `master`
+- **Stable backup:** [`Stable`](https://github.com/osphvdhwj/Animetail/tree/Stable) (a snapshot of the consolidated `master` at the time of backup)
 - **Issues and feedback:** [GitHub Issues](https://github.com/osphvdhwj/Animetail/issues)
 - **Releases:** [GitHub Releases](https://github.com/osphvdhwj/Animetail/releases)
 - **Developer:** [@osphvdhwj](https://github.com/osphvdhwj)

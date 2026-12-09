@@ -28,10 +28,13 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
@@ -51,6 +54,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -219,7 +224,7 @@ private fun MpvExSeekbar(
     val progressFraction = (position / duration).coerceIn(0f, 1f)
     val bufferedFraction = (readAheadValue / duration).coerceIn(0f, 1f)
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxHeight()
             .pointerInput(duration) {
@@ -257,6 +262,18 @@ private fun MpvExSeekbar(
             },
         contentAlignment = Alignment.Center,
     ) {
+        if (isDragging) {
+            Text(
+                text = Utils.prettyTime(position.toInt(), false),
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .offset(x = ((maxWidth - 56.dp).coerceAtLeast(0.dp) * progressFraction))
+                    .background(MaterialTheme.colorScheme.inverseSurface, RoundedCornerShape(6.dp))
+                    .padding(horizontal = 6.dp, vertical = 3.dp),
+                color = MaterialTheme.colorScheme.onInverseSurface,
+                style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+            )
+        }
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()

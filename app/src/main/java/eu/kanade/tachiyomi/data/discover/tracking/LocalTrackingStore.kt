@@ -64,6 +64,8 @@ data class ProviderTrackingState(
     val libraryId: Long? = null,
     val trackingUrl: String = "",
     val status: String = "",
+    /** Service-neutral status captured at the last account import or successful write. */
+    val normalizedStatus: String = "",
     val progress: Double = 0.0,
     val totalUnits: Long = 0L,
     /** Provider score normalized to 0-10 where possible. */
@@ -105,6 +107,8 @@ data class TrackerSyncConflict(
     val remoteProgress: Double,
     val localScore: Double,
     val remoteScore: Double,
+    val localStatus: String = "",
+    val remoteStatus: String = "",
     val detectedAt: Long = System.currentTimeMillis(),
 )
 
@@ -219,7 +223,13 @@ class LocalTrackingStore(context: Context) {
                             kotlin.math.abs(incomingProvider.progress - pendingChange.progress) > 0.0001
                         val scoreConflict = remoteScoreChanged &&
                             kotlin.math.abs(incomingProvider.score - pendingChange.score) > 0.0001
-                        if (progressConflict || scoreConflict) {
+                        // Compare normalized snapshots only; provider-native status codes
+                        // are deliberately not compared across services.
+                        val remoteStatusChanged = previousProvider.normalizedStatus.isNotBlank() &&
+                            remote.status.isNotBlank() &&
+                            remote.status != previousProvider.normalizedStatus
+                        val statusConflict = remoteStatusChanged && remote.status != pendingChange.status
+                        if (progressConflict || scoreConflict || statusConflict) {
                             TrackerSyncConflict(
                                 id = "${existing.id}:${incomingProvider.trackerId}",
                                 entryId = existing.id,
@@ -229,6 +239,8 @@ class LocalTrackingStore(context: Context) {
                                 remoteProgress = incomingProvider.progress,
                                 localScore = pendingChange.score,
                                 remoteScore = incomingProvider.score,
+                                localStatus = pendingChange.status,
+                                remoteStatus = remote.status,
                             )
                         } else null
                     } else null
@@ -237,6 +249,7 @@ class LocalTrackingStore(context: Context) {
                             .takeLast(MAX_SYNC_CONFLICTS)
                     }
                     val refreshedProvider = incomingProvider?.copy(
+                        normalizedStatus = remote.status,
                         syncEnabled = previousProvider?.syncEnabled ?: incomingProvider.syncEnabled,
                         lastSyncedAt = previousProvider?.lastSyncedAt ?: incomingProvider.lastSyncedAt,
                     )
@@ -404,6 +417,7 @@ class LocalTrackingStore(context: Context) {
                         if (provider.trackerId != conflict.trackerId) provider else provider.copy(
                             progress = conflict.remoteProgress,
                             score = conflict.remoteScore,
+                            normalizedStatus = conflict.remoteStatus,
                         )
                     },
                     modifiedAt = now,
@@ -426,11 +440,13 @@ class LocalTrackingStore(context: Context) {
             entries = current.entries.map { entry ->
                 if (entry.id != conflict.entryId) entry else entry.copy(
                     progress = conflict.remoteProgress,
+                    status = conflict.remoteStatus.ifBlank { entry.status },
                     score = conflict.remoteScore,
                     providers = entry.providers.map { provider ->
                         if (provider.trackerId != conflict.trackerId) provider else provider.copy(
                             progress = conflict.remoteProgress,
                             score = conflict.remoteScore,
+                            normalizedStatus = conflict.remoteStatus,
                         )
                     },
                     modifiedAt = now,
@@ -644,6 +660,7 @@ class LocalTrackingStore(context: Context) {
                                 provider.status
                             },
                             score = completedChange.score,
+                            normalizedStatus = completedChange.status,
                             startedAt = completedChange.startedAt,
                             finishedAt = completedChange.finishedAt,
                             lastSyncedAt = now,

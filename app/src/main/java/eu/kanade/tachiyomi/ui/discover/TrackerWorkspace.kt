@@ -788,6 +788,15 @@ internal fun TrackerSyncScreen(
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.error,
                         )
+                        if (conflict.localStatus.isNotBlank() && conflict.remoteStatus.isNotBlank() &&
+                            conflict.localStatus != conflict.remoteStatus
+                        ) {
+                            Text(
+                                "Status: ${conflict.localStatus} → ${conflict.remoteStatus}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),

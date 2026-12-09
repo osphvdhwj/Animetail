@@ -3,6 +3,7 @@
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -117,6 +118,13 @@ object PlayerSettingsGesturesScreen : Screen(), SearchableSettings {
         val playerSmoothSeek = gesturePreferences.playerSmoothSeek()
         val enableHoldToSpeed = gesturePreferences.enableHoldToSpeed()
         val isHoldToSpeedEnabled by enableHoldToSpeed.stateIn(scope).collectAsState()
+        val holdSpeedSteps = gesturePreferences.holdSpeedSteps()
+        var showHoldSpeedStepsDialog by rememberSaveable { mutableStateOf(false) }
+        var holdSpeedStepsDraft by rememberSaveable { mutableStateOf(holdSpeedSteps.get()) }
+        val parsedHoldSpeedSteps = holdSpeedStepsDraft.split(",").mapNotNull { it.trim().toFloatOrNull() }
+            .filter { it in 0.25f..5f }.distinct().sorted()
+        val holdSpeedStepsValid = parsedHoldSpeedSteps.size >= 2 &&
+            holdSpeedStepsDraft.split(",").all { it.trim().toFloatOrNull() in 0.25f..5f }
 
         var showDialog by rememberSaveable { mutableStateOf(false) }
         if (showDialog) {
@@ -126,6 +134,40 @@ object PlayerSettingsGesturesScreen : Screen(), SearchableSettings {
                 onValueChanged = { skipIntroLength ->
                     gesturePreferences.defaultIntroLength().set(skipIntroLength)
                     showDialog = false
+                },
+            )
+        }
+
+        if (showHoldSpeedStepsDialog) {
+            AlertDialog(
+                onDismissRequest = { showHoldSpeedStepsDialog = false },
+                title = { Text("Hold + swipe speed steps") },
+                text = {
+                    androidx.compose.foundation.layout.Column {
+                        Text("Enter speeds separated by commas. Example: 0.5, 1, 2, 3.5, 4, 5")
+                        OutlinedTextField(
+                            value = holdSpeedStepsDraft,
+                            onValueChange = { holdSpeedStepsDraft = it },
+                            singleLine = false,
+                            label = { Text("Playback speeds (x)") },
+                            isError = !holdSpeedStepsValid,
+                        )
+                        if (!holdSpeedStepsValid) {
+                            Text("Enter at least two unique speeds between 0.25x and 5x.")
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = holdSpeedStepsValid,
+                        onClick = {
+                            holdSpeedSteps.set(parsedHoldSpeedSteps.joinToString(","))
+                            showHoldSpeedStepsDialog = false
+                        },
+                    ) { Text("Save") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showHoldSpeedStepsDialog = false }) { Text("Cancel") }
                 },
             )
         }
@@ -172,14 +214,28 @@ object PlayerSettingsGesturesScreen : Screen(), SearchableSettings {
                 Preference.PreferenceItem.ListPreference(
                     preference = gesturePreferences.defaultHoldSpeed(),
                     entries = persistentMapOf(
+                        0.5f to "0.5x",
+                        1.0f to "1.0x",
                         1.25f to "1.25x",
                         1.5f to "1.5x",
                         1.75f to "1.75x",
                         2.0f to "2.0x",
                         2.5f to "2.5x",
                         3.0f to "3.0x",
+                        3.5f to "3.5x",
+                        4.0f to "4.0x",
+                        5.0f to "5.0x",
                     ),
                     title = stringResource(TLMR.strings.pref_hold_speed_title),
+                    enabled = isHoldToSpeedEnabled,
+                ),
+                Preference.PreferenceItem.TextPreference(
+                    title = "Custom hold + swipe speed steps",
+                    subtitle = holdSpeedSteps.get(),
+                    onClick = {
+                        holdSpeedStepsDraft = holdSpeedSteps.get()
+                        showHoldSpeedStepsDialog = true
+                    },
                     enabled = isHoldToSpeedEnabled,
                 ),
                 Preference.PreferenceItem.SwitchPreference(

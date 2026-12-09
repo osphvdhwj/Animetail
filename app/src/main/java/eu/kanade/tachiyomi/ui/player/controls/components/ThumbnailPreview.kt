@@ -126,6 +126,31 @@ fun ThumbnailPreview(
                         contentScale = ContentScale.Crop,
                     )
 
+                    val totalSeconds = positionS.coerceAtLeast(0)
+                    val hours = totalSeconds / 3600
+                    val minutes = (totalSeconds % 3600) / 60
+                    val seconds = totalSeconds % 60
+                    val timeLabel = if (hours > 0) {
+                        "%d:%02d:%02d".format(hours, minutes, seconds)
+                    } else {
+                        "%02d:%02d".format(minutes, seconds)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(8.dp)
+                            .clip(DS.radiusSmall)
+                            .background(Color.Black.copy(alpha = 0.72f))
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            text = timeLabel,
+                            color = Color.White,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+
                     AnimatedContent(
                         targetState = seekingChapter,
                         transitionSpec = {

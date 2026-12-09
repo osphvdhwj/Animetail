@@ -26,6 +26,7 @@ import android.content.Context
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.media.AudioManager
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.Settings
 import android.util.DisplayMetrics
@@ -328,6 +329,15 @@ class PlayerViewModel(
     private val thumbnailTileCache = object : LruCache<Int, Bitmap>(24 * 1024 * 1024) {
         override fun sizeOf(key: Int, value: Bitmap): Int = value.allocationByteCount.coerceAtLeast(1)
     }
+    // Real frames are cached separately from source-provided trickplay sprite sheets.
+    private val liveFrameCache = object : LruCache<Long, Bitmap>(16 * 1024 * 1024) {
+        override fun sizeOf(key: Long, value: Bitmap): Int = value.allocationByteCount.coerceAtLeast(1)
+    }
+    private var liveFrameFetchJob: Job? = null
+    private var lastLiveFrameBucket = Long.MIN_VALUE
+    private var liveFrameRenderedForBucket = Long.MIN_VALUE
+    @Volatile
+    private var liveFrameRequestId = 0L
     private var thumbnailFetchJob: Job? = null
     @Volatile
     private var inFlightThumbnailTileIndex: Int? = null
@@ -715,51 +725,128 @@ class PlayerViewModel(
         _pos.update { pos }
     }
 
-    private var lastThumbnailFetch = 0L
-
     fun updateSeekPos(pos: Float) {
-        _seekPosition.update { _ -> pos }
+        val safePosition = pos.coerceAtLeast(0f)
+        _seekPosition.update { safePosition }
 
+        // Extract one actual video frame per 1.25-second bucket while scrubbing.
+        // The separate retriever never moves the active MPV playback position.
+        val frameBucket = (safePosition / 1.25f).toLong()
+        if (frameBucket != lastLiveFrameBucket) {
+            lastLiveFrameBucket = frameBucket
+            liveFrameRenderedForBucket = Long.MIN_VALUE
+            lastRenderedThumbnailKey = -1L
+            val requestId = ++liveFrameRequestId
+            val cachedFrame = liveFrameCache.get(frameBucket)
+            if (cachedFrame != null && !cachedFrame.isRecycled) {
+                liveFrameRenderedForBucket = frameBucket
+                _thumbnailImage.update { cachedFrame.asImageBitmap() }
+            } else {
+                liveFrameFetchJob?.cancel()
+                val video = currentVideo.value
+                if (video != null) {
+                    liveFrameFetchJob = viewModelScope.launchIO {
+                        val frame = extractSeekPreviewFrame(video, safePosition)
+                        if (frame != null) {
+                            liveFrameCache.put(frameBucket, frame)
+                            withUIContext {
+                                if (requestId == liveFrameRequestId && _isSeeking.value) {
+                                    liveFrameRenderedForBucket = frameBucket
+                                    _thumbnailImage.update { frame.asImageBitmap() }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Keep source-provided trickplay thumbnails as a fallback for streams
+        // that MediaMetadataRetriever cannot decode (for example protected/HLS sources).
         val thumbInfo = thumbnailInfo.value ?: return
+        if (thumbInfo.tileInfo.isEmpty()) return
         val sortedTimesMs = LongArray(thumbInfo.tileInfo.size) { thumbInfo.tileInfo[it].timeMs }
         val tileIdx = eu.kanade.tachiyomi.rust.RustCoreEngine.findThumbnailTileIndex(
             sortedTimesMs = sortedTimesMs,
-            targetMs = (pos * 1000L).toLong(),
+            targetMs = (safePosition * 1000L).toLong(),
         )
-        val info = thumbInfo.tileInfo.getOrNull(tileIdx)
-        if (info != null) {
-            val tileBitmap = thumbnailTileCache.get(info.imageIndex)
-            if (tileBitmap != null && !tileBitmap.isRecycled) {
-                createThumbnail(tileBitmap, info)
-            } else if (inFlightThumbnailTileIndex != info.imageIndex) {
-                inFlightThumbnailTileIndex = info.imageIndex
-                thumbnailFetchJob?.cancel()
-                thumbnailFetchJob = viewModelScope.launchIO {
-                    val source = currentSource.value as? AnimeHttpSource ?: return@launchIO
-
-                    try {
-                        val tileUrl = thumbInfo.imageTileUrls[info.imageIndex]
-                        val bitmap = source.getImageTile(tileUrl)
-                        if (bitmap != null) {
-                            thumbnailTileCache.put(info.imageIndex, bitmap)
-                            withUIContext {
-                                createThumbnail(bitmap, info)
-                            }
+        val info = thumbInfo.tileInfo.getOrNull(tileIdx) ?: return
+        val tileBitmap = thumbnailTileCache.get(info.imageIndex)
+        if (tileBitmap != null && !tileBitmap.isRecycled) {
+            createThumbnail(tileBitmap, info)
+        } else if (inFlightThumbnailTileIndex != info.imageIndex) {
+            inFlightThumbnailTileIndex = info.imageIndex
+            thumbnailFetchJob?.cancel()
+            thumbnailFetchJob = viewModelScope.launchIO {
+                val source = currentSource.value as? AnimeHttpSource ?: return@launchIO
+                try {
+                    val tileUrl = thumbInfo.imageTileUrls.getOrNull(info.imageIndex) ?: return@launchIO
+                    val bitmap = source.getImageTile(tileUrl)
+                    if (bitmap != null) {
+                        thumbnailTileCache.put(info.imageIndex, bitmap)
+                        withUIContext {
+                            createThumbnail(bitmap, info)
                         }
-                    } catch (e: Exception) {
-                        if (e is CancellationException) throw e
-                        logcat(LogPriority.ERROR, e) { "Failed to fetch thumbnails tiles" }
-                    } finally {
-                        if (inFlightThumbnailTileIndex == info.imageIndex) {
-                            inFlightThumbnailTileIndex = null
-                        }
+                    }
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    logcat(LogPriority.ERROR, e) { "Failed to fetch thumbnails tiles" }
+                } finally {
+                    if (inFlightThumbnailTileIndex == info.imageIndex) {
+                        inFlightThumbnailTileIndex = null
                     }
                 }
             }
         }
     }
 
+    private fun extractSeekPreviewFrame(video: Video, positionSeconds: Float): Bitmap? {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            val sourceUrl = video.videoUrl
+            when {
+                sourceUrl.startsWith("http://", ignoreCase = true) ||
+                    sourceUrl.startsWith("https://", ignoreCase = true) -> {
+                    val requestHeaders = video.headers?.toMultimap()
+                        ?.mapValues { (_, values) -> values.joinToString("; ") }
+                        ?: emptyMap()
+                    retriever.setDataSource(sourceUrl, requestHeaders)
+                }
+                sourceUrl.startsWith("content://", ignoreCase = true) -> {
+                    retriever.setDataSource(context, Uri.parse(sourceUrl))
+                }
+                sourceUrl.startsWith("file://", ignoreCase = true) -> {
+                    val path = Uri.parse(sourceUrl).path ?: return null
+                    retriever.setDataSource(path)
+                }
+                sourceUrl.isNotBlank() && sourceUrl != "null" -> retriever.setDataSource(sourceUrl)
+                else -> return null
+            }
+
+            val frame = retriever.getFrameAtTime(
+                (positionSeconds * 1_000_000L).toLong().coerceAtLeast(0L),
+                MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+            ) ?: return null
+            val scale = minOf(1f, 480f / frame.width.coerceAtLeast(1))
+            val targetWidth = (frame.width * scale).toInt().coerceAtLeast(1)
+            val targetHeight = (frame.height * scale).toInt().coerceAtLeast(1)
+            if (targetWidth == frame.width && targetHeight == frame.height) {
+                frame
+            } else {
+                Bitmap.createScaledBitmap(frame, targetWidth, targetHeight, true).also {
+                    if (it !== frame) frame.recycle()
+                }
+            }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            null
+        } finally {
+            runCatching { retriever.release() }
+        }
+    }
+
     private fun createThumbnail(tileBitmap: Bitmap, tileInfo: TileInfo) {
+        if (liveFrameRenderedForBucket == lastLiveFrameBucket) return
         val key = (tileInfo.imageIndex.toLong() shl 40) or
             (tileInfo.x.toLong() shl 20) or
             tileInfo.y.toLong()
@@ -777,6 +864,11 @@ class PlayerViewModel(
     fun updateIsSeeking(value: Boolean) {
         _isSeeking.update { _ -> value }
         if (!value) {
+            liveFrameRequestId++
+            liveFrameFetchJob?.cancel()
+            liveFrameFetchJob = null
+            lastLiveFrameBucket = Long.MIN_VALUE
+            liveFrameRenderedForBucket = Long.MIN_VALUE
             lastRenderedThumbnailKey = -1L
             _thumbnailImage.update { _ -> null }
         }
@@ -1338,9 +1430,15 @@ class PlayerViewModel(
         _selectedHosterVideoIndex.update { _ -> Pair(-1, -1) }
         thumbnailFetchJob?.cancel()
         thumbnailFetchJob = null
+        liveFrameRequestId++
+        liveFrameFetchJob?.cancel()
+        liveFrameFetchJob = null
+        lastLiveFrameBucket = Long.MIN_VALUE
+        liveFrameRenderedForBucket = Long.MIN_VALUE
         inFlightThumbnailTileIndex = null
         lastRenderedThumbnailKey = -1L
         thumbnailTileCache.evictAll()
+        liveFrameCache.evictAll()
         thumbnailInfo.update { null }
         _thumbnailImage.update { null }
     }

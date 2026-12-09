@@ -887,7 +887,7 @@ class PlayerViewModel(
 
     fun updateHoldSpeed(holdSpeed: Float) {
         if (!isHoldingSpeed.value) return
-        val clamped = holdSpeed.coerceIn(0.25f, 4.0f)
+        val clamped = holdSpeed.coerceIn(0.25f, 5.0f)
         mpv.setPropertyDouble("speed", clamped.toDouble())
         playerUpdate.update { PlayerUpdates.DoubleSpeed(clamped.toDouble()) }
     }

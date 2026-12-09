@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -40,9 +41,6 @@ import eu.kanade.presentation.design.DS
 import java.math.BigDecimal
 import kotlin.math.abs
 
-private val DISPLAY_SPEED_STOPS = listOf(0.5f, 1.0f, 1.5f, 2.0f, 2.5f, 3.0f)
-private const val MIN_HOLD_SPEED = 0.25f
-private const val MAX_HOLD_SPEED = 3.0f
 
 private fun formatSpeedBadge(speed: Float): String {
     if (speed % 1f == 0f) return "${speed.toInt()}×"
@@ -82,22 +80,27 @@ private fun AnimatedFastForwardIcon(
 @Composable
 fun SpeedControlSlider(
     currentSpeed: Float,
+    speedStops: List<Float>,
+    isLocked: Boolean,
     onSpeedChange: (Float) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val minSpeed = speedStops.minOrNull() ?: 0.5f
+    val maxSpeed = speedStops.maxOrNull() ?: 5f
     val trackFraction by animateFloatAsState(
-        targetValue = ((currentSpeed - MIN_HOLD_SPEED) / (MAX_HOLD_SPEED - MIN_HOLD_SPEED)).coerceIn(0f, 1f),
+        targetValue = ((currentSpeed - minSpeed) / (maxSpeed - minSpeed).coerceAtLeast(0.01f)).coerceIn(0f, 1f),
         animationSpec = DS.Motion.fast(),
         label = "speed_track_fraction",
     )
 
-    ControlsSurface(
+    Surface(
         modifier = modifier
             .widthIn(min = 248.dp, max = 336.dp)
             .padding(horizontal = 8.dp),
         shape = RoundedCornerShape(22.dp),
-        hideBackground = false,
-        alpha = 0.74f,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shadowElevation = 4.dp,
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
@@ -131,7 +134,7 @@ fun SpeedControlSlider(
                         .padding(horizontal = 8.dp, vertical = 2.dp),
                 ) {
                     Text(
-                        text = "◄ Drag ►",
+                        text = if (isLocked) "Swipe ↑↓ to unlock" else "Swipe ↑↓ to lock",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Medium,
@@ -162,7 +165,7 @@ fun SpeedControlSlider(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                DISPLAY_SPEED_STOPS.forEach { stop ->
+                speedStops.forEach { stop ->
                     val isSelected = abs(currentSpeed - stop) < 0.13f
                     Box(
                         modifier = Modifier
@@ -201,13 +204,15 @@ fun SpeedControlSlider(
 @Composable
 fun CompactSpeedIndicator(
     currentSpeed: Float,
+    isLocked: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    ControlsSurface(
+    Surface(
         modifier = modifier.height(38.dp),
         shape = CircleShape,
-        hideBackground = false,
-        alpha = 0.72f,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shadowElevation = 4.dp,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp),
@@ -216,7 +221,7 @@ fun CompactSpeedIndicator(
         ) {
             AnimatedFastForwardIcon(iconSize = 16.dp, maxOffset = 1.5f)
             Text(
-                text = formatSpeedBadge(currentSpeed),
+                text = if (isLocked) "${formatSpeedBadge(currentSpeed)} · LOCKED" else formatSpeedBadge(currentSpeed),
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,

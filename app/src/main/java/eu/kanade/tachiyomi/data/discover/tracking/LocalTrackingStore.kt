@@ -23,6 +23,8 @@ data class LocalTrackerSnapshot(
     val schemaVersion: Int = 1,
     val entries: List<LocalTrackerEntry> = emptyList(),
     val pendingChanges: List<PendingTrackerChange> = emptyList(),
+    /** Bounded local audit trail of completed and failed provider writes. */
+    val syncHistory: List<TrackerSyncHistoryItem> = emptyList(),
     /** Opaque per-provider cursors for incremental account-library imports. */
     val providerCursors: Map<String, String> = emptyMap(),
     /** IDs observed during an in-progress full provider import, keyed by tracker ID. */
@@ -71,6 +73,23 @@ data class ProviderTrackingState(
     val localMangaId: Long? = null,
     val syncEnabled: Boolean = true,
     val lastSyncedAt: Long = 0L,
+)
+
+@Serializable
+data class TrackerSyncHistoryItem(
+    val id: String,
+    val entryId: String,
+    val title: String,
+    val trackerId: Long,
+    val providerName: String,
+    val mediaType: String,
+    val progress: Double,
+    val status: String,
+    /** SUCCESS or FAILED. Deferred offline/account work is not recorded as a failure. */
+    val outcome: String,
+    val error: String? = null,
+    val permanentFailure: Boolean = false,
+    val occurredAt: Long = System.currentTimeMillis(),
 )
 
 @Serializable
@@ -471,7 +490,23 @@ class LocalTrackingStore(context: Context) {
         val currentChange = current.pendingChanges.firstOrNull { it.id == completedChange.id }
         val isLatestRevision = currentChange == completedChange
         val now = System.currentTimeMillis()
+        val syncedEntry = current.entries.firstOrNull { it.id == completedChange.entryId }
+        val providerName = syncedEntry?.providers?.firstOrNull { it.trackerId == completedChange.trackerId }?.providerName
+            ?: "Service ${completedChange.trackerId}"
+        val historyItem = TrackerSyncHistoryItem(
+            id = java.util.UUID.randomUUID().toString(),
+            entryId = completedChange.entryId,
+            title = syncedEntry?.title ?: "Unknown title",
+            trackerId = completedChange.trackerId,
+            providerName = providerName,
+            mediaType = completedChange.mediaType,
+            progress = completedChange.progress,
+            status = completedChange.status,
+            outcome = "SUCCESS",
+            occurredAt = now,
+        )
         current.copy(
+            syncHistory = (listOf(historyItem) + current.syncHistory).take(MAX_SYNC_HISTORY),
             entries = current.entries.map { entry ->
                 if (entry.id != completedChange.entryId) entry else entry.copy(
                     providers = entry.providers.map { provider ->
@@ -505,7 +540,24 @@ class LocalTrackingStore(context: Context) {
     /** A failed stale request must not delay or overwrite a newer local edit. */
     suspend fun markFailed(failedChange: PendingTrackerChange, error: String, permanent: Boolean = false): LocalTrackerSnapshot = mutate { current ->
         val now = System.currentTimeMillis()
+        val failedEntry = current.entries.firstOrNull { it.id == failedChange.entryId }
+        val historyItem = TrackerSyncHistoryItem(
+            id = java.util.UUID.randomUUID().toString(),
+            entryId = failedChange.entryId,
+            title = failedEntry?.title ?: "Unknown title",
+            trackerId = failedChange.trackerId,
+            providerName = failedEntry?.providers?.firstOrNull { it.trackerId == failedChange.trackerId }?.providerName
+                ?: "Service ${failedChange.trackerId}",
+            mediaType = failedChange.mediaType,
+            progress = failedChange.progress,
+            status = failedChange.status,
+            outcome = "FAILED",
+            error = error.take(500),
+            permanentFailure = permanent,
+            occurredAt = now,
+        )
         current.copy(
+            syncHistory = (listOf(historyItem) + current.syncHistory).take(MAX_SYNC_HISTORY),
             pendingChanges = current.pendingChanges.map { change ->
                 if (change != failedChange) change else {
                     val attempts = change.attempts + 1
@@ -578,6 +630,7 @@ class LocalTrackingStore(context: Context) {
     }
 
     companion object {
+        private const val MAX_SYNC_HISTORY = 200
         private val processMutex = Mutex()
         private val processSnapshot = MutableStateFlow(LocalTrackerSnapshot())
     }

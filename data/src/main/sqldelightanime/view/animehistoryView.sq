@@ -50,7 +50,11 @@ JOIN episodes
 ON animehistoryView.episodeId = episodes._id
 WHERE animehistoryView.seenAt > 0
 AND animehistoryView.maxSeenAtEpisodeId = animehistoryView.episodeId
-AND lower(animehistoryView.title) LIKE ('%' || :query || '%')
+AND (
+    lower(animehistoryView.title) LIKE ('%' || :query || '%')
+    OR lower(episodes.name) LIKE ('%' || :query || '%')
+    OR CAST(animehistoryView.episodeNumber AS TEXT) LIKE ('%' || :query || '%')
+)
 ORDER BY animehistoryView.seenAt DESC;
 
 getLatestAnimeHistory:

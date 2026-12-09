@@ -33,6 +33,7 @@ object MangaHistoryMapper {
         lastPageRead: Long,
         readAt: Date?,
         readDuration: Long,
+        readCount: Long,
     ): MangaHistoryWithRelations = MangaHistoryWithRelations(
         id = historyId,
         chapterId = chapterId,
@@ -51,5 +52,6 @@ object MangaHistoryMapper {
         ),
         chapterName = chapterName,
         isRead = isRead,
+        readCount = readCount,
     )
 }

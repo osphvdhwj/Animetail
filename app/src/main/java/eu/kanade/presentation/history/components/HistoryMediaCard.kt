@@ -207,6 +207,7 @@ internal fun HistoryQuickFilterBar(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                }
                 DropdownMenu(
                     expanded = showSortMenu,
                     onDismissRequest = { showSortMenu = false },

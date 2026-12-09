@@ -391,6 +391,11 @@ class TrackerLibraryCoordinator(
         if (importRemoteAccounts && mangaBaka.isLoggedIn) {
             try {
                 var cursor = store.providerCursor(TrackerManager.MANGABAKA)
+                var bootstrap = store.isProviderBootstrapInProgress(TrackerManager.MANGABAKA)
+                if (cursor == null && !bootstrap) {
+                    store.beginProviderBootstrap(TrackerManager.MANGABAKA)
+                    bootstrap = true
+                }
                 var more: Boolean
                 do {
                     val page = try {
@@ -402,6 +407,8 @@ class TrackerLibraryCoordinator(
                             error.message.orEmpty().contains("invalid cursor", ignoreCase = true)
                         ) {
                             store.clearProviderCursor(TrackerManager.MANGABAKA)
+                            store.beginProviderBootstrap(TrackerManager.MANGABAKA)
+                            bootstrap = true
                             cursor = null
                             mangaBaka.getLibraryChanges(null)
                         } else {
@@ -456,6 +463,12 @@ class TrackerLibraryCoordinator(
                         )
                     }
                     if (pageEntries.isNotEmpty()) store.mergeProviderEntries(pageEntries)
+                    if (bootstrap) {
+                        store.recordProviderBootstrapIds(
+                            TrackerManager.MANGABAKA,
+                            pageEntries.mapNotNull { it.providers.firstOrNull()?.remoteId }.toSet(),
+                        )
+                    }
                     if (deletedIds.isNotEmpty()) {
                         store.removeProviderEntries(TrackerManager.MANGABAKA, deletedIds)
                     }
@@ -463,6 +476,7 @@ class TrackerLibraryCoordinator(
                     store.saveProviderCursor(TrackerManager.MANGABAKA, cursor)
                     more = page.pagination.more
                 } while (more)
+                if (bootstrap) store.completeProviderBootstrap(TrackerManager.MANGABAKA)
             } catch (error: Exception) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 providerErrors[TrackerManager.MANGABAKA] = error.message ?: "MangaBaka library import failed."

@@ -25,6 +25,8 @@ data class LocalTrackerSnapshot(
     val pendingChanges: List<PendingTrackerChange> = emptyList(),
     /** Opaque per-provider cursors for incremental account-library imports. */
     val providerCursors: Map<String, String> = emptyMap(),
+    /** IDs observed during an in-progress full provider import, keyed by tracker ID. */
+    val providerBootstrapIds: Map<String, List<Long>> = emptyMap(),
     val updatedAt: Long = System.currentTimeMillis(),
 )
 
@@ -281,6 +283,54 @@ class LocalTrackingStore(context: Context) {
 
     suspend fun providerCursor(trackerId: Long): String? =
         mutex.withLock { readUnlocked().providerCursors[trackerId.toString()] }
+
+    suspend fun isProviderBootstrapInProgress(trackerId: Long): Boolean =
+        mutex.withLock { readUnlocked().providerBootstrapIds.containsKey(trackerId.toString()) }
+
+    suspend fun beginProviderBootstrap(trackerId: Long): LocalTrackerSnapshot =
+        mutate { current ->
+            current.copy(
+                providerBootstrapIds = current.providerBootstrapIds + (trackerId.toString() to emptyList()),
+                updatedAt = System.currentTimeMillis(),
+            )
+        }
+
+    suspend fun recordProviderBootstrapIds(trackerId: Long, remoteIds: Set<Long>): LocalTrackerSnapshot =
+        mutate { current ->
+            val key = trackerId.toString()
+            current.copy(
+                providerBootstrapIds = current.providerBootstrapIds +
+                    (key to ((current.providerBootstrapIds[key].orEmpty() + remoteIds).distinct())),
+                updatedAt = System.currentTimeMillis(),
+            )
+        }
+
+    /** Reconciles stale links only after every page of the initial snapshot was applied. */
+    suspend fun completeProviderBootstrap(trackerId: Long): LocalTrackerSnapshot = mutate { current ->
+        val key = trackerId.toString()
+        val seenIds = current.providerBootstrapIds[key] ?: return@mutate current
+        val staleIds = current.entries.flatMap { entry ->
+            entry.providers.filter { it.trackerId == trackerId && it.remoteId !in seenIds }.map { it.remoteId }
+        }.toSet()
+        val affectedEntryIds = current.entries
+            .filter { entry -> entry.providers.any { it.trackerId == trackerId && it.remoteId in staleIds } }
+            .mapTo(mutableSetOf()) { it.id }
+        val entries = current.entries.mapNotNull { entry ->
+            if (entry.id !in affectedEntryIds) entry else {
+                val providers = entry.providers.filterNot { it.trackerId == trackerId && it.remoteId in staleIds }
+                if (providers.isEmpty() && entry.notes.isBlank() && entry.tags.isEmpty()) null
+                else entry.copy(providers = providers, modifiedAt = System.currentTimeMillis())
+            }
+        }
+        current.copy(
+            entries = entries,
+            pendingChanges = current.pendingChanges.filterNot {
+                it.trackerId == trackerId && it.entryId in affectedEntryIds
+            },
+            providerBootstrapIds = current.providerBootstrapIds - key,
+            updatedAt = System.currentTimeMillis(),
+        )
+    }
 
     suspend fun clearProviderCursor(trackerId: Long): LocalTrackerSnapshot =
         mutate { current ->

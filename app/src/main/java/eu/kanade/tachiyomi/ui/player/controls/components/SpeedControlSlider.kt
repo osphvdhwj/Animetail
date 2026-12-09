@@ -207,7 +207,7 @@ fun CompactSpeedIndicator(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier.height(38.dp),
+        modifier = modifier.height(42.dp),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
@@ -220,12 +220,17 @@ fun CompactSpeedIndicator(
         ) {
             AnimatedFastForwardIcon(iconSize = 16.dp, maxOffset = 1.5f)
             Text(
-                text = if (isLocked) "${formatSpeedBadge(currentSpeed)} · LOCKED" else formatSpeedBadge(currentSpeed),
+                text = formatSpeedBadge(currentSpeed),
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                 ),
                 color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = if (isLocked) "↑↓ Unlock" else "←→ Speed · ↑↓ Lock",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

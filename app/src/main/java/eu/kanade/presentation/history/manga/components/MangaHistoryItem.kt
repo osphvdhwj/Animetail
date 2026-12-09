@@ -29,6 +29,7 @@ fun MangaHistoryItem(
     selected: Boolean = false,
     selectionMode: Boolean = false,
     onLongPress: (() -> Unit)? = null,
+    historyEntryCount: Int = 1,
     compact: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
@@ -49,6 +50,7 @@ fun MangaHistoryItem(
         unitBadge = if (history.chapterNumber > -1) "Ch ${formatChapterNumber(history.chapterNumber)}" else null,
         episodeOrChapterName = chapterName,
         timestampText = readAt,
+        activityCountText = "$historyEntryCount chapters in history",
         coverBadgeText = badgeText,
         coverBadgeCompleted = readState,
         progressFraction = if (readState) 1f else null,

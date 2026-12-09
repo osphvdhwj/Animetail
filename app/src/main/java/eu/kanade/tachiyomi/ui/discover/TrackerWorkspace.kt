@@ -161,6 +161,13 @@ internal fun TrackerOverviewScreen(
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
+                if (syncReport.failed > 0 && syncReport.providerErrors.isEmpty()) {
+                    Text(
+                        "${syncReport.failed} provider update(s) failed. They remain in the sync queue.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
                 syncReport.providerErrors.forEach { (trackerId, error) ->
                     val providerName = capabilities.firstOrNull { it.trackerId == trackerId }?.name
                         ?: if (trackerId == 0L) "Import" else "Service $trackerId"
@@ -309,15 +316,26 @@ internal fun TrackerLibraryScreen(
                                 Text(entry.title, style = MaterialTheme.typography.titleSmall)
                                 Text(
                                     "${entry.mediaType} · " +
-                                        entry.status.lowercase().replaceFirstChar { it.uppercase() } +
-                                        if (entry.providers.isNotEmpty()) {
-                                            " · ${entry.providers.size} service${if (entry.providers.size == 1) "" else "s"}"
-                                        } else {
-                                            " · Local only"
-                                        },
+                                        entry.status.lowercase().replaceFirstChar { it.uppercase() },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
+                                if (entry.providers.isNotEmpty()) {
+                                    Text(
+                                        entry.providers.joinToString(" · ") { provider ->
+                                            "${provider.providerName}: ${provider.progress.toInt()}/" +
+                                                if (provider.totalUnits > 0) provider.totalUnits else "—"
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                } else {
+                                    Text(
+                                        "Local only",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                             }
                             Text(
                                 "${entry.progress.toInt()} / " +

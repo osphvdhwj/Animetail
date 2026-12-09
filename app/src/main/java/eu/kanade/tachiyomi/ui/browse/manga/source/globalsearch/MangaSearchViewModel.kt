@@ -134,7 +134,6 @@ abstract class MangaSearchViewModel(
     }
 
     open fun search() {
-        searchJob?.cancel()
         val query = state.value.searchQuery
         val sourceFilter = state.value.sourceFilter
 

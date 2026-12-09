@@ -137,7 +137,6 @@ abstract class AnimeSearchViewModel(
     }
 
     open fun search() {
-        searchJob?.cancel()
         val query = state.value.searchQuery
         val sourceFilter = state.value.sourceFilter
 
@@ -145,6 +144,7 @@ abstract class AnimeSearchViewModel(
         val sameQuery = this.lastQuery == query
         if (sameQuery && this.lastSourceFilter == sourceFilter) return
 
+        searchJob?.cancel()
         this.lastQuery = query
         this.lastSourceFilter = sourceFilter
 

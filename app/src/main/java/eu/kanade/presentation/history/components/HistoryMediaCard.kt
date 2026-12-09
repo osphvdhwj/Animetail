@@ -130,6 +130,7 @@ internal inline fun <T> filterHistoryByTimeRange(
 private fun historySortLabel(sortMode: Int): String = when (sortMode) {
     1 -> "Oldest"
     2 -> "A–Z"
+    3 -> "Z–A"
     else -> "Newest"
 }
 
@@ -214,7 +215,7 @@ internal fun HistoryQuickFilterBar(
                     expanded = showSortMenu,
                     onDismissRequest = { showSortMenu = false },
                 ) {
-                    listOf("Newest first", "Oldest first", "Title A–Z").forEachIndexed { index, label ->
+                    listOf("Newest first", "Oldest first", "Title A–Z", "Title Z–A").forEachIndexed { index, label ->
                         DropdownMenuItem(
                             text = { Text(label) },
                             onClick = {

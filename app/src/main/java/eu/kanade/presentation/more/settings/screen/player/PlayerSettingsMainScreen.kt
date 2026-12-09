@@ -148,14 +148,18 @@ class PlayerSettingsMainScreen(private val mainSettings: Boolean) : Screen() {
                             contentType = "player_group",
                         ) {
                             Column(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                                    .clip(DS.radiusBento)
+                                    .background(MaterialTheme.colorScheme.surfaceContainerLow),
                             ) {
                                 Text(
                                     text = group.title,
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                                 )
                                 group.items.forEachIndexed { idx, item ->
                                     val selected = twoPane &&

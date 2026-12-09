@@ -317,66 +317,73 @@ data object DownloadsTab : Tab {
                     end = contentPadding.calculateEndPadding(LocalLayoutDirection.current),
                 ),
             ) {
-                // Modern Stats HUD
+                // Compact queue overview: counts and storage are kept separate from queue controls.
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 8.dp),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                     ),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 ) {
+                    val freeSpace = remember { getFreeStorageSpace() }
+                    val totalCount = animeDownloadCount + mangaDownloadCount
+                    val runningCount = listOf(animeIsRunning, mangaIsRunning).count { it }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = stringResource(TLMR.strings.download_queue_device_storage),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = "DOWNLOAD QUEUE",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = FontWeight.SemiBold,
                             )
-                            val freeSpace = remember { getFreeStorageSpace() }
                             Text(
-                                text = freeSpace?.let { stringResource(TLMR.strings.download_queue_free_space, it) }
-                                    ?: stringResource(TLMR.strings.download_queue_free_space_unknown),
-                                style = MaterialTheme.typography.titleMedium,
+                                text = "$totalCount items",
+                                style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = "$runningCount of 2 queues running",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-
                         Box(
                             modifier = Modifier
                                 .width(1.dp)
-                                .height(32.dp)
-                                .background(MaterialTheme.colorScheme.outlineVariant)
+                                .height(42.dp)
+                                .background(MaterialTheme.colorScheme.outlineVariant),
                         )
-
-                        Column(horizontalAlignment = Alignment.End) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.End,
+                        ) {
                             Text(
-                                text = stringResource(TLMR.strings.download_queue_active_downloads),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            val totalCount = animeDownloadCount + mangaDownloadCount
-                            val statusText = stringResource(
-                                if (animeIsRunning || mangaIsRunning) {
-                                    TLMR.strings.download_queue_status_downloading
-                                } else {
-                                    TLMR.strings.download_queue_status_paused
-                                },
+                                text = "DEVICE SPACE",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = FontWeight.SemiBold,
                             )
                             Text(
-                                text = stringResource(TLMR.strings.download_queue_items_count, totalCount, statusText),
-                                style = MaterialTheme.typography.titleMedium,
+                                text = freeSpace ?: "Unavailable",
+                                style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = if (animeIsRunning || mangaIsRunning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = "Free storage",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }

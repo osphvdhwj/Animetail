@@ -25,6 +25,8 @@ data class LocalTrackerSnapshot(
     val pendingChanges: List<PendingTrackerChange> = emptyList(),
     /** Bounded local audit trail of completed and failed provider writes. */
     val syncHistory: List<TrackerSyncHistoryItem> = emptyList(),
+    /** Remote edits that diverged from an unsent local change after a known successful sync. */
+    val syncConflicts: List<TrackerSyncConflict> = emptyList(),
     /** Opaque per-provider cursors for incremental account-library imports. */
     val providerCursors: Map<String, String> = emptyMap(),
     /** IDs observed during an in-progress full provider import, keyed by tracker ID. */
@@ -90,6 +92,20 @@ data class TrackerSyncHistoryItem(
     val error: String? = null,
     val permanentFailure: Boolean = false,
     val occurredAt: Long = System.currentTimeMillis(),
+)
+
+@Serializable
+data class TrackerSyncConflict(
+    /** Stable per entry/provider key so repeated imports update rather than duplicate a conflict. */
+    val id: String,
+    val entryId: String,
+    val trackerId: Long,
+    val providerName: String,
+    val localProgress: Double,
+    val remoteProgress: Double,
+    val localScore: Double,
+    val remoteScore: Double,
+    val detectedAt: Long = System.currentTimeMillis(),
 )
 
 @Serializable
@@ -183,6 +199,38 @@ class LocalTrackingStore(context: Context) {
                     // sync preferences or erase the last successful sync marker. Those
                     // fields describe Animetail's relationship with the account, not the
                     // provider's remote library record.
+                    val pendingChange = incomingProvider?.let { incoming ->
+                        current.pendingChanges.firstOrNull {
+                            it.entryId == existing.id && it.trackerId == incoming.trackerId
+                        }
+                    }
+                    val detectedConflict = if (
+                        incomingProvider != null &&
+                        previousProvider != null &&
+                        previousProvider.lastSyncedAt > 0L &&
+                        pendingChange != null
+                    ) {
+                        val remoteProgressChanged =
+                            kotlin.math.abs(incomingProvider.progress - previousProvider.progress) > 0.0001
+                        val remoteScoreChanged =
+                            kotlin.math.abs(incomingProvider.score - previousProvider.score) > 0.0001
+                        val progressConflict = remoteProgressChanged &&
+                            kotlin.math.abs(incomingProvider.progress - pendingChange.progress) > 0.0001
+                        val scoreConflict = remoteScoreChanged &&
+                            kotlin.math.abs(incomingProvider.score - pendingChange.score) > 0.0001
+                        if (progressConflict || scoreConflict) {
+                            TrackerSyncConflict(
+                                id = "${existing.id}:${incomingProvider.trackerId}",
+                                entryId = existing.id,
+                                trackerId = incomingProvider.trackerId,
+                                providerName = incomingProvider.providerName,
+                                localProgress = pendingChange.progress,
+                                remoteProgress = incomingProvider.progress,
+                                localScore = pendingChange.score,
+                                remoteScore = incomingProvider.score,
+                            )
+                        } else null
+                    } else null
                     val refreshedProvider = incomingProvider?.copy(
                         syncEnabled = previousProvider?.syncEnabled ?: incomingProvider.syncEnabled,
                         lastSyncedAt = previousProvider?.lastSyncedAt ?: incomingProvider.lastSyncedAt,
@@ -209,7 +257,17 @@ class LocalTrackingStore(context: Context) {
                     entries = entries.toMutableList().also { it[matchIndex] = merged }
                 }
             }
-            current.copy(entries = entries, updatedAt = System.currentTimeMillis())
+            val conflicts = if (detectedConflict == null) {
+                current.syncConflicts
+            } else {
+                (current.syncConflicts.filterNot { it.id == detectedConflict.id } + detectedConflict)
+                    .takeLast(MAX_SYNC_CONFLICTS)
+            }
+            current.copy(
+                entries = entries,
+                syncConflicts = conflicts,
+                updatedAt = System.currentTimeMillis(),
+            )
         }
 
     /** Creates a standalone local entry. It works without a tracker account or internet. */
@@ -544,6 +602,13 @@ class LocalTrackingStore(context: Context) {
             } else {
                 current.pendingChanges
             },
+            syncConflicts = if (isLatestRevision) {
+                current.syncConflicts.filterNot {
+                    it.entryId == completedChange.entryId && it.trackerId == completedChange.trackerId
+                }
+            } else {
+                current.syncConflicts
+            },
             updatedAt = now,
         )
     }
@@ -660,6 +725,7 @@ class LocalTrackingStore(context: Context) {
 
     companion object {
         private const val MAX_SYNC_HISTORY = 200
+        private const val MAX_SYNC_CONFLICTS = 100
         private val processMutex = Mutex()
         private val processSnapshot = MutableStateFlow(LocalTrackerSnapshot())
     }

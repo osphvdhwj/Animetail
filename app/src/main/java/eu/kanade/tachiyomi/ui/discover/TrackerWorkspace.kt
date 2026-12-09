@@ -708,7 +708,7 @@ internal fun TrackerSyncScreen(
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text("Sync centre", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text(
-                "${snapshot.pendingChanges.size} waiting · $failedCount failed · $permanentCount need manual recovery",
+                "${snapshot.pendingChanges.size} waiting · $failedCount failed · $permanentCount need manual recovery · ${snapshot.syncConflicts.size} conflicts",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -752,6 +752,55 @@ internal fun TrackerSyncScreen(
                         label = { Text(name) },
                     )
                 }
+            }
+        }
+
+        val visibleConflicts = snapshot.syncConflicts.filter {
+            selectedProvider == "ALL" || it.trackerId.toString() == selectedProvider
+        }
+        if (visibleConflicts.isNotEmpty()) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    "Remote changes detected",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+                visibleConflicts.take(3).forEach { conflict ->
+                    val title = snapshot.entries.firstOrNull { it.id == conflict.entryId }?.title ?: "Unknown title"
+                    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                        Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "${conflict.providerName} changed progress or score after the last successful sync.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            "Local edit: ${conflict.localProgress} progress · score ${conflict.localScore}",
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                        Text(
+                            "On service: ${conflict.remoteProgress} progress · score ${conflict.remoteScore}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                    HorizontalDivider()
+                }
+                if (visibleConflicts.size > 3) {
+                    Text(
+                        "And ${visibleConflicts.size - 3} more conflicts",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    "Your local edits remain queued. Review the two values before syncing again; a successful sync clears the conflict.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
 

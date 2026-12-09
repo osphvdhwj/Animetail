@@ -387,7 +387,7 @@ class HikkaApi(
                 authClient.newCall(PUT(url.toString(), body = payload.toString().toRequestBody(jsonMime)))
                     .awaitSuccess()
                     .parseAs<eu.kanade.tachiyomi.data.track.hikka.dto.HKWatch>()
-                    .toTrack(trackId, null)
+                    .let { it.anime.toTrack(trackId, it) }
             }
         }
     }

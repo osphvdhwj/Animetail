@@ -89,6 +89,8 @@ data class PendingTrackerChange(
     val attempts: Int = 0,
     val lastError: String? = null,
     val nextAttemptAt: Long = 0L,
+    /** Non-retryable provider or data errors stay visible but do not trigger endless worker retries. */
+    val permanentFailure: Boolean = false,
 )
 
 class LocalTrackingStore(context: Context) {
@@ -397,7 +399,20 @@ class LocalTrackingStore(context: Context) {
         }
 
     suspend fun pendingChanges(): List<PendingTrackerChange> =
-        mutex.withLock { readUnlocked().pendingChanges.sortedBy { it.createdAt } }
+        mutex.withLock { readUnlocked().pendingChanges.filterNot { it.permanentFailure }.sortedBy { it.createdAt } }
+
+    /** Defer a disconnected account without consuming retry attempts or treating it as an API failure. */
+    suspend fun markDeferred(change: PendingTrackerChange, reason: String): LocalTrackerSnapshot = mutate { current ->
+        val now = System.currentTimeMillis()
+        current.copy(
+            pendingChanges = current.pendingChanges.map {
+                if (it.id == change.id && it == change) {
+                    it.copy(lastError = reason.take(500), nextAttemptAt = now + 15 * 60_000L)
+                } else it
+            },
+            updatedAt = now,
+        )
+    }
 
     suspend fun findEntry(mediaType: String, trackerId: Long, remoteId: Long): LocalTrackerEntry? =
         mutex.withLock {
@@ -450,7 +465,7 @@ class LocalTrackingStore(context: Context) {
     }
 
     /** A failed stale request must not delay or overwrite a newer local edit. */
-    suspend fun markFailed(failedChange: PendingTrackerChange, error: String): LocalTrackerSnapshot = mutate { current ->
+    suspend fun markFailed(failedChange: PendingTrackerChange, error: String, permanent: Boolean = false): LocalTrackerSnapshot = mutate { current ->
         val now = System.currentTimeMillis()
         current.copy(
             pendingChanges = current.pendingChanges.map { change ->
@@ -460,7 +475,8 @@ class LocalTrackingStore(context: Context) {
                     change.copy(
                         attempts = attempts,
                         lastError = error.take(500),
-                        nextAttemptAt = now + backoffMs,
+                        nextAttemptAt = if (permanent) Long.MAX_VALUE else now + backoffMs,
+                        permanentFailure = permanent,
                     )
                 }
             },

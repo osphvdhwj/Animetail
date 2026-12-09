@@ -49,6 +49,8 @@ data class TrackerSyncReport(
     val synced: Int = 0,
     val failed: Int = 0,
     val waiting: Int = 0,
+    /** Failures eligible for another automatic WorkManager attempt. */
+    val retryableFailed: Int = 0,
     /** Provider-specific import errors; a partial import must never look like a full success. */
     val providerErrors: Map<Long, String> = emptyMap(),
 )
@@ -777,6 +779,7 @@ class TrackerLibraryCoordinator(
         var synced = 0
         var failed = 0
         var waiting = 0
+        var retryableFailed = 0
         val now = System.currentTimeMillis()
         val snapshot = store.refresh()
         val changes = store.pendingChanges()
@@ -786,10 +789,16 @@ class TrackerLibraryCoordinator(
                 waiting++
                 continue
             }
+            val connectedTracker = trackerManager.get(change.trackerId)
+            if (connectedTracker != null && !connectedTracker.isLoggedIn) {
+                store.markDeferred(change, "${connectedTracker.name} is disconnected. Reconnect the account to resume sync.")
+                waiting++
+                continue
+            }
             val entry = snapshot.entries.firstOrNull { it.id == change.entryId }
             val provider = entry?.providers?.firstOrNull { it.trackerId == change.trackerId }
             if (entry == null || provider == null) {
-                store.markFailed(change, "The local entry or provider link no longer exists.")
+                store.markFailed(change, "The local entry or provider link no longer exists.", permanent = true)
                 failed++
                 continue
             }
@@ -822,12 +831,14 @@ class TrackerLibraryCoordinator(
                 synced++
             } catch (error: Throwable) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
-                store.markFailed(change, error.message ?: error.javaClass.simpleName)
+                val permanent = error is UnsupportedOperationException || error is IllegalArgumentException
+                store.markFailed(change, error.message ?: error.javaClass.simpleName, permanent = permanent)
                 failed++
+                if (!permanent) retryableFailed++
             }
         }
 
-        TrackerSyncReport(synced = synced, failed = failed, waiting = waiting)
+        TrackerSyncReport(synced = synced, failed = failed, waiting = waiting, retryableFailed = retryableFailed)
     }
 
 

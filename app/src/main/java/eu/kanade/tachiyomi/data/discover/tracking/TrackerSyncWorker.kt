@@ -27,7 +27,7 @@ class TrackerSyncWorker(
                 getMangaTracks = Injekt.get<GetMangaTracks>(),
             )
             val report = coordinator.syncPending()
-            if (report.failed > 0 || report.waiting > 0) Result.retry() else Result.success()
+            if (report.retryableFailed > 0 || report.waiting > 0) Result.retry() else Result.success()
         } catch (_: Exception) {
             Result.retry()
         }

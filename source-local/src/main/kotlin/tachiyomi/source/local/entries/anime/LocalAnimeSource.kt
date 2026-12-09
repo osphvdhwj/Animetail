@@ -132,8 +132,13 @@ class LocalAnimeSource(
             }
         }
 
-        // Transform animeDirs to list of SAnime
-        val animes = animeDirs
+        // Keep local catalogues responsive even when the device contains thousands of folders.
+        val pageOffset = (page.coerceAtLeast(1) - 1) * PAGE_SIZE
+        val hasNextPage = animeDirs.size > pageOffset + PAGE_SIZE
+        val pageDirs = animeDirs.drop(pageOffset).take(PAGE_SIZE)
+
+        // Transform only the requested page to SAnime.
+        val animes = pageDirs
             .map { animeDir ->
                 async {
                     getSAnime(animeDir.name)
@@ -141,7 +146,7 @@ class LocalAnimeSource(
             }
             .awaitAll()
 
-        AnimesPage(animes.toList(), false)
+        AnimesPage(animes.toList(), hasNextPage)
     }
 
     private fun getSAnime(animeDir: String?): SAnime {
@@ -414,6 +419,7 @@ class LocalAnimeSource(
         private const val DEFAULT_COVER_NAME = "cover.jpg"
         private const val DEFAULT_BACKGROUND_NAME = "background.jpg"
         private const val DEFAULT_THUMBNAIL_NAME = "thumbnail.jpg"
+        private const val PAGE_SIZE = 50
         private val LATEST_THRESHOLD = TimeUnit.MILLISECONDS.convert(7, TimeUnit.DAYS)
     }
 }

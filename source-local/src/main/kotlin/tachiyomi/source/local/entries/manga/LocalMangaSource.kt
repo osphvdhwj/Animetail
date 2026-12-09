@@ -131,7 +131,12 @@ class LocalMangaSource(
             }
         }
 
-        val mangas = mangaDirs
+        // Page local folders instead of materializing the entire device catalogue at once.
+        val pageOffset = (page.coerceAtLeast(1) - 1) * PAGE_SIZE
+        val hasNextPage = mangaDirs.size > pageOffset + PAGE_SIZE
+        val pageDirs = mangaDirs.drop(pageOffset).take(PAGE_SIZE)
+
+        val mangas = pageDirs
             .map { mangaDir ->
                 async {
                     SManga.create().apply {
@@ -147,7 +152,7 @@ class LocalMangaSource(
             }
             .awaitAll()
 
-        MangasPage(mangas, false)
+        MangasPage(mangas, hasNextPage)
     }
 
     // SY -->
@@ -426,6 +431,7 @@ class LocalMangaSource(
         const val ID = 0L
         const val HELP_URL = "https://aniyomi.org/help/guides/local-manga/"
 
+        private const val PAGE_SIZE = 50
         private val LATEST_THRESHOLD = TimeUnit.MILLISECONDS.convert(7, TimeUnit.DAYS)
     }
 }

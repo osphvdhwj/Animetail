@@ -11,12 +11,15 @@ SELECT
     chapters.chapter_number AS chapterNumber,
     chapters.last_page_read AS lastPageRead,
     history.last_read AS readAt,
+    historyStatsView.readCount AS readCount,
     history.time_read AS readDuration,
     max_last_read.last_read AS maxReadAt,
     max_last_read.chapter_id AS maxReadAtChapterId
 FROM mangas
 JOIN chapters
 ON mangas._id = chapters.manga_id
+JOIN historyStatsView
+ON mangas._id = historyStatsView.manga_id
 JOIN history
 ON chapters._id = history.chapter_id
 JOIN (
@@ -42,7 +45,8 @@ SELECT
     chapters.read AS isRead,
     historyView.lastPageRead,
     historyView.readAt,
-    historyView.readDuration
+    historyView.readDuration,
+    historyView.readCount
 FROM historyView
 JOIN chapters
 ON historyView.chapterId = chapters._id

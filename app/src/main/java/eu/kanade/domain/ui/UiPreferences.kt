@@ -95,6 +95,8 @@ class UiPreferences(
     /** History list ordering: 0 = newest first, 1 = oldest first, 2 = title A–Z. */
     val historySortMode: Preference<Int> = preferenceStore.getInt("history_sort_mode", 0)
 
+    val historySwipeGesturesEnabled: Preference<Boolean> = preferenceStore.getBoolean("history_swipe_gestures_enabled", false)
+
     val historySwipeRightAction: Preference<HistorySwipeAction> = preferenceStore.getEnum(
         "history_swipe_right_action",
         HistorySwipeAction.DISABLED,

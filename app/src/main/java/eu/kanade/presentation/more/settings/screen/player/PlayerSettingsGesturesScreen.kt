@@ -209,7 +209,7 @@ object PlayerSettingsGesturesScreen : Screen(), SearchableSettings {
                 Preference.PreferenceItem.SwitchPreference(
                     preference = enableHoldToSpeed,
                     title = stringResource(TLMR.strings.pref_gesture_hold_speed_title),
-                    subtitle = stringResource(TLMR.strings.pref_gesture_hold_speed_summary),
+                    subtitle = "Hold to boost speed. Swipe left/right to adjust it, then swipe up/down to lock or unlock the selected speed.",
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = gesturePreferences.defaultHoldSpeed(),

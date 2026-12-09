@@ -74,8 +74,7 @@ private fun AnimatedFastForwardIcon(
 }
 
 /**
- * Sleek frosted-glass hold-to-speed pill shown when holding on the video player.
- * Supports horizontal drag to scrub playback speed smoothly across 0.25x–3.0x.
+ * Material 3 hold-to-speed surface. Horizontal swipes adjust speed; vertical swipes lock or unlock it.
  */
 @Composable
 fun SpeedControlSlider(
@@ -134,7 +133,7 @@ fun SpeedControlSlider(
                         .padding(horizontal = 8.dp, vertical = 2.dp),
                 ) {
                     Text(
-                        text = if (isLocked) "Swipe ↑↓ to unlock" else "Swipe ↑↓ to lock",
+                        text = if (isLocked) "↑↓ Unlock speed" else "←→ Change · ↑↓ Lock",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Medium,

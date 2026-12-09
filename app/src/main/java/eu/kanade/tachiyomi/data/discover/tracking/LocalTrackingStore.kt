@@ -176,15 +176,26 @@ class LocalTrackingStore(context: Context) {
                 } else {
                     val existing = entries[matchIndex]
                     val incomingProvider = remoteProvider
-                    val mergedProviders = if (incomingProvider == null) {
+                    val previousProvider = incomingProvider?.let { incoming ->
+                        existing.providers.firstOrNull { it.trackerId == incoming.trackerId }
+                    }
+                    // A remote refresh owns provider data, but it must not reset local
+                    // sync preferences or erase the last successful sync marker. Those
+                    // fields describe Animetail's relationship with the account, not the
+                    // provider's remote library record.
+                    val refreshedProvider = incomingProvider?.copy(
+                        syncEnabled = previousProvider?.syncEnabled ?: incomingProvider.syncEnabled,
+                        lastSyncedAt = previousProvider?.lastSyncedAt ?: incomingProvider.lastSyncedAt,
+                    )
+                    val mergedProviders = if (refreshedProvider == null) {
                         existing.providers
                     } else {
                         existing.providers.filterNot {
                             // One authenticated account is configured per tracker ID in TrackerManager.
                             // Replace that provider's link when its remote media ID changes instead of
                             // accumulating stale duplicate links for the same service.
-                            it.trackerId == incomingProvider.trackerId
-                        } + incomingProvider
+                            it.trackerId == refreshedProvider.trackerId
+                        } + refreshedProvider
                     }
                     val merged = existing.copy(
                         title = existing.title.ifBlank { remote.title },

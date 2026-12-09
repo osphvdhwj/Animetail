@@ -51,6 +51,8 @@ data class TrackerSyncReport(
     val waiting: Int = 0,
     /** Failures eligible for another automatic WorkManager attempt. */
     val retryableFailed: Int = 0,
+    /** Queued writes deferred because their provider account is disconnected. */
+    val disconnected: Int = 0,
     /** Provider-specific import errors; a partial import must never look like a full success. */
     val providerErrors: Map<Long, String> = emptyMap(),
 )
@@ -792,6 +794,7 @@ class TrackerLibraryCoordinator(
         var failed = 0
         var waiting = 0
         var retryableFailed = 0
+        var disconnected = 0
         val now = System.currentTimeMillis()
         val snapshot = store.refresh()
         val changes = store.pendingChanges()
@@ -805,6 +808,7 @@ class TrackerLibraryCoordinator(
             if (connectedTracker != null && !connectedTracker.isLoggedIn) {
                 store.markDeferred(change, "${connectedTracker.name} is disconnected. Reconnect the account to resume sync.")
                 waiting++
+                disconnected++
                 continue
             }
             val entry = snapshot.entries.firstOrNull { it.id == change.entryId }
@@ -850,7 +854,13 @@ class TrackerLibraryCoordinator(
             }
         }
 
-        TrackerSyncReport(synced = synced, failed = failed, waiting = waiting, retryableFailed = retryableFailed)
+        TrackerSyncReport(
+            synced = synced,
+            failed = failed,
+            waiting = waiting,
+            retryableFailed = retryableFailed,
+            disconnected = disconnected,
+        )
     }
 
 

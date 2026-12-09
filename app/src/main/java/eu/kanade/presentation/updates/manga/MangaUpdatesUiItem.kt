@@ -48,39 +48,19 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.selectedBackground
 
-internal fun LazyListScope.mangaUpdatesLastUpdatedItem(
+internal fun LazyListScope.mangaUpdatesSummaryItem(
+    count: Int,
     lastUpdated: Long,
 ) {
-    item(
-        key = "mangaUpdates-lastUpdated",
-        contentType = "lastUpdated",
-    ) {
-        Box(
-            modifier = Modifier
-                .animateItem(fadeInSpec = null, fadeOutSpec = null)
-                .padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small),
-        ) {
-            Text(
-                text = stringResource(MR.strings.updates_last_update_info, relativeTimeSpanString(lastUpdated)),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-/** Info line summarizing how many new chapters the current list holds. */
-internal fun LazyListScope.mangaUpdatesSummaryItem(count: Int) {
-    if (count == 0) return
     item(
         key = "mangaUpdates-summary",
         contentType = "summary",
     ) {
-        Box(
+        Column(
             modifier = Modifier
                 .animateItem(fadeInSpec = null, fadeOutSpec = null)
                 .padding(horizontal = MaterialTheme.padding.medium)
-                .padding(bottom = MaterialTheme.padding.extraSmall),
+                .padding(top = MaterialTheme.padding.small, bottom = MaterialTheme.padding.medium),
         ) {
             Text(
                 text = tachiyomi.presentation.core.i18n.pluralStringResource(
@@ -89,6 +69,11 @@ internal fun LazyListScope.mangaUpdatesSummaryItem(count: Int) {
                     count,
                 ),
                 style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = stringResource(MR.strings.updates_last_update_info, relativeTimeSpanString(lastUpdated)),
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

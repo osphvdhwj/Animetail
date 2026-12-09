@@ -87,8 +87,7 @@ fun MangaUpdateScreen(
                     selectionMode = state.selectionMode,
                     onUpdateLibrary = onUpdateLibrary,
                 ) {
-                    mangaUpdatesLastUpdatedItem(lastUpdated)
-                    mangaUpdatesSummaryItem(state.items.size)
+                    mangaUpdatesSummaryItem(state.items.size, lastUpdated)
 
                     mangaUpdatesUiItems(
                         uiModels = state.getUiModel(),

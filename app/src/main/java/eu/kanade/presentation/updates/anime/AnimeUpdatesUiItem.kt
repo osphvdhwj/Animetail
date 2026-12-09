@@ -59,46 +59,28 @@ import tachiyomi.presentation.core.util.selectedBackground
 import uy.kohesive.injekt.injectLazy
 import java.util.concurrent.TimeUnit
 
-internal fun LazyListScope.animeUpdatesLastUpdatedItem(
+internal fun LazyListScope.animeUpdatesSummaryItem(
+    count: Int,
     lastUpdated: Long,
 ) {
-    item(
-        key = "animeUpdates-lastUpdated",
-        contentType = "lastUpdated",
-    ) {
-        Box(
-            modifier = Modifier
-                .animateItem(fadeInSpec = null, fadeOutSpec = null)
-                .padding(
-                    horizontal = MaterialTheme.padding.medium,
-                    vertical = MaterialTheme.padding.small,
-                ),
-        ) {
-            Text(
-                text = stringResource(MR.strings.updates_last_update_info, relativeTimeSpanString(lastUpdated)),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-/** Info line summarizing how many new episodes the current list holds. */
-internal fun LazyListScope.animeUpdatesSummaryItem(count: Int) {
-    if (count == 0) return
     item(
         key = "animeUpdates-summary",
         contentType = "summary",
     ) {
-        Box(
+        Column(
             modifier = Modifier
                 .animateItem(fadeInSpec = null, fadeOutSpec = null)
                 .padding(horizontal = MaterialTheme.padding.medium)
-                .padding(bottom = MaterialTheme.padding.extraSmall),
+                .padding(top = MaterialTheme.padding.small, bottom = MaterialTheme.padding.medium),
         ) {
             Text(
                 text = pluralStringResource(TLMR.plurals.updates_summary_episodes, count = count, count),
                 style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = stringResource(MR.strings.updates_last_update_info, relativeTimeSpanString(lastUpdated)),
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

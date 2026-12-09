@@ -93,8 +93,7 @@ fun AnimeUpdateScreen(
                     selectionMode = state.selectionMode,
                     onUpdateLibrary = onUpdateLibrary,
                 ) {
-                    animeUpdatesLastUpdatedItem(lastUpdated)
-                    animeUpdatesSummaryItem(state.items.size)
+                    animeUpdatesSummaryItem(state.items.size, lastUpdated)
 
                     animeUpdatesUiItems(
                         uiModels = state.getUiModel(),

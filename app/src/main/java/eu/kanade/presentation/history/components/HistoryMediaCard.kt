@@ -1,6 +1,8 @@
 package eu.kanade.presentation.history.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -248,6 +250,7 @@ internal fun HistoryQuickFilterBar(
 @Composable
 fun HistoryDateHeader(
     text: String,
+    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Text(
@@ -257,11 +260,12 @@ fun HistoryDateHeader(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier
             .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 16.dp, vertical = 8.dp),
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 internal fun HistoryMediaCard(
     title: String,
@@ -294,7 +298,9 @@ internal fun HistoryMediaCard(
 ) {
     var showSheet by remember { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
-    val dismissState = rememberSwipeToDismissBoxState()
+    val dismissState = rememberSwipeToDismissBoxState(
+        positionalThreshold = { distance -> distance * 0.38f },
+    )
 
     val canSwipeRight = !selectionMode && canPerformSwipeAction(swipeRightAction, onMarkToggle)
     val canSwipeLeft = !selectionMode && canPerformSwipeAction(swipeLeftAction, onMarkToggle)
@@ -456,8 +462,9 @@ internal fun HistoryMediaCard(
                     Text(
                         text = title,
                         fontWeight = FontWeight.SemiBold,
-                        maxLines = if (compact) 1 else 2,
-                        overflow = TextOverflow.Ellipsis,
+                        maxLines = 1,
+                        overflow = TextOverflow.Clip,
+                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontSize = if (compact) 14.sp else 15.sp,
                             lineHeight = if (compact) 18.sp else 20.sp,

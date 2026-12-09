@@ -1,5 +1,6 @@
 ﻿package eu.kanade.presentation.history.manga
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -117,6 +118,7 @@ fun MangaHistoryScreen(
 }
 
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 private fun MangaHistoryScreenContent(
     history: List<MangaHistoryUiModel>,
     sortMode: Int,
@@ -154,8 +156,12 @@ private fun MangaHistoryScreenContent(
     FastScrollLazyColumn(
         contentPadding = contentPadding,
     ) {
-        item(key = "history_quick_filters", contentType = "filter_bar") {
-            HistoryQuickFilterBar(
+        stickyHeader(key = "history_quick_filters") {
+            androidx.compose.material3.Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shadowElevation = 1.dp,
+            ) {
+                HistoryQuickFilterBar(
                 selectedFilter = selectedFilter,
                 onSelectFilter = { selectedFilter = it },
                 entryCount = itemCount,
@@ -164,7 +170,8 @@ private fun MangaHistoryScreenContent(
                 onSelectSortMode = onSetSortMode,
                 compactMode = compactMode,
                 onToggleCompactMode = { compactMode = !compactMode },
-            )
+                )
+            }
         }
         if (filteredHistory.isEmpty()) {
             item(key = "history_filter_empty", contentType = "empty") {

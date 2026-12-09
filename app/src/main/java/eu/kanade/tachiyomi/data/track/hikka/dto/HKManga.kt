@@ -15,7 +15,7 @@ data class HKManga(
     @SerialName("data_type")
     val dataType: String,
     @SerialName("title_original")
-    val titleOriginal: String,
+    val titleOriginal: String? = null,
     @SerialName("media_type")
     val mediaType: String,
     @SerialName("title_ua")
@@ -40,7 +40,7 @@ data class HKManga(
     fun toTrack(trackId: Long): MangaTrackSearch {
         return MangaTrackSearch.create(trackId).apply {
             remote_id = stringToNumber(this@HKManga.slug)
-            title = this@HKManga.titleUa ?: this@HKManga.titleEn ?: this@HKManga.titleOriginal
+            title = this@HKManga.titleUa ?: this@HKManga.titleEn ?: this@HKManga.titleOriginal ?: this@HKManga.slug
             total_chapters = this@HKManga.chapters?.toLong() ?: 0
             cover_url = this@HKManga.image
             score = this@HKManga.score

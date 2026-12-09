@@ -394,13 +394,18 @@ class TrackerLibraryCoordinator(
 
 
         val hikka = trackerManager.hikka
+        var hikkaSnapshotComplete = false
         if (importRemoteAccounts && hikka.isLoggedIn) {
             try {
+                if (!store.isProviderBootstrapInProgress(hikka.id)) {
+                    store.beginProviderBootstrap(hikka.id)
+                }
+                val hikkaImported = ArrayList<LocalTrackerEntry>()
                 hikka.getUserAnimeLibraryEntries().forEach { item ->
                     val anime = item.anime
                     val slug = anime.slug
                     val status = when (item.status) {
-                        "reading" -> "CURRENT"
+                        "reading", "watching" -> "CURRENT"
                         "completed" -> "COMPLETED"
                         "on_hold" -> "PAUSED"
                         "dropped" -> "DROPPED"
@@ -409,7 +414,7 @@ class TrackerLibraryCoordinator(
                     }
                     val startedAt = item.startDate?.takeIf { it > 0L }?.times(1000) ?: 0L
                     val finishedAt = item.endDate?.takeIf { it > 0L }?.times(1000) ?: 0L
-                    imported += LocalTrackerEntry(
+                    hikkaImported += LocalTrackerEntry(
                         id = "",
                         mediaType = "ANIME",
                         title = anime.titleUa ?: anime.titleEn ?: anime.titleJa ?: slug,
@@ -442,7 +447,7 @@ class TrackerLibraryCoordinator(
                     val manga = item.content ?: return@forEach
                     val slug = manga.slug
                     val status = when (item.status) {
-                        "reading" -> "CURRENT"
+                        "reading", "watching" -> "CURRENT"
                         "completed" -> "COMPLETED"
                         "on_hold" -> "PAUSED"
                         "dropped" -> "DROPPED"
@@ -451,7 +456,7 @@ class TrackerLibraryCoordinator(
                     }
                     val startedAt = item.startDate?.takeIf { it > 0L }?.times(1000) ?: 0L
                     val finishedAt = item.endDate?.takeIf { it > 0L }?.times(1000) ?: 0L
-                    imported += LocalTrackerEntry(
+                    hikkaImported += LocalTrackerEntry(
                         id = "",
                         mediaType = "MANGA",
                         title = manga.titleUa ?: manga.titleEn ?: manga.titleOriginal,
@@ -480,6 +485,8 @@ class TrackerLibraryCoordinator(
                         ),
                     )
                 }
+                imported += hikkaImported
+                hikkaSnapshotComplete = true
             } catch (error: Exception) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 providerErrors[hikka.id] = error.message ?: "Hikka library import failed."
@@ -541,7 +548,7 @@ class TrackerLibraryCoordinator(
                         val title = details?.title?.takeIf { it.isNotBlank() } ?: "MangaBaka #$seriesId"
                         val state = change.current.state.orEmpty()
                         val status = when (state) {
-                            "reading" -> "CURRENT"
+                            "reading", "watching" -> "CURRENT"
                             "completed" -> "COMPLETED"
                             "paused" -> "PAUSED"
                             "dropped" -> "DROPPED"
@@ -711,6 +718,17 @@ class TrackerLibraryCoordinator(
         }
 
         store.mergeProviderEntries(imported)
+        if (hikkaSnapshotComplete) {
+            store.recordProviderBootstrapIds(
+                hikka.id,
+                imported.asSequence()
+                    .flatMap { it.providers.asSequence() }
+                    .filter { it.trackerId == hikka.id }
+                    .map { it.remoteId }
+                    .toSet(),
+            )
+            store.completeProviderBootstrap(hikka.id)
+        }
         return TrackerSyncReport(
             importedEntries = imported.size,
             waiting = store.pendingChanges().size,

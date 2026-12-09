@@ -366,26 +366,20 @@ class TraktApi(private val client: OkHttpClient, private val interceptor: TraktI
             .get()
             .build()
         val response = authClient.newCall(request).execute()
+        check(response.isSuccessful) { "Trakt watched-shows request failed (${response.code})." }
         val body = response.body.string()
-        return try {
-            val root = json.parseToJsonElement(body).jsonArray
-            root.mapNotNull { elem ->
-                try {
-                    val show = elem.jsonObject["show"]?.jsonObject ?: return@mapNotNull null
-                    val ids = show["ids"]?.jsonObject
-                    val traktId = ids?.get("trakt")?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
-                    val title = show["title"]?.jsonPrimitive?.contentOrNull
-                    eu.kanade.tachiyomi.data.track.trakt.dto.TraktLibraryItem(
-                        traktId = traktId,
-                        title = title,
-                        progress = 0,
-                    )
-                } catch (_: Exception) {
-                    null
-                }
-            }
-        } catch (_: Exception) {
-            emptyList()
+        val root = json.parseToJsonElement(body).jsonArray
+        return root.mapNotNull { elem ->
+            runCatching {
+                val show = elem.jsonObject["show"]?.jsonObject ?: return@mapNotNull null
+                val ids = show["ids"]?.jsonObject
+                val traktId = ids?.get("trakt")?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+                val title = show["title"]?.jsonPrimitive?.contentOrNull
+                eu.kanade.tachiyomi.data.track.trakt.dto.TraktLibraryItem(
+                    traktId = traktId,
+                    title = title,
+                )
+            }.getOrNull()
         }
     }
 
@@ -399,26 +393,21 @@ class TraktApi(private val client: OkHttpClient, private val interceptor: TraktI
             .get()
             .build()
         val response = authClient.newCall(request).execute()
+        check(response.isSuccessful) { "Trakt watched-movies request failed (${response.code})." }
         val body = response.body.string()
-        return try {
-            val root = json.parseToJsonElement(body).jsonArray
-            root.mapNotNull { elem ->
-                try {
-                    val movie = elem.jsonObject["movie"]?.jsonObject ?: return@mapNotNull null
-                    val ids = movie["ids"]?.jsonObject
-                    val traktId = ids?.get("trakt")?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
-                    val title = movie["title"]?.jsonPrimitive?.contentOrNull
-                    eu.kanade.tachiyomi.data.track.trakt.dto.TraktLibraryItem(
-                        traktId = traktId,
-                        title = title,
-                        progress = 0,
-                    )
-                } catch (_: Exception) {
-                    null
-                }
-            }
-        } catch (_: Exception) {
-            emptyList()
+        val root = json.parseToJsonElement(body).jsonArray
+        return root.mapNotNull { elem ->
+            runCatching {
+                val movie = elem.jsonObject["movie"]?.jsonObject ?: return@mapNotNull null
+                val ids = movie["ids"]?.jsonObject
+                val traktId = ids?.get("trakt")?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+                val title = movie["title"]?.jsonPrimitive?.contentOrNull
+                eu.kanade.tachiyomi.data.track.trakt.dto.TraktLibraryItem(
+                    traktId = traktId,
+                    title = title,
+                    isMovie = true,
+                )
+            }.getOrNull()
         }
     }
 

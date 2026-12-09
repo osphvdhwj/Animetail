@@ -23,6 +23,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import tachiyomi.domain.track.manga.model.MangaTrack
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
@@ -126,6 +128,11 @@ class Trakt(
             null
         }
     }
+
+    /** Trakt exposes watched history, not a complete watchlist/collection import. */
+    suspend fun getWatchedShows() = withContext(Dispatchers.IO) { api.getUserShows() }
+
+    suspend fun getWatchedMovies() = withContext(Dispatchers.IO) { api.getUserMovies() }
 
     private fun ensureTotalEpisodes(track: AnimeTrack) {
         if (track.total_episodes > 0 || track.remote_id == 0L) return

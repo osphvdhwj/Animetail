@@ -68,6 +68,13 @@ class TrackerLibraryCoordinator(
             val supportsAnime = tracker is AnimeTracker
             val supportsManga = tracker is MangaTracker
             val fullImport = tracker.id in setOf(TrackerManager.ANILIST, TrackerManager.MYANIMELIST, TrackerManager.KITSU, TrackerManager.SHIKIMORI, TrackerManager.BANGUMI, TrackerManager.SIMKL)
+            val limitation = when {
+                fullImport -> null
+                tracker.id == TrackerManager.TRAKT ->
+                    "Imports watched shows and movies only. Trakt watchlist and collection are not included."
+                else ->
+                    "Imports existing Animetail-linked entries. A complete remote account-library importer is not implemented for this provider yet."
+            }
             TrackerProviderCapabilities(
                 trackerId = tracker.id,
                 name = tracker.name,
@@ -77,11 +84,7 @@ class TrackerLibraryCoordinator(
                 importsExistingAnimetailLinks = supportsAnime || supportsManga,
                 supportsQueuedUpdates = fullImport || supportsAnime || supportsManga,
                 loggedIn = tracker.isLoggedIn,
-                limitation = if (fullImport) {
-                    null
-                } else {
-                    "Imports existing Animetail-linked entries. A complete remote account-library importer is not implemented for this provider yet."
-                },
+                limitation = limitation,
             )
         }
 
@@ -424,6 +427,59 @@ class TrackerLibraryCoordinator(
             }
         }
 
+        val trakt = trackerManager.trakt
+        if (importRemoteAccounts && trakt.isLoggedIn) {
+            try {
+                val watchedShows = trakt.getWatchedShows()
+                watchedShows.forEach { item ->
+                    val title = item.title?.takeIf { it.isNotBlank() } ?: return@forEach
+                    imported += LocalTrackerEntry(
+                        id = "",
+                        mediaType = "ANIME",
+                        title = title,
+                        status = "UNKNOWN",
+                        providers = listOf(
+                            ProviderTrackingState(
+                                trackerId = TrackerManager.TRAKT,
+                                providerName = "Trakt",
+                                remoteId = item.traktId,
+                                libraryId = item.traktId,
+                                trackingUrl = "https://trakt.tv/shows/${item.traktId}",
+                                status = "0",
+                            ),
+                        ),
+                    )
+                }
+                val watchedMovies = trakt.getWatchedMovies()
+                watchedMovies.forEach { item ->
+                    val title = item.title?.takeIf { it.isNotBlank() } ?: return@forEach
+                    imported += LocalTrackerEntry(
+                        id = "",
+                        mediaType = "ANIME",
+                        title = title,
+                        totalUnits = 1L,
+                        progress = 1.0,
+                        status = "COMPLETED",
+                        providers = listOf(
+                            ProviderTrackingState(
+                                trackerId = TrackerManager.TRAKT,
+                                providerName = "Trakt",
+                                remoteId = item.traktId,
+                                libraryId = item.traktId,
+                                trackingUrl = "https://trakt.tv/movies/${item.traktId}",
+                                status = eu.kanade.tachiyomi.data.track.trakt.Trakt.COMPLETED.toString(),
+                                progress = 1.0,
+                                totalUnits = 1L,
+                            ),
+                        ),
+                    )
+                }
+            } catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                providerErrors[TrackerManager.TRAKT] = error.message ?: "Trakt watched-history import failed."
+            }
+        }
+
         store.mergeProviderEntries(imported)
         return TrackerSyncReport(
             importedEntries = imported.size,
@@ -501,6 +557,7 @@ class TrackerLibraryCoordinator(
                     change.trackerId == TrackerManager.SHIKIMORI -> syncShikimori(change, provider, entry)
                     change.trackerId == TrackerManager.BANGUMI -> syncBangumi(change, provider, entry)
                     change.trackerId == TrackerManager.SIMKL -> syncSimkl(change, provider, entry)
+                    change.trackerId == TrackerManager.TRAKT -> syncTrakt(change, provider, entry)
                     entry.mediaType == "ANIME" && provider.localAnimeId != null -> {
                         syncLinkedAnime(change, provider).toString()
                     }
@@ -521,6 +578,39 @@ class TrackerLibraryCoordinator(
         }
 
         TrackerSyncReport(synced = synced, failed = failed, waiting = waiting)
+    }
+
+    /** Trakt entries imported from watched history can be updated by their remote ID. */
+    private suspend fun syncTrakt(
+        change: PendingTrackerChange,
+        provider: ProviderTrackingState,
+        entry: LocalTrackerEntry,
+    ): String {
+        val tracker = trackerManager.trakt
+        check(tracker.isLoggedIn) { "Trakt is not connected." }
+        val isMovie = provider.trackingUrl.contains("/movies/", ignoreCase = true)
+        val track = DbAnimeTrack.create(TrackerManager.TRAKT).apply {
+            anime_id = provider.localAnimeId ?: 0L
+            remote_id = provider.remoteId
+            library_id = provider.libraryId
+            title = entry.title
+            tracking_url = provider.trackingUrl
+            total_episodes = if (isMovie) 1L else provider.totalUnits
+            last_episode_seen = if (isMovie) {
+                if (change.status.equals("COMPLETED", true)) 1.0 else 0.0
+            } else {
+                change.progress.coerceAtLeast(0.0)
+            }
+            score = change.score.coerceIn(0.0, 10.0)
+            status = when (change.status.uppercase()) {
+                "CURRENT", "WATCHING" -> eu.kanade.tachiyomi.data.track.trakt.Trakt.WATCHING
+                "COMPLETED" -> eu.kanade.tachiyomi.data.track.trakt.Trakt.COMPLETED
+                "PAUSED", "ON_HOLD" -> eu.kanade.tachiyomi.data.track.trakt.Trakt.ON_HOLD
+                "DROPPED" -> eu.kanade.tachiyomi.data.track.trakt.Trakt.DROPPED
+                else -> eu.kanade.tachiyomi.data.track.trakt.Trakt.PLAN_TO_WATCH
+            }
+        }
+        return tracker.update(track, didWatchEpisode = false).status.toString()
     }
 
     /** Shikimori account entries are updated using their user-rate IDs. */

@@ -51,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
+import eu.kanade.tachiyomi.ui.player.settings.GesturePreferences
 import `is`.xyz.mpv.Utils
 import kotlinx.coroutines.delay
 import tachiyomi.presentation.core.util.collectAsState
@@ -174,10 +175,18 @@ fun SeekPlayerUpdate(
 @Composable
 fun SpeedPlayerUpdate(
     speed: Double,
+    isLocked: Boolean,
     onSpeedChange: (Float) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val playerPreferences = remember { Injekt.get<PlayerPreferences>() }
+    val gesturePreferences = remember { Injekt.get<GesturePreferences>() }
+    val speedStopsRaw by gesturePreferences.holdSpeedSteps().collectAsState()
+    val speedStops = remember(speedStopsRaw) {
+        speedStopsRaw.split(",").mapNotNull { it.trim().toFloatOrNull() }
+            .filter { it in 0.25f..5f }.distinct().sorted()
+            .ifEmpty { listOf(0.5f, 1f, 1.5f, 2f, 2.5f, 3f, 3.5f, 4f, 5f) }
+    }
     val alwaysExpandSlider by playerPreferences.holdSpeedSliderExpanded().collectAsState()
     var showFullBar by remember { mutableStateOf(false) }
     val initialSpeed = remember { speed }
@@ -207,10 +216,12 @@ fun SpeedPlayerUpdate(
         if (expanded) {
             SpeedControlSlider(
                 currentSpeed = speed.toFloat(),
+                speedStops = speedStops,
+                isLocked = isLocked,
                 onSpeedChange = onSpeedChange,
             )
         } else {
-            CompactSpeedIndicator(currentSpeed = speed.toFloat())
+            CompactSpeedIndicator(currentSpeed = speed.toFloat(), isLocked = isLocked)
         }
     }
 }

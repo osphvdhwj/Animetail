@@ -401,6 +401,25 @@ class LocalTrackingStore(context: Context) {
     suspend fun pendingChanges(): List<PendingTrackerChange> =
         mutex.withLock { readUnlocked().pendingChanges.filterNot { it.permanentFailure }.sortedBy { it.createdAt } }
 
+    /** Explicitly reactivates one permanent failure after the user has corrected its cause. */
+    suspend fun retryPermanentFailure(changeId: String): LocalTrackerSnapshot = mutate { current ->
+        val now = System.currentTimeMillis()
+        current.copy(
+            pendingChanges = current.pendingChanges.map { change ->
+                if (change.id == changeId && change.permanentFailure) {
+                    change.copy(
+                        attempts = 0,
+                        lastError = null,
+                        nextAttemptAt = 0L,
+                        permanentFailure = false,
+                        createdAt = now,
+                    )
+                } else change
+            },
+            updatedAt = now,
+        )
+    }
+
     /** Defer a disconnected account without consuming retry attempts or treating it as an API failure. */
     suspend fun markDeferred(change: PendingTrackerChange, reason: String): LocalTrackerSnapshot = mutate { current ->
         val now = System.currentTimeMillis()

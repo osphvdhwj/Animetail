@@ -970,6 +970,7 @@ data object TrackingTab : VoyagerTab {
                                 onOpenSync = { selectedSection = DiscoverSection.SyncHub },
                                 onImport = screenModel::importAllTrackerAccounts,
                                 onSync = screenModel::syncPendingTrackerChanges,
+                                onRetryFailure = screenModel::retryPermanentTrackerFailure,
                             )
                         }
                         DiscoverSection.Library -> {

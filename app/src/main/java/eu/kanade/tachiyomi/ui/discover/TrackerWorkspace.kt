@@ -631,6 +631,7 @@ internal fun TrackerServicesScreen(
 internal fun TrackerSyncScreen(
     snapshot: LocalTrackerSnapshot,
     onSync: () -> Unit,
+    onRetryFailure: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize()) {
@@ -646,7 +647,7 @@ internal fun TrackerSyncScreen(
                 enabled = snapshot.pendingChanges.isNotEmpty(),
                 modifier = Modifier.padding(top = 10.dp),
             ) {
-                Text("Retry pending updates")
+                Text("Sync ready updates")
             }
         }
         if (snapshot.pendingChanges.isEmpty()) {
@@ -687,6 +688,16 @@ internal fun TrackerSyncScreen(
                         )
                         change.lastError?.let {
                             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                        }
+                        if (change.permanentFailure) {
+                            Text(
+                                "Automatic retry stopped. Fix the account or provider issue, then retry manually.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            TextButton(onClick = { onRetryFailure(change.id) }) {
+                                Text("Retry this update")
+                            }
                         }
                     }
                     HorizontalDivider()

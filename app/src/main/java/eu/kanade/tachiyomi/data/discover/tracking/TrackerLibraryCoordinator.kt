@@ -775,6 +775,12 @@ class TrackerLibraryCoordinator(
         return updated
     }
 
+    /** Re-queues a permanent failure after account/provider details have been fixed. */
+    suspend fun retryPermanentFailure(changeId: String) {
+        store.retryPermanentFailure(changeId)
+        enqueueSync()
+    }
+
     suspend fun syncPending(): TrackerSyncReport = syncMutex.withLock {
         var synced = 0
         var failed = 0

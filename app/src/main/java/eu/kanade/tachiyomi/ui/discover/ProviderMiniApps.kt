@@ -124,7 +124,7 @@ private fun MangaBakaApp(c: TrackerProviderCapabilities, s: LocalTrackerSnapshot
 @Composable
 private fun MangaUpdatesApp(c: TrackerProviderCapabilities, s: LocalTrackerSnapshot, a: MiniActions, m: Modifier) =
     ProviderMiniApp(c, s, a, m, MiniSpec("MangaUpdates", "Manga lists and series information.", Color(0xFF647D9B),
-        menu("HOME" to "Home", "READING" to "Reading list", "WISH" to "Wish list", "COMPLETE" to "Complete list", "ON_HOLD" to "On hold", "UNFINISHED" to "Unfinished", "ACCOUNT" to "Account"),
+        menu("HOME" to "Home", "READING" to "Reading list", "WISH" to "Wish list", "COMPLETE" to "Complete list", "ON_HOLD" to "On hold", "UNFINISHED" to "Unfinished", "RATINGS" to "Ratings", "ACCOUNT" to "Account"),
         "MangaUpdates list categories, series metadata, authors/artists and member ratings.", 7))
 
 @Composable
@@ -221,6 +221,7 @@ private fun ProviderMiniApp(
             }.forEach { tab ->
                 FilterChip(selected = page == tab.key, onClick = { page = tab.key }, label = { Text(tab.label) })
             }
+            FilterChip(selected = page == "SYNC", onClick = { page = "SYNC" }, label = { Text("Sync") })
         }
         HorizontalDivider()
         when (page) {

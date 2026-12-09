@@ -118,9 +118,12 @@ class AnimeHistoryViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
 
     private val swipeActions = combine(
+        uiPreferences.historySwipeGesturesEnabled.changes(),
         uiPreferences.historySwipeRightAction.changes(),
         uiPreferences.historySwipeLeftAction.changes(),
-    ) { right, left -> right to left }
+    ) { enabled, right, left ->
+        if (enabled) right to left else HistorySwipeAction.DISABLED to HistorySwipeAction.DISABLED
+    }
 
     val state: StateFlow<State> = combine(
         combine(searchQuery, history, dialog, sortMode, hasError) { query, list, dlg, sort, err ->

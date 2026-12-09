@@ -42,4 +42,18 @@ class UpdatesSettingsViewModel(
             it.next()
         }
     }
+
+    fun resetFilters() {
+        updatesPreferences.filterDownloaded.set(TriState.DISABLED)
+        updatesPreferences.filterUnread.set(TriState.DISABLED)
+        updatesPreferences.filterStarted.set(TriState.DISABLED)
+        updatesPreferences.filterBookmarked.set(TriState.DISABLED)
+        updatesPreferences.filterExcludedScanlators.set(false)
+        resetCategoryFilters()
+    }
+
+    fun resetCategoryFilters() {
+        includedCategories.set(emptyList())
+        excludedCategories.set(emptyList())
+    }
 }

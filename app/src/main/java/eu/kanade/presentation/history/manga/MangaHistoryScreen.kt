@@ -55,6 +55,7 @@ fun MangaHistoryScreen(
     onToggleFavorite: ((mangaId: Long) -> Unit)? = null,
     onToggleSelect: ((historyId: Long) -> Unit)? = null,
     onCycleSortMode: () -> Unit = {},
+    onToggleSelectDate: (LocalDate) -> Unit = {},
     onRetry: () -> Unit = {},
     searchQuery: String? = null,
     contentPadding: PaddingValues = PaddingValues(0.dp),
@@ -98,6 +99,7 @@ fun MangaHistoryScreen(
                 swipeRightAction = state.swipeRightAction,
                 swipeLeftAction = state.swipeLeftAction,
                 onCycleSortMode = onCycleSortMode,
+                onToggleSelectDate = onToggleSelectDate,
                 onQuickRemove = onQuickRemove,
                 onToggleFavorite = onToggleFavorite?.let { handler -> { history -> handler(history.mangaId) } },
                 onToggleSelect = onToggleSelect?.let { handler -> { history -> handler(history.id) } },
@@ -121,6 +123,7 @@ private fun MangaHistoryScreenContent(
     swipeRightAction: HistorySwipeAction,
     swipeLeftAction: HistorySwipeAction,
     onCycleSortMode: () -> Unit,
+    onToggleSelectDate: (LocalDate) -> Unit,
     contentPadding: PaddingValues,
     onClickCover: (MangaHistoryWithRelations) -> Unit,
     onClickResume: (MangaHistoryWithRelations) -> Unit,
@@ -195,6 +198,7 @@ private fun MangaHistoryScreenContent(
                     HistoryDateHeader(
                         modifier = Modifier.animateItem(),
                         text = relativeDateText(item.date),
+                        onClick = { onToggleSelectDate(item.date) },
                     )
                 }
 

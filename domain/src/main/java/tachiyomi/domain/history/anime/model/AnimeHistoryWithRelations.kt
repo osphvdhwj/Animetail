@@ -15,4 +15,5 @@ data class AnimeHistoryWithRelations(
     val seen: Boolean = false,
     val lastSecondSeen: Long = 0L,
     val totalSeconds: Long = 0L,
+    val watchedCount: Long = 0L,
 )

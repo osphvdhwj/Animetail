@@ -56,6 +56,7 @@ git push origin beta-v0.20.4.0-beta.1
 
 GitHub Actions then:
 
+- installs the Rust stable toolchain with the `aarch64-linux-android` target required by the native Rust engine;
 - checks Kotlin/Rust JNI declaration parity;
 - runs unit tests and SQLDelight migration verification;
 - builds the release APK with the Rust arm64 Android target;

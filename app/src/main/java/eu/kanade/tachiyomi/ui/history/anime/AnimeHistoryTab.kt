@@ -127,6 +127,7 @@ fun Screen.animeHistoryTab(
                 onQuickRemove = viewModel::removeFromHistory,
                 onToggleFavorite = viewModel::toggleFavorite,
                 onToggleSelect = viewModel::toggleSelection,
+                onToggleSelectDate = viewModel::toggleDateSelection,
                 onCycleSortMode = { viewModel.setSortMode((state.sortMode + 1) % 3) },
                 onRetry = viewModel::retry,
             )

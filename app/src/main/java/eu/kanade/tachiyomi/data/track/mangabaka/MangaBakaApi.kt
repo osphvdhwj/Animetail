@@ -213,7 +213,9 @@ class MangaBakaApi(
         }
     }
 
-    suspend fun getMangaDetails(id: Int): MangaTrackSearch? {
+    suspend fun getMangaDetails(id: Int): MangaTrackSearch? = getMangaDetails(id.toLong())
+
+    suspend fun getMangaDetails(id: Long): MangaTrackSearch? {
         return withIOContext {
             val url = "$API_BASE_URL/v1/series".toUri().buildUpon()
                 .appendPath(id.toString())
@@ -232,6 +234,18 @@ class MangaBakaApi(
                     throw e
                 }
             }
+        }
+    }
+
+    suspend fun getLibraryChanges(cursor: String?): MangaBakaLibraryChangesResponse {
+        return withIOContext {
+            val url = "$API_BASE_URL/v2/my/library/changes".toUri().buildUpon()
+                .appendQueryParameter("limit", "250")
+                .apply { if (!cursor.isNullOrBlank()) appendQueryParameter("cursor", cursor) }
+                .build()
+            authClient.newCall(GET(url.toString()))
+                .awaitSuccess()
+                .parseAs<MangaBakaLibraryChangesResponse>()
         }
     }
 
@@ -335,3 +349,39 @@ class MangaBakaApi(
         }
     }
 }
+
+
+@kotlinx.serialization.Serializable
+data class MangaBakaLibraryChangesResponse(
+    val data: List<MangaBakaLibraryChange> = emptyList(),
+    val pagination: MangaBakaLibraryPagination,
+)
+
+@kotlinx.serialization.Serializable
+data class MangaBakaLibraryPagination(
+    val cursor: String,
+    val more: Boolean,
+)
+
+@kotlinx.serialization.Serializable
+data class MangaBakaLibraryChange(
+    val type: String,
+    val action: String,
+    val current: MangaBakaLibraryChangeEntry,
+)
+
+@kotlinx.serialization.Serializable
+data class MangaBakaLibraryChangeEntry(
+    @kotlinx.serialization.SerialName("series_id")
+    val seriesId: Long? = null,
+    val state: String? = null,
+    val rating: Int? = null,
+    @kotlinx.serialization.SerialName("progress_chapter")
+    val progressChapter: Double? = null,
+    @kotlinx.serialization.SerialName("start_date")
+    val startDate: String? = null,
+    @kotlinx.serialization.SerialName("finish_date")
+    val finishDate: String? = null,
+    @kotlinx.serialization.SerialName("is_private")
+    val isPrivate: Boolean? = null,
+)

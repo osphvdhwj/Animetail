@@ -23,6 +23,8 @@ data class LocalTrackerSnapshot(
     val schemaVersion: Int = 1,
     val entries: List<LocalTrackerEntry> = emptyList(),
     val pendingChanges: List<PendingTrackerChange> = emptyList(),
+    /** Opaque per-provider cursors for incremental account-library imports. */
+    val providerCursors: Map<String, String> = emptyMap(),
     val updatedAt: Long = System.currentTimeMillis(),
 )
 
@@ -276,6 +278,38 @@ class LocalTrackingStore(context: Context) {
             updatedAt = now,
         )
     }
+
+    suspend fun providerCursor(trackerId: Long): String? =
+        mutex.withLock { readUnlocked().providerCursors[trackerId.toString()] }
+
+    suspend fun saveProviderCursor(trackerId: Long, cursor: String): LocalTrackerSnapshot =
+        mutate { current ->
+            current.copy(
+                providerCursors = current.providerCursors + (trackerId.toString() to cursor),
+                updatedAt = System.currentTimeMillis(),
+            )
+        }
+
+    /** Removes only the selected provider links; locally annotated entries and other links survive. */
+    suspend fun removeProviderEntries(trackerId: Long, remoteIds: Set<Long>): LocalTrackerSnapshot =
+        mutate { current ->
+            val now = System.currentTimeMillis()
+            val updated = current.entries.mapNotNull { entry ->
+                if (entry.providers.none { it.trackerId == trackerId && it.remoteId in remoteIds }) {
+                    entry
+                } else {
+                    val providers = entry.providers.filterNot {
+                        it.trackerId == trackerId && it.remoteId in remoteIds
+                    }
+                    if (providers.isEmpty() && entry.notes.isBlank() && entry.tags.isEmpty()) {
+                        null
+                    } else {
+                        entry.copy(providers = providers, modifiedAt = now)
+                    }
+                }
+            }
+            current.copy(entries = updated, updatedAt = now)
+        }
 
     suspend fun pendingChanges(): List<PendingTrackerChange> =
         mutex.withLock { readUnlocked().pendingChanges.sortedBy { it.createdAt } }

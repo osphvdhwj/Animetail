@@ -67,7 +67,7 @@ class TrackerLibraryCoordinator(
         trackerManager.trackers.map { tracker ->
             val supportsAnime = tracker is AnimeTracker
             val supportsManga = tracker is MangaTracker
-            val fullImport = tracker.id in setOf(TrackerManager.ANILIST, TrackerManager.MYANIMELIST, TrackerManager.KITSU, TrackerManager.SHIKIMORI, TrackerManager.BANGUMI, TrackerManager.SIMKL)
+            val fullImport = tracker.id in setOf(TrackerManager.ANILIST, TrackerManager.MYANIMELIST, TrackerManager.KITSU, TrackerManager.SHIKIMORI, TrackerManager.BANGUMI, TrackerManager.SIMKL, TrackerManager.MANGABAKA)
             val limitation = when {
                 fullImport -> null
                 tracker.id == TrackerManager.TRAKT ->
@@ -387,6 +387,74 @@ class TrackerLibraryCoordinator(
             }
         }
 
+        val mangaBaka = trackerManager.mangaBaka
+        if (importRemoteAccounts && mangaBaka.isLoggedIn) {
+            try {
+                var cursor = store.providerCursor(TrackerManager.MANGABAKA)
+                var more: Boolean
+                do {
+                    val page = mangaBaka.apiForTracker().getLibraryChanges(cursor)
+                    val deletedIds = linkedSetOf<Long>()
+                    val pageEntries = ArrayList<LocalTrackerEntry>()
+                    for (change in page.data) {
+                        if (change.type != "entry") continue
+                        val seriesId = change.current.seriesId ?: continue
+                        if (change.action == "delete") {
+                            deletedIds += seriesId
+                            continue
+                        }
+                        if (change.action != "upsert") continue
+                        val details = runCatching {
+                            mangaBaka.apiForTracker().getMangaDetails(seriesId)
+                        }.getOrNull()
+                        val title = details?.title?.takeIf { it.isNotBlank() } ?: "MangaBaka #$seriesId"
+                        val state = change.current.state.orEmpty()
+                        val status = when (state) {
+                            "reading" -> "CURRENT"
+                            "completed" -> "COMPLETED"
+                            "paused" -> "PAUSED"
+                            "dropped" -> "DROPPED"
+                            "rereading" -> "REPEATING"
+                            else -> "PLANNING"
+                        }
+                        val score = ((change.current.rating ?: 0) / 10.0).coerceIn(0.0, 10.0)
+                        val progress = change.current.progressChapter ?: 0.0
+                        pageEntries += LocalTrackerEntry(
+                            id = "",
+                            mediaType = "MANGA",
+                            title = title,
+                            coverUrl = details?.cover_url?.takeIf { it.isNotBlank() },
+                            progress = progress,
+                            status = status,
+                            score = score,
+                            providers = listOf(
+                                ProviderTrackingState(
+                                    trackerId = TrackerManager.MANGABAKA,
+                                    providerName = mangaBaka.name,
+                                    remoteId = seriesId,
+                                    trackingUrl = "https://mangabaka.org/$seriesId",
+                                    status = state,
+                                    progress = progress,
+                                    score = score,
+                                    isPrivate = change.current.isPrivate ?: false,
+                                ),
+                            ),
+                        )
+                    }
+                    if (pageEntries.isNotEmpty()) store.mergeProviderEntries(pageEntries)
+                    if (deletedIds.isNotEmpty()) {
+                        store.removeProviderEntries(TrackerManager.MANGABAKA, deletedIds)
+                    }
+                    cursor = page.pagination.cursor
+                    store.saveProviderCursor(TrackerManager.MANGABAKA, cursor)
+                    more = page.pagination.more
+                } while (more)
+            } catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                providerErrors[TrackerManager.MANGABAKA] = error.message ?: "MangaBaka library import failed."
+            }
+        }
+
         val simkl = trackerManager.simkl
         if (importRemoteAccounts && simkl.isLoggedIn) {
             for (type in listOf("anime", "shows", "movies")) {
@@ -564,6 +632,7 @@ class TrackerLibraryCoordinator(
                     change.trackerId == TrackerManager.BANGUMI -> syncBangumi(change, provider, entry)
                     change.trackerId == TrackerManager.SIMKL -> syncSimkl(change, provider, entry)
                     change.trackerId == TrackerManager.TRAKT -> syncTrakt(change, provider, entry)
+                    change.trackerId == TrackerManager.MANGABAKA -> syncMangaBaka(change, provider, entry)
                     entry.mediaType == "ANIME" && provider.localAnimeId != null -> {
                         syncLinkedAnime(change, provider).toString()
                     }
@@ -682,6 +751,44 @@ class TrackerLibraryCoordinator(
             }
             updated.status.toString()
         }
+    }
+
+    /** MangaBaka account entries can be updated directly by their series IDs. */
+    private suspend fun syncMangaBaka(
+        change: PendingTrackerChange,
+        provider: ProviderTrackingState,
+        entry: LocalTrackerEntry,
+    ): String {
+        val tracker = trackerManager.mangaBaka
+        check(tracker.isLoggedIn) { "MangaBaka is not connected." }
+        val service = tracker.mangaService
+        val track = DbMangaTrack.create(TrackerManager.MANGABAKA).apply {
+            manga_id = provider.localMangaId ?: 0L
+            remote_id = provider.remoteId
+            title = entry.title
+            tracking_url = provider.trackingUrl
+            total_chapters = provider.totalUnits
+            last_chapter_read = change.progress.coerceAtLeast(0.0)
+            score = (change.score * 10.0).coerceIn(0.0, 100.0)
+            status = when (change.status.uppercase()) {
+                "CURRENT", "READING" -> eu.kanade.tachiyomi.data.track.mangabaka.MangaBaka.READING
+                "COMPLETED" -> eu.kanade.tachiyomi.data.track.mangabaka.MangaBaka.COMPLETED
+                "PAUSED", "ON_HOLD" -> eu.kanade.tachiyomi.data.track.mangabaka.MangaBaka.PAUSED
+                "DROPPED" -> eu.kanade.tachiyomi.data.track.mangabaka.MangaBaka.DROPPED
+                "REPEATING", "REREADING" -> eu.kanade.tachiyomi.data.track.mangabaka.MangaBaka.REREADING
+                else -> eu.kanade.tachiyomi.data.track.mangabaka.MangaBaka.PLAN_TO_READ
+            }
+            private = provider.isPrivate
+            if (change.startedAt > 0L) started_reading_date = change.startedAt
+            if (change.finishedAt > 0L) finished_reading_date = change.finishedAt
+        }
+        val updated = service.update(track, didReadChapter = false)
+        provider.localMangaId?.let {
+            updated.toMangaDomainTrack(idRequired = false)?.let { domain ->
+                Injekt.get<android.app.Application>().appGraph.insertMangaTrack.await(domain)
+            }
+        }
+        return updated.status.toString()
     }
 
     /** Simkl account entries can be updated directly by their remote IDs. */

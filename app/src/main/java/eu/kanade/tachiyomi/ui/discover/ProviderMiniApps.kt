@@ -33,6 +33,7 @@ private data class MiniActions(
     val toggle: (Long, Boolean) -> Unit,
     val open: (String) -> Unit,
     val edit: (String, Double, String, Double, Long) -> Unit,
+    val retry: (String) -> Unit,
 )
 
 @Composable
@@ -44,9 +45,10 @@ internal fun ProviderMiniAppRouter(
     onProviderSyncChanged: (Long, Boolean) -> Unit,
     onOpenTrackingUrl: (String) -> Unit,
     onUpdateEntry: (String, Double, String, Double, Long) -> Unit,
+    onRetryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val actions = MiniActions(onManageAccounts, onSync, onProviderSyncChanged, onOpenTrackingUrl, onUpdateEntry)
+    val actions = MiniActions(onManageAccounts, onSync, onProviderSyncChanged, onOpenTrackingUrl, onUpdateEntry, onRetryChange)
     when (capability.trackerId) {
         TrackerManager.ANILIST -> AniListApp(capability, snapshot, actions, modifier)
         TrackerManager.MYANIMELIST -> MyAnimeListApp(capability, snapshot, actions, modifier)
@@ -240,7 +242,7 @@ private fun ProviderMiniApp(
             "ACCOUNT" -> MiniAccount(spec, capability, linked.size, enabled, pending, actions)
             "ACTIVITY" -> MiniActivity(spec, history)
             "STATS", "SCORES", "RATINGS" -> MiniRatings(spec, filtered)
-            "SYNC" -> MiniSync(spec, snapshot, capability, actions.sync)
+            "SYNC" -> MiniSync(spec, snapshot, capability, actions.sync, actions.retry)
             else -> MiniLibrary(spec, capability, page, query, { query = it }, pageEntries, actions)
         }
     }
@@ -498,13 +500,26 @@ private fun MiniActivity(spec: MiniSpec, history: List<TrackerSyncHistoryItem>) 
 }
 
 @Composable
-private fun MiniSync(spec: MiniSpec, snapshot: LocalTrackerSnapshot, capability: TrackerProviderCapabilities, onSync: () -> Unit) {
+private fun MiniSync(
+    spec: MiniSpec,
+    snapshot: LocalTrackerSnapshot,
+    capability: TrackerProviderCapabilities,
+    onSync: () -> Unit,
+    onRetry: (String) -> Unit,
+) {
     val pending = snapshot.pendingChanges.filter { it.trackerId == capability.trackerId }
+    val retryable = pending.count { !it.permanentFailure }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         item {
             Text("Sync queue", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = spec.accent)
-            Text(pending.size.toString() + " changes waiting for " + spec.name + ".", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Button(onClick = onSync, enabled = pending.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Sync now") }
+            Text(
+                pending.size.toString() + " queued · " + retryable + " ready to sync · " +
+                    (pending.size - retryable) + " need manual retry",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Button(onClick = onSync, enabled = retryable > 0, modifier = Modifier.fillMaxWidth()) {
+                Text("Sync ready changes")
+            }
         }
         if (pending.isEmpty()) item { Text("Everything is up to date.") }
         items(pending, key = { it.id }) { change ->
@@ -513,7 +528,18 @@ private fun MiniSync(spec: MiniSpec, snapshot: LocalTrackerSnapshot, capability:
                     style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Text(change.status + " · " + change.progress.toInt() + " progress · " + change.attempts + " attempts",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                change.lastError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                change.lastError?.let { error ->
+                    Text(error, color = MaterialTheme.colorScheme.error)
+                    OutlinedButton(onClick = { onRetry(change.id) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (change.permanentFailure) "Retry after fixing issue" else "Retry this change")
+                    }
+                }
+                if (change.permanentFailure && change.lastError == null) {
+                    Text("This change needs manual recovery.", color = MaterialTheme.colorScheme.error)
+                    OutlinedButton(onClick = { onRetry(change.id) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Retry this change")
+                    }
+                }
             }
             HorizontalDivider()
         }

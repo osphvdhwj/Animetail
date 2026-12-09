@@ -957,6 +957,7 @@ internal fun TrackerProviderWorkspaceScreen(
     onProviderSyncChanged: (Long, Boolean) -> Unit,
     onOpenTrackingUrl: (String) -> Unit,
     onUpdateEntry: (String, Double, String, Double, Long) -> Unit,
+    onRetryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     ProviderMiniAppRouter(
@@ -967,6 +968,7 @@ internal fun TrackerProviderWorkspaceScreen(
         onProviderSyncChanged = onProviderSyncChanged,
         onOpenTrackingUrl = onOpenTrackingUrl,
         onUpdateEntry = onUpdateEntry,
+        onRetryChange = onRetryChange,
         modifier = modifier,
     )
 }

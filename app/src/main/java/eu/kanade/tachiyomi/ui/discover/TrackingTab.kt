@@ -1043,6 +1043,7 @@ data object TrackingTab : VoyagerTab {
                                             targetTrackerIds = setOf(trackerId),
                                         )
                                     },
+                                    onRetryChange = screenModel::retryTrackerFailure,
                                 )
                             }
                         }

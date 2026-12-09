@@ -97,12 +97,12 @@ class UiPreferences(
 
     val historySwipeRightAction: Preference<HistorySwipeAction> = preferenceStore.getEnum(
         "history_swipe_right_action",
-        HistorySwipeAction.MARK_WATCHED_READ,
+        HistorySwipeAction.DISABLED,
     )
 
     val historySwipeLeftAction: Preference<HistorySwipeAction> = preferenceStore.getEnum(
         "history_swipe_left_action",
-        HistorySwipeAction.REMOVE_FROM_HISTORY,
+        HistorySwipeAction.DISABLED,
     )
 
     val homeShowFeatured: Preference<Boolean> = preferenceStore.getBoolean("home_show_featured", true)

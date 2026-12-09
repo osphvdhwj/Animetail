@@ -36,6 +36,8 @@ import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material.icons.outlined.ViewStream
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -136,10 +138,12 @@ internal fun HistoryQuickFilterBar(
     entryCount: Int,
     sortMode: Int = 0,
     onCycleSortMode: () -> Unit = {},
+    onSelectSortMode: (Int) -> Unit = {},
     compactMode: Boolean = false,
     onToggleCompactMode: () -> Unit = {},
     modifier: Modifier = Modifier,
-) {
+ ) {
+    var showSortMenu by remember { mutableStateOf(false) }
     LazyRow(
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
@@ -178,12 +182,13 @@ internal fun HistoryQuickFilterBar(
 
         // Inline sort mode switcher (Newest / Oldest / A-Z)
         item(key = "history_sort_chip") {
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(DS.strokeHairline, MaterialTheme.colorScheme.outlineVariant),
-                onClick = onCycleSortMode,
-            ) {
+            Box {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(DS.strokeHairline, MaterialTheme.colorScheme.outlineVariant),
+                    onClick = { showSortMenu = true },
+                ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -201,6 +206,29 @@ internal fun HistoryQuickFilterBar(
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+                DropdownMenu(
+                    expanded = showSortMenu,
+                    onDismissRequest = { showSortMenu = false },
+                ) {
+                    listOf("Newest first", "Oldest first", "Title A–Z").forEachIndexed { index, label ->
+                        DropdownMenuItem(
+                            text = { Text(label) },
+                            onClick = {
+                                showSortMenu = false
+                                onSelectSortMode(index)
+                            },
+                            trailingIcon = {
+                                if (sortMode == index) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.CheckCircle,
+                                        contentDescription = "Selected",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            },
+                        )
+                    }
                 }
             }
         }

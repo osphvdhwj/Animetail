@@ -52,7 +52,11 @@ JOIN chapters
 ON historyView.chapterId = chapters._id
 WHERE historyView.readAt > 0
 AND historyView.maxReadAtChapterId = historyView.chapterId
-AND lower(historyView.title) LIKE ('%' || :query || '%')
+AND (
+    lower(historyView.title) LIKE ('%' || :query || '%')
+    OR lower(chapters.name) LIKE ('%' || :query || '%')
+    OR CAST(historyView.chapterNumber AS TEXT) LIKE ('%' || :query || '%')
+)
 ORDER BY historyView.readAt DESC;
 
 getLatestHistory:

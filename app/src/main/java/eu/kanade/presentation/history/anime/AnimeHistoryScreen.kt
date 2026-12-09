@@ -56,6 +56,7 @@ fun AnimeHistoryScreen(
     onToggleFavorite: ((animeId: Long) -> Unit)? = null,
     onToggleSelect: ((historyId: Long) -> Unit)? = null,
     onCycleSortMode: () -> Unit = {},
+    onToggleSelectDate: (LocalDate) -> Unit = {},
     onRetry: () -> Unit = {},
     searchQuery: String? = null,
     contentPadding: PaddingValues = PaddingValues(0.dp),
@@ -99,6 +100,7 @@ fun AnimeHistoryScreen(
                 swipeRightAction = state.swipeRightAction,
                 swipeLeftAction = state.swipeLeftAction,
                 onCycleSortMode = onCycleSortMode,
+                onToggleSelectDate = onToggleSelectDate,
                 onQuickRemove = onQuickRemove,
                 onToggleFavorite = onToggleFavorite?.let { handler -> { history -> handler(history.animeId) } },
                 onToggleSelect = onToggleSelect?.let { handler -> { history -> handler(history.id) } },
@@ -122,6 +124,7 @@ private fun AnimeHistoryScreenContent(
     swipeRightAction: HistorySwipeAction,
     swipeLeftAction: HistorySwipeAction,
     onCycleSortMode: () -> Unit,
+    onToggleSelectDate: (LocalDate) -> Unit,
     contentPadding: PaddingValues,
     onClickCover: (AnimeHistoryWithRelations) -> Unit,
     onClickResume: (AnimeHistoryWithRelations) -> Unit,
@@ -196,6 +199,7 @@ private fun AnimeHistoryScreenContent(
                     HistoryDateHeader(
                         modifier = Modifier.animateItem(),
                         text = relativeDateText(item.date),
+                        onClick = { onToggleSelectDate(item.date) },
                     )
                 }
 

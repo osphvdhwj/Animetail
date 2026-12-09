@@ -477,6 +477,11 @@ object SettingsLibraryScreen : SearchableSettings {
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.history),
             preferenceItems = listOf(
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.historySwipeGesturesEnabled,
+                    title = "Enable history swipe gestures",
+                    subtitle = "Swipe actions are off by default. Turn this on to use the actions below.",
+                ),
                 Preference.PreferenceItem.ListPreference(
                     preference = uiPreferences.historySwipeRightAction,
                     entries = swipeEntries,

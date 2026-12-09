@@ -33,6 +33,11 @@ jobs:
         with:
           packages: platform-tools
 
+      - name: Install Rust Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 

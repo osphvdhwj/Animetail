@@ -7,5 +7,4 @@ data class TraktLibraryItem(
     val traktId: Long,
     val title: String? = null,
     val progress: Int = 0,
-    val isMovie: Boolean = false,
 )

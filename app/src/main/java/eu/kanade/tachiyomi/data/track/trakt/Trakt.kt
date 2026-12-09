@@ -449,8 +449,10 @@ class Trakt(
         } else {
             resolveSeasonEpisode(track.last_episode_seen)
         }
-        runCatching {
-            api.updateShowEpisodeProgress(traktId, seasonParam, episodeParam)
+        if (track.last_episode_seen > 0.0) {
+            runCatching {
+                api.updateShowEpisodeProgress(traktId, seasonParam, episodeParam)
+            }
         }
         syncRating(traktId, track.score, isMovie = false)
         return track

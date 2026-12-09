@@ -149,7 +149,8 @@ fun GestureHandler(
     }
 
     fun cleanupTransientGestures() {
-        viewModel.stopHoldSpeed()
+        viewModel.stopHoldSpeed(force = true)
+        viewModel.unlockHoldSpeed()
         viewModel.gestureSeekAmount.update { null }
         viewModel.updateIsSeeking(false)
         viewModel.hideSeekBar()
@@ -185,6 +186,8 @@ fun GestureHandler(
                 enableHoldToSpeed,
                 preciseSeeking,
                 showSeekbar,
+                holdSpeedSteps,
+                holdSpeedLocked,
                 gestureVolumeBrightness,
                 swapVolumeBrightness,
                 volumeBoostingCap,

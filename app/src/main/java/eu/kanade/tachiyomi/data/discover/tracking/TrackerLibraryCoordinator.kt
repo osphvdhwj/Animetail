@@ -393,7 +393,21 @@ class TrackerLibraryCoordinator(
                 var cursor = store.providerCursor(TrackerManager.MANGABAKA)
                 var more: Boolean
                 do {
-                    val page = mangaBaka.apiForTracker().getLibraryChanges(cursor)
+                    val page = try {
+                        mangaBaka.getLibraryChanges(cursor)
+                    } catch (error: eu.kanade.tachiyomi.network.HttpException) {
+                        // MangaBaka expires old cursors periodically and rejects cursors
+                        // belonging to a different account. Rebuild only for that explicit case.
+                        if (cursor != null && error.code == 400 &&
+                            error.message.orEmpty().contains("invalid cursor", ignoreCase = true)
+                        ) {
+                            store.clearProviderCursor(TrackerManager.MANGABAKA)
+                            cursor = null
+                            mangaBaka.getLibraryChanges(null)
+                        } else {
+                            throw error
+                        }
+                    }
                     val deletedIds = linkedSetOf<Long>()
                     val pageEntries = ArrayList<LocalTrackerEntry>()
                     for (change in page.data) {
@@ -405,7 +419,7 @@ class TrackerLibraryCoordinator(
                         }
                         if (change.action != "upsert") continue
                         val details = runCatching {
-                            mangaBaka.apiForTracker().getMangaDetails(seriesId)
+                            mangaBaka.getMangaDetails(seriesId)
                         }.getOrNull()
                         val title = details?.title?.takeIf { it.isNotBlank() } ?: "MangaBaka #$seriesId"
                         val state = change.current.state.orEmpty()

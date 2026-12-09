@@ -282,6 +282,14 @@ class LocalTrackingStore(context: Context) {
     suspend fun providerCursor(trackerId: Long): String? =
         mutex.withLock { readUnlocked().providerCursors[trackerId.toString()] }
 
+    suspend fun clearProviderCursor(trackerId: Long): LocalTrackerSnapshot =
+        mutate { current ->
+            current.copy(
+                providerCursors = current.providerCursors - trackerId.toString(),
+                updatedAt = System.currentTimeMillis(),
+            )
+        }
+
     suspend fun saveProviderCursor(trackerId: Long, cursor: String): LocalTrackerSnapshot =
         mutate { current ->
             current.copy(
@@ -294,8 +302,11 @@ class LocalTrackingStore(context: Context) {
     suspend fun removeProviderEntries(trackerId: Long, remoteIds: Set<Long>): LocalTrackerSnapshot =
         mutate { current ->
             val now = System.currentTimeMillis()
+            val affectedEntryIds = current.entries
+                .filter { entry -> entry.providers.any { it.trackerId == trackerId && it.remoteId in remoteIds } }
+                .mapTo(mutableSetOf()) { it.id }
             val updated = current.entries.mapNotNull { entry ->
-                if (entry.providers.none { it.trackerId == trackerId && it.remoteId in remoteIds }) {
+                if (entry.id !in affectedEntryIds) {
                     entry
                 } else {
                     val providers = entry.providers.filterNot {
@@ -308,7 +319,13 @@ class LocalTrackingStore(context: Context) {
                     }
                 }
             }
-            current.copy(entries = updated, updatedAt = now)
+            current.copy(
+                entries = updated,
+                pendingChanges = current.pendingChanges.filterNot {
+                    it.trackerId == trackerId && it.entryId in affectedEntryIds
+                },
+                updatedAt = now,
+            )
         }
 
     suspend fun pendingChanges(): List<PendingTrackerChange> =

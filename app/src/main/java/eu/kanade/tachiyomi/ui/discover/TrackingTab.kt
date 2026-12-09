@@ -102,6 +102,7 @@ import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.presentation.library.components.LibraryMediaSwitcher
 import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
 import eu.kanade.presentation.util.Tab as VoyagerTab
+import eu.kanade.tachiyomi.data.discover.tracking.TrackerSyncReport
 import eu.kanade.tachiyomi.data.track.model.AiringEpisode
 import eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch
 import eu.kanade.tachiyomi.data.track.model.MangaTrackSearch
@@ -316,6 +317,8 @@ data object TrackingTab : VoyagerTab {
         val state by screenModel.state.collectAsState()
         val trackerLibrarySnapshot by screenModel.trackerLibraryState.collectAsState()
         val trackerProviderCapabilities by screenModel.trackerProviderCapabilities.collectAsState()
+        val trackerSyncReport by screenModel.trackerSyncReport.collectAsState()
+        val isImportingTrackerAccounts by screenModel.isImportingTrackerAccounts.collectAsState()
         val selectedTracker by screenModel.selectedTracker.collectAsState()
         val searchQuery by screenModel.searchQuery.collectAsState()
         val selectedAnimeDetails by screenModel.selectedAnimeDetails.collectAsState()
@@ -960,6 +963,8 @@ data object TrackingTab : VoyagerTab {
                             TrackerOverviewScreen(
                                 snapshot = trackerLibrarySnapshot,
                                 capabilities = trackerProviderCapabilities,
+                                syncReport = trackerSyncReport,
+                                isImporting = isImportingTrackerAccounts,
                                 onOpenLibrary = { selectedSection = DiscoverSection.Library },
                                 onOpenServices = { selectedSection = DiscoverSection.Services },
                                 onOpenSync = { selectedSection = DiscoverSection.SyncHub },

@@ -110,6 +110,9 @@ class TrackingScreenModel(
     private val _trackerSyncReport = MutableStateFlow(TrackerSyncReport())
     val trackerSyncReport: StateFlow<TrackerSyncReport> = _trackerSyncReport.asStateFlow()
 
+    private val _isImportingTrackerAccounts = MutableStateFlow(false)
+    val isImportingTrackerAccounts: StateFlow<Boolean> = _isImportingTrackerAccounts.asStateFlow()
+
     private val _state = MutableStateFlow<TrackingState>(TrackingState.Loading)
     val state: StateFlow<TrackingState> = _state.asStateFlow()
 
@@ -198,8 +201,9 @@ class TrackingScreenModel(
 
     /**
      * Loads Animetail-linked tracking rows into the persistent cross-provider library.
-     * Set [importRemoteAccounts] to true for a full remote account import (currently
-     * available through the AniList API adapter).
+     * Full account imports are currently implemented for AniList, MyAnimeList, Kitsu,
+     * Shikimori, Bangumi, and Simkl. Other providers remain available through their
+     * existing Animetail-linked tracking records.
      */
     fun loadTrackerLibrary(importRemoteAccounts: Boolean = false) {
         trackerLibrary.schedulePendingSync()
@@ -211,7 +215,23 @@ class TrackingScreenModel(
     }
 
     fun importAllTrackerAccounts() {
-        loadTrackerLibrary(importRemoteAccounts = true)
+        if (_isImportingTrackerAccounts.value) return
+        screenModelScope.launch {
+            _isImportingTrackerAccounts.value = true
+            try {
+                _trackerProviderCapabilities.value = trackerLibrary.providerCapabilities()
+                _trackerSyncReport.value = trackerLibrary.importConnectedServices(importRemoteAccounts = true)
+                trackerLibrary.snapshot()
+            } catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                _trackerSyncReport.value = TrackerSyncReport(
+                    failed = 1,
+                    providerErrors = mapOf(0L to (error.message ?: "Account import failed.")),
+                )
+            } finally {
+                _isImportingTrackerAccounts.value = false
+            }
+        }
     }
 
     /** Local-first edit. It remains saved even when the device has no connection. */

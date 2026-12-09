@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerEntry
 import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerSnapshot
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerProviderCapabilities
+import eu.kanade.tachiyomi.data.discover.tracking.TrackerSyncReport
 
 internal enum class TrackerWorkspacePage(val label: String) {
     OVERVIEW("Overview"),
@@ -69,6 +70,8 @@ internal fun TrackerWorkspaceNavigation(
 internal fun TrackerOverviewScreen(
     snapshot: LocalTrackerSnapshot,
     capabilities: List<TrackerProviderCapabilities>,
+    syncReport: TrackerSyncReport,
+    isImporting: Boolean,
     onOpenLibrary: () -> Unit,
     onOpenServices: () -> Unit,
     onOpenSync: () -> Unit,
@@ -146,8 +149,27 @@ internal fun TrackerOverviewScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = onImport) { Text("Import accounts") }
+                    TextButton(onClick = onImport, enabled = !isImporting) {
+                        Text(if (isImporting) "Importing…" else "Import accounts")
+                    }
                     TextButton(onClick = onOpenLibrary) { Text("Open library") }
+                }
+                if (syncReport.importedEntries > 0) {
+                    Text(
+                        "Last import: ${syncReport.importedEntries} entries added or updated.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                syncReport.providerErrors.forEach { (trackerId, error) ->
+                    val providerName = capabilities.firstOrNull { it.trackerId == trackerId }?.name
+                        ?: if (trackerId == 0L) "Import" else "Service $trackerId"
+                    Text(
+                        "$providerName: $error",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
                 }
             }
         }

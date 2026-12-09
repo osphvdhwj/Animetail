@@ -1,5 +1,6 @@
 package eu.kanade.presentation.history.components
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
@@ -62,6 +63,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -384,6 +386,10 @@ internal fun HistoryMediaCard(
             enableDismissFromStartToEnd = canSwipeRight,
             enableDismissFromEndToStart = canSwipeLeft,
             backgroundContent = {
+                val revealProgress by animateFloatAsState(
+                    targetValue = dismissState.progress.coerceIn(0f, 1f),
+                    label = "historySwipeReveal",
+                )
                 val direction = dismissState.dismissDirection
                 val action = when (direction) {
                     SwipeToDismissBoxValue.StartToEnd -> swipeRightAction
@@ -413,6 +419,11 @@ internal fun HistoryMediaCard(
                                 imageVector = swipeVisual.icon,
                                 contentDescription = swipeVisual.label,
                                 tint = swipeVisual.contentColor,
+                                modifier = Modifier.graphicsLayer {
+                                    alpha = revealProgress
+                                    scaleX = 0.86f + (0.14f * revealProgress)
+                                    scaleY = 0.86f + (0.14f * revealProgress)
+                                },
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
@@ -433,6 +444,11 @@ internal fun HistoryMediaCard(
                                 imageVector = swipeVisual.icon,
                                 contentDescription = swipeVisual.label,
                                 tint = swipeVisual.contentColor,
+                                modifier = Modifier.graphicsLayer {
+                                    alpha = revealProgress
+                                    scaleX = 0.86f + (0.14f * revealProgress)
+                                    scaleY = 0.86f + (0.14f * revealProgress)
+                                },
                             )
                         }
                     }

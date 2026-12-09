@@ -174,7 +174,18 @@ private fun ProviderMiniApp(
     var page by rememberSaveable(capability.trackerId) { mutableStateOf("HOME") }
     var query by rememberSaveable(capability.trackerId) { mutableStateOf("") }
     val linked = snapshot.entries.mapNotNull { entry ->
-        entry.providers.firstOrNull { it.trackerId == capability.trackerId }?.let { entry to it }
+        entry.providers.firstOrNull { it.trackerId == capability.trackerId }?.let { provider ->
+            val queued = snapshot.pendingChanges.firstOrNull {
+                it.entryId == entry.id && it.trackerId == capability.trackerId
+            }
+            entry to if (queued == null) provider else provider.copy(
+                status = queued.status,
+                progress = queued.progress,
+                score = queued.score,
+                startedAt = queued.startedAt,
+                finishedAt = queued.finishedAt,
+            )
+        }
     }
     val pending = snapshot.pendingChanges.count { it.trackerId == capability.trackerId }
     val history = snapshot.syncHistory.filter { it.trackerId == capability.trackerId }.sortedByDescending { it.occurredAt }

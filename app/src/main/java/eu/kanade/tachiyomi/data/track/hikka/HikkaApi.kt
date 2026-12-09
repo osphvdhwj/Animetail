@@ -6,6 +6,8 @@ import eu.kanade.tachiyomi.data.database.models.anime.AnimeTrack
 import eu.kanade.tachiyomi.data.database.models.manga.MangaTrack
 import eu.kanade.tachiyomi.data.track.hikka.dto.HKManga
 import eu.kanade.tachiyomi.data.track.hikka.dto.HKMangaPagination
+import eu.kanade.tachiyomi.data.track.hikka.dto.HKReadPagination
+import eu.kanade.tachiyomi.data.track.hikka.dto.HKWatchPagination
 import eu.kanade.tachiyomi.data.track.hikka.dto.HKOAuth
 import eu.kanade.tachiyomi.data.track.hikka.dto.HKRead
 import eu.kanade.tachiyomi.data.track.hikka.dto.HKUser
@@ -52,6 +54,60 @@ class HikkaApi(
             }
         }
     }
+
+    /**
+     * Imports every anime watch entry from the authenticated Hikka account.
+     * The API is paginated; always follow the returned page count.
+     */
+    suspend fun getUserAnimeLibraryEntries(): List<eu.kanade.tachiyomi.data.track.hikka.dto.HKWatch> =
+        withIOContext {
+            val username = getCurrentUser().username
+            val entries = mutableListOf<eu.kanade.tachiyomi.data.track.hikka.dto.HKWatch>()
+            var page = 1
+            var pages = 1
+            do {
+                val url = "$BASE_API_URL/watch/$username/list".toUri().buildUpon()
+                    .appendQueryParameter("page", page.toString())
+                    .appendQueryParameter("size", "100")
+                    .build()
+                val response = with(json) {
+                    authClient.newCall(POST(url.toString(), body = "{}".toRequestBody(jsonMime)))
+                        .awaitSuccess()
+                        .parseAs<HKWatchPagination>()
+                }
+                entries += response.list
+                pages = response.pagination.pages
+                page++
+            } while (page <= pages)
+            entries
+        }
+
+    /**
+     * Imports the authenticated Hikka manga reading list. Novel entries are intentionally
+     * excluded because Animetail's local Tracker currently models anime and manga only.
+     */
+    suspend fun getUserMangaLibraryEntries(): List<HKRead> =
+        withIOContext {
+            val username = getCurrentUser().username
+            val entries = mutableListOf<HKRead>()
+            var page = 1
+            var pages = 1
+            do {
+                val url = "$BASE_API_URL/read/manga/$username/list".toUri().buildUpon()
+                    .appendQueryParameter("page", page.toString())
+                    .appendQueryParameter("size", "100")
+                    .build()
+                val response = with(json) {
+                    authClient.newCall(POST(url.toString(), body = "{}".toRequestBody(jsonMime)))
+                        .awaitSuccess()
+                        .parseAs<HKReadPagination>()
+                }
+                entries += response.list
+                pages = response.pagination.pages
+                page++
+            } while (page <= pages)
+            entries
+        }
 
     suspend fun accessToken(reference: String): HKOAuth {
         return withIOContext {

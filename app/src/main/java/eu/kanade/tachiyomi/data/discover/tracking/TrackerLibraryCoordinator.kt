@@ -16,6 +16,8 @@ import eu.kanade.tachiyomi.data.track.AnimeTracker
 import eu.kanade.tachiyomi.data.track.MangaTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.anilist.AnilistApi
+import eu.kanade.tachiyomi.data.track.hikka.Hikka
+import eu.kanade.tachiyomi.data.track.hikka.stringToNumber
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.LocalDate
@@ -70,7 +72,7 @@ class TrackerLibraryCoordinator(
         trackerManager.trackers.map { tracker ->
             val supportsAnime = tracker is AnimeTracker
             val supportsManga = tracker is MangaTracker
-            val fullImport = tracker.id in setOf(TrackerManager.ANILIST, TrackerManager.MYANIMELIST, TrackerManager.KITSU, TrackerManager.SHIKIMORI, TrackerManager.BANGUMI, TrackerManager.SIMKL, TrackerManager.MANGABAKA)
+            val fullImport = tracker.id in setOf(TrackerManager.ANILIST, TrackerManager.MYANIMELIST, TrackerManager.KITSU, TrackerManager.SHIKIMORI, TrackerManager.BANGUMI, TrackerManager.SIMKL, TrackerManager.MANGABAKA, trackerManager.hikka.id)
             val limitation = when {
                 fullImport -> null
                 tracker.id == TrackerManager.TRAKT ->
@@ -93,7 +95,7 @@ class TrackerLibraryCoordinator(
 
     /**
      * Imports every provider link already stored in Animetail's existing database, plus
-     * full remote account libraries for AniList, MyAnimeList, Kitsu, Shikimori, Bangumi and Simkl when connected.
+     * full remote account libraries for AniList, MyAnimeList, Kitsu, Shikimori, Bangumi, Simkl, MangaBaka and Hikka when connected.
      * The local tracking store remains usable regardless of network availability.
      */
     suspend fun importConnectedServices(importRemoteAccounts: Boolean = true): TrackerSyncReport {
@@ -387,6 +389,100 @@ class TrackerLibraryCoordinator(
                         ),
                     )
                 }
+            }
+        }
+
+
+        val hikka = trackerManager.hikka
+        if (importRemoteAccounts && hikka.isLoggedIn) {
+            try {
+                hikka.getUserAnimeLibraryEntries().forEach { item ->
+                    val anime = item.anime
+                    val slug = anime.slug
+                    val status = when (item.status) {
+                        "reading" -> "CURRENT"
+                        "completed" -> "COMPLETED"
+                        "on_hold" -> "PAUSED"
+                        "dropped" -> "DROPPED"
+                        "planned" -> "PLANNING"
+                        else -> "UNKNOWN"
+                    }
+                    val startedAt = item.startDate?.takeIf { it > 0L }?.times(1000) ?: 0L
+                    val finishedAt = item.endDate?.takeIf { it > 0L }?.times(1000) ?: 0L
+                    imported += LocalTrackerEntry(
+                        id = "",
+                        mediaType = "ANIME",
+                        title = anime.titleUa ?: anime.titleEn ?: anime.titleJa ?: slug,
+                        coverUrl = anime.image,
+                        totalUnits = (anime.episodesTotal ?: anime.episodesReleased ?: 0).toLong(),
+                        progress = item.episodes.toDouble(),
+                        status = status,
+                        score = (item.score / 10.0).coerceIn(0.0, 10.0),
+                        notes = item.note.orEmpty(),
+                        startedAt = startedAt,
+                        finishedAt = finishedAt,
+                        providers = listOf(
+                            ProviderTrackingState(
+                                trackerId = hikka.id,
+                                providerName = hikka.name,
+                                remoteId = stringToNumber(slug),
+                                libraryId = stringToNumber(item.reference),
+                                trackingUrl = "${eu.kanade.tachiyomi.data.track.hikka.HikkaApi.BASE_URL}/anime/$slug",
+                                status = item.status,
+                                progress = item.episodes.toDouble(),
+                                totalUnits = (anime.episodesTotal ?: anime.episodesReleased ?: 0).toLong(),
+                                score = (item.score / 10.0).coerceIn(0.0, 10.0),
+                                startedAt = startedAt,
+                                finishedAt = finishedAt,
+                            ),
+                        ),
+                    )
+                }
+                hikka.getUserMangaLibraryEntries().forEach { item ->
+                    val manga = item.content ?: return@forEach
+                    val slug = manga.slug
+                    val status = when (item.status) {
+                        "reading" -> "CURRENT"
+                        "completed" -> "COMPLETED"
+                        "on_hold" -> "PAUSED"
+                        "dropped" -> "DROPPED"
+                        "planned" -> "PLANNING"
+                        else -> "UNKNOWN"
+                    }
+                    val startedAt = item.startDate?.takeIf { it > 0L }?.times(1000) ?: 0L
+                    val finishedAt = item.endDate?.takeIf { it > 0L }?.times(1000) ?: 0L
+                    imported += LocalTrackerEntry(
+                        id = "",
+                        mediaType = "MANGA",
+                        title = manga.titleUa ?: manga.titleEn ?: manga.titleOriginal,
+                        coverUrl = manga.image,
+                        totalUnits = manga.chapters?.toLong() ?: 0L,
+                        progress = item.chapters.toDouble(),
+                        status = status,
+                        score = (item.score / 10.0).coerceIn(0.0, 10.0),
+                        notes = item.note.orEmpty(),
+                        startedAt = startedAt,
+                        finishedAt = finishedAt,
+                        providers = listOf(
+                            ProviderTrackingState(
+                                trackerId = hikka.id,
+                                providerName = hikka.name,
+                                remoteId = stringToNumber(slug),
+                                libraryId = stringToNumber(item.reference),
+                                trackingUrl = "${eu.kanade.tachiyomi.data.track.hikka.HikkaApi.BASE_URL}/manga/$slug",
+                                status = item.status,
+                                progress = item.chapters.toDouble(),
+                                totalUnits = manga.chapters?.toLong() ?: 0L,
+                                score = (item.score / 10.0).coerceIn(0.0, 10.0),
+                                startedAt = startedAt,
+                                finishedAt = finishedAt,
+                            ),
+                        ),
+                    )
+                }
+            } catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                providerErrors[hikka.id] = error.message ?: "Hikka library import failed."
             }
         }
 
@@ -693,6 +789,7 @@ class TrackerLibraryCoordinator(
                     change.trackerId == TrackerManager.SIMKL -> syncSimkl(change, provider, entry)
                     change.trackerId == TrackerManager.TRAKT -> syncTrakt(change, provider, entry)
                     change.trackerId == TrackerManager.MANGABAKA -> syncMangaBaka(change, provider, entry)
+                    change.trackerId == trackerManager.hikka.id -> syncHikka(change, provider, entry)
                     entry.mediaType == "ANIME" && provider.localAnimeId != null -> {
                         syncLinkedAnime(change, provider).toString()
                     }
@@ -713,6 +810,62 @@ class TrackerLibraryCoordinator(
         }
 
         TrackerSyncReport(synced = synced, failed = failed, waiting = waiting)
+    }
+
+
+    /** Hikka account entries can be updated by their stable content slug. */
+    private suspend fun syncHikka(
+        change: PendingTrackerChange,
+        provider: ProviderTrackingState,
+        entry: LocalTrackerEntry,
+    ): String {
+        val tracker = trackerManager.hikka
+        check(tracker.isLoggedIn) { "Hikka is not connected." }
+        return if (change.mediaType == "ANIME") {
+            val track = DbAnimeTrack.create(tracker.id).apply {
+                anime_id = provider.localAnimeId ?: 0L
+                remote_id = provider.remoteId
+                library_id = provider.libraryId
+                title = entry.title
+                tracking_url = provider.trackingUrl
+                total_episodes = provider.totalUnits
+                last_episode_seen = change.progress.coerceAtLeast(0.0)
+                score = change.score.coerceIn(0.0, 10.0)
+                status = when (change.status.uppercase()) {
+                    "CURRENT", "WATCHING" -> Hikka.WATCHING
+                    "COMPLETED" -> Hikka.COMPLETED
+                    "PAUSED", "ON_HOLD" -> Hikka.ON_HOLD
+                    "DROPPED" -> Hikka.DROPPED
+                    "REPEATING", "REWATCHING" -> Hikka.REWATCHING
+                    else -> Hikka.PLAN_TO_WATCH
+                }
+                started_watching_date = change.startedAt
+                finished_watching_date = change.finishedAt
+            }
+            tracker.update(track, didWatchEpisode = false).status.toString()
+        } else {
+            val track = DbMangaTrack.create(tracker.id).apply {
+                manga_id = provider.localMangaId ?: 0L
+                remote_id = provider.remoteId
+                library_id = provider.libraryId
+                title = entry.title
+                tracking_url = provider.trackingUrl
+                total_chapters = provider.totalUnits
+                last_chapter_read = change.progress.coerceAtLeast(0.0)
+                score = change.score.coerceIn(0.0, 10.0)
+                status = when (change.status.uppercase()) {
+                    "CURRENT", "READING" -> Hikka.READING
+                    "COMPLETED" -> Hikka.COMPLETED
+                    "PAUSED", "ON_HOLD" -> Hikka.ON_HOLD
+                    "DROPPED" -> Hikka.DROPPED
+                    "REPEATING", "REREADING" -> Hikka.REREADING
+                    else -> Hikka.PLAN_TO_READ
+                }
+                started_reading_date = change.startedAt
+                finished_reading_date = change.finishedAt
+            }
+            tracker.update(track, didReadChapter = false).status.toString()
+        }
     }
 
     /** Trakt entries imported from watched history can be updated by their remote ID. */

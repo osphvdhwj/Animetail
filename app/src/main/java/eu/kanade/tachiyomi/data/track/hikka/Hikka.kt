@@ -57,6 +57,10 @@ class Hikka(id: Long) :
 
     private val api by lazy { HikkaApi(id, client, interceptor) }
 
+    suspend fun getUserAnimeLibraryEntries() = api.getUserAnimeLibraryEntries()
+
+    suspend fun getUserMangaLibraryEntries() = api.getUserMangaLibraryEntries()
+
     override val supportsReadingDates: Boolean = true
 
     override fun getLogo(): Int = R.drawable.brand_hikka

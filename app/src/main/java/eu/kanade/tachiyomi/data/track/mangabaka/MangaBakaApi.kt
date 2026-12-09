@@ -215,24 +215,28 @@ class MangaBakaApi(
 
     suspend fun getMangaDetails(id: Int): MangaTrackSearch? = getMangaDetails(id.toLong())
 
-    suspend fun getMangaDetails(id: Long): MangaTrackSearch? {
+    suspend fun getMangaDetails(id: Long): MangaTrackSearch? =
+        getMangaDetails(listOf(id))[id]
+
+    /**
+     * Resolves a group of series in one request. MangaBaka's library changes feed deliberately
+     * omits catalog metadata, so callers should batch these lookups rather than issue one request
+     * for every changed library entry.
+     */
+    suspend fun getMangaDetails(ids: Collection<Long>): Map<Long, MangaTrackSearch> {
+        val distinctIds = ids.distinct()
+        if (distinctIds.isEmpty()) return emptyMap()
+
         return withIOContext {
-            val url = "$API_BASE_URL/v1/series".toUri().buildUpon()
-                .appendPath(id.toString())
+            val url = "$API_BASE_URL/v1/series/batch".toUri().buildUpon()
+                .apply { distinctIds.forEach { appendQueryParameter("id", it.toString()) } }
                 .build()
             with(json) {
-                try {
-                    authClient.newCall(GET(url.toString()))
-                        .awaitSuccess()
-                        .parseAs<MangaBakaItemResult>()
-                        .data
-                        .let { parseSearchItem(it) }
-                } catch (e: HttpException) {
-                    if (e.code == 404) {
-                        return@with null
-                    }
-                    throw e
-                }
+                client.newCall(GET(url.toString()))
+                    .awaitSuccess()
+                    .parseAs<MangaBakaSearchResult>()
+                    .data
+                    .associate { item -> item.id to parseSearchItem(item) }
             }
         }
     }

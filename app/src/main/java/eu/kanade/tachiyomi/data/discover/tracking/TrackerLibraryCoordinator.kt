@@ -18,6 +18,9 @@ import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.anilist.AnilistApi
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 import mihon.app.di.appGraph
 import tachiyomi.domain.track.anime.interactor.GetAnimeTracks
 import tachiyomi.domain.track.manga.interactor.GetMangaTracks
@@ -417,6 +420,19 @@ class TrackerLibraryCoordinator(
                     }
                     val deletedIds = linkedSetOf<Long>()
                     val pageEntries = ArrayList<LocalTrackerEntry>()
+                    val upsertIds = page.data
+                        .asSequence()
+                        .filter { it.type == "entry" && it.action == "upsert" }
+                        .mapNotNull { it.current.seriesId }
+                        .distinct()
+                        .toList()
+                    // The changes feed has no title or cover. Resolve metadata in batches of at
+                    // most 100 IDs instead of making one HTTP request per changed title.
+                    val detailsById = mutableMapOf<Long, eu.kanade.tachiyomi.data.track.model.MangaTrackSearch>()
+                    upsertIds.chunked(100).forEach { ids ->
+                        val details = runCatching { mangaBaka.getMangaDetails(ids) }.getOrDefault(emptyMap())
+                        detailsById.putAll(details)
+                    }
                     for (change in page.data) {
                         if (change.type != "entry") continue
                         val seriesId = change.current.seriesId ?: continue
@@ -425,9 +441,7 @@ class TrackerLibraryCoordinator(
                             continue
                         }
                         if (change.action != "upsert") continue
-                        val details = runCatching {
-                            mangaBaka.getMangaDetails(seriesId)
-                        }.getOrNull()
+                        val details = detailsById[seriesId]
                         val title = details?.title?.takeIf { it.isNotBlank() } ?: "MangaBaka #$seriesId"
                         val state = change.current.state.orEmpty()
                         val status = when (state) {
@@ -440,6 +454,20 @@ class TrackerLibraryCoordinator(
                         }
                         val score = ((change.current.rating ?: 0) / 10.0).coerceIn(0.0, 10.0)
                         val progress = change.current.progressChapter ?: 0.0
+                        val startedAt = change.current.startDate?.let { date ->
+                            runCatching {
+                                LocalDate.parse(date.substringBefore("T"))
+                                    .atStartOfDayIn(TimeZone.currentSystemDefault())
+                                    .toEpochMilliseconds()
+                            }.getOrNull()
+                        } ?: 0L
+                        val finishedAt = change.current.finishDate?.let { date ->
+                            runCatching {
+                                LocalDate.parse(date.substringBefore("T"))
+                                    .atStartOfDayIn(TimeZone.currentSystemDefault())
+                                    .toEpochMilliseconds()
+                            }.getOrNull()
+                        } ?: 0L
                         pageEntries += LocalTrackerEntry(
                             id = "",
                             mediaType = "MANGA",
@@ -448,6 +476,8 @@ class TrackerLibraryCoordinator(
                             progress = progress,
                             status = status,
                             score = score,
+                            startedAt = startedAt,
+                            finishedAt = finishedAt,
                             providers = listOf(
                                 ProviderTrackingState(
                                     trackerId = TrackerManager.MANGABAKA,
@@ -457,6 +487,8 @@ class TrackerLibraryCoordinator(
                                     status = state,
                                     progress = progress,
                                     score = score,
+                                    startedAt = startedAt,
+                                    finishedAt = finishedAt,
                                     isPrivate = change.current.isPrivate ?: false,
                                 ),
                             ),

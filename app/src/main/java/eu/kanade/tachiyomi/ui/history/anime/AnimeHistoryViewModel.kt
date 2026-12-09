@@ -164,7 +164,7 @@ class AnimeHistoryViewModel(
     }
 
     fun setSortMode(mode: Int) {
-        val coerced = mode.coerceIn(0, 2)
+        val coerced = mode.coerceIn(0, 3)
         uiPreferences.historySortMode.set(coerced)
         sortMode.update { coerced }
     }
@@ -177,10 +177,15 @@ class AnimeHistoryViewModel(
                 titleSelector = { it.title },
                 secondaryNumberSelector = { it.episodeNumber },
             )
+            3 -> eu.kanade.tachiyomi.rust.RustCoreEngine.naturalSortedBy(
+                items = this,
+                titleSelector = { it.title },
+                secondaryNumberSelector = { it.episodeNumber },
+            ).asReversed()
 
             else -> this // SQL already returns newest-first
         }
-        if (sortMode == 2) {
+        if (sortMode >= 2) {
             return sorted.map { AnimeHistoryUiModel.Item(it) }
         }
         return sorted.map { AnimeHistoryUiModel.Item(it) }

@@ -247,9 +247,11 @@ class MangaBakaApi(
                 .appendQueryParameter("limit", "250")
                 .apply { if (!cursor.isNullOrBlank()) appendQueryParameter("cursor", cursor) }
                 .build()
-            authClient.newCall(GET(url.toString()))
-                .awaitSuccess()
-                .parseAs<MangaBakaLibraryChangesResponse>()
+            with(json) {
+                authClient.newCall(GET(url.toString()))
+                    .awaitSuccess()
+                    .parseAs<MangaBakaLibraryChangesResponse>()
+            }
         }
     }
 

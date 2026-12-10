@@ -218,7 +218,7 @@ class Hikka(id: Long) :
 
         return if (watchContent != null) {
             track.score = watchContent.score.toDouble()
-            track.last_episode_seen = watchContent.chapters.toDouble()
+            track.last_episode_seen = watchContent.episodes.toDouble()
             track.started_watching_date = (watchContent.startDate ?: 0L) * 1000
             track.finished_watching_date = (watchContent.endDate ?: 0L) * 1000
             update(track)

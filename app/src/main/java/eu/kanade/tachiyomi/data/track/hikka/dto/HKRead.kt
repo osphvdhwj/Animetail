@@ -29,7 +29,7 @@ data class HKRead(
         return MangaTrackSearch.create(trackId).apply {
             val mangaContent = this@HKRead.content
             if (mangaContent != null) {
-                title = mangaContent.titleUa ?: mangaContent.titleEn ?: mangaContent.titleOriginal
+                title = mangaContent.titleUa ?: mangaContent.titleEn ?: mangaContent.titleOriginal ?: mangaContent.slug
                 remote_id = stringToNumber(mangaContent.slug)
                 library_id = stringToNumber(mangaContent.slug)
                 total_chapters = mangaContent.chapters?.toLong() ?: 0

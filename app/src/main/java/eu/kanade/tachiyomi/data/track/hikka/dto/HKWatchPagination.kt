@@ -53,7 +53,7 @@ data class HKAnimeContent(
             score = watch.score.toDouble()
             status = toTrackStatus(watch.status)
             tracking_url = "${HikkaApi.BASE_URL}/anime/$slug"
-            cover_url = image
+            cover_url = image.orEmpty()
             started_watching_date = (watch.startDate ?: 0L) * 1000
             finished_watching_date = (watch.endDate ?: 0L) * 1000
         }

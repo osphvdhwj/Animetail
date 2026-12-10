@@ -270,7 +270,7 @@ private fun MpvExSeekbar(
                     .offset(x = ((maxWidth - 56.dp).coerceAtLeast(0.dp) * progressFraction))
                     .background(MaterialTheme.colorScheme.inverseSurface, RoundedCornerShape(6.dp))
                     .padding(horizontal = 6.dp, vertical = 3.dp),
-                color = MaterialTheme.colorScheme.onInverseSurface,
+                color = MaterialTheme.colorScheme.inverseOnSurface,
                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
             )
         }

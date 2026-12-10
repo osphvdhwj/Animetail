@@ -71,7 +71,7 @@ data class HKManga(
     fun toAnimeTrack(trackId: Long): AnimeTrackSearch {
         return AnimeTrackSearch.create(trackId).apply {
             remote_id = stringToNumber(this@HKManga.slug)
-            title = this@HKManga.titleUa ?: this@HKManga.titleEn ?: this@HKManga.titleOriginal
+            title = this@HKManga.titleUa ?: this@HKManga.titleEn ?: this@HKManga.titleOriginal ?: this@HKManga.slug
             total_episodes = this@HKManga.chapters?.toLong() ?: 0
             cover_url = this@HKManga.image
             score = this@HKManga.score

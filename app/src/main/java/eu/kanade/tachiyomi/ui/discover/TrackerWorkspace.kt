@@ -179,7 +179,6 @@ internal fun TrackerOverviewScreen(
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
-                }
             }
         }
         item { HorizontalDivider() }

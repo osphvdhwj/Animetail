@@ -273,7 +273,7 @@ class Hikka(id: Long) :
         val watchContent = api.getWatch(track) ?: throw Exception("Could not find anime")
 
         track.score = watchContent.score.toDouble()
-        track.last_episode_seen = watchContent.chapters.toDouble()
+        track.last_episode_seen = watchContent.episodes.toDouble()
         track.status = toTrackStatus(watchContent.status)
         track.started_watching_date = (watchContent.startDate ?: 0L) * 1000
         track.finished_watching_date = (watchContent.endDate ?: 0L) * 1000

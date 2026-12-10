@@ -17,47 +17,23 @@
 
 package eu.kanade.tachiyomi.ui.player.controls.components
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import eu.kanade.presentation.design.DS
-import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
-import eu.kanade.tachiyomi.ui.player.settings.GesturePreferences
-import `is`.xyz.mpv.Utils
-import kotlinx.coroutines.delay
-import tachiyomi.presentation.core.util.collectAsState
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
-import kotlin.math.abs
+import java.math.BigDecimal
 
 @Composable
 fun PlayerUpdate(
@@ -176,52 +152,30 @@ fun SeekPlayerUpdate(
 fun SpeedPlayerUpdate(
     speed: Double,
     isLocked: Boolean,
-    onSpeedChange: (Float) -> Unit = {},
+    onToggleLock: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val playerPreferences = remember { Injekt.get<PlayerPreferences>() }
-    val gesturePreferences = remember { Injekt.get<GesturePreferences>() }
-    val speedStopsRaw by gesturePreferences.holdSpeedSteps().collectAsState()
-    val speedStops = remember(speedStopsRaw) {
-        speedStopsRaw.split(",").mapNotNull { it.trim().toFloatOrNull() }
-            .filter { it in 0.25f..5f }.distinct().sorted()
-            .ifEmpty { listOf(0.5f, 1f, 1.5f, 2f, 2.5f, 3f, 3.5f, 4f, 5f) }
-    }
-    val alwaysExpandSlider by playerPreferences.holdSpeedSliderExpanded().collectAsState()
-    var showFullBar by remember { mutableStateOf(false) }
-    val initialSpeed = remember { speed }
-    var hasDragged by remember { mutableStateOf(false) }
+    val speedText = BigDecimal.valueOf(speed)
+        .stripTrailingZeros()
+        .toPlainString() + "×"
 
-    LaunchedEffect(speed) {
-        if (!hasDragged) {
-            if (abs(speed - initialSpeed) < 0.001) {
-                return@LaunchedEffect
-            }
-            hasDragged = true
-        }
-        showFullBar = true
-        delay(1000)
-        showFullBar = false
-    }
-
-    AnimatedContent(
-        targetState = alwaysExpandSlider || showFullBar,
-        transitionSpec = {
-            (fadeIn(DS.Motion.fast()) + scaleIn(initialScale = 0.94f, animationSpec = DS.Motion.fast()))
-                .togetherWith(fadeOut(DS.Motion.fast()) + scaleOut(targetScale = 0.94f, animationSpec = DS.Motion.fast()))
-        },
-        modifier = modifier,
-        label = "speed_update_collapse",
-    ) { expanded ->
-        if (expanded) {
-            SpeedControlSlider(
-                currentSpeed = speed.toFloat(),
-                speedStops = speedStops,
-                isLocked = isLocked,
-                onSpeedChange = onSpeedChange,
+    Text(
+        text = speedText,
+        modifier = modifier
+            .clickable(
+                onClickLabel = if (isLocked) "Unlock playback speed" else "Lock playback speed",
+                onClick = onToggleLock,
             )
-        } else {
-            CompactSpeedIndicator(currentSpeed = speed.toFloat(), isLocked = isLocked)
-        }
-    }
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        color = Color.White,
+        style = MaterialTheme.typography.headlineMedium.copy(
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            shadow = Shadow(
+                color = Color.Black.copy(alpha = 0.9f),
+                offset = Offset(0f, 2f),
+                blurRadius = 8f,
+            ),
+        ),
+    )
 }

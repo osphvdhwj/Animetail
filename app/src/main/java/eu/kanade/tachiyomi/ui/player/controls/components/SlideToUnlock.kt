@@ -3,7 +3,7 @@ package eu.kanade.tachiyomi.ui.player.controls.components
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -66,10 +66,21 @@ fun SlideToUnlock(
     val progress = (dragOffset.value / maxDragPx).coerceIn(0f, 1f)
     val textAlpha = (1f - progress * 2f).coerceIn(0f, 1f)
 
+    fun unlock() {
+        if (isUnlocked) return
+        isUnlocked = true
+        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+        onUnlock()
+    }
+
     Surface(
         modifier = modifier
             .width(trackWidth)
-            .height(trackHeight),
+            .height(trackHeight)
+            .clickable(
+                onClickLabel = "Unlock player controls",
+                onClick = ::unlock,
+            ),
         shape = RoundedCornerShape(32.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.80f),
     ) {
@@ -80,7 +91,7 @@ fun SlideToUnlock(
             contentAlignment = Alignment.CenterStart,
         ) {
             Text(
-                text = "Slide to Unlock",
+                text = "Tap or slide to unlock",
                 style = MaterialTheme.typography.labelLarge,
                 color = Color.White,
                 fontWeight = FontWeight.Medium,
@@ -103,13 +114,9 @@ fun SlideToUnlock(
                             }
                         },
                         onDragStopped = {
-                            if (progress >= 0.85f) {
-                                isUnlocked = true
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                scope.launch {
-                                    dragOffset.animateTo(maxDragPx, spring())
-                                    onUnlock()
-                                }
+                            if (progress >= 0.55f) {
+                                unlock()
+                                scope.launch { dragOffset.animateTo(maxDragPx, spring()) }
                             } else {
                                 scope.launch {
                                     dragOffset.animateTo(0f, spring(dampingRatio = 0.7f, stiffness = 400f))

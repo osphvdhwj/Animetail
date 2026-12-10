@@ -734,9 +734,9 @@ class PlayerViewModel(
         val safePosition = pos.coerceAtLeast(0f)
         _seekPosition.update { safePosition }
 
-        // Extract one actual video frame per 1.25-second bucket while scrubbing.
+        // Extract a preview frame every half-second while scrubbing for responsive previews.
         // The separate retriever never moves the active MPV playback position.
-        val frameBucket = (safePosition / 1.25f).toLong()
+        val frameBucket = (safePosition / 0.5f).toLong()
         if (frameBucket != lastLiveFrameBucket) {
             lastLiveFrameBucket = frameBucket
             liveFrameRenderedForBucket = Long.MIN_VALUE

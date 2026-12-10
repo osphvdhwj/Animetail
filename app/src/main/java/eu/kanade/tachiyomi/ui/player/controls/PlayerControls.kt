@@ -445,7 +445,13 @@ fun PlayerControls(
                             is PlayerUpdates.DoubleSpeed -> SpeedPlayerUpdate(
                                 speed = update.speed,
                                 isLocked = isHoldSpeedLocked,
-                                onSpeedChange = { viewModel.updateHoldSpeed(it) },
+                                onToggleLock = {
+                                    if (isHoldSpeedLocked) {
+                                        viewModel.unlockHoldSpeed()
+                                    } else {
+                                        viewModel.lockHoldSpeed()
+                                    }
+                                },
                             )
                             is PlayerUpdates.AspectRatio -> TextPlayerUpdate(stringResource(aspectRatio.titleRes))
                             is PlayerUpdates.ShowText -> TextPlayerUpdate(update.value)
@@ -534,8 +540,9 @@ fun PlayerControls(
                         duration = duration,
                         readAheadValue = readAhead,
                         onValueChange = {
-                            viewModel.updateSeekPos(it)
+                            // Set seeking first so asynchronous frame extraction can publish previews.
                             viewModel.updateIsSeeking(true)
+                            viewModel.updateSeekPos(it)
                         },
                         onValueChangeFinished = {
                             viewModel.updatePlayBackPos(it)

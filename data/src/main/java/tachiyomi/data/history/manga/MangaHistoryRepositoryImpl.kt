@@ -26,13 +26,49 @@ class MangaHistoryRepositoryImpl(
 
     override fun getMangaHistory(query: String): Flow<List<MangaHistoryWithRelations>> {
         return database.historyViewQueries
-            .history(query, MangaHistoryMapper::mapMangaHistoryWithRelations)
+            .history(query, { historyId, mangaId, chapterId, title, thumbnailUrl, sourceId, isFavorite, coverLastModified, chapterNumber, chapterName, isRead, lastPageRead, readAt, readDuration, readCount ->
+                MangaHistoryMapper.mapMangaHistoryWithRelations(
+                    historyId!!,
+                    mangaId!!,
+                    chapterId!!,
+                    title!!,
+                    thumbnailUrl,
+                    sourceId!!,
+                    isFavorite!!,
+                    coverLastModified!!,
+                    chapterNumber!!,
+                    chapterName!!,
+                    isRead!!,
+                    lastPageRead!!,
+                    readAt,
+                    readDuration!!,
+                    readCount!!,
+                )
+            })
             .subscribeToList()
     }
 
     override suspend fun getLastMangaHistory(): MangaHistoryWithRelations? {
         return database.historyViewQueries
-            .getLatestHistory(MangaHistoryMapper::mapMangaHistoryWithRelations)
+            .getLatestHistory({ historyId, mangaId, chapterId, title, thumbnailUrl, sourceId, isFavorite, coverLastModified, chapterNumber, chapterName, isRead, lastPageRead, readAt, readDuration, readCount ->
+                MangaHistoryMapper.mapMangaHistoryWithRelations(
+                    historyId!!,
+                    mangaId!!,
+                    chapterId!!,
+                    title!!,
+                    thumbnailUrl,
+                    sourceId!!,
+                    isFavorite!!,
+                    coverLastModified!!,
+                    chapterNumber!!,
+                    chapterName!!,
+                    isRead!!,
+                    lastPageRead!!,
+                    readAt,
+                    readDuration!!,
+                    readCount!!,
+                )
+            })
             .awaitAsOneOrNull()
     }
 

@@ -44,6 +44,45 @@ import tachiyomi.presentation.core.design.playerFrostedGlass as corePlayerFroste
  * so `DS.Motion.*` and `DS.Glass.*` resolve cleanly across `:app` without import churn.
  */
 object DS {
+    object Spacing {
+        val none get() = CoreDS.Spacing.none
+        val xxs get() = CoreDS.Spacing.xxs
+        val xs get() = CoreDS.Spacing.xs
+        val sm get() = CoreDS.Spacing.sm
+        val md get() = CoreDS.Spacing.md
+        val lg get() = CoreDS.Spacing.lg
+        val xl get() = CoreDS.Spacing.xl
+        val xxl get() = CoreDS.Spacing.xxl
+        val xxxl get() = CoreDS.Spacing.xxxl
+        val section get() = CoreDS.Spacing.section
+        val screenHorizontal get() = CoreDS.Spacing.screenHorizontal
+        val screenVertical get() = CoreDS.Spacing.screenVertical
+        val listItemVertical get() = CoreDS.Spacing.listItemVertical
+        val compactItemVertical get() = CoreDS.Spacing.compactItemVertical
+    }
+
+    object Size {
+        val iconSmall get() = CoreDS.Size.iconSmall
+        val iconMedium get() = CoreDS.Size.iconMedium
+        val iconLarge get() = CoreDS.Size.iconLarge
+        val controlCompact get() = CoreDS.Size.controlCompact
+        val controlStandard get() = CoreDS.Size.controlStandard
+        val controlLarge get() = CoreDS.Size.controlLarge
+        val touchTarget get() = CoreDS.Size.touchTarget
+        val listRowMinimum get() = CoreDS.Size.listRowMinimum
+        val toolbar get() = CoreDS.Size.toolbar
+        val navigationItem get() = CoreDS.Size.navigationItem
+    }
+
+    object Opacity {
+        const val disabled = 0.38f
+        const val subtle = 0.60f
+        const val medium = 0.74f
+        const val strong = 0.88f
+        const val overlay = 0.92f
+    }
+
+
     val radiusSmall get() = CoreDS.radiusSmall
     val radiusMedium get() = CoreDS.radiusMedium
     val radiusCard get() = CoreDS.radiusCard

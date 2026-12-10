@@ -42,6 +42,48 @@ import androidx.compose.ui.unit.dp
  * Layered on Material 3 Expressive (M3E) + adaptive translucent Glassmorphism + spring physics.
  */
 object DS {
+    /** Canonical spacing scale. Prefer these values over page-local dp literals. */
+    object Spacing {
+        val none = 0.dp
+        val xxs = 2.dp
+        val xs = 4.dp
+        val sm = 8.dp
+        val md = 12.dp
+        val lg = 16.dp
+        val xl = 20.dp
+        val xxl = 24.dp
+        val xxxl = 32.dp
+        val section = 24.dp
+        val screenHorizontal = 16.dp
+        val screenVertical = 16.dp
+        val listItemVertical = 12.dp
+        val compactItemVertical = 8.dp
+    }
+
+    /** Canonical component dimensions and touch-target sizes. */
+    object Size {
+        val iconSmall = 16.dp
+        val iconMedium = 20.dp
+        val iconLarge = 24.dp
+        val controlCompact = 32.dp
+        val controlStandard = 40.dp
+        val controlLarge = 48.dp
+        val touchTarget = 48.dp
+        val listRowMinimum = 56.dp
+        val toolbar = 56.dp
+        val navigationItem = 64.dp
+    }
+
+    /** Shared opacity values for overlays, disabled states, and subtle emphasis. */
+    object Opacity {
+        const val disabled = 0.38f
+        const val subtle = 0.60f
+        const val medium = 0.74f
+        const val strong = 0.88f
+        const val overlay = 0.92f
+    }
+
+
 
     /** Thumbnails, inline images, avatar frames, and tight cover badges. */
     val radiusSmall = RoundedCornerShape(8.dp)

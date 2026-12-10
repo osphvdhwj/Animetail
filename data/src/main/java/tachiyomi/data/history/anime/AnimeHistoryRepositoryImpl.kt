@@ -22,7 +22,25 @@ class AnimeHistoryRepositoryImpl(
 
     override fun getAnimeHistory(query: String): Flow<List<AnimeHistoryWithRelations>> {
         return handler.subscribeToList {
-            animehistoryViewQueries.animehistory(query, { historyId, animeId, episodeId, title, thumbnailUrl, sourceId, isFavorite, coverLastModified, episodeNumber, episodeName, seen, lastSecondSeen, totalSeconds, seenAt, watchedCount ->
+            animehistoryViewQueries.animehistory(
+                query,
+                {
+                    historyId,
+                    animeId,
+                    episodeId,
+                    title,
+                    thumbnailUrl,
+                    sourceId,
+                    isFavorite,
+                    coverLastModified,
+                    episodeNumber,
+                    episodeName,
+                    seen,
+                    lastSecondSeen,
+                    totalSeconds,
+                    seenAt,
+                    watchedCount,
+                ->
                 AnimeHistoryMapper.mapAnimeHistoryWithRelations(
                     historyId!!,
                     animeId!!,
@@ -46,7 +64,24 @@ class AnimeHistoryRepositoryImpl(
 
     override suspend fun getLastAnimeHistory(): AnimeHistoryWithRelations? {
         return handler.awaitOneOrNull {
-            animehistoryViewQueries.getLatestAnimeHistory({ historyId, animeId, episodeId, title, thumbnailUrl, sourceId, isFavorite, coverLastModified, episodeNumber, episodeName, seen, lastSecondSeen, totalSeconds, seenAt, watchedCount ->
+            animehistoryViewQueries.getLatestAnimeHistory(
+                {
+                    historyId,
+                    animeId,
+                    episodeId,
+                    title,
+                    thumbnailUrl,
+                    sourceId,
+                    isFavorite,
+                    coverLastModified,
+                    episodeNumber,
+                    episodeName,
+                    seen,
+                    lastSecondSeen,
+                    totalSeconds,
+                    seenAt,
+                    watchedCount,
+                ->
                 AnimeHistoryMapper.mapAnimeHistoryWithRelations(
                     historyId!!,
                     animeId!!,

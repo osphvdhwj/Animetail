@@ -11,12 +11,20 @@ private val BUILD_TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPatter
 // Git is needed in your system PATH for these commands to work.
 // If it's not installed, you can return a random value as a workaround
 fun Project.getLatestCommitCount(): String {
-    val count = try { exec("git rev-list --count HEAD") } catch (e: Exception) { "" }
+    val count = try {
+        exec("git rev-list --count HEAD")
+    } catch (e: Exception) {
+        ""
+    }
     return count.ifBlank { "136" }
 }
 
 fun Project.getLatestCommitSha(): String {
-    val sha = try { exec("git rev-parse --short HEAD") } catch (e: Exception) { "" }
+    val sha = try {
+        exec("git rev-parse --short HEAD")
+    } catch (e: Exception) {
+        ""
+    }
     return sha.ifBlank { "custom" }
 }
 
@@ -27,7 +35,11 @@ fun Project.getLatestCommitSha(): String {
  */
 fun Project.getBuildTime(useLatestCommitTime: Boolean): String {
     if (useLatestCommitTime) {
-        val epochStr = try { exec("git log -1 --format=%ct") } catch (e: Exception) { "" }
+        val epochStr = try {
+            exec("git log -1 --format=%ct")
+        } catch (e: Exception) {
+            ""
+        }
         if (epochStr.isNotBlank()) {
             val epoch = epochStr.toLongOrNull()
             if (epoch != null) {

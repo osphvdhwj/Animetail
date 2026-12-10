@@ -26,7 +26,25 @@ class MangaHistoryRepositoryImpl(
 
     override fun getMangaHistory(query: String): Flow<List<MangaHistoryWithRelations>> {
         return database.historyViewQueries
-            .history(query, { historyId, mangaId, chapterId, title, thumbnailUrl, sourceId, isFavorite, coverLastModified, chapterNumber, chapterName, isRead, lastPageRead, readAt, readDuration, readCount ->
+            .history(
+                query,
+                {
+                    historyId,
+                    mangaId,
+                    chapterId,
+                    title,
+                    thumbnailUrl,
+                    sourceId,
+                    isFavorite,
+                    coverLastModified,
+                    chapterNumber,
+                    chapterName,
+                    isRead,
+                    lastPageRead,
+                    readAt,
+                    readDuration,
+                    readCount,
+                ->
                 MangaHistoryMapper.mapMangaHistoryWithRelations(
                     historyId!!,
                     mangaId!!,
@@ -50,7 +68,24 @@ class MangaHistoryRepositoryImpl(
 
     override suspend fun getLastMangaHistory(): MangaHistoryWithRelations? {
         return database.historyViewQueries
-            .getLatestHistory({ historyId, mangaId, chapterId, title, thumbnailUrl, sourceId, isFavorite, coverLastModified, chapterNumber, chapterName, isRead, lastPageRead, readAt, readDuration, readCount ->
+            .getLatestHistory(
+                {
+                    historyId,
+                    mangaId,
+                    chapterId,
+                    title,
+                    thumbnailUrl,
+                    sourceId,
+                    isFavorite,
+                    coverLastModified,
+                    chapterNumber,
+                    chapterName,
+                    isRead,
+                    lastPageRead,
+                    readAt,
+                    readDuration,
+                    readCount,
+                ->
                 MangaHistoryMapper.mapMangaHistoryWithRelations(
                     historyId!!,
                     mangaId!!,

@@ -4,13 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Audit only or apply safe migrations and publish one review branch
+        description: Full repository audit, app-only audit, or apply safe app UI migrations
         required: true
         type: choice
         options:
+          - full-audit
           - audit
           - apply
-        default: audit
+        default: full-audit
       base_branch:
         description: Branch to scan and use as the review base
         required: true
@@ -42,17 +43,34 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Test migration runner
-        run: python -m unittest discover -s tools/migrations/tests -v
+      - name: Test migration and audit tools
+        run: |
+          python -m unittest discover -s tools/migrations/tests -v
 
-      - name: Run repository-wide migration
+      - name: Run full repository architecture audit
+        if: inputs.mode == 'full-audit'
+        run: |
+          python tools/migrations/animetail_repo_audit.py --report migration-report.md --json migration-audit.json
+
+      - name: Run app design-system migration
+        if: inputs.mode != 'full-audit'
         run: |
           python tools/migrations/animetail_migrate.py --mode "${{ inputs.mode }}" --report migration-report.md
 
       - name: Validate patch formatting
         run: git diff --check
 
+      - name: Upload full audit data
+        if: inputs.mode == 'full-audit'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: animetail-full-repository-audit-${{ github.run_id }}
+          path: |
+            migration-report.md
+            migration-audit.json
+
       - name: Upload migration report
+        if: inputs.mode != 'full-audit'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: animetail-migration-report-${{ github.run_id }}
@@ -73,8 +91,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$BRANCH"
-          # Stage only migrated source. The report is retained as an Actions
-          # artifact, and generated Python cache files are never committed.
           git add -- app/src/main/java
           git diff --cached --check
           git commit -m "Apply safe repository-wide design-system migrations"

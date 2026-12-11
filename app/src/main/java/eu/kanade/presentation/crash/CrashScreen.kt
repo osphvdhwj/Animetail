@@ -15,11 +15,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.InfoScreen
 
@@ -50,7 +50,7 @@ fun CrashScreen(
     ) {
         Box(
             modifier = Modifier
-                .padding(vertical = MaterialTheme.padding.small)
+                .padding(vertical = DS.Spacing.sm)
                 .clip(MaterialTheme.shapes.small)
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.surfaceVariant),
@@ -58,7 +58,7 @@ fun CrashScreen(
             Text(
                 text = exception.toString(),
                 modifier = Modifier
-                    .padding(all = MaterialTheme.padding.small),
+                    .padding(all = DS.Spacing.sm),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

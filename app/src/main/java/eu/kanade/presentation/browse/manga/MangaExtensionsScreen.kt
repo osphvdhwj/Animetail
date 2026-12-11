@@ -37,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import dev.icerock.moko.resources.StringResource
@@ -310,7 +309,7 @@ private fun ExtensionItem(
                 }
 
                 val padding by animateDpAsState(
-                    targetValue = if (idle) 0.dp else DS.Spacing.sm,
+                    targetValue = if (idle) DS.Spacing.none else DS.Spacing.sm,
                     animationSpec = DS.Motion.emphasized(),
                     label = "iconPadding",
                 )

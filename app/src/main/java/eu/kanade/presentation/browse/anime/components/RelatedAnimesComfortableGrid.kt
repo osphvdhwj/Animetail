@@ -14,13 +14,13 @@ import androidx.compose.ui.util.fastAny
 import eu.kanade.presentation.browse.anime.RelatedAnimeTitle
 import eu.kanade.presentation.browse.anime.RelatedAnimesLoadingItem
 import eu.kanade.presentation.browse.anime.header
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.library.components.CommonAnimeItemDefaults
 import eu.kanade.tachiyomi.ui.entries.anime.RelatedAnime
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.FastScrollLazyVerticalGrid
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.plus
 
@@ -39,7 +39,7 @@ fun RelatedAnimesComfortableGrid(
 ) {
     FastScrollLazyVerticalGrid(
         columns = columns,
-        contentPadding = contentPadding + PaddingValues(horizontal = MaterialTheme.padding.small),
+        contentPadding = contentPadding + PaddingValues(horizontal = DS.Spacing.sm),
         // padding for scrollbar
         topContentPadding = contentPadding.calculateTopPadding(),
         verticalArrangement = Arrangement.spacedBy(CommonAnimeItemDefaults.GridVerticalSpacer),

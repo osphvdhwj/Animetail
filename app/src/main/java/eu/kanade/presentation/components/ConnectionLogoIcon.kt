@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.data.connections.ConnectionsService
 import tachiyomi.presentation.core.util.clickableNoIndication
 
@@ -40,7 +39,7 @@ fun ConnectionsLogoIcon(
                 containerColor = Color(service.getLogoColor()),
                 accentTint = MaterialTheme.colorScheme.primary,
                 borderColor = MaterialTheme.colorScheme.outlineVariant,
-                borderWidth = 0.dp,
+                borderWidth = DS.Spacing.none,
                 shadowElevation = DS.elevationNone,
             )
             .padding(DS.Spacing.xs),

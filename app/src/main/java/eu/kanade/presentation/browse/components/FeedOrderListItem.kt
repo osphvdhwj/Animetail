@@ -20,7 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.design.DS
+import eu.kanade.presentation.design.DS
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -48,8 +48,8 @@ fun FeedOrderListItem(
                 .fillMaxWidth()
                 .padding(
                     start = DS.Spacing.md,
-                    top = MaterialTheme.padding.medium,
-                    end = MaterialTheme.padding.medium,
+                    top = DS.Spacing.md,
+                    end = DS.Spacing.md,
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -60,7 +60,7 @@ fun FeedOrderListItem(
             Text(
                 text = title,
                 modifier = Modifier
-                    .padding(start = MaterialTheme.padding.medium),
+                    .padding(start = DS.Spacing.md),
             )
         }
         Row {

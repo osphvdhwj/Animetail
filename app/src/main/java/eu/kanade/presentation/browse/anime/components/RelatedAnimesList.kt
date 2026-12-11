@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.util.fastAny
 import eu.kanade.presentation.browse.anime.RelatedAnimeTitle
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.browse.anime.RelatedAnimesLoadingItem
 import eu.kanade.tachiyomi.ui.entries.anime.RelatedAnime
 import tachiyomi.domain.entries.anime.model.Anime
@@ -21,7 +22,6 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.Scroller.STICKY_HEADER_KEY_PREFIX
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -54,8 +54,8 @@ fun RelatedAnimesList(
                         onLongClick = null,
                         modifier = Modifier
                             .padding(
-                                start = MaterialTheme.padding.small,
-                                end = MaterialTheme.padding.medium,
+                                start = DS.Spacing.sm,
+                                end = DS.Spacing.md,
                             )
                             .background(MaterialTheme.colorScheme.background),
                     )
@@ -81,8 +81,8 @@ fun RelatedAnimesList(
                         },
                         modifier = Modifier
                             .padding(
-                                start = MaterialTheme.padding.small,
-                                end = MaterialTheme.padding.medium,
+                                start = DS.Spacing.sm,
+                                end = DS.Spacing.md,
                             )
                             .background(MaterialTheme.colorScheme.background),
                     )

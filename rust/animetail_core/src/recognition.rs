@@ -68,6 +68,19 @@ pub fn parse_season_number(anime_title: &str, season_name: &str, existing_number
     find_number_tokens(&stripped).first().map(|token| token.value).unwrap_or(matches[0].value)
 }
 
+
+/// Batch-parses season numbers to amortize JNI overhead during source synchronization.
+pub fn batch_parse_season_numbers(
+    anime_title: &str,
+    season_names: &[String],
+    existing_numbers: &[f64],
+) -> Vec<f64> {
+    season_names.iter().enumerate().map(|(i, name)| {
+        let existing = existing_numbers.get(i).copied().unwrap_or(-1.0);
+        parse_season_number(anime_title, name, existing)
+    }).collect()
+}
+
 fn strip_unwanted_season_noise(input: &str) -> String {
     let lower = input.to_lowercase();
     let bytes = lower.as_bytes();
@@ -520,4 +533,19 @@ mod tests {
         assert_eq!(parse_season_number("Show", "Season 2", -2.0), -2.0);
         assert_eq!(parse_season_number("Show", "No number here", -1.0), -1.0);
     }
+
+    #[test]
+    fn batch_season_recognition_preserves_order_and_existing_numbers() {
+        let names = vec![
+            "Show Season 1".to_string(),
+            "Show Season 2".to_string(),
+            "Show Season 3".to_string(),
+        ];
+        let existing = vec![-1.0, 8.0, -2.0];
+        assert_eq!(
+            batch_parse_season_numbers("Show", &names, &existing),
+            vec![1.0, 8.0, -2.0]
+        );
+    }
+
 }

@@ -53,16 +53,15 @@ class SyncSeasonsWithSource(
             }
         }
 
-        for (sourceSeason in sourceSeasons) {
-            var season = sourceSeason
+        // Recognize all season numbers in one native call rather than crossing JNI per season.
+        val recognizedNumbers = RustCoreEngine.batchParseSeasonNumbers(
+            animeTitle = anime.title,
+            seasonNames = sourceSeasons.map { it.title },
+            existingNumbers = DoubleArray(sourceSeasons.size) { sourceSeasons[it].seasonNumber },
+        )
 
-            // Recognize season number for the season
-            val seasonNumber = RustCoreEngine.parseSeasonNumber(
-                anime.title,
-                season.title,
-                season.seasonNumber,
-            )
-            season = season.copy(seasonNumber = seasonNumber)
+        for ((index, sourceSeason) in sourceSeasons.withIndex()) {
+            var season = sourceSeason.copy(seasonNumber = recognizedNumbers[index])
 
             val dbSeason = dbSeasons.find { it.anime.url == season.url }?.anime
             if (dbSeason == null) {

@@ -879,4 +879,18 @@ class RustCoreEngineTest {
         assertEquals(-2.0, RustCoreEngine.parseSeasonNumber("Show", "Season 2", -2.0))
     }
 
+
+    @Test
+    fun batchSeasonRecognitionPreservesOrderAndExistingValues() {
+        assertArrayEquals(
+            doubleArrayOf(1.0, 8.0, -2.0),
+            RustCoreEngine.batchParseSeasonNumbersKotlin(
+                "Show",
+                listOf("Show Season 1", "Show Season 2", "Show Season 3"),
+                doubleArrayOf(-1.0, 8.0, -2.0),
+            ),
+            0.001,
+        )
+    }
+
 }

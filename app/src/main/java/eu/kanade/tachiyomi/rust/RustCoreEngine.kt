@@ -279,6 +279,33 @@ object RustCoreEngine {
         }
     }
 
+
+    /** Batch-parses season numbers in one Rust JNI call, with the domain parser as fallback. */
+    fun batchParseSeasonNumbers(
+        animeTitle: String,
+        seasonNames: List<String>,
+        existingNumbers: DoubleArray,
+    ): DoubleArray {
+        if (seasonNames.isEmpty()) return DoubleArray(0)
+        if (!isNativeActive) return batchParseSeasonNumbersKotlin(animeTitle, seasonNames, existingNumbers)
+        return try {
+            nativeBatchParseSeasonNumbers(animeTitle, seasonNames.toTypedArray(), existingNumbers)
+        } catch (_: UnsatisfiedLinkError) {
+            batchParseSeasonNumbersKotlin(animeTitle, seasonNames, existingNumbers)
+        }
+    }
+
+    @VisibleForTesting
+    internal fun batchParseSeasonNumbersKotlin(
+        animeTitle: String,
+        seasonNames: List<String>,
+        existingNumbers: DoubleArray,
+    ): DoubleArray = DoubleArray(seasonNames.size) { index ->
+        val existing = existingNumbers.getOrElse(index) { -1.0 }
+            .takeIf { it.isFinite() } ?: -1.0
+        parseSeasonNumberKotlin(animeTitle, seasonNames[index], existing)
+    }
+
     /**
      * Ranks [items] by normalized genre affinity against [targetGenres] (comma-separated)
      * using Rust Ochiai + overlap scoring.
@@ -3202,6 +3229,18 @@ object RustCoreEngine {
     @Keep
     @JvmStatic
     private external fun nativeNaturalSortIndices(items: Array<String>): IntArray
+
+    @Keep
+    @JvmStatic
+    private external fun nativeParseSeasonNumber(animeTitle: String, seasonName: String, existingNumber: Double): Double
+
+    @Keep
+    @JvmStatic
+    private external fun nativeBatchParseSeasonNumbers(
+        animeTitle: String,
+        seasonNames: Array<String>,
+        existingNumbers: DoubleArray,
+    ): DoubleArray
 
     @Keep
     @JvmStatic

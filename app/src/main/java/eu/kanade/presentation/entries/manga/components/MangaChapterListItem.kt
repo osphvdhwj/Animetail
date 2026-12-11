@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import eu.kanade.presentation.design.DS
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -97,11 +98,11 @@ fun MangaChapterListItem(
                     onClick = onClick,
                     onLongClick = onLongClick,
                 )
-                .padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
+                .padding(start = DS.Spacing.lg, top = DS.Spacing.md, end = DS.Spacing.sm, bottom = DS.Spacing.md),
         ) {
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(DS.Size.entryEpisodeMetadataGap),
             ) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -115,7 +116,7 @@ fun MangaChapterListItem(
                             contentDescription = stringResource(MR.strings.unread),
                             modifier = Modifier
                                 .height(8.dp)
-                                .padding(end = 4.dp),
+                                .padding(end = DS.Spacing.xs),
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     }
@@ -175,7 +176,7 @@ fun MangaChapterListItem(
 
             ChapterDownloadIndicator(
                 enabled = downloadIndicatorEnabled,
-                modifier = Modifier.padding(start = 4.dp),
+                modifier = Modifier.padding(start = DS.Spacing.xs),
                 downloadStateProvider = downloadStateProvider,
                 downloadProgressProvider = downloadProgressProvider,
                 onClick = { onDownloadClick?.invoke(it) },
@@ -242,4 +243,4 @@ private fun swipeAction(
     )
 }
 
-private val swipeActionThreshold = 56.dp
+private val swipeActionThreshold = DS.Size.entrySwipeActionThreshold

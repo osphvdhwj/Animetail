@@ -204,7 +204,7 @@ fun MangaActionRow(
 
     Row(
         modifier = modifier
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.sm),
     ) {
         MangaActionButton(
             title = if (favorite) {
@@ -396,7 +396,7 @@ private fun MangaAndSourceTitlesLarge(
                 onClick = onCoverClick,
             )
         }
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(DS.Spacing.lg))
         MangaContentInfo(
             title = manga.title,
             author = manga.author,
@@ -444,13 +444,13 @@ private fun MangaAndSourceTitlesSmall(
                 contentDescription = stringResource(MR.strings.manga_cover),
                 onClick = onCoverClick,
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(DS.Spacing.lg))
         }
         // KMK <--
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.lg),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // KMK -->
@@ -469,7 +469,7 @@ private fun MangaAndSourceTitlesSmall(
                 )
             }
             Column(
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs),
             ) {
                 MangaContentInfo(
                     title = manga.title,
@@ -524,7 +524,7 @@ private fun ColumnScope.MangaContentInfo(
         Icon(
             imageVector = Icons.Filled.PersonOutline,
             contentDescription = null,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(DS.Size.iconSmall),
         )
         Text(
             text = author?.takeIf { it.isNotBlank() }
@@ -555,7 +555,7 @@ private fun ColumnScope.MangaContentInfo(
             Icon(
                 imageVector = Icons.Filled.Brush,
                 contentDescription = null,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(DS.Size.iconSmall),
             )
             Text(
                 text = artist,
@@ -589,7 +589,7 @@ private fun ColumnScope.MangaContentInfo(
             contentDescription = null,
             modifier = Modifier
                 .padding(end = 4.dp)
-                .size(16.dp),
+                .size(DS.Size.iconSmall),
         )
         ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
             Text(
@@ -612,7 +612,7 @@ private fun ColumnScope.MangaContentInfo(
                     contentDescription = null,
                     modifier = Modifier
                         .padding(end = 4.dp)
-                        .size(16.dp),
+                        .size(DS.Size.iconSmall),
                     tint = MaterialTheme.colorScheme.error,
                 )
             }
@@ -747,7 +747,7 @@ private fun MangaSummary(
             .measure(constraints)
             .height
         val heightDelta = infoHeight - shrunkHeight
-        val scrimHeight = 24.dp.roundToPx()
+        val scrimHeight = DS.Size.entryHeaderScrimHeight.roundToPx()
 
         val actualPlaceable = actual.single()
             .measure(constraints)
@@ -764,7 +764,7 @@ private fun MangaSummary(
     }
 }
 
-private val DefaultTagChipModifier = Modifier.padding(vertical = 4.dp)
+private val DefaultTagChipModifier = Modifier.padding(vertical = DS.Spacing.xs)
 
 @Composable
 private fun TagsChip(
@@ -802,7 +802,7 @@ private fun RowScope.MangaActionButton(
                 imageVector = icon,
                 contentDescription = null,
                 tint = color,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(DS.Size.iconMedium),
             )
             Spacer(Modifier.height(4.dp))
             Text(

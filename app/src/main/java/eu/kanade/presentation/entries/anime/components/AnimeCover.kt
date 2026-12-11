@@ -112,8 +112,8 @@ enum class AnimeCover(val ratio: Float) {
                             )
                             .align(Alignment.Center),
                         strokeWidth = when (size) {
-                            Size.Normal -> 3.dp
-                            else -> 2.dp
+                            Size.Normal -> DS.Size.entryCoverNormalStroke
+                            else -> DS.strokeThick
                         },
                     )
                 }
@@ -157,9 +157,9 @@ enum class AnimeCover(val ratio: Float) {
     }
 
     companion object {
-        val COVER_TEMPLATE_SIZE_BIG = 16.dp
-        val COVER_TEMPLATE_SIZE_MEDIUM = 24.dp
-        val COVER_TEMPLATE_SIZE_NORMAL = 32.dp
+        val COVER_TEMPLATE_SIZE_BIG = DS.Size.entryCoverTemplateBig
+        val COVER_TEMPLATE_SIZE_MEDIUM = DS.Size.entryCoverTemplateMedium
+        val COVER_TEMPLATE_SIZE_NORMAL = DS.Size.entryCoverTemplateNormal
     }
 }
 
@@ -202,7 +202,7 @@ enum class AnimeCoverHide(private val ratio: Float) {
                 imageVector = ImageVector.vectorResource(R.drawable.ic_baseline_menu_book_24),
                 contentDescription = contentDescription,
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(DS.Size.entryCoverProgressSize)
                     .align(Alignment.Center),
                 colorFilter = ColorFilter.tint(
                     tint?.let { Color(it) } ?: CoverPlaceholderOnBgColor,
@@ -212,5 +212,5 @@ enum class AnimeCoverHide(private val ratio: Float) {
     }
 }
 
-internal val CoverPlaceholderColor = Color(0x1F888888)
+internal val CoverPlaceholderColor = DS.SemanticColor.coverPlaceholder
 internal val CoverPlaceholderOnBgColor = Color(0x8F888888)

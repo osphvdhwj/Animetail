@@ -61,4 +61,4 @@ enum class ItemCover(val ratio: Float) {
     }
 }
 
-private val CoverPlaceholderColor = Color(0x1F888888)
+private val CoverPlaceholderColor = DS.SemanticColor.coverPlaceholder

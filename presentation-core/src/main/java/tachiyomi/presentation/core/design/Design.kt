@@ -137,6 +137,16 @@ object DS {
         val browseFeedRowHeight = 48.dp
         val browseLoadingIndicatorStroke = 2.dp
         val browseDividerHeight = 20.dp
+        val entryListRowHeight = 76.dp
+        val entrySwipeActionThreshold = 56.dp
+        val entryCoverTemplateBig = 16.dp
+        val entryCoverTemplateMedium = 24.dp
+        val entryCoverTemplateNormal = 32.dp
+        val entryCoverProgressSize = 32.dp
+        val entryHeaderScrimHeight = 24.dp
+        val entryListVerticalInset = 3.dp
+        val entryCoverNormalStroke = 3.dp
+        val entryEpisodeMetadataGap = 6.dp
         val dialogMinWidth = 280.dp
         val dialogMaxWidth = 560.dp
         val iconButtonStateLayer = 40.dp
@@ -175,6 +185,7 @@ object DS {
     /** Shared text-size tokens for compact labels used by common components. */
     object TypeScale {
         val badge = 10.sp
+        val badgeLineHeight = 11.sp
         val compactLabel = 12.sp
         val headerWeight = FontWeight.SemiBold
         val toolbarSearch = 18.sp
@@ -187,6 +198,7 @@ object DS {
     object SemanticColor {
         val activeLight = Color(255, 193, 7)
         val activeDark = Color(255, 235, 59)
+        val coverPlaceholder = Color(0x1F888888)
     }
 
     /** Thumbnails, inline images, avatar frames, and tight cover badges. */

@@ -204,7 +204,7 @@ fun AnimeActionRow(
 
     Row(
         modifier = modifier
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.sm),
     ) {
         AnimeActionButton(
             title = if (favorite) {
@@ -252,7 +252,7 @@ fun AnimeActionRow(
             ) {
                 if (isSyncingTrackers) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(DS.Size.iconMedium),
                         strokeWidth = 2.dp,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -261,7 +261,7 @@ fun AnimeActionRow(
                         imageVector = if (trackingCount == 0) Icons.Outlined.Sync else Icons.Outlined.Done,
                         contentDescription = null,
                         tint = if (trackingCount == 0) defaultActionButtonColor else MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(DS.Size.iconMedium),
                     )
                 }
             }
@@ -435,7 +435,7 @@ private fun AnimeAndSourceTitlesLarge(
                 onClick = onCoverClick,
             )
         }
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(DS.Spacing.lg))
         AnimeContentInfo(
             title = anime.title,
             author = anime.author,
@@ -483,13 +483,13 @@ private fun AnimeAndSourceTitlesSmall(
                 contentDescription = stringResource(MR.strings.manga_cover),
                 onClick = onCoverClick,
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(DS.Spacing.lg))
         }
         // KMK <--
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.lg),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // KMK -->
@@ -508,7 +508,7 @@ private fun AnimeAndSourceTitlesSmall(
                 )
             }
             Column(
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs),
             ) {
                 AnimeContentInfo(
                     title = anime.title,
@@ -563,7 +563,7 @@ private fun ColumnScope.AnimeContentInfo(
         Icon(
             imageVector = Icons.Filled.PersonOutline,
             contentDescription = null,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(DS.Size.iconSmall),
         )
         Text(
             text = author?.takeIf { it.isNotBlank() }
@@ -594,7 +594,7 @@ private fun ColumnScope.AnimeContentInfo(
             Icon(
                 imageVector = Icons.Filled.Brush,
                 contentDescription = null,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(DS.Size.iconSmall),
             )
             Text(
                 text = artist,
@@ -629,7 +629,7 @@ private fun ColumnScope.AnimeContentInfo(
             contentDescription = null,
             modifier = Modifier
                 .padding(end = 4.dp)
-                .size(16.dp),
+                .size(DS.Size.iconSmall),
         )
         ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
             Text(
@@ -653,7 +653,7 @@ private fun ColumnScope.AnimeContentInfo(
                     contentDescription = null,
                     modifier = Modifier
                         .padding(end = 4.dp)
-                        .size(16.dp),
+                        .size(DS.Size.iconSmall),
                     tint = MaterialTheme.colorScheme.error,
                 )
             }
@@ -766,7 +766,7 @@ private fun AnimeSummary(
             .measure(constraints)
             .height
         val heightDelta = expandedHeight - shrunkHeight
-        val scrimHeight = 24.dp.roundToPx()
+        val scrimHeight = DS.Size.entryHeaderScrimHeight.roundToPx()
 
         val actualPlaceable = actual.single()
             .measure(constraints)
@@ -793,7 +793,7 @@ private fun AnimeSummary(
     }
 }
 
-private val DefaultTagChipModifier = Modifier.padding(vertical = 4.dp)
+private val DefaultTagChipModifier = Modifier.padding(vertical = DS.Spacing.xs)
 
 @Composable
 private fun TagsChip(
@@ -831,7 +831,7 @@ private fun RowScope.AnimeActionButton(
             imageVector = icon,
             contentDescription = null,
             tint = color,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(DS.Size.iconMedium),
         )
     }
 }

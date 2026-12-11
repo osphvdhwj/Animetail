@@ -128,7 +128,7 @@ fun AnimeEpisodeListItem(
                         onClick = onClick,
                         onLongClick = onLongClick,
                     )
-                    .padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
+                    .padding(start = DS.Spacing.lg, top = DS.Spacing.md, end = DS.Spacing.sm, bottom = DS.Spacing.md),
             ) {
             if (previewUrl.isNullOrBlank() && summary.isNullOrBlank()) {
                 SimpleEpisodeListItemImpl(
@@ -151,7 +151,7 @@ fun AnimeEpisodeListItem(
 
             Column {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xxs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     EpisodeThumbnail(previewUrl = previewUrl)
@@ -225,7 +225,7 @@ fun AnimeEpisodeListItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
-                        .padding(bottom = 6.dp)
+                        .padding(bottom = DS.Size.entryEpisodeMetadataGap)
                         .height(3.dp)
                         .clip(DS.radiusPill),
                     color = MaterialTheme.colorScheme.primary,
@@ -338,7 +338,7 @@ fun NextEpisodeAiringListItem(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
+        modifier = modifier.padding(start = DS.Spacing.lg, top = DS.Spacing.md, end = DS.Spacing.sm, bottom = DS.Spacing.md),
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -351,7 +351,7 @@ fun NextEpisodeAiringListItem(
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(DS.Size.entryEpisodeMetadataGap))
             Row(modifier = Modifier.alpha(SECONDARY_ALPHA)) {
                 ProvideTextStyle(
                     value = MaterialTheme.typography.bodySmall,
@@ -389,7 +389,7 @@ private fun swipeAction(
     )
 }
 
-private val swipeActionThreshold = 56.dp
+private val swipeActionThreshold = DS.Size.entrySwipeActionThreshold
 
 @Composable
 private fun EpisodeThumbnail(
@@ -400,7 +400,7 @@ private fun EpisodeThumbnail(
         ItemCover.Thumb(
             modifier = Modifier
                 .width(targetWidth.dp)
-                .padding(end = 8.dp),
+                .padding(end = DS.Spacing.sm),
             data = ImageRequest.Builder(LocalContext.current)
                 .data(previewUrl)
                 .crossfade(true)
@@ -423,8 +423,8 @@ private fun EpisodeSummary(
             maxLines = if (expandSummary) Int.MAX_VALUE else 3,
             minLines = 3,
             fontWeight = FontWeight.Normal,
-            fontSize = 10.sp,
-            lineHeight = 11.sp,
+            fontSize = DS.TypeScale.badge,
+            lineHeight = DS.TypeScale.badgeLineHeight,
             overflow = TextOverflow.Ellipsis,
             color = LocalContentColor.current.copy(
                 alpha = if (seen) DISABLED_ALPHA else SECONDARY_ALPHA,
@@ -458,13 +458,13 @@ private fun EpisodeInformation(
                     imageVector = Icons.AutoMirrored.Filled.Label,
                     contentDescription = stringResource(AYMR.strings.filler),
                     tint = MaterialTheme.colorScheme.tertiary.copy(alpha = subtitleStyle.alpha),
-                    modifier = Modifier.padding(end = 4.dp),
+                    modifier = Modifier.padding(end = DS.Spacing.xs),
                 )
                 Text(
                     text = stringResource(AYMR.strings.filler),
                     maxLines = 1,
                     color = MaterialTheme.colorScheme.tertiary.copy(alpha = subtitleStyle.alpha),
-                    modifier = Modifier.padding(end = 4.dp),
+                    modifier = Modifier.padding(end = DS.Spacing.xs),
                 )
             }
             if (date != null) {
@@ -511,7 +511,7 @@ private fun BookmarkDownloadIcons(
                 contentDescription = stringResource(MR.strings.action_filter_bookmarked),
                 modifier = Modifier
                     .secondaryItemAlpha()
-                    .padding(start = 4.dp),
+                    .padding(start = DS.Spacing.xs),
                 tint = MaterialTheme.colorScheme.primary,
             )
         }
@@ -519,7 +519,7 @@ private fun BookmarkDownloadIcons(
         EpisodeDownloadIndicator(
             enabled = downloadIndicatorEnabled,
             modifier = Modifier
-                .padding(start = 4.dp),
+                .padding(start = DS.Spacing.xs),
             downloadStateProvider = downloadStateProvider,
             downloadProgressProvider = downloadProgressProvider,
             onClick = { onDownloadClick?.invoke(it) },

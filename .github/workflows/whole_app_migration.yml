@@ -14,7 +14,7 @@ on:
         type: string
         default: master
       batch_size:
-        description: Number of Kotlin files processed per in-memory batch
+        description: Maximum number of Kotlin files with approved changes per run
         required: true
         type: choice
         options: ["10", "50", "100", "200"]

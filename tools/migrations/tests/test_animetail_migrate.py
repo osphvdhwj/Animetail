@@ -2,10 +2,12 @@ import unittest
 
 from pathlib import Path
 import importlib.util
+import sys
 
 SCRIPT = Path(__file__).resolve().parents[1] / "animetail_migrate.py"
 SPEC = importlib.util.spec_from_file_location("animetail_migrate", SCRIPT)
 MIGRATOR = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = MIGRATOR
 SPEC.loader.exec_module(MIGRATOR)
 
 

@@ -74,7 +74,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$BRANCH"
-          git add app presentation-core migration-report.md
+          git add -A
           git commit -m "Apply safe repository-wide design-system migrations"
           git push origin "$BRANCH"
           gh pr create \

@@ -12,7 +12,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-ROOTS = ("app/src/main/java", "presentation-core/src/main/java")
+ROOTS = ("app/src/main/java",)
 BOUNCY_IMPORT = "import eu.kanade.presentation.design.bouncyClickable"
 CLICKABLE_IMPORT = "import androidx.compose.foundation.clickable"
 SAFE_CLICK = re.compile(r"(?P<prefix>\.)(?P<name>clickable)\(onClick\s*=\s*(?P<callback>[A-Za-z_][A-Za-z0-9_.]*)\)")
@@ -75,11 +75,8 @@ def migrate_source(source: str) -> tuple[str, FileResult]:
     if result.safe_clicks:
         updated = add_import(updated, BOUNCY_IMPORT)
         # Remove the Foundation import only when no regular clickable call remains.
-        if not RAW_CLICK.search(updated.replace(".bouncyClickable(", ".clickable(", 1)):
-            # The previous line above is only a conservative check; keep the import
-            # whenever the source still contains any ordinary clickable reference.
-            if not re.search(r"(?<![A-Za-z0-9_])clickable\s*\(", updated.replace("bouncyClickable(", " ", 1)):
-                updated = updated.replace(CLICKABLE_IMPORT + "\n", "")
+        if not RAW_CLICK.search(updated):
+            updated = updated.replace(CLICKABLE_IMPORT + "\n", "")
     result.changed = updated != source
     result.raw_clicks = len(RAW_CLICK.findall(updated))
     result.raw_dp = len(RAW_DP.findall(updated))

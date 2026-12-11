@@ -6,8 +6,6 @@ import androidx.compose.animation.core.StartOffset
 import androidx.compose.animation.core.StartOffsetType
 import androidx.compose.animation.core.repeatable
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -31,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyClickable
 import eu.kanade.presentation.more.settings.LocalPreferenceGroupPosition
 import eu.kanade.presentation.more.settings.LocalPreferenceHighlighted
 import eu.kanade.presentation.more.settings.LocalPreferenceMinHeight
@@ -54,24 +53,27 @@ internal fun BasePreferenceWidget(
 ) {
     val highlighted = LocalPreferenceHighlighted.current
     val minHeight = LocalPreferenceMinHeight.current
-    val interactionSource = remember { MutableInteractionSource() }
-
     Row(
         modifier = modifier
             .fillMaxWidth()
             .highlightBackground(highlighted)
             .sizeIn(minHeight = minHeight)
-            .clickable(
-                enabled = onClick != null,
-                interactionSource = interactionSource,
-                indication = androidx.compose.material3.ripple(bounded = true),
-                onClick = { onClick?.invoke() },
+            .then(
+                if (onClick != null) {
+                    Modifier.bouncyClickable(
+                        pressedScale = 0.985f,
+                        shape = DS.radiusSmall,
+                        onClick = onClick,
+                    )
+                } else {
+                    Modifier
+                },
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
             Box(
-                modifier = Modifier.padding(start = PrefsHorizontalPadding, end = 8.dp),
+                modifier = Modifier.padding(start = PrefsHorizontalPadding, end = DS.Spacing.sm),
                 content = { icon() },
             )
         }
@@ -134,7 +136,7 @@ internal fun Modifier.highlightBackground(highlighted: Boolean): Modifier = comp
     Modifier.background(color = highlight)
 }
 
-internal val TrailingWidgetBuffer = 16.dp
-internal val PrefsHorizontalPadding = 16.dp
-internal val PrefsVerticalPadding = 16.dp
+internal val TrailingWidgetBuffer = DS.Spacing.lg
+internal val PrefsHorizontalPadding = DS.Spacing.settingsItemHorizontal
+internal val PrefsVerticalPadding = DS.Spacing.settingsItemVertical
 internal val TitleFontSize = 16.sp

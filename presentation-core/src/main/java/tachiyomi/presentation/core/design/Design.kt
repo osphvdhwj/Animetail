@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.dp
 /**
  * Core Animetail design language, shared across `presentation-core` and `:app`.
  *
- * Layered on Material 3 Expressive (M3E) + adaptive translucent Glassmorphism + spring physics.
+ * Layered on Material 3 Expressive (M3E), semantic flat surfaces, and shared spring motion.
  */
 object DS {
     /** Canonical spacing scale. Prefer these values over page-local dp literals. */
@@ -62,8 +62,11 @@ object DS {
         val inline = 4.dp
         val pillHorizontal = 8.dp
         val pillVertical = 2.dp
-        val settingsItemHorizontal = 24.dp
-        val settingsItemVertical = 10.dp
+        val settingsItemHorizontal = 16.dp
+        val settingsItemVertical = 16.dp
+        val segmentedInset = 3.dp
+        val segmentedHorizontal = 10.dp
+        val segmentedVertical = 6.dp
     }
 
     /** Canonical component dimensions and touch-target sizes. */

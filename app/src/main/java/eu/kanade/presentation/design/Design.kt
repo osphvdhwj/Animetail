@@ -41,7 +41,7 @@ import tachiyomi.presentation.core.design.playerFrostedGlass as corePlayerFroste
 
 /**
  * App-level design system facade forwarding to `tachiyomi.presentation.core.design.DS`
- * so `DS.Motion.*` and `DS.Glass.*` resolve cleanly across `:app` without import churn.
+ * so `DS.Motion.*`, `DS.Surface.*`, and legacy `DS.Glass.*` resolve across `:app`.
  */
 object DS {
     object Spacing {
@@ -65,6 +65,9 @@ object DS {
         val pillVertical get() = CoreDS.Spacing.pillVertical
         val settingsItemHorizontal get() = CoreDS.Spacing.settingsItemHorizontal
         val settingsItemVertical get() = CoreDS.Spacing.settingsItemVertical
+        val segmentedInset get() = CoreDS.Spacing.segmentedInset
+        val segmentedHorizontal get() = CoreDS.Spacing.segmentedHorizontal
+        val segmentedVertical get() = CoreDS.Spacing.segmentedVertical
     }
 
     object Size {

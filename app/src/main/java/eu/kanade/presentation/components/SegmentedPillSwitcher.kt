@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.design.DS
 
 @Immutable
 data class SegmentedPillOption(
@@ -41,23 +42,25 @@ fun SegmentedPillSwitcher(
 ) {
     Surface(
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = DS.Surface.raised(),
         tonalElevation = 1.dp,
         modifier = modifier,
     ) {
         Row(
-            modifier = Modifier.padding(3.dp),
+            modifier = Modifier.padding(DS.Spacing.segmentedInset),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
         ) {
             options.forEachIndexed { index, option ->
                 val selected = selectedIndex == index
                 val containerColor by animateColorAsState(
                     targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                    animationSpec = DS.Motion.fast(),
                     label = "pill_container_$index",
                 )
                 val contentColor by animateColorAsState(
                     targetValue = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    animationSpec = DS.Motion.fast(),
                     label = "pill_content_$index",
                 )
 
@@ -68,14 +71,17 @@ fun SegmentedPillSwitcher(
                     contentColor = contentColor,
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(
+                            horizontal = DS.Spacing.segmentedHorizontal,
+                            vertical = DS.Spacing.segmentedVertical,
+                        ),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.inline),
                     ) {
                         Icon(
                             imageVector = option.icon,
                             contentDescription = null,
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.size(DS.Size.iconSmall),
                         )
                         Text(
                             text = option.label,

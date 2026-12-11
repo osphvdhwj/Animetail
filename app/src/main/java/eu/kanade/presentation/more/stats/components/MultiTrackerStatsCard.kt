@@ -1,5 +1,6 @@
 package eu.kanade.presentation.more.stats.components
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -50,14 +51,14 @@ fun MultiTrackerStatsCard(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.md),
     ) {
         // Horizontal chip row for switching between websites
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
         ) {
             trackerStats.forEachIndexed { index, stat ->
                 val isSelected = selectedIndex == index
@@ -75,7 +76,7 @@ fun MultiTrackerStatsCard(
                             Icon(
                                 painter = painterResource(id = stat.logoRes),
                                 contentDescription = null,
-                                modifier = Modifier.size(16.dp),
+                                modifier = Modifier.size(DS.Size.iconSmall),
                                 tint = Color.Unspecified,
                             )
                         } else {
@@ -97,15 +98,15 @@ fun MultiTrackerStatsCard(
 
         // Active Tracker Detail Box
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = DS.radiusCard,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(DS.Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.md),
             ) {
                 // Header with status indicator
                 Row(
@@ -115,13 +116,13 @@ fun MultiTrackerStatsCard(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
                     ) {
                         if (currentSite.logoRes != 0) {
                             Icon(
                                 painter = painterResource(id = currentSite.logoRes),
                                 contentDescription = null,
-                                modifier = Modifier.size(24.dp),
+                                modifier = Modifier.size(DS.Size.iconLarge),
                                 tint = Color.Unspecified,
                             )
                         }
@@ -152,9 +153,9 @@ fun MultiTrackerStatsCard(
                         },
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = DS.Spacing.xs),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
                         ) {
                             Box(
                                 modifier = Modifier
@@ -205,7 +206,7 @@ fun MultiTrackerStatsCard(
                         }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
                         ) {
                             Text(
                                 text = scoreStr,

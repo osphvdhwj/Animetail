@@ -87,7 +87,7 @@ fun MangaTrackInfoDialogHome(
             .animateContentSize()
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp)
+            .padding(DS.Spacing.lg)
             .windowInsetsPadding(WindowInsets.systemBars),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
@@ -202,7 +202,7 @@ private fun TrackInfoItem(
                             context.copyToClipboard(title, title)
                         },
                     )
-                    .padding(start = 16.dp),
+                    .padding(start = DS.Spacing.lg),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Text(
@@ -227,8 +227,8 @@ private fun TrackInfoItem(
             shape = DS.radiusCard,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier = Modifier
-                .padding(top = 12.dp)
-                .padding(8.dp)
+                .padding(top = DS.Spacing.md)
+                .padding(DS.Spacing.sm)
                 .clip(DS.radiusMedium),
         ) {
             Column {
@@ -292,7 +292,7 @@ fun TrackDetailsItem(
             .clip(DS.radiusMedium)
             .clickable(onClick = onClick)
             .fillMaxHeight()
-            .padding(12.dp),
+            .padding(DS.Spacing.md),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -318,7 +318,7 @@ private fun TrackInfoItemEmpty(
         TextButton(
             onClick = onNewSearch,
             modifier = Modifier
-                .padding(start = 16.dp)
+                .padding(start = DS.Spacing.lg)
                 .weight(1f),
         ) {
             Text(text = stringResource(MR.strings.add_tracking))

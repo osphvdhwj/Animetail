@@ -86,7 +86,7 @@ fun PaceCard(
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(DS.Spacing.lg),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             // Header Row
@@ -110,7 +110,7 @@ fun PaceCard(
                             imageVector = Icons.Outlined.Speed,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(DS.Size.iconMedium),
                         )
                     }
                     Column {
@@ -130,7 +130,7 @@ fun PaceCard(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = DS.radiusMedium,
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                 ) {
                     Text(
@@ -138,13 +138,13 @@ fun PaceCard(
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = DS.Spacing.sm, vertical = DS.Spacing.xs),
                     )
                 }
             }
 
             // Progress Bar
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs)) {
                 LinearProgressIndicator(
                     progress = { animatedProgress },
                     color = MaterialTheme.colorScheme.primary,

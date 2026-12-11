@@ -1,5 +1,6 @@
 package eu.kanade.presentation.more.onboarding
 
+import eu.kanade.presentation.design.DS
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -125,7 +126,7 @@ internal class PermissionStep : OnboardingStep {
             text = text,
             style = MaterialTheme.typography.titleLarge,
             modifier = modifier
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = DS.Spacing.lg)
                 .secondaryItemAlpha(),
         )
     }

@@ -1,5 +1,6 @@
 package eu.kanade.presentation.track
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -61,7 +62,7 @@ fun TrackStatusSelector(
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(DS.radiusSmall)
                                 .selectable(
                                     selected = isSelected,
                                     onClick = { onSelectionChange(key) },
@@ -76,7 +77,7 @@ fun TrackStatusSelector(
                             Text(
                                 text = value?.let { stringResource(it) } ?: "",
                                 style = MaterialTheme.typography.bodyLarge.merge(),
-                                modifier = Modifier.padding(start = 24.dp),
+                                modifier = Modifier.padding(start = DS.Spacing.xxl),
                             )
                         }
                     }
@@ -165,7 +166,7 @@ fun TrackDateSelector(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 24.dp),
+                        .padding(start = DS.Spacing.md, top = DS.Spacing.sm, end = 12.dp, bottom = DS.Spacing.xxl),
                     horizontalArrangement = Arrangement.spacedBy(
                         MaterialTheme.padding.small,
                         Alignment.End,

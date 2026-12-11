@@ -1,3 +1,4 @@
+import eu.kanade.presentation.design.DS
 ﻿package eu.kanade.presentation.more.stats.components
 
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -61,7 +62,7 @@ fun ScoreDistributionBarChart(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.md),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -76,13 +77,13 @@ fun ScoreDistributionBarChart(
                 )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Star,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(DS.Size.iconMedium),
                     )
                     Text(
                         text = "$meanScoreFormatted / 10",
@@ -105,7 +106,7 @@ fun ScoreDistributionBarChart(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(130.dp)
-                .padding(vertical = 4.dp),
+                .padding(vertical = DS.Spacing.xs),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.Bottom,
         ) {

@@ -80,8 +80,8 @@ fun StatsBentoGrid(
     FlowRow(
         modifier = modifier.fillMaxWidth(),
         maxItemsInEachRow = 3,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
     ) {
         // Card 1: Episodes/Chapters consumed
         BentoMiniCard(
@@ -176,7 +176,7 @@ private fun BentoMiniCard(
         modifier = modifier,
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(DS.Spacing.md),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             // Icon badge
@@ -199,7 +199,7 @@ private fun BentoMiniCard(
             if (valueLeadingIcon != null) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
                 ) {
                     Icon(
                         imageVector = valueLeadingIcon,
@@ -240,7 +240,7 @@ private fun BentoMiniCard(
             if (showProgress) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
                 ) {
                     LinearProgressIndicator(
                         progress = { animatedProgress.coerceIn(0f, 1f) },

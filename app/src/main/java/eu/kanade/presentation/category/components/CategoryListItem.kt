@@ -1,5 +1,6 @@
 package eu.kanade.presentation.category.components
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -71,8 +72,8 @@ fun ReorderableCollectionItemScope.CategoryListItem(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onRename)
-                .padding(vertical = 8.dp)
-                .padding(start = 16.dp, end = 8.dp),
+                .padding(vertical = DS.Spacing.sm)
+                .padding(start = DS.Spacing.lg, end = DS.Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -120,7 +121,7 @@ fun ReorderableCollectionItemScope.CategoryListItem(
 
                 if (category.hidden) {
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = DS.radiusSmall,
                         color = MaterialTheme.colorScheme.surfaceContainerHighest,
                     ) {
                         Text(

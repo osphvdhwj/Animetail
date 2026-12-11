@@ -1,5 +1,6 @@
 package eu.kanade.presentation.more.stats.components
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -81,7 +82,7 @@ fun TopGenresWidget(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(20.dp)
+                                .size(DS.Size.iconMedium)
                                 .clip(CircleShape)
                                 .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                             contentAlignment = Alignment.Center,

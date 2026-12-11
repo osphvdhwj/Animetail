@@ -1,5 +1,6 @@
 package eu.kanade.presentation.more.stats.components
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -67,7 +68,7 @@ fun StatsDonutChart(
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.lg),
     ) {
         // Donut Canvas with Center Text
         Box(
@@ -143,7 +144,7 @@ fun StatsDonutChart(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(6.dp))
-                        .padding(vertical = 2.dp, horizontal = 4.dp),
+                        .padding(vertical = 2.dp, horizontal = DS.Spacing.xs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(

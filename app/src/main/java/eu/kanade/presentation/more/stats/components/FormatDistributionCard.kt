@@ -77,8 +77,8 @@ fun FormatDistributionCard(
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(DS.Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(DS.Spacing.md),
         ) {
             // Header
             Row(
@@ -96,7 +96,7 @@ fun FormatDistributionCard(
                         imageVector = Icons.Outlined.Category,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(DS.Size.iconMedium),
                     )
                 }
                 Column {
@@ -135,7 +135,7 @@ fun FormatDistributionCard(
             }
 
             // Format Rows
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
                 sortedFormats.forEachIndexed { index, (format, count) ->
                     val color = FORMAT_PALETTE[index % FORMAT_PALETTE.size]
                     val pct = if (totalCount > 0) ((count.toFloat() / totalCount) * 100).toInt() else 0
@@ -147,7 +147,7 @@ fun FormatDistributionCard(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
                         ) {
                             Box(
                                 modifier = Modifier

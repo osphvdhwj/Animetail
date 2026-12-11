@@ -100,10 +100,10 @@ fun UniversalTrackerSyncDashboard(
         tonalElevation = 1.dp,
         modifier = modifier
             .fillMaxWidth()
-            .padding(16.dp),
+            .padding(DS.Spacing.lg),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(DS.Spacing.lg),
         ) {
             // Header Row
             Row(
@@ -169,7 +169,7 @@ fun UniversalTrackerSyncDashboard(
                 enter = fadeIn(DS.Motion.fast()) + expandVertically(DS.Motion.emphasized()),
                 exit = fadeOut(DS.Motion.fast()) + shrinkVertically(DS.Motion.emphasized()),
             ) {
-                Column(modifier = Modifier.padding(bottom = 12.dp)) {
+                Column(modifier = Modifier.padding(bottom = DS.Spacing.md)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -197,7 +197,7 @@ fun UniversalTrackerSyncDashboard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(280.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
             ) {
                 items(trackersState, key = { it.tracker.id }) { item ->
                     TrackerStatusRow(
@@ -226,7 +226,7 @@ private fun TrackerStatusRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = DS.Spacing.md, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -236,7 +236,7 @@ private fun TrackerStatusRow(
                         .size(36.dp)
                         .clip(DS.radiusMedium)
                         .background(Color(item.tracker.getLogoColor()))
-                        .padding(4.dp),
+                        .padding(DS.Spacing.xs),
                     contentAlignment = Alignment.Center,
                 ) {
                     Image(
@@ -280,7 +280,7 @@ private fun TrackerStatusRow(
                 },
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = DS.Spacing.xs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     when (item.syncStatus) {

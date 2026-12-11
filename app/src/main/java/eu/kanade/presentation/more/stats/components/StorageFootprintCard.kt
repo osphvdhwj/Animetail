@@ -52,7 +52,7 @@ fun StorageFootprintCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(DS.Spacing.lg),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             // Header
@@ -71,7 +71,7 @@ fun StorageFootprintCard(
                         imageVector = Icons.Outlined.FolderSpecial,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(DS.Size.iconMedium),
                     )
                 }
                 Column {

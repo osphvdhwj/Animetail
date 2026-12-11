@@ -1,5 +1,6 @@
 package eu.kanade.presentation.track.manga
 
+import eu.kanade.presentation.design.DS
 import android.content.ClipData
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -212,7 +213,7 @@ fun MangaTrackerSearch(
                 } else {
                     ScrollbarLazyColumn(
                         contentPadding = innerPadding + PaddingValues(vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(DS.Spacing.md),
                     ) {
                         items(
                             items = availableTracks,
@@ -249,14 +250,14 @@ private fun SearchResultItem(
     val type = trackSearch.publishing_type.toLowerCase(Locale.current).capitalize(Locale.current)
     val status = trackSearch.publishing_status.toLowerCase(Locale.current).capitalize(Locale.current)
     val description = trackSearch.summary.trim()
-    val shape = RoundedCornerShape(16.dp)
+    val shape = DS.radiusCard
     val borderColor = if (selected) MaterialTheme.colorScheme.outline else Color.Transparent
     var dropDownMenuExpanded by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp)
+            .padding(horizontal = DS.Spacing.md)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surface)
             .border(
@@ -271,7 +272,7 @@ private fun SearchResultItem(
                     onClick()
                 },
             )
-            .padding(12.dp),
+            .padding(DS.Spacing.md),
     ) {
         if (selected) {
             Icon(

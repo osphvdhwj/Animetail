@@ -98,7 +98,7 @@ fun StatsHeroBanner(
             .fillMaxWidth()
             .clip(DS.radiusBento)
             .background(gradient)
-            .padding(horizontal = 24.dp, vertical = 28.dp),
+            .padding(horizontal = DS.Spacing.xxl, vertical = 28.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -129,7 +129,7 @@ fun StatsHeroBanner(
                         text = timeSummary,
                         style = MaterialTheme.typography.labelMedium,
                         color = Color.White.copy(alpha = 0.95f),
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = DS.Spacing.md, vertical = 6.dp),
                         fontWeight = FontWeight.SemiBold,
                     )
                 }

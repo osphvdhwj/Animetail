@@ -83,8 +83,8 @@ fun StorageScreenContent(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                .padding(DS.Spacing.lg),
+                            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.lg),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             CumulativeStorage(
@@ -94,7 +94,7 @@ fun StorageScreenContent(
                             )
                             Column(
                                 modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
                             ) {
                                 Text(
                                     text = "STORAGE USED",
@@ -134,7 +134,7 @@ fun StorageScreenContent(
                             Icon(
                                 imageVector = Icons.Outlined.Search,
                                 contentDescription = null,
-                                modifier = Modifier.size(20.dp),
+                                modifier = Modifier.size(DS.Size.iconMedium),
                             )
                         },
                         singleLine = true,

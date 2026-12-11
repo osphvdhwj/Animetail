@@ -1,5 +1,6 @@
 package eu.kanade.presentation.more.stats.components
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
@@ -74,14 +75,14 @@ fun BentoTimeWidget(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .padding(vertical = DS.Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.lg),
     ) {
         Box(
             modifier = Modifier
                 .size(52.dp)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(DS.radiusCard)
                 .background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center,
         ) {
@@ -89,7 +90,7 @@ fun BentoTimeWidget(
                 imageVector = if (isAnime) Icons.Outlined.HourglassTop else Icons.Outlined.MenuBook,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(DS.Size.iconLarge),
             )
         }
 

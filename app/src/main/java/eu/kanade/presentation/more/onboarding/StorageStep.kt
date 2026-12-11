@@ -1,5 +1,6 @@
 package eu.kanade.presentation.more.onboarding
 
+import eu.kanade.presentation.design.DS
 import android.content.ActivityNotFoundException
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -54,7 +55,7 @@ internal class StorageStep : OnboardingStep {
         }
 
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(DS.Spacing.lg),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
         ) {
             Text(
@@ -96,7 +97,7 @@ internal class StorageStep : OnboardingStep {
             }
 
             HorizontalDivider(
-                modifier = Modifier.padding(vertical = 8.dp),
+                modifier = Modifier.padding(vertical = DS.Spacing.sm),
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
 

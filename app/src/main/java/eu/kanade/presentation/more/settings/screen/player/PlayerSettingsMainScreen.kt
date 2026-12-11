@@ -150,7 +150,7 @@ class PlayerSettingsMainScreen(private val mainSettings: Boolean) : Screen() {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                                    .padding(horizontal = DS.Spacing.md, vertical = DS.Spacing.compact)
                                     .clip(DS.radiusBento)
                                     .background(MaterialTheme.colorScheme.surfaceContainerLow),
                             ) {
@@ -167,7 +167,7 @@ class PlayerSettingsMainScreen(private val mainSettings: Boolean) : Screen() {
                                         item.screen::class == activeClass
                                     val rowModifier = if (twoPane && selected) {
                                         Modifier
-                                            .padding(horizontal = 12.dp)
+                                            .padding(horizontal = DS.Spacing.md)
                                             .clip(MaterialTheme.shapes.extraLarge)
                                             .background(MaterialTheme.colorScheme.surfaceVariant)
                                     } else {

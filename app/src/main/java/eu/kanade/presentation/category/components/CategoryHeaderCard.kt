@@ -71,7 +71,7 @@ fun CategoryHeaderCard(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.md),
     ) {
         // Main Hero Banner
         Surface(
@@ -85,7 +85,7 @@ fun CategoryHeaderCard(
                     .fillMaxWidth()
                     .clip(DS.radiusHero)
                     .background(gradient)
-                    .padding(16.dp),
+                    .padding(DS.Spacing.lg),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
@@ -124,7 +124,7 @@ fun CategoryHeaderCard(
                     }
 
                     // Count Badges
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
                         CategoryBadge(label = "$totalCount Total", color = MaterialTheme.colorScheme.primary)
                         CategoryBadge(label = "$activeCount Active", color = MaterialTheme.colorScheme.tertiary)
                         if (hiddenCount > 0) {
@@ -171,8 +171,8 @@ fun Category2x4PresetBar(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(horizontal = 10.dp, vertical = DS.Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -340,7 +340,7 @@ private fun CategoryBadge(
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = color,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = DS.Spacing.sm, vertical = DS.Spacing.xs),
         )
     }
 }
@@ -360,7 +360,7 @@ fun EmptyCategoryCard(
         tonalElevation = 1.dp,
         modifier = modifier
             .fillMaxWidth()
-            .padding(24.dp),
+            .padding(DS.Spacing.xxl),
     ) {
         Column(
             modifier = Modifier.padding(28.dp),
@@ -398,7 +398,7 @@ fun EmptyCategoryCard(
 
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
             ) {
                 Button(
                     onClick = onCreateClick,

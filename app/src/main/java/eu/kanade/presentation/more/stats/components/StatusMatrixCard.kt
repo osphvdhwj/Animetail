@@ -76,7 +76,7 @@ fun StatusMatrixCard(
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(DS.Spacing.lg),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             // Header
@@ -95,7 +95,7 @@ fun StatusMatrixCard(
                         imageVector = Icons.Outlined.DonutLarge,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.tertiary,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(DS.Size.iconMedium),
                     )
                 }
                 Column {
@@ -131,7 +131,7 @@ fun StatusMatrixCard(
                         label = "statusProgress_${status.label}",
                     )
 
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -139,7 +139,7 @@ fun StatusMatrixCard(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
                             ) {
                                 Box(
                                     modifier = Modifier

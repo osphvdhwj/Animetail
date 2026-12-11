@@ -1,5 +1,6 @@
 package eu.kanade.presentation.track.components
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -34,7 +35,7 @@ fun TrackLogoIcon(
         modifier = modifier
             .size(48.dp)
             .background(color = Color(tracker.getLogoColor()), shape = MaterialTheme.shapes.medium)
-            .padding(4.dp),
+            .padding(DS.Spacing.xs),
         contentAlignment = Alignment.Center,
     ) {
         Image(

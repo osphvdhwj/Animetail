@@ -1,3 +1,4 @@
+import eu.kanade.presentation.design.DS
 ﻿package eu.kanade.presentation.more.settings.screen
 
 import android.app.Activity
@@ -127,14 +128,14 @@ private fun DiscordAccountsScreenContent(screenModel: DiscordAccountsScreenModel
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier
                             .align(Alignment.Center)
-                            .padding(16.dp),
+                            .padding(DS.Spacing.lg),
                     )
                 }
 
                 else -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
                         contentPadding = PaddingValues(16.dp),
                     ) {
                         items(state.accounts) { account ->
@@ -249,7 +250,7 @@ private fun DiscordAccountItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(DS.Spacing.lg),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AsyncImage(
@@ -261,7 +262,7 @@ private fun DiscordAccountItem(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = DS.Spacing.lg),
             ) {
                 Text(
                     text = account.username,

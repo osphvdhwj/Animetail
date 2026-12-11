@@ -1,5 +1,6 @@
 package eu.kanade.presentation.more.onboarding
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,7 +30,7 @@ internal class GuidesStep(
         val handler = LocalUriHandler.current
 
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(DS.Spacing.lg),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
         ) {
             Text(stringResource(MR.strings.onboarding_guides_new_user, stringResource(MR.strings.app_name)))
@@ -41,7 +42,7 @@ internal class GuidesStep(
             }
 
             HorizontalDivider(
-                modifier = Modifier.padding(vertical = 8.dp),
+                modifier = Modifier.padding(vertical = DS.Spacing.sm),
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
 

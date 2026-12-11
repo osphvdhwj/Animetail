@@ -52,13 +52,13 @@ fun StatsGranularitySelector(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .padding(vertical = DS.Spacing.xs),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(DS.Spacing.xs),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
         ) {
             StatsGranularity.values().forEach { mode ->
                 val isSelected = mode == selectedMode
@@ -100,7 +100,7 @@ fun StatsGranularitySelector(
                             imageVector = mode.icon,
                             contentDescription = null,
                             tint = contentColor,
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.size(DS.Size.iconSmall),
                         )
                         Text(
                             text = mode.title,

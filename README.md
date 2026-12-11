@@ -74,6 +74,24 @@ Beta releases are built by GitHub Actions from a pushed `beta-v*` tag. The workf
 
 See [BETA_TESTING.md](BETA_TESTING.md) for the one-time signing-secret setup and exact tag/release procedure. The GitHub Actions APK workflow also installs the `aarch64-linux-android` Rust target before invoking Gradle. A draft release is not public until a maintainer publishes it.
 
+## Architecture and AI-assisted development
+
+Animetail is being organized around a shared, extensible architecture so future contributors and AI coding agents can implement app-wide changes without creating isolated, inconsistent implementations.
+
+Before changing code, read the repository-level [`AGENTS.md`](AGENTS.md) and the relevant guides:
+
+- [Architecture overview](docs/architecture/OVERVIEW.md) — module boundaries, dependency direction, and sources of truth.
+- [AI development workflow](docs/development/AI_WORKFLOW.md) — repository exploration, implementation, verification, and handoff expectations.
+- [Feature development guide](docs/development/FEATURES.md) — how to add or extend a feature across UI, domain, data, and navigation.
+- [Design system guide](docs/design/DESIGN_SYSTEM.md) — shared tokens, components, theme integration, and app-wide visual modes.
+- [Motion and effects guide](docs/design/MOTION_AND_EFFECTS.md) — shared motion, spring interactions, glass effects, performance, and accessibility.
+
+### App-wide visual modes
+
+Visual modes such as Frosted Glass or Liquid Glass should be implemented as capabilities of the shared appearance and component systems—not as independent styling patches on individual screens. The intended architecture centralizes semantic surfaces, color/material roles, shape, elevation, motion, and rendering effects, then lets shared components and screens consume those decisions consistently. A new mode must preserve the existing appearance as a supported baseline and provide reduced-effect fallbacks for performance and accessibility.
+
+These guides describe the target conventions and current known foundations. They do not imply that every screen has already been migrated or that every visual mode is already implemented.
+
 ## Project details
 
 - **Repository:** [osphvdhwj/Animetail](https://github.com/osphvdhwj/Animetail)

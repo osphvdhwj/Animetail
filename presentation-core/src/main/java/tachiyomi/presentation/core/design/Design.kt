@@ -180,6 +180,7 @@ object DS {
         val wheelPicker = 128.dp
         val wheelPickerColumnWidth = 64.dp
         val settingsOptionMinWidth = 140.dp
+        val settingsThemePreviewWidth = 114.dp
         val settingsOptionGridCell = 128.dp
         val browseSearchCardWidth = 96.dp
         val browsePortalIconContainer = 34.dp

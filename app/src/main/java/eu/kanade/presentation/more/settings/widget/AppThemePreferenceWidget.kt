@@ -40,7 +40,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.design.DS
@@ -95,7 +94,7 @@ private fun AppThemesList(
         ) { appTheme ->
             Column(
                 modifier = Modifier
-                    .width(114.dp)
+                    .width(DS.Size.settingsThemePreviewWidth)
                     .padding(top = DS.Spacing.sm),
             ) {
                 TachiyomiTheme(

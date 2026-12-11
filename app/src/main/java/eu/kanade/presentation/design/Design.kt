@@ -165,6 +165,7 @@ object DS {
         val wheelPicker get() = CoreDS.Size.wheelPicker
         val wheelPickerColumnWidth get() = CoreDS.Size.wheelPickerColumnWidth
         val settingsOptionMinWidth get() = CoreDS.Size.settingsOptionMinWidth
+        val settingsThemePreviewWidth get() = CoreDS.Size.settingsThemePreviewWidth
         val settingsOptionGridCell get() = CoreDS.Size.settingsOptionGridCell
         val browseSearchCardWidth get() = CoreDS.Size.browseSearchCardWidth
         val browsePortalIconContainer get() = CoreDS.Size.browsePortalIconContainer

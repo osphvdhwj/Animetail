@@ -26,7 +26,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlin.math.abs
 import tachiyomi.presentation.core.design.DS as CoreDS
 import tachiyomi.presentation.core.design.bouncyClickable as coreBouncyClickable

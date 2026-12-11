@@ -9,8 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
-import tachiyomi.presentation.core.design.DS
 import tachiyomi.presentation.core.components.Pill
+import tachiyomi.presentation.core.design.DS
 
 @Composable
 fun TabText(

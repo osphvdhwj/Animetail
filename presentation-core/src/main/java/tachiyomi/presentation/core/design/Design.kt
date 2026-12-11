@@ -141,6 +141,7 @@ object DS {
         const val badgeDark = 0.12f
     }
 
+    /** Shared text-size tokens for compact labels used by common components. */
     object TypeScale {
         val badge = 10.sp
         val compactLabel = 12.sp

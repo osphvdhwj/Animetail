@@ -2,7 +2,7 @@ package tachiyomi.presentation.core.components.material
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.design.DS
 
 val topSmallPaddingValues = PaddingValues(top = MaterialTheme.padding.small)
 
@@ -11,17 +11,17 @@ const val SECONDARY_ALPHA = tachiyomi.presentation.core.design.DS.Opacity.second
 
 class Padding {
 
-    val extraLarge = 32.dp
+    val extraLarge = DS.Spacing.xxxl
 
-    val large = 24.dp
+    val large = DS.Spacing.xxl
 
-    val medium = 16.dp
+    val medium = DS.Spacing.lg
 
-    val mediumSmall = 12.dp
+    val mediumSmall = DS.Spacing.md
 
-    val small = 8.dp
+    val small = DS.Spacing.sm
 
-    val extraSmall = 4.dp
+    val extraSmall = DS.Spacing.xs
 }
 
 val MaterialTheme.padding: Padding

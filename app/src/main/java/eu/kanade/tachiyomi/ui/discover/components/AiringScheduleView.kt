@@ -383,7 +383,7 @@ fun AiringScheduleView(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                    .padding(horizontal = DS.Spacing.screenHorizontal, vertical = 6.dp),
             )
 
             // "My library" filter chip (only shown when the caller can supply ids)
@@ -391,7 +391,7 @@ fun AiringScheduleView(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = DS.Spacing.screenHorizontal),
                 ) {
                     FilterChip(
                         selected = libraryOnly,
@@ -537,7 +537,7 @@ private fun WeekdaySelectorRow(
     Row(
         modifier = modifier
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = DS.Spacing.screenHorizontal, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -693,7 +693,7 @@ private fun DayAccordionHeader(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = DS.Spacing.screenHorizontal, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -1231,7 +1231,7 @@ fun AddToCalendarSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 16.dp),
+                .padding(horizontal = 24.dp, vertical = DS.Spacing.screenVertical),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // Header
@@ -1323,7 +1323,7 @@ fun AddToCalendarSheet(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = DS.Spacing.screenHorizontal, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {

@@ -197,7 +197,7 @@ object HomeScreen : Screen() {
                                             castManager = castManager,
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                                                .padding(horizontal = DS.Spacing.screenHorizontal, vertical = 4.dp),
                                         )
                                     }
                                 }

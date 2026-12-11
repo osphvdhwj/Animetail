@@ -234,7 +234,7 @@ fun DailyALSegmentedPicker(
         tonalElevation = 1.dp,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = DS.Spacing.screenHorizontal, vertical = 6.dp),
     ) {
         Row(
             modifier = Modifier
@@ -321,7 +321,7 @@ fun DailyALWebsiteSelector(
         modifier = modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = DS.Spacing.screenHorizontal, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -413,7 +413,7 @@ fun DiscoverSectionBar(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = DS.Spacing.screenHorizontal, vertical = 4.dp),
     ) {
         BoxWithConstraints(
             modifier = Modifier
@@ -517,7 +517,7 @@ fun DailyALAccordionSection(
             color = Color.Transparent,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 2.dp),
+                .padding(horizontal = DS.Spacing.screenHorizontal, vertical = 2.dp),
         ) {
             Row(
                 modifier = Modifier
@@ -598,7 +598,7 @@ fun DailyALQuickActionBar(
         modifier = modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = DS.Spacing.screenHorizontal, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -696,7 +696,7 @@ fun DailyALHeroBanner(
         modifier = modifier
             .fillMaxWidth()
             .height(210.dp)
-            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .padding(horizontal = DS.Spacing.screenHorizontal, vertical = 4.dp)
             .clip(DS.radiusBento)
             .bouncyClickable(onClick = onClick),
     ) {
@@ -961,7 +961,7 @@ fun DailyALRankingCategoryGrid(
 ) {
     val categories = if (isAnime) ANIME_RANKING_CATEGORIES else MANGA_RANKING_CATEGORIES
 
-    Column(modifier = modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+    Column(modifier = modifier.padding(horizontal = DS.Spacing.screenHorizontal, vertical = 6.dp)) {
         if (showHeader) {
             Text(
                 text = if (isAnime) "Anime Rankings & Charts" else "Manga Rankings & Charts",
@@ -1673,7 +1673,7 @@ fun DailyALGenreGrid(
 ) {
     val genres = DAILY_AL_GENRES
 
-    Column(modifier = modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+    Column(modifier = modifier.padding(horizontal = DS.Spacing.screenHorizontal, vertical = 6.dp)) {
         if (showHeader) {
             Text(
                 text = "Browse by Genre & Theme",
@@ -1756,7 +1756,7 @@ fun DailyALSearchTagStrip(
         modifier = modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = DS.Spacing.screenHorizontal, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

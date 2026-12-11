@@ -817,7 +817,7 @@ data object TrackingTab : VoyagerTab {
                                         tonalElevation = 1.dp,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                                            .padding(horizontal = DS.Spacing.screenHorizontal, vertical = 6.dp)
                                             .clickable { showAdvancedFilterSheet = true },
                                     ) {
                                         Row(
@@ -1715,7 +1715,7 @@ data object TrackingTab : VoyagerTab {
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 4.dp),
+                .padding(horizontal = DS.Spacing.screenHorizontal, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             formats.forEach { (key, label) ->
@@ -1759,7 +1759,7 @@ data object TrackingTab : VoyagerTab {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = DS.Spacing.screenHorizontal, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {

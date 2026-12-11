@@ -98,7 +98,7 @@ fun DailyALUserListBrowser(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 2.dp),
+                    .padding(horizontal = DS.Spacing.screenHorizontal, vertical = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 FilterChip(
@@ -118,7 +118,7 @@ fun DailyALUserListBrowser(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 4.dp),
+                .padding(horizontal = DS.Spacing.screenHorizontal, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             DAILY_AL_LIST_STATUSES.forEach { (key, label) ->
@@ -238,7 +238,7 @@ private fun DailyALUserListRow(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .padding(horizontal = DS.Spacing.screenHorizontal, vertical = 6.dp)
             .clickable { onClick(entry) },
         shape = DS.radiusCard,
         colors = CardDefaults.cardColors(
@@ -412,7 +412,7 @@ fun DailyALActivityFeed(
             Box(
                 modifier = modifier
                     .fillMaxWidth()
-                    .padding(vertical = 16.dp),
+                    .padding(vertical = DS.Spacing.screenVertical),
                 contentAlignment = Alignment.Center,
             ) {
                 androidx.compose.material3.TextButton(onClick = onRetry) {
@@ -430,7 +430,7 @@ fun DailyALActivityFeed(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onEntryClick(activity) }
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                            .padding(horizontal = DS.Spacing.screenHorizontal, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {

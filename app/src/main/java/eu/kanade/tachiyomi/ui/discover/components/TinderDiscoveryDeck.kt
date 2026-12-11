@@ -323,7 +323,7 @@ fun TinderDiscoveryDeck(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = DS.Spacing.screenHorizontal)
                 .graphicsLayer {
                     val dragDistance = kotlin.math.abs(offsetX.value) + kotlin.math.abs(offsetY.value)
                     alpha = (1f - (dragDistance / 120f)).coerceIn(0f, 1f)

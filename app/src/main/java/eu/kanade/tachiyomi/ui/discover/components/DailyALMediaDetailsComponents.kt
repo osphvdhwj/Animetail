@@ -113,7 +113,7 @@ fun DailyALGenresTagsRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = DS.Spacing.screenHorizontal),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             genres.forEach { genre ->
@@ -469,7 +469,7 @@ private fun DailyALReviewCard(review: DailyALReview) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = DS.Spacing.screenHorizontal, vertical = 6.dp),
         shape = DS.radiusCard,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

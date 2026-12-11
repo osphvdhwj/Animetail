@@ -38,7 +38,7 @@ fun ItemHeader(
                 enabled = enabled,
                 onClick = onClick,
             )
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = DS.Spacing.screenHorizontal, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
     ) {
         Text(

@@ -574,7 +574,7 @@ fun ExpandedControllerScreen(
                                     client?.setPlaybackRate(speed.toDouble())
                                     showSpeedDialog = false
                                 }
-                                .padding(vertical = 12.dp, horizontal = 16.dp),
+                                .padding(vertical = 12.dp, horizontal = DS.Spacing.screenHorizontal),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -656,7 +656,7 @@ private fun VolumeControl(
                         Row(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(horizontal = 16.dp),
+                                .padding(horizontal = DS.Spacing.screenHorizontal),
                             horizontalArrangement = Arrangement.spacedBy(DS.Spacing.md),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {

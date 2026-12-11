@@ -85,7 +85,7 @@ fun DailyALProfileHeader(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = DS.Spacing.screenHorizontal),
         shape = DS.radiusHero,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -142,7 +142,7 @@ fun DailyALProfileSummaryCards(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = DS.Spacing.screenHorizontal),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         val animatedEpisodes by androidx.compose.animation.core.animateIntAsState(
@@ -249,7 +249,7 @@ fun DailyALStatusDonut(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = DS.Spacing.screenHorizontal),
             shape = DS.radiusCard,
         ) {
             Column(modifier = Modifier.padding(14.dp)) {
@@ -328,7 +328,7 @@ fun DailyALScoreDistribution(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = DS.Spacing.screenHorizontal),
             shape = DS.radiusCard,
         ) {
             Column(

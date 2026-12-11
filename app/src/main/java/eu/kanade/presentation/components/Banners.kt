@@ -5,7 +5,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,8 +28,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
 import eu.kanade.presentation.design.DS
+import tachiyomi.presentation.core.design.appearanceSurface
 import androidx.compose.ui.util.fastMap
 import androidx.compose.ui.util.fastMaxBy
 import dev.icerock.moko.resources.StringResource
@@ -72,7 +73,14 @@ fun WarningBanner(
         text = stringResource(textRes),
         modifier = modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.error)
+            .appearanceSurface(
+                shape = DS.radiusSmall,
+                containerColor = MaterialTheme.colorScheme.error,
+                accentTint = MaterialTheme.colorScheme.error,
+                borderColor = MaterialTheme.colorScheme.error,
+                borderWidth = 0.dp,
+                shadowElevation = DS.elevationNone,
+            )
             .padding(DS.Spacing.lg),
         color = MaterialTheme.colorScheme.onError,
         style = MaterialTheme.typography.bodyMedium,
@@ -139,7 +147,14 @@ private fun DownloadedOnlyModeBanner(modifier: Modifier = Modifier) {
     Text(
         text = stringResource(MR.strings.label_downloaded_only),
         modifier = Modifier
-            .background(DownloadedOnlyBannerBackgroundColor)
+            .appearanceSurface(
+                shape = DS.radiusSmall,
+                containerColor = DownloadedOnlyBannerBackgroundColor,
+                accentTint = DownloadedOnlyBannerBackgroundColor,
+                borderColor = DownloadedOnlyBannerBackgroundColor,
+                borderWidth = 0.dp,
+                shadowElevation = DS.elevationNone,
+            )
             .fillMaxWidth()
             .padding(DS.Spacing.xs)
             .then(modifier),
@@ -154,7 +169,14 @@ private fun IncognitoModeBanner(modifier: Modifier = Modifier) {
     Text(
         text = stringResource(MR.strings.pref_incognito_mode),
         modifier = Modifier
-            .background(IncognitoModeBannerBackgroundColor)
+            .appearanceSurface(
+                shape = DS.radiusSmall,
+                containerColor = IncognitoModeBannerBackgroundColor,
+                accentTint = IncognitoModeBannerBackgroundColor,
+                borderColor = IncognitoModeBannerBackgroundColor,
+                borderWidth = 0.dp,
+                shadowElevation = DS.elevationNone,
+            )
             .fillMaxWidth()
             .padding(DS.Spacing.xs)
             .then(modifier),
@@ -169,7 +191,14 @@ private fun IndexingDownloadBanner(modifier: Modifier = Modifier) {
     val density = LocalDensity.current
     Row(
         modifier = Modifier
-            .background(color = IndexingBannerBackgroundColor)
+            .appearanceSurface(
+                shape = DS.radiusSmall,
+                containerColor = IndexingBannerBackgroundColor,
+                accentTint = IndexingBannerBackgroundColor,
+                borderColor = IndexingBannerBackgroundColor,
+                borderWidth = 0.dp,
+                shadowElevation = DS.elevationNone,
+            )
             .fillMaxWidth()
             .padding(DS.Spacing.sm)
             .then(modifier),

@@ -57,6 +57,6 @@ fun LazyItemScope.SectionCard(
         content()
     }
     HorizontalDivider(
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+        color = DS.Surface.outline(alpha = 0.4f),
     )
 }

@@ -705,7 +705,7 @@ class ChipElevation internal constructor(
 /**
  * The padding between the elements in the chip.
  */
-private val HorizontalElementsPadding = 8.dp
+private val HorizontalElementsPadding = DS.Spacing.sm
 
 /**
  * Returns the [PaddingValues] for the suggestion chip.

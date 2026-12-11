@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
 import eu.kanade.presentation.design.DS
 import androidx.compose.ui.util.fastMap
@@ -74,7 +73,7 @@ fun WarningBanner(
         modifier = modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.error)
-            .padding(16.dp),
+            .padding(DS.Spacing.lg),
         color = MaterialTheme.colorScheme.onError,
         style = MaterialTheme.typography.bodyMedium,
         textAlign = TextAlign.Center,
@@ -142,7 +141,7 @@ private fun DownloadedOnlyModeBanner(modifier: Modifier = Modifier) {
         modifier = Modifier
             .background(DownloadedOnlyBannerBackgroundColor)
             .fillMaxWidth()
-            .padding(4.dp)
+            .padding(DS.Spacing.xs)
             .then(modifier),
         color = MaterialTheme.colorScheme.onTertiary,
         textAlign = TextAlign.Center,
@@ -157,7 +156,7 @@ private fun IncognitoModeBanner(modifier: Modifier = Modifier) {
         modifier = Modifier
             .background(IncognitoModeBannerBackgroundColor)
             .fillMaxWidth()
-            .padding(4.dp)
+            .padding(DS.Spacing.xs)
             .then(modifier),
         color = MaterialTheme.colorScheme.onPrimary,
         textAlign = TextAlign.Center,
@@ -172,7 +171,7 @@ private fun IndexingDownloadBanner(modifier: Modifier = Modifier) {
         modifier = Modifier
             .background(color = IndexingBannerBackgroundColor)
             .fillMaxWidth()
-            .padding(8.dp)
+            .padding(DS.Spacing.sm)
             .then(modifier),
         horizontalArrangement = Arrangement.Center,
     ) {
@@ -182,7 +181,7 @@ private fun IndexingDownloadBanner(modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onSecondary,
             strokeWidth = textHeight / 8,
         )
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(DS.Spacing.sm))
         Text(
             text = stringResource(MR.strings.download_notifier_cache_renewal),
             color = MaterialTheme.colorScheme.onSecondary,

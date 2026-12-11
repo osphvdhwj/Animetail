@@ -27,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
 
@@ -111,8 +110,8 @@ fun AppFloatingActionButton(
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 elevation = FloatingActionButtonDefaults.elevation(
-                    defaultElevation = 3.dp,
-                    pressedElevation = 6.dp,
+                    defaultElevation = DS.elevationLow,
+                    pressedElevation = DS.elevationMedium,
                 ),
             )
         } else {
@@ -123,8 +122,8 @@ fun AppFloatingActionButton(
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 elevation = FloatingActionButtonDefaults.elevation(
-                    defaultElevation = 3.dp,
-                    pressedElevation = 6.dp,
+                    defaultElevation = DS.elevationLow,
+                    pressedElevation = DS.elevationMedium,
                 ),
                 modifier = Modifier.size(DS.Size.fab),
             ) {

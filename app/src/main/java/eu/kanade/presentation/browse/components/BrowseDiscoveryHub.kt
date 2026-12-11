@@ -1,6 +1,7 @@
 package eu.kanade.presentation.browse.components
 
 import androidx.compose.foundation.background
+import eu.kanade.presentation.design.glassSurface
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -211,10 +212,16 @@ fun EmptySourcesDiscoveryCard(
 ) {
     Surface(
         shape = DS.radiusHero,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 2.dp,
+        color = Color.Transparent,
+        tonalElevation = 0.dp,
         modifier = modifier
             .fillMaxWidth()
+            .glassSurface(
+                shape = DS.radiusHero,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                borderWidth = DS.strokeHairline,
+                shadowElevation = 2.dp,
+            )
             .padding(24.dp),
     ) {
         Column(

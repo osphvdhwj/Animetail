@@ -1,6 +1,7 @@
 package eu.kanade.presentation.history.components
 
 import androidx.compose.animation.core.animateFloatAsState
+import eu.kanade.presentation.design.glassSurface
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
@@ -460,7 +461,14 @@ internal fun HistoryMediaCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(ROW_SHAPE)
-                    .background(rowBackground, ROW_SHAPE)
+                    .then(
+                        if (selected) Modifier.background(rowBackground, ROW_SHAPE)
+                        else Modifier.glassSurface(
+                            shape = ROW_SHAPE,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            borderWidth = DS.strokeHairline,
+                        ),
+                    )
                     .combinedClickable(
                         onClick = {
                             if (selectionMode) {

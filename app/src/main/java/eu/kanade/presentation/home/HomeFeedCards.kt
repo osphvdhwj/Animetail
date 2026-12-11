@@ -1,6 +1,7 @@
 package eu.kanade.presentation.home
 
 import androidx.compose.foundation.BorderStroke
+import eu.kanade.presentation.design.glassSurface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -132,6 +133,10 @@ fun MediaPosterCard(
     Column(
         modifier = modifier
             .width(115.dp)
+            .glassSurface(
+                shape = DS.radiusCard,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            )
             .clip(DS.radiusCard)
             .clickable(onClick = onClick)
             .padding(bottom = 4.dp),
@@ -202,10 +207,15 @@ fun ContinueWatchingReadingCard(
     Card(
         modifier = modifier
             .width(200.dp)
+            .glassSurface(
+                shape = DS.radiusCard,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                borderWidth = DS.strokeHairline,
+            )
             .clickable(onClick = onClick),
         shape = DS.radiusCard,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = Color.Transparent,
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = DS.elevationSubtle),
     ) {

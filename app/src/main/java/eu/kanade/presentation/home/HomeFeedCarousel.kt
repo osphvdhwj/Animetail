@@ -1,6 +1,7 @@
 package eu.kanade.presentation.home
 
 import androidx.compose.foundation.BorderStroke
+import eu.kanade.presentation.design.glassIsland
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -231,8 +232,9 @@ fun HeroMediaBanner(
                     MediaFormatBadge(mediaType = mediaType)
 
                     Surface(
+                        modifier = Modifier.glassIsland(shape = DS.radiusSmall, containerColor = Color(0xFFFFC107).copy(alpha = 0.9f)),
                         shape = DS.radiusSmall,
-                        color = Color(0xFFFFC107).copy(alpha = 0.9f),
+                        color = Color.Transparent,
                     ) {
                         Text(
                             text = stringResource(MR.strings.label_featured).uppercase(),
@@ -246,8 +248,9 @@ fun HeroMediaBanner(
 
                     if (rating.isNotBlank() && rating != "0" && rating != "0.0") {
                         Surface(
+                            modifier = Modifier.glassIsland(shape = DS.radiusSmall, containerColor = Color.Black.copy(alpha = 0.6f)),
                             shape = DS.radiusSmall,
-                            color = Color.Black.copy(alpha = 0.6f),
+                            color = Color.Transparent,
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),

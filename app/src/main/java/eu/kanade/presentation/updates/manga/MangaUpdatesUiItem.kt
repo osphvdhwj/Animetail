@@ -1,6 +1,7 @@
 ﻿package eu.kanade.presentation.updates.manga
 
 import androidx.compose.foundation.combinedClickable
+import eu.kanade.presentation.design.glassSurface
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -164,7 +165,13 @@ private fun MangaUpdatesUiItem(
 
     Row(
         modifier = modifier
-            .selectedBackground(selected)
+            .then(
+                if (selected) Modifier.selectedBackground(true)
+                else Modifier.glassSurface(
+                    shape = DS.radiusMedium,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                ),
+            )
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = {

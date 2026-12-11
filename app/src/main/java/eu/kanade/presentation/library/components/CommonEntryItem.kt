@@ -58,14 +58,14 @@ object CommonEntryItemDefaults {
     const val BrowseFavoriteCoverAlpha = 0.34f
 }
 
-private val ContinueViewingButtonSizeSmall = 28.dp
-private val ContinueViewingButtonSizeLarge = 32.dp
+private val ContinueViewingButtonSizeSmall = DS.Size.libraryContinueButtonSmall
+private val ContinueViewingButtonSizeLarge = DS.Size.libraryContinueButtonLarge
 
-private val ContinueViewingButtonIconSizeSmall = 16.dp
-private val ContinueViewingButtonIconSizeLarge = 20.dp
+private val ContinueViewingButtonIconSizeSmall = DS.Size.libraryContinueIconSmall
+private val ContinueViewingButtonIconSizeLarge = DS.Size.libraryContinueIconLarge
 
-private val ContinueViewingButtonGridPadding = 6.dp
-private val ContinueViewingButtonListSpacing = 8.dp
+private val ContinueViewingButtonGridPadding = DS.Spacing.libraryContinueGridInset
+private val ContinueViewingButtonListSpacing = DS.Spacing.libraryContinueListGap
 
 private const val GRID_SELECTED_COVER_ALPHA = 0.76f
 
@@ -260,7 +260,7 @@ private fun EntryGridCover(
         if (badgesStart != null) {
             BadgeGroup(
                 modifier = Modifier
-                    .padding(4.dp)
+                    .padding(DS.Spacing.libraryBadgeInset)
                     .align(Alignment.TopStart),
                 content = badgesStart,
             )
@@ -269,7 +269,7 @@ private fun EntryGridCover(
         if (badgesEnd != null) {
             BadgeGroup(
                 modifier = Modifier
-                    .padding(4.dp)
+                    .padding(DS.Spacing.libraryBadgeInset)
                     .align(Alignment.TopEnd),
                 content = badgesEnd,
             )
@@ -288,8 +288,8 @@ private fun GridItemTitle(
     Text(
         modifier = modifier,
         text = title,
-        fontSize = 12.sp,
-        lineHeight = 18.sp,
+        fontSize = DS.TypeScale.libraryGridTitle,
+        lineHeight = DS.TypeScale.libraryGridTitleLineHeight,
         minLines = minLines,
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
@@ -316,7 +316,7 @@ private fun GridItemSelectable(
                 onLongClick = onLongClick,
             )
             .selectedOutline(isSelected = isSelected, color = MaterialTheme.colorScheme.secondary)
-            .padding(4.dp),
+            .padding(DS.Spacing.libraryBadgeInset),
     ) {
         val contentColor = if (isSelected) {
             MaterialTheme.colorScheme.onSecondary
@@ -360,7 +360,7 @@ fun EntryListItem(
             .selectedBackground(isSelected)
             .height(
                 when (entries) {
-                    0 -> 76.dp
+                    0 -> DS.Size.libraryDefaultListRow
 
                     else -> {
                         val density = LocalDensity.current
@@ -372,7 +372,7 @@ fun EntryListItem(
                 onClick = onClick,
                 onLongClick = onLongClick,
             )
-            .padding(horizontal = 16.dp, vertical = 3.dp),
+            .padding(horizontal = DS.Spacing.libraryListHorizontal, vertical = DS.Spacing.libraryListVertical),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ItemCover.Book(
@@ -384,7 +384,7 @@ fun EntryListItem(
         Text(
             text = title,
             modifier = Modifier
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = DS.Spacing.libraryListHorizontal)
                 .weight(1f),
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyMedium,

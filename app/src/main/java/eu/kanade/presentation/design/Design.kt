@@ -99,6 +99,13 @@ object DS {
         val playerControlGap get() = CoreDS.Spacing.playerControlGap
         val playerHudHorizontal get() = CoreDS.Spacing.playerHudHorizontal
         val playerHudVertical get() = CoreDS.Spacing.playerHudVertical
+        val libraryGridInset get() = CoreDS.Spacing.libraryGridInset
+        val libraryListInset get() = CoreDS.Spacing.libraryListInset
+        val libraryListHorizontal get() = CoreDS.Spacing.libraryListHorizontal
+        val libraryListVertical get() = CoreDS.Spacing.libraryListVertical
+        val libraryBadgeInset get() = CoreDS.Spacing.libraryBadgeInset
+        val libraryContinueGridInset get() = CoreDS.Spacing.libraryContinueGridInset
+        val libraryContinueListGap get() = CoreDS.Spacing.libraryContinueListGap
     }
 
     object Size {
@@ -145,6 +152,12 @@ object DS {
         val playerCompactIndicatorHeight get() = CoreDS.Size.playerCompactIndicatorHeight
         val sliderTrackLength get() = CoreDS.Size.sliderTrackLength
         val sliderControlThickness get() = CoreDS.Size.sliderControlThickness
+        val libraryAdaptiveGridCell get() = CoreDS.Size.libraryAdaptiveGridCell
+        val libraryDefaultListRow get() = CoreDS.Size.libraryDefaultListRow
+        val libraryContinueButtonSmall get() = CoreDS.Size.libraryContinueButtonSmall
+        val libraryContinueButtonLarge get() = CoreDS.Size.libraryContinueButtonLarge
+        val libraryContinueIconSmall get() = CoreDS.Size.libraryContinueIconSmall
+        val libraryContinueIconLarge get() = CoreDS.Size.libraryContinueIconLarge
     }
 
     object Opacity {
@@ -171,6 +184,8 @@ object DS {
         val headerWeight get() = CoreDS.TypeScale.headerWeight
         val toolbarSearch get() = CoreDS.TypeScale.toolbarSearch
         val playerHint get() = CoreDS.TypeScale.playerHint
+        val libraryGridTitle get() = CoreDS.TypeScale.libraryGridTitle
+        val libraryGridTitleLineHeight get() = CoreDS.TypeScale.libraryGridTitleLineHeight
     }
 
     object SemanticColor {

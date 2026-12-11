@@ -18,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.SearchToolbar
@@ -104,7 +103,7 @@ private fun LibraryRegularToolbar(
                         Pill(
                             text = "${title.numberOfEntries}",
                             color = MaterialTheme.colorScheme.onBackground.copy(alpha = pillAlpha),
-                            fontSize = 14.sp,
+                            fontSize = MaterialTheme.typography.labelLarge.fontSize,
                         )
                     }
                 }

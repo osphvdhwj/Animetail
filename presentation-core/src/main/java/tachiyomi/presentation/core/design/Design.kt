@@ -100,6 +100,13 @@ object DS {
         val playerControlGap = 4.dp
         val playerHudHorizontal = 14.dp
         val playerHudVertical = 16.dp
+        val libraryGridInset = 8.dp
+        val libraryListInset = 8.dp
+        val libraryListHorizontal = 16.dp
+        val libraryListVertical = 3.dp
+        val libraryBadgeInset = 4.dp
+        val libraryContinueGridInset = 6.dp
+        val libraryContinueListGap = 8.dp
     }
 
     /** Canonical component dimensions and touch-target sizes. */
@@ -161,6 +168,12 @@ object DS {
         val playerCompactIndicatorHeight = 42.dp
         val sliderTrackLength = 180.dp
         val sliderControlThickness = 50.dp
+        val libraryAdaptiveGridCell = 128.dp
+        val libraryDefaultListRow = 76.dp
+        val libraryContinueButtonSmall = 28.dp
+        val libraryContinueButtonLarge = 32.dp
+        val libraryContinueIconSmall = 16.dp
+        val libraryContinueIconLarge = 20.dp
     }
 
     /** Shared opacity values for overlays, disabled states, and subtle emphasis. */
@@ -190,6 +203,8 @@ object DS {
         val headerWeight = FontWeight.SemiBold
         val toolbarSearch = 18.sp
         val playerHint = 10.sp
+        val libraryGridTitle = 12.sp
+        val libraryGridTitleLineHeight = 18.sp
     }
 
 

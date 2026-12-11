@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import eu.kanade.core.preference.PreferenceMutableState
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.library.components.GlobalSearchItem
 import eu.kanade.tachiyomi.ui.library.manga.MangaLibraryItem
 import tachiyomi.domain.library.manga.LibraryManga
@@ -151,7 +152,7 @@ private fun LibraryPagerEmptyScreen(
 
     Column(
         modifier = Modifier
-            .padding(contentPadding + PaddingValues(8.dp))
+            .padding(contentPadding + PaddingValues(DS.Spacing.libraryGridInset))
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
     ) {

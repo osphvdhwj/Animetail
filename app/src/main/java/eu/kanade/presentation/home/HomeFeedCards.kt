@@ -1,7 +1,7 @@
 package eu.kanade.presentation.home
 
 import androidx.compose.foundation.BorderStroke
-import eu.kanade.presentation.design.bouncyClickable
+import tachiyomi.presentation.core.design.bouncyClickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio

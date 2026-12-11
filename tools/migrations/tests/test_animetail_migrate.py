@@ -27,6 +27,28 @@ fun example() {
         self.assertIn(".bouncyClickable(onClick = onOpen)", updated)
         self.assertNotIn("import androidx.compose.foundation.clickable", updated)
 
+    def test_default_package_with_existing_imports_is_supported(self):
+        source = """import androidx.compose.foundation.clickable
+
+fun example() {
+    Modifier.clickable(onClick = onOpen)
+}
+"""
+        updated, result = MIGRATOR.migrate_source(source)
+        self.assertEqual(result.safe_clicks, 1)
+        self.assertIn("import eu.kanade.presentation.design.bouncyClickable", updated)
+        self.assertIn(".bouncyClickable(onClick = onOpen)", updated)
+
+    def test_default_package_without_imports_is_supported(self):
+        source = """// File-level documentation
+fun example() {
+    Modifier.clickable(onClick = onOpen)
+}
+"""
+        updated, result = MIGRATOR.migrate_source(source)
+        self.assertEqual(result.safe_clicks, 1)
+        self.assertTrue(updated.startswith("// File-level documentation\\nimport eu.kanade.presentation.design.bouncyClickable\\n"))
+
     def test_custom_clickable_is_left_unchanged(self):
         source = """package sample
 

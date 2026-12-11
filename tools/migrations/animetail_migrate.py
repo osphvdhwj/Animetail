@@ -47,16 +47,25 @@ def add_import(source: str, import_line: str) -> str:
         return source
     lines = source.splitlines(keepends=True)
     package_index = next((i for i, line in enumerate(lines) if line.startswith("package ")), None)
-    if package_index is None:
-        raise ValueError("Kotlin source has no package declaration")
     import_indexes = [i for i, line in enumerate(lines) if line.startswith("import ")]
     if import_indexes:
         start, end = import_indexes[0], import_indexes[-1]
         existing = [lines[i].rstrip("\n") for i in range(start, end + 1)]
         insertion = next((i for i, item in enumerate(existing) if item > import_line), len(existing))
         lines.insert(start + insertion, import_line + "\n")
-    else:
+    elif package_index is not None:
         lines.insert(package_index + 1, "\n" + import_line + "\n")
+    else:
+        # Kotlin permits files in the default package. Preserve leading
+        # comments and file annotations before inserting the import.
+        insertion = 0
+        for i, line in enumerate(lines):
+            stripped = line.strip()
+            if not stripped or stripped.startswith("//") or stripped.startswith("/*") or stripped.startswith("*") or stripped.startswith("@file:"):
+                insertion = i + 1
+                continue
+            break
+        lines.insert(insertion, import_line + "\n")
     return "".join(lines)
 
 

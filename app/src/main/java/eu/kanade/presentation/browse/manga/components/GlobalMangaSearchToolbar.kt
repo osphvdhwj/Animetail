@@ -1,5 +1,6 @@
 package eu.kanade.presentation.browse.manga.components
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -29,7 +30,6 @@ import androidx.compose.ui.Modifier
 import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.tachiyomi.ui.browse.manga.source.globalsearch.MangaSourceFilter
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -69,8 +69,8 @@ fun GlobalMangaSearchToolbar(
         Row(
             modifier = Modifier
                 .horizontalScroll(rememberScrollState())
-                .padding(horizontal = MaterialTheme.padding.small),
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                .padding(horizontal = DS.Spacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
         ) {
             // TODO: make this UX better; it only applies when triggering a new search
             FilterChip(

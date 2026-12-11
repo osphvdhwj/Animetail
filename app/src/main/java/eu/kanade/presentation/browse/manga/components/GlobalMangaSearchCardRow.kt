@@ -1,5 +1,6 @@
 ﻿package eu.kanade.presentation.browse.manga.components
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,7 +22,6 @@ import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.entries.manga.model.MangaCover
 import tachiyomi.domain.entries.manga.model.asMangaCover
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -83,7 +83,7 @@ private fun EmptyResultItem() {
         modifier = Modifier
             .padding(
                 horizontal = DS.Spacing.md,
-                vertical = MaterialTheme.padding.small,
+                vertical = DS.Spacing.sm,
             ),
     )
 }

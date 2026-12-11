@@ -51,6 +51,7 @@ independent token values.
 - Settings preference rows use the core spacing and press-motion tokens.
 - The Anime/Manga segmented pill uses shared spacing, icon sizing, semantic surfaces, and motion.
 - App bars use semantic Material 3 surfaces.
+- The shared clickable Material `Surface` and custom button wrappers route through `Modifier.appearanceSurface(...)`, so button and interactive-surface treatments inherit the active app-wide appearance style without changing click, long-press, ripple, elevation, or border APIs.
 - Floating navigation bars, quick-action tiles, and contextual/Speed Dial FABs use shared dimensions, spacing, elevation, surfaces, and motion.
 - Library category tabs, tabbed screens, and tabbed dialogs use shared tab and dialog spacing.
 - Badges, labeled checkboxes, link buttons, adaptive sheets, action footers, collapsible headers, two-panel layouts, fast scrollers, and wheel pickers consume shared spacing and sizing tokens. Badge surfaces and wheel-picker selection surfaces also use the canonical appearance treatment; checkbox hit areas use shared shape tokens.

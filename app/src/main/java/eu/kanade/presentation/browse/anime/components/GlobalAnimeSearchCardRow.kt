@@ -13,7 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.design.DS
 import eu.kanade.presentation.browse.InLibraryBadge
 import eu.kanade.presentation.library.components.CommonEntryItemDefaults
 import eu.kanade.presentation.library.components.EntryComfortableGridItem
@@ -37,8 +37,8 @@ fun GlobalAnimeSearchCardRow(
     }
 
     LazyRow(
-        contentPadding = PaddingValues(MaterialTheme.padding.small),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+        contentPadding = PaddingValues(DS.Spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
     ) {
         items(titles) {
             val title by getAnime(it)
@@ -61,7 +61,7 @@ private fun AnimeItem(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
-    Box(modifier = Modifier.width(96.dp)) {
+    Box(modifier = Modifier.width(DS.Size.browseSearchCardWidth)) {
         EntryComfortableGridItem(
             title = title,
             titleMaxLines = 3,
@@ -82,7 +82,7 @@ private fun EmptyResultItem() {
         text = stringResource(MR.strings.no_results_found),
         modifier = Modifier
             .padding(
-                horizontal = MaterialTheme.padding.medium,
+                horizontal = DS.Spacing.md,
                 vertical = MaterialTheme.padding.small,
             ),
     )

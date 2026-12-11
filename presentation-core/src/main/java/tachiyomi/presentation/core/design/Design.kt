@@ -121,6 +121,7 @@ object DS {
         val sheetHandleHeight = 4.dp
         val scrollerThumbThickness = 12.dp
         val wheelPicker = 128.dp
+        val browseSearchCardWidth = 96.dp
     }
 
     /** Shared opacity values for overlays, disabled states, and subtle emphasis. */

@@ -12,7 +12,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import eu.kanade.presentation.browse.BaseBrowseItem
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import tachiyomi.domain.source.manga.model.Source
-import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.design.DS
 import tachiyomi.presentation.core.util.secondaryItemAlpha
 
 @Composable
@@ -46,7 +46,7 @@ private val defaultIcon: @Composable RowScope.(Source) -> Unit = { source ->
 private val defaultContent: @Composable RowScope.(Source, String?) -> Unit = { source, sourceLangString ->
     Column(
         modifier = Modifier
-            .padding(horizontal = MaterialTheme.padding.medium)
+            .padding(horizontal = DS.Spacing.md)
             .weight(1f),
     ) {
         Text(

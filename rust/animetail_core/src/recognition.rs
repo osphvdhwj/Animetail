@@ -55,6 +55,74 @@ pub fn batch_parse_entry_numbers(
         .collect()
 }
 
+
+/// Parses a season number from a season title, preserving Mihon/Aniyomi sentinel semantics.
+pub fn parse_season_number(anime_title: &str, season_name: &str, existing_number: f64) -> f64 {
+    if existing_number == -2.0 || existing_number > -1.0 { return existing_number; }
+    let clean = strip_outer_tags(&clean_base(anime_title, season_name));
+    let matches = find_number_tokens(&clean);
+    if matches.is_empty() { return existing_number; }
+    if matches.len() == 1 { return matches[0].value; }
+    let stripped = strip_unwanted_season_noise(&clean);
+    if let Some(token) = find_season_prefixed_number(&stripped) { return token.value; }
+    find_number_tokens(&stripped).first().map(|token| token.value).unwrap_or(matches[0].value)
+}
+
+fn strip_unwanted_season_noise(input: &str) -> String {
+    let lower = input.to_lowercase();
+    let bytes = lower.as_bytes();
+    let mut out = String::with_capacity(input.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if lower[i..].starts_with("hi10") { i += 4; continue; }
+        if bytes[i].is_ascii_digit() {
+            let start = i;
+            while i < bytes.len() && bytes[i].is_ascii_digit() { i += 1; }
+            if i < bytes.len() && bytes[i] == b'p' && (i + 1 == bytes.len() || !bytes[i + 1].is_ascii_alphanumeric()) { i += 1; continue; }
+            if i < bytes.len() && bytes[i] == b'x' {
+                let mut end = i + 1;
+                while end < bytes.len() && bytes[end].is_ascii_digit() { end += 1; }
+                if end > i + 1 { i = end; continue; }
+            }
+            out.push_str(&input[start..i]);
+            continue;
+        }
+        if bytes[i] == b'(' {
+            if let Some(close) = lower[i + 1..].find(')') {
+                let end = i + 1 + close;
+                let inner = &lower[i + 1..end];
+                if !inner.is_empty() && inner.bytes().all(|b| b.is_ascii_digit()) { i = end + 1; continue; }
+            }
+        }
+        let ch = input[i..].chars().next().expect("valid UTF-8 boundary");
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    out
+}
+
+fn find_season_prefixed_number(input: &str) -> Option<NumberToken> {
+    let bytes = input.as_bytes();
+    for token in find_number_tokens(input) {
+        let mut p = token.start;
+        while p > 0 && bytes[p - 1].is_ascii_whitespace() { p -= 1; }
+        let prefix = &input[..p];
+        if prefix.ends_with("season") {
+            let start = prefix.len() - "season".len();
+            if start == 0 || !bytes[start - 1].is_ascii_alphanumeric() { return Some(token); }
+        }
+        if prefix.ends_with("s.") {
+            let start = prefix.len() - 2;
+            if start == 0 || !bytes[start - 1].is_ascii_alphanumeric() { return Some(token); }
+        }
+        if prefix.ends_with('s') {
+            let start = prefix.len() - 1;
+            if start == 0 || !bytes[start - 1].is_ascii_alphanumeric() { return Some(token); }
+        }
+    }
+    None
+}
+
 #[derive(Clone, Copy)]
 struct NumberToken {
     start: usize,

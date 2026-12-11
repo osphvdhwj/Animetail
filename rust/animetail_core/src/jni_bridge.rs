@@ -289,6 +289,19 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeBatchP
     .unwrap_or(std::ptr::null_mut())
 }
 
+
+#[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeParseSeasonNumber<'local>(
+    mut env: JNIEnv<'local>, _class: JClass<'local>, anime_title: JString<'local>,
+    season_name: JString<'local>, existing_number: jdouble,
+) -> jdouble {
+    catch_unwind(AssertUnwindSafe(|| {
+        let Some(title) = extract_jstring(&mut env, &anime_title) else { return existing_number; };
+        let Some(name) = extract_jstring(&mut env, &season_name) else { return existing_number; };
+        recognition::parse_season_number(&title, &name, existing_number)
+    })).unwrap_or(existing_number)
+}
+
 #[no_mangle]
 pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeRankByGenreAffinity<'local>(
     mut env: JNIEnv<'local>,

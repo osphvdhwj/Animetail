@@ -868,4 +868,15 @@ class RustCoreEngineTest {
             RustCoreEngine.buildDeepSearchQueries(cleaned),
         )
     }
+
+
+    @Test
+    fun parseSeasonNumberUsesDomainCompatibleFallback() {
+        assertEquals(2.0, RustCoreEngine.parseSeasonNumber("Boku no Hero Academia", "Boku.no.Hero.Academia.S02.1080p-ITH"))
+        assertEquals(12.5, RustCoreEngine.parseSeasonNumber("One Piece", "One Piece 12.5"))
+        assertEquals(12.97, RustCoreEngine.parseSeasonNumber("One Piece", "One Piece 12 special"))
+        assertEquals(7.0, RustCoreEngine.parseSeasonNumber("Show", "Season 2", 7.0))
+        assertEquals(-2.0, RustCoreEngine.parseSeasonNumber("Show", "Season 2", -2.0))
+    }
+
 }

@@ -237,6 +237,22 @@ object RustCoreEngine {
         }
     }
 
+
+    /** Parses a season number through Rust, retaining the existing domain parser as JVM fallback. */
+    fun parseSeasonNumber(animeTitle: String, seasonName: String, seasonNumber: Double? = null): Double {
+        if (seasonNumber != null && (seasonNumber == -2.0 || seasonNumber > -1.0)) return seasonNumber
+        if (!isNativeActive) return parseSeasonNumberKotlin(animeTitle, seasonName, seasonNumber)
+        return try {
+            nativeParseSeasonNumber(animeTitle, seasonName, seasonNumber ?: -1.0)
+        } catch (_: UnsatisfiedLinkError) {
+            parseSeasonNumberKotlin(animeTitle, seasonName, seasonNumber)
+        }
+    }
+
+    @VisibleForTesting
+    internal fun parseSeasonNumberKotlin(animeTitle: String, seasonName: String, seasonNumber: Double? = null): Double =
+        tachiyomi.domain.items.season.service.SeasonRecognition.parseSeasonNumber(animeTitle, seasonName, seasonNumber)
+
     @VisibleForTesting
     internal fun batchParseEntryNumbersKotlin(
         mediaTitle: String,

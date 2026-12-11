@@ -109,8 +109,8 @@ def mask_non_code(line:str,in_block_comment:bool=False)->tuple[str,bool]:
 def migrate_source(source:str,import_line:str=APP_IMPORT)->tuple[str,FileResult]:
     result=FileResult(path="",module="")
     output=[]; in_block_comment=False
-    has_ds_import=bool(re.search(r"(?m)^import [A-Za-z0-9_.]+\\.DS\\s*$",source))
-    same_design_package=bool(re.search(r"(?m)^package (?:tachiyomi\\.presentation\\.core\\.design|eu\\.kanade\\.presentation\\.design)\\s*$",source))
+    has_ds_import=bool(re.search(r"(?m)^import [A-Za-z0-9_.]+\.DS\s*$",source))
+    same_design_package=bool(re.search(r"(?m)^package (?:tachiyomi\.presentation\.core\.design|eu\.kanade\.presentation\.design)\s*$",source))
     for line in source.splitlines(keepends=True):
         masked,in_block_comment=mask_non_code(line,in_block_comment)
         edits=[]
@@ -135,7 +135,7 @@ def migrate_source(source:str,import_line:str=APP_IMPORT)->tuple[str,FileResult]
     updated="".join(output)
     if result.safe_clicks:
         updated=add_import(updated,import_line)
-        if not RAW_CLICK.search(updated): updated=updated.replace("import androidx.compose.foundation.clickable\\n","")
+        if not RAW_CLICK.search(updated): updated=updated.replace("import androidx.compose.foundation.clickable\n","")
     result.changed=updated!=source
     result.raw_clicks=len(RAW_CLICK.findall(updated)); result.raw_dp=len(RAW_DP.findall(updated))
     result.animation_calls=len(ANIMATION.findall(updated))

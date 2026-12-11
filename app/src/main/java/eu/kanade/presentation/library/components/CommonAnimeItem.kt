@@ -49,8 +49,8 @@ import tachiyomi.presentation.core.util.selectedBackground
 import tachiyomi.domain.entries.anime.model.AnimeCover as EntryCoverModel
 
 object CommonAnimeItemDefaults {
-    val GridHorizontalSpacer = 4.dp
-    val GridVerticalSpacer = 4.dp
+    val GridHorizontalSpacer = DS.Spacing.xs
+    val GridVerticalSpacer = DS.Spacing.xs
 
     @Suppress("ConstPropertyName")
     const val BrowseFavoriteCoverAlpha = 0.34f
@@ -148,7 +148,7 @@ private fun BoxScope.CoverTextOverlay(
         GridItemTitle(
             modifier = Modifier
                 .weight(1f)
-                .padding(8.dp),
+                .padding(DS.Spacing.sm),
             title = title,
             style = MaterialTheme.typography.titleSmall.copy(
                 color = Color.White,
@@ -220,7 +220,7 @@ fun AnimeComfortableGridItem(
                 },
             )
             GridItemTitle(
-                modifier = Modifier.padding(4.dp),
+                modifier = Modifier.padding(DS.Spacing.xs),
                 title = title,
                 style = MaterialTheme.typography.titleSmall,
                 minLines = 2,

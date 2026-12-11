@@ -70,6 +70,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.design.DS
 import androidx.compose.ui.unit.sp
 import eu.kanade.domain.ui.model.HistorySwipeAction
 import eu.kanade.presentation.design.DS
@@ -149,8 +150,8 @@ internal fun HistoryQuickFilterBar(
     var showSortMenu by remember { mutableStateOf(false) }
     LazyRow(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(horizontal = DS.Spacing.lg, vertical = DS.Spacing.compact),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         items(HistoryTimeFilter.entries, key = { it.name }) { filter ->
@@ -178,7 +179,7 @@ internal fun HistoryQuickFilterBar(
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                    modifier = Modifier.padding(horizontal = DS.Spacing.md + DS.Spacing.xs, vertical = DS.Spacing.compact),
                 )
             }
         }
@@ -194,8 +195,8 @@ internal fun HistoryQuickFilterBar(
                 ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+                    modifier = Modifier.padding(horizontal = DS.Spacing.md - DS.Spacing.xs, vertical = DS.Spacing.compact),
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.Sort,
@@ -262,7 +263,7 @@ internal fun HistoryQuickFilterBar(
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
                     modifier = Modifier
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .padding(horizontal = DS.Spacing.md - DS.Spacing.xs, vertical = DS.Spacing.compact)
                         .size(18.dp),
                 )
             }
@@ -293,7 +294,7 @@ fun HistoryDateHeader(
         modifier = modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.sm),
     )
 }
 
@@ -380,7 +381,7 @@ internal fun HistoryMediaCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = if (compact) 1.dp else 2.dp),
+            .padding(horizontal = DS.Spacing.md, vertical = if (compact) DS.Spacing.tight / 2 else DS.Spacing.tight),
     ) {
         SwipeToDismissBox(
             state = dismissState,
@@ -410,7 +411,7 @@ internal fun HistoryMediaCard(
                         .fillMaxSize()
                         .clip(ROW_SHAPE)
                         .background(swipeVisual.backgroundColor)
-                        .padding(horizontal = 20.dp),
+                        .padding(horizontal = DS.Spacing.xl),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = if (isStartToEnd) Arrangement.Start else Arrangement.End,
                 ) {
@@ -478,7 +479,7 @@ internal fun HistoryMediaCard(
                             }
                         },
                     )
-                    .padding(horizontal = 8.dp, vertical = if (compact) 7.dp else 12.dp),
+                    .padding(horizontal = DS.Spacing.sm, vertical = if (compact) DS.Spacing.compact + DS.Spacing.xs else DS.Spacing.md),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
@@ -504,7 +505,7 @@ internal fun HistoryMediaCard(
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 5.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (compact) DS.Spacing.tight + DS.Spacing.xs / 2 else DS.Spacing.compact - DS.Spacing.xs / 2),
                 ) {
                     // Line 1: Title (SemiBold)
                     Text(
@@ -524,7 +525,7 @@ internal fun HistoryMediaCard(
                     if (unitBadge != null || !episodeOrChapterName.isNullOrBlank()) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.compact),
                         ) {
                             if (unitBadge != null) {
                                 Surface(
@@ -536,7 +537,7 @@ internal fun HistoryMediaCard(
                                         color = accentColor,
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.SemiBold,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                        modifier = Modifier.padding(horizontal = DS.Spacing.sm, vertical = DS.Spacing.tight),
                                     )
                                 }
                             }
@@ -637,13 +638,13 @@ internal fun HistoryMediaCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                    .padding(horizontal = DS.Spacing.xl)
+                    .padding(bottom = DS.Spacing.xxl + DS.Spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.md + DS.Spacing.xs),
                     modifier = Modifier.padding(bottom = 12.dp),
                 ) {
                     Box(
@@ -659,7 +660,7 @@ internal fun HistoryMediaCard(
                     }
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
                     ) {
                         Text(
                             text = title,
@@ -740,9 +741,9 @@ private fun HistorySheetActionRow(
             .fillMaxWidth()
             .clip(DS.radiusMedium)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 13.dp),
+            .padding(horizontal = DS.Spacing.md, vertical = DS.Spacing.md + DS.Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.md + DS.Spacing.xs),
     ) {
         Icon(
             imageVector = icon,

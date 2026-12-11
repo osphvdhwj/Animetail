@@ -47,7 +47,7 @@ fun example() {
 """
         updated, result = MIGRATOR.migrate_source(source)
         self.assertEqual(result.safe_clicks, 1)
-        self.assertTrue(updated.startswith("// File-level documentation\\nimport eu.kanade.presentation.design.bouncyClickable\\n"))
+        self.assertTrue(updated.startswith("// File-level documentation\nimport eu.kanade.presentation.design.bouncyClickable\n"))
 
     def test_custom_clickable_is_left_unchanged(self):
         source = """package sample

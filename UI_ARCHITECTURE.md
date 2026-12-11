@@ -50,7 +50,8 @@ independent token values.
 - Settings preference rows use the core spacing and press-motion tokens.
 - The Anime/Manga segmented pill uses shared spacing, icon sizing, semantic surfaces, and motion.
 - App bars use semantic Material 3 surfaces.
-- Floating navigation bars and quick-action tiles use shared dimensions, spacing, elevation, surfaces, and press feedback.
+- Floating navigation bars, quick-action tiles, and contextual/Speed Dial FABs use shared dimensions, spacing, elevation, surfaces, and motion.
+- Library category tabs, tabbed screens, and tabbed dialogs use shared tab and dialog spacing.
 
 ## Progressive migration
 

@@ -90,4 +90,39 @@ fun example() {
             paths={p.relative_to(root).as_posix() for p in MIGRATOR.repository_sources(root)}
             self.assertIn("rust/src/lib.rs",paths)
             self.assertIn("module/build.gradle.kts",paths)
+
+    def test_semantic_horizontal_padding_uses_shared_token_when_design_system_is_imported(self):
+        source="""package sample
+
+import tachiyomi.presentation.core.design.DS
+
+Modifier.padding(horizontal = 16.dp)
+"""
+        updated,result=MIGRATOR.migrate_source(source)
+        self.assertEqual(result.semantic_dimensions,1)
+        self.assertIn("Modifier.padding(horizontal = DS.Spacing.screenHorizontal)",updated)
+        self.assertNotIn("horizontal = 16.dp",updated)
+    def test_semantic_vertical_padding_uses_shared_token_when_design_system_is_imported(self):
+        source="""package sample
+import eu.kanade.presentation.design.DS
+Modifier.padding(vertical = 16.dp)
+"""
+        updated,result=MIGRATOR.migrate_source(source)
+        self.assertEqual(result.semantic_dimensions,1)
+        self.assertIn("vertical = DS.Spacing.screenVertical",updated)
+    def test_padding_is_not_migrated_without_design_system_import(self):
+        source="package sample\\nModifier.padding(horizontal = 16.dp)\\n"
+        updated,result=MIGRATOR.migrate_source(source)
+        self.assertEqual(result.semantic_dimensions,0)
+        self.assertEqual(updated,source)
+    def test_non_screen_dimensions_and_comments_are_not_migrated(self):
+        source="""package sample
+import tachiyomi.presentation.core.design.DS
+// Modifier.padding(horizontal = 16.dp)
+Modifier.padding(start = 16.dp)
+Modifier.padding(horizontal = 24.dp)
+"""
+        updated,result=MIGRATOR.migrate_source(source)
+        self.assertEqual(result.semantic_dimensions,0)
+        self.assertEqual(updated,source)
 if __name__=="__main__": unittest.main()

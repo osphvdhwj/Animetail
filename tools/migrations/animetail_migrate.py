@@ -133,7 +133,7 @@ def production_kotlin(path:Path,root:Path)->bool:
     return path.suffix==".kt" and not any(x in TEST_SOURCE_SETS for x in path.relative_to(root).parts)
 def build_report(mode:str,inventory:Counter,results:list[FileResult],module_counts:dict[str,Counter],batch_size:int)->str:
     changed=[x for x in results if x.changed]
-    lines=["# Animetail whole-repository migration report","",f"- Mode: **{mode}**",f"- Source/configuration files inventoried: **{sum(inventory.values())}**",f"- Kotlin production files scanned: **{len(results)}**",f"- Files changed: **{len(changed)}**",f"- Safe shared-interaction migrations: **{sum(x.safe_clicks for x in results)}**",f"- Batch size: **{batch_size}** (all batches are processed in this run)","","## Repository inventory","","| File family | Count |","|---|---:|"]
+    lines=["# Animetail whole-repository migration report","",f"- Mode: **{mode}**",f"- Source/configuration files inventoried: **{sum(inventory.values())}**",f"- Kotlin production files scanned: **{len(results)}**",f"- Files changed: **{len(changed)}**",f"- Safe shared-interaction migrations: **{sum(x.safe_clicks for x in results)}**",f"- Semantic spacing-token migrations: **{sum(x.semantic_dimensions for x in results)}**",f"- Batch size: **{batch_size}** (all batches are processed in this run)","","## Repository inventory","","| File family | Count |","|---|---:|"]
     labels={".kt":"Kotlin source",".kts":"Kotlin/Gradle scripts",".rs":"Rust source",".java":"Java source",".xml":"XML/resources",".toml":"TOML configuration",".gradle":"Gradle scripts",".pro":"ProGuard rules"}
     for ext,label in labels.items(): lines.append(f"| {label} | {inventory.get(ext,0)} |")
     lines+=["","## Module inventory","","| Module | Kotlin | Rust | Other tracked source/config |","|---|---:|---:|---:|"]
@@ -141,7 +141,7 @@ def build_report(mode:str,inventory:Counter,results:list[FileResult],module_coun
         other=sum(v for k,v in counts.items() if k not in {".kt",".kts",".rs"})
         lines.append(f"| {mod} | {counts.get('.kt',0)+counts.get('.kts',0)} | {counts.get('.rs',0)} | {other} |")
     lines+=["","## Applied changes",""]
-    lines.extend(f"- {x.path} — {x.safe_clicks} simple click call(s) routed to shared motion" for x in changed)
+    lines.extend(f"- {x.path} — {x.safe_clicks} simple click call(s) routed to shared motion; {x.semantic_dimensions} screen-padding token(s) centralized" for x in changed)
     if not changed: lines.append("- No eligible source call sites found.")
     lines+=["","## Review candidates","",f"- Remaining Compose clickable calls: **{sum(x.raw_clicks for x in results)}**",f"- Raw dp literals: **{sum(x.raw_dp for x in results)}**",f"- Animation API calls: **{sum(x.animation_calls for x in results)}**","","Review signals only; custom indications, interaction sources, enabled state, roles, labels, long-click behavior, and nontrivial callbacks are not rewritten.","","## Migration boundaries","","- Inventories every declared Gradle module and repository Rust/JNI source.","- Automatic Compose interaction edits run only where presentation-core is a declared dependency.","- Rust/JNI signatures, persistence, networking, Android lifecycle, permissions, navigation, and build logic are never rewritten by regex.","- Feature-specific migrations require ownership review and tests; scanning is not proof that a domain is migrated.","- No APK build is performed by this workflow.",""]
     return "\n".join(lines)
@@ -164,7 +164,7 @@ def main()->int:
             result=FileResult(p.relative_to(root).as_posix(),mod); original=p.read_text(encoding="utf-8")
             if imp:
                 updated,measured=migrate_source(original,imp)
-                result.safe_clicks=measured.safe_clicks; result.raw_clicks=measured.raw_clicks
+                result.safe_clicks=measured.safe_clicks; result.semantic_dimensions=measured.semantic_dimensions; result.raw_clicks=measured.raw_clicks
                 result.raw_dp=measured.raw_dp; result.animation_calls=measured.animation_calls
                 result.changed=measured.changed
                 if args.mode=="apply" and result.changed: p.write_text(updated,encoding="utf-8")

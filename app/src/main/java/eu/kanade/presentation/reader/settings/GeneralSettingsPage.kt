@@ -169,7 +169,7 @@ internal fun ColumnScope.GeneralPage(viewModel: ReaderSettingsViewModel) {
                 label = stringResource(MR.strings.pref_flash_duration),
                 valueText = stringResource(MR.strings.pref_flash_duration_summary, flashMillis),
                 onChange = { flashMillisPref.set(it * ReaderPreferences.MILLI_CONVERSION) },
-                pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                pillColor = DS.Surface.highest(),
             )
             SliderItem(
                 value = flashInterval,

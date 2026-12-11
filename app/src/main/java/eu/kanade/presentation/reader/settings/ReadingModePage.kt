@@ -2,13 +2,13 @@
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import eu.kanade.presentation.design.DS
 import eu.kanade.domain.entries.manga.model.readerOrientation
 import eu.kanade.domain.entries.manga.model.readingMode
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
@@ -43,6 +43,7 @@ internal fun ColumnScope.ReadingModePage(viewModel: ReaderSettingsViewModel) {
             FilterChip(
                 selected = it == readingMode,
                 onClick = { viewModel.onChangeReadingMode(it) },
+                shape = DS.radiusPill,
                 label = { Text(stringResource(it.stringRes)) },
             )
         }
@@ -62,6 +63,7 @@ internal fun ColumnScope.ReadingModePage(viewModel: ReaderSettingsViewModel) {
                 FilterChip(
                     selected = it == dualPageView,
                     onClick = { viewModel.preferences.dualPageView.set(it) },
+                    shape = DS.radiusPill,
                     label = { Text(stringResource(it.titleRes)) },
                 )
             }
@@ -113,6 +115,7 @@ private fun ColumnScope.PagerViewerSettings(viewModel: ReaderSettingsViewModel) 
             FilterChip(
                 selected = imageScaleType == index + 1,
                 onClick = { viewModel.preferences.imageScaleType.set(index + 1) },
+                shape = DS.radiusPill,
                 label = { Text(stringResource(it)) },
             )
         }
@@ -136,6 +139,7 @@ private fun ColumnScope.PagerViewerSettings(viewModel: ReaderSettingsViewModel) 
             FilterChip(
                 selected = pageLayout == index,
                 onClick = { viewModel.preferences.pageLayout.set(index) },
+                shape = DS.radiusPill,
                 label = { Text(stringResource(text)) },
             )
         }
@@ -231,7 +235,7 @@ private fun ColumnScope.WebtoonViewerSettings(viewModel: ReaderSettingsViewModel
         onChange = {
             viewModel.preferences.webtoonSidePadding.set(it)
         },
-        pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        pillColor = DS.Surface.highest(),
     )
 
     CheckboxItem(

@@ -16,6 +16,7 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.entries.manga.model.readingMode
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.reader.components.ModeSelectionDialog
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
@@ -54,7 +55,7 @@ private fun DialogContent(
     readingMode: ReadingMode,
     onChangeReadingMode: (ReadingMode) -> Unit,
 ) {
-    var selected by remember { mutableStateOf(readingMode) }
+    var selected by remember(readingMode) { mutableStateOf(readingMode) }
 
     ModeSelectionDialog(
         onUseDefault = { onChangeReadingMode(ReadingMode.DEFAULT) }.takeIf { readingMode != ReadingMode.DEFAULT },
@@ -80,7 +81,7 @@ private fun DialogContent(
 @Composable
 private fun DialogContentPreview() {
     TachiyomiPreviewTheme {
-        Surface {
+        Surface(color = DS.Surface.screen()) {
             Column {
                 DialogContent(
                     readingMode = ReadingMode.DEFAULT,

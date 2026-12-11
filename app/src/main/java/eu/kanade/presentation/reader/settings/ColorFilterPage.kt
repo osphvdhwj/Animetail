@@ -53,7 +53,7 @@ internal fun ColumnScope.ColorFilterPage(viewModel: ReaderSettingsViewModel) {
             steps = 0,
             label = stringResource(MR.strings.pref_custom_brightness),
             onChange = { viewModel.preferences.customBrightnessValue.set(it) },
-            pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            pillColor = DS.Surface.highest(),
         )
     }
 

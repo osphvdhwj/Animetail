@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.entries.manga.model.readerOrientation
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.reader.components.ModeSelectionDialog
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
@@ -52,7 +53,7 @@ private fun DialogContent(
     orientation: ReaderOrientation,
     onChangeOrientation: (ReaderOrientation) -> Unit,
 ) {
-    var selected by remember { mutableStateOf(orientation) }
+    var selected by remember(orientation) { mutableStateOf(orientation) }
 
     ModeSelectionDialog(
         onUseDefault = {
@@ -82,7 +83,7 @@ private fun DialogContent(
 @Composable
 private fun DialogContentPreview() {
     TachiyomiPreviewTheme {
-        Surface {
+        Surface(color = DS.Surface.screen()) {
             Column {
                 DialogContent(
                     orientation = ReaderOrientation.DEFAULT,

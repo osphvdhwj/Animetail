@@ -12,8 +12,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.components.TabbedDialog
-import eu.kanade.presentation.components.TabbedDialogPaddings
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsViewModel
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -56,7 +56,7 @@ fun ReaderSettingsDialog(
 
             Column(
                 modifier = Modifier
-                    .padding(vertical = TabbedDialogPaddings.Vertical)
+                    .padding(vertical = DS.Spacing.dialogVertical)
                     .verticalScroll(rememberScrollState()),
             ) {
                 when (page) {

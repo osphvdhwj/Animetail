@@ -31,8 +31,7 @@ import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.tachiyomi.data.database.models.manga.toDomainChapter
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
@@ -97,7 +96,7 @@ private fun TransitionText(
 ) {
     Column(
         modifier = Modifier
-            .widthIn(max = 460.dp)
+            .widthIn(max = DS.Size.dialogMaxWidth)
             .fillMaxWidth(),
     ) {
         if (topChapter != null) {
@@ -108,7 +107,7 @@ private fun TransitionText(
                 downloaded = topChapterDownloaded,
             )
 
-            Spacer(Modifier.height(VerticalSpacerSize))
+            Spacer(Modifier.height(DS.Spacing.xl))
         } else {
             NoChapterNotification(
                 text = fallbackLabel,
@@ -152,8 +151,8 @@ private fun NoChapterNotification(
     ) {
         Row(
             modifier = Modifier
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(horizontal = DS.Spacing.md, vertical = DS.Spacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -224,7 +223,7 @@ private fun ChapterText(
     Column {
         ChapterHeaderText(
             text = header,
-            modifier = Modifier.padding(bottom = 4.dp),
+            modifier = Modifier.padding(bottom = DS.Spacing.xs),
         )
 
         Text(
@@ -235,15 +234,14 @@ private fun ChapterText(
                 }
                 append(name)
             },
-            fontSize = 20.sp,
             maxLines = 5,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.titleLarge,
             inlineContent = mapOf(
                 DOWNLOADED_ICON_ID to InlineTextContent(
                     Placeholder(
-                        width = 22.sp,
-                        height = 22.sp,
+                        width = MaterialTheme.typography.titleLarge.fontSize,
+                        height = MaterialTheme.typography.titleLarge.fontSize,
                         placeholderVerticalAlign = PlaceholderVerticalAlign.Center,
                     ),
                 ) {
@@ -260,7 +258,7 @@ private fun ChapterText(
                 text = it,
                 modifier = Modifier
                     .secondaryItemAlpha()
-                    .padding(top = 2.dp),
+                    .padding(top = DS.Spacing.xxs),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodySmall,
@@ -276,7 +274,6 @@ private val CardColor: CardColors
         contentColor = MaterialTheme.colorScheme.onSurface,
     )
 
-private val VerticalSpacerSize = 24.dp
 private const val DOWNLOADED_ICON_ID = "downloaded"
 
 private fun previewChapter(name: String, scanlator: String, chapterNumber: Double) = Chapter.create().copy(

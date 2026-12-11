@@ -77,6 +77,11 @@ object DS {
         val navigationItemStandardHorizontal = 11.dp
         val navigationItemStandardExpandedHorizontal = 14.dp
         val navigationLabelGap = 6.dp
+        val fabActionGap = 12.dp
+        val fabLabelGap = 10.dp
+        val fabActionInset = 4.dp
+        val fabLabelHorizontal = 12.dp
+        val fabLabelVertical = 6.dp
         val tabScrollableEdge = 13.dp
         val dialogHorizontal = 24.dp
         val dialogVertical = 8.dp
@@ -100,6 +105,11 @@ object DS {
         val navigationItemCompactHeight = 38.dp
         val navigationItemIconOnlyHeight = 40.dp
         val navigationItemStandardHeight = 44.dp
+        val fab = 56.dp
+        val fabSmall = 44.dp
+        val fabIcon = 24.dp
+        val fabIconLarge = 26.dp
+        val fabSmallIcon = 20.dp
     }
 
     /** Shared opacity values for overlays, disabled states, and subtle emphasis. */

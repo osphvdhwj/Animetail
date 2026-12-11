@@ -46,7 +46,7 @@ enum class FabContextMode {
 }
 
 /**
- * Context-aware WhatsApp 2026-style Floating Action Button that gracefully animates visibility,
+ * Context-aware Floating Action Button that gracefully animates visibility,
  * expands/collapses with scroll state, and optionally supports Speed Dial actions.
  */
 @Composable
@@ -102,7 +102,7 @@ fun AppFloatingActionButton(
                     Icon(
                         imageVector = icon,
                         contentDescription = label,
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(DS.Size.fabIcon),
                     )
                 },
                 onClick = onClick,
@@ -126,12 +126,12 @@ fun AppFloatingActionButton(
                     defaultElevation = 3.dp,
                     pressedElevation = 6.dp,
                 ),
-                modifier = Modifier.size(56.dp),
+                modifier = Modifier.size(DS.Size.fab),
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = label,
-                    modifier = Modifier.size(26.dp),
+                    modifier = Modifier.size(DS.Size.fabIconLarge),
                 )
             }
         }

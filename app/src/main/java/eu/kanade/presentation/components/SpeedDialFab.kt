@@ -60,7 +60,7 @@ data class SpeedDialItem(
 )
 
 /**
- * WhatsApp 2026-style Contextual Floating Action Button with Speed Dial.
+ * Contextual Floating Action Button with a shared, animated Speed Dial.
  *
  * Features:
  * - Collapses from Extended FAB (with label) to compact circle on scroll.
@@ -105,7 +105,7 @@ fun SpeedDialFab(
 
         Column(
             horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(DS.Spacing.fabActionGap),
         ) {
             AnimatedVisibility(
                 visible = isDialOpen,
@@ -114,8 +114,8 @@ fun SpeedDialFab(
             ) {
                 Column(
                     horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.padding(bottom = 4.dp, end = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(DS.Spacing.fabLabelGap),
+                    modifier = Modifier.padding(bottom = DS.Spacing.fabActionInset, end = DS.Spacing.fabActionInset),
                 ) {
                     items.forEachIndexed { index, item ->
                         SpeedDialActionRow(
@@ -141,7 +141,7 @@ fun SpeedDialFab(
                         Icon(
                             imageVector = mainIcon,
                             contentDescription = mainLabel,
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(DS.Size.fabIcon),
                         )
                     },
                     onClick = {
@@ -177,7 +177,7 @@ fun SpeedDialFab(
                         defaultElevation = 4.dp,
                         pressedElevation = 7.dp,
                     ),
-                    modifier = Modifier.size(56.dp),
+                    modifier = Modifier.size(DS.Size.fab),
                 ) {
                     Icon(
                         imageVector = if (isDialOpen) Icons.Default.Close else mainIcon,
@@ -227,7 +227,10 @@ private fun SpeedDialActionRow(
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                modifier = Modifier.padding(
+                    horizontal = DS.Spacing.fabLabelHorizontal,
+                    vertical = DS.Spacing.fabLabelVertical,
+                ),
             )
         }
 
@@ -250,12 +253,12 @@ private fun SpeedDialActionRow(
                 MaterialTheme.colorScheme.onSecondaryContainer
             },
             elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 2.dp),
-            modifier = Modifier.size(44.dp),
+            modifier = Modifier.size(DS.Size.fabSmall),
         ) {
             Icon(
                 imageVector = item.icon,
                 contentDescription = item.label,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(DS.Size.fabSmallIcon),
             )
         }
     }

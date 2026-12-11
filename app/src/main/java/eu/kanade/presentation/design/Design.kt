@@ -78,6 +78,11 @@ object DS {
         val navigationItemStandardHorizontal get() = CoreDS.Spacing.navigationItemStandardHorizontal
         val navigationItemStandardExpandedHorizontal get() = CoreDS.Spacing.navigationItemStandardExpandedHorizontal
         val navigationLabelGap get() = CoreDS.Spacing.navigationLabelGap
+        val fabActionGap get() = CoreDS.Spacing.fabActionGap
+        val fabLabelGap get() = CoreDS.Spacing.fabLabelGap
+        val fabActionInset get() = CoreDS.Spacing.fabActionInset
+        val fabLabelHorizontal get() = CoreDS.Spacing.fabLabelHorizontal
+        val fabLabelVertical get() = CoreDS.Spacing.fabLabelVertical
         val tabScrollableEdge get() = CoreDS.Spacing.tabScrollableEdge
         val dialogHorizontal get() = CoreDS.Spacing.dialogHorizontal
         val dialogVertical get() = CoreDS.Spacing.dialogVertical
@@ -100,6 +105,11 @@ object DS {
         val navigationItemCompactHeight get() = CoreDS.Size.navigationItemCompactHeight
         val navigationItemIconOnlyHeight get() = CoreDS.Size.navigationItemIconOnlyHeight
         val navigationItemStandardHeight get() = CoreDS.Size.navigationItemStandardHeight
+        val fab get() = CoreDS.Size.fab
+        val fabSmall get() = CoreDS.Size.fabSmall
+        val fabIcon get() = CoreDS.Size.fabIcon
+        val fabIconLarge get() = CoreDS.Size.fabIconLarge
+        val fabSmallIcon get() = CoreDS.Size.fabSmallIcon
     }
 
     object Opacity {

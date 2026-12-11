@@ -153,6 +153,7 @@ object DS {
         val badge get() = CoreDS.TypeScale.badge
         val compactLabel get() = CoreDS.TypeScale.compactLabel
         val headerWeight get() = CoreDS.TypeScale.headerWeight
+        val toolbarSearch get() = CoreDS.TypeScale.toolbarSearch
     }
 
     object SemanticColor {

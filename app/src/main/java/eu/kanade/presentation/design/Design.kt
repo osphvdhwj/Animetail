@@ -78,6 +78,9 @@ object DS {
         val navigationItemStandardHorizontal get() = CoreDS.Spacing.navigationItemStandardHorizontal
         val navigationItemStandardExpandedHorizontal get() = CoreDS.Spacing.navigationItemStandardExpandedHorizontal
         val navigationLabelGap get() = CoreDS.Spacing.navigationLabelGap
+        val tabScrollableEdge get() = CoreDS.Spacing.tabScrollableEdge
+        val dialogHorizontal get() = CoreDS.Spacing.dialogHorizontal
+        val dialogVertical get() = CoreDS.Spacing.dialogVertical
     }
 
     object Size {

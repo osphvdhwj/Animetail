@@ -77,6 +77,9 @@ object DS {
         val navigationItemStandardHorizontal = 11.dp
         val navigationItemStandardExpandedHorizontal = 14.dp
         val navigationLabelGap = 6.dp
+        val tabScrollableEdge = 13.dp
+        val dialogHorizontal = 24.dp
+        val dialogVertical = 8.dp
     }
 
     /** Canonical component dimensions and touch-target sizes. */

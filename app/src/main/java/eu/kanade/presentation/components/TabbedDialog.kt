@@ -37,8 +37,8 @@ import tachiyomi.presentation.core.components.material.TabText
 import tachiyomi.presentation.core.i18n.stringResource
 
 object TabbedDialogPaddings {
-    val Horizontal = 24.dp
-    val Vertical = 8.dp
+    val Horizontal = DS.Spacing.dialogHorizontal
+    val Vertical = DS.Spacing.dialogVertical
 }
 
 @Composable

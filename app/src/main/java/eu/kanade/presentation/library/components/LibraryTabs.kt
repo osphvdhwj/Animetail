@@ -9,7 +9,6 @@ import androidx.compose.material3.Tab
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.category.visualName
 import eu.kanade.presentation.design.DS
 import tachiyomi.domain.category.model.Category
@@ -26,7 +25,7 @@ internal fun LibraryTabs(
     val currentPageIndex = pagerState.currentPage.coerceIn(0, categories.lastIndex)
     PrimaryScrollableTabRow(
         selectedTabIndex = currentPageIndex,
-        edgePadding = 0.dp,
+        edgePadding = DS.Spacing.none,
         divider = {
             HorizontalDivider()
         },

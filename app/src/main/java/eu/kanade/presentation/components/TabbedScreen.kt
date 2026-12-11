@@ -24,7 +24,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.design.DS
@@ -163,7 +162,7 @@ private fun FlexibleTabRow(
     return if (scrollable) {
         PrimaryScrollableTabRow(
             selectedTabIndex = selectedTabIndex,
-            edgePadding = 13.dp,
+            edgePadding = DS.Spacing.tabScrollableEdge,
             divider = tabDivider,
             modifier = Modifier.zIndex(1f),
         ) {

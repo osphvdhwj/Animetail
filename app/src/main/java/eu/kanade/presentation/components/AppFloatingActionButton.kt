@@ -29,7 +29,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
+import tachiyomi.presentation.core.design.bouncyPress
 
 /**
  * Contextual Floating Action Button modes for quick actions across primary tabs and screens.

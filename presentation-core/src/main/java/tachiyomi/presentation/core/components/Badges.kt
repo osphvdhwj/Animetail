@@ -91,7 +91,7 @@ fun Badge(
         modifier = modifier
             .clip(shape)
             .background(color)
-            .padding(horizontal = 3.dp, vertical = 1.dp),
+            .padding(horizontal = DS.Spacing.badgeHorizontal, vertical = DS.Spacing.badgeVertical),
         color = iconColor,
         fontWeight = FontWeight.Medium,
         maxLines = 1,

@@ -141,7 +141,6 @@ fun OutlinedNumericChooser(
                 if (value < min) Text(stringResource(AYMR.strings.numeric_chooser_value_too_small))
             },
             modifier = Modifier.weight(1f),
-            shape = DS.radiusMedium,
             maxLines = 1,
             suffix = suffix,
             shape = DS.radiusMedium,

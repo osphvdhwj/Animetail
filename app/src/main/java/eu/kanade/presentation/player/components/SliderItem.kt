@@ -77,7 +77,8 @@ fun SliderItem(
         val stepCount = (max - min).let { if (it in 1..15) it - 1 else 0 }
         DesignSlider(
             value = value,
-            onValueChange = { newValue ->.coerceIn(min, max)
+            onValueChange = { rawValue ->
+                val newValue = rawValue.coerceIn(min, max)
                 if (newValue != value) {
                     onChange(newValue)
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)

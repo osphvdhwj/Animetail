@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.bouncyClickable
+import tachiyomi.presentation.core.design.appearanceSurface
 
 /**
  * Shared quick action tile using standard Material 3 surface styling.
@@ -38,13 +39,22 @@ fun QuickActionTile(
 ) {
     Surface(
         shape = DS.radiusBento,
-        color = DS.Surface.raised(),
-        tonalElevation = DS.elevationSubtle,
-        modifier = modifier.bouncyClickable(
-            pressedScale = 0.97f,
-            shape = DS.radiusBento,
-            onClick = onClick,
-        ),
+        color = Color.Transparent,
+        tonalElevation = DS.elevationNone,
+        modifier = modifier
+            .appearanceSurface(
+                shape = DS.radiusBento,
+                containerColor = DS.Surface.raised(),
+                accentTint = accentColor,
+                borderColor = DS.Surface.outline(),
+                borderWidth = DS.strokeHairline,
+                shadowElevation = DS.elevationSubtle,
+            )
+            .bouncyClickable(
+                pressedScale = 0.97f,
+                shape = DS.radiusBento,
+                onClick = onClick,
+            ),
     ) {
         Column(
             modifier = Modifier

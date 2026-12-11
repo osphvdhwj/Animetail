@@ -2,9 +2,9 @@
 package eu.kanade.presentation.components
 
 import eu.kanade.presentation.design.DS
+import tachiyomi.presentation.core.design.appearanceSurface
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,8 +33,16 @@ fun ConnectionsLogoIcon(
 
     Box(
         modifier = modifier
+            
             .size(DS.Spacing.touchTarget)
-            .background(color = Color(service.getLogoColor()), shape = MaterialTheme.shapes.medium)
+            .appearanceSurface(
+                shape = MaterialTheme.shapes.medium,
+                containerColor = Color(service.getLogoColor()),
+                accentTint = MaterialTheme.colorScheme.primary,
+                borderColor = MaterialTheme.colorScheme.outlineVariant,
+                borderWidth = 0.dp,
+                shadowElevation = DS.elevationNone,
+            )
             .padding(DS.Spacing.xs),
         contentAlignment = Alignment.Center,
     ) {

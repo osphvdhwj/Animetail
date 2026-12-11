@@ -1,7 +1,7 @@
 package eu.kanade.presentation.entries.anime.components
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
+import eu.kanade.presentation.design.bouncyCombinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -124,7 +124,7 @@ fun AnimeEpisodeListItem(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .combinedClickable(
+                    .bouncyCombinedClickable(
                         onClick = onClick,
                         onLongClick = onLongClick,
                     )

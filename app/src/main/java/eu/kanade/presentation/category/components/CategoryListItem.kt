@@ -2,7 +2,7 @@ package eu.kanade.presentation.category.components
 
 import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import eu.kanade.presentation.design.bouncyClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -71,7 +71,7 @@ fun ReorderableCollectionItemScope.CategoryListItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onRename)
+                .bouncyClickable(onClick = onRename)
                 .padding(vertical = DS.Spacing.sm)
                 .padding(start = DS.Spacing.lg, end = DS.Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,

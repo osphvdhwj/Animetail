@@ -1,6 +1,6 @@
 ﻿package eu.kanade.presentation.browse
 
-import androidx.compose.foundation.combinedClickable
+import eu.kanade.presentation.design.bouncyCombinedClickable
 import eu.kanade.presentation.design.glassSurface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Row
@@ -28,7 +28,7 @@ fun BaseBrowseItem(
                 shape = DS.radiusCard,
                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             )
-            .combinedClickable(
+            .bouncyCombinedClickable(
                 onClick = onClickItem,
                 onLongClick = onLongClickItem,
             )

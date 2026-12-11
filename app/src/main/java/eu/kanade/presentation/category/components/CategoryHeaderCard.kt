@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.glassSurface
 import eu.kanade.tachiyomi.util.system.toast
 
 /**
@@ -78,7 +79,9 @@ fun CategoryHeaderCard(
             shape = DS.radiusHero,
             color = Color.Transparent,
             tonalElevation = DS.Spacing.xxs,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .glassSurface(shape = DS.radiusHero, containerColor = Color.Transparent),
         ) {
             Box(
                 modifier = Modifier
@@ -166,7 +169,10 @@ fun Category2x4PresetBar(
         shape = DS.radiusBento,
         color = MaterialTheme.colorScheme.surfaceContainer,
         tonalElevation = 1.dp,
-        modifier = modifier,
+        modifier = modifier.glassSurface(
+            shape = DS.radiusBento,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ),
     ) {
         Column(
             modifier = Modifier
@@ -360,6 +366,10 @@ fun EmptyCategoryCard(
         tonalElevation = 1.dp,
         modifier = modifier
             .fillMaxWidth()
+            .glassSurface(
+                shape = DS.radiusBento,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            )
             .padding(DS.Spacing.xxl),
     ) {
         Column(

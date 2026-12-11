@@ -1,6 +1,6 @@
 ﻿package eu.kanade.presentation.entries.manga.components
 
-import androidx.compose.foundation.combinedClickable
+import eu.kanade.presentation.design.bouncyCombinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -94,7 +94,7 @@ fun MangaChapterListItem(
         Row(
             modifier = modifier
                 .selectedBackground(selected)
-                .combinedClickable(
+                .bouncyCombinedClickable(
                     onClick = onClick,
                     onLongClick = onLongClick,
                 )

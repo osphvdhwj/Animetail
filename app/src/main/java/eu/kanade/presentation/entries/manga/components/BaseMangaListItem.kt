@@ -1,6 +1,6 @@
 ﻿package eu.kanade.presentation.entries.manga.components
 
-import androidx.compose.foundation.combinedClickable
+import eu.kanade.presentation.design.bouncyCombinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -32,7 +32,7 @@ fun BaseMangaListItem(
 ) {
     Row(
         modifier = modifier
-            .combinedClickable(
+            .bouncyCombinedClickable(
                 onClick = onClickItem,
                 onLongClick = onLongClickItem,
             )

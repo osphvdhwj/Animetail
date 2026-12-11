@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.DialogProperties
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.glassSurface
 import tachiyomi.presentation.core.components.material.AlertDialogContent
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -31,10 +32,11 @@ fun AppAlertDialog(
         properties = properties,
     ) {
         Surface(
+            modifier = Modifier.glassSurface(shape = DS.radiusBento, containerColor = DS.Surface.raised(), shadowElevation = DS.elevationMedium),
             shape = DS.radiusBento,
-            color = DS.Surface.raised(),
+            color = androidx.compose.ui.graphics.Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
-            tonalElevation = DS.elevationMedium,
+            tonalElevation = DS.Spacing.none,
         ) {
             AlertDialogContent(
                 icon = icon,

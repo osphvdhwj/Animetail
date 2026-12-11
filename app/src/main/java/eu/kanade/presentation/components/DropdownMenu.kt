@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.window.PopupProperties
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import androidx.compose.material3.DropdownMenu as ComposeDropdownMenu
@@ -54,6 +55,7 @@ fun RadioMenuItem(
     onClick: () -> Unit,
 ) {
     DropdownMenuItem(
+        modifier = modifier.bouncyPress(),
         text = text,
         onClick = onClick,
         trailingIcon = {
@@ -70,7 +72,6 @@ fun RadioMenuItem(
                 )
             }
         },
-        modifier = modifier,
     )
 }
 
@@ -85,6 +86,7 @@ fun NestedMenuItem(
 
     Box {
         DropdownMenuItem(
+            modifier = modifier.bouncyPress(),
             text = text,
             onClick = { nestedExpanded = true },
             trailingIcon = {

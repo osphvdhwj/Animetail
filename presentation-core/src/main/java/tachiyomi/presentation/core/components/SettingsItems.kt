@@ -2,7 +2,6 @@ package tachiyomi.presentation.core.components
 
 import android.view.MotionEvent
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -72,6 +71,7 @@ import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.Slider
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.design.DS
+import tachiyomi.presentation.core.design.bouncyClickable
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.header
 import tachiyomi.presentation.core.util.collectAsState
@@ -377,8 +377,9 @@ fun TriStateItem(
 ) {
     Row(
         modifier = Modifier
-            .clickable(
+            .bouncyClickable(
                 enabled = enabled && onClick != null,
+                shape = DS.radiusCard,
                 onClick = {
                     when (state) {
                         TriState.DISABLED -> onClick?.invoke(TriState.ENABLED_IS)
@@ -630,7 +631,7 @@ private fun BaseSettingsItem(
 ) {
     Row(
         modifier = Modifier
-            .clickable(onClick = onClick)
+            .bouncyClickable(shape = DS.radiusCard, onClick = onClick)
             .fillMaxWidth()
             .padding(
                 horizontal = SettingsItemsPaddings.Horizontal,

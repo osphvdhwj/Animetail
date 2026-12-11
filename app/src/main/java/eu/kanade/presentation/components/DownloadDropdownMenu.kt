@@ -5,6 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.DpOffset
+import eu.kanade.presentation.design.bouncyPress
 import eu.kanade.presentation.manga.DownloadAction
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.pluralStringResource
@@ -62,6 +63,7 @@ private fun DownloadDropdownMenuItems(
 
     options.map { (downloadAction, string) ->
         DropdownMenuItem(
+            modifier = Modifier.bouncyPress(),
             text = { Text(text = string) },
             onClick = {
                 onDownloadClicked(downloadAction)

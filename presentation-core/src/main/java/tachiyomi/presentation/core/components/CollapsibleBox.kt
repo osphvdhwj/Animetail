@@ -9,8 +9,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,7 +20,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import tachiyomi.presentation.core.design.DS
+import tachiyomi.presentation.core.design.bouncyClickable
 import tachiyomi.presentation.core.theme.header
 
 @Composable
@@ -44,7 +42,6 @@ fun CollapsibleBox(
     content: @Composable () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(startExpanded) }
-    val interactionSource = remember { MutableInteractionSource() }
     val chevronRotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
         animationSpec = DS.Motion.pop(),
@@ -69,11 +66,7 @@ fun CollapsibleBox(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(
-                    interactionSource = interactionSource,
-                    indication = ripple(bounded = true),
-                    onClick = { expanded = !expanded },
-                )
+                .bouncyClickable(shape = DS.radiusCard, onClick = { expanded = !expanded })
                 .padding(horizontal = DS.Spacing.xxl, vertical = DS.Spacing.listItemVertical),
             verticalAlignment = Alignment.CenterVertically,
         ) {

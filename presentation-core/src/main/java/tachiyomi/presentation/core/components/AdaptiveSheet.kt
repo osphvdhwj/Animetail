@@ -53,6 +53,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import tachiyomi.presentation.core.design.DS
+import tachiyomi.presentation.core.design.glassSurface
 import kotlin.math.roundToInt
 
 @Composable
@@ -101,9 +102,10 @@ fun AdaptiveSheet(
                     )
                     .systemBarsPadding()
                     .padding(vertical = DS.Spacing.lg)
-                    .then(modifier),
+                    .then(modifier)
+                    .glassSurface(shape = DS.radiusBento, containerColor = overlayColor),
                 shape = DS.radiusBento,
-                color = overlayColor,
+                color = Color.Transparent,
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 content = {
                     BackHandler(
@@ -186,9 +188,10 @@ fun AdaptiveSheet(
                         orientation = Orientation.Vertical,
                         enabled = enableImplicitDismiss,
                         flingBehavior = flingBehavior,
-                    ),
+                    )
+                    .glassSurface(shape = DS.radiusSheetTop, containerColor = overlayColor),
                 shape = DS.radiusSheetTop,
-                color = overlayColor,
+                color = Color.Transparent,
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 content = {
                     BackHandler(

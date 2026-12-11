@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.TextUnit
 import tachiyomi.presentation.core.design.DS
+import tachiyomi.presentation.core.design.glassSurface
 
 @Composable
 fun Pill(
@@ -23,9 +24,9 @@ fun Pill(
     style: TextStyle = LocalTextStyle.current,
 ) {
     Surface(
-        modifier = modifier,
+        modifier = modifier.glassSurface(shape = DS.radiusPill, containerColor = color),
         shape = DS.radiusPill,
-        color = color,
+        color = androidx.compose.ui.graphics.Color.Transparent,
         contentColor = contentColor,
     ) {
         Box(

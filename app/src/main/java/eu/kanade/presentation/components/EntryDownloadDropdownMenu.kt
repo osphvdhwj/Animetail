@@ -4,6 +4,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import eu.kanade.presentation.design.bouncyPress
 import eu.kanade.presentation.entries.DownloadAction
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
@@ -38,6 +39,7 @@ fun EntryDownloadDropdownMenu(
     ) {
         options.map { (downloadAction, string) ->
             DropdownMenuItem(
+                modifier = Modifier.bouncyPress(),
                 text = { Text(text = string) },
                 onClick = {
                     onDownloadClicked(downloadAction)

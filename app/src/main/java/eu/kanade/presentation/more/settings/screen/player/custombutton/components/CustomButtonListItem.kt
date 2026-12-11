@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.more.settings.screen.player.custombutton.components
 
+import eu.kanade.presentation.design.DS
+
 import eu.kanade.presentation.design.bouncyClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,7 +26,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import tachiyomi.domain.custombuttons.model.CustomButton
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -44,10 +45,10 @@ fun ReorderableCollectionItemScope.CustomButtonListItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = MaterialTheme.padding.small)
+                .padding(vertical = DS.Spacing.sm)
                 .padding(
-                    start = MaterialTheme.padding.small,
-                    end = MaterialTheme.padding.medium,
+                    start = DS.Spacing.sm,
+                    end = DS.Spacing.lg,
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -55,7 +56,7 @@ fun ReorderableCollectionItemScope.CustomButtonListItem(
                 imageVector = Icons.Outlined.DragHandle,
                 contentDescription = null,
                 modifier = Modifier
-                    .padding(MaterialTheme.padding.medium)
+                    .padding(DS.Spacing.lg)
                     .draggableHandle(),
             )
 
@@ -95,9 +96,9 @@ fun ReorderableCollectionItemScope.CustomButtonListItem(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .padding(
-                    bottom = MaterialTheme.padding.medium,
-                    start = MaterialTheme.padding.medium,
-                    end = MaterialTheme.padding.medium,
+                    bottom = DS.Spacing.lg,
+                    start = DS.Spacing.lg,
+                    end = DS.Spacing.lg,
                 ),
         )
         HorizontalDivider()

@@ -35,7 +35,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
@@ -73,7 +72,7 @@ fun FormatDistributionCard(
     Surface(
         shape = DS.radiusHero,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 1.dp,
+        tonalElevation = DS.elevationSubtle,
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
@@ -83,11 +82,11 @@ fun FormatDistributionCard(
             // Header
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(DS.Spacing.statsCardHeaderGap),
             ) {
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(DS.Size.compactIconContainer)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.secondaryContainer),
                     contentAlignment = Alignment.Center,
@@ -119,7 +118,7 @@ fun FormatDistributionCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(10.dp)
+                    .height(DS.Size.statsBarHeight)
                     .clip(CircleShape),
             ) {
                 sortedFormats.forEachIndexed { index, entry ->
@@ -128,7 +127,7 @@ fun FormatDistributionCard(
                     Box(
                         modifier = Modifier
                             .weight(weight)
-                            .height(10.dp)
+                            .height(DS.Size.statsBarHeight)
                             .background(color),
                     )
                 }
@@ -151,7 +150,7 @@ fun FormatDistributionCard(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(10.dp)
+                                    .size(DS.Size.statsLegendMarkerSize)
                                     .clip(CircleShape)
                                     .background(color),
                             )

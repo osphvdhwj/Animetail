@@ -33,7 +33,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
@@ -105,9 +104,9 @@ fun ScoreDistributionBarChart(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(130.dp)
+                .height(DS.Size.scoreDistributionChartHeight)
                 .padding(vertical = DS.Spacing.xs),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.compact),
             verticalAlignment = Alignment.Bottom,
         ) {
             (1..10).forEach { score ->
@@ -149,17 +148,17 @@ fun ScoreDistributionBarChart(
                         textAlign = TextAlign.Center,
                     )
 
-                    Spacer(modifier = Modifier.height(2.dp))
+                    Spacer(modifier = Modifier.height(DS.Spacing.tight))
 
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .fillMaxHeight(fraction = animatedHeight.coerceIn(0.04f, 1f))
-                            .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+                            .clip(RoundedCornerShape(topStart = DS.Spacing.inline, topEnd = DS.Spacing.inline))
                             .background(if (count > 0) barColor else MaterialTheme.colorScheme.surfaceContainerHighest),
                     )
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(DS.Spacing.compact))
 
                     Text(
                         text = score.toString(),

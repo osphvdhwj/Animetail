@@ -145,6 +145,7 @@ object DS {
         val historyMetadataGap = 5.dp
         val paceCardSectionGap = 14.dp
         val paceCardHeaderGap = 10.dp
+        val statsCardHeaderGap = 10.dp
     }
 
     /** Canonical component dimensions and touch-target sizes. */
@@ -200,6 +201,9 @@ object DS {
         val paceProgressTrackHeight = 8.dp
         val paceMetricDividerHeight = 28.dp
         val timeWidgetIconContainer = 52.dp
+        val statsBarHeight = 10.dp
+        val statsLegendMarkerSize = 10.dp
+        val scoreDistributionChartHeight = 130.dp
         val categoryIndicatorHeight = 28.dp
         val compactIconContainer = 36.dp
         val iconSmallPlus = 18.dp

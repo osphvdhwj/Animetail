@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.more.settings.screen.player.custombutton.components
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,7 +28,6 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 import tachiyomi.domain.custombuttons.model.CustomButton
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.components.material.Scaffold
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.material.topSmallPaddingValues
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
@@ -116,8 +117,8 @@ private fun CustomButtonContent(
         state = lazyListState,
         contentPadding = paddingValues +
             topSmallPaddingValues +
-            PaddingValues(horizontal = MaterialTheme.padding.medium),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+            PaddingValues(horizontal = DS.Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
     ) {
         items(
             items = customButtonsState,

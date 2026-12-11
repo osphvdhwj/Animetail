@@ -49,8 +49,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import eu.kanade.presentation.entries.components.DotSeparatorText
@@ -165,7 +163,7 @@ fun AnimeEpisodeListItem(
                             val titleLines = if (previewUrl == null) 1 else 2
                             Text(
                                 text = title,
-                                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 14.sp),
+                                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = DS.TypeScale.body),
                                 modifier = Modifier.weight(1f),
                                 maxLines = titleLines,
                                 minLines = titleLines,
@@ -226,7 +224,7 @@ fun AnimeEpisodeListItem(
                         .fillMaxWidth()
                         .padding(horizontal = DS.Spacing.lg)
                         .padding(bottom = DS.Size.entryEpisodeMetadataGap)
-                        .height(3.dp)
+                        .height(DS.Size.historyProgressHeight)
                         .clip(DS.radiusPill),
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.7f),
@@ -344,7 +342,7 @@ fun NextEpisodeAiringListItem(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 14.sp),
+                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = DS.TypeScale.body),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.alpha(SECONDARY_ALPHA),

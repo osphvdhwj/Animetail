@@ -7,10 +7,12 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 KOTLIN = ROOT / "app/src/main/java/eu/kanade/tachiyomi/rust/RustCoreEngine.kt"
-RUST = ROOT / "rust/animetail_core/src/jni_bridge.rs"
+RUST_BRIDGE = ROOT / "rust/animetail_core/src/jni_bridge.rs"
+RUST_BRIDGE_MODULES = RUST_BRIDGE.parent / "jni_bridge"
 
 kotlin_source = KOTLIN.read_text(encoding="utf-8")
-rust_source = RUST.read_text(encoding="utf-8")
+rust_sources = [RUST_BRIDGE, *sorted(RUST_BRIDGE_MODULES.rglob("*.rs"))]
+rust_source = "\\n".join(path.read_text(encoding="utf-8") for path in rust_sources)
 
 kotlin_names = re.findall(r"private\s+external\s+fun\s+(native[A-Za-z0-9_]+)", kotlin_source)
 rust_names = re.findall(

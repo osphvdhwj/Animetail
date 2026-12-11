@@ -3,6 +3,13 @@
 This crate builds the native Rust engine loaded by
 `eu.kanade.tachiyomi.rust.RustCoreEngine`.
 
+## JNI module boundaries
+
+JNI exports are grouped by responsibility under `src/jni_bridge/` and declared
+from `src/jni_bridge.rs`. Keep each module's exported method names synchronized
+with `RustCoreEngine.kt`; `rust/scripts/check_jni_parity.py` scans the bridge
+entry point and all nested JNI modules so splitting the bridge cannot hide drift.
+
 ## Local checks
 
 Run from this directory:

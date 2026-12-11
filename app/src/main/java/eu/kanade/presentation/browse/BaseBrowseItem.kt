@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
 
 @Composable
@@ -29,7 +28,7 @@ fun BaseBrowseItem(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             accentTint = MaterialTheme.colorScheme.primary,
             borderColor = DS.Surface.outline(),
-            borderWidth = 0.dp,
+            borderWidth = DS.Spacing.none,
             shadowElevation = DS.elevationNone,
             )
             .bouncyCombinedClickable(

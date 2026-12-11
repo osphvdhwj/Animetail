@@ -1,5 +1,6 @@
 ﻿package eu.kanade.presentation.browse.anime
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,7 +34,6 @@ import eu.kanade.tachiyomi.ui.entries.anime.RelatedAnime
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
@@ -140,7 +140,7 @@ fun RelatedAnimeTitle(
 ) {
     Row(
         modifier = modifier
-            .padding(top = MaterialTheme.padding.small)
+            .padding(top = DS.Spacing.sm)
             .fillMaxWidth()
             .let {
                 if (onLongClick == null) {
@@ -154,8 +154,8 @@ fun RelatedAnimeTitle(
     ) {
         Column(
             modifier = Modifier.padding(
-                top = MaterialTheme.padding.small,
-                bottom = MaterialTheme.padding.extraSmall,
+                top = DS.Spacing.sm,
+                bottom = DS.Spacing.xs,
             ),
         ) {
             Text(
@@ -184,13 +184,13 @@ fun RelatedAnimesLoadingItem() {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(MaterialTheme.padding.medium),
+            .padding(DS.Spacing.lg),
         horizontalArrangement = Arrangement.Center,
     ) {
         CircularProgressIndicator(
             modifier = Modifier
-                .size(24.dp),
-            strokeWidth = 2.dp,
+                .size(DS.Size.iconLarge),
+            strokeWidth = DS.strokeThick,
         )
     }
 }

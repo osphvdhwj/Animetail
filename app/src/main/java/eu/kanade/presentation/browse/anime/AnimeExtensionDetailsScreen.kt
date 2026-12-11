@@ -61,7 +61,6 @@ import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -223,10 +222,10 @@ private fun DetailsHeader(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = MaterialTheme.padding.medium)
+                .padding(horizontal = DS.Spacing.lg)
                 .padding(
-                    top = MaterialTheme.padding.medium,
-                    bottom = MaterialTheme.padding.small,
+                    top = DS.Spacing.lg,
+                    bottom = DS.Spacing.sm,
                 )
                 .clickable {
                     val extDebugInfo = buildString {
@@ -281,8 +280,8 @@ private fun DetailsHeader(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(
-                    horizontal = MaterialTheme.padding.extraLarge,
-                    vertical = MaterialTheme.padding.small,
+                    horizontal = DS.Spacing.xxxl,
+                    vertical = DS.Spacing.sm,
                 ),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
@@ -319,9 +318,9 @@ private fun DetailsHeader(
 
         Row(
             modifier = Modifier
-                .padding(horizontal = MaterialTheme.padding.medium)
-                .padding(top = MaterialTheme.padding.small),
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
+                .padding(horizontal = DS.Spacing.lg)
+                .padding(top = DS.Spacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.lg),
         ) {
             OutlinedButton(
                 modifier = Modifier.weight(1f),
@@ -344,7 +343,7 @@ private fun DetailsHeader(
         }
 
         TextPreferenceWidget(
-            modifier = Modifier.padding(horizontal = MaterialTheme.padding.small),
+            modifier = Modifier.padding(horizontal = DS.Spacing.sm),
             title = stringResource(MR.strings.pref_incognito_mode),
             subtitle = stringResource(MR.strings.pref_incognito_mode_extension_summary),
             icon = ImageVector.vectorResource(R.drawable.ic_glasses_24dp),

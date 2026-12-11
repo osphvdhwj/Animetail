@@ -53,7 +53,6 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.ListGroupHeader
 import tachiyomi.presentation.core.components.material.Scaffold
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
@@ -115,7 +114,7 @@ fun GlobalAnimeSearchScreen(
                         FlowRow(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = MaterialTheme.padding.medium),
+                                .padding(horizontal = DS.Spacing.lg),
                             horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
                             verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
                         ) {
@@ -149,7 +148,7 @@ fun GlobalAnimeSearchScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(paddingValues)
-                            .padding(horizontal = MaterialTheme.padding.large),
+                            .padding(horizontal = DS.Spacing.xxl),
                         contentAlignment = Alignment.Center,
                     ) {
                         Column(
@@ -229,7 +228,7 @@ internal fun GlobalSearchContent(
                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f),
                         modifier = Modifier
                             .animateItem()
-                            .padding(horizontal = MaterialTheme.padding.small, vertical = DS.Spacing.xs),
+                            .padding(horizontal = DS.Spacing.sm, vertical = DS.Spacing.xs),
                     ) {
                         Column {
                             Row(
@@ -237,8 +236,8 @@ internal fun GlobalSearchContent(
                                     .fillMaxWidth()
                                     .clickable { onClickSource(source) }
                                     .padding(
-                                        start = MaterialTheme.padding.small,
-                                        end = MaterialTheme.padding.extraSmall,
+                                        start = DS.Spacing.sm,
+                                        end = DS.Spacing.xs,
                                         top = DS.Spacing.xs,
                                         bottom = DS.Spacing.xs,
                                     ),

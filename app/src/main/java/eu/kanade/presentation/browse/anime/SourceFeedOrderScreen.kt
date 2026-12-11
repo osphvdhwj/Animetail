@@ -1,5 +1,6 @@
 ﻿package eu.kanade.presentation.browse.anime
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,7 +20,6 @@ import tachiyomi.domain.source.anime.model.FeedSavedSearch
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.Scaffold
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.material.topSmallPaddingValues
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
@@ -72,8 +72,8 @@ fun SourceFeedOrderScreen(
                 LazyColumn(
                     state = lazyListState,
                     contentPadding = paddingValues + topSmallPaddingValues +
-                        PaddingValues(horizontal = MaterialTheme.padding.medium),
-                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                        PaddingValues(horizontal = DS.Spacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
                 ) {
                     itemsIndexed(
                         items = feeds,

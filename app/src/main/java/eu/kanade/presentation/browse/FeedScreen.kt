@@ -54,7 +54,6 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.PullRefresh
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.material.topSmallPaddingValues
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
@@ -278,7 +277,7 @@ fun FeedAddDialog(
                             isStub = false,
                         )
                         AnimeSourceIcon(source = source)
-                        Spacer(modifier = Modifier.width(MaterialTheme.padding.extraSmall))
+                        Spacer(modifier = Modifier.width(DS.Spacing.xs))
                         Text(text = option.source.getNameForAnimeInfo())
                     }
                     is FeedSourceOption.Manga -> {
@@ -290,7 +289,7 @@ fun FeedAddDialog(
                             isStub = false,
                         )
                         MangaSourceIcon(source = source)
-                        Spacer(modifier = Modifier.width(MaterialTheme.padding.extraSmall))
+                        Spacer(modifier = Modifier.width(DS.Spacing.xs))
                         Text(text = option.source.getNameForMangaInfo())
                     }
                 }
@@ -407,7 +406,7 @@ fun <T> RadioSelectorSearchable(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 RadioButton(selected == index, onClick = null)
-                Spacer(Modifier.width(MaterialTheme.padding.extraSmall))
+                Spacer(Modifier.width(DS.Spacing.xs))
                 Text(option, maxLines = 1)
             }
         }
@@ -437,7 +436,7 @@ fun RadioSelectorSearchable(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 RadioButton(selected == index, onClick = null)
-                Spacer(Modifier.width(MaterialTheme.padding.extraSmall))
+                Spacer(Modifier.width(DS.Spacing.xs))
                 option()
             }
         }

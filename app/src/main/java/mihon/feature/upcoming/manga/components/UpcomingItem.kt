@@ -1,6 +1,5 @@
 package mihon.feature.upcoming.manga.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -14,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.design.bouncyClickable
 import eu.kanade.presentation.entries.components.ItemCover
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.entries.manga.model.asMangaCover
@@ -29,7 +29,7 @@ fun UpcomingItem(
 ) {
     Row(
         modifier = modifier
-            .clickable(onClick = onClick)
+            .bouncyClickable(onClick = onClick)
             .height(UpcomingItemHeight)
             .padding(
                 horizontal = MaterialTheme.padding.medium,

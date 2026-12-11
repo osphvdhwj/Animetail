@@ -1,7 +1,6 @@
 package eu.kanade.presentation.history.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyClickable
 
 data class RecentHistoryEntry(
     val id: Long,
@@ -138,7 +138,7 @@ private fun YouTubeHistoryCard(
         modifier = modifier
             .width(DS.Size.historyRailCardWidth)
             .clip(DS.radiusMedium)
-            .clickable(onClick = item.onClick)
+            .bouncyClickable(onClick = item.onClick)
             .padding(DS.Spacing.xs),
         verticalArrangement = Arrangement.spacedBy(DS.Spacing.compact),
     ) {

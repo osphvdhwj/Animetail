@@ -1,6 +1,5 @@
 ﻿package eu.kanade.presentation.browse.manga
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.browse.manga.components.BaseMangaSourceItem
+import eu.kanade.presentation.design.bouncyClickable
 import eu.kanade.tachiyomi.ui.browse.manga.source.MangaSourcesViewModel
 import eu.kanade.tachiyomi.ui.browse.manga.source.browse.BrowseMangaSourceViewModel.Listing
 import eu.kanade.tachiyomi.util.system.LocaleHelper
@@ -213,7 +213,7 @@ fun MangaSourceOptionsDialog(
                 Text(
                     text = stringResource(textId),
                     modifier = Modifier
-                        .clickable(onClick = onClickPin)
+                        .bouncyClickable(onClick = onClickPin)
                         .fillMaxWidth()
                         .padding(vertical = DS.Spacing.lg),
                 )
@@ -221,7 +221,7 @@ fun MangaSourceOptionsDialog(
                     Text(
                         text = stringResource(MR.strings.action_disable),
                         modifier = Modifier
-                            .clickable(onClick = onClickDisable)
+                            .bouncyClickable(onClick = onClickDisable)
                             .fillMaxWidth()
                             .padding(vertical = DS.Spacing.lg),
                     )
@@ -235,7 +235,7 @@ fun MangaSourceOptionsDialog(
                             stringResource(AYMR.strings.data_saver_exclude)
                         },
                         modifier = Modifier
-                            .clickable(onClick = onClickToggleDataSaver)
+                            .bouncyClickable(onClick = onClickToggleDataSaver)
                             .fillMaxWidth()
                             .padding(vertical = DS.Spacing.lg),
                     )

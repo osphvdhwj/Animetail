@@ -1,6 +1,5 @@
 ﻿package eu.kanade.presentation.more.settings.screen.advanced
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,6 +47,7 @@ import eu.kanade.presentation.browse.anime.components.AnimeSourceIcon
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
+import eu.kanade.presentation.design.bouncyClickable
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.animesource.model.FetchType
 import eu.kanade.tachiyomi.util.system.toast
@@ -233,7 +233,7 @@ class ClearAnimeDatabaseScreen : Screen() {
         Row(
             modifier = Modifier
                 .selectedBackground(isSelected)
-                .clickable(onClick = onClickSelect)
+                .bouncyClickable(onClick = onClickSelect)
                 .padding(horizontal = DS.Spacing.sm)
                 .height(DS.Size.listRowMinimum),
             verticalAlignment = Alignment.CenterVertically,

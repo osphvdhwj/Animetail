@@ -45,6 +45,13 @@ independent token values.
 - **New reusable component:** implement it in `:presentation-core` and expose it through the existing shared package.
 - **Feature-specific exception:** keep it local only when genuinely unique and document why.
 
+## Shared components already connected
+
+- Settings preference rows use the core spacing and press-motion tokens.
+- The Anime/Manga segmented pill uses shared spacing, icon sizing, semantic surfaces, and motion.
+- App bars use semantic Material 3 surfaces.
+- Floating navigation bars and quick-action tiles use shared dimensions, spacing, elevation, surfaces, and press feedback.
+
 ## Progressive migration
 
 Migrate duplicated styling whenever a screen is already being changed. Avoid blind repository-wide replacements: inspect each call site and preserve its interaction semantics. Track remaining local styles by feature and retire them progressively.

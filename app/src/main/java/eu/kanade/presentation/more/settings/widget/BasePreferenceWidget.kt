@@ -27,7 +27,6 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.bouncyClickable
 import eu.kanade.presentation.more.settings.LocalPreferenceGroupPosition
@@ -89,7 +88,6 @@ internal fun BasePreferenceWidget(
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 2,
                     style = MaterialTheme.typography.titleLarge,
-                    fontSize = TitleFontSize,
                 )
             }
             subcomponent?.invoke(this)
@@ -139,4 +137,3 @@ internal fun Modifier.highlightBackground(highlighted: Boolean): Modifier = comp
 internal val TrailingWidgetBuffer = DS.Spacing.lg
 internal val PrefsHorizontalPadding = DS.Spacing.settingsItemHorizontal
 internal val PrefsVerticalPadding = DS.Spacing.settingsItemVertical
-internal val TitleFontSize = 16.sp

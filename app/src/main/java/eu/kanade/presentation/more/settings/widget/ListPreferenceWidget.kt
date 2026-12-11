@@ -22,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AppAlertDialog
 import eu.kanade.presentation.design.DS
 import tachiyomi.i18n.MR
@@ -118,7 +117,7 @@ private fun DialogRow(
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge.merge(),
-            modifier = Modifier.padding(start = 24.dp),
+            modifier = Modifier.padding(start = DS.Spacing.md),
         )
     }
 }

@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.window.DialogProperties
+import eu.kanade.presentation.design.DS
 import kotlinx.coroutines.launch
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -59,6 +60,8 @@ fun EditTextPreferenceWidget(
             mutableStateOf(TextFieldValue(value))
         }
         AlertDialog(
+            shape = DS.radiusCard,
+            containerColor = DS.Surface.raised(),
             onDismissRequest = onDismissRequest,
             title = {
                 Column {

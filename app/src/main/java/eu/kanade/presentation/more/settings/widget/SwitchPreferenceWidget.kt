@@ -2,6 +2,7 @@
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Preview
 import androidx.compose.material3.Surface
@@ -10,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 
 @Composable
@@ -30,7 +32,9 @@ fun SwitchPreferenceWidget(
             Switch(
                 checked = checked,
                 onCheckedChange = null,
-                modifier = Modifier.padding(start = TrailingWidgetBuffer),
+                modifier = Modifier
+                    .padding(start = TrailingWidgetBuffer)
+                    .sizeIn(minWidth = DS.Size.touchTarget, minHeight = DS.Size.touchTarget),
             )
         },
         onPreferenceClick = { onCheckedChanged(!checked) },

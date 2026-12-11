@@ -12,9 +12,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import tachiyomi.i18n.aniyomi.AYMR
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.secondaryItemAlpha
 
@@ -24,10 +24,10 @@ internal fun InfoWidget(text: String) {
         modifier = Modifier
             .padding(
                 horizontal = PrefsHorizontalPadding,
-                vertical = MaterialTheme.padding.medium,
+                vertical = DS.Spacing.md,
             )
             .secondaryItemAlpha(),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.md),
     ) {
         Icon(
             imageVector = Icons.Outlined.Info,

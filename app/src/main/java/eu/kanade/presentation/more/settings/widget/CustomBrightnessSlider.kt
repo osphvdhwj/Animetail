@@ -17,7 +17,8 @@ import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.design.DS
+import androidx.compose.material3.MaterialTheme
 import com.github.skydoves.colorpicker.compose.BrightnessSlider
 import com.github.skydoves.colorpicker.compose.ColorPickerController
 
@@ -28,10 +29,10 @@ fun CustomBrightnessSlider(
     modifier: Modifier = Modifier,
 ) {
     // Define your colors and sizes directly
-    val borderColor = Color.LightGray // Color for the slider border
-    val thumbRadius = 12.dp // Example thumb radius
-    val trackHeight = 4.dp // Example track height
-    val borderSize = 1.dp // Example border size for the slider
+    val borderColor = MaterialTheme.colorScheme.outlineVariant
+    val thumbRadius = DS.Size.iconMedium / 2
+    val trackHeight = DS.strokeThick
+    val borderSize = DS.strokeHairline
 
     // Set up the paint for the thumb (wheel)
     val wheelPaint = Paint().apply {
@@ -72,7 +73,7 @@ fun CustomBrightnessSlider(
     }
 
     // Obtain the Composable's size for the gradient background
-    val sliderWidth = 20.dp // Example width, adjust to your needs
+    val sliderWidth = DS.Size.controlStandard
     val sliderHeight = thumbRadius * 2 // The height is double the thumb radius
     val gradientBitmap = rememberSliderGradientBitmap(
         width = sliderWidth, // Subtract the thumb radii from the total width

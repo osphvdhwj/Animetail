@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import eu.kanade.domain.ui.model.ThemeMode
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -34,7 +33,6 @@ internal fun AppThemeModePreferenceWidget(
             ) {
                 options.onEachIndexed { index, (mode, labelRes) ->
                     SegmentedButton(
-                        modifier = Modifier.bouncyPress(),
                         checked = mode == value,
                         onCheckedChange = { onItemClick(mode) },
                         shape = SegmentedButtonDefaults.itemShape(

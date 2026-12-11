@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import tachiyomi.presentation.core.design.DS
 
 @Composable
@@ -28,6 +29,7 @@ fun LabeledCheckbox(
             .clip(MaterialTheme.shapes.small)
             .fillMaxWidth()
             .heightIn(min = DS.Size.touchTarget)
+            .semantics { role = Role.Checkbox }
             .bouncyClickable(
                 enabled = enabled,
                 shape = MaterialTheme.shapes.small,

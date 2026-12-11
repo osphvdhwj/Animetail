@@ -3,7 +3,7 @@
 import eu.kanade.presentation.design.DS
 
 import android.annotation.SuppressLint
-import eu.kanade.presentation.design.bouncyClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -90,7 +90,8 @@ fun <T> TriStateListDialog(
                             val state = selected[index]
                             Row(
                                 modifier = Modifier
-                                    .bouncyClickable(shape = MaterialTheme.shapes.small, onClick = {
+                                    .clip(MaterialTheme.shapes.small)
+                                    .clickable {
                                         selected[index] = when (state) {
                                             State.UNCHECKED -> State.CHECKED
 
@@ -99,7 +100,7 @@ fun <T> TriStateListDialog(
 
                                             State.INVERSED -> State.UNCHECKED
                                         }
-                                    })
+                                    }
                                     .defaultMinSize(minHeight = DS.Size.touchTarget)
                                     .fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,

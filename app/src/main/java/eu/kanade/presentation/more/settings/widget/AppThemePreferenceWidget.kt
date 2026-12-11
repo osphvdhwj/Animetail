@@ -3,7 +3,7 @@
 import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import eu.kanade.presentation.design.bouncyClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -149,7 +149,7 @@ fun AppThemePreviewItem(
             .padding(DS.Spacing.xs)
             .clip(DS.radiusMedium)
             .background(MaterialTheme.colorScheme.background)
-            .bouncyClickable(shape = DS.radiusMedium, onClick = onClick),
+            .clickable(onClick = onClick),
     ) {
         // App Bar
         Row(

@@ -154,7 +154,7 @@ fun BaseSortItem(label: String, icon: ImageVector?, onClick: () -> Unit) {
                     tint = MaterialTheme.colorScheme.primary,
                 )
             } else {
-                Spacer(modifier = Modifier.size(24.dp))
+                Spacer(modifier = Modifier.size(DS.Size.iconLarge))
             }
         },
         onClick = onClick,
@@ -254,7 +254,7 @@ fun BaseSliderItem(
         modifier = Modifier
             .fillMaxWidth()
             .then(modifier),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -545,7 +545,7 @@ fun OutlinedNumericChooser(
 
         OutlinedTextField(
             value = "%d".format(currentValue),
-            modifier = Modifier.widthIn(min = 140.dp),
+            modifier = Modifier.widthIn(min = DS.Size.settingsOptionMinWidth),
 
             onValueChange = {
                 // Don't allow multiple decimal points, non-numeric characters, or leading zeros
@@ -577,7 +577,7 @@ fun TextItem(
     OutlinedTextField(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 4.dp),
+            .padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = DS.Spacing.xs),
         label = { Text(text = label) },
         value = value,
         onValueChange = onChange,
@@ -595,7 +595,7 @@ fun SettingsChipRow(
         FlowRow(
             modifier = Modifier.padding(
                 start = SettingsItemsPaddings.Horizontal,
-                top = 0.dp,
+                top = DS.Spacing.none,
                 end = SettingsItemsPaddings.Horizontal,
                 bottom = SettingsItemsPaddings.Vertical,
             ),
@@ -610,7 +610,7 @@ fun SettingsIconGrid(labelRes: StringResource, content: LazyGridScope.() -> Unit
     Column {
         HeadingItem(labelRes)
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(128.dp),
+            columns = GridCells.Adaptive(DS.Size.settingsOptionGridCell),
             modifier = Modifier.padding(
                 start = SettingsItemsPaddings.Horizontal,
                 end = SettingsItemsPaddings.Horizontal,
@@ -638,7 +638,7 @@ private fun BaseSettingsItem(
                 vertical = SettingsItemsPaddings.Vertical,
             ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(24.dp),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xxl),
     ) {
         widget(this)
         Text(

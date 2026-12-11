@@ -150,6 +150,8 @@ object DS {
         val sheetHandleHeight get() = CoreDS.Size.sheetHandleHeight
         val scrollerThumbThickness get() = CoreDS.Size.scrollerThumbThickness
         val wheelPicker get() = CoreDS.Size.wheelPicker
+        val settingsOptionMinWidth get() = CoreDS.Size.settingsOptionMinWidth
+        val settingsOptionGridCell get() = CoreDS.Size.settingsOptionGridCell
         val browseSearchCardWidth get() = CoreDS.Size.browseSearchCardWidth
         val entryGridPadding get() = CoreDS.Size.entryGridPadding
         val castArtworkWidth get() = CoreDS.Size.castArtworkWidth

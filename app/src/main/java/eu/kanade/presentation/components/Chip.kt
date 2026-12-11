@@ -70,8 +70,8 @@ fun SuggestionChip(
     leadingIconColor = colors.leadingIconContentColor(enabled).value,
     trailingIconColor = colors.trailingIconContentColor(enabled).value,
     containerColor = colors.containerColor(enabled).value,
-    tonalElevation = elevation?.tonalElevation(enabled, interactionSource)?.value ?: 0.dp,
-    shadowElevation = elevation?.shadowElevation(enabled, interactionSource)?.value ?: 0.dp,
+    tonalElevation = elevation?.tonalElevation(enabled, interactionSource)?.value ?: DS.elevationNone,
+    shadowElevation = elevation?.shadowElevation(enabled, interactionSource)?.value ?: DS.elevationNone,
     minHeight = SuggestionChipDefaultsM3.Height,
     paddingValues = SuggestionChipPadding,
     shape = shape,
@@ -106,8 +106,8 @@ fun SuggestionChip(
     leadingIconColor = colors.leadingIconContentColor(enabled).value,
     trailingIconColor = colors.trailingIconContentColor(enabled).value,
     containerColor = colors.containerColor(enabled).value,
-    tonalElevation = elevation?.tonalElevation(enabled, interactionSource)?.value ?: 0.dp,
-    shadowElevation = elevation?.shadowElevation(enabled, interactionSource)?.value ?: 0.dp,
+    tonalElevation = elevation?.tonalElevation(enabled, interactionSource)?.value ?: DS.elevationNone,
+    shadowElevation = elevation?.shadowElevation(enabled, interactionSource)?.value ?: DS.elevationNone,
     minHeight = SuggestionChipDefaultsM3.Height,
     paddingValues = SuggestionChipPadding,
     shape = shape,
@@ -306,11 +306,11 @@ object SuggestionChipDefaults {
      */
     @Composable
     fun suggestionChipElevation(
-        defaultElevation: Dp = 0.0.dp,
+        defaultElevation: Dp = DS.elevationNone,
         pressedElevation: Dp = defaultElevation,
         focusedElevation: Dp = defaultElevation,
         hoveredElevation: Dp = defaultElevation,
-        draggedElevation: Dp = 8.0.dp,
+        draggedElevation: Dp = DS.elevationIsland,
         disabledElevation: Dp = defaultElevation,
     ): ChipElevation = ChipElevation(
         defaultElevation = defaultElevation,
@@ -333,7 +333,7 @@ object SuggestionChipDefaults {
         borderColor: Color = MaterialTheme.colorScheme.outlineVariant,
         disabledBorderColor: Color = MaterialTheme.colorScheme.onSurface
             .copy(alpha = 0.12f),
-        borderWidth: Dp = 1.dp,
+        borderWidth: Dp = DS.strokeThin,
     ): ChipBorder = ChipBorder(
         borderColor = borderColor,
         disabledBorderColor = disabledBorderColor,
@@ -386,12 +386,12 @@ object SuggestionChipDefaults {
      */
     @Composable
     fun elevatedSuggestionChipElevation(
-        defaultElevation: Dp = 1.0.dp,
-        pressedElevation: Dp = 1.0.dp,
-        focusedElevation: Dp = 1.0.dp,
-        hoveredElevation: Dp = 3.0.dp,
-        draggedElevation: Dp = 8.0.dp,
-        disabledElevation: Dp = 0.0.dp,
+        defaultElevation: Dp = DS.elevationSubtle,
+        pressedElevation: Dp = DS.elevationSubtle,
+        focusedElevation: Dp = DS.elevationSubtle,
+        hoveredElevation: Dp = DS.elevationNavigation,
+        draggedElevation: Dp = DS.elevationIsland,
+        disabledElevation: Dp = DS.elevationNone,
     ): ChipElevation = ChipElevation(
         defaultElevation = defaultElevation,
         pressedElevation = pressedElevation,

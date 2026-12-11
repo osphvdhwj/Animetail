@@ -164,7 +164,7 @@ fun AnimeImagesDialog(
                                 DropdownMenu(
                                     expanded = expanded,
                                     onDismissRequest = { expanded = false },
-                                    offset = DpOffset(8.dp, 0.dp),
+                                    offset = DpOffset(DS.Spacing.sm, DS.Spacing.none),
                                 ) {
                                     DropdownMenuItem(
                                         text = { Text(text = stringResource(MR.strings.action_edit)) },

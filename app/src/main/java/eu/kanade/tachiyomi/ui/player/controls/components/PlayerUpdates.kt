@@ -17,6 +17,8 @@
 
 package eu.kanade.tachiyomi.ui.player.controls.components
 
+import eu.kanade.presentation.design.bouncyPress
+
 import eu.kanade.presentation.design.DS
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -172,6 +174,7 @@ fun SpeedPlayerUpdate(
     Text(
         text = speedText,
         modifier = modifier
+            .bouncyPress()
             .clickable(
                 onClickLabel = if (isLocked) "Unlock playback speed" else "Lock playback speed",
                 onClick = onToggleLock,

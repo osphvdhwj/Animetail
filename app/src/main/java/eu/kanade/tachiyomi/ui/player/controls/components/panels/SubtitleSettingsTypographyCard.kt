@@ -17,6 +17,8 @@
 
 package eu.kanade.tachiyomi.ui.player.controls.components.panels
 
+import eu.kanade.presentation.design.bouncyPress
+
 import eu.kanade.presentation.design.DS
 import android.annotation.SuppressLint
 import androidx.compose.foundation.clickable
@@ -283,6 +285,7 @@ fun SubtitleSettingsTypographyCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .bouncyPress()
                         .clickable(
                             onClick = {
                                 selectingBorderStyle = !selectingBorderStyle

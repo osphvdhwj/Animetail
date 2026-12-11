@@ -17,6 +17,8 @@
 
 package eu.kanade.tachiyomi.ui.player.controls.components.panels
 
+import eu.kanade.presentation.design.bouncyPress
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -86,6 +88,7 @@ fun SubtitlesMiscellaneousCard(mpv: MPV, modifier: Modifier = Modifier) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .bouncyPress()
                         .clickable(
                             onClick = {
                                 selectingOverrideAss = !selectingOverrideAss

@@ -1,5 +1,7 @@
 ﻿package eu.kanade.tachiyomi.ui.player.controls
 
+import eu.kanade.presentation.design.bouncyClickable
+
 import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Box
@@ -18,7 +20,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.clickable
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -47,7 +48,7 @@ fun TopLeftPlayerControls(
             ControlsSurface(
                 modifier = Modifier
                     .height(buttonSize)
-                    .clickable(onClick = onTitleClick),
+                    .bouncyClickable(onClick = onTitleClick),
                 shape = RoundedCornerShape(50),
             ) {
                 Box(

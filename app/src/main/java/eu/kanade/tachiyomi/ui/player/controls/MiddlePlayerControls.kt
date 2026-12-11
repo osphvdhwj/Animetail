@@ -1,5 +1,7 @@
 ﻿package eu.kanade.tachiyomi.ui.player.controls
 
+import eu.kanade.presentation.design.bouncyPress
+
 import eu.kanade.presentation.design.DS
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -112,6 +114,7 @@ fun MiddlePlayerControls(
                             modifier = Modifier
                                 .size(64.dp)
                                 .clip(CircleShape)
+                                .bouncyPress(interactionSource = interaction)
                                 .clickable(
                                     interactionSource = interaction,
                                     indication = ripple(bounded = true),

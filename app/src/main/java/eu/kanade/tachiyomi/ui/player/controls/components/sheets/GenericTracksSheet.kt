@@ -17,8 +17,9 @@
 
 package eu.kanade.tachiyomi.ui.player.controls.components.sheets
 
+import eu.kanade.presentation.design.bouncyClickable
+
 import eu.kanade.presentation.design.DS
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -86,7 +87,7 @@ fun AddTrackRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .bouncyClickable(onClick = onClick)
             .height(DS.Size.touchTarget),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),

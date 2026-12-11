@@ -1,5 +1,7 @@
 ﻿package eu.kanade.tachiyomi.ui.player.controls.components.sheets
 
+import eu.kanade.presentation.design.bouncyClickable
+
 import eu.kanade.presentation.design.DS
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -8,7 +10,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -290,7 +291,7 @@ fun HosterTrack(
     Row(
         modifier = modifier
             .height(DS.Size.controlCompact)
-            .clickable(onClick = onClick),
+            .bouncyClickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(

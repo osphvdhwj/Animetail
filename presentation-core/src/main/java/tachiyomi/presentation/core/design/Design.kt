@@ -157,6 +157,7 @@ object DS {
         val badge = 10.sp
         val compactLabel = 12.sp
         val headerWeight = FontWeight.SemiBold
+        val toolbarSearch = 18.sp
     }
 
 

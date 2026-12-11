@@ -24,6 +24,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.ui.model.HistorySwipeAction
 import eu.kanade.presentation.components.relativeDateText
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.history.anime.components.AnimeHistoryItem
 import eu.kanade.presentation.history.components.HistoryDateHeader
 import eu.kanade.presentation.history.components.HistoryQuickFilterBar
@@ -107,7 +108,7 @@ fun AnimeHistoryScreen(
                 onQuickRemove = onQuickRemove,
                 onToggleFavorite = onToggleFavorite?.let { handler -> { history -> handler(history.animeId) } },
                 onToggleSelect = onToggleSelect?.let { handler -> { history -> handler(history.id) } },
-                contentPadding = contentPadding + PaddingValues(top = 4.dp, bottom = 96.dp),
+                contentPadding = contentPadding + PaddingValues(top = DS.Spacing.xs, bottom = DS.navIslandBottomClearance),
                 onClickCover = { history -> onClickCover(history.animeId) },
                 onClickResume = { history -> onClickResume(history.animeId, history.episodeId) },
                 onClickDelete = { item -> onDialogChange(AnimeHistoryViewModel.Dialog.Delete(item)) },
@@ -179,7 +180,7 @@ private fun AnimeHistoryScreenContent(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 48.dp),
+                        .padding(horizontal = DS.Spacing.xxl, vertical = DS.Spacing.xxxl),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(

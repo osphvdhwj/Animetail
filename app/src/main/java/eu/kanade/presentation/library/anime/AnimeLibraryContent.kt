@@ -120,7 +120,7 @@ fun AnimeLibraryContent(
         ) {
             AnimeLibraryPager(
                 state = pagerState,
-                contentPadding = PaddingValues(bottom = max(contentPadding.calculateBottomPadding(), 96.dp)),
+                contentPadding = PaddingValues(bottom = max(contentPadding.calculateBottomPadding(), DS.navIslandBottomClearance)),
                 hasActiveFilters = hasActiveFilters,
                 selectedAnime = selection,
                 searchQuery = searchQuery,

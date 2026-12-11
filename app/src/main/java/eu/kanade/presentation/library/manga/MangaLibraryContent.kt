@@ -120,7 +120,7 @@ fun MangaLibraryContent(
         ) {
             MangaLibraryPager(
                 state = pagerState,
-                contentPadding = PaddingValues(bottom = max(contentPadding.calculateBottomPadding(), 96.dp)),
+                contentPadding = PaddingValues(bottom = max(contentPadding.calculateBottomPadding(), DS.navIslandBottomClearance)),
                 hasActiveFilters = hasActiveFilters,
                 selectedManga = selection,
                 searchQuery = searchQuery,

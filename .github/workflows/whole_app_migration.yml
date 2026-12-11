@@ -17,8 +17,8 @@ on:
         description: Number of Kotlin files processed per in-memory batch
         required: true
         type: choice
-        options: ["50", "100", "200"]
-        default: "100"
+        options: ["10", "50", "100", "200"]
+        default: "10"
 permissions:
   contents: write
 concurrency:

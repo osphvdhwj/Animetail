@@ -1,7 +1,6 @@
 package eu.kanade.presentation.browse.components
 
 import androidx.compose.foundation.background
-import eu.kanade.presentation.design.glassSurface
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -216,9 +215,11 @@ fun EmptySourcesDiscoveryCard(
         tonalElevation = 0.dp,
         modifier = modifier
             .fillMaxWidth()
-            .glassSurface(
+            .appearanceSurface(
                 shape = DS.radiusHero,
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                accentTint = MaterialTheme.colorScheme.primary,
+                borderColor = DS.Surface.outline(),
                 borderWidth = DS.strokeHairline,
                 shadowElevation = 2.dp,
             )
@@ -266,6 +267,10 @@ fun EmptySourcesDiscoveryCard(
                 onClick = onInstallExtensionsClick,
                 shape = DS.radiusCard,
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+            accentTint = MaterialTheme.colorScheme.primary,
+            borderColor = DS.Surface.outline(),
+            borderWidth = 0.dp,
+            shadowElevation = DS.elevationNone,
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Extension,

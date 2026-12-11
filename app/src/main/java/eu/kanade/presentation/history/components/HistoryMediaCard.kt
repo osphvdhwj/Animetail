@@ -2,7 +2,6 @@ package eu.kanade.presentation.history.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import eu.kanade.presentation.design.bouncyClickable
-import eu.kanade.presentation.design.glassSurface
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
@@ -463,9 +462,11 @@ internal fun HistoryMediaCard(
                     .clip(ROW_SHAPE)
                     .then(
                         if (selected) Modifier.background(rowBackground, ROW_SHAPE)
-                        else Modifier.glassSurface(
+                        else Modifier.appearanceSurface(
                             shape = ROW_SHAPE,
                             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            accentTint = MaterialTheme.colorScheme.primary,
+                            borderColor = DS.Surface.outline(),
                             borderWidth = DS.strokeHairline,
                         ),
                     )

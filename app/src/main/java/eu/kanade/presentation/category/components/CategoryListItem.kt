@@ -121,8 +121,16 @@ fun ReorderableCollectionItemScope.CategoryListItem(
 
                 if (category.hidden) {
                     Surface(
+                        modifier = Modifier.appearanceSurface(
+                            shape = DS.radiusSmall,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            accentTint = MaterialTheme.colorScheme.primary,
+                            borderColor = DS.Surface.outline(),
+                            borderWidth = 0.dp,
+                            shadowElevation = DS.elevationNone,
+                        ),
                         shape = DS.radiusSmall,
-                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        color = Color.Transparent,
                     ) {
                         Text(
                             text = "Hidden in Library",

@@ -225,8 +225,16 @@ internal fun GlobalSearchContent(
                 if (isOriginSource) {
                     Surface(
                         shape = DS.radiusCard,
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f),
+                        color = Color.Transparent,
                         modifier = Modifier
+                            .appearanceSurface(
+                                shape = DS.radiusCard,
+                                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f),
+                                accentTint = MaterialTheme.colorScheme.primary,
+                                borderColor = DS.Surface.outline(),
+                                borderWidth = DS.strokeHairline,
+                                shadowElevation = DS.elevationNone,
+                            )
                             .animateItem()
                             .padding(horizontal = DS.Spacing.sm, vertical = DS.Spacing.xs),
                     ) {

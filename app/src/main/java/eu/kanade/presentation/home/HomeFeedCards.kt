@@ -2,7 +2,6 @@ package eu.kanade.presentation.home
 
 import androidx.compose.foundation.BorderStroke
 import eu.kanade.presentation.design.bouncyClickable
-import eu.kanade.presentation.design.glassSurface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
@@ -133,9 +132,13 @@ fun MediaPosterCard(
     Column(
         modifier = modifier
             .width(115.dp)
-            .glassSurface(
+            .appearanceSurface(
                 shape = DS.radiusCard,
                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            accentTint = MaterialTheme.colorScheme.primary,
+            borderColor = DS.Surface.outline(),
+            borderWidth = 0.dp,
+            shadowElevation = DS.elevationNone,
             )
             .clip(DS.radiusCard)
             .bouncyClickable(onClick = onClick)
@@ -207,15 +210,21 @@ fun ContinueWatchingReadingCard(
     Card(
         modifier = modifier
             .width(200.dp)
-            .glassSurface(
+            .appearanceSurface(
                 shape = DS.radiusCard,
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                accentTint = MaterialTheme.colorScheme.primary,
+                borderColor = DS.Surface.outline(),
                 borderWidth = DS.strokeHairline,
             )
             .bouncyClickable(onClick = onClick),
         shape = DS.radiusCard,
         colors = CardDefaults.cardColors(
             containerColor = Color.Transparent,
+        accentTint = MaterialTheme.colorScheme.primary,
+        borderColor = DS.Surface.outline(),
+        borderWidth = 0.dp,
+        shadowElevation = DS.elevationNone,
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = DS.elevationSubtle),
     ) {

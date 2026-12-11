@@ -1,7 +1,6 @@
 ﻿package eu.kanade.presentation.browse
 
 import eu.kanade.presentation.design.bouncyCombinedClickable
-import eu.kanade.presentation.design.glassSurface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -24,9 +23,13 @@ fun BaseBrowseItem(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .glassSurface(
+            .appearanceSurface(
                 shape = DS.radiusCard,
                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            accentTint = MaterialTheme.colorScheme.primary,
+            borderColor = DS.Surface.outline(),
+            borderWidth = 0.dp,
+            shadowElevation = DS.elevationNone,
             )
             .bouncyCombinedClickable(
                 onClick = onClickItem,

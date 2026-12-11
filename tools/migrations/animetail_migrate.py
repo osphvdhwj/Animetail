@@ -1,145 +1,136 @@
 #!/usr/bin/env python3
-"""Safe, repeatable Animetail source migrations.
-
-This runner intentionally changes only syntax with a known equivalent in the
-shared design facade. Everything else is reported for review instead of being
-rewritten by broad regexes.
-"""
+"""Repository-wide, policy-driven Animetail source migration runner."""
 from __future__ import annotations
-
-import argparse
-import re
+import argparse, re
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
-
-ROOTS = ("app/src/main/java",)
-BOUNCY_IMPORT = "import eu.kanade.presentation.design.bouncyClickable"
-CLICKABLE_IMPORT = "import androidx.compose.foundation.clickable"
-SAFE_CLICK = re.compile(r"(?P<prefix>\.)(?P<name>clickable)\(onClick\s*=\s*(?P<callback>[A-Za-z_][A-Za-z0-9_.]*)\)")
-RAW_CLICK = re.compile(r"\.clickable\s*\(")
-RAW_DP = re.compile(r"(?<![A-Za-z0-9_])\d+(?:\.\d+)?\.dp\b")
-ANIMATION = re.compile(r"\b(?:animate\w*AsState|spring|tween)\s*\(")
-
-
+EXCLUDED={".git",".gradle",".idea",".kotlin",".github","build","generated","node_modules","target","out",".venv"}
+TEST_SOURCE_SETS={"test","androidTest","commonTest","jvmTest","iosTest","testFixtures"}
+INCLUDE_MODULE=re.compile(r'^\s*include\((["\'])(:[^"\']+)\1\)',re.MULTILINE)
+SAFE_CLICK=re.compile(r'(?P<prefix>\.)clickable\(onClick\s*=\s*(?P<callback>[A-Za-z_][A-Za-z0-9_.]*)\)')
+RAW_CLICK=re.compile(r"\.clickable\s*\(")
+RAW_DP=re.compile(r"(?<![A-Za-z0-9_])\d+(?:\.\d+)?\.dp\b")
+ANIMATION=re.compile(r"\b(?:animate\w*AsState|spring|tween|keyframes)\s*\(")
+SOURCE_EXTENSIONS={".kt",".kts",".rs",".java",".xml",".toml",".gradle",".pro"}
+APP_IMPORT="import eu.kanade.presentation.design.bouncyClickable"
+CORE_IMPORT="import tachiyomi.presentation.core.design.bouncyClickable"
 @dataclass
 class FileResult:
-    path: str
-    safe_clicks: int = 0
-    raw_clicks: int = 0
-    raw_dp: int = 0
-    animation_calls: int = 0
-    changed: bool = False
-
-
-def source_files(root: Path):
-    for source_root in ROOTS:
-        folder = root / source_root
-        if not folder.exists():
-            continue
-        for path in folder.rglob("*.kt"):
-            if any(part in {"build", "generated", "test", "androidTest"} for part in path.parts):
-                continue
-            yield path
-
-
-def add_import(source: str, import_line: str) -> str:
-    if import_line in source.splitlines():
-        return source
-    lines = source.splitlines(keepends=True)
-    package_index = next((i for i, line in enumerate(lines) if line.startswith("package ")), None)
-    import_indexes = [i for i, line in enumerate(lines) if line.startswith("import ")]
-    if import_indexes:
-        start, end = import_indexes[0], import_indexes[-1]
-        existing = [lines[i].rstrip("\n") for i in range(start, end + 1)]
-        insertion = next((i for i, item in enumerate(existing) if item > import_line), len(existing))
-        lines.insert(start + insertion, import_line + "\n")
-    elif package_index is not None:
-        lines.insert(package_index + 1, "\n" + import_line + "\n")
+    path:str
+    module:str
+    safe_clicks:int=0
+    raw_clicks:int=0
+    raw_dp:int=0
+    animation_calls:int=0
+    changed:bool=False
+def excluded(path:Path,root:Path)->bool:
+    return any(part in EXCLUDED for part in path.relative_to(root).parts)
+def discover_modules(root:Path)->dict[str,Path]:
+    settings=root/"settings.gradle.kts"
+    if not settings.exists(): return {":":root}
+    modules={":":root}
+    for _,name in INCLUDE_MODULE.findall(settings.read_text(encoding="utf-8")):
+        modules[name]=root.joinpath(*name.lstrip(":").split(":"))
+    return modules
+def module_for(path:Path,root:Path,modules:dict[str,Path])->str:
+    candidates=[(n,p) for n,p in modules.items() if n!=":" and (path==p or p in path.parents)]
+    return max(candidates,key=lambda x:len(x[1].parts))[0] if candidates else ":"
+def migration_import(module:str,module_path:Path,root:Path)->str|None:
+    if module==":app": return APP_IMPORT
+    if module==":presentation-core": return CORE_IMPORT
+    build_file=module_path/"build.gradle.kts"
+    if not build_file.exists(): return None
+    build=build_file.read_text(encoding="utf-8")
+    if "projects.presentationCore" in build or 'project(":presentation-core")' in build: return CORE_IMPORT
+    return None
+def add_import(source:str,import_line:str)->str:
+    if import_line in source.splitlines(): return source
+    package_match=re.search(r"(?m)^package\s+([A-Za-z0-9_.]+)\s*$",source)
+    target_package=import_line.removeprefix("import ").rsplit(".",1)[0]
+    if package_match and package_match.group(1)==target_package: return source
+    lines=source.splitlines(keepends=True)
+    indexes=[i for i,line in enumerate(lines) if line.startswith("import ")]
+    if indexes:
+        start,end=indexes[0],indexes[-1]
+        existing=[lines[i].rstrip("\n") for i in range(start,end+1)]
+        insertion=next((i for i,item in enumerate(existing) if item>import_line),len(existing))
+        lines.insert(start+insertion,import_line+"\n")
     else:
-        # Kotlin permits files in the default package. Preserve leading
-        # comments and file annotations before inserting the import.
-        insertion = 0
-        for i, line in enumerate(lines):
-            stripped = line.strip()
-            if not stripped or stripped.startswith("//") or stripped.startswith("/*") or stripped.startswith("*") or stripped.startswith("@file:"):
-                insertion = i + 1
-                continue
-            break
-        lines.insert(insertion, import_line + "\n")
+        package_index=next((i for i,line in enumerate(lines) if line.startswith("package ")),None)
+        if package_index is not None: lines.insert(package_index+1,"\n"+import_line+"\n")
+        else:
+            insertion=0
+            for i,line in enumerate(lines):
+                s=line.strip()
+                if not s or s.startswith("//") or s.startswith("/*") or s.startswith("*") or s.startswith("@file:"):
+                    insertion=i+1; continue
+                break
+            lines.insert(insertion,import_line+"\n")
     return "".join(lines)
-
-
-def migrate_source(source: str) -> tuple[str, FileResult]:
-    result = FileResult(path="")
-    updated_lines = []
+def migrate_source(source:str,import_line:str=APP_IMPORT)->tuple[str,FileResult]:
+    result=FileResult(path="",module="")
+    output=[]
     for line in source.splitlines(keepends=True):
-        stripped = line.lstrip()
-        if stripped.startswith("//") or stripped.startswith("*"):
-            updated_lines.append(line)
-            continue
-        replaced, count = SAFE_CLICK.subn(lambda m: m.group("prefix") + "bouncyClickable(onClick = " + m.group("callback") + ")", line)
-        result.safe_clicks += count
-        updated_lines.append(replaced)
-    updated = "".join(updated_lines)
+        if line.lstrip().startswith(("//","*")):
+            output.append(line); continue
+        replaced,count=SAFE_CLICK.subn(lambda m:m.group("prefix")+"bouncyClickable(onClick = "+m.group("callback")+")",line)
+        result.safe_clicks+=count; output.append(replaced)
+    updated="".join(output)
     if result.safe_clicks:
-        updated = add_import(updated, BOUNCY_IMPORT)
-        # Remove the Foundation import only when no regular clickable call remains.
-        if not RAW_CLICK.search(updated):
-            updated = updated.replace(CLICKABLE_IMPORT + "\n", "")
-    result.changed = updated != source
-    result.raw_clicks = len(RAW_CLICK.findall(updated))
-    result.raw_dp = len(RAW_DP.findall(updated))
-    result.animation_calls = len(ANIMATION.findall(updated))
-    return updated, result
-
-
-def build_report(results: list[FileResult], mode: str) -> str:
-    changed = [r for r in results if r.changed]
-    safe = sum(r.safe_clicks for r in results)
-    raw = sum(r.raw_clicks for r in results)
-    dp = sum(r.raw_dp for r in results)
-    animations = sum(r.animation_calls for r in results)
-    lines = [
-        "# Animetail migration report", "",
-        f"- Mode: **{mode}**",
-        f"- Kotlin files scanned: **{len(results)}**",
-        f"- Files changed: **{len(changed)}**",
-        f"- Safe clickable migrations: **{safe}**",
-        f"- Remaining clickable calls (review candidates): **{raw}**",
-        f"- Raw dp literals (review candidates): **{dp}**",
-        f"- Animation API calls (review candidates): **{animations}**", "",
-        "## Changed files",
-    ]
-    lines.extend(f"- `{r.path}` ({r.safe_clicks} safe click migration(s))" for r in changed)
-    if not changed:
-        lines.append("- None")
-    lines += ["", "## Review policy", "",
-        "Only a simple `.clickable(onClick = callback)` call is automatically migrated. " 
-        "Calls with custom indication, interaction source, enabled state, role, labels, " 
-        "long-click behavior, or other arguments are left untouched. Raw dp and animation " 
-        "counts are audit signals, not automatic rewrite instructions.", ""]
+        updated=add_import(updated,import_line)
+        if not RAW_CLICK.search(updated): updated=updated.replace("import androidx.compose.foundation.clickable\n","")
+    result.changed=updated!=source
+    result.raw_clicks=len(RAW_CLICK.findall(updated)); result.raw_dp=len(RAW_DP.findall(updated))
+    result.animation_calls=len(ANIMATION.findall(updated))
+    return updated,result
+def repository_sources(root:Path):
+    for p in root.rglob("*"):
+        if p.is_file() and p.suffix in SOURCE_EXTENSIONS and not excluded(p,root): yield p
+def production_kotlin(path:Path,root:Path)->bool:
+    return path.suffix==".kt" and not any(x in TEST_SOURCE_SETS for x in path.relative_to(root).parts)
+def build_report(mode:str,inventory:Counter,results:list[FileResult],module_counts:dict[str,Counter],batch_size:int)->str:
+    changed=[x for x in results if x.changed]
+    lines=["# Animetail whole-repository migration report","",f"- Mode: **{mode}**",f"- Source/configuration files inventoried: **{sum(inventory.values())}**",f"- Kotlin production files scanned: **{len(results)}**",f"- Files changed: **{len(changed)}**",f"- Safe shared-interaction migrations: **{sum(x.safe_clicks for x in results)}**",f"- Batch size: **{batch_size}** (all batches are processed in this run)","","## Repository inventory","","| File family | Count |","|---|---:|"]
+    labels={".kt":"Kotlin source",".kts":"Kotlin/Gradle scripts",".rs":"Rust source",".java":"Java source",".xml":"XML/resources",".toml":"TOML configuration",".gradle":"Gradle scripts",".pro":"ProGuard rules"}
+    for ext,label in labels.items(): lines.append(f"| {label} | {inventory.get(ext,0)} |")
+    lines+=["","## Module inventory","","| Module | Kotlin | Rust | Other tracked source/config |","|---|---:|---:|---:|"]
+    for mod,counts in sorted(module_counts.items()):
+        other=sum(v for k,v in counts.items() if k not in {".kt",".kts",".rs"})
+        lines.append(f"| {mod} | {counts.get('.kt',0)+counts.get('.kts',0)} | {counts.get('.rs',0)} | {other} |")
+    lines+=["","## Applied changes",""]
+    lines.extend(f"- {x.path} — {x.safe_clicks} simple click call(s) routed to shared motion" for x in changed)
+    if not changed: lines.append("- No eligible source call sites found.")
+    lines+=["","## Review candidates","",f"- Remaining Compose clickable calls: **{sum(x.raw_clicks for x in results)}**",f"- Raw dp literals: **{sum(x.raw_dp for x in results)}**",f"- Animation API calls: **{sum(x.animation_calls for x in results)}**","","Review signals only; custom indications, interaction sources, enabled state, roles, labels, long-click behavior, and nontrivial callbacks are not rewritten.","","## Migration boundaries","","- Inventories every declared Gradle module and repository Rust/JNI source.","- Automatic Compose interaction edits run only where presentation-core is a declared dependency.","- Rust/JNI signatures, persistence, networking, Android lifecycle, permissions, navigation, and build logic are never rewritten by regex.","- Feature-specific migrations require ownership review and tests; scanning is not proof that a domain is migrated.","- No APK build is performed by this workflow.",""]
     return "\n".join(lines)
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=("audit", "apply"), default="audit")
-    parser.add_argument("--report", default="migration-report.md")
-    args = parser.parse_args()
-    root = Path.cwd()
-    results: list[FileResult] = []
-    for path in source_files(root):
-        original = path.read_text(encoding="utf-8")
-        updated, result = migrate_source(original)
-        result.path = str(path.relative_to(root))
-        results.append(result)
-        if args.mode == "apply" and result.changed:
-            path.write_text(updated, encoding="utf-8")
-    report = build_report(results, args.mode)
-    Path(args.report).write_text(report, encoding="utf-8")
-    print(report)
+def main()->int:
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--mode",choices=("audit","apply"),default="audit")
+    parser.add_argument("--report",default="migration-report.md")
+    parser.add_argument("--batch-size",type=int,default=100)
+    args=parser.parse_args()
+    if args.batch_size<1: parser.error("--batch-size must be at least 1")
+    root=Path.cwd(); modules=discover_modules(root)
+    inventory=Counter(); module_counts=defaultdict(Counter)
+    for p in repository_sources(root):
+        inventory[p.suffix]+=1; module_counts[module_for(p,root,modules)][p.suffix]+=1
+    candidates=[p for p in repository_sources(root) if production_kotlin(p,root)]
+    results=[]
+    for offset in range(0,len(candidates),args.batch_size):
+        for p in candidates[offset:offset+args.batch_size]:
+            mod=module_for(p,root,modules); imp=migration_import(mod,modules.get(mod,root),root)
+            result=FileResult(p.relative_to(root).as_posix(),mod); original=p.read_text(encoding="utf-8")
+            if imp:
+                updated,measured=migrate_source(original,imp)
+                result.safe_clicks=measured.safe_clicks; result.raw_clicks=measured.raw_clicks
+                result.raw_dp=measured.raw_dp; result.animation_calls=measured.animation_calls
+                result.changed=measured.changed
+                if args.mode=="apply" and result.changed: p.write_text(updated,encoding="utf-8")
+            else:
+                result.raw_clicks=len(RAW_CLICK.findall(original)); result.raw_dp=len(RAW_DP.findall(original))
+                result.animation_calls=len(ANIMATION.findall(original))
+            results.append(result)
+    report=build_report(args.mode,inventory,results,module_counts,args.batch_size)
+    Path(args.report).write_text(report,encoding="utf-8"); print(report)
     return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+if __name__=="__main__": raise SystemExit(main())

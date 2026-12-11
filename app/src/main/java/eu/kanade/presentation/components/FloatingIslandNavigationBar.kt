@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import eu.kanade.domain.ui.model.NavPillDensity
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.bouncyPress
+import tachiyomi.presentation.core.design.appearanceSurface
 
 /**
  * Compact, flat Material 3 floating pill navigation bar shell.
@@ -62,12 +63,19 @@ fun FloatingIslandGlassPill(
     content: @Composable () -> Unit,
 ) {
     Surface(
-        modifier = modifier,
+        modifier = modifier.appearanceSurface(
+            shape = DS.radiusPill,
+            containerColor = containerColor,
+            accentTint = MaterialTheme.colorScheme.primary,
+            borderColor = DS.Surface.outline(),
+            borderWidth = DS.strokeHairline,
+            shadowElevation = elevation,
+        ),
         shape = DS.radiusPill,
-        color = containerColor,
+        color = Color.Transparent,
         contentColor = contentColor,
-        tonalElevation = elevation,
-        shadowElevation = elevation,
+        tonalElevation = DS.elevationNone,
+        shadowElevation = DS.elevationNone,
         content = content,
     )
 }

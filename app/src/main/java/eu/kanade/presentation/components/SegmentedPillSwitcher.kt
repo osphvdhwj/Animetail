@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.bouncyPress
+import tachiyomi.presentation.core.design.appearanceSurface
 
 @Immutable
 data class SegmentedPillOption(
@@ -45,9 +46,16 @@ fun SegmentedPillSwitcher(
 ) {
     Surface(
         shape = CircleShape,
-        color = DS.Surface.raised(),
-        tonalElevation = 1.dp,
-        modifier = modifier,
+        color = Color.Transparent,
+        tonalElevation = DS.elevationNone,
+        modifier = modifier.appearanceSurface(
+            shape = CircleShape,
+            containerColor = DS.Surface.raised(),
+            accentTint = MaterialTheme.colorScheme.primary,
+            borderColor = DS.Surface.outline(),
+            borderWidth = DS.strokeHairline,
+            shadowElevation = DS.elevationNone,
+        ),
     ) {
         Row(
             modifier = Modifier.padding(DS.Spacing.segmentedInset),

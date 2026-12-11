@@ -1,7 +1,7 @@
 ﻿package eu.kanade.presentation.browse.components
 
 import androidx.compose.foundation.layout.Row
-import eu.kanade.presentation.design.glassSurface
+import tachiyomi.presentation.core.design.appearanceSurface
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -34,10 +34,13 @@ fun FeedOrderListItem(
     modifier: Modifier = Modifier,
 ) {
     ElevatedCard(
-        modifier = modifier.glassSurface(
+        modifier = modifier.appearanceSurface(
             shape = DS.radiusCard,
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            accentTint = MaterialTheme.colorScheme.primary,
+            borderColor = DS.Surface.outline(),
             borderWidth = DS.strokeHairline,
+            shadowElevation = DS.elevationNone,
         ),
     ) {
         Row(

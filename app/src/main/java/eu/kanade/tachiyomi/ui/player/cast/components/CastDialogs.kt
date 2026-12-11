@@ -2,7 +2,7 @@
 
 import eu.kanade.presentation.design.DS
 import android.annotation.SuppressLint
-import androidx.compose.foundation.clickable
+import eu.kanade.presentation.design.bouncyClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -87,7 +87,7 @@ private fun QualityListItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .bouncyClickable(shape = DS.radiusCard, onClick = onClick)
             .padding(DS.Spacing.lg),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {

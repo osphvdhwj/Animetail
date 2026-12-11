@@ -16,13 +16,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import eu.kanade.presentation.design.playerFrostedGlass
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -78,12 +78,13 @@ fun SlideToUnlock(
         modifier = modifier
             .width(trackWidth)
             .height(trackHeight)
+            .playerFrostedGlass(shape = DS.radiusPill, alpha = 0.80f)
             .clickable(
                 onClickLabel = "Unlock player controls",
                 onClick = ::unlock,
             ),
-        shape = RoundedCornerShape(DS.Spacing.xxxl),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.80f),
+        shape = DS.radiusPill,
+        color = Color.Transparent,
     ) {
         Box(
             modifier = Modifier

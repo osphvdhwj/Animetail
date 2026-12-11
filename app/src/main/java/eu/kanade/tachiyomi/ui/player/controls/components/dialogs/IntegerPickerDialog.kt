@@ -3,6 +3,10 @@
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import kotlinx.collections.immutable.toImmutableList
@@ -19,7 +23,7 @@ fun IntegerPickerDialog(
     onChange: (Int) -> Unit,
     onDismissRequest: () -> Unit,
 ) {
-    var newValue = defaultValue
+    var newValue by remember(defaultValue) { mutableIntStateOf(defaultValue) }
     val values = (minValue..maxValue step step).toList()
     val items = values.map { String.format(nameFormat, it) }.toImmutableList()
 

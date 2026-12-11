@@ -18,6 +18,7 @@
 package eu.kanade.tachiyomi.ui.player.controls.components
 
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyClickable
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
@@ -33,7 +34,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material3.Icon
@@ -47,7 +47,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.clickable
 import dev.vivvvek.seeker.Segment
 import `is`.xyz.mpv.Utils
 
@@ -60,8 +59,8 @@ fun CurrentChapter(
     ControlsSurface(
         modifier = modifier
             .height(DS.Size.playerControlButton)
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(50),
+            .bouncyClickable(shape = DS.radiusPill, onClick = onClick),
+        shape = DS.radiusPill,
     ) {
         Box(
             modifier = Modifier.padding(horizontal = DS.Spacing.lg),

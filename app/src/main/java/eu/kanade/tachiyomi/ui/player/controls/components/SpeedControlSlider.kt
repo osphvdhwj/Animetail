@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.playerFrostedGlass
 import java.math.BigDecimal
 import kotlin.math.abs
 
@@ -95,9 +96,10 @@ fun SpeedControlSlider(
     Surface(
         modifier = modifier
             .widthIn(min = DS.Size.playerSpeedMinWidth, max = DS.Size.playerSpeedMaxWidth)
-            .padding(horizontal = DS.Spacing.sm),
+            .padding(horizontal = DS.Spacing.sm)
+            .playerFrostedGlass(shape = DS.radiusHero, alpha = 0.88f),
         shape = DS.radiusHero,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
         shadowElevation = DS.Spacing.xs,
     ) {
@@ -207,9 +209,11 @@ fun CompactSpeedIndicator(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier.height(DS.Size.playerCompactIndicatorHeight),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = modifier
+            .height(DS.Size.playerCompactIndicatorHeight)
+            .playerFrostedGlass(shape = DS.radiusPill, alpha = 0.88f),
+        shape = DS.radiusPill,
+        color = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
         shadowElevation = DS.Spacing.xs,
     ) {

@@ -18,6 +18,7 @@
 package eu.kanade.tachiyomi.ui.player.controls.components.panels
 
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -362,7 +363,7 @@ fun SubtitleDelayTitle(
             }
         }
         Spacer(Modifier.weight(1f))
-        IconButton(onClose) {
+        IconButton(onClick = onClose, modifier = Modifier.bouncyPress()) {
             Icon(
                 Icons.Default.Close,
                 null,

@@ -2,7 +2,7 @@
 
 import eu.kanade.presentation.design.DS
 import android.annotation.SuppressLint
-import androidx.compose.foundation.clickable
+import eu.kanade.presentation.design.bouncyClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -95,7 +95,7 @@ fun CastSheet(
                                     },
                                 )
                             },
-                            modifier = Modifier.clickable {
+                            modifier = Modifier.bouncyClickable(shape = DS.radiusCard) {
                                 if (device.isConnected) {
                                     showPlayerDialog = true
                                 } else {

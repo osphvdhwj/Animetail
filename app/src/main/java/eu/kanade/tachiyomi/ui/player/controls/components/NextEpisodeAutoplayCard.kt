@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,13 +34,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.playerFrostedGlass
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -69,8 +68,7 @@ fun NextEpisodeAutoplayCard(
         Box(
             modifier = Modifier
                 .widthIn(min = 240.dp, max = 300.dp)
-                .clip(DS.radiusCard)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f), DS.radiusCard),
+                .playerFrostedGlass(shape = DS.radiusCard, alpha = 0.88f),
         ) {
             Column(
                 modifier = Modifier.padding(DS.Spacing.playerHudHorizontal),

@@ -18,6 +18,7 @@
 package eu.kanade.tachiyomi.ui.player.controls.components.panels
 
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -96,7 +97,7 @@ fun AudioDelayCardTitle(
             stringResource(AYMR.strings.player_sheets_audio_delay_title),
             style = MaterialTheme.typography.headlineMedium,
         )
-        IconButton(onClose) {
+        IconButton(onClick = onClose, modifier = Modifier.bouncyPress()) {
             Icon(
                 Icons.Default.Close,
                 null,

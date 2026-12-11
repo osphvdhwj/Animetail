@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import eu.kanade.presentation.components.AppAlertDialog
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.TextButton
@@ -100,6 +101,7 @@ private fun DialogRow(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
+            .bouncyPress(interactionSource = interactionSource)
             .clip(DS.radiusMedium)
             .selectable(
                 selected = isSelected,

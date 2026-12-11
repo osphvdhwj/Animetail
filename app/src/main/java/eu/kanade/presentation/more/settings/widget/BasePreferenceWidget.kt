@@ -60,7 +60,7 @@ internal fun BasePreferenceWidget(
             .then(
                 if (onClick != null) {
                     Modifier.bouncyClickable(
-                        pressedScale = 0.985f,
+                        pressedScale = 0.97f,
                         shape = DS.radiusSmall,
                         onClick = onClick,
                     )

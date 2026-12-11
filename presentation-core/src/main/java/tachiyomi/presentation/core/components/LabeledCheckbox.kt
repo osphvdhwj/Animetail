@@ -1,6 +1,6 @@
 package tachiyomi.presentation.core.components
 
-import androidx.compose.foundation.clickable
+import tachiyomi.presentation.core.design.bouncyClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,13 +28,10 @@ fun LabeledCheckbox(
             .clip(MaterialTheme.shapes.small)
             .fillMaxWidth()
             .heightIn(min = DS.Size.touchTarget)
-            .clickable(
-                role = Role.Checkbox,
-                onClick = {
-                    if (enabled) {
-                        onCheckedChange(!checked)
-                    }
-                },
+            .bouncyClickable(
+                enabled = enabled,
+                shape = MaterialTheme.shapes.small,
+                onClick = { onCheckedChange(!checked) },
             ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),

@@ -29,6 +29,7 @@ import com.github.skydoves.colorpicker.compose.ColorPickerController
 import com.github.skydoves.colorpicker.compose.HsvColorPicker
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
 import kotlin.math.roundToInt
 
 @Composable
@@ -101,6 +102,7 @@ internal fun ThemeColorPickerWidget(
                             onItemClick(selectedColor, AppTheme.CUSTOM)
                         },
                         modifier = Modifier
+                            .bouncyPress()
                             .fillMaxWidth()
                             .padding(vertical = DS.Spacing.sm)
                             .height(DS.Size.controlLarge),

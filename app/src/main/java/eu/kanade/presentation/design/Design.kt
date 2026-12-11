@@ -126,6 +126,9 @@ object DS {
         val skipPillIconGap get() = CoreDS.Spacing.skipPillIconGap
         val skipPillTrailingGap get() = CoreDS.Spacing.skipPillTrailingGap
         val categoryChipVertical get() = CoreDS.Spacing.categoryChipVertical
+        val historyCompactVerticalInset get() = CoreDS.Spacing.historyCompactVerticalInset
+        val historyMetadataCompactGap get() = CoreDS.Spacing.historyMetadataCompactGap
+        val historyMetadataGap get() = CoreDS.Spacing.historyMetadataGap
     }
 
     object Size {
@@ -170,6 +173,11 @@ object DS {
         val entryHeaderMaxWidth get() = CoreDS.Size.entryHeaderMaxWidth
         val historyRailCardWidth get() = CoreDS.Size.historyRailCardWidth
         val historyCardHeight get() = CoreDS.Size.historyCardHeight
+        val historyCoverSize get() = CoreDS.Size.historyCoverSize
+        val historyDividerStart get() = CoreDS.Size.historyDividerStart
+        val historyProgressHeight get() = CoreDS.Size.historyProgressHeight
+        val historyActionIconSize get() = CoreDS.Size.historyActionIconSize
+        val historyActionButtonSize get() = CoreDS.Size.historyActionButtonSize
         val categoryIndicatorHeight get() = CoreDS.Size.categoryIndicatorHeight
         val compactIconContainer get() = CoreDS.Size.compactIconContainer
         val iconSmallPlus get() = CoreDS.Size.iconSmallPlus

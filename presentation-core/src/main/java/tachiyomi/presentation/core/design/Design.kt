@@ -140,6 +140,9 @@ object DS {
         val skipPillIconGap = 10.dp
         val skipPillTrailingGap = 6.dp
         val categoryChipVertical = 5.dp
+        val historyCompactVerticalInset = 1.dp
+        val historyMetadataCompactGap = 3.dp
+        val historyMetadataGap = 5.dp
     }
 
     /** Canonical component dimensions and touch-target sizes. */
@@ -185,6 +188,11 @@ object DS {
         val entryHeaderMaxWidth = 100.dp
         val historyRailCardWidth = 160.dp
         val historyCardHeight = 96.dp
+        val historyCoverSize = 68.dp
+        val historyDividerStart = 90.dp
+        val historyProgressHeight = 3.dp
+        val historyActionIconSize = 22.dp
+        val historyActionButtonSize = 38.dp
         val categoryIndicatorHeight = 28.dp
         val compactIconContainer = 36.dp
         val iconSmallPlus = 18.dp

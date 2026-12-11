@@ -69,7 +69,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.domain.ui.model.HistorySwipeAction
 import eu.kanade.presentation.design.DS
@@ -263,7 +262,7 @@ internal fun HistoryQuickFilterBar(
                     },
                     modifier = Modifier
                         .padding(horizontal = DS.Spacing.md - DS.Spacing.xs, vertical = DS.Spacing.compact)
-                        .size(18.dp),
+                        .size(DS.Size.iconSmallPlus),
                 )
             }
         }
@@ -380,7 +379,7 @@ internal fun HistoryMediaCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = DS.Spacing.md, vertical = if (compact) 1.dp else DS.Spacing.tight),
+            .padding(horizontal = DS.Spacing.md, vertical = if (compact) DS.Spacing.historyCompactVerticalInset else DS.Spacing.tight),
     ) {
         SwipeToDismissBox(
             state = dismissState,
@@ -492,8 +491,8 @@ internal fun HistoryMediaCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .width(if (compact) DS.Size.touchTarget else 68.dp)
-                        .height(if (compact) 68.dp else DS.Size.historyCardHeight)
+                        .width(if (compact) DS.Size.touchTarget else DS.Size.historyCoverSize)
+                        .height(if (compact) DS.Size.historyCoverSize else DS.Size.historyCardHeight)
                         .clip(COVER_SHAPE),
                 ) {
                     ItemCover.Book(
@@ -513,7 +512,7 @@ internal fun HistoryMediaCard(
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 5.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (compact) DS.Spacing.historyMetadataCompactGap else DS.Spacing.historyMetadataGap),
                 ) {
                     // Line 1: Title (SemiBold)
                     Text(
@@ -569,7 +568,7 @@ internal fun HistoryMediaCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(top = DS.Spacing.xxs)
-                                .height(3.dp)
+                                .height(DS.Size.historyProgressHeight)
                                 .clip(DS.radiusPill),
                             color = accentColor,
                             trackColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f),
@@ -609,13 +608,13 @@ internal fun HistoryMediaCard(
                         },
                         modifier = Modifier
                             .padding(end = DS.Spacing.compact)
-                            .size(22.dp),
+                            .size(DS.Size.historyActionIconSize),
                     )
                 } else {
                     IconButton(
                         onClick = onClickDelete,
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(DS.Size.historyActionButtonSize)
                             .clip(CircleShape),
                     ) {
                         Icon(
@@ -630,7 +629,7 @@ internal fun HistoryMediaCard(
         }
 
         HorizontalDivider(
-            modifier = Modifier.padding(start = if (compact) 68.dp else 90.dp, end = DS.Spacing.sm),
+            modifier = Modifier.padding(start = if (compact) DS.Size.historyCoverSize else DS.Size.historyDividerStart, end = DS.Spacing.sm),
             thickness = DS.strokeHairline,
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
         )
@@ -658,7 +657,7 @@ internal fun HistoryMediaCard(
                     Box(
                         modifier = Modifier
                             .width(DS.Size.touchTarget)
-                            .height(68.dp)
+                            .height(DS.Size.historyCoverSize)
                             .clip(COVER_SHAPE),
                     ) {
                         ItemCover.Book(
@@ -757,7 +756,7 @@ private fun HistorySheetActionRow(
             imageVector = icon,
             contentDescription = null,
             tint = tint,
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(DS.Size.historyActionIconSize),
         )
         Text(
             text = label,

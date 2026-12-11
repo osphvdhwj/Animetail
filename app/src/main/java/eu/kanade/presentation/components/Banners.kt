@@ -28,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
 import eu.kanade.presentation.design.DS
 import tachiyomi.presentation.core.design.appearanceSurface
@@ -78,7 +77,7 @@ fun WarningBanner(
                 containerColor = MaterialTheme.colorScheme.error,
                 accentTint = MaterialTheme.colorScheme.error,
                 borderColor = MaterialTheme.colorScheme.error,
-                borderWidth = 0.dp,
+                borderWidth = DS.strokeNone,
                 shadowElevation = DS.elevationNone,
             )
             .padding(DS.Spacing.lg),
@@ -152,7 +151,7 @@ private fun DownloadedOnlyModeBanner(modifier: Modifier = Modifier) {
                 containerColor = DownloadedOnlyBannerBackgroundColor,
                 accentTint = DownloadedOnlyBannerBackgroundColor,
                 borderColor = DownloadedOnlyBannerBackgroundColor,
-                borderWidth = 0.dp,
+                borderWidth = DS.strokeNone,
                 shadowElevation = DS.elevationNone,
             )
             .fillMaxWidth()
@@ -174,7 +173,7 @@ private fun IncognitoModeBanner(modifier: Modifier = Modifier) {
                 containerColor = IncognitoModeBannerBackgroundColor,
                 accentTint = IncognitoModeBannerBackgroundColor,
                 borderColor = IncognitoModeBannerBackgroundColor,
-                borderWidth = 0.dp,
+                borderWidth = DS.strokeNone,
                 shadowElevation = DS.elevationNone,
             )
             .fillMaxWidth()
@@ -196,7 +195,7 @@ private fun IndexingDownloadBanner(modifier: Modifier = Modifier) {
                 containerColor = IndexingBannerBackgroundColor,
                 accentTint = IndexingBannerBackgroundColor,
                 borderColor = IndexingBannerBackgroundColor,
-                borderWidth = 0.dp,
+                borderWidth = DS.strokeNone,
                 shadowElevation = DS.elevationNone,
             )
             .fillMaxWidth()
@@ -204,7 +203,7 @@ private fun IndexingDownloadBanner(modifier: Modifier = Modifier) {
             .then(modifier),
         horizontalArrangement = Arrangement.Center,
     ) {
-        var textHeight by remember { mutableStateOf(0.dp) }
+        var textHeight by remember { mutableStateOf(DS.Spacing.none) }
         CircularProgressIndicator(
             modifier = Modifier.requiredSize(textHeight),
             color = MaterialTheme.colorScheme.onSecondary,

@@ -33,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import tachiyomi.domain.category.model.Category
@@ -126,7 +125,7 @@ fun ReorderableCollectionItemScope.CategoryListItem(
                             containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                             accentTint = MaterialTheme.colorScheme.primary,
                             borderColor = DS.Surface.outline(),
-                            borderWidth = 0.dp,
+                            borderWidth = DS.strokeNone,
                             shadowElevation = DS.elevationNone,
                         ),
                         shape = DS.radiusSmall,

@@ -26,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
@@ -46,23 +45,23 @@ fun StorageFootprintCard(
     Surface(
         shape = DS.radiusBento,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 1.dp,
+        tonalElevation = DS.elevationSubtle,
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(DS.Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(DS.Spacing.statsCardSectionGap),
         ) {
             // Header
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(DS.Spacing.statsCardHeaderGap),
             ) {
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(DS.Size.statsMetricIconContainer)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                     contentAlignment = Alignment.Center,
@@ -101,8 +100,8 @@ fun StorageFootprintCard(
                 )
                 Box(
                     modifier = Modifier
-                        .height(30.dp)
-                        .width(1.dp)
+                        .height(DS.Size.storageMetricDividerHeight)
+                        .width(DS.strokeThin)
                         .background(MaterialTheme.colorScheme.outlineVariant),
                 )
                 FootprintItem(
@@ -111,8 +110,8 @@ fun StorageFootprintCard(
                 )
                 Box(
                     modifier = Modifier
-                        .height(30.dp)
-                        .width(1.dp)
+                        .height(DS.Size.storageMetricDividerHeight)
+                        .width(DS.strokeThin)
                         .background(MaterialTheme.colorScheme.outlineVariant),
                 )
                 FootprintItem(
@@ -131,7 +130,7 @@ private fun FootprintItem(
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
     ) {
         Text(
             text = value,

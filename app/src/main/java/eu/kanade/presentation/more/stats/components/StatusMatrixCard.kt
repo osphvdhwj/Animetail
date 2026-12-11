@@ -34,7 +34,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
@@ -72,21 +71,21 @@ fun StatusMatrixCard(
     Surface(
         shape = DS.radiusHero,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 1.dp,
+        tonalElevation = DS.elevationSubtle,
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
             modifier = Modifier.padding(DS.Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(DS.Spacing.statsCardSectionGap),
         ) {
             // Header
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(DS.Spacing.statsCardHeaderGap),
             ) {
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(DS.Size.statsMetricIconContainer)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.tertiaryContainer),
                     contentAlignment = Alignment.Center,
@@ -115,7 +114,7 @@ fun StatusMatrixCard(
             }
 
             // Status List
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.statsCardHeaderGap)) {
                 items.forEachIndexed { index, status ->
                     val fraction = if (totalCount > 0) (status.count.toFloat() / totalCount).coerceIn(0f, 1f) else 0f
                     val percentage = (fraction * 100).toInt()
@@ -143,7 +142,7 @@ fun StatusMatrixCard(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(10.dp)
+                                        .size(DS.Size.statsMetricMarkerSize)
                                         .clip(CircleShape)
                                         .background(status.color),
                                 )
@@ -168,7 +167,7 @@ fun StatusMatrixCard(
                             trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(6.dp)
+                                .height(DS.Size.statsMetricProgressHeight)
                                 .clip(CircleShape),
                         )
                     }

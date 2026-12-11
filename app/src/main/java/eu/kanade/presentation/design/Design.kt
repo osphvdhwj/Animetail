@@ -109,6 +109,8 @@ object DS {
         val listRowMinimum get() = CoreDS.Size.listRowMinimum
         val toolbar get() = CoreDS.Size.toolbar
         val navigationItem get() = CoreDS.Size.navigationItem
+        val navigationBarHeight get() = CoreDS.Size.navigationBarHeight
+        val navigationRailMinWidth get() = CoreDS.Size.navigationRailMinWidth
         val navigationBarCompactHeight get() = CoreDS.Size.navigationBarCompactHeight
         val navigationBarIconOnlyHeight get() = CoreDS.Size.navigationBarIconOnlyHeight
         val navigationBarStandardHeight get() = CoreDS.Size.navigationBarStandardHeight
@@ -144,11 +146,18 @@ object DS {
         const val scrim = CoreDS.Opacity.scrim
         const val badgeLight = CoreDS.Opacity.badgeLight
         const val badgeDark = CoreDS.Opacity.badgeDark
+        const val ripple = CoreDS.Opacity.ripple
     }
 
     object TypeScale {
         val badge get() = CoreDS.TypeScale.badge
         val compactLabel get() = CoreDS.TypeScale.compactLabel
+        val headerWeight get() = CoreDS.TypeScale.headerWeight
+    }
+
+    object SemanticColor {
+        val activeLight get() = CoreDS.SemanticColor.activeLight
+        val activeDark get() = CoreDS.SemanticColor.activeDark
     }
 
     val radiusSmall get() = CoreDS.radiusSmall

@@ -39,8 +39,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 /**
  * Website-style portal header for the Browse sources screens: a compact gradient
@@ -65,8 +63,8 @@ fun BrowsePortalHeader(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = DS.Spacing.screenHorizontal, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.browsePortalGap),
     ) {
         // Compact hero strip
         Surface(
@@ -86,15 +84,15 @@ fun BrowsePortalHeader(
                             ),
                         ),
                     )
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                    .padding(horizontal = DS.Spacing.browseHeroHorizontal, vertical = DS.Spacing.md),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.browsePortalGap),
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(34.dp)
+                            .size(DS.Size.browsePortalIconContainer)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.primary),
                         contentAlignment = Alignment.Center,
@@ -103,7 +101,7 @@ fun BrowsePortalHeader(
                             imageVector = Icons.Outlined.Explore,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(DS.Size.iconMedium),
                         )
                     }
                     Column {
@@ -121,7 +119,7 @@ fun BrowsePortalHeader(
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
-                            fontSize = 11.sp,
+                            fontSize = DS.TypeScale.dense,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -133,8 +131,8 @@ fun BrowsePortalHeader(
         // Quick action tile grid — website category cards
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.browsePortalGap),
+            verticalArrangement = Arrangement.spacedBy(DS.Spacing.browsePortalGap),
             maxItemsInEachRow = 3,
         ) {
             BrowsePortalTile(
@@ -213,7 +211,7 @@ fun EmptySourcesDiscoveryCard(
     Surface(
         shape = DS.radiusHero,
         color = Color.Transparent,
-        tonalElevation = 0.dp,
+        tonalElevation = DS.elevationNone,
         modifier = modifier
             .fillMaxWidth()
             .appearanceSurface(
@@ -222,18 +220,18 @@ fun EmptySourcesDiscoveryCard(
                 accentTint = MaterialTheme.colorScheme.primary,
                 borderColor = DS.Surface.outline(),
                 borderWidth = DS.strokeHairline,
-                shadowElevation = 2.dp,
+                shadowElevation = DS.elevationLow,
             )
-            .padding(24.dp),
+            .padding(DS.Spacing.browseEmptyCardInset),
     ) {
         Column(
-            modifier = Modifier.padding(28.dp),
+            modifier = Modifier.padding(DS.Spacing.browseEmptyContentInset),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(DS.Spacing.browseEmptyContentGap),
         ) {
             Box(
                 modifier = Modifier
-                    .size(64.dp)
+                    .size(DS.Size.browseEmptyIconContainer)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center,
@@ -242,7 +240,7 @@ fun EmptySourcesDiscoveryCard(
                     imageVector = Icons.Outlined.Extension,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(32.dp),
+                    modifier = Modifier.size(DS.Size.browseEmptyIcon),
                 )
             }
 
@@ -261,7 +259,7 @@ fun EmptySourcesDiscoveryCard(
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 13.sp,
+                fontSize = DS.TypeScale.supporting,
             )
 
             Button(
@@ -272,9 +270,9 @@ fun EmptySourcesDiscoveryCard(
                 Icon(
                     imageVector = Icons.Outlined.Extension,
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(DS.Size.iconSmallPlus),
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(DS.Spacing.sm))
                 Text("Browse Extensions")
             }
         }

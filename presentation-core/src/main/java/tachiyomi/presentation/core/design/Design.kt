@@ -97,6 +97,11 @@ object DS {
         val fabActionGap = 12.dp
         val fabLabelGap = 10.dp
         val categoryHeaderContentInset = 28.dp
+        val browsePortalGap = 10.dp
+        val browseHeroHorizontal = 14.dp
+        val browseEmptyContentGap = 14.dp
+        val browseEmptyCardInset = 24.dp
+        val browseEmptyContentInset = 28.dp
         val fabActionInset = 4.dp
         val fabLabelHorizontal = 12.dp
         val fabLabelVertical = 6.dp
@@ -169,6 +174,9 @@ object DS {
         val settingsOptionMinWidth = 140.dp
         val settingsOptionGridCell = 128.dp
         val browseSearchCardWidth = 96.dp
+        val browsePortalIconContainer = 34.dp
+        val browseEmptyIconContainer = 64.dp
+        val browseEmptyIcon = 32.dp
         val entryGridPadding = 14.dp
         val castArtworkWidth = 100.dp
         val castArtworkHeight = 160.dp

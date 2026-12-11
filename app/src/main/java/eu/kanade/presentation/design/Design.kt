@@ -83,6 +83,11 @@ object DS {
         val fabActionGap get() = CoreDS.Spacing.fabActionGap
         val fabLabelGap get() = CoreDS.Spacing.fabLabelGap
         val categoryHeaderContentInset get() = CoreDS.Spacing.categoryHeaderContentInset
+        val browsePortalGap get() = CoreDS.Spacing.browsePortalGap
+        val browseHeroHorizontal get() = CoreDS.Spacing.browseHeroHorizontal
+        val browseEmptyContentGap get() = CoreDS.Spacing.browseEmptyContentGap
+        val browseEmptyCardInset get() = CoreDS.Spacing.browseEmptyCardInset
+        val browseEmptyContentInset get() = CoreDS.Spacing.browseEmptyContentInset
         val fabActionInset get() = CoreDS.Spacing.fabActionInset
         val fabLabelHorizontal get() = CoreDS.Spacing.fabLabelHorizontal
         val fabLabelVertical get() = CoreDS.Spacing.fabLabelVertical
@@ -154,6 +159,9 @@ object DS {
         val settingsOptionMinWidth get() = CoreDS.Size.settingsOptionMinWidth
         val settingsOptionGridCell get() = CoreDS.Size.settingsOptionGridCell
         val browseSearchCardWidth get() = CoreDS.Size.browseSearchCardWidth
+        val browsePortalIconContainer get() = CoreDS.Size.browsePortalIconContainer
+        val browseEmptyIconContainer get() = CoreDS.Size.browseEmptyIconContainer
+        val browseEmptyIcon get() = CoreDS.Size.browseEmptyIcon
         val entryGridPadding get() = CoreDS.Size.entryGridPadding
         val castArtworkWidth get() = CoreDS.Size.castArtworkWidth
         val castArtworkHeight get() = CoreDS.Size.castArtworkHeight

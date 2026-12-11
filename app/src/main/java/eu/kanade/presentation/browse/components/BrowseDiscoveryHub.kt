@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.appearanceSurface
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.Explore
@@ -267,10 +268,6 @@ fun EmptySourcesDiscoveryCard(
                 onClick = onInstallExtensionsClick,
                 shape = DS.radiusCard,
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-            accentTint = MaterialTheme.colorScheme.primary,
-            borderColor = DS.Surface.outline(),
-            borderWidth = 0.dp,
-            shadowElevation = DS.elevationNone,
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Extension,

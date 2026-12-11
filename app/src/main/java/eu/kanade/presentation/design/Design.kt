@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import tachiyomi.presentation.core.design.DS as CoreDS
+import tachiyomi.presentation.core.design.appearanceSurface as coreAppearanceSurface
 import tachiyomi.presentation.core.design.bouncyClickable as coreBouncyClickable
 import tachiyomi.presentation.core.design.bouncyCombinedClickable as coreBouncyCombinedClickable
 import tachiyomi.presentation.core.design.bouncyPress as coreBouncyPress
@@ -281,6 +282,23 @@ object DS {
     val Surface = CoreDS.Surface
     val Glass = CoreDS.Glass
 }
+
+@Composable
+fun Modifier.appearanceSurface(
+    shape: Shape = DS.radiusCard,
+    containerColor: Color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer,
+    accentTint: Color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+    borderColor: Color = DS.Surface.outline(),
+    borderWidth: Dp = DS.strokeHairline,
+    shadowElevation: Dp = DS.elevationNone,
+): Modifier = coreAppearanceSurface(
+    shape = shape,
+    containerColor = containerColor,
+    accentTint = accentTint,
+    borderColor = borderColor,
+    borderWidth = borderWidth,
+    shadowElevation = shadowElevation,
+)
 
 @Composable
 fun Modifier.glassSurface(

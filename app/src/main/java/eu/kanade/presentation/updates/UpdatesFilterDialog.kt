@@ -150,7 +150,7 @@ private fun ColumnScope.CategoryFilterSheet(
 
     if (allCategories.isEmpty()) {
         // since it includes the system category, this should only happen when loading is required
-        LoadingScreen(modifier = Modifier.padding(16.dp))
+        LoadingScreen(modifier = Modifier.padding(SettingsItemsPaddings.Horizontal))
         return
     }
 

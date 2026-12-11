@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.relativeDateText
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.entries.anime.components.EpisodeDownloadAction
 import eu.kanade.presentation.entries.anime.components.EpisodeDownloadIndicator
 import eu.kanade.presentation.entries.components.DotSeparatorText
@@ -191,13 +192,13 @@ private fun AnimeUpdatesUiItem(
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 },
             )
-            .height(68.dp)
-            .padding(horizontal = MaterialTheme.padding.medium),
+            .height(DS.Size.updatesRowHeight)
+            .padding(horizontal = DS.Spacing.updatesRowHorizontal),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ItemCover.Square(
             modifier = Modifier
-                .padding(vertical = 6.dp)
+                .padding(vertical = DS.Spacing.updatesCoverVertical)
                 .fillMaxHeight(),
             data = update.coverData,
             onClick = onClickCover,
@@ -222,8 +223,8 @@ private fun AnimeUpdatesUiItem(
                         imageVector = Icons.Filled.Circle,
                         contentDescription = stringResource(MR.strings.unread),
                         modifier = Modifier
-                            .height(8.dp)
-                            .padding(end = 4.dp),
+                            .height(DS.Size.updatesUnreadIndicator)
+                            .padding(end = DS.Spacing.updatesIndicatorGap),
                         tint = MaterialTheme.colorScheme.primary,
                     )
                 }
@@ -237,7 +238,7 @@ private fun AnimeUpdatesUiItem(
                             ),
                         tint = MaterialTheme.colorScheme.primary,
                     )
-                    Spacer(modifier = Modifier.width(2.dp))
+                    Spacer(modifier = Modifier.width(DS.Spacing.updatesMetadataGap))
                 }
                 if (update.fillermark) {
                     Icon(
@@ -249,7 +250,7 @@ private fun AnimeUpdatesUiItem(
                             ),
                         tint = MaterialTheme.colorScheme.tertiary,
                     )
-                    Spacer(modifier = Modifier.width(2.dp))
+                    Spacer(modifier = Modifier.width(DS.Spacing.updatesMetadataGap))
                 }
                 Text(
                     text = update.episodeName,
@@ -298,7 +299,7 @@ private fun AnimeUpdatesUiItem(
 
         EpisodeDownloadIndicator(
             enabled = onDownloadEpisode != null,
-            modifier = Modifier.padding(start = 4.dp),
+            modifier = Modifier.padding(start = DS.Spacing.updatesIndicatorGap),
             downloadStateProvider = downloadStateProvider,
             downloadProgressProvider = downloadProgressProvider,
             onClick = { onDownloadEpisode?.invoke(it) },

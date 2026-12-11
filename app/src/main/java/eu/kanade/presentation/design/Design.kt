@@ -106,6 +106,18 @@ object DS {
         val libraryBadgeInset get() = CoreDS.Spacing.libraryBadgeInset
         val libraryContinueGridInset get() = CoreDS.Spacing.libraryContinueGridInset
         val libraryContinueListGap get() = CoreDS.Spacing.libraryContinueListGap
+        val updatesBottomClearance get() = CoreDS.Spacing.updatesBottomClearance
+        val updatesRowHorizontal get() = CoreDS.Spacing.updatesRowHorizontal
+        val updatesCoverVertical get() = CoreDS.Spacing.updatesCoverVertical
+        val updatesIndicatorGap get() = CoreDS.Spacing.updatesIndicatorGap
+        val updatesMetadataGap get() = CoreDS.Spacing.updatesMetadataGap
+        val updatesSummaryHorizontal get() = CoreDS.Spacing.updatesSummaryHorizontal
+        val updatesSummaryTop get() = CoreDS.Spacing.updatesSummaryTop
+        val updatesSummaryBottom get() = CoreDS.Spacing.updatesSummaryBottom
+        val skipPillHorizontal get() = CoreDS.Spacing.skipPillHorizontal
+        val skipPillVertical get() = CoreDS.Spacing.skipPillVertical
+        val skipPillIconGap get() = CoreDS.Spacing.skipPillIconGap
+        val skipPillTrailingGap get() = CoreDS.Spacing.skipPillTrailingGap
     }
 
     object Size {
@@ -158,6 +170,11 @@ object DS {
         val libraryContinueButtonLarge get() = CoreDS.Size.libraryContinueButtonLarge
         val libraryContinueIconSmall get() = CoreDS.Size.libraryContinueIconSmall
         val libraryContinueIconLarge get() = CoreDS.Size.libraryContinueIconLarge
+        val updatesRowHeight get() = CoreDS.Size.updatesRowHeight
+        val updatesUnreadIndicator get() = CoreDS.Size.updatesUnreadIndicator
+        val skipPillLeadingIcon get() = CoreDS.Size.skipPillLeadingIcon
+        val skipPillLeadingIconGlyph get() = CoreDS.Size.skipPillLeadingIconGlyph
+        val skipPillTrailingIcon get() = CoreDS.Size.skipPillTrailingIcon
     }
 
     object Opacity {

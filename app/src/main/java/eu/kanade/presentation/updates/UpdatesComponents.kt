@@ -51,7 +51,7 @@ internal fun UpdatesRefreshList(
     ) {
         FastScrollLazyColumn(
             contentPadding = contentPadding + PaddingValues(
-                bottom = if (selectionMode) 0.dp else 16.dp,
+                bottom = if (selectionMode) 0.dp else DS.Spacing.updatesBottomClearance,
             ),
             content = content,
         )

@@ -107,6 +107,18 @@ object DS {
         val libraryBadgeInset = 4.dp
         val libraryContinueGridInset = 6.dp
         val libraryContinueListGap = 8.dp
+        val updatesBottomClearance = 16.dp
+        val updatesRowHorizontal = 16.dp
+        val updatesCoverVertical = 6.dp
+        val updatesIndicatorGap = 4.dp
+        val updatesMetadataGap = 2.dp
+        val updatesSummaryHorizontal = 16.dp
+        val updatesSummaryTop = 8.dp
+        val updatesSummaryBottom = 16.dp
+        val skipPillHorizontal = 16.dp
+        val skipPillVertical = 10.dp
+        val skipPillIconGap = 10.dp
+        val skipPillTrailingGap = 6.dp
     }
 
     /** Canonical component dimensions and touch-target sizes. */
@@ -174,6 +186,11 @@ object DS {
         val libraryContinueButtonLarge = 32.dp
         val libraryContinueIconSmall = 16.dp
         val libraryContinueIconLarge = 20.dp
+        val updatesRowHeight = 68.dp
+        val updatesUnreadIndicator = 8.dp
+        val skipPillLeadingIcon = 24.dp
+        val skipPillLeadingIconGlyph = 16.dp
+        val skipPillTrailingIcon = 18.dp
     }
 
     /** Shared opacity values for overlays, disabled states, and subtle emphasis. */

@@ -62,13 +62,13 @@ fun AniSkipOverlayPill(
                 ),
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                modifier = Modifier.padding(horizontal = DS.Spacing.skipPillHorizontal, vertical = DS.Spacing.skipPillVertical),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
                 Box(
                     modifier = Modifier
-                        .size(24.dp)
+                        .size(DS.Size.skipPillLeadingIcon)
                         .clip(DS.radiusSmall)
                         .background(MaterialTheme.colorScheme.primary),
                     contentAlignment = Alignment.Center,
@@ -77,11 +77,11 @@ fun AniSkipOverlayPill(
                         imageVector = Icons.Default.FastForward,
                         contentDescription = labelText,
                         tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(DS.Size.skipPillLeadingIconGlyph),
                     )
                 }
 
-                Spacer(modifier = Modifier.width(10.dp))
+                Spacer(modifier = Modifier.width(DS.Spacing.skipPillIconGap))
 
                 Text(
                     text = labelText,
@@ -92,13 +92,13 @@ fun AniSkipOverlayPill(
                     color = Color.White,
                 )
 
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(DS.Spacing.skipPillTrailingGap))
 
                 Icon(
                     imageVector = Icons.Default.SkipNext,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(DS.Size.skipPillTrailingIcon),
                 )
             }
         }

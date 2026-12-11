@@ -1,5 +1,6 @@
 ﻿package eu.kanade.presentation.more.settings.screen
 
+import eu.kanade.presentation.design.DS
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -330,7 +331,7 @@ object SettingsTrackingScreen : SearchableSettings {
                 }
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.md)) {
                     OutlinedTextField(
                         modifier = Modifier.fillMaxWidth(),
                         value = username,
@@ -488,7 +489,7 @@ private fun TrackingApiKeyDialog(
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.md)) {
                 OutlinedTextField(
                     modifier = Modifier.fillMaxWidth(),
                     value = apiKey,

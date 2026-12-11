@@ -139,7 +139,7 @@ object SettingsConnectionsScreen : SearchableSettings {
                 }
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.md)) {
                     OutlinedTextField(
                         modifier = Modifier.fillMaxWidth(),
                         value = username,
@@ -248,7 +248,7 @@ internal fun ConnectionsLogoutDialog(
             )
         },
         confirmButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs)) {
                 OutlinedButton(
                     modifier = Modifier.weight(1f),
                     onClick = onDismissRequest,

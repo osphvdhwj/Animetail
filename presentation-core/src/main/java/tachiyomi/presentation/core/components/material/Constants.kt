@@ -6,8 +6,8 @@ import androidx.compose.ui.unit.dp
 
 val topSmallPaddingValues = PaddingValues(top = MaterialTheme.padding.small)
 
-const val DISABLED_ALPHA = .38f
-const val SECONDARY_ALPHA = .78f
+const val DISABLED_ALPHA = tachiyomi.presentation.core.design.DS.Opacity.disabled
+const val SECONDARY_ALPHA = tachiyomi.presentation.core.design.DS.Opacity.secondary
 
 class Padding {
 

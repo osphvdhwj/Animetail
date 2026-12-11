@@ -23,10 +23,11 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalFocusManager
 import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
+import tachiyomi.presentation.core.design.DS
 
 fun Modifier.selectedBackground(isSelected: Boolean): Modifier = if (isSelected) {
     composed {
-        val alpha = if (isSystemInDarkTheme()) 0.16f else 0.22f
+        val alpha = if (isSystemInDarkTheme()) DS.Opacity.selectionDark else DS.Opacity.selectionLight
         val color = MaterialTheme.colorScheme.secondary.copy(alpha = alpha)
         Modifier.drawBehind {
             drawRect(color)

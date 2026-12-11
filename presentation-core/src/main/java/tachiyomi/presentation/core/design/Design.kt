@@ -35,6 +35,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
  * Core Animetail design language, shared across `presentation-core` and `:app`.
@@ -128,10 +129,21 @@ object DS {
     /** Shared opacity values for overlays, disabled states, and subtle emphasis. */
     object Opacity {
         const val disabled = 0.38f
+        const val secondary = 0.78f
         const val subtle = 0.60f
         const val medium = 0.74f
         const val strong = 0.88f
         const val overlay = 0.92f
+        const val selectionLight = 0.22f
+        const val selectionDark = 0.16f
+        const val scrim = 0.32f
+        const val badgeLight = 0.08f
+        const val badgeDark = 0.12f
+    }
+
+    object TypeScale {
+        val badge = 10.sp
+        val compactLabel = 12.sp
     }
 
 

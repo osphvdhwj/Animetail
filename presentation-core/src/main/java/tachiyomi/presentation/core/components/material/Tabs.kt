@@ -9,8 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import tachiyomi.presentation.core.design.DS
 import tachiyomi.presentation.core.components.Pill
 
 @Composable
@@ -18,7 +17,7 @@ fun TabText(
     text: String,
     badgeCount: Int? = null,
 ) {
-    val pillAlpha = if (isSystemInDarkTheme()) 0.12f else 0.08f
+    val pillAlpha = if (isSystemInDarkTheme()) DS.Opacity.badgeDark else DS.Opacity.badgeLight
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -31,9 +30,9 @@ fun TabText(
         if (badgeCount != null) {
             Pill(
                 text = "$badgeCount",
-                modifier = Modifier.padding(start = 6.dp),
+                modifier = Modifier.padding(start = DS.Spacing.compact),
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = pillAlpha),
-                fontSize = 10.sp,
+                fontSize = DS.TypeScale.badge,
             )
         }
     }

@@ -26,6 +26,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlin.math.abs
 import tachiyomi.presentation.core.design.DS as CoreDS
 import tachiyomi.presentation.core.design.bouncyClickable as coreBouncyClickable
@@ -126,13 +127,23 @@ object DS {
     }
 
     object Opacity {
-        const val disabled = 0.38f
-        const val subtle = 0.60f
+        const val disabled = CoreDS.Opacity.disabled
+        const val secondary = CoreDS.Opacity.secondary
+        const val subtle = CoreDS.Opacity.subtle
         const val medium = 0.74f
         const val strong = 0.88f
-        const val overlay = 0.92f
+        const val overlay = CoreDS.Opacity.overlay
+        const val selectionLight = CoreDS.Opacity.selectionLight
+        const val selectionDark = CoreDS.Opacity.selectionDark
+        const val scrim = CoreDS.Opacity.scrim
+        const val badgeLight = CoreDS.Opacity.badgeLight
+        const val badgeDark = CoreDS.Opacity.badgeDark
     }
 
+    object TypeScale {
+        val badge get() = CoreDS.TypeScale.badge
+        val compactLabel get() = CoreDS.TypeScale.compactLabel
+    }
 
     val radiusSmall get() = CoreDS.radiusSmall
     val radiusMedium get() = CoreDS.radiusMedium

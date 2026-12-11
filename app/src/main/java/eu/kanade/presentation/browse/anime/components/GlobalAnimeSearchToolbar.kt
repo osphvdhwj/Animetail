@@ -31,7 +31,6 @@ import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.presentation.design.bouncyPress
 import eu.kanade.tachiyomi.ui.browse.anime.source.globalsearch.AnimeSourceFilter
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -75,8 +74,8 @@ fun GlobalAnimeSearchToolbar(
         Row(
             modifier = Modifier
                 .horizontalScroll(rememberScrollState())
-                .padding(horizontal = MaterialTheme.padding.small),
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                .padding(horizontal = DS.Spacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
         ) {
             // TODO: make this UX better; it only applies when triggering a new search
             FilterChip(

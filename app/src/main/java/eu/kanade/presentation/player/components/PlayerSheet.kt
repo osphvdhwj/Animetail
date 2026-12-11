@@ -76,7 +76,7 @@ private val sheetAnimationSpec = DS.Motion.emphasized<Float>()
 fun PlayerSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    tonalElevation: Dp = 1.dp,
+    tonalElevation: Dp = DS.elevationSubtle,
     dismissEvent: Boolean = false,
     content: @Composable () -> Unit,
 ) {
@@ -86,7 +86,7 @@ fun PlayerSheet(
     val maxWidth = if (LocalConfiguration.current.orientation == ORIENTATION_LANDSCAPE) {
         720.dp
     } else {
-        420.dp
+        DS.Size.playerPanelMaxWidth
     }
     val maxHeight = LocalConfiguration.current.screenHeightDp.dp * .95f
 

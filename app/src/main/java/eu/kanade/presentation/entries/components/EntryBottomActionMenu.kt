@@ -128,7 +128,7 @@ fun EntryBottomActionMenu(
                             .only(WindowInsetsSides.Bottom)
                             .asPaddingValues(),
                     )
-                    .padding(horizontal = 8.dp, vertical = 12.dp),
+                    .padding(horizontal = DS.Spacing.sm, vertical = DS.Spacing.md),
             ) {
                 if (onBookmarkClicked != null) {
                     val bookmark = if (isManga) MR.strings.action_bookmark else AYMR.strings.action_bookmark_episode
@@ -354,7 +354,7 @@ fun LibraryBottomActionMenu(
                         WindowInsets.navigationBars
                             .only(WindowInsetsSides.Bottom),
                     )
-                    .padding(horizontal = 8.dp, vertical = 12.dp),
+                    .padding(horizontal = DS.Spacing.sm, vertical = DS.Spacing.md),
             ) {
                 Button(
                     title = stringResource(MR.strings.action_move_category),

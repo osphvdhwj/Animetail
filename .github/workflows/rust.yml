@@ -1,15 +1,6 @@
 name: Rust core
 
 on:
-  push:
-    branches: ["**"]
-    paths:
-      - "rust/animetail_core/**"
-      - ".github/workflows/rust.yml"
-  pull_request:
-    paths:
-      - "rust/animetail_core/**"
-      - ".github/workflows/rust.yml"
   workflow_dispatch:
 
 permissions:

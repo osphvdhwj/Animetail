@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.more.settings.screen.debug
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -68,7 +70,7 @@ class BackupSchemaScreen : Screen() {
                 modifier = Modifier
                     .verticalScroll(rememberScrollState())
                     .padding(contentPadding)
-                    .padding(16.dp),
+                    .padding(DS.Spacing.lg),
                 fontFamily = FontFamily.Monospace,
             )
         }

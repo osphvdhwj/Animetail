@@ -1,5 +1,6 @@
 package eu.kanade.presentation.more
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -182,7 +183,7 @@ fun MoreScreen(
                                 )
                             }
                         }
-                        Column(modifier = Modifier.padding(vertical = 6.dp)) {
+                        Column(modifier = Modifier.padding(vertical = DS.Spacing.compact)) {
                             eu.kanade.presentation.history.components.YouTubeRecentHistoryRail(
                                 historyItems = mappedHistory,
                                 onViewAllClick = onClickHistory,

@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.entries.anime.components
 
+import eu.kanade.presentation.design.DS
+
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import androidx.compose.foundation.background
@@ -109,7 +111,7 @@ fun AnimeImagesDialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(4.dp)
+                        .padding(DS.Spacing.xs)
                         .navigationBarsPadding(),
                 ) {
                     ActionsPill {

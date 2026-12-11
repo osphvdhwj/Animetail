@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.more.settings.screen.debug
 
+import eu.kanade.presentation.design.DS
+
 import android.content.Context
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.PaddingValues
@@ -111,7 +113,7 @@ class WorkerInfoScreen : Screen() {
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(vertical = 8.dp),
+            modifier = Modifier.padding(vertical = DS.Spacing.sm),
         )
     }
 

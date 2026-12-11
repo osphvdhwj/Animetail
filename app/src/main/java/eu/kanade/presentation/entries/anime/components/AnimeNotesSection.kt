@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.entries.anime.components
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,9 +50,9 @@ fun AnimeNotesSection(
                     containerColor = Color.Transparent,
                     contentColor = MaterialTheme.colorScheme.primary,
                 ),
-                shape = RoundedCornerShape(8.dp),
+                shape = DS.radiusSmall,
                 modifier = Modifier
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                    .padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.xs),
             ) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
@@ -60,7 +62,7 @@ fun AnimeNotesSection(
                         imageVector = Icons.Filled.EditNote,
                         contentDescription = null,
                         modifier = Modifier
-                            .size(16.dp),
+                            .size(DS.Size.iconSmall),
                     )
                     Text(
                         stringResource(MR.strings.action_edit_notes),

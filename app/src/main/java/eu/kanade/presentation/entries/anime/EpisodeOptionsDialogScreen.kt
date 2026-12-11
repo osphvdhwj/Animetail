@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.entries.anime
 
+import eu.kanade.presentation.design.DS
+
 import android.content.ClipData
 import android.content.Context
 import android.net.Uri
@@ -724,7 +726,7 @@ private fun ClickableRow(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(DS.Size.iconMedium),
                 tint = MaterialTheme.colorScheme.onSurface,
             )
 

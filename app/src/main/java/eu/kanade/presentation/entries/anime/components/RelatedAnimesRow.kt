@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.entries.anime.components
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -95,7 +97,7 @@ fun RelatedAnimeLoadingItem() {
     ) {
         CircularProgressIndicator(
             modifier = Modifier
-                .size(16.dp)
+                .size(DS.Size.iconSmall)
                 .align(Alignment.Center),
             strokeWidth = 2.dp,
         )

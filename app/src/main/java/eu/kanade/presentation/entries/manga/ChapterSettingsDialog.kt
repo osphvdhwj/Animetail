@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.entries.manga
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -172,9 +174,9 @@ fun ScanlatorFilterItem(
         modifier = Modifier
             .clickable(onClick = onClick)
             .fillMaxWidth()
-            .padding(horizontal = TabbedDialogPaddings.Horizontal, vertical = 12.dp),
+            .padding(horizontal = TabbedDialogPaddings.Horizontal, vertical = DS.Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(24.dp),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xxl),
     ) {
         Icon(
             imageVector = Icons.Outlined.PeopleAlt,
@@ -240,7 +242,7 @@ private fun SetAsDefaultDialog(
         title = { Text(text = stringResource(MR.strings.chapter_settings)) },
         text = {
             Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.md),
             ) {
                 Text(text = stringResource(MR.strings.confirm_set_chapter_settings))
 

@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.entries.manga.components
 
+import eu.kanade.presentation.design.DS
+
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import androidx.compose.foundation.background
@@ -91,7 +93,7 @@ fun MangaCoverDialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(4.dp)
+                        .padding(DS.Spacing.xs)
                         .navigationBarsPadding(),
                 ) {
                     ActionsPill {

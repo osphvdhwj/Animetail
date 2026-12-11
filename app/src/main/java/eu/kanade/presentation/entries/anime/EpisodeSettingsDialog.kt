@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.entries.anime
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -237,7 +239,7 @@ internal fun SetAsDefaultDialog(
         },
         text = {
             Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.md),
             ) {
                 Text(text = stringResource(MR.strings.confirm_set_chapter_settings))
 

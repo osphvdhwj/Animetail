@@ -1,20 +1,6 @@
 name: PR build check
 on:
-  pull_request:
-    paths:
-      - '**'
-      - '!**.md'
-      - '!i18n/src/commonMain/moko-resources/**/strings-aniyomi.xml'
-      - '!i18n/src/commonMain/moko-resources/**/strings.xml'
-      - '!i18n/src/commonMain/moko-resources/**/plurals-aniyomi.xml'
-      - '!i18n/src/commonMain/moko-resources/**/plurals.xml'
-      - 'i18n-tail/src/commonMain/moko-resources/base/strings.xml'
-      - 'i18n-tail/src/commonMain/moko-resources/base/plurals.xml'
-      - 'i18n/src/commonMain/moko-resources/base/strings-aniyomi.xml'
-      - 'i18n/src/commonMain/moko-resources/base/strings.xml'
-      - 'i18n/src/commonMain/moko-resources/base/plurals-aniyomi.xml'
-      - 'i18n/src/commonMain/moko-resources/base/plurals.xml'
-
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}

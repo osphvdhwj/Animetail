@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.entries.manga
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -108,7 +110,7 @@ fun DuplicateMangaDialog(
                 OutlinedButton(onClick = onDismissRequest, modifier = Modifier.fillMaxWidth()) {
                     Text(
                         modifier = Modifier
-                            .padding(vertical = 8.dp),
+                            .padding(vertical = DS.Spacing.sm),
                         text = stringResource(MR.strings.action_cancel),
                         color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.titleLarge,

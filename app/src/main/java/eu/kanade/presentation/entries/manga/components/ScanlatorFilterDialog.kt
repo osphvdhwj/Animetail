@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.entries.manga.components
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
@@ -88,7 +90,7 @@ fun ScanlatorFilterDialog(
                                 Text(
                                     text = scanlator,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier.padding(start = 24.dp),
+                                    modifier = Modifier.padding(start = DS.Spacing.xxl),
                                 )
                             }
                         }

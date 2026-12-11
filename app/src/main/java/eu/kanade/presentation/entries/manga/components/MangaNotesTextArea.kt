@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.entries.manga.components
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -130,7 +132,7 @@ fun MangaNotesTextArea(
         ) {
             LazyRow(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xxs),
             ) {
                 item {
                     MangaNotesTextAreaButton(

@@ -29,7 +29,7 @@ fun Pill(
             containerColor = color,
             accentTint = MaterialTheme.colorScheme.primary,
             borderColor = DS.Surface.outline(),
-            borderWidth = 0.dp,
+            borderWidth = DS.strokeNone,
             shadowElevation = DS.elevationNone,
         ),
         shape = DS.radiusPill,

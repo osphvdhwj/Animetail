@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
@@ -49,7 +48,7 @@ fun Badge(
                 containerColor = color,
                 accentTint = color,
                 borderColor = color,
-                borderWidth = 0.dp,
+                borderWidth = DS.strokeNone,
                 shadowElevation = DS.elevationNone,
             )
             .padding(horizontal = DS.Spacing.badgeHorizontal, vertical = DS.Spacing.badgeVertical),
@@ -100,7 +99,7 @@ fun Badge(
                 containerColor = color,
                 accentTint = color,
                 borderColor = color,
-                borderWidth = 0.dp,
+                borderWidth = DS.strokeNone,
                 shadowElevation = DS.elevationNone,
             )
             .padding(horizontal = DS.Spacing.badgeHorizontal, vertical = DS.Spacing.badgeVertical),

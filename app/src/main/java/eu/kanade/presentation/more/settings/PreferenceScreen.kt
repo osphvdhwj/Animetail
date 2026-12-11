@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.more.settings.screen.SearchableSettings
@@ -28,7 +27,7 @@ import kotlin.time.Duration.Companion.seconds
 fun PreferenceScreen(
     items: List<Preference>,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(0.dp),
+    contentPadding: PaddingValues = PaddingValues(DS.Spacing.none),
 ) {
     val state = rememberLazyListState()
     val highlightKey = SearchableSettings.highlightKey

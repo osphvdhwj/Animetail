@@ -32,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.unit.dp
 import tachiyomi.presentation.core.design.DS
 import tachiyomi.presentation.core.theme.header
 
@@ -75,7 +74,7 @@ fun CollapsibleBox(
                     indication = ripple(bounded = true),
                     onClick = { expanded = !expanded },
                 )
-                .padding(horizontal = 24.dp, vertical = 12.dp),
+                .padding(horizontal = DS.Spacing.xxl, vertical = DS.Spacing.listItemVertical),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(

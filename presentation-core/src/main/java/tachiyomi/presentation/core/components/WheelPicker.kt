@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.design.DS
 import tachiyomi.presentation.core.util.clearFocusOnSoftKeyboardHide
 import tachiyomi.presentation.core.util.clickableNoIndication
 import tachiyomi.presentation.core.util.showSoftKeyboard
@@ -58,7 +59,7 @@ fun WheelNumberPicker(
     items: List<Number>,
     modifier: Modifier = Modifier,
     startIndex: Int = 0,
-    size: DpSize = DpSize(128.dp, 128.dp),
+    size: DpSize = DpSize(DS.Size.wheelPicker, DS.Size.wheelPicker),
     onSelectionChanged: (index: Int) -> Unit = {},
     backgroundContent: (@Composable (size: DpSize) -> Unit)? = {
         WheelPickerDefaults.Background(size = it)
@@ -257,9 +258,9 @@ object WheelPickerDefaults {
         androidx.compose.material3.Surface(
             modifier = Modifier
                 .size(size.width, size.height / ROW_COUNT),
-            shape = RoundedCornerShape(MaterialTheme.padding.medium),
+            shape = DS.radiusMedium,
             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+            border = BorderStroke(DS.strokeThin, MaterialTheme.colorScheme.primary),
             content = {},
         )
     }

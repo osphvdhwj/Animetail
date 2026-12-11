@@ -61,7 +61,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
 import kotlinx.coroutines.delay
 import tachiyomi.core.common.preference.Preference
@@ -69,7 +68,6 @@ import tachiyomi.core.common.preference.TriState
 import tachiyomi.core.common.preference.toggle
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.Slider
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.design.DS
 import tachiyomi.presentation.core.design.bouncyClickable
 import tachiyomi.presentation.core.i18n.stringResource
@@ -258,7 +256,7 @@ fun BaseSliderItem(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
         ) {
             Text(
                 text = label,
@@ -336,7 +334,7 @@ fun SelectItem(
             colors = ExposedDropdownMenuDefaults.textFieldColors(),
         )
 
-        GlassExposedDropdownMenu(
+        SettingsExposedDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
         ) {
@@ -355,7 +353,7 @@ fun SelectItem(
 }
 
 @Composable
-private fun ExposedDropdownMenuBoxScope.GlassExposedDropdownMenu(
+private fun ExposedDropdownMenuBoxScope.SettingsExposedDropdownMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
@@ -394,7 +392,7 @@ fun TriStateItem(
                 vertical = SettingsItemsPaddings.Vertical,
             ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.large),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xxl),
     ) {
         val stateAlpha = if (enabled && onClick != null) 1f else DISABLED_ALPHA
 
@@ -459,7 +457,7 @@ fun <T> SelectItem(
             colors = ExposedDropdownMenuDefaults.textFieldColors(),
         )
 
-        GlassExposedDropdownMenu(
+        SettingsExposedDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
         ) {
@@ -616,7 +614,7 @@ fun SettingsIconGrid(labelRes: StringResource, content: LazyGridScope.() -> Unit
                 end = SettingsItemsPaddings.Horizontal,
                 bottom = SettingsItemsPaddings.Vertical,
             ),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+            verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
             content = content,
         )

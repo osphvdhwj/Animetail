@@ -1,5 +1,6 @@
 ﻿package eu.kanade.presentation.more.settings.screen.player
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.KeyboardOptions
@@ -25,7 +26,6 @@ import eu.kanade.tachiyomi.data.torrent.service.TorrentServerService
 import kotlinx.collections.immutable.toPersistentMap
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
@@ -60,7 +60,7 @@ object PlayerSettingsTorrentScreen : Screen(), SearchableSettings {
                 onDismissRequest = { isDialogShown = false },
                 title = { Text(stringResource(AYMR.strings.pref_player_torrents_notice)) },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.lg)) {
                         Text(stringResource(AYMR.strings.pref_player_torrents_notice_text))
                         Text(stringResource(AYMR.strings.pref_player_torrents_notice_footer))
                     }

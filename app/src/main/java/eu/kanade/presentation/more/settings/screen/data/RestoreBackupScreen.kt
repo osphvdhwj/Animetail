@@ -1,5 +1,6 @@
 ﻿package eu.kanade.presentation.more.settings.screen.data
 
+import eu.kanade.presentation.design.DS
 import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +47,6 @@ import tachiyomi.presentation.core.components.LabeledCheckbox
 import tachiyomi.presentation.core.components.LazyColumnWithAction
 import tachiyomi.presentation.core.components.SectionCard
 import tachiyomi.presentation.core.components.material.Scaffold
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
 class RestoreBackupScreen(
@@ -113,8 +113,8 @@ class RestoreBackupScreen(
         item {
             SectionCard {
                 Column(
-                    modifier = Modifier.padding(horizontal = MaterialTheme.padding.medium),
-                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                    modifier = Modifier.padding(horizontal = DS.Spacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
                 ) {
                     val msg = buildAnnotatedString {
                         when (error) {

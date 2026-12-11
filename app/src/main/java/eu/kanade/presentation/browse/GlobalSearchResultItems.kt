@@ -22,7 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.design.DS
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
@@ -41,8 +41,8 @@ fun GlobalSearchResultItem(
         Row(
             modifier = Modifier
                 .padding(
-                    start = MaterialTheme.padding.medium,
-                    end = MaterialTheme.padding.extraSmall,
+                    start = DS.Spacing.lg,
+                    end = DS.Spacing.xs,
                 )
                 .fillMaxWidth()
                 .clickable(onClick = onClick),
@@ -71,13 +71,13 @@ fun GlobalSearchLoadingResultItem() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = MaterialTheme.padding.medium),
+            .padding(vertical = DS.Spacing.lg),
     ) {
         CircularProgressIndicator(
             modifier = Modifier
-                .size(16.dp)
+                .size(DS.Size.iconSmall)
                 .align(Alignment.Center),
-            strokeWidth = 2.dp,
+            strokeWidth = DS.Size.browseLoadingIndicatorStroke,
         )
     }
 }
@@ -87,15 +87,15 @@ fun GlobalSearchErrorResultItem(message: String?) {
     Column(
         modifier = Modifier
             .padding(
-                horizontal = MaterialTheme.padding.medium,
-                vertical = MaterialTheme.padding.small,
+                horizontal = DS.Spacing.lg,
+                vertical = DS.Spacing.sm,
             )
             .fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(imageVector = Icons.Outlined.Error, contentDescription = null)
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(DS.Spacing.xs))
         Text(
             text = message ?: stringResource(MR.strings.unknown_error),
             textAlign = TextAlign.Center,

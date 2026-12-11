@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.library.components.CommonEntryItemDefaults
 import eu.kanade.presentation.library.components.EntryComfortableGridItem
 import tachiyomi.domain.entries.EntryCover
@@ -18,7 +18,7 @@ fun GlobalSearchCard(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier.width(96.dp)) {
+    Box(modifier = modifier.width(DS.Size.browseSearchCardWidth)) {
         EntryComfortableGridItem(
             title = title,
             coverData = cover,

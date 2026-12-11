@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import eu.kanade.presentation.browse.components.FeedOrderListItem
+import eu.kanade.presentation.design.DS
 import eu.kanade.tachiyomi.ui.browse.feed.FeedScreenState
 import tachiyomi.domain.source.anime.model.FeedSavedSearch
 import tachiyomi.i18n.MR
@@ -38,8 +39,8 @@ fun FeedOrderScreen(
             LazyColumn(
                 state = lazyListState,
                 contentPadding = topSmallPaddingValues +
-                    PaddingValues(horizontal = MaterialTheme.padding.medium),
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                    PaddingValues(horizontal = DS.Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
             ) {
                 itemsIndexed(
                     items = feeds,

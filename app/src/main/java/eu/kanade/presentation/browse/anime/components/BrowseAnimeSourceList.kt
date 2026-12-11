@@ -8,7 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.design.DS
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import eu.kanade.presentation.browse.BrowseSourceLoadingItem
@@ -36,7 +36,7 @@ fun BrowseAnimeSourceList(
 
         LazyColumn(
             state = sourceListState,
-            contentPadding = contentPadding + PaddingValues(vertical = 8.dp),
+            contentPadding = contentPadding + PaddingValues(vertical = DS.Spacing.sm),
         ) {
             item {
                 if (animeList.loadState.prepend is LoadState.Loading) {

@@ -133,6 +133,10 @@ object DS {
         val scrollerThumbThickness = 12.dp
         val wheelPicker = 128.dp
         val browseSearchCardWidth = 96.dp
+        val extensionIcon = 112.dp
+        val browseFeedRowHeight = 48.dp
+        val browseLoadingIndicatorStroke = 2.dp
+        val browseDividerHeight = 20.dp
         val dialogMinWidth = 280.dp
         val dialogMaxWidth = 560.dp
         val iconButtonStateLayer = 40.dp

@@ -47,6 +47,7 @@ import eu.kanade.presentation.browse.manga.NsfwWarningDialog
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.WarningBanner
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.TrailingWidgetBuffer
 import eu.kanade.tachiyomi.R
@@ -255,7 +256,7 @@ private fun DetailsHeader(
         ) {
             AnimeExtensionIcon(
                 modifier = Modifier
-                    .size(112.dp),
+                    .size(DS.Size.extensionIcon),
                 extension = extension,
                 density = DisplayMetrics.DENSITY_XXXHIGH,
             )
@@ -401,7 +402,7 @@ private fun InfoText(
 @Composable
 private fun InfoDivider() {
     VerticalDivider(
-        modifier = Modifier.height(20.dp),
+        modifier = Modifier.height(DS.Size.browseDividerHeight),
     )
 }
 

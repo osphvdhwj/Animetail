@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.design.DS
 
 @Composable
 fun BaseBrowseItem(
@@ -26,7 +26,7 @@ fun BaseBrowseItem(
                 onClick = onClickItem,
                 onLongClick = onLongClickItem,
             )
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.listItemVertical),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         icon()

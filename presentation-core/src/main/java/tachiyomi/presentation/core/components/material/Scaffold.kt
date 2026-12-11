@@ -42,11 +42,11 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.fastMap
 import androidx.compose.ui.util.fastMaxBy
+import tachiyomi.presentation.core.design.DS
 import kotlin.math.max
 
 /**
@@ -259,7 +259,7 @@ private fun ScaffoldLayout(
 
             val bodyContentPlaceables = subcompose(ScaffoldLayoutContent.MainContent) {
                 val insets = contentWindowInsets.asPaddingValues(this@SubcomposeLayout)
-                val fabOffsetDp = fabOffsetFromBottom?.toDp() ?: 0.dp
+                val fabOffsetDp = fabOffsetFromBottom?.toDp() ?: DS.Spacing.none
                 val bottomBarHeightPx = bottomBarHeight ?: 0
                 val innerPadding = PaddingValues(
                     top =
@@ -356,6 +356,6 @@ internal class FabPlacement(
 )
 
 // FAB spacing above the bottom bar / bottom of the Scaffold
-private val FabSpacing = 16.dp
+private val FabSpacing = DS.Spacing.lg
 
 private enum class ScaffoldLayoutContent { TopBar, MainContent, Snackbar, Fab, BottomBar, StartBar }

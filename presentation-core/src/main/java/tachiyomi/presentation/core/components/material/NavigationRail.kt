@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RectangleShape
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRailDefaults
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
@@ -51,17 +50,17 @@ fun NavigationRail(
                 .fillMaxHeight()
                 .windowInsetsPadding(windowInsets)
                 .widthIn(min = DS.Size.navigationRailMinWidth)
-                .padding(vertical = MaterialTheme.padding.extraSmall)
+                .padding(vertical = DS.Spacing.xs)
                 .selectableGroup(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(
-                MaterialTheme.padding.extraSmall,
+                DS.Spacing.xs,
                 alignment = Alignment.CenterVertically,
             ),
         ) {
             if (header != null) {
                 header()
-                Spacer(Modifier.height(MaterialTheme.padding.small))
+                Spacer(Modifier.height(DS.Spacing.sm))
             }
             content()
         }

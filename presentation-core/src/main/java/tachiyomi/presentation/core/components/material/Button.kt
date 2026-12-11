@@ -37,7 +37,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import tachiyomi.presentation.core.design.DS
 import kotlinx.coroutines.InternalCoroutinesApi
 import tachiyomi.presentation.core.util.animateElevation
@@ -102,7 +101,7 @@ fun Button(
 ) {
     val containerColor = colors.containerColor(enabled).value
     val contentColor = colors.contentColor(enabled).value
-    val shadowElevation = elevation?.shadowElevation(enabled, interactionSource)?.value ?: 0.dp
+    val shadowElevation = elevation?.shadowElevation(enabled, interactionSource)?.value ?: DS.elevationNone
 
     Surface(
         onClick = onClick,

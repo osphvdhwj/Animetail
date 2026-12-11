@@ -1,10 +1,9 @@
 package tachiyomi.presentation.core.components.material
 
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.material3.MaterialTheme
 import tachiyomi.presentation.core.design.DS
 
-val topSmallPaddingValues = PaddingValues(top = MaterialTheme.padding.small)
+val topSmallPaddingValues = PaddingValues(top = DS.Spacing.sm)
 
 const val DISABLED_ALPHA = tachiyomi.presentation.core.design.DS.Opacity.disabled
 const val SECONDARY_ALPHA = tachiyomi.presentation.core.design.DS.Opacity.secondary

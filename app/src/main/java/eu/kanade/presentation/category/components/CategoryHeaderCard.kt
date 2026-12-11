@@ -81,7 +81,14 @@ fun CategoryHeaderCard(
             tonalElevation = DS.Spacing.xxs,
             modifier = Modifier
                 .fillMaxWidth()
-                .glassSurface(shape = DS.radiusHero, containerColor = Color.Transparent),
+                .appearanceSurface(
+                    shape = DS.radiusHero,
+                    containerColor = Color.Transparent,
+                    accentTint = MaterialTheme.colorScheme.primary,
+                    borderColor = DS.Surface.outline(),
+                    borderWidth = 0.dp,
+                    shadowElevation = DS.elevationNone,
+                ),
         ) {
             Box(
                 modifier = Modifier

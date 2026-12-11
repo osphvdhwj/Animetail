@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
 import kotlinx.coroutines.launch
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.TabText
@@ -71,6 +72,7 @@ fun TabbedDialog(
                     tabTitles.fastForEachIndexed { index, tab ->
                         val interactionSource = remember(index) { MutableInteractionSource() }
                         Tab(
+                            modifier = Modifier.bouncyPress(interactionSource = interactionSource),
                             interactionSource = interactionSource,
                             selected = pagerState.currentPage == index,
                             onClick = { scope.launch { pagerState.animateScrollToPage(index) } },

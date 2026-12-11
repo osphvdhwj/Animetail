@@ -1,6 +1,7 @@
 package eu.kanade.presentation.browse.anime.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import eu.kanade.presentation.components.SearchToolbar
+import eu.kanade.presentation.design.bouncyPress
 import eu.kanade.tachiyomi.ui.browse.anime.source.globalsearch.AnimeSourceFilter
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.padding
@@ -46,6 +48,10 @@ fun GlobalAnimeSearchToolbar(
     onToggleResults: () -> Unit,
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
+    val pinnedInteractionSource = remember { MutableInteractionSource() }
+    val allInteractionSource = remember { MutableInteractionSource() }
+    val resultsInteractionSource = remember { MutableInteractionSource() }
+
     Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
         Box {
             SearchToolbar(
@@ -74,6 +80,8 @@ fun GlobalAnimeSearchToolbar(
         ) {
             // TODO: make this UX better; it only applies when triggering a new search
             FilterChip(
+                modifier = Modifier.bouncyPress(interactionSource = pinnedInteractionSource),
+                interactionSource = pinnedInteractionSource,
                 selected = sourceFilter == AnimeSourceFilter.PinnedOnly,
                 onClick = { onChangeSearchFilter(AnimeSourceFilter.PinnedOnly) },
                 leadingIcon = {
@@ -89,6 +97,8 @@ fun GlobalAnimeSearchToolbar(
                 },
             )
             FilterChip(
+                modifier = Modifier.bouncyPress(interactionSource = allInteractionSource),
+                interactionSource = allInteractionSource,
                 selected = sourceFilter == AnimeSourceFilter.All,
                 onClick = { onChangeSearchFilter(AnimeSourceFilter.All) },
                 leadingIcon = {
@@ -107,6 +117,8 @@ fun GlobalAnimeSearchToolbar(
             VerticalDivider()
 
             FilterChip(
+                modifier = Modifier.bouncyPress(interactionSource = resultsInteractionSource),
+                interactionSource = resultsInteractionSource,
                 selected = onlyShowHasResults,
                 onClick = { onToggleResults() },
                 leadingIcon = {

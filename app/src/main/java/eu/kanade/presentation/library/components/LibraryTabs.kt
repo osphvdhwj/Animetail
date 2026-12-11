@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import eu.kanade.presentation.category.visualName
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
 import tachiyomi.domain.category.model.Category
 import tachiyomi.presentation.core.components.material.TabText
 
@@ -31,7 +32,10 @@ internal fun LibraryTabs(
         },
     ) {
         categories.forEachIndexed { index, category ->
+            val interactionSource = remember(index) { MutableInteractionSource() }
             Tab(
+                modifier = Modifier.bouncyPress(interactionSource = interactionSource),
+                interactionSource = interactionSource,
                 selected = currentPageIndex == index,
                 onClick = { onTabItemClick(index) },
                 text = {

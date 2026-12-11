@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.zIndex
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
 import eu.kanade.tachiyomi.ui.browse.feed.FeedScreenModel
 import kotlinx.coroutines.launch
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -110,7 +111,10 @@ fun TabbedScreen(
                     selectedTabIndex = state.currentPage.coerceIn(0, tabs.lastIndex),
                 ) {
                     tabs.forEachIndexed { index, tab ->
+                        val interactionSource = remember(index) { MutableInteractionSource() }
                         Tab(
+                            modifier = Modifier.bouncyPress(interactionSource = interactionSource),
+                            interactionSource = interactionSource,
                             selected = state.currentPage == index,
                             onClick = { scope.launch { state.animateScrollToPage(index) } },
                             text = {

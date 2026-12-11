@@ -69,6 +69,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.Pill
 import tachiyomi.presentation.core.i18n.stringResource
@@ -153,7 +154,8 @@ fun AppBar(
                     label = "appbar_nav_icon",
                 ) { actionMode ->
                     if (actionMode) {
-                        IconButton(onClick = onCancelActionMode) {
+                        val interactionSource = remember { MutableInteractionSource() }
+                        IconButton(modifier = Modifier.bouncyPress(interactionSource = interactionSource), interactionSource = interactionSource, onClick = onCancelActionMode) {
                             Icon(
                                 imageVector = Icons.Outlined.Close,
                                 contentDescription = stringResource(MR.strings.action_cancel),
@@ -161,7 +163,8 @@ fun AppBar(
                         }
                     } else {
                         navigateUp?.let {
-                            IconButton(onClick = it) {
+                            val interactionSource = remember { MutableInteractionSource() }
+                            IconButton(modifier = Modifier.bouncyPress(interactionSource = interactionSource), interactionSource = interactionSource, onClick = it) {
                                 UpIcon(navigationIcon = navigationIcon)
                             }
                         }
@@ -241,6 +244,7 @@ fun AppBarActions(
     actions.forEach { action ->
         when (action) {
             is AppBar.Action -> {
+                val interactionSource = remember(action.title) { MutableInteractionSource() }
                 TooltipBox(
                     positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
                     tooltip = {
@@ -252,6 +256,8 @@ fun AppBarActions(
                     focusable = false,
                 ) {
                     IconButton(
+                        modifier = Modifier.bouncyPress(enabled = action.enabled, interactionSource = interactionSource),
+                        interactionSource = interactionSource,
                         onClick = action.onClick,
                         enabled = action.enabled,
                     ) {
@@ -284,12 +290,15 @@ fun AppBarActions(
             state = rememberTooltipState(),
             focusable = false,
         ) {
+            val overflowInteractionSource = remember { MutableInteractionSource() }
             val overflowRotation by animateFloatAsState(
                 targetValue = if (showMenu) 90f else 0f,
                 animationSpec = DS.Motion.pop(),
                 label = "overflow_icon_rotation",
             )
             IconButton(
+                modifier = Modifier.bouncyPress(interactionSource = overflowInteractionSource),
+                interactionSource = overflowInteractionSource,
                 onClick = { showMenu = !showMenu },
             ) {
                 Icon(

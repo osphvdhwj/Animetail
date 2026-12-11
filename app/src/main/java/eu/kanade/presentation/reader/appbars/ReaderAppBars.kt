@@ -9,7 +9,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +41,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyClickable
 import eu.kanade.presentation.reader.components.ChapterNavigator
 import eu.kanade.presentation.reader.components.ChapterNavigatorType
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
@@ -134,7 +134,7 @@ fun ReaderAppBars(
                         .padding(top = DS.Spacing.compact)
                         .clip(DS.radiusBento)
                         .background(backgroundColor, DS.radiusBento)
-                        .clickable(onClick = onClickTopAppBar),
+                        .bouncyClickable(shape = DS.radiusBento, onClick = onClickTopAppBar),
                 ) {
                     AppBar(
                         modifier = Modifier,

@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.domain.ui.model.NavPillDensity
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
 
 /**
  * Compact, flat Material 3 floating pill navigation bar shell.
@@ -200,6 +201,7 @@ fun RowScope.FloatingIslandNavItem(
                     Modifier
                 },
             )
+            .bouncyPress(interactionSource = interactionSource)
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = ripple(bounded = true),

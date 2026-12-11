@@ -2,6 +2,7 @@ package eu.kanade.presentation.browse.manga.components
 
 import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import eu.kanade.presentation.components.SearchToolbar
+import eu.kanade.presentation.design.bouncyPress
 import eu.kanade.tachiyomi.ui.browse.manga.source.globalsearch.MangaSourceFilter
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -46,6 +48,10 @@ fun GlobalMangaSearchToolbar(
     onToggleResults: () -> Unit,
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
+    val pinnedInteractionSource = remember { MutableInteractionSource() }
+    val allInteractionSource = remember { MutableInteractionSource() }
+    val resultsInteractionSource = remember { MutableInteractionSource() }
+
     Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
         Box {
             SearchToolbar(
@@ -74,6 +80,8 @@ fun GlobalMangaSearchToolbar(
         ) {
             // TODO: make this UX better; it only applies when triggering a new search
             FilterChip(
+                modifier = Modifier.bouncyPress(interactionSource = pinnedInteractionSource),
+                interactionSource = pinnedInteractionSource,
                 selected = sourceFilter == MangaSourceFilter.PinnedOnly,
                 onClick = { onChangeSearchFilter(MangaSourceFilter.PinnedOnly) },
                 leadingIcon = {
@@ -89,6 +97,8 @@ fun GlobalMangaSearchToolbar(
                 },
             )
             FilterChip(
+                modifier = Modifier.bouncyPress(interactionSource = allInteractionSource),
+                interactionSource = allInteractionSource,
                 selected = sourceFilter == MangaSourceFilter.All,
                 onClick = { onChangeSearchFilter(MangaSourceFilter.All) },
                 leadingIcon = {
@@ -107,6 +117,8 @@ fun GlobalMangaSearchToolbar(
             VerticalDivider()
 
             FilterChip(
+                modifier = Modifier.bouncyPress(interactionSource = resultsInteractionSource),
+                interactionSource = resultsInteractionSource,
                 selected = onlyShowHasResults,
                 onClick = { onToggleResults() },
                 leadingIcon = {

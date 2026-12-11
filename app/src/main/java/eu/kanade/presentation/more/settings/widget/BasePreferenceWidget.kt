@@ -26,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.bouncyClickable
 import eu.kanade.presentation.more.settings.LocalPreferenceGroupPosition

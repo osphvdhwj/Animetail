@@ -76,3 +76,8 @@ the crate version.
 ### JNI playback-session boundary
 
 Stateful player-session JNI exports (session creation/destruction, sleep timer, and A-B loop operations) live in `src/jni_bridge/player_session.rs`. The exported JNI symbol names remain unchanged so the Kotlin `RustCoreEngine` contract is preserved.
+
+
+### JNI playback-controls boundary
+
+Stateless playback configuration, gesture calculations, playlist selection, and related player-control JNI exports are grouped in `src/jni_bridge/playback_controls.rs`. Kotlin-facing JNI symbol names are unchanged; conversion helpers are local to this boundary where needed.

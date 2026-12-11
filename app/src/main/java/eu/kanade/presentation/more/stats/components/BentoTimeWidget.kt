@@ -30,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
@@ -81,7 +80,7 @@ fun BentoTimeWidget(
     ) {
         Box(
             modifier = Modifier
-                .size(52.dp)
+                .size(DS.Size.timeWidgetIconContainer)
                 .clip(DS.radiusCard)
                 .background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center,

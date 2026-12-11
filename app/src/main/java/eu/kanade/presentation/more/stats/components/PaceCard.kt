@@ -35,7 +35,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import java.util.Locale
@@ -82,12 +81,12 @@ fun PaceCard(
     Surface(
         shape = DS.radiusHero,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 1.dp,
+        tonalElevation = DS.elevationSubtle,
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
             modifier = Modifier.padding(DS.Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(DS.Spacing.paceCardSectionGap),
         ) {
             // Header Row
             Row(
@@ -97,11 +96,11 @@ fun PaceCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.paceCardHeaderGap),
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(DS.Size.compactIconContainer)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.primaryContainer),
                         contentAlignment = Alignment.Center,
@@ -151,7 +150,7 @@ fun PaceCard(
                     trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(8.dp)
+                        .height(DS.Size.paceProgressTrackHeight)
                         .clip(CircleShape),
                 )
                 Row(
@@ -204,7 +203,7 @@ private fun MetricColumn(
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
     ) {
         Text(
             text = value,
@@ -225,8 +224,8 @@ private fun MetricColumn(
 private fun MetricDivider() {
     Box(
         modifier = Modifier
-            .width(1.dp)
-            .height(28.dp)
+            .width(DS.strokeThin)
+            .height(DS.Size.paceMetricDividerHeight)
             .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
     )
 }

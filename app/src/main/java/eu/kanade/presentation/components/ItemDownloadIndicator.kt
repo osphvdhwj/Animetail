@@ -10,7 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.presentation.core.components.material.IconButtonTokens
 import uy.kohesive.injekt.injectLazy
@@ -45,6 +44,6 @@ internal val IndicatorModifier = Modifier
     .size(IndicatorSize)
     .padding(IndicatorPadding)
 internal val ArrowModifier = Modifier
-    .size(IndicatorSize - 7.dp)
+    .size(DS.Size.downloadIndicatorArrow)
 
 internal val preferences: DownloadPreferences by injectLazy()

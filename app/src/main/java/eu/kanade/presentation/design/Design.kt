@@ -129,6 +129,8 @@ object DS {
         val historyCompactVerticalInset get() = CoreDS.Spacing.historyCompactVerticalInset
         val historyMetadataCompactGap get() = CoreDS.Spacing.historyMetadataCompactGap
         val historyMetadataGap get() = CoreDS.Spacing.historyMetadataGap
+        val paceCardSectionGap get() = CoreDS.Spacing.paceCardSectionGap
+        val paceCardHeaderGap get() = CoreDS.Spacing.paceCardHeaderGap
     }
 
     object Size {
@@ -178,6 +180,10 @@ object DS {
         val historyProgressHeight get() = CoreDS.Size.historyProgressHeight
         val historyActionIconSize get() = CoreDS.Size.historyActionIconSize
         val historyActionButtonSize get() = CoreDS.Size.historyActionButtonSize
+        val downloadIndicatorArrow get() = CoreDS.Size.downloadIndicatorArrow
+        val paceProgressTrackHeight get() = CoreDS.Size.paceProgressTrackHeight
+        val paceMetricDividerHeight get() = CoreDS.Size.paceMetricDividerHeight
+        val timeWidgetIconContainer get() = CoreDS.Size.timeWidgetIconContainer
         val categoryIndicatorHeight get() = CoreDS.Size.categoryIndicatorHeight
         val compactIconContainer get() = CoreDS.Size.compactIconContainer
         val iconSmallPlus get() = CoreDS.Size.iconSmallPlus

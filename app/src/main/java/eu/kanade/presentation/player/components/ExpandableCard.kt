@@ -21,7 +21,8 @@ import android.annotation.SuppressLint
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
-import eu.kanade.presentation.design.bouncyClickable
+import androidx.compose.foundation.clickable
+import eu.kanade.presentation.design.bouncyPress
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -82,7 +83,8 @@ fun ExpandableCard(
         Row(
             modifier = Modifier
                 .clip(shape)
-                .bouncyClickable(
+                .bouncyPress(interactionSource = headerInteraction)
+                    .clickable(
                     interactionSource = headerInteraction,
                     indication = ripple(bounded = true),
                     onClick = { onExpand(!isExpanded) },

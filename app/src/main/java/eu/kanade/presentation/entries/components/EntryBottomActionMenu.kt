@@ -6,7 +6,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import eu.kanade.presentation.design.bouncyCombinedClickable
+import androidx.compose.foundation.combinedClickable
+import eu.kanade.presentation.design.bouncyPress
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -275,7 +276,8 @@ private fun RowScope.Button(
         modifier = Modifier
             .size(48.dp)
             .weight(animatedWeight)
-            .bouncyCombinedClickable(
+            .bouncyPress(interactionSource = interactionSource)
+            .combinedClickable(
                 interactionSource = interactionSource,
                 indication = ripple(bounded = false),
                 onLongClick = onLongClick,

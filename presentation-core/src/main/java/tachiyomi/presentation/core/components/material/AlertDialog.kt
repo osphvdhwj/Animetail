@@ -14,7 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.design.DS
 
 @Composable
 fun AlertDialogContent(
@@ -38,8 +38,8 @@ fun AlertDialogContent(
                         Box(
                             Modifier
                                 .weight(weight = 1f, fill = false)
-                                .padding(horizontal = DialogPadding)
-                                .padding(TextPadding)
+                                .padding(horizontal = DS.Spacing.dialogHorizontal)
+                                .padding(PaddingValues(bottom = DS.Spacing.dialogTextBottom))
                                 .align(Alignment.Start),
                         ) {
                             text()
@@ -49,9 +49,9 @@ fun AlertDialogContent(
                 Box(
                     modifier = Modifier
                         .padding(
-                            start = DialogPadding,
-                            end = DialogPadding,
-                            bottom = DialogPadding,
+                            start = DS.Spacing.dialogHorizontal,
+                            end = DS.Spacing.dialogHorizontal,
+                            bottom = DS.Spacing.dialogHorizontal,
                         )
                         .align(Alignment.End),
                 ) {
@@ -76,15 +76,15 @@ fun AlertDialogContent(
 ) {
     Column(
         modifier = modifier
-            .sizeIn(minWidth = MinWidth, maxWidth = MaxWidth),
+            .sizeIn(minWidth = DS.Size.dialogMinWidth, maxWidth = DS.Size.dialogMaxWidth),
     ) {
         if (icon != null || title != null) {
             Column(
                 modifier = Modifier
                     .padding(
-                        start = DialogPadding,
-                        top = DialogPadding,
-                        end = DialogPadding,
+                        start = DS.Spacing.dialogHorizontal,
+                        top = DS.Spacing.dialogHorizontal,
+                        end = DS.Spacing.dialogHorizontal,
                     )
                     .fillMaxWidth(),
             ) {
@@ -94,7 +94,7 @@ fun AlertDialogContent(
                     ) {
                         Box(
                             Modifier
-                                .padding(IconPadding)
+                                .padding(PaddingValues(bottom = DS.Spacing.dialogIconBottom))
                                 .align(Alignment.CenterHorizontally),
                         ) {
                             icon()
@@ -110,7 +110,7 @@ fun AlertDialogContent(
                             Box(
                                 // Align the title to the center when an icon is present.
                                 Modifier
-                                    .padding(TitlePadding)
+                                    .padding(PaddingValues(bottom = DS.Spacing.dialogTitleBottom))
                                     .align(
                                         if (icon == null) {
                                             Alignment.Start
@@ -130,11 +130,3 @@ fun AlertDialogContent(
     }
 }
 
-// Paddings for each of the dialog's parts.
-private val DialogPadding = 24.dp
-private val IconPadding = PaddingValues(bottom = 16.dp)
-private val TitlePadding = PaddingValues(bottom = 16.dp)
-private val TextPadding = PaddingValues(bottom = 24.dp)
-
-private val MinWidth = 280.dp
-private val MaxWidth = 560.dp

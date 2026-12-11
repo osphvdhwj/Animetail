@@ -1,6 +1,6 @@
 package tachiyomi.presentation.core.components.material
 
-import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.design.DS
 
 /**
  * Exposing some internal tokens.
@@ -8,5 +8,5 @@ import androidx.compose.ui.unit.dp
  * @see androidx.compose.material3.tokens.IconButtonTokens
  */
 object IconButtonTokens {
-    val StateLayerSize = 40.0.dp
+    val StateLayerSize = DS.Size.iconButtonStateLayer
 }

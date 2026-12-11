@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.design.DS
 import kotlinx.coroutines.InternalCoroutinesApi
 import tachiyomi.presentation.core.util.animateElevation
 import androidx.compose.material3.ButtonDefaults as M3ButtonDefaults
@@ -55,7 +56,7 @@ fun TextButton(
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     elevation: ButtonElevation? = null,
-    shape: Shape = M3ButtonDefaults.textShape,
+    shape: Shape = DS.radiusPill,
     border: BorderStroke? = null,
     colors: ButtonColors = ButtonColors(
         containerColor = Color.Transparent,
@@ -93,7 +94,7 @@ fun Button(
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     elevation: ButtonElevation? = ButtonDefaults.buttonElevation(),
-    shape: Shape = M3ButtonDefaults.textShape,
+    shape: Shape = DS.radiusPill,
     border: BorderStroke? = null,
     colors: ButtonColors = ButtonDefaults.buttonColors(),
     contentPadding: PaddingValues = M3ButtonDefaults.ContentPadding,
@@ -168,11 +169,11 @@ object ButtonDefaults {
      */
     @Composable
     fun buttonElevation(
-        defaultElevation: Dp = 0.dp,
-        pressedElevation: Dp = 0.dp,
-        focusedElevation: Dp = 0.dp,
-        hoveredElevation: Dp = 1.dp,
-        disabledElevation: Dp = 0.dp,
+        defaultElevation: Dp = DS.elevationNone,
+        pressedElevation: Dp = DS.elevationNone,
+        focusedElevation: Dp = DS.elevationNone,
+        hoveredElevation: Dp = DS.elevationSubtle,
+        disabledElevation: Dp = DS.elevationNone,
     ): ButtonElevation = ButtonElevation(
         defaultElevation = defaultElevation,
         pressedElevation = pressedElevation,

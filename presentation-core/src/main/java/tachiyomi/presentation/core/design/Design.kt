@@ -87,6 +87,9 @@ object DS {
         val tabScrollableEdge = 13.dp
         val dialogHorizontal = 24.dp
         val dialogVertical = 8.dp
+        val dialogIconBottom = 16.dp
+        val dialogTitleBottom = 16.dp
+        val dialogTextBottom = 24.dp
         val badgeHorizontal = 3.dp
         val badgeVertical = 1.dp
         val sheetHandleTop = 10.dp
@@ -124,6 +127,10 @@ object DS {
         val scrollerThumbThickness = 12.dp
         val wheelPicker = 128.dp
         val browseSearchCardWidth = 96.dp
+        val dialogMinWidth = 280.dp
+        val dialogMaxWidth = 560.dp
+        val iconButtonStateLayer = 40.dp
+        val iconToggleButtonHeight = 48.dp
     }
 
     /** Shared opacity values for overlays, disabled states, and subtle emphasis. */

@@ -87,6 +87,9 @@ object DS {
         val tabScrollableEdge get() = CoreDS.Spacing.tabScrollableEdge
         val dialogHorizontal get() = CoreDS.Spacing.dialogHorizontal
         val dialogVertical get() = CoreDS.Spacing.dialogVertical
+        val dialogIconBottom get() = CoreDS.Spacing.dialogIconBottom
+        val dialogTitleBottom get() = CoreDS.Spacing.dialogTitleBottom
+        val dialogTextBottom get() = CoreDS.Spacing.dialogTextBottom
         val badgeHorizontal get() = CoreDS.Spacing.badgeHorizontal
         val badgeVertical get() = CoreDS.Spacing.badgeVertical
         val sheetHandleTop get() = CoreDS.Spacing.sheetHandleTop
@@ -123,6 +126,10 @@ object DS {
         val scrollerThumbThickness get() = CoreDS.Size.scrollerThumbThickness
         val wheelPicker get() = CoreDS.Size.wheelPicker
         val browseSearchCardWidth get() = CoreDS.Size.browseSearchCardWidth
+        val dialogMinWidth get() = CoreDS.Size.dialogMinWidth
+        val dialogMaxWidth get() = CoreDS.Size.dialogMaxWidth
+        val iconButtonStateLayer get() = CoreDS.Size.iconButtonStateLayer
+        val iconToggleButtonHeight get() = CoreDS.Size.iconToggleButtonHeight
     }
 
     object Opacity {

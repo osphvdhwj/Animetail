@@ -1,6 +1,6 @@
 ﻿package eu.kanade.presentation.more.settings.screen.player.custombutton.components
 
-import androidx.compose.foundation.clickable
+import eu.kanade.presentation.design.bouncyClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,7 +39,7 @@ fun ReorderableCollectionItemScope.CustomButtonListItem(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onEdit),
+            .bouncyClickable(onClick = onEdit),
     ) {
         Row(
             modifier = Modifier

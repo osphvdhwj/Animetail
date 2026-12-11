@@ -2,6 +2,7 @@
 
 import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.clickable
+import eu.kanade.presentation.design.bouncyPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,6 +33,7 @@ fun ItemHeader(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .bouncyPress()
             .clickable(
                 enabled = enabled,
                 onClick = onClick,

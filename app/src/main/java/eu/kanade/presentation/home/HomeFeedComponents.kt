@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -61,6 +62,7 @@ fun MediaFormatFilterChips(
             val isSelected = selectedMediaType == mediaType
             val label = mediaType.getLabel()
             FilterChip(
+                modifier = Modifier.bouncyPress(),
                 selected = isSelected,
                 onClick = { onMediaTypeSelected(mediaType) },
                 label = {
@@ -123,6 +125,7 @@ fun GenreFilterChips(
         ) { genre ->
             val isSelected = selectedGenre == genre || (selectedGenre.isEmpty() && genre == "All Genres")
             FilterChip(
+                modifier = Modifier.bouncyPress(),
                 selected = isSelected,
                 onClick = {
                     onGenreSelected(if (genre == "All Genres") "" else genre)

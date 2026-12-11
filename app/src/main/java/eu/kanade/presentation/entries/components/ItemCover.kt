@@ -1,6 +1,7 @@
 ﻿package eu.kanade.presentation.entries.components
 
 import androidx.compose.foundation.clickable
+import eu.kanade.presentation.design.bouncyPress
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.material3.ripple
@@ -44,6 +45,7 @@ enum class ItemCover(val ratio: Float) {
                         Modifier
                             .aspectRatio(ratio)
                             .clip(shape)
+                            .bouncyPress(interactionSource = interactionSource)
                             .clickable(
                                 interactionSource = interactionSource,
                                 indication = ripple(bounded = true),

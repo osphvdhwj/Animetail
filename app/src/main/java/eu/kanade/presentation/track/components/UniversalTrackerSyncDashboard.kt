@@ -40,6 +40,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import eu.kanade.presentation.design.glassSurface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -100,7 +101,11 @@ fun UniversalTrackerSyncDashboard(
         tonalElevation = 1.dp,
         modifier = modifier
             .fillMaxWidth()
-            .padding(DS.Spacing.lg),
+            .padding(DS.Spacing.lg)
+            .glassSurface(
+                shape = DS.radiusBento,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            ),
     ) {
         Column(
             modifier = Modifier.padding(DS.Spacing.lg),
@@ -221,7 +226,12 @@ private fun TrackerStatusRow(
         shape = DS.radiusCard,
         color = MaterialTheme.colorScheme.surfaceContainer,
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .glassSurface(
+                shape = DS.radiusCard,
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            ),
     ) {
         Row(
             modifier = Modifier

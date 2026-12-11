@@ -20,6 +20,7 @@ package eu.kanade.tachiyomi.ui.player.controls.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import eu.kanade.presentation.design.bouncyPress
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -131,6 +132,7 @@ fun ControlsButton(
             modifier = Modifier
                 .size(buttonSize)
                 .clip(CircleShape)
+                .bouncyPress(interactionSource = interactionSource)
                 .combinedClickable(
                     enabled = enabled,
                     onClick = {
@@ -192,6 +194,7 @@ fun ControlsButton(
             modifier = Modifier
                 .height(buttonHeight)
                 .clip(RoundedCornerShape(50))
+                .bouncyPress(interactionSource = interactionSource)
                 .combinedClickable(
                     onClick = {
                         clickEvent()

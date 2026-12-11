@@ -100,6 +100,7 @@ import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.TextButton
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import eu.kanade.presentation.design.bouncyPress
 import tachiyomi.presentation.core.util.clickableNoIndication
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.secondaryItemAlpha
@@ -320,7 +321,7 @@ fun ExpandableAnimeDescription(
             modifier = Modifier
                 .padding(top = DS.Spacing.sm)
                 .padding(horizontal = DS.Spacing.lg)
-                .clickableNoIndication { onExpanded(!expanded) },
+                .bouncyPress().clickableNoIndication { onExpanded(!expanded) },
         )
         val tags = tagsProvider()
         if (!tags.isNullOrEmpty()) {
@@ -538,7 +539,7 @@ private fun ColumnScope.AnimeContentInfo(
     Text(
         text = title.ifBlank { stringResource(MR.strings.unknown_title) },
         style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier.clickableNoIndication(
+        modifier = Modifier.bouncyPress().clickableNoIndication(
             onLongClick = {
                 if (title.isNotBlank()) {
                     context.copyToClipboard(
@@ -569,7 +570,7 @@ private fun ColumnScope.AnimeContentInfo(
                 ?: stringResource(MR.strings.unknown_author),
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier
-                .clickableNoIndication(
+                .bouncyPress().clickableNoIndication(
                     onLongClick = {
                         if (!author.isNullOrBlank()) {
                             context.copyToClipboard(
@@ -599,7 +600,7 @@ private fun ColumnScope.AnimeContentInfo(
                 text = artist,
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier
-                    .clickableNoIndication(
+                    .bouncyPress().clickableNoIndication(
                         onLongClick = { context.copyToClipboard(artist, artist) },
                         onClick = { doSearch(artist, true) },
                     ),
@@ -658,7 +659,7 @@ private fun ColumnScope.AnimeContentInfo(
             }
             Text(
                 text = sourceName,
-                modifier = Modifier.clickableNoIndication {
+                modifier = Modifier.bouncyPress().clickableNoIndication {
                     doSearch(
                         sourceName,
                         false,

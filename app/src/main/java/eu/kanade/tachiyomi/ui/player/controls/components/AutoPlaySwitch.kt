@@ -3,6 +3,7 @@
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import eu.kanade.presentation.design.bouncyPress
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -65,6 +66,7 @@ fun AutoPlaySwitch(
     Box(
         modifier = modifier
             .defaultMinSize(minWidth = DS.Size.touchTarget, minHeight = DS.Size.controlStandard)
+            .bouncyPress(interactionSource = interactionSource)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,

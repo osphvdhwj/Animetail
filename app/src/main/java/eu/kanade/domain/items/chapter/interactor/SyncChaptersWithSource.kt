@@ -77,13 +77,14 @@ class SyncChaptersWithSource(
 
         val dbChapters = getChaptersByMangaId.await(manga.id)
 
+        val dbChapterByUrl = HashMap<String, Chapter>(dbChapters.size).apply {
+            dbChapters.forEach { putIfAbsent(it.url, it) }
+        }
+        val sourceChapterUrls = sourceChapters.mapTo(HashSet(sourceChapters.size)) { it.url }
+
         val newChapters = mutableListOf<Chapter>()
         val updatedChapters = mutableListOf<Chapter>()
-        val removedChapters = dbChapters.filterNot { dbChapter ->
-            sourceChapters.any { sourceChapter ->
-                dbChapter.url == sourceChapter.url
-            }
-        }
+        val removedChapters = dbChapters.filterNot { it.url in sourceChapterUrls }
 
         // Used to not set upload date of older chapters
         // to a higher value than newer chapters
@@ -109,7 +110,7 @@ class SyncChaptersWithSource(
         for (index in preparedChapters.indices) {
             var chapter = preparedChapters[index].copy(chapterNumber = recognizedNumbers[index])
 
-            val dbChapter = dbChapters.find { it.url == chapter.url }
+            val dbChapter = dbChapterByUrl[chapter.url]
 
             if (dbChapter == null) {
                 val toAddChapter = if (chapter.dateUpload == 0L) {

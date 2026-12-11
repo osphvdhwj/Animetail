@@ -73,13 +73,14 @@ class SyncEpisodesWithSource(
 
         val dbEpisodes = getEpisodesByAnimeId.await(anime.id)
 
+        val dbEpisodeByUrl = HashMap<String, Episode>(dbEpisodes.size).apply {
+            dbEpisodes.forEach { putIfAbsent(it.url, it) }
+        }
+        val sourceEpisodeUrls = sourceEpisodes.mapTo(HashSet(sourceEpisodes.size)) { it.url }
+
         val newEpisodes = mutableListOf<Episode>()
         val updatedEpisodes = mutableListOf<Episode>()
-        val removedEpisodes = dbEpisodes.filterNot { dbEpisode ->
-            sourceEpisodes.any { sourceEpisode ->
-                dbEpisode.url == sourceEpisode.url
-            }
-        }
+        val removedEpisodes = dbEpisodes.filterNot { it.url in sourceEpisodeUrls }
 
         // Used to not set upload date of older episodes
         // to a higher value than newer episodes
@@ -105,7 +106,7 @@ class SyncEpisodesWithSource(
         for (index in preparedEpisodes.indices) {
             var episode = preparedEpisodes[index].copy(episodeNumber = recognizedNumbers[index])
 
-            val dbEpisode = dbEpisodes.find { it.url == episode.url }
+            val dbEpisode = dbEpisodeByUrl[episode.url]
 
             if (dbEpisode == null) {
                 val toAddEpisode = if (episode.dateUpload == 0L) {

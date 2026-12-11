@@ -30,7 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInteropFilter
-import eu.kanade.presentation.design.bouncyPress
+import tachiyomi.presentation.core.design.bouncyPress
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalComposeUiApi::class)

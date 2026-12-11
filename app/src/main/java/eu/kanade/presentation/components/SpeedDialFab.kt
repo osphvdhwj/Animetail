@@ -47,7 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
+import tachiyomi.presentation.core.design.bouncyPress
 
 /**
  * Data item representing an individual action inside a Speed Dial stack.

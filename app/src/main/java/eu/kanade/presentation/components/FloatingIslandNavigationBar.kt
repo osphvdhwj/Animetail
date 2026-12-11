@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.domain.ui.model.NavPillDensity
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
+import tachiyomi.presentation.core.design.bouncyPress
 import tachiyomi.presentation.core.design.appearanceSurface
 
 /**

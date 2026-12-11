@@ -4,7 +4,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import eu.kanade.presentation.design.bouncyPress
+import tachiyomi.presentation.core.design.bouncyPress
 import eu.kanade.presentation.entries.DownloadAction
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR

@@ -81,3 +81,8 @@ Stateful player-session JNI exports (session creation/destruction, sleep timer, 
 ### JNI playback-controls boundary
 
 Stateless playback configuration, gesture calculations, playlist selection, and related player-control JNI exports are grouped in `src/jni_bridge/playback_controls.rs`. Kotlin-facing JNI symbol names are unchanged; conversion helpers are local to this boundary where needed.
+
+
+### JNI library boundary
+
+Library filtering, sorting, and update-filter JNI exports are grouped in `src/jni_bridge/library.rs`. This keeps library-specific JNI conversion and dispatch code separate from the bridge entry point while preserving the Kotlin native method names and Rust library-domain implementation.

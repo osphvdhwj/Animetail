@@ -4,6 +4,7 @@ mod analytics;
 mod recognition;
 mod player_session;
 mod playback_controls;
+mod library;
 
 use jni::objects::{JClass, JDoubleArray, JFloatArray, JIntArray, JLongArray, JObjectArray, JString};
 use jni::sys::{
@@ -544,94 +545,6 @@ fn long_slice_to_jlong_array(env: &JNIEnv<'_>, vals: &[i64]) -> jlongArray {
         return std::ptr::null_mut();
     }
     out.into_raw()
-}
-
-#[no_mangle]
-pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeFilterLibraryIndices<'local>(
-    env: JNIEnv<'local>,
-    _class: JClass<'local>,
-    flags_bitmask: JIntArray<'local>,
-    filter_modes: JIntArray<'local>,
-    item_track_masks: JLongArray<'local>,
-    included_track_mask: jlong,
-    excluded_track_mask: jlong,
-) -> jintArray {
-    catch_unwind(AssertUnwindSafe(|| {
-        let flags = collect_jint_array(&env, &flags_bitmask);
-        let modes = collect_jint_array(&env, &filter_modes);
-        let track_masks = collect_jlong_array(&env, &item_track_masks);
-        let res = library::filter_library_indices(
-            &flags,
-            &modes,
-            &track_masks,
-            included_track_mask,
-            excluded_track_mask,
-        );
-        int_slice_to_jint_array(&env, &res)
-    }))
-    .unwrap_or(std::ptr::null_mut())
-}
-
-#[no_mangle]
-pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeSortLibraryIndices<'local>(
-    mut env: JNIEnv<'local>,
-    _class: JClass<'local>,
-    titles: JObjectArray<'local>,
-    last_viewed: JLongArray<'local>,
-    last_update: JLongArray<'local>,
-    unviewed_count: JLongArray<'local>,
-    total_count: JLongArray<'local>,
-    latest_upload: JLongArray<'local>,
-    fetched_at: JLongArray<'local>,
-    date_added: JLongArray<'local>,
-    tracker_score: JDoubleArray<'local>,
-    airing_at: JLongArray<'local>,
-    sort_type: jint,
-    ascending: jboolean,
-) -> jintArray {
-    catch_unwind(AssertUnwindSafe(|| {
-        let titles_vec = collect_jstring_array(&mut env, &titles);
-        let lv = collect_jlong_array(&env, &last_viewed);
-        let lu = collect_jlong_array(&env, &last_update);
-        let uv = collect_jlong_array(&env, &unviewed_count);
-        let tc = collect_jlong_array(&env, &total_count);
-        let lat = collect_jlong_array(&env, &latest_upload);
-        let fa = collect_jlong_array(&env, &fetched_at);
-        let da = collect_jlong_array(&env, &date_added);
-        let ts = collect_jdouble_array(&env, &tracker_score);
-        let air = collect_jlong_array(&env, &airing_at);
-        let res = library::sort_library_indices(
-            &titles_vec,
-            &lv,
-            &lu,
-            &uv,
-            &tc,
-            &lat,
-            &fa,
-            &da,
-            &ts,
-            &air,
-            sort_type,
-            ascending == JNI_TRUE,
-        );
-        int_slice_to_jint_array(&env, &res)
-    }))
-    .unwrap_or(std::ptr::null_mut())
-}
-
-#[no_mangle]
-pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeEvaluateLibraryUpdateFilters<'local>(
-    env: JNIEnv<'local>,
-    _class: JClass<'local>,
-    flags_bitmask: JIntArray<'local>,
-    restrictions_mask: jint,
-) -> jintArray {
-    catch_unwind(AssertUnwindSafe(|| {
-        let flags = collect_jint_array(&env, &flags_bitmask);
-        let res = library::evaluate_library_update_filters(&flags, restrictions_mask);
-        int_slice_to_jint_array(&env, &res)
-    }))
-    .unwrap_or(std::ptr::null_mut())
 }
 
 #[no_mangle]

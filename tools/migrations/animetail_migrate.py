@@ -1,18 +1,15 @@
 #!/usr/bin/env python3
-"""Safe, repeatable Animetail source migrations.
-
-This runner intentionally changes only syntax with a known equivalent in the
-shared design facade. Everything else is reported for review instead of being
-rewritten by broad regexes.
-"""
+"""Safe, repeatable Animetail source migrations and repository-wide audits."""
 from __future__ import annotations
 
 import argparse
 import re
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
-ROOTS = ("app/src/main/java",)
+EXCLUDED_PARTS = {"build", "generated", "test", "tests", "androidTest", "testFixtures", ".gradle", ".idea"}
+DEFAULT_APPLY_ROOTS = ("app/src/main/java",)
 BOUNCY_IMPORT = "import eu.kanade.presentation.design.bouncyClickable"
 CLICKABLE_IMPORT = "import androidx.compose.foundation.clickable"
 SAFE_CLICK = re.compile(r"(?P<prefix>\.)(?P<name>clickable)\(onClick\s*=\s*(?P<callback>[A-Za-z_][A-Za-z0-9_.]*)\)")
@@ -24,7 +21,9 @@ ANIMATION = re.compile(r"\b(?:animate\w*AsState|spring|tween)\s*\(")
 @dataclass
 class FileResult:
     path: str
+    module: str
     safe_clicks: int = 0
+    applied_clicks: int = 0
     raw_clicks: int = 0
     raw_dp: int = 0
     animation_calls: int = 0
@@ -32,14 +31,25 @@ class FileResult:
 
 
 def source_files(root: Path):
-    for source_root in ROOTS:
-        folder = root / source_root
-        if not folder.exists():
+    """Yield production Kotlin sources across modules, excluding generated/test code."""
+    for path in sorted(root.rglob("*.kt")):
+        parts = set(path.parts)
+        if parts & EXCLUDED_PARTS:
             continue
-        for path in folder.rglob("*.kt"):
-            if any(part in {"build", "generated", "test", "androidTest"} for part in path.parts):
-                continue
-            yield path
+        normalized = path.as_posix()
+        if "/src/main/" not in normalized:
+            continue
+        yield path
+
+
+def module_for(path: Path, root: Path) -> str:
+    relative = path.relative_to(root)
+    return relative.parts[0] if len(relative.parts) > 1 else "."
+
+
+def is_apply_path(path: Path, root: Path, apply_roots: tuple[str, ...]) -> bool:
+    relative = path.relative_to(root).as_posix()
+    return any(relative == item or relative.startswith(item.rstrip("/") + "/") for item in apply_roots)
 
 
 def add_import(source: str, import_line: str) -> str:
@@ -56,8 +66,6 @@ def add_import(source: str, import_line: str) -> str:
     elif package_index is not None:
         lines.insert(package_index + 1, "\n" + import_line + "\n")
     else:
-        # Kotlin permits files in the default package. Preserve leading
-        # comments and file annotations before inserting the import.
         insertion = 0
         for i, line in enumerate(lines):
             stripped = line.strip()
@@ -70,54 +78,66 @@ def add_import(source: str, import_line: str) -> str:
 
 
 def migrate_source(source: str) -> tuple[str, FileResult]:
-    result = FileResult(path="")
+    result = FileResult(path="", module="")
     updated_lines = []
     for line in source.splitlines(keepends=True):
         stripped = line.lstrip()
         if stripped.startswith("//") or stripped.startswith("*"):
             updated_lines.append(line)
             continue
-        replaced, count = SAFE_CLICK.subn(lambda m: m.group("prefix") + "bouncyClickable(onClick = " + m.group("callback") + ")", line)
+        replaced, count = SAFE_CLICK.subn(
+            lambda m: m.group("prefix") + "bouncyClickable(onClick = " + m.group("callback") + ")",
+            line,
+        )
         result.safe_clicks += count
         updated_lines.append(replaced)
     updated = "".join(updated_lines)
     if result.safe_clicks:
         updated = add_import(updated, BOUNCY_IMPORT)
-        # Remove the Foundation import only when no regular clickable call remains.
         if not RAW_CLICK.search(updated):
             updated = updated.replace(CLICKABLE_IMPORT + "\n", "")
-    result.changed = updated != source
     result.raw_clicks = len(RAW_CLICK.findall(updated))
     result.raw_dp = len(RAW_DP.findall(updated))
     result.animation_calls = len(ANIMATION.findall(updated))
     return updated, result
 
 
-def build_report(results: list[FileResult], mode: str) -> str:
-    changed = [r for r in results if r.changed]
+def build_report(results: list[FileResult], mode: str, apply_roots: tuple[str, ...]) -> str:
+    modules = Counter(r.module for r in results)
     safe = sum(r.safe_clicks for r in results)
+    applied = sum(r.applied_clicks for r in results)
     raw = sum(r.raw_clicks for r in results)
     dp = sum(r.raw_dp for r in results)
     animations = sum(r.animation_calls for r in results)
+    changed = [r for r in results if r.changed]
     lines = [
-        "# Animetail migration report", "",
+        "# Animetail repository migration audit", "",
         f"- Mode: **{mode}**",
-        f"- Kotlin files scanned: **{len(results)}**",
+        f"- Production Kotlin files scanned: **{len(results)}**",
+        f"- Safe clickable migration candidates: **{safe}**",
+        f"- Safe clickable migrations applied: **{applied}**",
         f"- Files changed: **{len(changed)}**",
-        f"- Safe clickable migrations: **{safe}**",
         f"- Remaining clickable calls (review candidates): **{raw}**",
         f"- Raw dp literals (review candidates): **{dp}**",
-        f"- Animation API calls (review candidates): **{animations}**", "",
-        "## Changed files",
+        f"- Animation API calls (review candidates): **{animations}**",
+        f"- Apply scope: **{', '.join(apply_roots) if apply_roots else 'audit only'}**", "",
+        "## Production Kotlin files by module", "",
     ]
-    lines.extend(f"- `{r.path}` ({r.safe_clicks} safe click migration(s))" for r in changed)
+    lines.extend(f"- {module}: {count}" for module, count in sorted(modules.items()))
+    lines += ["", "## Changed files", ""]
+    lines.extend(f"- `{r.path}` ({r.applied_clicks} safe click migration(s))" for r in changed)
     if not changed:
         lines.append("- None")
-    lines += ["", "## Review policy", "",
-        "Only a simple `.clickable(onClick = callback)` call is automatically migrated. " 
-        "Calls with custom indication, interaction source, enabled state, role, labels, " 
-        "long-click behavior, or other arguments are left untouched. Raw dp and animation " 
-        "counts are audit signals, not automatic rewrite instructions.", ""]
+    lines += [
+        "", "## Review policy", "",
+        "This runner audits production Kotlin sources across the repository. The current "
+        "automatic clickable rewrite is intentionally limited to the configured apply roots "
+        "because its import belongs to the app facade. Other modules are audit-only until "
+        "their dependency-safe shared API is confirmed. Calls with custom indication, "
+        "interaction source, enabled state, role, labels, long-click behavior, or other "
+        "arguments are not rewritten. Raw dp and animation counts are review signals, not "
+        "automatic rewrite instructions.", "",
+    ]
     return "\n".join(lines)
 
 
@@ -125,17 +145,28 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=("audit", "apply"), default="audit")
     parser.add_argument("--report", default="migration-report.md")
+    parser.add_argument(
+        "--apply-root",
+        action="append",
+        default=None,
+        help="Repository-relative source root allowed to receive safe rewrites (repeatable).",
+    )
     args = parser.parse_args()
     root = Path.cwd()
+    apply_roots = tuple(args.apply_root if args.apply_root is not None else DEFAULT_APPLY_ROOTS)
     results: list[FileResult] = []
     for path in source_files(root):
         original = path.read_text(encoding="utf-8")
         updated, result = migrate_source(original)
-        result.path = str(path.relative_to(root))
+        result.path = path.relative_to(root).as_posix()
+        result.module = module_for(path, root)
+        if args.mode == "apply" and result.safe_clicks and is_apply_path(path, root, apply_roots):
+            result.applied_clicks = result.safe_clicks
+            result.changed = updated != original
+            if result.changed:
+                path.write_text(updated, encoding="utf-8")
         results.append(result)
-        if args.mode == "apply" and result.changed:
-            path.write_text(updated, encoding="utf-8")
-    report = build_report(results, args.mode)
+    report = build_report(results, args.mode, apply_roots)
     Path(args.report).write_text(report, encoding="utf-8")
     print(report)
     return 0

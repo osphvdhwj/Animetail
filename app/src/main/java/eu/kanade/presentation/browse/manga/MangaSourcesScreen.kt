@@ -158,7 +158,7 @@ private fun SourceItem(
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = DS.Spacing.md, vertical = 6.dp),
                     )
                 }
             }

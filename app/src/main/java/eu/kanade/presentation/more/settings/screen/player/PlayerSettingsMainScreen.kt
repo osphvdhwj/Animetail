@@ -159,7 +159,7 @@ class PlayerSettingsMainScreen(private val mainSettings: Boolean) : Screen() {
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                                    modifier = Modifier.padding(horizontal = DS.Spacing.lg, vertical = 14.dp),
                                 )
                                 group.items.forEachIndexed { idx, item ->
                                     val selected = twoPane &&
@@ -189,7 +189,7 @@ class PlayerSettingsMainScreen(private val mainSettings: Boolean) : Screen() {
                                     }
                                 }
                                 if (groupIndex < groups.lastIndex) {
-                                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                                    HorizontalDivider(modifier = Modifier.padding(vertical = DS.Spacing.xs))
                                 }
                             }
                         }

@@ -1,0 +1,84 @@
+name: Whole-app architecture migration
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Audit only or apply safe migrations and open one PR
+        required: true
+        type: choice
+        options:
+          - audit
+          - apply
+        default: audit
+      base_branch:
+        description: Branch to scan and use as the PR base
+        required: true
+        type: string
+        default: master
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: animetail-whole-app-migration
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout selected base
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ inputs.base_branch }}
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test migration runner
+        run: python -m unittest discover -s tools/migrations/tests -v
+
+      - name: Run repository-wide migration
+        run: |
+          python tools/migrations/animetail_migrate.py \
+            --mode "${{ inputs.mode }}" \
+            --report migration-report.md
+
+      - name: Validate patch formatting
+        run: git diff --check
+
+      - name: Upload migration report
+        uses: actions/upload-artifact@ea165f8d65e6b75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: animetail-migration-report-${{ github.run_id }}
+          path: migration-report.md
+
+      - name: Create one migration commit and pull request
+        if: inputs.mode == 'apply'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BASE_BRANCH: ${{ inputs.base_branch }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          if git diff --quiet; then
+            echo "No source changes were produced."
+            exit 0
+          fi
+          BRANCH="automation/whole-app-migration-${RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git add app presentation-core migration-report.md
+          git commit -m "Apply safe repository-wide design-system migrations"
+          git push origin "$BRANCH"
+          gh pr create \
+            --base "$BASE_BRANCH" \
+            --head "$BRANCH" \
+            --title "Apply safe repository-wide design-system migrations" \
+            --body "Automated migration run ${RUN_ID}. This PR contains one consolidated commit. Review the attached migration report; only exact, low-risk Compose clickable patterns are auto-migrated. No APK build was run."

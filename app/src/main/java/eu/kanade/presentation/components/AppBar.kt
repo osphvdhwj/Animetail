@@ -41,7 +41,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.rememberTooltipState
-import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -173,9 +172,9 @@ fun AppBar(
             actions = actions,
             colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = backgroundColor ?: if (isActionMode) {
-                    MaterialTheme.colorScheme.surfaceContainerHigh
+                    DS.Surface.raised()
                 } else {
-                    MaterialTheme.colorScheme.surfaceColorAtElevation(0.dp)
+                    DS.Surface.content()
                 },
             ),
             scrollBehavior = scrollBehavior,
@@ -204,7 +203,7 @@ fun AppBarTitle(
             val pillAlpha = if (isSystemInDarkTheme()) 0.12f else 0.08f
             Pill(
                 text = "$count",
-                modifier = Modifier.padding(start = 4.dp),
+                modifier = Modifier.padding(start = DS.Spacing.inline),
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = pillAlpha),
                 fontSize = 14.sp,
             )

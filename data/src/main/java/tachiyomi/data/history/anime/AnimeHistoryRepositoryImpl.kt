@@ -41,23 +41,23 @@ class AnimeHistoryRepositoryImpl(
                     seenAt,
                     watchedCount,
                 ->
-                AnimeHistoryMapper.mapAnimeHistoryWithRelations(
-                    historyId!!,
-                    animeId!!,
-                    episodeId!!,
-                    title!!,
-                    thumbnailUrl,
-                    sourceId!!,
-                    isFavorite!!,
-                    coverLastModified!!,
-                    episodeNumber!!,
-                    episodeName!!,
-                    seen!!,
-                    lastSecondSeen!!,
-                    totalSeconds!!,
-                    seenAt,
-                    watchedCount!!,
-                )
+                    AnimeHistoryMapper.mapAnimeHistoryWithRelations(
+                        historyId!!,
+                        animeId!!,
+                        episodeId!!,
+                        title!!,
+                        thumbnailUrl,
+                        sourceId!!,
+                        isFavorite!!,
+                        coverLastModified!!,
+                        episodeNumber!!,
+                        episodeName!!,
+                        seen!!,
+                        lastSecondSeen!!,
+                        totalSeconds!!,
+                        seenAt,
+                        watchedCount!!,
+                    )
             })
         }
     }
@@ -82,23 +82,23 @@ class AnimeHistoryRepositoryImpl(
                     seenAt,
                     watchedCount,
                 ->
-                AnimeHistoryMapper.mapAnimeHistoryWithRelations(
-                    historyId!!,
-                    animeId!!,
-                    episodeId!!,
-                    title!!,
-                    thumbnailUrl,
-                    sourceId!!,
-                    isFavorite!!,
-                    coverLastModified!!,
-                    episodeNumber!!,
-                    episodeName!!,
-                    seen!!,
-                    lastSecondSeen!!,
-                    totalSeconds!!,
-                    seenAt,
-                    watchedCount!!,
-                )
+                    AnimeHistoryMapper.mapAnimeHistoryWithRelations(
+                        historyId!!,
+                        animeId!!,
+                        episodeId!!,
+                        title!!,
+                        thumbnailUrl,
+                        sourceId!!,
+                        isFavorite!!,
+                        coverLastModified!!,
+                        episodeNumber!!,
+                        episodeName!!,
+                        seen!!,
+                        lastSecondSeen!!,
+                        totalSeconds!!,
+                        seenAt,
+                        watchedCount!!,
+                    )
             })
         }
     }

@@ -45,23 +45,23 @@ class MangaHistoryRepositoryImpl(
                     readDuration,
                     readCount,
                 ->
-                MangaHistoryMapper.mapMangaHistoryWithRelations(
-                    historyId!!,
-                    mangaId!!,
-                    chapterId!!,
-                    title!!,
-                    thumbnailUrl,
-                    sourceId!!,
-                    isFavorite!!,
-                    coverLastModified!!,
-                    chapterNumber!!,
-                    chapterName!!,
-                    isRead!!,
-                    lastPageRead!!,
-                    readAt,
-                    readDuration!!,
-                    readCount!!,
-                )
+                    MangaHistoryMapper.mapMangaHistoryWithRelations(
+                        historyId!!,
+                        mangaId!!,
+                        chapterId!!,
+                        title!!,
+                        thumbnailUrl,
+                        sourceId!!,
+                        isFavorite!!,
+                        coverLastModified!!,
+                        chapterNumber!!,
+                        chapterName!!,
+                        isRead!!,
+                        lastPageRead!!,
+                        readAt,
+                        readDuration!!,
+                        readCount!!,
+                    )
             })
             .subscribeToList()
     }
@@ -86,23 +86,23 @@ class MangaHistoryRepositoryImpl(
                     readDuration,
                     readCount,
                 ->
-                MangaHistoryMapper.mapMangaHistoryWithRelations(
-                    historyId!!,
-                    mangaId!!,
-                    chapterId!!,
-                    title!!,
-                    thumbnailUrl,
-                    sourceId!!,
-                    isFavorite!!,
-                    coverLastModified!!,
-                    chapterNumber!!,
-                    chapterName!!,
-                    isRead!!,
-                    lastPageRead!!,
-                    readAt,
-                    readDuration!!,
-                    readCount!!,
-                )
+                    MangaHistoryMapper.mapMangaHistoryWithRelations(
+                        historyId!!,
+                        mangaId!!,
+                        chapterId!!,
+                        title!!,
+                        thumbnailUrl,
+                        sourceId!!,
+                        isFavorite!!,
+                        coverLastModified!!,
+                        chapterNumber!!,
+                        chapterName!!,
+                        isRead!!,
+                        lastPageRead!!,
+                        readAt,
+                        readDuration!!,
+                        readCount!!,
+                    )
             })
             .awaitAsOneOrNull()
     }

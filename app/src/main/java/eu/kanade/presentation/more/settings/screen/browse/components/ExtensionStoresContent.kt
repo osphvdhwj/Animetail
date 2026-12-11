@@ -63,7 +63,7 @@ fun ExtensionStoresContent(
     LazyColumn(
         state = lazyListState,
         contentPadding = paddingValues,
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
         modifier = modifier,
     ) {
         repos.forEach {
@@ -105,7 +105,7 @@ private fun ExtensionStoresListItem(
     ) {
         Row(
             modifier = Modifier
-                .padding(start = MaterialTheme.padding.medium),
+                .padding(start = DS.Spacing.md),
         ) {
             val resId = repoResId(store.signingKey)
             Image(
@@ -113,8 +113,8 @@ private fun ExtensionStoresListItem(
                 contentDescription = null,
                 alpha = if (isDisabled) 0.4f else 1f,
                 modifier = Modifier
-                    .size(48.dp)
-                    .clip(MaterialTheme.shapes.extraSmall)
+                    .size(DS.Size.controlLarge)
+                    .clip(DS.radiusSmall)
                     .align(Alignment.CenterVertically),
             )
             Column {
@@ -122,9 +122,9 @@ private fun ExtensionStoresListItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(
-                            start = MaterialTheme.padding.medium,
-                            top = MaterialTheme.padding.medium,
-                            end = MaterialTheme.padding.medium,
+                            start = DS.Spacing.md,
+                            top = DS.Spacing.md,
+                            end = DS.Spacing.md,
                         ),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

@@ -25,6 +25,7 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.more.LogoHeader
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.util.LocalBackPress
@@ -85,7 +86,7 @@ object AboutScreen : Screen() {
             ) {
                 item {
                     LogoHeader(
-                        iconPadding = PaddingValues(vertical = 28.dp),
+                        iconPadding = PaddingValues(vertical = DS.Spacing.xxl),
                     )
                 }
 
@@ -107,8 +108,8 @@ object AboutScreen : Screen() {
                             widget = {
                                 AnimatedVisibility(visible = isCheckingUpdates) {
                                     CircularProgressIndicator(
-                                        modifier = Modifier.size(28.dp),
-                                        strokeWidth = 3.dp,
+                                        modifier = Modifier.size(DS.Size.iconLarge),
+                                        strokeWidth = DS.strokeThick,
                                     )
                                 }
                             },
@@ -183,7 +184,7 @@ object AboutScreen : Screen() {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 8.dp),
+                            .padding(vertical = DS.Spacing.sm),
                         horizontalArrangement = Arrangement.Center,
                     ) {
                         LinkIcon(

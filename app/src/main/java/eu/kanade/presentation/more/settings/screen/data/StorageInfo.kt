@@ -31,7 +31,7 @@ fun StorageInfo(
 
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
     ) {
         storages.forEach {
             StorageInfo(it)
@@ -51,7 +51,7 @@ private fun StorageInfo(
     val totalText = remember(total) { Formatter.formatFileSize(context, total) }
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
     ) {
         Text(
             text = file.absolutePath,
@@ -60,9 +60,9 @@ private fun StorageInfo(
 
         LinearProgressIndicator(
             modifier = Modifier
-                .clip(MaterialTheme.shapes.small)
+                .clip(DS.radiusSmall)
                 .fillMaxWidth()
-                .height(12.dp),
+                .height(DS.Spacing.md),
             progress = { (1 - (available / total.toFloat())) },
         )
 

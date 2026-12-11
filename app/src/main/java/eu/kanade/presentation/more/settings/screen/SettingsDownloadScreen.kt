@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.util.fastMap
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.category.visualName
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.widget.TriStateListDialog
 import mihon.app.di.appGraph
@@ -404,7 +405,7 @@ object SettingsDownloadScreen : SearchableSettings {
                 Column {
                     Row(
                         modifier = Modifier
-                            .padding(bottom = MaterialTheme.padding.medium)
+                            .padding(bottom = DS.Spacing.md)
                             .fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceEvenly,

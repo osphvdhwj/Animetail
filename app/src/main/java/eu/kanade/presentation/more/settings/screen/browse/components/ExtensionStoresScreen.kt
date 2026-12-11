@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import eu.kanade.presentation.category.components.CategoryFloatingActionButton
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoreScreenState
 import mihon.domain.extension.model.ExtensionStore
@@ -74,7 +75,7 @@ fun ExtensionStoresScreen(
             lazyListState = lazyListState,
             paddingValues = paddingValues +
                 topSmallPaddingValues +
-                PaddingValues(horizontal = MaterialTheme.padding.medium),
+                PaddingValues(horizontal = DS.Spacing.md),
             onCopy = onCopy,
             onOpenWebsite = onOpenWebsite,
             onOpenDiscord = onOpenDiscord,

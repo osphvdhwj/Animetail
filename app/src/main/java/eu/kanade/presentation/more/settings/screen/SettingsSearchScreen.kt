@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.components.UpIcon
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsAdvancedScreen
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsAudioScreen
@@ -264,7 +265,7 @@ private fun SearchResult(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { onItemClick(item) }
-                                .padding(horizontal = 24.dp, vertical = 14.dp),
+                                .padding(horizontal = DS.Spacing.xl, vertical = DS.Spacing.sm),
                         ) {
                             Text(
                                 text = item.title,
@@ -275,7 +276,7 @@ private fun SearchResult(
                             )
                             Text(
                                 text = item.breadcrumbs,
-                                modifier = Modifier.paddingFromBaseline(top = 16.dp),
+                                modifier = Modifier.paddingFromBaseline(top = DS.Spacing.md),
                                 maxLines = 1,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.bodySmall,

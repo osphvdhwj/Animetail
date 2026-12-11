@@ -41,6 +41,7 @@ import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.browse.manga.components.MangaSourceIcon
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.util.Screen
@@ -108,12 +109,12 @@ class ClearDatabaseScreen : Screen() {
                         },
                         text = {
                             Column(
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
                             ) {
                                 Text(text = stringResource(MR.strings.clear_database_text))
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
@@ -202,14 +203,14 @@ class ClearDatabaseScreen : Screen() {
             modifier = Modifier
                 .selectedBackground(isSelected)
                 .clickable(onClick = onClickSelect)
-                .padding(horizontal = 8.dp)
-                .height(56.dp),
+                .padding(horizontal = DS.Spacing.sm)
+                .height(DS.Size.listRowMinimum),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MangaSourceIcon(source = source)
             Column(
                 modifier = Modifier
-                    .padding(start = 8.dp)
+                    .padding(start = DS.Spacing.sm)
                     .weight(1f),
             ) {
                 Text(

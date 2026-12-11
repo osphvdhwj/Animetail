@@ -143,7 +143,7 @@ fun ExtensionStoreConfirmDialog(
             Text(text = stringResource(MR.strings.extensionStoresScreen_addStore_title))
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs)) {
                 Text(text = stringResource(MR.strings.extensionStoresScreen_addStoreDeeplink_bodyText))
                 OutlinedTextField(
                     modifier = Modifier.fillMaxWidth(),

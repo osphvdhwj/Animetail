@@ -1,5 +1,7 @@
 package eu.kanade.presentation.more
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,8 +32,8 @@ fun LogoHeader(
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier
-                .padding(vertical = 48.dp)
-                .size(56.dp),
+                .padding(vertical = DS.Size.touchTarget)
+                .size(DS.Size.toolbar),
         )
 
         HorizontalDivider()

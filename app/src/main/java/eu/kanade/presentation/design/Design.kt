@@ -150,6 +150,11 @@ object DS {
         val scrollerThumbThickness get() = CoreDS.Size.scrollerThumbThickness
         val wheelPicker get() = CoreDS.Size.wheelPicker
         val browseSearchCardWidth get() = CoreDS.Size.browseSearchCardWidth
+        val entryGridPadding get() = CoreDS.Size.entryGridPadding
+        val castArtworkWidth get() = CoreDS.Size.castArtworkWidth
+        val castArtworkHeight get() = CoreDS.Size.castArtworkHeight
+        val castAvatarSize get() = CoreDS.Size.castAvatarSize
+        val entryHeaderMaxWidth get() = CoreDS.Size.entryHeaderMaxWidth
         val dialogMinWidth get() = CoreDS.Size.dialogMinWidth
         val dialogMaxWidth get() = CoreDS.Size.dialogMaxWidth
         val iconButtonStateLayer get() = CoreDS.Size.iconButtonStateLayer

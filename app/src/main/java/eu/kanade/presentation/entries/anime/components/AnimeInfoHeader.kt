@@ -497,7 +497,7 @@ private fun AnimeAndSourceTitlesSmall(
                 // KMK <--
                 ItemCover.Book(
                     modifier = Modifier
-                        .sizeIn(maxWidth = 100.dp)
+                        .sizeIn(maxWidth = DS.Size.entryHeaderMaxWidth)
                         .align(if (topAlignCover) Alignment.Top else Alignment.CenterVertically),
                     data = ImageRequest.Builder(LocalContext.current)
                         .data(anime)

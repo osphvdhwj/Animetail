@@ -147,7 +147,7 @@ fun MangaInfoBox(
                         brush = Brush.verticalGradient(colors = backdropGradientColors),
                     )
                 }
-                .blur(4.dp)
+                .blur(DS.Spacing.xs)
                 .alpha(0.2f),
         )
 
@@ -280,16 +280,16 @@ fun ExpandableMangaDescription(
             notes = notes,
             onEditNotesClicked = onEditNotes,
             modifier = Modifier
-                .padding(top = 8.dp)
-                .padding(horizontal = 16.dp)
+                .padding(top = DS.Spacing.sm)
+                .padding(horizontal = DS.Spacing.lg)
                 .clickableNoIndication { onExpanded(!expanded) },
         )
         val tags = tagsProvider()
         if (!tags.isNullOrEmpty()) {
             Box(
                 modifier = Modifier
-                    .padding(top = 8.dp)
-                    .padding(vertical = 12.dp)
+                    .padding(top = DS.Spacing.sm)
+                    .padding(vertical = DS.Spacing.md)
                     .animateContentSize(animationSpec = DS.Motion.fold())
                     .fillMaxWidth(),
             ) {
@@ -316,7 +316,7 @@ fun ExpandableMangaDescription(
                 }
                 if (expanded) {
                     FlowRow(
-                        modifier = Modifier.padding(horizontal = 16.dp),
+                        modifier = Modifier.padding(horizontal = DS.Spacing.lg),
                         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
                     ) {
                         tags.forEach {
@@ -370,7 +370,7 @@ private fun MangaAndSourceTitlesLarge(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, top = appBarPadding + 16.dp, end = 16.dp),
+            .padding(start = DS.Spacing.lg, top = appBarPadding + DS.Spacing.lg, end = DS.Spacing.lg),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // KMK -->
@@ -429,7 +429,7 @@ private fun MangaAndSourceTitlesSmall(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, top = appBarPadding + 16.dp, end = 16.dp),
+            .padding(start = DS.Spacing.lg, top = appBarPadding + DS.Spacing.lg, end = DS.Spacing.lg),
     ) {
         // KMK -->
         if (usePanoramaCover) {
@@ -514,7 +514,7 @@ private fun ColumnScope.MangaContentInfo(
         textAlign = textAlign,
     )
 
-    Spacer(modifier = Modifier.height(2.dp))
+    Spacer(modifier = Modifier.height(DS.Spacing.xxs))
 
     Row(
         modifier = Modifier.secondaryItemAlpha(),
@@ -570,7 +570,7 @@ private fun ColumnScope.MangaContentInfo(
         }
     }
 
-    Spacer(modifier = Modifier.height(2.dp))
+    Spacer(modifier = Modifier.height(DS.Spacing.xxs))
 
     Row(
         modifier = Modifier.secondaryItemAlpha(),
@@ -588,7 +588,7 @@ private fun ColumnScope.MangaContentInfo(
             },
             contentDescription = null,
             modifier = Modifier
-                .padding(end = 4.dp)
+                .padding(end = DS.Spacing.xs)
                 .size(DS.Size.iconSmall),
         )
         ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
@@ -611,7 +611,7 @@ private fun ColumnScope.MangaContentInfo(
                     imageVector = Icons.Filled.Warning,
                     contentDescription = null,
                     modifier = Modifier
-                        .padding(end = 4.dp)
+                        .padding(end = DS.Spacing.xs)
                         .size(DS.Size.iconSmall),
                     tint = MaterialTheme.colorScheme.error,
                 )
@@ -773,7 +773,7 @@ private fun TagsChip(
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides DS.Spacing.none) {
         SuggestionChip(
             modifier = modifier,
             onClick = onClick,
@@ -804,7 +804,7 @@ private fun RowScope.MangaActionButton(
                 tint = color,
                 modifier = Modifier.size(DS.Size.iconMedium),
             )
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(DS.Spacing.xs))
             Text(
                 text = title,
                 color = color,

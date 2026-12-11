@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.entries.anime.components
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -173,7 +175,7 @@ private fun DownloadingIndicator(
                 strokeWidth = IndicatorSize / 2,
                 trackColor = Color.Transparent,
                 strokeCap = StrokeCap.Butt,
-                gapSize = 0.dp,
+                gapSize = DS.Spacing.none,
             )
         }
         DropdownMenu(expanded = isMenuExpanded, onDismissRequest = { isMenuExpanded = false }) {

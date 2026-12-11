@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.entries.components
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.FilterList
@@ -82,7 +84,7 @@ fun EntryToolbar(
         },
         modifier = modifier,
         backgroundColor = MaterialTheme.colorScheme
-            .surfaceColorAtElevation(3.dp)
+            .surfaceColorAtElevation(DS.elevationNavigation)
             .copy(alpha = if (isActionMode) 1f else backgroundAlphaProvider()),
         navigateUp = {
             if (isActionMode) {

@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.entries.anime.components
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -38,7 +40,7 @@ fun OutlinedButtonWithArrow(
                 vertical = MaterialTheme.padding.small,
             ),
         colors = ButtonDefaults.outlinedButtonColors(),
-        shape = RoundedCornerShape(8.dp),
+        shape = DS.radiusSmall,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -48,7 +50,7 @@ fun OutlinedButtonWithArrow(
             Text(
                 text = text,
             )
-            Spacer(modifier = Modifier.width(4.dp))
+            Spacer(modifier = Modifier.width(DS.Spacing.xs))
             Icon(
                 imageVector = icon,
                 contentDescription = "Arrow",

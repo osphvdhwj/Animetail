@@ -105,7 +105,7 @@ fun MangaChapterListItem(
                 verticalArrangement = Arrangement.spacedBy(DS.Size.entryEpisodeMetadataGap),
             ) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xxs),
                     verticalAlignment = Alignment.CenterVertically,
 
                 ) {
@@ -115,7 +115,7 @@ fun MangaChapterListItem(
                             imageVector = Icons.Filled.Circle,
                             contentDescription = stringResource(MR.strings.unread),
                             modifier = Modifier
-                                .height(8.dp)
+                                .height(DS.Spacing.sm)
                                 .padding(end = DS.Spacing.xs),
                             tint = MaterialTheme.colorScheme.primary,
                         )
@@ -125,7 +125,7 @@ fun MangaChapterListItem(
                             imageVector = Icons.Filled.Bookmark,
                             contentDescription = stringResource(MR.strings.action_filter_bookmarked),
                             modifier = Modifier
-                                .sizeIn(maxHeight = with(LocalDensity.current) { textHeight.toDp() - 2.dp }),
+                                .sizeIn(maxHeight = with(LocalDensity.current) { textHeight.toDp() - DS.Spacing.xxs }),
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     }
@@ -231,7 +231,7 @@ private fun swipeAction(
     return me.saket.swipe.SwipeAction(
         icon = {
             Icon(
-                modifier = Modifier.padding(16.dp),
+                modifier = Modifier.padding(DS.Spacing.lg),
                 imageVector = icon,
                 tint = contentColorFor(background),
                 contentDescription = null,

@@ -72,7 +72,7 @@ fun OnboardingScreen(
                 .fillMaxSize(),
             shape = DS.radiusBento,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
-            tonalElevation = 1.dp,
+            tonalElevation = DS.elevationSubtle,
         ) {
             AnimatedContent(
                 targetState = currentStep,

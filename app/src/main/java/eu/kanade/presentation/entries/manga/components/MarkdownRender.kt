@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.entries.manga.components
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -140,20 +142,20 @@ private fun getMarkdownTypography(): MarkdownTypography {
 }
 
 private val markdownPadding = object : MarkdownPadding {
-    override val block: Dp = 2.dp
-    override val blockQuote: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 0.dp)
+    override val block: Dp = DS.Spacing.xxs
+    override val blockQuote: PaddingValues = PaddingValues(horizontal = DS.Spacing.lg, vertical = DS.Spacing.none)
     override val blockQuoteBar: PaddingValues.Absolute = PaddingValues.Absolute(
-        left = 4.dp,
-        top = 2.dp,
-        right = 4.dp,
-        bottom = 2.dp,
+        left = DS.Spacing.xs,
+        top = DS.Spacing.xxs,
+        right = DS.Spacing.xs,
+        bottom = DS.Spacing.xxs,
     )
-    override val blockQuoteText: PaddingValues = PaddingValues(vertical = 4.dp)
-    override val codeBlock: PaddingValues = PaddingValues(8.dp)
-    override val list: Dp = 0.dp
-    override val listIndent: Dp = 8.dp
-    override val listItemBottom: Dp = 0.dp
-    override val listItemTop: Dp = 0.dp
+    override val blockQuoteText: PaddingValues = PaddingValues(vertical = DS.Spacing.xs)
+    override val codeBlock: PaddingValues = PaddingValues(DS.Spacing.sm)
+    override val list: Dp = DS.Spacing.none
+    override val listIndent: Dp = DS.Spacing.sm
+    override val listItemBottom: Dp = DS.Spacing.none
+    override val listItemTop: Dp = DS.Spacing.none
 }
 
 private val markdownComponents = markdownComponents(

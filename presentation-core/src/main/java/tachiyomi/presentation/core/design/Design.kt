@@ -152,6 +152,11 @@ object DS {
         val scrollerThumbThickness = 12.dp
         val wheelPicker = 128.dp
         val browseSearchCardWidth = 96.dp
+        val entryGridPadding = 14.dp
+        val castArtworkWidth = 100.dp
+        val castArtworkHeight = 160.dp
+        val castAvatarSize = 72.dp
+        val entryHeaderMaxWidth = 100.dp
         val extensionIcon = 112.dp
         val browseFeedRowHeight = 48.dp
         val browseLoadingIndicatorStroke = 2.dp

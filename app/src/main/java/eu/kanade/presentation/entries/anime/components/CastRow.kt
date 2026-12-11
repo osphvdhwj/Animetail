@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.entries.anime.components
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
@@ -97,8 +99,8 @@ fun CastRow(
                     containerColor = Color.Transparent,
                 ),
                 modifier = Modifier
-                    .width(100.dp)
-                    .height(160.dp)
+                    .width(DS.Size.castArtworkWidth)
+                    .height(DS.Size.castArtworkHeight)
                     .scale(scale)
                     .animateItem()
                     .border(
@@ -144,7 +146,7 @@ fun CastRow(
                 ) {
                     // Image circle with border
                     val imageModifier = Modifier
-                        .size(72.dp)
+                        .size(DS.Size.castAvatarSize)
                         .clip(CircleShape)
                         .border(
                             width = 2.dp,

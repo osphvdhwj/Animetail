@@ -175,7 +175,7 @@ object SettingsAppearanceScreen : SearchableSettings {
         Surface(
             shape = DS.radiusBento,
             color = surfaceBg,
-            tonalElevation = if (amoled) 0.dp else 1.dp,
+            tonalElevation = if (amoled) DS.elevationNone else DS.elevationSubtle,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.sm),

@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.more.settings.widget
 
+import eu.kanade.presentation.design.DS
+
 import android.annotation.SuppressLint
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -77,7 +79,7 @@ fun <T> TriStateListDialog(
                 if (message != null) {
                     Text(
                         text = message,
-                        modifier = Modifier.padding(bottom = 8.dp),
+                        modifier = Modifier.padding(bottom = DS.Spacing.sm),
                     )
                 }
 
@@ -99,12 +101,12 @@ fun <T> TriStateListDialog(
                                             State.INVERSED -> State.UNCHECKED
                                         }
                                     }
-                                    .defaultMinSize(minHeight = 48.dp)
+                                    .defaultMinSize(minHeight = DS.Size.touchTarget)
                                     .fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(
-                                    modifier = Modifier.padding(end = 20.dp),
+                                    modifier = Modifier.padding(end = DS.Spacing.xl),
                                     imageVector = when (state) {
                                         State.UNCHECKED -> Icons.Rounded.CheckBoxOutlineBlank
                                         State.CHECKED -> Icons.Rounded.CheckBox

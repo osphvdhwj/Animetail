@@ -224,14 +224,14 @@ fun AnimeEpisodeListItem(
                     progress = { watchProgressFraction.coerceIn(0f, 1f) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
+                        .padding(horizontal = DS.Spacing.lg)
                         .padding(bottom = DS.Size.entryEpisodeMetadataGap)
                         .height(3.dp)
                         .clip(DS.radiusPill),
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.7f),
                     strokeCap = StrokeCap.Round,
-                    gapSize = 0.dp,
+                    gapSize = DS.Spacing.none,
                     drawStopIndicator = {},
                 )
             }
@@ -257,7 +257,7 @@ private fun RowScope.SimpleEpisodeListItemImpl(
 ) {
     Column(
         modifier = modifier.weight(1f),
-        verticalArrangement = Arrangement.spacedBy(if (fillermark) 0.dp else 6.dp),
+        verticalArrangement = Arrangement.spacedBy(if (fillermark) DS.Spacing.none else DS.Spacing.compact),
     ) {
         Text(
             text = title,
@@ -377,7 +377,7 @@ private fun swipeAction(
     return me.saket.swipe.SwipeAction(
         icon = {
             Icon(
-                modifier = Modifier.padding(16.dp),
+                modifier = Modifier.padding(DS.Spacing.lg),
                 imageVector = icon,
                 tint = contentColorFor(background),
                 contentDescription = null,
@@ -429,7 +429,7 @@ private fun EpisodeSummary(
             color = LocalContentColor.current.copy(
                 alpha = if (seen) DISABLED_ALPHA else SECONDARY_ALPHA,
             ),
-            modifier = Modifier.padding(bottom = 4.dp, start = 4.dp, end = 4.dp)
+            modifier = Modifier.padding(bottom = DS.Spacing.xs, start = DS.Spacing.xs, end = DS.Spacing.xs)
                 .then(
                     if (isAnyEpisodeSelected) {
                         Modifier

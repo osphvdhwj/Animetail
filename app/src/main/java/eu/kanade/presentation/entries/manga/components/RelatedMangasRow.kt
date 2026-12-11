@@ -98,7 +98,7 @@ private fun MangaRelatedItem(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
-    Box(modifier = Modifier.width(96.dp)) {
+    Box(modifier = Modifier.width(DS.Size.browseSearchCardWidth)) {
         EntryComfortableGridItem(
             title = title,
             titleMaxLines = 3,
@@ -117,7 +117,7 @@ private fun MangaRelatedItem(
 fun RelatedMangaLoadingItem() {
     Box(
         modifier = Modifier
-            .width(96.dp)
+            .width(DS.Size.browseSearchCardWidth)
             .aspectRatio(ItemCover.Book.ratio)
             .padding(vertical = MaterialTheme.padding.medium),
     ) {
@@ -125,7 +125,7 @@ fun RelatedMangaLoadingItem() {
             modifier = Modifier
                 .size(DS.Size.iconSmall)
                 .align(Alignment.Center),
-            strokeWidth = 2.dp,
+            strokeWidth = DS.Spacing.xxs,
         )
     }
 }

@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.entries.anime
 
+import eu.kanade.presentation.design.DS
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -1534,7 +1536,7 @@ private fun formatTime(milliseconds: Long, useDayFormat: Boolean = false): Strin
     }
 }
 
-private val GRID_PADDING = 14.dp
+private val GRID_PADDING = DS.Size.entryGridPadding
 private fun Modifier.ignorePadding(gridPadding: Int) = layout { measurable, constraints ->
     val looseConstraints = constraints.offset(gridPadding * 2, 0)
     val placeable = measurable.measure(looseConstraints)

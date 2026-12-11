@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.more.settings.widget
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,7 +40,7 @@ fun TrackingPreferenceWidget(
             modifier = modifier
                 .clickable(enabled = onClick != null, onClick = { onClick?.invoke() })
                 .fillMaxWidth()
-                .padding(horizontal = PrefsHorizontalPadding, vertical = 8.dp),
+                .padding(horizontal = PrefsHorizontalPadding, vertical = DS.Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TrackLogoIcon(tracker)
@@ -47,7 +49,7 @@ fun TrackingPreferenceWidget(
             ) {
                 Text(
                     text = tracker.name,
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(horizontal = DS.Spacing.lg),
                     maxLines = 1,
                     style = MaterialTheme.typography.titleLarge,
                     fontSize = TitleFontSize,
@@ -57,7 +59,7 @@ fun TrackingPreferenceWidget(
                 if (isLoggedIn && displayName.isNotBlank()) {
                     Text(
                         text = displayName,
-                        modifier = Modifier.padding(horizontal = 16.dp),
+                        modifier = Modifier.padding(horizontal = DS.Spacing.lg),
                         maxLines = 1,
                         style = MaterialTheme.typography.bodyMedium,
                         overflow = TextOverflow.Ellipsis,
@@ -68,8 +70,8 @@ fun TrackingPreferenceWidget(
                 Icon(
                     imageVector = Icons.Outlined.Done,
                     modifier = Modifier
-                        .padding(4.dp)
-                        .size(32.dp),
+                        .padding(DS.Spacing.xs)
+                        .size(DS.Spacing.xxxl),
                     tint = Color(0xFF4CAF50),
                     contentDescription = stringResource(MR.strings.login_success),
                 )

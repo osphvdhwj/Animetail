@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.entries.anime.components
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,7 +33,7 @@ import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.presentation.core.components.material.padding
 import kotlin.math.ceil
 
-private val RELATED_ITEM_WIDTH = 96.dp
+private val RELATED_ITEM_WIDTH = DS.Size.browseSearchCardWidth
 private const val MAX_ITEMS_PER_ROW = 3
 
 @Composable

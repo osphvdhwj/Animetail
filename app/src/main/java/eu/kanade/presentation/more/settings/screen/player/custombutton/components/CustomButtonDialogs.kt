@@ -23,6 +23,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.TextFieldValue
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.more.settings.screen.player.editor.codeeditor.githubTheme
 import eu.kanade.presentation.more.settings.screen.player.editor.codeeditor.luaHighlight
 import eu.kanade.presentation.more.settings.screen.player.editor.codeeditor.toAnnotatedString
@@ -32,7 +33,6 @@ import tachiyomi.domain.custombuttons.model.CustomButton
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.time.Duration.Companion.seconds
 
@@ -109,7 +109,7 @@ fun CustomButtonButtonDialog(
         },
         text = {
             Column(
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.lg),
                 modifier = Modifier.verticalScroll(rememberScrollState()),
             ) {
                 OutlinedTextField(

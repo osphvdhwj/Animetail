@@ -24,8 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.components.TabbedDialogPaddings
 import eu.kanade.presentation.more.settings.LocalPreferenceMinHeight
@@ -89,10 +88,10 @@ fun SourceFeedDeleteDialog(
 }
 
 // KMK -->
-private val PaddingSize = 16.dp
+private val PaddingSize = DS.Spacing.lg
 
-private val ButtonPadding = PaddingValues(top = 16.dp, bottom = 16.dp)
-private val TitlePadding = PaddingValues(bottom = 16.dp, top = 8.dp)
+private val ButtonPadding = PaddingValues(top = DS.Spacing.lg, bottom = DS.Spacing.lg)
+private val TitlePadding = PaddingValues(bottom = DS.Spacing.lg, top = DS.Spacing.sm)
 
 @Composable
 fun FeedActionsDialog(
@@ -175,11 +174,11 @@ fun FeedActionsDialog(
                 OutlinedButton(onClick = onDismissRequest, modifier = Modifier.fillMaxWidth()) {
                     Text(
                         modifier = Modifier
-                            .padding(vertical = 8.dp),
+                            .padding(vertical = DS.Spacing.sm),
                         text = stringResource(MR.strings.action_cancel),
                         color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.titleLarge,
-                        fontSize = 16.sp,
+                        fontSize = DS.TypeScale.bodyLarge,
                     )
                 }
             }

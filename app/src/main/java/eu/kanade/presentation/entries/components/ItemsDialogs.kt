@@ -21,7 +21,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.util.system.isReleaseBuildType
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
@@ -137,7 +136,7 @@ fun SetIntervalDialog(
                         modifier = Modifier.fillMaxWidth(),
                         contentAlignment = Alignment.Center,
                     ) {
-                        val size = DpSize(width = maxWidth / 2, height = 128.dp)
+                        val size = DpSize(width = maxWidth / 2, height = DS.Size.wheelPicker)
                         val maxInterval = if (isManga) {
                             MangaFetchInterval.MAX_INTERVAL
                         } else {
@@ -223,21 +222,21 @@ fun SetDateDialog(
                     modifier = Modifier.weight(1f),
                     items = remember { years.map { it.toString() }.toList() },
                     startIndex = years.indexOf(selectedYear),
-                    size = DpSize(64.dp, 128.dp),
+                    size = DpSize(DS.Size.wheelPickerColumnWidth, DS.Size.wheelPicker),
                     onSelectionChanged = { selectedYear = years[it] },
                 )
                 WheelTextPicker(
                     modifier = Modifier.weight(1f),
                     items = monthNames,
                     startIndex = selectedMonth - 1,
-                    size = DpSize(64.dp, 128.dp),
+                    size = DpSize(DS.Size.wheelPickerColumnWidth, DS.Size.wheelPicker),
                     onSelectionChanged = { selectedMonth = it + 1 },
                 )
                 WheelTextPicker(
                     modifier = Modifier.weight(1f),
                     items = remember(daysInMonth) { (1..daysInMonth).map { it.toString() }.toList() },
                     startIndex = effectiveDay - 1,
-                    size = DpSize(64.dp, 128.dp),
+                    size = DpSize(DS.Size.wheelPickerColumnWidth, DS.Size.wheelPicker),
                     onSelectionChanged = { selectedDay = it + 1 },
                 )
             }

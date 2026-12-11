@@ -177,6 +177,7 @@ object DS {
         val sheetHandleHeight = 4.dp
         val scrollerThumbThickness = 12.dp
         val wheelPicker = 128.dp
+        val wheelPickerColumnWidth = 64.dp
         val settingsOptionMinWidth = 140.dp
         val settingsOptionGridCell = 128.dp
         val browseSearchCardWidth = 96.dp

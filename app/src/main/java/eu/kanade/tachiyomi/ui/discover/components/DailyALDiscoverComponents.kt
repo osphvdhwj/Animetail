@@ -98,6 +98,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyClickable
 import eu.kanade.tachiyomi.data.track.model.AiringEpisode
 import eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch
 import eu.kanade.tachiyomi.data.track.model.MangaTrackSearch
@@ -170,7 +171,7 @@ fun DailyALButtonSwitch(
             modifier = Modifier
                 .width(segmentWidth)
                 .clip(RoundedCornerShape(topStart = pillRadius, bottomStart = pillRadius))
-                .clickable(onClick = onLeftSelected),
+                .bouncyClickable(onClick = onLeftSelected),
         ) {
             Text(
                 text = leftText,
@@ -194,7 +195,7 @@ fun DailyALButtonSwitch(
             modifier = Modifier
                 .width(segmentWidth)
                 .clip(RoundedCornerShape(topEnd = pillRadius, bottomEnd = pillRadius))
-                .clickable(onClick = onRightSelected),
+                .bouncyClickable(onClick = onRightSelected),
         ) {
             Text(
                 text = rightText,
@@ -697,7 +698,7 @@ fun DailyALHeroBanner(
             .height(210.dp)
             .padding(horizontal = 16.dp, vertical = 4.dp)
             .clip(DS.radiusBento)
-            .clickable(onClick = onClick),
+            .bouncyClickable(onClick = onClick),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             AsyncImage(
@@ -1186,7 +1187,7 @@ fun DailyALMediaCard(
         modifier = modifier
             .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier.width(140.dp))
             .clip(DS.radiusCard)
-            .clickable(onClick = onClick),
+            .bouncyClickable(onClick = onClick),
     ) {
         Card(
             shape = DS.radiusCard,

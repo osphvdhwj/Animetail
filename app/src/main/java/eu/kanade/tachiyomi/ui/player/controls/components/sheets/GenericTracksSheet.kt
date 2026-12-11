@@ -94,7 +94,7 @@ fun AddTrackRow(
     ) {
         Row(
             modifier = Modifier
-                .clickable(onClick = onClick)
+                .bouncyClickable(onClick = onClick)
                 .fillMaxHeight()
                 .weight(1f)
                 .padding(start = MaterialTheme.padding.medium),

@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.google.android.gms.cast.framework.media.RemoteMediaClient
+import eu.kanade.presentation.design.bouncyClickable
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.player.CastManager
 import kotlinx.coroutines.delay
@@ -121,7 +122,7 @@ fun CastMiniController(
                     .height(DS.Size.playerCastMiniControllerHeight)
                     .then(
                         if (onControllerClick != null) {
-                            Modifier.clickable(onClick = onControllerClick)
+                            Modifier.bouncyClickable(onClick = onControllerClick)
                         } else {
                             Modifier
                         },

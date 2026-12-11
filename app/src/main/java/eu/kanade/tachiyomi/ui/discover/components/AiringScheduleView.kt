@@ -9,7 +9,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -90,6 +89,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import eu.kanade.presentation.design.bouncyClickable
 import tachiyomi.presentation.core.i18n.stringResource
 import eu.kanade.tachiyomi.data.track.model.AiringEpisode
 import kotlinx.coroutines.delay
@@ -688,7 +688,7 @@ private fun DayAccordionHeader(
         modifier = modifier
             .fillMaxWidth()
             .clip(DS.radiusCard)
-            .clickable(onClick = onToggle),
+            .bouncyClickable(onClick = onToggle),
     ) {
         Row(
             modifier = Modifier
@@ -903,7 +903,7 @@ fun CurrentTimeDividerMarker(
             elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
             modifier = Modifier
                 .clip(DS.radiusHero)
-                .clickable(onClick = onTap),
+                .bouncyClickable(onClick = onTap),
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
@@ -973,7 +973,7 @@ fun DailyALAiringListTile(
         modifier = modifier
             .fillMaxWidth()
             .clip(DS.radiusCard)
-            .clickable(onClick = onClick),
+            .bouncyClickable(onClick = onClick),
     ) {
         Row(
             modifier = Modifier

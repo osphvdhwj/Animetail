@@ -1,6 +1,7 @@
 package eu.kanade.presentation.home
 
 import androidx.compose.foundation.BorderStroke
+import eu.kanade.presentation.design.bouncyClickable
 import eu.kanade.presentation.design.glassIsland
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -43,7 +44,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.foundation.clickable
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -120,7 +120,7 @@ fun HeroMediaCarousel(
                         modifier = Modifier
                             .size(DS.Size.homeCarouselControlSize)
                             .clip(CircleShape)
-                            .clickable(onClick = onToggleAutoScroll),
+                            .bouncyClickable(onClick = onToggleAutoScroll),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(

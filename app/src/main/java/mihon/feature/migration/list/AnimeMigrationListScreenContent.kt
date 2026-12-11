@@ -2,7 +2,6 @@ package mihon.feature.migration.list
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,6 +49,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
+import eu.kanade.presentation.design.bouncyClickable
 import eu.kanade.presentation.entries.anime.components.AnimeCover
 import eu.kanade.presentation.util.formatEpisodeNumber
 import eu.kanade.presentation.util.rememberResourceBitmapPainter
@@ -178,7 +178,7 @@ fun AnimeMigrationListItem(
             .widthIn(max = 150.dp)
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.small)
-            .clickable(onClick = onClick)
+            .bouncyClickable(onClick = onClick)
             .padding(4.dp),
     ) {
         Box(

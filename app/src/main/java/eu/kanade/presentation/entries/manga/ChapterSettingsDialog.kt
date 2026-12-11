@@ -2,7 +2,6 @@
 
 import eu.kanade.presentation.design.DS
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -33,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.domain.entries.manga.model.downloadedFilter
 import eu.kanade.presentation.components.TabbedDialog
 import eu.kanade.presentation.components.TabbedDialogPaddings
+import eu.kanade.presentation.design.bouncyClickable
 import mihon.app.di.appGraph
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.entries.manga.model.Manga
@@ -172,7 +172,7 @@ fun ScanlatorFilterItem(
 ) {
     Row(
         modifier = Modifier
-            .clickable(onClick = onClick)
+            .bouncyClickable(onClick = onClick)
             .fillMaxWidth()
             .padding(horizontal = TabbedDialogPaddings.Horizontal, vertical = DS.Spacing.md),
         verticalAlignment = Alignment.CenterVertically,

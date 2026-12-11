@@ -1,12 +1,12 @@
 package eu.kanade.presentation.history.components
 
 import androidx.compose.animation.core.animateFloatAsState
+import eu.kanade.presentation.design.bouncyClickable
 import eu.kanade.presentation.design.glassSurface
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -293,7 +293,7 @@ fun HistoryDateHeader(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.bouncyClickable(onClick = onClick) else Modifier)
             .padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.sm),
     )
 }
@@ -747,7 +747,7 @@ private fun HistorySheetActionRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(DS.radiusMedium)
-            .clickable(onClick = onClick)
+            .bouncyClickable(onClick = onClick)
             .padding(horizontal = DS.Spacing.md, vertical = DS.Spacing.md + DS.Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DS.Spacing.md + DS.Spacing.xs),

@@ -178,11 +178,11 @@ object SettingsAppearanceScreen : SearchableSettings {
             tonalElevation = if (amoled) 0.dp else 1.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.sm),
         ) {
             Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.padding(DS.Spacing.md),
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
             ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -191,7 +191,7 @@ object SettingsAppearanceScreen : SearchableSettings {
             ) {
                 Box(
                     modifier = Modifier
-                        .size(width = 44.dp, height = 60.dp)
+                        .size(width = DS.Size.controlStandard, height = DS.Size.toolbar)
                         .clip(DS.radiusMedium)
                         .background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.BottomStart,
@@ -206,7 +206,7 @@ object SettingsAppearanceScreen : SearchableSettings {
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onPrimary,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                            modifier = Modifier.padding(horizontal = DS.Spacing.xs, vertical = DS.Spacing.xxs),
                         )
                     }
                 }
@@ -224,7 +224,7 @@ object SettingsAppearanceScreen : SearchableSettings {
                         progress = { 0.68f },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(4.dp)
+                            .height(DS.strokeThick)
                             .clip(DS.radiusPill),
                         color = primary,
                         trackColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -238,7 +238,7 @@ object SettingsAppearanceScreen : SearchableSettings {
                     color = primary,
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = DS.Spacing.md, vertical = DS.Spacing.xs),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
                     ) {
@@ -246,7 +246,7 @@ object SettingsAppearanceScreen : SearchableSettings {
                             imageVector = Icons.Rounded.PlayArrow,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(14.dp),
+                            modifier = Modifier.size(DS.Size.iconSmall),
                         )
                         Text(
                             text = "Resume",
@@ -264,8 +264,8 @@ object SettingsAppearanceScreen : SearchableSettings {
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.padding(horizontal = DS.Spacing.md, vertical = DS.Spacing.xs),
+                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                 Surface(
@@ -274,7 +274,7 @@ object SettingsAppearanceScreen : SearchableSettings {
                     border = BorderStroke(DS.strokeHairline, primary.copy(alpha = 0.3f)),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = DS.Spacing.sm, vertical = DS.Spacing.xs),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
                     ) {
@@ -282,7 +282,7 @@ object SettingsAppearanceScreen : SearchableSettings {
                             imageVector = Icons.Outlined.Home,
                             contentDescription = null,
                             tint = primary,
-                            modifier = Modifier.size(14.dp),
+                            modifier = Modifier.size(DS.Size.iconSmall),
                         )
                         Text(
                             text = "Home",
@@ -296,13 +296,13 @@ object SettingsAppearanceScreen : SearchableSettings {
                     imageVector = Icons.Outlined.CollectionsBookmark,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(15.dp),
+                    modifier = Modifier.size(DS.Size.iconSmall),
                 )
                 Icon(
                     imageVector = Icons.Outlined.Explore,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(15.dp),
+                    modifier = Modifier.size(DS.Size.iconSmall),
                 )
                 }
             }

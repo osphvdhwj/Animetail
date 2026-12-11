@@ -47,7 +47,7 @@ enum class PreferencePosition {
 }
 
 val LocalPreferenceHighlighted = compositionLocalOf(structuralEqualityPolicy()) { false }
-val LocalPreferenceMinHeight = compositionLocalOf(structuralEqualityPolicy()) { 56.dp }
+val LocalPreferenceMinHeight = compositionLocalOf(structuralEqualityPolicy()) { DS.Size.listRowMinimum }
 val LocalPreferenceGroupPosition = compositionLocalOf(structuralEqualityPolicy()) { PreferencePosition.Standalone }
 
 @Composable

@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import eu.kanade.domain.ui.model.ThemeMode
+import eu.kanade.presentation.design.DS
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -28,7 +29,7 @@ internal fun AppThemeModePreferenceWidget(
             MultiChoiceSegmentedButtonRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = PrefsHorizontalPadding),
+                    .padding(horizontal = DS.Spacing.screenHorizontal),
             ) {
                 options.onEachIndexed { index, (mode, labelRes) ->
                     SegmentedButton(

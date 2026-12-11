@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.ConnectionsLogoIcon
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.more.settings.LocalPreferenceHighlighted
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.connections.ConnectionsService
@@ -37,7 +38,7 @@ fun ConnectionsPreferenceWidget(
             modifier = modifier
                 .clickable(enabled = onClick != null, onClick = { onClick?.invoke() })
                 .fillMaxWidth()
-                .padding(horizontal = PrefsHorizontalPadding, vertical = 8.dp),
+                .padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ConnectionsLogoIcon(service)
@@ -45,7 +46,7 @@ fun ConnectionsPreferenceWidget(
                 text = stringResource(service.nameRes()),
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = DS.Spacing.md),
                 maxLines = 1,
                 style = MaterialTheme.typography.titleLarge,
                 fontSize = TitleFontSize,
@@ -54,8 +55,8 @@ fun ConnectionsPreferenceWidget(
                 Icon(
                     imageVector = Icons.Outlined.Done,
                     modifier = Modifier
-                        .padding(4.dp)
-                        .size(32.dp),
+                        .padding(DS.Spacing.xs)
+                        .size(DS.Size.iconLarge),
                     tint = Color(0xFF4CAF50),
                     contentDescription = stringResource(R.string.login_success),
                 )

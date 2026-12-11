@@ -43,6 +43,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.presentation.design.DS
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.presentation.entries.components.ItemCover
 import eu.kanade.presentation.theme.TachiyomiTheme
@@ -86,7 +87,7 @@ private fun AppThemesList(
     }
     LazyRow(
         contentPadding = PaddingValues(horizontal = PrefsHorizontalPadding),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
     ) {
         items(
             items = appThemes,
@@ -95,7 +96,7 @@ private fun AppThemesList(
             Column(
                 modifier = Modifier
                     .width(114.dp)
-                    .padding(top = 8.dp),
+                    .padding(top = DS.Spacing.sm),
             ) {
                 TachiyomiTheme(
                     appTheme = appTheme,
@@ -110,7 +111,7 @@ private fun AppThemesList(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(DS.Spacing.sm))
 
                 Text(
                     text = stringResource(appTheme.titleRes!!),
@@ -137,16 +138,16 @@ fun AppThemePreviewItem(
             .fillMaxWidth()
             .aspectRatio(9f / 16f)
             .border(
-                width = 4.dp,
+                width = DS.strokeThick,
                 color = if (selected) {
                     MaterialTheme.colorScheme.primary
                 } else {
                     DividerDefaults.color
                 },
-                shape = RoundedCornerShape(17.dp),
+                shape = DS.radiusCard,
             )
-            .padding(4.dp)
-            .clip(RoundedCornerShape(13.dp))
+            .padding(DS.Spacing.xs)
+            .clip(DS.radiusMedium)
             .background(MaterialTheme.colorScheme.background)
             .clickable(onClick = onClick),
     ) {
@@ -154,15 +155,15 @@ fun AppThemePreviewItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(40.dp)
-                .padding(8.dp),
+                .height(DS.Size.toolbar)
+                .padding(DS.Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxHeight(0.8f)
                     .weight(0.7f)
-                    .padding(end = 4.dp)
+                    .padding(end = DS.Spacing.xs)
                     .background(
                         color = MaterialTheme.colorScheme.onSurface,
                         shape = MaterialTheme.shapes.small,
@@ -186,7 +187,7 @@ fun AppThemePreviewItem(
         // Cover
         Box(
             modifier = Modifier
-                .padding(start = 8.dp, top = 2.dp)
+                .padding(start = DS.Spacing.sm, top = DS.Spacing.xxs)
                 .background(
                     color = DividerDefaults.color,
                     shape = MaterialTheme.shapes.small,
@@ -196,20 +197,20 @@ fun AppThemePreviewItem(
         ) {
             Row(
                 modifier = Modifier
-                    .padding(4.dp)
+                    .padding(DS.Spacing.xs)
                     .size(width = 24.dp, height = 16.dp)
-                    .clip(RoundedCornerShape(5.dp)),
+                    .clip(DS.radiusSmall),
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxHeight()
-                        .width(12.dp)
+                        .width(DS.Size.iconSmall)
                         .background(MaterialTheme.colorScheme.tertiary),
                 )
                 Box(
                     modifier = Modifier
                         .fillMaxHeight()
-                        .width(12.dp)
+                        .width(DS.Size.iconSmall)
                         .background(MaterialTheme.colorScheme.secondary),
                 )
             }
@@ -227,14 +228,14 @@ fun AppThemePreviewItem(
             ) {
                 Row(
                     modifier = Modifier
-                        .height(32.dp)
+                        .height(DS.Size.controlCompact)
                         .fillMaxWidth()
-                        .padding(horizontal = 8.dp),
+                        .padding(horizontal = DS.Spacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(17.dp)
+                            .size(DS.Size.iconMedium)
                             .background(
                                 color = MaterialTheme.colorScheme.primary,
                                 shape = CircleShape,
@@ -242,9 +243,9 @@ fun AppThemePreviewItem(
                     )
                     Box(
                         modifier = Modifier
-                            .padding(start = 8.dp)
+                            .padding(start = DS.Spacing.sm)
                             .alpha(0.6f)
-                            .height(17.dp)
+                            .height(DS.Size.iconMedium)
                             .weight(1f)
                             .background(
                                 color = MaterialTheme.colorScheme.onSurface,

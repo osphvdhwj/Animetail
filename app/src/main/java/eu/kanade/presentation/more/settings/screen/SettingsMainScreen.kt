@@ -44,7 +44,9 @@ import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.components.AppBar
-import eu.kanade.presentation.components.AppBarActions
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.design.DSActions
 import eu.kanade.presentation.more.settings.screen.about.AboutScreen
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.util.LocalBackPress
@@ -138,8 +140,8 @@ object SettingsMainScreen : Screen() {
                             val selected = twoPane && item.screen::class == activeClass
                             val modifier = if (twoPane && selected) {
                                 Modifier
-                                    .padding(horizontal = 12.dp)
-                                    .clip(MaterialTheme.shapes.extraLarge)
+                                    .padding(horizontal = DS.Spacing.sm)
+                                    .clip(DS.radiusCard)
                                     .background(MaterialTheme.colorScheme.surfaceVariant)
                             } else {
                                 Modifier

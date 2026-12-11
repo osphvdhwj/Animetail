@@ -108,11 +108,11 @@ fun SliderItem(
         modifier = modifier
             .fillMaxWidth()
             .padding(
-                horizontal = MaterialTheme.padding.medium,
-                vertical = MaterialTheme.padding.small,
+                horizontal = DS.Spacing.lg,
+                vertical = DS.Spacing.sm,
             ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.large),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xxl),
     ) {
         icon()
         Column(modifier = Modifier.weight(0.5f)) {
@@ -156,8 +156,8 @@ fun VerticalSliderItem(
         modifier = modifier
             .fillMaxHeight()
             .padding(
-                horizontal = MaterialTheme.padding.medium,
-                vertical = MaterialTheme.padding.small,
+                horizontal = DS.Spacing.lg,
+                vertical = DS.Spacing.sm,
             ),
         verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxxl),
         horizontalAlignment = Alignment.CenterHorizontally,

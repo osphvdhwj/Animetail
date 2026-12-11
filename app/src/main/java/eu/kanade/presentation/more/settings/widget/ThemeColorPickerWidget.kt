@@ -28,6 +28,7 @@ import com.github.skydoves.colorpicker.compose.ColorEnvelope
 import com.github.skydoves.colorpicker.compose.ColorPickerController
 import com.github.skydoves.colorpicker.compose.HsvColorPicker
 import eu.kanade.domain.ui.model.AppTheme
+import eu.kanade.presentation.design.DS
 import kotlin.math.roundToInt
 
 @Composable
@@ -40,8 +41,8 @@ internal fun ThemeColorPickerWidget(
     var selectedColor by remember { mutableStateOf(initialColor) }
     var showConfirmButton by remember { mutableStateOf(false) }
 
-    val wheelSize = with(LocalDensity.current) { 20.dp.toPx().roundToInt() }
-    val wheelStrokeWidth = with(LocalDensity.current) { 2.dp.toPx() }
+    val wheelSize = with(LocalDensity.current) { DS.Size.iconMedium.toPx().roundToInt() }
+    val wheelStrokeWidth = with(LocalDensity.current) { DS.strokeMedium.toPx() }
 
     // Remember a wheel bitmap
     val wheelBitmap = remember(wheelSize, wheelStrokeWidth) {
@@ -67,13 +68,13 @@ internal fun ThemeColorPickerWidget(
     BasePreferenceWidget(
         subcomponent = {
             Column(
-                modifier = Modifier.padding(horizontal = 16.dp),
+                modifier = Modifier.padding(horizontal = DS.Spacing.screenHorizontal),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(modifier = Modifier) {
                     HsvColorPicker(
                         modifier = Modifier
-                            .size(with(LocalDensity.current) { 300.dp }),
+                            .size(DS.Size.wheelPicker),
                         controller = controller,
                         wheelImageBitmap = wheelBitmap,
                         initialColor = initialColor,
@@ -83,11 +84,11 @@ internal fun ThemeColorPickerWidget(
                         },
                     )
                 }
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(DS.Spacing.md))
                 CustomBrightnessSlider(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 10.dp),
+                        .padding(bottom = DS.Spacing.sm),
                     controller = controller,
                     initialColor = initialColor,
                 )
@@ -101,8 +102,8 @@ internal fun ThemeColorPickerWidget(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 8.dp)
-                            .height(48.dp),
+                            .padding(vertical = DS.Spacing.sm)
+                            .height(DS.Size.controlLarge),
                         content = {
                             Text("Confirm Color")
                         },

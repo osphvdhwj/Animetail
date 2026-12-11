@@ -20,7 +20,7 @@ import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.design.DS
 
 @Composable
 fun BadgeGroup(
@@ -46,7 +46,7 @@ fun Badge(
         modifier = modifier
             .clip(shape)
             .background(color)
-            .padding(horizontal = 3.dp, vertical = 1.dp),
+            .padding(horizontal = DS.Spacing.badgeHorizontal, vertical = DS.Spacing.badgeVertical),
         color = textColor,
         fontWeight = FontWeight.Medium,
         maxLines = 1,

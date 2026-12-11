@@ -94,14 +94,14 @@ fun AdaptiveSheet(
         ) {
             Surface(
                 modifier = Modifier
-                    .requiredWidthIn(max = 460.dp)
+                    .requiredWidthIn(max = DS.Size.sheetMaxWidth)
                     .clickable(
                         interactionSource = null,
                         indication = null,
                         onClick = {},
                     )
                     .systemBarsPadding()
-                    .padding(vertical = 16.dp)
+                    .padding(vertical = DS.Spacing.lg)
                     .then(modifier),
                 shape = DS.radiusBento,
                 color = overlayColor,
@@ -125,7 +125,7 @@ fun AdaptiveSheet(
         }
         val flingBehavior = AnchoredDraggableDefaults.flingBehavior(
             state = anchoredDraggableState,
-            positionalThreshold = { _: Float -> with(density) { 56.dp.toPx() } },
+            positionalThreshold = { _: Float -> with(density) { DS.Size.touchTarget.toPx() } },
             animationSpec = sheetAnimationSpec,
         )
         val internalOnDismissRequest = {
@@ -204,15 +204,15 @@ fun AdaptiveSheet(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(top = 10.dp, bottom = 6.dp),
+                                    .padding(top = DS.Spacing.sheetHandleTop, bottom = DS.Spacing.sheetHandleBottom),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .width(36.dp)
-                                        .height(4.dp)
+                                        .width(DS.Size.sheetHandleWidth)
+                                        .height(DS.Size.sheetHandleHeight)
                                         .clip(DS.radiusPill)
-                                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)),
+                                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = DS.Opacity.disabled)),
                                 )
                             }
                         }

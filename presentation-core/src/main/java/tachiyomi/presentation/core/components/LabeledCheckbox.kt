@@ -13,8 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
-import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.design.DS
 
 @Composable
 fun LabeledCheckbox(
@@ -28,7 +27,7 @@ fun LabeledCheckbox(
         modifier = modifier
             .clip(MaterialTheme.shapes.small)
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(min = DS.Size.touchTarget)
             .clickable(
                 role = Role.Checkbox,
                 onClick = {
@@ -38,7 +37,7 @@ fun LabeledCheckbox(
                 },
             ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
     ) {
         Checkbox(
             checked = checked,

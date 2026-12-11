@@ -85,6 +85,12 @@ object DS {
         val tabScrollableEdge = 13.dp
         val dialogHorizontal = 24.dp
         val dialogVertical = 8.dp
+        val badgeHorizontal = 3.dp
+        val badgeVertical = 1.dp
+        val sheetHandleTop = 10.dp
+        val sheetHandleBottom = 6.dp
+        val actionButtonHorizontal = 16.dp
+        val actionButtonVertical = 8.dp
     }
 
     /** Canonical component dimensions and touch-target sizes. */
@@ -110,6 +116,9 @@ object DS {
         val fabIcon = 24.dp
         val fabIconLarge = 26.dp
         val fabSmallIcon = 20.dp
+        val sheetMaxWidth = 460.dp
+        val sheetHandleWidth = 36.dp
+        val sheetHandleHeight = 4.dp
     }
 
     /** Shared opacity values for overlays, disabled states, and subtle emphasis. */

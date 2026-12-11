@@ -239,7 +239,7 @@ fun RowScope.FloatingIslandNavItem(
                         Text(
                             text = label,
                             style = MaterialTheme.typography.labelMedium,
-                            fontSize = 12.sp,
+                            fontSize = DS.TypeScale.compact,
                             fontWeight = FontWeight.SemiBold,
                             color = contentColor,
                             maxLines = 1,

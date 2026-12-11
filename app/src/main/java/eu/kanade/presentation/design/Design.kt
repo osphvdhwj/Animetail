@@ -81,6 +81,7 @@ object DS {
         val navigationLabelGap get() = CoreDS.Spacing.navigationLabelGap
         val fabActionGap get() = CoreDS.Spacing.fabActionGap
         val fabLabelGap get() = CoreDS.Spacing.fabLabelGap
+        val categoryHeaderContentInset get() = CoreDS.Spacing.categoryHeaderContentInset
         val fabActionInset get() = CoreDS.Spacing.fabActionInset
         val fabLabelHorizontal get() = CoreDS.Spacing.fabLabelHorizontal
         val fabLabelVertical get() = CoreDS.Spacing.fabLabelVertical
@@ -155,6 +156,12 @@ object DS {
         val castArtworkHeight get() = CoreDS.Size.castArtworkHeight
         val castAvatarSize get() = CoreDS.Size.castAvatarSize
         val entryHeaderMaxWidth get() = CoreDS.Size.entryHeaderMaxWidth
+        val historyRailCardWidth get() = CoreDS.Size.historyRailCardWidth
+        val historyCardHeight get() = CoreDS.Size.historyCardHeight
+        val categoryIndicatorHeight get() = CoreDS.Size.categoryIndicatorHeight
+        val compactIconContainer get() = CoreDS.Size.compactIconContainer
+        val iconSmallPlus get() = CoreDS.Size.iconSmallPlus
+        val homeCarouselControlSize get() = CoreDS.Size.homeCarouselControlSize
         val dialogMinWidth get() = CoreDS.Size.dialogMinWidth
         val dialogMaxWidth get() = CoreDS.Size.dialogMaxWidth
         val iconButtonStateLayer get() = CoreDS.Size.iconButtonStateLayer
@@ -175,6 +182,7 @@ object DS {
         val playerCastDialogWidth get() = CoreDS.Size.playerCastDialogWidth
         val playerCastArtworkSize get() = CoreDS.Size.playerCastArtworkSize
         val playerPanelMaxWidth get() = CoreDS.Size.playerPanelMaxWidth
+        val playerLandscapePanelMaxWidth get() = CoreDS.Size.playerLandscapePanelMaxWidth
         val playerSubtitlePreviewHeight get() = CoreDS.Size.playerSubtitlePreviewHeight
         val playerCastPreviewHeight get() = CoreDS.Size.playerCastPreviewHeight
         val playerCastControlRowHeight get() = CoreDS.Size.playerCastControlRowHeight
@@ -213,6 +221,23 @@ object DS {
     }
 
     object TypeScale {
+        val micro get() = CoreDS.TypeScale.micro
+        val tiny get() = CoreDS.TypeScale.tiny
+        val dense get() = CoreDS.TypeScale.dense
+        val compact get() = CoreDS.TypeScale.compact
+        val supporting get() = CoreDS.TypeScale.supporting
+        val body get() = CoreDS.TypeScale.body
+        val bodyMedium get() = CoreDS.TypeScale.bodyMedium
+        val bodyLarge get() = CoreDS.TypeScale.bodyLarge
+        val titleSmall get() = CoreDS.TypeScale.titleSmall
+        val titleMedium get() = CoreDS.TypeScale.titleMedium
+        val titleLarge get() = CoreDS.TypeScale.titleLarge
+        val headlineSmall get() = CoreDS.TypeScale.headlineSmall
+        val headlineMedium get() = CoreDS.TypeScale.headlineMedium
+        val headlineLarge get() = CoreDS.TypeScale.headlineLarge
+        val displaySmall get() = CoreDS.TypeScale.displaySmall
+        val displayMedium get() = CoreDS.TypeScale.displayMedium
+        val displayLarge get() = CoreDS.TypeScale.displayLarge
         val badge get() = CoreDS.TypeScale.badge
         val compactLabel get() = CoreDS.TypeScale.compactLabel
         val headerWeight get() = CoreDS.TypeScale.headerWeight

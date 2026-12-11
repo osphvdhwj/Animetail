@@ -201,7 +201,7 @@ internal fun HistoryQuickFilterBar(
                         imageVector = Icons.AutoMirrored.Outlined.Sort,
                         contentDescription = "Sort",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(DS.Spacing.lg),
                     )
                     Text(
                         text = historySortLabel(sortMode),
@@ -483,8 +483,8 @@ internal fun HistoryMediaCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .width(if (compact) 48.dp else 68.dp)
-                        .height(if (compact) 68.dp else 96.dp)
+                        .width(if (compact) DS.Size.touchTarget else 68.dp)
+                        .height(if (compact) 68.dp else DS.Size.historyCardHeight)
                         .clip(COVER_SHAPE),
                 ) {
                     ItemCover.Book(
@@ -500,7 +500,7 @@ internal fun HistoryMediaCard(
                     )
                 }
 
-                Spacer(modifier = Modifier.width(if (compact) 12.dp else 14.dp))
+                Spacer(modifier = Modifier.width(if (compact) DS.Spacing.md else DS.Spacing.playerHudHorizontal))
 
                 Column(
                     modifier = Modifier.weight(1f),
@@ -514,8 +514,8 @@ internal fun HistoryMediaCard(
                         overflow = TextOverflow.Clip,
                         modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontSize = if (compact) 14.sp else 15.sp,
-                            lineHeight = if (compact) 18.sp else 20.sp,
+                            fontSize = if (compact) DS.TypeScale.bodyMedium else DS.TypeScale.bodyMedium,
+                            lineHeight = if (compact) DS.TypeScale.titleSmall else DS.TypeScale.titleMedium,
                         ),
                         color = MaterialTheme.colorScheme.onSurface,
                     )
@@ -559,13 +559,13 @@ internal fun HistoryMediaCard(
                             progress = { progressFraction.coerceIn(0f, 1f) },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 2.dp)
+                                .padding(top = DS.Spacing.xxs)
                                 .height(3.dp)
                                 .clip(DS.radiusPill),
                             color = accentColor,
                             trackColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f),
                             strokeCap = StrokeCap.Round,
-                            gapSize = 0.dp,
+                            gapSize = DS.Spacing.none,
                             drawStopIndicator = {},
                         )
                     }
@@ -613,7 +613,7 @@ internal fun HistoryMediaCard(
                             imageVector = Icons.Outlined.DeleteOutline,
                             contentDescription = stringResource(MR.strings.action_delete),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(DS.Spacing.xl),
                         )
                     }
                 }
@@ -638,7 +638,7 @@ internal fun HistoryMediaCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = DS.Spacing.xl)
-                    .padding(bottom = 28.dp),
+                    .padding(bottom = DS.Spacing.navigationItemStandardExpandedHorizontal),
                 verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
             ) {
                 Row(
@@ -648,7 +648,7 @@ internal fun HistoryMediaCard(
                 ) {
                     Box(
                         modifier = Modifier
-                            .width(48.dp)
+                            .width(DS.Size.touchTarget)
                             .height(68.dp)
                             .clip(COVER_SHAPE),
                     ) {

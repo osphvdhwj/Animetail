@@ -75,12 +75,12 @@ fun ReorderableCollectionItemScope.CategoryListItem(
                 .padding(vertical = DS.Spacing.sm)
                 .padding(start = DS.Spacing.lg, end = DS.Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.fabLabelGap),
         ) {
             // Drag Handle
             Box(
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(DS.Size.compactIconContainer)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f))
                     .draggableHandle(),
@@ -90,15 +90,15 @@ fun ReorderableCollectionItemScope.CategoryListItem(
                     imageVector = Icons.Outlined.DragIndicator,
                     contentDescription = "Drag to reorder",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(DS.Spacing.xl),
                 )
             }
 
             // Accent Pill
             Box(
                 modifier = Modifier
-                    .width(4.dp)
-                    .height(28.dp)
+                    .width(DS.Spacing.xs)
+                    .height(DS.Size.categoryIndicatorHeight)
                     .clip(CircleShape)
                     .background(if (category.hidden) MaterialTheme.colorScheme.outlineVariant else accentColor),
             )
@@ -106,7 +106,7 @@ fun ReorderableCollectionItemScope.CategoryListItem(
             // Title & Status Badge
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs),
             ) {
                 Text(
                     text = category.name,
@@ -128,8 +128,8 @@ fun ReorderableCollectionItemScope.CategoryListItem(
                             text = "Hidden in Library",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 10.sp,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            fontSize = DS.TypeScale.tiny,
+                            modifier = Modifier.padding(horizontal = DS.Spacing.compact, vertical = DS.Spacing.xxs),
                         )
                     }
                 }

@@ -95,7 +95,7 @@ fun AppFloatingActionButton(
                     Text(
                         text = label,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp,
+                        fontSize = DS.TypeScale.body,
                     )
                 },
                 icon = {

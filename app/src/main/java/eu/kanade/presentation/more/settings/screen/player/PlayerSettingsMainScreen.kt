@@ -138,8 +138,8 @@ class PlayerSettingsMainScreen(private val mainSettings: Boolean) : Screen() {
                 LazyColumn(
                     state = state,
                     contentPadding = PaddingValues(
-                        top = contentPadding.calculateTopPadding() + 4.dp,
-                        bottom = contentPadding.calculateBottomPadding() + 16.dp,
+                        top = contentPadding.calculateTopPadding() + DS.Spacing.xs,
+                        bottom = contentPadding.calculateBottomPadding() + DS.Spacing.lg,
                     ),
                 ) {
                     groups.forEachIndexed { groupIndex, group ->
@@ -159,7 +159,7 @@ class PlayerSettingsMainScreen(private val mainSettings: Boolean) : Screen() {
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(horizontal = DS.Spacing.lg, vertical = 14.dp),
+                                    modifier = Modifier.padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.playerHudHorizontal),
                                 )
                                 group.items.forEachIndexed { idx, item ->
                                     val selected = twoPane &&
@@ -198,7 +198,7 @@ class PlayerSettingsMainScreen(private val mainSettings: Boolean) : Screen() {
                         key = "player_bottom_spacer",
                         contentType = "spacer",
                     ) {
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(DS.Spacing.sm))
                     }
                 }
             },

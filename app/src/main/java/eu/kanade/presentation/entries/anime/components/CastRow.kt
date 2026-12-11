@@ -66,8 +66,8 @@ fun CastRow(
     if (cast.isEmpty()) return
 
     LazyRow(
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(horizontal = DS.Spacing.md, vertical = DS.Spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.lg),
         modifier = modifier,
     ) {
         items(cast.size, key = { it }) { idx ->
@@ -80,7 +80,7 @@ fun CastRow(
                 label = "scale",
             )
             val elevation by animateDpAsState(
-                targetValue = if (isPressed) 8.dp else 4.dp,
+                targetValue = if (isPressed) DS.Spacing.sm else DS.Spacing.xs,
                 animationSpec = tween(durationMillis = 150),
                 label = "elevation",
             )
@@ -90,10 +90,10 @@ fun CastRow(
                     defaultElevation = elevation,
                 ),
                 shape = RoundedCornerShape(
-                    topStart = 16.dp,
-                    topEnd = 8.dp,
-                    bottomStart = 8.dp,
-                    bottomEnd = 16.dp,
+                    topStart = DS.Spacing.lg,
+                    topEnd = DS.Spacing.sm,
+                    bottomStart = DS.Spacing.sm,
+                    bottomEnd = DS.Spacing.lg,
                 ),
                 colors = CardDefaults.cardColors(
                     containerColor = Color.Transparent,
@@ -114,10 +114,10 @@ fun CastRow(
                             ),
                         ),
                         shape = RoundedCornerShape(
-                            topStart = 16.dp,
-                            topEnd = 8.dp,
-                            bottomStart = 8.dp,
-                            bottomEnd = 16.dp,
+                            topStart = DS.Spacing.lg,
+                            topEnd = DS.Spacing.sm,
+                            bottomStart = DS.Spacing.sm,
+                            bottomEnd = DS.Spacing.lg,
                         ),
                     )
                     .clickable(
@@ -142,14 +142,14 @@ fun CastRow(
                                 radius = 150f,
                             ),
                         )
-                        .padding(8.dp),
+                        .padding(DS.Spacing.sm),
                 ) {
                     // Image circle with border
                     val imageModifier = Modifier
                         .size(DS.Size.castAvatarSize)
                         .clip(CircleShape)
                         .border(
-                            width = 2.dp,
+                            width = DS.Spacing.xxs,
                             color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
                             shape = CircleShape,
                         )
@@ -211,7 +211,7 @@ fun CastRow(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(DS.Spacing.sm))
 
                     Text(
                         text = credit.name,

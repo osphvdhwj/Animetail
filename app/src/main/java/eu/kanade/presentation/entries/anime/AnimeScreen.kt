@@ -570,7 +570,7 @@ private fun AnimeScreenSmallImpl(
                 FastScrollLazyVerticalGrid(
                     modifier = Modifier.fillMaxHeight(),
                     state = itemListState,
-                    columns = if (gridSize == 0) GridCells.Adaptive(128.dp) else GridCells.Fixed(gridSize),
+                    columns = if (gridSize == 0) GridCells.Adaptive(DS.Size.libraryAdaptiveGridCell) else GridCells.Fixed(gridSize),
                     contentPadding = PaddingValues(
                         start = GRID_PADDING + contentPadding.calculateStartPadding(layoutDirection),
                         end = GRID_PADDING + contentPadding.calculateEndPadding(layoutDirection),
@@ -1101,7 +1101,7 @@ fun AnimeScreenLargeImpl(
                         FastScrollLazyVerticalGrid(
                             modifier = Modifier.fillMaxHeight(),
                             state = itemListState,
-                            columns = if (gridSize == 0) GridCells.Adaptive(128.dp) else GridCells.Fixed(gridSize),
+                            columns = if (gridSize == 0) GridCells.Adaptive(DS.Size.libraryAdaptiveGridCell) else GridCells.Fixed(gridSize),
                             contentPadding = PaddingValues(
                                 start = GRID_PADDING,
                                 end = GRID_PADDING,

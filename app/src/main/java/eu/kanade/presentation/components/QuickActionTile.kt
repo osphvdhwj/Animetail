@@ -82,7 +82,7 @@ fun QuickActionTile(
                             text = if (badgeCount > 99) "99+" else badgeCount.toString(),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = DS.Spacing.sm, vertical = 3.dp),
+                            modifier = Modifier.padding(horizontal = DS.Spacing.sm, vertical = DS.Spacing.badgeHorizontal),
                         )
                     }
                 }

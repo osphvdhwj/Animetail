@@ -121,7 +121,7 @@ private fun TimeBlock(
             text = label,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 11.sp,
+            fontSize = DS.TypeScale.dense,
         )
     }
 }

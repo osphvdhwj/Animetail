@@ -87,7 +87,7 @@ fun AniSkipOverlayPill(
                     text = labelText,
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
+                        fontSize = DS.TypeScale.body,
                     ),
                     color = Color.White,
                 )

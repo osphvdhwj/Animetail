@@ -212,7 +212,7 @@ fun AnimeTrackerSearch(
                     )
                 } else {
                     ScrollbarLazyColumn(
-                        contentPadding = innerPadding + PaddingValues(vertical = 12.dp),
+                        contentPadding = innerPadding + PaddingValues(vertical = DS.Spacing.md),
                         verticalArrangement = Arrangement.spacedBy(DS.Spacing.md),
                     ) {
                         items(
@@ -261,7 +261,7 @@ private fun SearchResultItem(
             .clip(shape)
             .background(MaterialTheme.colorScheme.surface)
             .border(
-                width = 2.dp,
+                width = DS.Spacing.xxs,
                 color = borderColor,
                 shape = shape,
             )
@@ -286,13 +286,13 @@ private fun SearchResultItem(
             Row {
                 ItemCover.Book(
                     data = trackSearch.cover_url,
-                    modifier = Modifier.height(96.dp),
+                    modifier = Modifier.height(DS.Spacing.browseSearchCardWidth),
                 )
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(DS.Spacing.md))
                 Column {
                     Text(
                         text = trackSearch.title,
-                        modifier = Modifier.padding(end = 28.dp),
+                        modifier = Modifier.padding(end = DS.Spacing.navigationItemStandardExpandedHorizontal),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.titleMedium,
@@ -355,7 +355,7 @@ private fun SearchResultItem(
                 Text(
                     text = description,
                     modifier = Modifier
-                        .paddingFromBaseline(top = 24.dp)
+                        .paddingFromBaseline(top = DS.Spacing.xxl)
                         .secondaryItemAlpha(),
                     maxLines = 4,
                     overflow = TextOverflow.Ellipsis,

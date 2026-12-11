@@ -107,7 +107,7 @@ fun StatsGranularitySelector(
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             color = contentColor,
-                            fontSize = 12.sp,
+                            fontSize = DS.TypeScale.compact,
                         )
                     }
                 }

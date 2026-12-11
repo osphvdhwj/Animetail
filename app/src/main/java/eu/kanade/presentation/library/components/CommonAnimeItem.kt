@@ -56,14 +56,14 @@ object CommonAnimeItemDefaults {
     const val BrowseFavoriteCoverAlpha = 0.34f
 }
 
-private val ContinueWatchingButtonSizeSmall = 28.dp
-private val ContinueWatchingButtonSizeLarge = 32.dp
+private val ContinueWatchingButtonSizeSmall = DS.Size.libraryContinueButtonSmall
+private val ContinueWatchingButtonSizeLarge = DS.Spacing.xxxl
 
-private val ContinueWatchingButtonIconSizeSmall = 16.dp
-private val ContinueWatchingButtonIconSizeLarge = 20.dp
+private val ContinueWatchingButtonIconSizeSmall = DS.Spacing.lg
+private val ContinueWatchingButtonIconSizeLarge = DS.Spacing.xl
 
-private val ContinueWatchingButtonGridPadding = 6.dp
-private val ContinueWatchingButtonListSpacing = 8.dp
+private val ContinueWatchingButtonGridPadding = DS.Spacing.compact
+private val ContinueWatchingButtonListSpacing = DS.Spacing.sm
 
 private const val GRID_SELECTED_COVER_ALPHA = 0.76f
 
@@ -130,7 +130,7 @@ private fun BoxScope.CoverTextOverlay(
 ) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp))
+            .clip(RoundedCornerShape(bottomStart = DS.Spacing.sm, bottomEnd = DS.Spacing.sm))
             .background(
                 Brush.verticalGradient(
                     0f to Color.Transparent,
@@ -251,7 +251,7 @@ private fun AnimeGridCover(
         if (badgesStart != null) {
             BadgeGroup(
                 modifier = Modifier
-                    .padding(4.dp)
+                    .padding(DS.Spacing.xs)
                     .align(Alignment.TopStart),
                 content = badgesStart,
             )
@@ -260,7 +260,7 @@ private fun AnimeGridCover(
         if (badgesEnd != null) {
             BadgeGroup(
                 modifier = Modifier
-                    .padding(4.dp)
+                    .padding(DS.Spacing.xs)
                     .align(Alignment.TopEnd),
                 content = badgesEnd,
             )
@@ -279,8 +279,8 @@ private fun GridItemTitle(
     Text(
         modifier = modifier,
         text = title,
-        fontSize = 12.sp,
-        lineHeight = 18.sp,
+        fontSize = DS.TypeScale.compact,
+        lineHeight = DS.TypeScale.titleSmall,
         minLines = minLines,
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
@@ -307,7 +307,7 @@ private fun GridItemSelectable(
                 onLongClick = onLongClick,
             )
             .selectedOutline(isSelected = isSelected, color = MaterialTheme.colorScheme.secondary)
-            .padding(4.dp),
+            .padding(DS.Spacing.xs),
     ) {
         val contentColor = if (isSelected) {
             MaterialTheme.colorScheme.onSecondary
@@ -345,12 +345,12 @@ fun AnimeListItem(
     Row(
         modifier = Modifier
             .selectedBackground(isSelected)
-            .height(56.dp)
+            .height(DS.Size.toolbar)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick,
             )
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AnimeCover.Square(
@@ -362,7 +362,7 @@ fun AnimeListItem(
         Text(
             text = title,
             modifier = Modifier
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = DS.Spacing.lg)
                 .weight(1f),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

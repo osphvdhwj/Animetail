@@ -125,7 +125,7 @@ fun StatsDonutChart(
                     text = centerLabel,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 10.sp,
+                    fontSize = DS.TypeScale.tiny,
                 )
             }
         }

@@ -85,7 +85,7 @@ fun YouTubeRecentHistoryRail(
                 Icon(
                     imageVector = Icons.Outlined.History,
                     contentDescription = null,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(DS.Spacing.xl),
                     tint = MaterialTheme.colorScheme.primary,
                 )
                 Text(
@@ -107,7 +107,7 @@ fun YouTubeRecentHistoryRail(
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
                     contentDescription = "View all history",
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(DS.Spacing.lg),
                     tint = MaterialTheme.colorScheme.primary,
                 )
             }
@@ -136,11 +136,11 @@ private fun YouTubeHistoryCard(
 ) {
     Column(
         modifier = modifier
-            .width(160.dp)
+            .width(DS.Size.historyRailCardWidth)
             .clip(DS.radiusMedium)
             .clickable(onClick = item.onClick)
             .padding(DS.Spacing.xs),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.compact),
     ) {
         Box(
             modifier = Modifier

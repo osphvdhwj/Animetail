@@ -85,7 +85,7 @@ fun StorageFootprintCard(
                         text = "Downloaded media and local file statistics",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 11.sp,
+                        fontSize = DS.TypeScale.dense,
                     )
                 }
             }
@@ -143,7 +143,7 @@ private fun FootprintItem(
             text = label,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 10.sp,
+            fontSize = DS.TypeScale.tiny,
         )
     }
 }

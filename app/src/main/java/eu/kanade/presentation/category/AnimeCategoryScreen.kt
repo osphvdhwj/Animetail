@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.category
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -106,9 +108,9 @@ private fun CategoryContent(
         state = lazyListState,
         contentPadding = paddingValues + PaddingValues(
             top = MaterialTheme.padding.small,
-            bottom = 88.dp,
+            bottom = DS.Spacing.dialogMaxWidth,
         ),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.none),
     ) {
         items(
             items = categoriesState,

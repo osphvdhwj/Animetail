@@ -74,8 +74,8 @@ fun AnimeNotesSection(
         HorizontalDivider(
             modifier = Modifier
                 .padding(
-                    top = if (expanded) 0.dp else 12.dp,
-                    bottom = if (expanded) 16.dp else 12.dp,
+                    top = if (expanded) DS.Spacing.none else DS.Spacing.md,
+                    bottom = if (expanded) DS.Spacing.lg else DS.Spacing.md,
                 ),
         )
     }

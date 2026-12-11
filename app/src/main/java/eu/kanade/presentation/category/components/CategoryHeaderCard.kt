@@ -77,7 +77,7 @@ fun CategoryHeaderCard(
         Surface(
             shape = DS.radiusHero,
             color = Color.Transparent,
-            tonalElevation = 2.dp,
+            tonalElevation = DS.Spacing.xxs,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Box(
@@ -87,14 +87,14 @@ fun CategoryHeaderCard(
                     .background(gradient)
                     .padding(DS.Spacing.lg),
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.fabLabelGap)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.fabLabelGap),
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(36.dp)
+                                .size(DS.Size.compactIconContainer)
                                 .clip(CircleShape)
                                 .background(MaterialTheme.colorScheme.primary),
                             contentAlignment = Alignment.Center,
@@ -103,7 +103,7 @@ fun CategoryHeaderCard(
                                 imageVector = Icons.Outlined.FolderCopy,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(20.dp),
+                                modifier = Modifier.size(DS.Spacing.xl),
                             )
                         }
 
@@ -118,7 +118,7 @@ fun CategoryHeaderCard(
                                 text = "Drag handles to reorder tabs. Tap eye to hide/unhide.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
-                                fontSize = 11.sp,
+                                fontSize = DS.TypeScale.dense,
                             )
                         }
                     }
@@ -171,7 +171,7 @@ fun Category2x4PresetBar(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = DS.Spacing.md),
+                .padding(horizontal = DS.Spacing.fabLabelGap, vertical = DS.Spacing.md),
             verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
         ) {
             Row(
@@ -181,7 +181,7 @@ fun Category2x4PresetBar(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.compact),
                 ) {
                     Icon(
                         imageVector = Icons.Filled.AutoAwesome,
@@ -210,7 +210,7 @@ fun Category2x4PresetBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(IntrinsicSize.Max),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(DS.Spacing.compact),
             ) {
                 row1.forEach { preset ->
                     val isAdded = existingCategories.any { it.equals(preset, ignoreCase = true) }
@@ -237,7 +237,7 @@ fun Category2x4PresetBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(IntrinsicSize.Max),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(DS.Spacing.compact),
             ) {
                 row2.forEach { preset ->
                     val isAdded = existingCategories.any { it.equals(preset, ignoreCase = true) }
@@ -289,10 +289,10 @@ private fun Category2x4Tile(
         color = containerColor,
         contentColor = contentColor,
         onClick = onClick,
-        modifier = modifier.heightIn(min = 48.dp),
+        modifier = modifier.heightIn(min = DS.Size.touchTarget),
     ) {
         Box(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp),
+            modifier = Modifier.padding(horizontal = DS.Spacing.compact, vertical = 5.dp),
             contentAlignment = Alignment.Center,
         ) {
             Column(
@@ -309,12 +309,12 @@ private fun Category2x4Tile(
                     },
                     modifier = Modifier.size(13.dp),
                 )
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(DS.Spacing.xxs))
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelSmall,
                     fontSize = 10.5.sp,
-                    lineHeight = 12.sp,
+                    lineHeight = DS.TypeScale.compact,
                     fontWeight = if (isAdded) FontWeight.Bold else FontWeight.Medium,
                     color = contentColor,
                     textAlign = TextAlign.Center,
@@ -363,9 +363,9 @@ fun EmptyCategoryCard(
             .padding(DS.Spacing.xxl),
     ) {
         Column(
-            modifier = Modifier.padding(28.dp),
+            modifier = Modifier.padding(DS.Spacing.categoryHeaderContentInset),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(DS.Spacing.playerHudHorizontal),
         ) {
             Box(
                 modifier = Modifier
@@ -378,7 +378,7 @@ fun EmptyCategoryCard(
                     imageVector = Icons.Outlined.FolderCopy,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(32.dp),
+                    modifier = Modifier.size(DS.Spacing.xxxl),
                 )
             }
 
@@ -393,11 +393,11 @@ fun EmptyCategoryCard(
                 text = "Organize your library with separated tabs like 'TV Series', 'Movies', 'Hentai', 'Manhwa', or 'Currently Watching'.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 13.sp,
+                fontSize = DS.TypeScale.supporting,
             )
 
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(DS.Spacing.fabLabelGap, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
             ) {
                 Button(
@@ -410,7 +410,7 @@ fun EmptyCategoryCard(
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(DS.Spacing.sm))
                     Text("Create Category")
                 }
 
@@ -424,7 +424,7 @@ fun EmptyCategoryCard(
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(DS.Spacing.compact))
                         Text("Preload Presets")
                     }
                 }

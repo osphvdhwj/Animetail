@@ -109,7 +109,7 @@ fun StatusMatrixCard(
                         text = "Micro distribution across all 5 progress states",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 11.sp,
+                        fontSize = DS.TypeScale.dense,
                     )
                 }
             }

@@ -205,7 +205,7 @@ fun AppBarTitle(
                 text = "$count",
                 modifier = Modifier.padding(start = DS.Spacing.inline),
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = pillAlpha),
-                fontSize = 14.sp,
+                fontSize = DS.TypeScale.body,
             )
         }
     } else {
@@ -475,7 +475,7 @@ fun SearchToolbar(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    fontSize = 18.sp,
+                                    fontSize = DS.TypeScale.titleSmall,
                                     fontWeight = FontWeight.Normal,
                                 ),
                             )

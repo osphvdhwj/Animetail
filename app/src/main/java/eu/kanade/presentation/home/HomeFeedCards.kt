@@ -113,7 +113,7 @@ fun RatingBadge(
             )
             Text(
                 text = rating,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = DS.TypeScale.micro),
                 fontWeight = FontWeight.Bold,
             )
         }
@@ -267,7 +267,7 @@ fun ContinueWatchingReadingCard(
                     Text(
                         text = remainingInfo,
                         color = Color.White,
-                        fontSize = 11.sp,
+                        fontSize = DS.TypeScale.dense,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = DS.Spacing.compact, vertical = 2.dp),
                     )

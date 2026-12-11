@@ -84,7 +84,7 @@ fun PlayerSheet(
     val density = LocalDensity.current
     val latestOnDismissRequest by rememberUpdatedState(onDismissRequest)
     val maxWidth = if (LocalConfiguration.current.orientation == ORIENTATION_LANDSCAPE) {
-        720.dp
+        DS.Size.playerLandscapePanelMaxWidth
     } else {
         DS.Size.playerPanelMaxWidth
     }

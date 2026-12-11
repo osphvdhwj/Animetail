@@ -89,7 +89,7 @@ fun MangaTrackInfoDialogHome(
             .verticalScroll(rememberScrollState())
             .padding(DS.Spacing.lg)
             .windowInsetsPadding(WindowInsets.systemBars),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxl),
     ) {
         trackItems.forEach { item ->
             if (item.track != null) {
@@ -180,7 +180,7 @@ private fun TrackInfoItem(
                             Icon(
                                 imageVector = Icons.Filled.VisibilityOff,
                                 contentDescription = stringResource(MR.strings.tracked_privately),
-                                modifier = Modifier.size(14.dp),
+                                modifier = Modifier.size(DS.Spacing.playerHudHorizontal),
                             )
                         }
                     }
@@ -194,7 +194,7 @@ private fun TrackInfoItem(
             }
             Box(
                 modifier = Modifier
-                    .height(48.dp)
+                    .height(DS.Size.touchTarget)
                     .weight(1f)
                     .combinedClickable(
                         onClick = onNewSearch,

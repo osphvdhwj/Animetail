@@ -166,7 +166,7 @@ fun TrackDateSelector(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = DS.Spacing.md, top = DS.Spacing.sm, end = 12.dp, bottom = DS.Spacing.xxl),
+                        .padding(start = DS.Spacing.md, top = DS.Spacing.sm, end = DS.Spacing.md, bottom = DS.Spacing.xxl),
                     horizontalArrangement = Arrangement.spacedBy(
                         MaterialTheme.padding.small,
                         Alignment.End,

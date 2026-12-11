@@ -111,7 +111,7 @@ fun StatsHeroBanner(
                     style = MaterialTheme.typography.displayMedium,
                     fontWeight = FontWeight.Black,
                     color = Color.White,
-                    fontSize = 64.sp,
+                    fontSize = DS.TypeScale.displayLarge,
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(

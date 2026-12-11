@@ -229,7 +229,7 @@ object SettingsAppearanceScreen : SearchableSettings {
                         color = primary,
                         trackColor = MaterialTheme.colorScheme.surfaceVariant,
                         strokeCap = StrokeCap.Round,
-                        gapSize = 0.dp,
+                        gapSize = DS.Spacing.none,
                         drawStopIndicator = {},
                     )
                 }

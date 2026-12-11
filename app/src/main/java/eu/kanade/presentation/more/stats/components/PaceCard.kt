@@ -124,7 +124,7 @@ fun PaceCard(
                             text = if (isAnime) "Consumption analytics & backlog" else "Reading habit analytics & backlog",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 11.sp,
+                            fontSize = DS.TypeScale.dense,
                         )
                     }
                 }
@@ -162,13 +162,13 @@ fun PaceCard(
                         text = "$consumedCount ${if (isAnime) "episodes" else "chapters"} completed",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 10.sp,
+                        fontSize = DS.TypeScale.tiny,
                     )
                     Text(
                         text = "$remainingCount remaining in library",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 10.sp,
+                        fontSize = DS.TypeScale.tiny,
                     )
                 }
             }
@@ -216,7 +216,7 @@ private fun MetricColumn(
             text = label,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 10.sp,
+            fontSize = DS.TypeScale.tiny,
         )
     }
 }

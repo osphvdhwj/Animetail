@@ -90,7 +90,7 @@ fun TopGenresWidget(
                             Text(
                                 text = "#${index + 1}",
                                 style = MaterialTheme.typography.labelSmall,
-                                fontSize = 10.sp,
+                                fontSize = DS.TypeScale.tiny,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

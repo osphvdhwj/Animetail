@@ -212,7 +212,7 @@ private fun BentoMiniCard(
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Black,
                         color = MaterialTheme.colorScheme.onSurface,
-                        fontSize = 20.sp,
+                        fontSize = DS.TypeScale.titleMedium,
                         maxLines = 1,
                     )
                 }
@@ -222,7 +222,7 @@ private fun BentoMiniCard(
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 20.sp,
+                    fontSize = DS.TypeScale.titleMedium,
                     maxLines = 1,
                 )
             }
@@ -232,7 +232,7 @@ private fun BentoMiniCard(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                lineHeight = 13.sp,
+                lineHeight = DS.TypeScale.supporting,
                 textAlign = TextAlign.Start,
             )
 

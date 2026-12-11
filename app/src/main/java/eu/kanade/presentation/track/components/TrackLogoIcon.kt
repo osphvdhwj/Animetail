@@ -33,7 +33,7 @@ fun TrackLogoIcon(
 
     Box(
         modifier = modifier
-            .size(48.dp)
+            .size(DS.Size.touchTarget)
             .background(color = Color(tracker.getLogoColor()), shape = MaterialTheme.shapes.medium)
             .padding(DS.Spacing.xs),
         contentAlignment = Alignment.Center,

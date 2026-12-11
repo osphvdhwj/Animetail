@@ -82,7 +82,7 @@ fun MultiTrackerStatsCard(
                         } else {
                             Box(
                                 modifier = Modifier
-                                    .size(8.dp)
+                                    .size(DS.Spacing.sm)
                                     .clip(CircleShape)
                                     .background(if (stat.isLoggedIn) Color(0xFF10B981) else Color.Gray),
                             )
@@ -122,7 +122,7 @@ fun MultiTrackerStatsCard(
                             Icon(
                                 painter = painterResource(id = currentSite.logoRes),
                                 contentDescription = null,
-                                modifier = Modifier.size(DS.Size.iconLarge),
+                                modifier = Modifier.size(DS.Size.iconSmallPlus),
                                 tint = Color.Unspecified,
                             )
                         }
@@ -153,13 +153,13 @@ fun MultiTrackerStatsCard(
                         },
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = DS.Spacing.xs),
+                            modifier = Modifier.padding(horizontal = DS.Spacing.fabLabelGap, vertical = DS.Spacing.xs),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(6.dp)
+                                    .size(DS.Spacing.compact)
                                     .clip(CircleShape)
                                     .background(if (currentSite.isLoggedIn) Color(0xFF10B981) else Color.Gray),
                             )
@@ -219,7 +219,7 @@ fun MultiTrackerStatsCard(
                                     imageVector = Icons.Rounded.Star,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.tertiary,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(DS.Size.iconSmallPlus),
                                 )
                             }
                         }

@@ -114,7 +114,7 @@ fun UniversalTrackerSyncDashboard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(DS.Size.controlStandard)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.primaryContainer),
                         contentAlignment = Alignment.Center,
@@ -125,7 +125,7 @@ fun UniversalTrackerSyncDashboard(
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
                     }
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(DS.Spacing.md))
                     Column {
                         Text(
                             text = "Provider sync",
@@ -156,12 +156,12 @@ fun UniversalTrackerSyncDashboard(
                             Modifier
                         },
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(DS.Spacing.compact))
                     Text(text = "Sync Now")
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(DS.Spacing.lg))
 
             // Sync State Banner
             AnimatedVisibility(
@@ -180,11 +180,11 @@ fun UniversalTrackerSyncDashboard(
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(DS.Spacing.xs))
                     LinearProgressIndicator(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(6.dp)
+                            .height(DS.Spacing.compact)
                             .clip(DS.radiusPill),
                         color = MaterialTheme.colorScheme.primary,
                         trackColor = MaterialTheme.colorScheme.primaryContainer,
@@ -196,7 +196,7 @@ fun UniversalTrackerSyncDashboard(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(280.dp),
+                    .height(DS.Spacing.playerPanelMaxWidth),
                 verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
             ) {
                 items(trackersState, key = { it.tracker.id }) { item ->
@@ -226,14 +226,14 @@ private fun TrackerStatusRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = DS.Spacing.md, vertical = 10.dp),
+                .padding(horizontal = DS.Spacing.md, vertical = DS.Size.controlStandardLabelGap),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(DS.Size.compactIconContainer)
                         .clip(DS.radiusMedium)
                         .background(Color(item.tracker.getLogoColor()))
                         .padding(DS.Spacing.xs),
@@ -245,7 +245,7 @@ private fun TrackerStatusRow(
                     )
                 }
 
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(DS.Spacing.md))
 
                 Column {
                     Text(
@@ -280,7 +280,7 @@ private fun TrackerStatusRow(
                 },
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = DS.Spacing.xs),
+                    modifier = Modifier.padding(horizontal = DS.Size.controlStandardLabelGap, vertical = DS.Spacing.xs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     when (item.syncStatus) {
@@ -289,20 +289,20 @@ private fun TrackerStatusRow(
                                 imageVector = Icons.Default.CloudSync,
                                 contentDescription = "Queued",
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(14.dp),
+                                modifier = Modifier.size(DS.Spacing.playerHudHorizontal),
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(text = "Queued", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                            Spacer(modifier = Modifier.width(DS.Spacing.xs))
+                            Text(text = "Queued", fontSize = DS.TypeScale.dense, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         }
                         SyncItemStatus.SYNCED -> {
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
                                 contentDescription = "Synced",
                                 tint = Color(0xFF2E7D32),
-                                modifier = Modifier.size(14.dp),
+                                modifier = Modifier.size(DS.Spacing.playerHudHorizontal),
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(text = "Synced", fontSize = 11.sp, color = Color(0xFF2E7D32), fontWeight = FontWeight.Bold)
+                            Spacer(modifier = Modifier.width(DS.Spacing.xs))
+                            Text(text = "Synced", fontSize = DS.TypeScale.dense, color = Color(0xFF2E7D32), fontWeight = FontWeight.Bold)
                         }
                         SyncItemStatus.SYNCING -> {
                             Icon(
@@ -310,27 +310,27 @@ private fun TrackerStatusRow(
                                 contentDescription = "Syncing",
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier
-                                    .size(14.dp)
+                                    .size(DS.Spacing.playerHudHorizontal)
                                     .rotate(rotationAngle),
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(text = "Syncing", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                            Spacer(modifier = Modifier.width(DS.Spacing.xs))
+                            Text(text = "Syncing", fontSize = DS.TypeScale.dense, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         }
                         SyncItemStatus.FAILED -> {
                             Icon(
                                 imageVector = Icons.Default.Error,
                                 contentDescription = "Failed",
                                 tint = Color(0xFFC62828),
-                                modifier = Modifier.size(14.dp),
+                                modifier = Modifier.size(DS.Spacing.playerHudHorizontal),
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(text = "Failed", fontSize = 11.sp, color = Color(0xFFC62828), fontWeight = FontWeight.Bold)
+                            Spacer(modifier = Modifier.width(DS.Spacing.xs))
+                            Text(text = "Failed", fontSize = DS.TypeScale.dense, color = Color(0xFFC62828), fontWeight = FontWeight.Bold)
                         }
                         SyncItemStatus.IDLE -> {
-                            Text(text = "Ready", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(text = "Ready", fontSize = DS.TypeScale.dense, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         SyncItemStatus.NOT_LOGGED_IN -> {
-                            Text(text = "Off", fontSize = 11.sp, color = Color.Gray)
+                            Text(text = "Off", fontSize = DS.TypeScale.dense, color = Color.Gray)
                         }
                     }
                 }

@@ -808,7 +808,7 @@ private fun RowScope.MangaActionButton(
             Text(
                 text = title,
                 color = color,
-                fontSize = 12.sp,
+                fontSize = DS.TypeScale.compact,
                 textAlign = TextAlign.Center,
             )
         }

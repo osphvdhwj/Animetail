@@ -198,7 +198,7 @@ fun AppThemePreviewItem(
             Row(
                 modifier = Modifier
                     .padding(DS.Spacing.xs)
-                    .size(width = 24.dp, height = 16.dp)
+                    .size(width = DS.Spacing.xxl, height = DS.Spacing.lg)
                     .clip(DS.radiusSmall),
             ) {
                 Box(

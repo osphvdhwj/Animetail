@@ -1,5 +1,7 @@
 package eu.kanade.presentation.more.stats
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -48,7 +50,7 @@ fun AnimeStatsScreenContent(
 
     LazyColumn(
         state = statListState,
-        contentPadding = paddingValues + PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        contentPadding = paddingValues + PaddingValues(horizontal = DS.Spacing.lg, vertical = DS.Spacing.sm),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
     ) {
         item(key = "overview") { OverviewSection(state.overview) }
@@ -66,7 +68,7 @@ fun AnimeStatsScreenContent(
 
             SectionCard(
                 title = stringResource(TLMR.strings.stats_status_distribution),
-                horizontalPadding = 0.dp,
+                horizontalPadding = DS.Spacing.none,
             ) {
                 StatsDonutChart(
                     segments = segments,
@@ -79,7 +81,7 @@ fun AnimeStatsScreenContent(
             item(key = "top_genres") {
                 SectionCard(
                     title = stringResource(TLMR.strings.stats_top_genres_themes),
-                    horizontalPadding = 0.dp,
+                    horizontalPadding = DS.Spacing.none,
                 ) {
                     TopGenresWidget(
                         genres = state.overview.topGenres,
@@ -94,7 +96,7 @@ fun AnimeStatsScreenContent(
             item(key = "top_studios") {
                 SectionCard(
                     title = stringResource(TLMR.strings.stats_top_studios),
-                    horizontalPadding = 0.dp,
+                    horizontalPadding = DS.Spacing.none,
                 ) {
                     TopGenresWidget(
                         genres = state.overview.topStudios,
@@ -110,7 +112,7 @@ fun AnimeStatsScreenContent(
             item(key = "multi_trackers") {
                 SectionCard(
                     titleRes = MR.strings.pref_category_tracking,
-                    horizontalPadding = 0.dp,
+                    horizontalPadding = DS.Spacing.none,
                 ) {
                     MultiTrackerStatsCard(trackerStats = state.trackers.trackerSiteStats)
                 }
@@ -120,7 +122,7 @@ fun AnimeStatsScreenContent(
         item(key = "score_distribution") {
             SectionCard(
                 title = stringResource(TLMR.strings.stats_score_distribution),
-                horizontalPadding = 0.dp,
+                horizontalPadding = DS.Spacing.none,
             ) {
                 ScoreDistributionBarChart(
                     scoreDistribution = state.trackers.scoreDistribution,

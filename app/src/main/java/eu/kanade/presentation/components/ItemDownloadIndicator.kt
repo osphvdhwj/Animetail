@@ -1,5 +1,7 @@
 package eu.kanade.presentation.components
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,8 +35,8 @@ internal fun Modifier.commonClickable(
     ),
 )
 
-internal val IndicatorSize = 26.dp
-internal val IndicatorPadding = 2.dp
+internal val IndicatorSize = DS.Size.fabIconLarge
+internal val IndicatorPadding = DS.Spacing.xxs
 
 // To match composable parameter name when used later
 internal val IndicatorStrokeWidth = IndicatorPadding

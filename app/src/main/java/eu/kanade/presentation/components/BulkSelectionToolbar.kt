@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.components
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -58,8 +60,8 @@ fun BulkSelectionToolbar(
                                 ) {
                                     CircularProgressIndicator(
                                         modifier = Modifier
-                                            .size(24.dp),
-                                        strokeWidth = 2.dp,
+                                            .size(DS.Spacing.xxl),
+                                        strokeWidth = DS.Spacing.xxs,
                                     )
                                 },
                             )

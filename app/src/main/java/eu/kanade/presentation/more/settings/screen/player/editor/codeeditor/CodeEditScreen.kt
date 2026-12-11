@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.more.settings.screen.player.editor.codeeditor
 
+import eu.kanade.presentation.design.DS
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -144,8 +146,8 @@ private fun CodeEditorContent(
     val codeStyle = TextStyle(
         color = MaterialTheme.colorScheme.onBackground,
         fontFamily = FontFamily.Monospace,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
+        fontSize = DS.TypeScale.body,
+        lineHeight = DS.TypeScale.titleMedium,
     )
 
     Row(

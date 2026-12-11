@@ -134,7 +134,7 @@ fun SpeedDialFab(
                         Text(
                             text = mainLabel,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp,
+                            fontSize = DS.TypeScale.body,
                         )
                     },
                     icon = {
@@ -156,8 +156,8 @@ fun SpeedDialFab(
                     containerColor = containerColor,
                     contentColor = contentColor,
                     elevation = FloatingActionButtonDefaults.elevation(
-                        defaultElevation = 3.dp,
-                        pressedElevation = 6.dp,
+                        defaultElevation = DS.Spacing.badgeHorizontal,
+                        pressedElevation = DS.Spacing.compact,
                     ),
                 )
             } else {
@@ -174,8 +174,8 @@ fun SpeedDialFab(
                     containerColor = if (isDialOpen) MaterialTheme.colorScheme.surfaceContainerHighest else containerColor,
                     contentColor = if (isDialOpen) MaterialTheme.colorScheme.onSurface else contentColor,
                     elevation = FloatingActionButtonDefaults.elevation(
-                        defaultElevation = 4.dp,
-                        pressedElevation = 7.dp,
+                        defaultElevation = DS.Spacing.xs,
+                        pressedElevation = DS.elevationMedium,
                     ),
                     modifier = Modifier.size(DS.Size.fab),
                 ) {
@@ -183,7 +183,7 @@ fun SpeedDialFab(
                         imageVector = if (isDialOpen) Icons.Default.Close else mainIcon,
                         contentDescription = mainLabel,
                         modifier = Modifier
-                            .size(24.dp)
+                            .size(DS.Spacing.xxl)
                             .rotate(if (isDialOpen) 0f else rotationAngle),
                     )
                 }
@@ -204,14 +204,14 @@ private fun SpeedDialActionRow(
     val fabInteraction = remember { MutableInteractionSource() }
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.fabLabelGap),
     ) {
         // Label Chip
         Surface(
             shape = DS.radiusMedium,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             contentColor = MaterialTheme.colorScheme.onSurface,
-            tonalElevation = 3.dp,
+            tonalElevation = DS.Spacing.badgeHorizontal,
             shadowElevation = DS.elevationLow,
             modifier = Modifier
                 .clickable(
@@ -252,7 +252,7 @@ private fun SpeedDialActionRow(
             } else {
                 MaterialTheme.colorScheme.onSecondaryContainer
             },
-            elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 2.dp),
+            elevation = FloatingActionButtonDefaults.elevation(defaultElevation = DS.Spacing.xxs),
             modifier = Modifier.size(DS.Size.fabSmall),
         ) {
             Icon(

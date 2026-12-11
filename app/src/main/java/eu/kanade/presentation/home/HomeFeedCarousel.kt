@@ -117,7 +117,7 @@ fun HeroMediaCarousel(
                         shape = CircleShape,
                         color = Color.Black.copy(alpha = 0.58f),
                         modifier = Modifier
-                            .size(28.dp)
+                            .size(DS.Size.homeCarouselControlSize)
                             .clip(CircleShape)
                             .clickable(onClick = onToggleAutoScroll),
                     ) {
@@ -237,7 +237,7 @@ fun HeroMediaBanner(
                         Text(
                             text = stringResource(MR.strings.label_featured).uppercase(),
                             color = Color.Black,
-                            fontSize = 10.sp,
+                            fontSize = DS.TypeScale.tiny,
                             fontWeight = FontWeight.ExtraBold,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
                             letterSpacing = 0.5.sp,
@@ -263,7 +263,7 @@ fun HeroMediaBanner(
                                 Text(
                                     text = rating,
                                     color = Color.White,
-                                    fontSize = 11.sp,
+                                    fontSize = DS.TypeScale.dense,
                                     fontWeight = FontWeight.Bold,
                                 )
                             }
@@ -276,7 +276,7 @@ fun HeroMediaBanner(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontSize = 18.sp,
+                        fontSize = DS.TypeScale.titleSmall,
                         fontWeight = FontWeight.Bold,
                     ),
                     color = Color.White,

@@ -1,6 +1,8 @@
 ﻿// AM (CONNECTIONS) -->
 package eu.kanade.presentation.components
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -31,9 +33,9 @@ fun ConnectionsLogoIcon(
 
     Box(
         modifier = modifier
-            .size(48.dp)
+            .size(DS.Spacing.touchTarget)
             .background(color = Color(service.getLogoColor()), shape = MaterialTheme.shapes.medium)
-            .padding(4.dp),
+            .padding(DS.Spacing.xs),
         contentAlignment = Alignment.Center,
     ) {
         Image(

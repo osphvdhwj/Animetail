@@ -143,7 +143,7 @@ fun ScoreDistributionBarChart(
                     Text(
                         text = if (count > 0) count.toString() else "",
                         style = MaterialTheme.typography.labelSmall,
-                        fontSize = 9.sp,
+                        fontSize = DS.TypeScale.micro,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -164,7 +164,7 @@ fun ScoreDistributionBarChart(
                     Text(
                         text = score.toString(),
                         style = MaterialTheme.typography.labelSmall,
-                        fontSize = 11.sp,
+                        fontSize = DS.TypeScale.dense,
                         fontWeight = if (count > 0) FontWeight.Bold else FontWeight.Normal,
                         color = if (count > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                         textAlign = TextAlign.Center,

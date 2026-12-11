@@ -110,7 +110,7 @@ fun FormatDistributionCard(
                         text = "Distribution across release types in library",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 11.sp,
+                        fontSize = DS.TypeScale.dense,
                     )
                 }
             }

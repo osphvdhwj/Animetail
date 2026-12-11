@@ -82,6 +82,7 @@ object DS {
         val navigationLabelGap = 6.dp
         val fabActionGap = 12.dp
         val fabLabelGap = 10.dp
+        val categoryHeaderContentInset = 28.dp
         val fabActionInset = 4.dp
         val fabLabelHorizontal = 12.dp
         val fabLabelVertical = 6.dp
@@ -157,6 +158,12 @@ object DS {
         val castArtworkHeight = 160.dp
         val castAvatarSize = 72.dp
         val entryHeaderMaxWidth = 100.dp
+        val historyRailCardWidth = 160.dp
+        val historyCardHeight = 96.dp
+        val categoryIndicatorHeight = 28.dp
+        val compactIconContainer = 36.dp
+        val iconSmallPlus = 18.dp
+        val homeCarouselControlSize = 28.dp
         val extensionIcon = 112.dp
         val browseFeedRowHeight = 48.dp
         val browseLoadingIndicatorStroke = 2.dp
@@ -191,6 +198,7 @@ object DS {
         val playerCastDialogWidth = 200.dp
         val playerCastArtworkSize = 120.dp
         val playerPanelMaxWidth = 420.dp
+        val playerLandscapePanelMaxWidth = 720.dp
         val playerSubtitlePreviewHeight = 100.dp
         val playerCastPreviewHeight = 200.dp
         val playerCastControlRowHeight = 36.dp
@@ -231,6 +239,23 @@ object DS {
 
     /** Shared text-size tokens for compact labels used by common components. */
     object TypeScale {
+        val micro = 9.sp
+        val tiny = 10.sp
+        val dense = 11.sp
+        val compact = 12.sp
+        val supporting = 13.sp
+        val body = 14.sp
+        val bodyMedium = 15.sp
+        val bodyLarge = 16.sp
+        val titleSmall = 18.sp
+        val titleMedium = 20.sp
+        val titleLarge = 22.sp
+        val headlineSmall = 24.sp
+        val headlineMedium = 28.sp
+        val headlineLarge = 32.sp
+        val displaySmall = 36.sp
+        val displayMedium = 48.sp
+        val displayLarge = 64.sp
         val badge = 10.sp
         val badgeLineHeight = 11.sp
         val compactLabel = 12.sp

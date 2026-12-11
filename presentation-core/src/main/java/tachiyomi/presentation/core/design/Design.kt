@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -110,6 +111,8 @@ object DS {
         val listRowMinimum = 56.dp
         val toolbar = 56.dp
         val navigationItem = 64.dp
+        val navigationBarHeight = 80.dp
+        val navigationRailMinWidth = 80.dp
         val navigationBarCompactHeight = 46.dp
         val navigationBarIconOnlyHeight = 48.dp
         val navigationBarStandardHeight = 54.dp
@@ -146,15 +149,23 @@ object DS {
         const val scrim = 0.32f
         const val badgeLight = 0.08f
         const val badgeDark = 0.12f
+        const val ripple = 0.10f
     }
 
     /** Shared text-size tokens for compact labels used by common components. */
     object TypeScale {
         val badge = 10.sp
         val compactLabel = 12.sp
+        val headerWeight = FontWeight.SemiBold
     }
 
 
+
+    /** Semantic colors shared by status and emphasis UI. */
+    object SemanticColor {
+        val activeLight = Color(255, 193, 7)
+        val activeDark = Color(255, 235, 59)
+    }
 
     /** Thumbnails, inline images, avatar frames, and tight cover badges. */
     val radiusSmall = RoundedCornerShape(8.dp)

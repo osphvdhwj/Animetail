@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import tachiyomi.presentation.core.components.material.Slider as DesignSlider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -74,17 +75,16 @@ fun SliderItem(
         }
 
         val stepCount = (max - min).let { if (it in 1..15) it - 1 else 0 }
-        Slider(
-            value = value.toFloat(),
-            onValueChange = {
-                val newValue = kotlin.math.round(it).toInt().coerceIn(min, max)
+        DesignSlider(
+            value = value,
+            onValueChange = { newValue ->.coerceIn(min, max)
                 if (newValue != value) {
                     onChange(newValue)
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 }
             },
             modifier = Modifier.weight(1.5f),
-            valueRange = min.toFloat()..max.toFloat(),
+            valueRange = min..max,
             steps = stepCount,
         )
     }
@@ -191,7 +191,7 @@ fun VerticalSlider(
     onValueChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Slider(
+    DesignSlider(
         modifier = modifier
             .graphicsLayer {
                 rotationZ = 270f
@@ -212,9 +212,9 @@ fun VerticalSlider(
             }
             .width(DS.Size.sliderTrackLength)
             .height(DS.Size.sliderControlThickness),
-        value = value.toFloat(),
-        valueRange = min.toFloat()..max.toFloat(),
-        onValueChange = { onValueChange(it.toInt()) },
+        value = value,
+        valueRange = min..max,
+        onValueChange = onValueChange,
     )
 }
 

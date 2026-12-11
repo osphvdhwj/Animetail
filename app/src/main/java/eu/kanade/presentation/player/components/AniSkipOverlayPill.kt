@@ -5,8 +5,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -29,6 +27,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyCombinedClickable
+import eu.kanade.presentation.design.playerFrostedGlass
 import eu.kanade.tachiyomi.animesource.model.TimeStamp
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -54,9 +54,9 @@ fun AniSkipOverlayPill(
 
         Box(
             modifier = Modifier
-                .clip(DS.radiusPill)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.84f), DS.radiusPill)
-                .combinedClickable(
+                .playerFrostedGlass(shape = DS.radiusPill, alpha = 0.84f)
+                .bouncyCombinedClickable(
+                    shape = DS.radiusPill,
                     onClick = onSkipClick,
                     onLongClick = onSkipLongClick,
                 ),

@@ -31,6 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import eu.kanade.presentation.design.DS
 import kotlinx.collections.immutable.ImmutableList
 
 @Composable
@@ -59,6 +60,7 @@ fun ExposedTextDropDownMenu(
             },
             leadingIcon = leadingIcon,
             colors = OutlinedTextFieldDefaults.colors(),
+            shape = DS.radiusMedium,
             modifier = Modifier
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                 .fillMaxWidth(),

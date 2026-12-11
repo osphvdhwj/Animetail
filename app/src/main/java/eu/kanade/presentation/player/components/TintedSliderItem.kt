@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import tachiyomi.presentation.core.components.material.Slider as DesignSlider
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -73,19 +74,18 @@ fun TintedSliderItem(
         }
 
         val stepCount = (max - min).let { if (it in 1..15) it - 1 else 0 }
-        TintedSlider(
-            value = value.toFloat(),
-            onValueChange = {
-                val newValue = kotlin.math.round(it).toInt().coerceIn(min, max)
+        DesignSlider(
+            value = value,
+            onValueChange = { newValue ->.coerceIn(min, max)
                 if (newValue != value) {
                     onChange(newValue)
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 }
             },
             modifier = Modifier.weight(1.5f),
-            valueRange = min.toFloat()..max.toFloat(),
+            valueRange = min..max,
             steps = stepCount,
-            tint = tint,
+            colors = generateSliderColors(tint),
         )
     }
 }

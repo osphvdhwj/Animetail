@@ -24,7 +24,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material3.CardColors
@@ -35,9 +34,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.glassSurface
 import eu.kanade.tachiyomi.ui.player.Panels
 import eu.kanade.tachiyomi.ui.player.controls.components.panels.AudioDelayPanel
 import eu.kanade.tachiyomi.ui.player.controls.components.panels.SubtitleDelayPanel
@@ -120,6 +119,10 @@ fun Modifier.playerPanelGlass(): Modifier {
     val playerPreferences = remember { Injekt.get<PlayerPreferences>() }
     val opacity by playerPreferences.panelOpacity().collectAsState()
     val alpha = (opacity / 100f).coerceIn(0.45f, 0.92f)
-    return clip(DS.radiusBento)
-        .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = alpha), DS.radiusBento)
+    return glassSurface(
+        shape = DS.radiusBento,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = alpha),
+        borderWidth = DS.strokeHairline,
+        shadowElevation = DS.elevationSubtle,
+    )
 }

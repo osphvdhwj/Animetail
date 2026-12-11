@@ -22,6 +22,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.glassSurface
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
@@ -141,6 +142,7 @@ fun PlayerSheet(
         Surface(
             modifier = Modifier
                 .sizeIn(maxWidth = maxWidth, maxHeight = maxHeight)
+                .glassSurface(shape = sheetShape, containerColor = MaterialTheme.colorScheme.surfaceContainerLow, borderWidth = DS.strokeHairline)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -172,7 +174,7 @@ fun PlayerSheet(
                         .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                 ),
             shape = sheetShape,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            color = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
             tonalElevation = tonalElevation,
             content = {

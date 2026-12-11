@@ -43,6 +43,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
 import tachiyomi.presentation.core.util.animateElevation
 import androidx.compose.material3.SuggestionChipDefaults as SuggestionChipDefaultsM3
 
@@ -185,7 +186,7 @@ private fun Chip(
 ) {
     tachiyomi.presentation.core.components.material.Surface(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.bouncyPress(enabled = enabled, interactionSource = interactionSource),
         onLongClick = onLongClick,
         enabled = enabled,
         shape = shape,

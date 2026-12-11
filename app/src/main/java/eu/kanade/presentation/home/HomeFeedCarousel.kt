@@ -2,7 +2,6 @@ package eu.kanade.presentation.home
 
 import androidx.compose.foundation.BorderStroke
 import eu.kanade.presentation.design.bouncyClickable
-import eu.kanade.presentation.design.glassIsland
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import eu.kanade.presentation.design.DS
+import tachiyomi.presentation.core.design.appearanceSurface
 import kotlinx.coroutines.delay
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -232,7 +232,14 @@ fun HeroMediaBanner(
                     MediaFormatBadge(mediaType = mediaType)
 
                     Surface(
-                        modifier = Modifier.glassIsland(shape = DS.radiusSmall, containerColor = Color(0xFFFFC107).copy(alpha = 0.9f)),
+                        modifier = Modifier.appearanceSurface(
+                            shape = DS.radiusSmall,
+                            containerColor = Color(0xFFFFC107).copy(alpha = 0.9f),
+                            accentTint = MaterialTheme.colorScheme.primary,
+                            borderColor = DS.Surface.outline(),
+                            borderWidth = 0.dp,
+                            shadowElevation = DS.elevationNone,
+                        ),
                         shape = DS.radiusSmall,
                         color = Color.Transparent,
                     ) {
@@ -248,7 +255,14 @@ fun HeroMediaBanner(
 
                     if (rating.isNotBlank() && rating != "0" && rating != "0.0") {
                         Surface(
-                            modifier = Modifier.glassIsland(shape = DS.radiusSmall, containerColor = Color.Black.copy(alpha = 0.6f)),
+                            modifier = Modifier.appearanceSurface(
+                                shape = DS.radiusSmall,
+                                containerColor = Color.Black.copy(alpha = 0.6f),
+                                accentTint = MaterialTheme.colorScheme.primary,
+                                borderColor = DS.Surface.outline(),
+                                borderWidth = 0.dp,
+                                shadowElevation = DS.elevationNone,
+                            ),
                             shape = DS.radiusSmall,
                             color = Color.Transparent,
                         ) {

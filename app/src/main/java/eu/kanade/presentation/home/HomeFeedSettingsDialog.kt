@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
+import tachiyomi.presentation.core.design.appearanceSurface
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.components.TabbedDialog
 import eu.kanade.presentation.components.TabbedDialogPaddings
@@ -54,9 +55,18 @@ private fun <T> CompactSegmentedControl(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+        color = Color.Transparent,
         shape = DS.radiusSmall,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .appearanceSurface(
+                shape = DS.radiusSmall,
+                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                accentTint = MaterialTheme.colorScheme.primary,
+                borderColor = DS.Surface.outline(),
+                borderWidth = 0.dp,
+                shadowElevation = DS.elevationNone,
+            ),
     ) {
         Row(
             modifier = Modifier.padding(2.dp),
@@ -75,10 +85,18 @@ private fun <T> CompactSegmentedControl(
                     MaterialTheme.colorScheme.onSurfaceVariant
                 }
                 Surface(
-                    color = surfaceColor,
+                    color = Color.Transparent,
                     shape = DS.radiusSmall,
                     modifier = Modifier
                         .weight(1f)
+                        .appearanceSurface(
+                            shape = DS.radiusSmall,
+                            containerColor = surfaceColor,
+                            accentTint = MaterialTheme.colorScheme.primary,
+                            borderColor = DS.Surface.outline(),
+                            borderWidth = 0.dp,
+                            shadowElevation = DS.elevationNone,
+                        )
                         .clickable { onSelect(value) },
                 ) {
                     Text(

@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import tachiyomi.presentation.core.design.DS
+import tachiyomi.presentation.core.design.bouncyPress
 import kotlin.math.ln
 
 /**
@@ -58,6 +59,7 @@ fun Surface(
     ) {
         Box(
             modifier = modifier
+                .bouncyPress(enabled = enabled, interactionSource = interactionSource)
                 .minimumInteractiveComponentSize()
                 .surface(
                     shape = shape,

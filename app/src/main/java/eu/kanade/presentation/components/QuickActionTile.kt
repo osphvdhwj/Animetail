@@ -41,7 +41,7 @@ fun QuickActionTile(
         color = DS.Surface.raised(),
         tonalElevation = DS.elevationSubtle,
         modifier = modifier.bouncyClickable(
-            pressedScale = 0.985f,
+            pressedScale = 0.97f,
             shape = DS.radiusBento,
             onClick = onClick,
         ),

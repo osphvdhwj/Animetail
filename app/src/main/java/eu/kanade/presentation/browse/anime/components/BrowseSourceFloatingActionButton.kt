@@ -1,11 +1,14 @@
 ﻿package eu.kanade.presentation.browse.anime.components
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import eu.kanade.presentation.design.bouncyPress
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.ExtendedFloatingActionButton
@@ -17,8 +20,10 @@ fun BrowseSourceFloatingActionButton(
     onFabClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     ExtendedFloatingActionButton(
-        modifier = modifier,
+        modifier = modifier.bouncyPress(interactionSource = interactionSource),
+        interactionSource = interactionSource,
         text = {
             Text(
                 text = if (isVisible) {

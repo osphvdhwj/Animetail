@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
 
 /**
  * Data item representing an individual action inside a Speed Dial stack.
@@ -152,6 +153,7 @@ fun SpeedDialFab(
                         }
                     },
                     interactionSource = mainInteractionSource,
+                    modifier = Modifier.bouncyPress(interactionSource = mainInteractionSource),
                     shape = DS.radiusHero,
                     containerColor = containerColor,
                     contentColor = contentColor,
@@ -177,7 +179,7 @@ fun SpeedDialFab(
                         defaultElevation = DS.Spacing.xs,
                         pressedElevation = DS.elevationMedium,
                     ),
-                    modifier = Modifier.size(DS.Size.fab),
+                    modifier = Modifier.bouncyPress(interactionSource = mainInteractionSource).size(DS.Size.fab),
                 ) {
                     Icon(
                         imageVector = if (isDialOpen) Icons.Default.Close else mainIcon,
@@ -214,6 +216,7 @@ private fun SpeedDialActionRow(
             tonalElevation = DS.Spacing.badgeHorizontal,
             shadowElevation = DS.elevationLow,
             modifier = Modifier
+                .bouncyPress(interactionSource = labelInteraction)
                 .clickable(
                     interactionSource = labelInteraction,
                     indication = androidx.compose.material3.ripple(bounded = true),
@@ -253,7 +256,7 @@ private fun SpeedDialActionRow(
                 MaterialTheme.colorScheme.onSecondaryContainer
             },
             elevation = FloatingActionButtonDefaults.elevation(defaultElevation = DS.Spacing.xxs),
-            modifier = Modifier.size(DS.Size.fabSmall),
+            modifier = Modifier.bouncyPress(interactionSource = fabInteraction).size(DS.Size.fabSmall),
         ) {
             Icon(
                 imageVector = item.icon,

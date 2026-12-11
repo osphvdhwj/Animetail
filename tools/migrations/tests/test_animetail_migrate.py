@@ -55,6 +55,11 @@ fun example() {
         updated,result=MIGRATOR.migrate_source(source)
         self.assertEqual(result.safe_clicks,0)
         self.assertEqual(updated,source)
+    def test_string_literals_are_not_rewritten(self):
+        source='val example = ".clickable(onClick = onOpen)"\n'
+        updated,result=MIGRATOR.migrate_source(source)
+        self.assertEqual(result.safe_clicks,0)
+        self.assertEqual(updated,source)
     def test_discovers_nested_modules_and_shared_dependency(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)

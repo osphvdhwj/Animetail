@@ -74,7 +74,12 @@ def migrate_source(source:str,import_line:str=APP_IMPORT)->tuple[str,FileResult]
     for line in source.splitlines(keepends=True):
         if line.lstrip().startswith(("//","*")):
             output.append(line); continue
-        replaced,count=SAFE_CLICK.subn(lambda m:m.group("prefix")+"bouncyClickable(onClick = "+m.group("callback")+")",line)
+        def replace_call(match):
+            before=line[:match.start()]
+            if before.count('"')%2 or before.count("'")%2 or "//" in before:
+                return match.group(0)
+            return match.group("prefix")+"bouncyClickable(onClick = "+match.group("callback")+")"
+        replaced,count=SAFE_CLICK.subn(replace_call,line)
         result.safe_clicks+=count; output.append(replaced)
     updated="".join(output)
     if result.safe_clicks:

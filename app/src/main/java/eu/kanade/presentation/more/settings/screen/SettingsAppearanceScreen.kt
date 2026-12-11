@@ -187,7 +187,7 @@ object SettingsAppearanceScreen : SearchableSettings {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(DS.Spacing.md),
             ) {
                 Box(
                     modifier = Modifier
@@ -199,7 +199,7 @@ object SettingsAppearanceScreen : SearchableSettings {
                     Surface(
                         shape = DS.radiusPill,
                         color = primary,
-                        modifier = Modifier.padding(4.dp),
+                        modifier = Modifier.padding(DS.Spacing.xs),
                     ) {
                         Text(
                             text = "EP 12",
@@ -212,7 +212,7 @@ object SettingsAppearanceScreen : SearchableSettings {
                 }
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(DS.Spacing.compact),
                 ) {
                     Text(
                         text = "Live Theme Preview",
@@ -240,7 +240,7 @@ object SettingsAppearanceScreen : SearchableSettings {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.PlayArrow,
@@ -276,7 +276,7 @@ object SettingsAppearanceScreen : SearchableSettings {
                     Row(
                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Home,

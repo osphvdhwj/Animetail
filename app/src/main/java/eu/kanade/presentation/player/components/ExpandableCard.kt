@@ -50,7 +50,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.tooling.preview.Preview
 import eu.kanade.presentation.design.DS
-import tachiyomi.presentation.core.components.material.padding
 
 @SuppressLint("UnrememberedMutableState")
 @Composable
@@ -88,7 +87,7 @@ fun ExpandableCard(
                     indication = ripple(bounded = true),
                     onClick = { onExpand(!isExpanded) },
                 )
-                .padding(start = MaterialTheme.padding.medium),
+                .padding(start = DS.Spacing.lg),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             title(isExpanded)

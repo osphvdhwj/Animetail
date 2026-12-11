@@ -38,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import eu.kanade.presentation.design.DS
 import tachiyomi.i18n.aniyomi.AYMR
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -56,7 +55,7 @@ fun OutlinedNumericChooser(
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
     ) {
         RepeatingIconButton(onClick = { onChange(value - step) }) {
             Icon(Icons.Filled.RemoveCircle, null)
@@ -111,7 +110,7 @@ fun OutlinedNumericChooser(
     Row(
         modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
     ) {
         RepeatingIconButton(onClick = { onChange(value - step) }) {
             Icon(Icons.Filled.RemoveCircle, null)

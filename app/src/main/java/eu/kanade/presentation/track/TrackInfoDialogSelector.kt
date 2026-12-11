@@ -40,7 +40,6 @@ import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.WheelNumberPicker
 import tachiyomi.presentation.core.components.WheelTextPicker
 import tachiyomi.presentation.core.components.material.AlertDialogContent
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -168,7 +167,7 @@ fun TrackDateSelector(
                         .fillMaxWidth()
                         .padding(start = DS.Spacing.md, top = DS.Spacing.sm, end = DS.Spacing.md, bottom = DS.Spacing.xxl),
                     horizontalArrangement = Arrangement.spacedBy(
-                        MaterialTheme.padding.small,
+                        DS.Spacing.sm,
                         Alignment.End,
                     ),
                 ) {
@@ -211,7 +210,7 @@ fun BaseSelector(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(
-                    MaterialTheme.padding.small,
+                    DS.Spacing.sm,
                     Alignment.End,
                 ),
             ) {

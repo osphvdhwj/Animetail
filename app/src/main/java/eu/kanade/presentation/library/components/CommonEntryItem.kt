@@ -1,7 +1,7 @@
 ﻿package eu.kanade.presentation.library.components
 
 import androidx.compose.foundation.background
-import eu.kanade.presentation.design.glassSurface
+import tachiyomi.presentation.core.design.appearanceSurface
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -360,7 +360,7 @@ fun EntryListItem(
         modifier = modifier
             .then(
                 if (isSelected) Modifier.selectedBackground(true)
-                else Modifier.glassSurface(
+                else Modifier.appearanceSurface(
                     shape = DS.radiusMedium,
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 ),

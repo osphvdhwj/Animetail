@@ -10,7 +10,7 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.design.DS
 
 /**
  * @param refreshing Whether the layout is currently refreshing
@@ -25,7 +25,7 @@ fun PullRefresh(
     enabled: Boolean,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
-    indicatorPadding: PaddingValues = PaddingValues(0.dp),
+    indicatorPadding: PaddingValues = PaddingValues(DS.Spacing.none),
     content: @Composable () -> Unit,
 ) {
     val state = rememberPullToRefreshState()

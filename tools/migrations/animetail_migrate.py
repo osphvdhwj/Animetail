@@ -147,7 +147,7 @@ def production_kotlin(path:Path,root:Path)->bool:
     return path.suffix==".kt" and not any(x in TEST_SOURCE_SETS for x in path.relative_to(root).parts)
 def build_report(mode:str,inventory:Counter,results:list[FileResult],module_counts:dict[str,Counter],batch_size:int)->str:
     changed=[x for x in results if x.changed]
-    lines=["# Animetail whole-repository migration report","",f"- Mode: **{mode}**",f"- Source/configuration files inventoried: **{sum(inventory.values())}**",f"- Kotlin production files scanned: **{len(results)}**",f"- Files changed: **{len(changed)}**",f"- Safe shared-interaction migrations: **{sum(x.safe_clicks for x in results)}**",f"- Semantic spacing-token migrations: **{sum(x.semantic_dimensions for x in results)}**",f"- Batch size: **{batch_size}** (all batches are processed in this run)","","## Repository inventory","","| File family | Count |","|---|---:|"]
+    lines=["# Animetail whole-repository migration report","",f"- Mode: **{mode}**",f"- Source/configuration files inventoried: **{sum(inventory.values())}**",f"- Kotlin production files scanned: **{len(results)}**",f"- Files changed: **{len(changed)}**",f"- Safe shared-interaction migrations: **{sum(x.safe_clicks for x in results)}**",f"- Semantic screen-padding migrations: **{sum(x.semantic_dimensions for x in results)}**",f"- Semantic arrangement-gap migrations: **{sum(x.semantic_gaps for x in results)}**",f"- Batch size: **{batch_size}** (all batches are processed in this run)","","## Repository inventory","","| File family | Count |","|---|---:|"]
     labels={".kt":"Kotlin source",".kts":"Kotlin/Gradle scripts",".rs":"Rust source",".java":"Java source",".xml":"XML/resources",".toml":"TOML configuration",".gradle":"Gradle scripts",".pro":"ProGuard rules"}
     for ext,label in labels.items(): lines.append(f"| {label} | {inventory.get(ext,0)} |")
     lines+=["","## Module inventory","","| Module | Kotlin | Rust | Other tracked source/config |","|---|---:|---:|---:|"]
@@ -178,7 +178,7 @@ def main()->int:
             result=FileResult(p.relative_to(root).as_posix(),mod); original=p.read_text(encoding="utf-8")
             if imp:
                 updated,measured=migrate_source(original,imp)
-                result.safe_clicks=measured.safe_clicks; result.semantic_dimensions=measured.semantic_dimensions; result.raw_clicks=measured.raw_clicks
+                result.safe_clicks=measured.safe_clicks; result.semantic_dimensions=measured.semantic_dimensions; result.semantic_gaps=measured.semantic_gaps; result.raw_clicks=measured.raw_clicks
                 result.raw_dp=measured.raw_dp; result.animation_calls=measured.animation_calls
                 result.changed=measured.changed
                 if args.mode=="apply" and result.changed: p.write_text(updated,encoding="utf-8")

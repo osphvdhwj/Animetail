@@ -125,4 +125,28 @@ Modifier.padding(horizontal = 24.dp)
         updated,result=MIGRATOR.migrate_source(source)
         self.assertEqual(result.semantic_dimensions,0)
         self.assertEqual(updated,source)
+    def test_arrangement_spaced_by_uses_shared_spacing_token(self):
+        source="""package sample
+import tachiyomi.presentation.core.design.DS
+Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {}
+"""
+        updated,result=MIGRATOR.migrate_source(source)
+        self.assertEqual(result.semantic_gaps,1)
+        self.assertIn("Arrangement.spacedBy(DS.Spacing.sm)",updated)
+        self.assertNotIn("spacedBy(8.dp)",updated)
+    def test_arrangement_gap_is_not_migrated_without_design_system_import(self):
+        source="Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {}\\n"
+        updated,result=MIGRATOR.migrate_source(source)
+        self.assertEqual(result.semantic_gaps,0)
+        self.assertEqual(updated,source)
+    def test_other_arrangement_gap_values_are_preserved(self):
+        source="import tachiyomi.presentation.core.design.DS\\nArrangement.spacedBy(12.dp)\\n"
+        updated,result=MIGRATOR.migrate_source(source)
+        self.assertEqual(result.semantic_gaps,0)
+        self.assertEqual(updated,source)
+    def test_arrangement_gap_in_comments_and_strings_is_preserved(self):
+        source='import tachiyomi.presentation.core.design.DS\\n// Arrangement.spacedBy(8.dp)\\nval label = "Arrangement.spacedBy(8.dp)"\\n'
+        updated,result=MIGRATOR.migrate_source(source)
+        self.assertEqual(result.semantic_gaps,0)
+        self.assertEqual(updated,source)
 if __name__=="__main__": unittest.main()

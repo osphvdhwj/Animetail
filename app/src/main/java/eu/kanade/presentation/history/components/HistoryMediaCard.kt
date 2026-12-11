@@ -426,7 +426,7 @@ internal fun HistoryMediaCard(
                                     scaleY = 0.86f + (0.14f * revealProgress)
                                 },
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(DS.Spacing.sm))
                             Text(
                                 text = swipeVisual.label,
                                 style = MaterialTheme.typography.labelLarge,
@@ -599,7 +599,7 @@ internal fun HistoryMediaCard(
                             MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                         },
                         modifier = Modifier
-                            .padding(end = 6.dp)
+                            .padding(end = DS.Spacing.compact)
                             .size(22.dp),
                     )
                 } else {
@@ -644,7 +644,7 @@ internal fun HistoryMediaCard(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(DS.Spacing.md + DS.Spacing.xs),
-                    modifier = Modifier.padding(bottom = 12.dp),
+                    modifier = Modifier.padding(bottom = DS.Spacing.md),
                 ) {
                     Box(
                         modifier = Modifier
@@ -685,7 +685,7 @@ internal fun HistoryMediaCard(
                     thickness = DS.strokeHairline,
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(DS.Spacing.xs))
 
                 HistorySheetActionRow(
                     icon = Icons.Outlined.PlayArrow,

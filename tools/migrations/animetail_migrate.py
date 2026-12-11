@@ -12,6 +12,7 @@ SAFE_CLICK=re.compile(r'(?P<prefix>\.)clickable\(onClick\s*=\s*(?P<callback>[A-Z
 RAW_CLICK=re.compile(r"\.clickable\s*\(")
 RAW_DP=re.compile(r"(?<![A-Za-z0-9_])\d+(?:\.\d+)?\.dp\b")
 SEMANTIC_PADDING=re.compile(r"(?P<prefix>\.padding\s*\([^\)\n]*?\b(?P<axis>horizontal|vertical)\s*=\s*)16\.dp")
+SEMANTIC_GAP=re.compile(r"(?P<prefix>Arrangement\.spacedBy\s*\(\s*)8\.dp(?P<suffix>\s*\))")
 ANIMATION=re.compile(r"\b(?:animate\w*AsState|spring|tween|keyframes)\s*\(")
 SOURCE_EXTENSIONS={".kt",".kts",".rs",".java",".xml",".toml",".gradle",".pro"}
 APP_IMPORT="import eu.kanade.presentation.design.bouncyClickable"
@@ -22,6 +23,7 @@ class FileResult:
     module:str
     safe_clicks:int=0
     semantic_dimensions:int=0
+    semantic_gaps:int=0
     raw_clicks:int=0
     raw_dp:int=0
     animation_calls:int=0
@@ -122,6 +124,9 @@ def migrate_source(source:str,import_line:str=APP_IMPORT)->tuple[str,FileResult]
                 token="screenHorizontal" if match.group("axis")=="horizontal" else "screenVertical"
                 replacement=match.group("prefix")+"DS.Spacing."+token
                 edits.append((match.start(),match.end(),replacement,"dimension"))
+            for match in SEMANTIC_GAP.finditer(masked):
+                replacement=match.group("prefix")+"DS.Spacing.sm"+match.group("suffix")
+                edits.append((match.start(),match.end(),replacement,"gap"))
         if not edits:
             output.append(line); continue
         edits.sort(key=lambda item:item[0])
@@ -130,7 +135,8 @@ def migrate_source(source:str,import_line:str=APP_IMPORT)->tuple[str,FileResult]
             if start<cursor: continue
             pieces.append(line[cursor:start]); pieces.append(replacement); cursor=end
             if kind=="click": result.safe_clicks+=1
-            else: result.semantic_dimensions+=1
+            elif kind=="dimension": result.semantic_dimensions+=1
+            else: result.semantic_gaps+=1
         pieces.append(line[cursor:]); output.append("".join(pieces))
     updated="".join(output)
     if result.safe_clicks:

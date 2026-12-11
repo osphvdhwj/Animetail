@@ -143,6 +143,8 @@ object DS {
         val playerSpeedMinWidth get() = CoreDS.Size.playerSpeedMinWidth
         val playerSpeedMaxWidth get() = CoreDS.Size.playerSpeedMaxWidth
         val playerCompactIndicatorHeight get() = CoreDS.Size.playerCompactIndicatorHeight
+        val sliderTrackLength get() = CoreDS.Size.sliderTrackLength
+        val sliderControlThickness get() = CoreDS.Size.sliderControlThickness
     }
 
     object Opacity {

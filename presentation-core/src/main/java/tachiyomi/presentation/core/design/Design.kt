@@ -145,6 +145,8 @@ object DS {
         val playerSpeedMinWidth = 248.dp
         val playerSpeedMaxWidth = 336.dp
         val playerCompactIndicatorHeight = 42.dp
+        val sliderTrackLength = 180.dp
+        val sliderControlThickness = 50.dp
     }
 
     /** Shared opacity values for overlays, disabled states, and subtle emphasis. */

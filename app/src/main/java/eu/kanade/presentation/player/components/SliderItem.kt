@@ -39,7 +39,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import tachiyomi.presentation.core.components.material.padding
+import eu.kanade.presentation.design.DS
 
 @Composable
 fun SliderItem(
@@ -58,11 +58,11 @@ fun SliderItem(
         modifier = modifier
             .fillMaxWidth()
             .padding(
-                horizontal = MaterialTheme.padding.medium,
-                vertical = MaterialTheme.padding.small,
+                horizontal = DS.Spacing.lg,
+                vertical = DS.Spacing.sm,
             ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.large),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xxl),
     ) {
         icon()
         Column(modifier = Modifier.weight(0.5f)) {
@@ -159,7 +159,7 @@ fun VerticalSliderItem(
                 horizontal = MaterialTheme.padding.medium,
                 vertical = MaterialTheme.padding.small,
             ),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraLarge),
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxxl),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         icon()
@@ -210,8 +210,8 @@ fun VerticalSlider(
                     placeable.place(-placeable.width, 0)
                 }
             }
-            .width(180.dp)
-            .height(50.dp),
+            .width(DS.Size.sliderTrackLength)
+            .height(DS.Size.sliderControlThickness),
         value = value.toFloat(),
         valueRange = min.toFloat()..max.toFloat(),
         onValueChange = { onValueChange(it.toInt()) },

@@ -22,13 +22,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import tachiyomi.presentation.core.components.material.padding
+import eu.kanade.presentation.design.DS
 
 @Composable
 fun SwitchPreference(
@@ -45,7 +44,7 @@ fun SwitchPreference(
                 role = Role.Switch,
                 onValueChange = onValueChange,
             )
-            .padding(horizontal = MaterialTheme.padding.large, vertical = MaterialTheme.padding.small)
+            .padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.sm)
             .fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,

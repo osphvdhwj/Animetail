@@ -1,6 +1,7 @@
 ﻿package eu.kanade.presentation.browse
 
-import androidx.compose.foundation.clickable
+import eu.kanade.presentation.design.bouncyClickable
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,7 +46,7 @@ fun GlobalSearchResultItem(
                     end = DS.Spacing.xs,
                 )
                 .fillMaxWidth()
-                .clickable(onClick = onClick),
+                .bouncyClickable(onClick = onClick),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {

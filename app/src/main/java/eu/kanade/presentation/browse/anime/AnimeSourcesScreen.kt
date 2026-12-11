@@ -1,6 +1,7 @@
 ﻿package eu.kanade.presentation.browse.anime
 
-import androidx.compose.foundation.clickable
+import eu.kanade.presentation.design.bouncyClickable
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -239,7 +240,7 @@ fun AnimeSourceOptionsDialog(
                 Text(
                     text = stringResource(textId),
                     modifier = Modifier
-                        .clickable(onClick = onClickPin)
+                        .bouncyClickable(onClick = onClickPin)
                         .fillMaxWidth()
                         .padding(vertical = DS.Spacing.lg),
                 )
@@ -247,7 +248,7 @@ fun AnimeSourceOptionsDialog(
                     Text(
                         text = stringResource(MR.strings.action_disable),
                         modifier = Modifier
-                            .clickable(onClick = onClickDisable)
+                            .bouncyClickable(onClick = onClickDisable)
                             .fillMaxWidth()
                             .padding(vertical = DS.Spacing.lg),
                     )

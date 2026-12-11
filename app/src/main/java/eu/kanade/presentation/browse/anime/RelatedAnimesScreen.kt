@@ -1,7 +1,8 @@
 ﻿package eu.kanade.presentation.browse.anime
 
+import eu.kanade.presentation.design.bouncyClickable
+
 import eu.kanade.presentation.design.DS
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -144,7 +145,7 @@ fun RelatedAnimeTitle(
             .fillMaxWidth()
             .let {
                 if (onLongClick == null) {
-                    it.clickable(onClick = onClick)
+                    it.bouncyClickable(onClick = onClick)
                 } else {
                     it.combinedClickable(onClick = onClick, onLongClick = onLongClick)
                 }

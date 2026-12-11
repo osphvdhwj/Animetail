@@ -96,6 +96,9 @@ object DS {
         val sheetHandleBottom get() = CoreDS.Spacing.sheetHandleBottom
         val actionButtonHorizontal get() = CoreDS.Spacing.actionButtonHorizontal
         val actionButtonVertical get() = CoreDS.Spacing.actionButtonVertical
+        val playerControlGap get() = CoreDS.Spacing.playerControlGap
+        val playerHudHorizontal get() = CoreDS.Spacing.playerHudHorizontal
+        val playerHudVertical get() = CoreDS.Spacing.playerHudVertical
     }
 
     object Size {
@@ -132,6 +135,14 @@ object DS {
         val dialogMaxWidth get() = CoreDS.Size.dialogMaxWidth
         val iconButtonStateLayer get() = CoreDS.Size.iconButtonStateLayer
         val iconToggleButtonHeight get() = CoreDS.Size.iconToggleButtonHeight
+        val playerControlButton get() = CoreDS.Size.playerControlButton
+        val playerControlIcon get() = CoreDS.Size.playerControlIcon
+        val playerControlIconSmall get() = CoreDS.Size.playerControlIconSmall
+        val playerSliderHeight get() = CoreDS.Size.playerSliderHeight
+        val playerSliderWidth get() = CoreDS.Size.playerSliderWidth
+        val playerSpeedMinWidth get() = CoreDS.Size.playerSpeedMinWidth
+        val playerSpeedMaxWidth get() = CoreDS.Size.playerSpeedMaxWidth
+        val playerCompactIndicatorHeight get() = CoreDS.Size.playerCompactIndicatorHeight
     }
 
     object Opacity {
@@ -147,6 +158,9 @@ object DS {
         const val badgeLight = CoreDS.Opacity.badgeLight
         const val badgeDark = CoreDS.Opacity.badgeDark
         const val ripple = CoreDS.Opacity.ripple
+        const val playerSurface = CoreDS.Opacity.playerSurface
+        const val playerSliderTrack = CoreDS.Opacity.playerSliderTrack
+        const val playerHint = CoreDS.Opacity.playerHint
     }
 
     object TypeScale {
@@ -154,6 +168,7 @@ object DS {
         val compactLabel get() = CoreDS.TypeScale.compactLabel
         val headerWeight get() = CoreDS.TypeScale.headerWeight
         val toolbarSearch get() = CoreDS.TypeScale.toolbarSearch
+        val playerHint get() = CoreDS.TypeScale.playerHint
     }
 
     object SemanticColor {

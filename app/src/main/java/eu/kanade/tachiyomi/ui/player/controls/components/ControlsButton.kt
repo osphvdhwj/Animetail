@@ -66,7 +66,7 @@ val LocalHidePlayerButtonsBackground = compositionLocalOf { false }
 @Composable
 fun ControlsGroup(
     modifier: Modifier = Modifier,
-    horizontalSpacing: Dp = 4.dp,
+    horizontalSpacing: Dp = DS.Spacing.playerControlGap,
     content: @Composable () -> Unit,
 ) {
     Row(
@@ -84,7 +84,7 @@ fun ControlsSurface(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(50),
     hideBackground: Boolean = LocalHidePlayerButtonsBackground.current,
-    alpha: Float = 0.72f,
+    alpha: Float = DS.Opacity.playerSurface,
     content: @Composable () -> Unit,
 ) {
     Surface(
@@ -109,8 +109,8 @@ fun ControlsButton(
     title: String? = null,
     color: Color? = null,
     horizontalSpacing: Dp = 0.dp,
-    iconSize: Dp = 20.dp,
-    buttonSize: Dp = 45.dp,
+    iconSize: Dp = DS.Size.playerControlIcon,
+    buttonSize: Dp = DS.Size.playerControlButton,
     enabled: Boolean = true,
     hideBackground: Boolean = LocalHidePlayerButtonsBackground.current,
     useSurface: Boolean = true,
@@ -120,7 +120,7 @@ fun ControlsButton(
     val clickEvent = LocalPlayerButtonsClickEvent.current
     val resolvedColor = color ?: MaterialTheme.colorScheme.onSurface
     val iconColor by animateColorAsState(
-        targetValue = if (enabled) resolvedColor else resolvedColor.copy(alpha = DISABLED_ALPHA),
+        targetValue = if (enabled) resolvedColor else resolvedColor.copy(alpha = DS.Opacity.disabled),
         animationSpec = DS.Motion.fast(),
         label = "controls_button_tint",
     )
@@ -155,7 +155,7 @@ fun ControlsButton(
         ControlsSurface(
             modifier = modifier
                 .padding(horizontal = horizontalSpacing)
-                .alpha(if (enabled) 1f else 0.5f),
+                .alpha(if (enabled) 1f else DS.Opacity.disabled),
             shape = CircleShape,
             hideBackground = hideBackground,
             content = content,
@@ -201,7 +201,7 @@ fun ControlsButton(
                     interactionSource = interactionSource,
                     indication = ripple(),
                 )
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = DS.Spacing.lg),
         ) {
             Text(
                 text = text,

@@ -58,7 +58,7 @@ private fun AnimatedFastForwardIcon(
         initialValue = -maxOffset * 0.75f,
         targetValue = maxOffset,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 520, easing = LinearEasing),
+            animation = tween(durationMillis = DS.Motion.durationPlayerSpeedPulse, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse,
         ),
         label = "chevron_offset",
@@ -94,15 +94,15 @@ fun SpeedControlSlider(
 
     Surface(
         modifier = modifier
-            .widthIn(min = 248.dp, max = 336.dp)
-            .padding(horizontal = 8.dp),
-        shape = RoundedCornerShape(22.dp),
+            .widthIn(min = DS.Size.playerSpeedMinWidth, max = DS.Size.playerSpeedMaxWidth)
+            .padding(horizontal = DS.Spacing.sm),
+        shape = DS.radiusHero,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
         shadowElevation = 4.dp,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.md),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -113,7 +113,7 @@ fun SpeedControlSlider(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.compact),
                 ) {
                     AnimatedFastForwardIcon(iconSize = 18.dp, maxOffset = 2f)
                     Text(
@@ -129,16 +129,16 @@ fun SpeedControlSlider(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
-                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = DS.Opacity.playerSliderTrack))
                         .padding(horizontal = 8.dp, vertical = 2.dp),
                 ) {
                     Text(
                         text = if (isLocked) "↑↓ Unlock speed" else "←→ Change · ↑↓ Lock",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.sp,
+                            fontSize = DS.TypeScale.playerHint,
                             fontWeight = FontWeight.Medium,
                         ),
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = DS.Opacity.playerHint),
                     )
                 }
             }
@@ -148,7 +148,7 @@ fun SpeedControlSlider(
                     .fillMaxWidth()
                     .height(4.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)),
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = DS.Opacity.playerSliderTrack)),
             ) {
                 Box(
                     modifier = Modifier
@@ -186,7 +186,7 @@ fun SpeedControlSlider(
                             color = if (isSelected) {
                                 MaterialTheme.colorScheme.primary
                             } else {
-                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.68f)
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = DS.Opacity.secondary)
                             },
                         )
                     }
@@ -207,14 +207,14 @@ fun CompactSpeedIndicator(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier.height(42.dp),
+        modifier = modifier.height(DS.Size.playerCompactIndicatorHeight),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
         shadowElevation = 4.dp,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp),
+            modifier = Modifier.padding(horizontal = DS.Spacing.playerHudHorizontal),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {

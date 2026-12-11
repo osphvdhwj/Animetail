@@ -119,8 +119,8 @@ private fun VerticalSliderInternal(
 ) {
     Box(
         modifier = modifier
-            .height(124.dp)
-            .width(10.dp)
+            .height(DS.Size.playerSliderHeight)
+            .width(DS.Size.playerSliderWidth)
             .clip(RoundedCornerShape(50))
             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)),
         contentAlignment = Alignment.BottomCenter,
@@ -166,10 +166,10 @@ fun BrightnessSlider(
     ControlsSurface(
         modifier = modifier,
         shape = RoundedCornerShape(24.dp),
-        alpha = 0.68f,
+        alpha = DS.Opacity.playerSurface,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 16.dp),
+            modifier = Modifier.padding(horizontal = DS.Spacing.playerHudHorizontal, vertical = DS.Spacing.playerHudVertical),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
         ) {
@@ -197,7 +197,7 @@ fun BrightnessSlider(
                 },
                 contentDescription = null,
                 tint = if (brightness < 0f) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(DS.Size.iconMedium),
             )
         }
     }

@@ -25,6 +25,7 @@ independent token values.
 - **Geometry:** use `DS.Spacing`, `DS.Size`, `DS.radius*`, `DS.stroke*`, and `DS.elevation*`.
 - **Motion:** use `DS.Motion` presets for transitions and interaction feedback. Shared clickable modifiers use the same spring press response.
 - **Components:** extend or reuse `:presentation-core` components before creating screen-local copies of buttons, chips, rows, section headers, sheets, dialogs, and loading/empty states.
+- **Player HUD:** player button geometry, HUD spacing, overlay opacity, slider dimensions, and speed-indicator timing are owned by the shared `DS` tokens; keep player-specific interaction and media behavior in the player feature.
 
 ## Rules for every screen
 
@@ -53,6 +54,7 @@ independent token values.
 - Floating navigation bars, quick-action tiles, and contextual/Speed Dial FABs use shared dimensions, spacing, elevation, surfaces, and motion.
 - Library category tabs, tabbed screens, and tabbed dialogs use shared tab and dialog spacing.
 - Badges, labeled checkboxes, link buttons, adaptive sheets, action footers, collapsible headers, two-panel layouts, fast scrollers, and wheel pickers consume shared spacing and sizing tokens.
+- Player HUD buttons, control groups, brightness/volume sliders, and hold-to-speed indicators consume shared player dimensions, spacing, opacity, typography, and motion tokens.
 
 ## Progressive migration
 

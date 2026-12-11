@@ -97,6 +97,9 @@ object DS {
         val sheetHandleBottom = 6.dp
         val actionButtonHorizontal = 16.dp
         val actionButtonVertical = 8.dp
+        val playerControlGap = 4.dp
+        val playerHudHorizontal = 14.dp
+        val playerHudVertical = 16.dp
     }
 
     /** Canonical component dimensions and touch-target sizes. */
@@ -134,6 +137,14 @@ object DS {
         val dialogMaxWidth = 560.dp
         val iconButtonStateLayer = 40.dp
         val iconToggleButtonHeight = 48.dp
+        val playerControlButton = 45.dp
+        val playerControlIcon = 20.dp
+        val playerControlIconSmall = 18.dp
+        val playerSliderHeight = 124.dp
+        val playerSliderWidth = 10.dp
+        val playerSpeedMinWidth = 248.dp
+        val playerSpeedMaxWidth = 336.dp
+        val playerCompactIndicatorHeight = 42.dp
     }
 
     /** Shared opacity values for overlays, disabled states, and subtle emphasis. */
@@ -150,6 +161,9 @@ object DS {
         const val badgeLight = 0.08f
         const val badgeDark = 0.12f
         const val ripple = 0.10f
+        const val playerSurface = 0.72f
+        const val playerSliderTrack = 0.22f
+        const val playerHint = 0.72f
     }
 
     /** Shared text-size tokens for compact labels used by common components. */
@@ -158,6 +172,7 @@ object DS {
         val compactLabel = 12.sp
         val headerWeight = FontWeight.SemiBold
         val toolbarSearch = 18.sp
+        val playerHint = 10.sp
     }
 
 
@@ -225,6 +240,7 @@ object DS {
 
         /** Continuous rotation cycle for determinate progress feedback. */
         const val durationProgressRotation = 2000
+        const val durationPlayerSpeedPulse = 520
 
         /** Signature easing — accelerate then settle (M3 "emphasized" curve). */
         val easing: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)

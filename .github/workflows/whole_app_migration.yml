@@ -68,6 +68,7 @@ jobs:
           path: |
             migration-report.md
             migration-audit.json
+            migration-source-inventory.md
 
       - name: Upload migration report
         if: inputs.mode != 'full-audit'

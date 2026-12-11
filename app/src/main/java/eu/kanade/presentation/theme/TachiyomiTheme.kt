@@ -34,6 +34,7 @@ import eu.kanade.presentation.theme.colorscheme.TokyoNightColorScheme
 import eu.kanade.presentation.theme.colorscheme.YinYangColorScheme
 import eu.kanade.presentation.theme.colorscheme.YotsubaColorScheme
 import mihon.app.di.appGraph
+import tachiyomi.presentation.core.design.DS
 
 @Composable
 fun TachiyomiTheme(
@@ -99,20 +100,15 @@ private fun getThemeColorScheme(
     )
 }
 
-private const val RIPPLE_DRAGGED_ALPHA = .1f
-private const val RIPPLE_FOCUSED_ALPHA = .1f
-private const val RIPPLE_HOVERED_ALPHA = .1f
-private const val RIPPLE_PRESSED_ALPHA = .1f
-
 @Suppress("DEPRECATION")
 val playerRippleConfiguration
     @Composable get() = RippleConfiguration(
         color = if (isSystemInDarkTheme()) Color.White else Color.Black,
         rippleAlpha = RippleAlpha(
-            draggedAlpha = RIPPLE_DRAGGED_ALPHA,
-            focusedAlpha = RIPPLE_FOCUSED_ALPHA,
-            hoveredAlpha = RIPPLE_HOVERED_ALPHA,
-            pressedAlpha = RIPPLE_PRESSED_ALPHA,
+            draggedAlpha = DS.Opacity.ripple,
+            focusedAlpha = DS.Opacity.ripple,
+            hoveredAlpha = DS.Opacity.ripple,
+            pressedAlpha = DS.Opacity.ripple,
         ),
     )
 

@@ -200,7 +200,7 @@ fun AppBarTitle(
                 modifier = Modifier.weight(1f, false),
                 overflow = TextOverflow.Ellipsis,
             )
-            val pillAlpha = if (isSystemInDarkTheme()) 0.12f else 0.08f
+            val pillAlpha = if (isSystemInDarkTheme()) DS.Opacity.badgeDark else DS.Opacity.badgeLight
             Pill(
                 text = "$count",
                 modifier = Modifier.padding(start = DS.Spacing.inline),
@@ -446,7 +446,7 @@ fun SearchToolbar(
                 textStyle = MaterialTheme.typography.titleMedium.copy(
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Normal,
-                    fontSize = 18.sp,
+                    fontSize = DS.TypeScale.toolbarSearch,
                 ),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { searchAndClearFocus() }),
@@ -462,7 +462,7 @@ fun SearchToolbar(
                         singleLine = true,
                         visualTransformation = visualTransformation,
                         interactionSource = interactionSource,
-                        contentPadding = PaddingValues(horizontal = 0.dp, vertical = 8.dp),
+                        contentPadding = PaddingValues(horizontal = DS.Spacing.none, vertical = DS.Spacing.sm),
                         placeholder = {
                             Text(
                                 modifier = Modifier.secondaryItemAlpha(),

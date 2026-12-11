@@ -52,6 +52,7 @@ independent token values.
 - App bars use semantic Material 3 surfaces.
 - Floating navigation bars, quick-action tiles, and contextual/Speed Dial FABs use shared dimensions, spacing, elevation, surfaces, and motion.
 - Library category tabs, tabbed screens, and tabbed dialogs use shared tab and dialog spacing.
+- Badges, labeled checkboxes, link buttons, adaptive sheets, action footers, collapsible headers, two-panel layouts, fast scrollers, and wheel pickers consume shared spacing and sizing tokens.
 
 ## Progressive migration
 

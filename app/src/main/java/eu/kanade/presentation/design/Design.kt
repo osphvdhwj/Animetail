@@ -119,6 +119,8 @@ object DS {
         val sheetMaxWidth get() = CoreDS.Size.sheetMaxWidth
         val sheetHandleWidth get() = CoreDS.Size.sheetHandleWidth
         val sheetHandleHeight get() = CoreDS.Size.sheetHandleHeight
+        val scrollerThumbThickness get() = CoreDS.Size.scrollerThumbThickness
+        val wheelPicker get() = CoreDS.Size.wheelPicker
     }
 
     object Opacity {

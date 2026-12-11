@@ -62,9 +62,9 @@ fun MediaFormatBadge(
         border = BorderStroke(DS.strokeHairline, Color.White.copy(alpha = 0.25f)),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+            modifier = Modifier.padding(horizontal = DS.Spacing.compact, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
         ) {
             Icon(
                 imageVector = mediaType.icon,
@@ -101,7 +101,7 @@ fun RatingBadge(
         border = BorderStroke(DS.strokeHairline, Color.White.copy(alpha = 0.20f)),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+            modifier = Modifier.padding(horizontal = DS.Spacing.xs, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
@@ -269,7 +269,7 @@ fun ContinueWatchingReadingCard(
                         color = Color.White,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                        modifier = Modifier.padding(horizontal = DS.Spacing.compact, vertical = 2.dp),
                     )
                 }
 

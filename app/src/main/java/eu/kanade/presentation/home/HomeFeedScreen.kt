@@ -1,5 +1,6 @@
 package eu.kanade.presentation.home
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -241,13 +242,13 @@ fun HomeFeedScreen(
                         .fillMaxSize()
                         .padding(topHorizontalPadding),
                     contentPadding = PaddingValues(bottom = maxOf(104.dp, 88.dp + navBottomInset)),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(DS.Spacing.lg),
                 ) {
                     item(
                         key = "home_filters",
                         contentType = "filters",
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs)) {
                             MediaFormatFilterChips(
                                 selectedMediaType = selectedMediaType,
                                 onMediaTypeSelected = { selectedMediaType = it },
@@ -269,7 +270,7 @@ fun HomeFeedScreen(
                                     HeroMediaCarousel(
                                         heroList = filteredHeroList,
                                         onItemClick = onContinueItemClick,
-                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                        modifier = Modifier.padding(horizontal = DS.Spacing.lg),
                                         autoScrollHero = state.autoScrollHero,
                                         onDetailsClick = onItemClick,
                                         onToggleAutoScroll = { model.toggleAutoScrollHero() },

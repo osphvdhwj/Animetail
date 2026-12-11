@@ -1,5 +1,6 @@
 ﻿package eu.kanade.tachiyomi.ui.player.cast.components
 
+import eu.kanade.presentation.design.DS
 import android.annotation.SuppressLint
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -87,7 +88,7 @@ private fun QualityListItem(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(16.dp),
+            .padding(DS.Spacing.lg),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
@@ -112,7 +113,7 @@ fun QueueItemRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.xs),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -129,25 +130,25 @@ fun QueueItemRow(
         }
         Row(
             horizontalArrangement = Arrangement.End,
-            modifier = Modifier.padding(start = 8.dp),
+            modifier = Modifier.padding(start = DS.Spacing.sm),
         ) {
             IconButton(
                 onClick = { castManager.moveQueueItem(item.itemId, 0) },
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(DS.Size.controlCompact),
             ) {
-                Icon(Icons.Default.KeyboardArrowUp, stringResource(TLMR.strings.move_to_top), Modifier.size(20.dp))
+                Icon(Icons.Default.KeyboardArrowUp, stringResource(TLMR.strings.move_to_top), Modifier.size(DS.Size.playerControlIcon))
             }
             IconButton(
                 onClick = { castManager.moveQueueItem(item.itemId, Int.MAX_VALUE) },
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(DS.Size.controlCompact),
             ) {
-                Icon(Icons.Default.KeyboardArrowDown, stringResource(TLMR.strings.move_to_bottom), Modifier.size(20.dp))
+                Icon(Icons.Default.KeyboardArrowDown, stringResource(TLMR.strings.move_to_bottom), Modifier.size(DS.Size.playerControlIcon))
             }
             IconButton(
                 onClick = { castManager.removeQueueItem(item.itemId) },
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(DS.Size.controlCompact),
             ) {
-                Icon(Icons.Default.Close, stringResource(TLMR.strings.cast_remove_from_queue), Modifier.size(20.dp))
+                Icon(Icons.Default.Close, stringResource(TLMR.strings.cast_remove_from_queue), Modifier.size(DS.Size.playerControlIcon))
             }
         }
     }

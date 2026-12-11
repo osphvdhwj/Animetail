@@ -1,5 +1,6 @@
 ﻿package eu.kanade.tachiyomi.ui.player.cast.components
 
+import eu.kanade.presentation.design.DS
 import android.annotation.SuppressLint
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -67,15 +68,15 @@ fun CastSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(DS.Spacing.lg),
         ) {
                 Text(
                     text = stringResource(TLMR.strings.cast_available_devices),
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(bottom = 8.dp),
+                    modifier = Modifier.padding(bottom = DS.Spacing.sm),
                 )
                 LazyColumn(
-                    modifier = Modifier.height(120.dp),
+                    modifier = Modifier.height(DS.Size.playerCastArtworkSize),
                 ) {
                     items(devices) { device ->
                         ListItem(
@@ -117,22 +118,22 @@ fun CastSheet(
                 }
 
                 if (castState == CastManager.CastState.CONNECTED) {
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(DS.Spacing.sm))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
                     ) {
                         FilledTonalButton(
                             onClick = { showQualityDialog = true },
                             modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(vertical = 8.dp),
+                            contentPadding = PaddingValues(vertical = DS.Spacing.sm),
                         ) {
                             Text(stringResource(TLMR.strings.title_cast_quality))
                         }
                         FilledTonalButton(
                             onClick = { showPlayerDialog = true },
                             modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(vertical = 8.dp),
+                            contentPadding = PaddingValues(vertical = DS.Spacing.sm),
                         ) {
                             Text(stringResource(TLMR.strings.cast_media_info))
                         }
@@ -140,14 +141,14 @@ fun CastSheet(
 
                     val queueItems by castManager.queueItems.collectAsState()
                     if (queueItems.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(DS.Spacing.sm))
                         Text(
                             text = stringResource(TLMR.strings.queue),
                             style = MaterialTheme.typography.titleSmall,
                         )
                         LazyColumn(
-                            modifier = Modifier.height(120.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.height(DS.Size.playerCastArtworkSize),
+                            verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
                         ) {
                             items(queueItems) { item ->
                                 QueueItemRow(item = item, castManager = castManager)

@@ -162,6 +162,18 @@ object DS {
         val playerSpeedMinWidth get() = CoreDS.Size.playerSpeedMinWidth
         val playerSpeedMaxWidth get() = CoreDS.Size.playerSpeedMaxWidth
         val playerCompactIndicatorHeight get() = CoreDS.Size.playerCompactIndicatorHeight
+        val playerSwitchTrackWidth get() = CoreDS.Size.playerSwitchTrackWidth
+        val playerSwitchTrackHeight get() = CoreDS.Size.playerSwitchTrackHeight
+        val playerChapterMaxWidth get() = CoreDS.Size.playerChapterMaxWidth
+        val playerMoreDialogWidth get() = CoreDS.Size.playerMoreDialogWidth
+        val playerQualityFallbackIcon get() = CoreDS.Size.playerQualityFallbackIcon
+        val playerCastDialogWidth get() = CoreDS.Size.playerCastDialogWidth
+        val playerCastArtworkSize get() = CoreDS.Size.playerCastArtworkSize
+        val playerPanelMaxWidth get() = CoreDS.Size.playerPanelMaxWidth
+        val playerSubtitlePreviewHeight get() = CoreDS.Size.playerSubtitlePreviewHeight
+        val playerCastPreviewHeight get() = CoreDS.Size.playerCastPreviewHeight
+        val playerCastControlRowHeight get() = CoreDS.Size.playerCastControlRowHeight
+        val playerCastMiniControllerHeight get() = CoreDS.Size.playerCastMiniControllerHeight
         val sliderTrackLength get() = CoreDS.Size.sliderTrackLength
         val sliderControlThickness get() = CoreDS.Size.sliderControlThickness
         val libraryAdaptiveGridCell get() = CoreDS.Size.libraryAdaptiveGridCell
@@ -227,6 +239,7 @@ object DS {
     val elevationNone get() = CoreDS.elevationNone
     val elevationLow get() = CoreDS.elevationLow
     val elevationMedium get() = CoreDS.elevationMedium
+    val elevationPlayerCast get() = CoreDS.elevationPlayerCast
     val elevationHigh get() = CoreDS.elevationHigh
     val elevationIsland get() = CoreDS.elevationIsland
     val elevationSubtle get() = CoreDS.elevationSubtle

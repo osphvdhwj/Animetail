@@ -1,5 +1,6 @@
 ﻿package eu.kanade.tachiyomi.ui.player.cast.components
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -69,7 +70,7 @@ fun SubtitleSettingsDialog(
             Text(
                 text = stringResource(TLMR.strings.cast_subtitle_settings),
                 style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(bottom = 16.dp),
+                modifier = Modifier.padding(bottom = DS.Spacing.lg),
             )
         },
         text = {
@@ -77,8 +78,8 @@ fun SubtitleSettingsDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .padding(vertical = DS.Spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.lg),
             ) {
                 SettingSection(
                     title = stringResource(TLMR.strings.cast_subtitle_font_size),
@@ -88,7 +89,7 @@ fun SubtitleSettingsDialog(
                         Text(
                             text = "${fontSize.toInt()}sp",
                             style = MaterialTheme.typography.labelMedium,
-                            modifier = Modifier.padding(bottom = 8.dp),
+                            modifier = Modifier.padding(bottom = DS.Spacing.sm),
                         )
                         Slider(
                             value = fontSize,
@@ -108,7 +109,7 @@ fun SubtitleSettingsDialog(
                     icon = Icons.Default.Palette,
                 ) {
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
                         maxItemsInEachRow = 4,
                     ) {
                         SubtitleColorOptions.forEach { color ->
@@ -116,7 +117,7 @@ fun SubtitleSettingsDialog(
                                 color = color,
                                 isSelected = textColor == color,
                                 onClick = { textColor = color },
-                                modifier = Modifier.size(40.dp),
+                                modifier = Modifier.size(DS.Size.controlStandard),
                             )
                         }
                     }
@@ -128,7 +129,7 @@ fun SubtitleSettingsDialog(
                     icon = Icons.Default.FormatColorFill,
                 ) {
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
                         maxItemsInEachRow = 4,
                     ) {
                         BackgroundColorOptions.forEach { color ->
@@ -136,7 +137,7 @@ fun SubtitleSettingsDialog(
                                 color = color,
                                 isSelected = backgroundColor == color,
                                 onClick = { backgroundColor = color },
-                                modifier = Modifier.size(40.dp),
+                                modifier = Modifier.size(DS.Size.controlStandard),
                             )
                         }
                     }
@@ -208,7 +209,7 @@ fun SubtitleSettingsDialog(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(100.dp)
+                        .height(DS.Size.playerSubtitlePreviewHeight)
                         .background(
                             Color(0xFF1A1A1A),
                             MaterialTheme.shapes.medium,
@@ -218,7 +219,7 @@ fun SubtitleSettingsDialog(
                             MaterialTheme.colorScheme.surfaceVariant,
                             MaterialTheme.shapes.medium,
                         )
-                        .padding(16.dp),
+                        .padding(DS.Spacing.lg),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -255,7 +256,7 @@ fun SubtitleSettingsDialog(
                                     backgroundColor,
                                     MaterialTheme.shapes.small,
                                 )
-                                .padding(horizontal = 4.dp, vertical = 2.dp)
+                                .padding(horizontal = DS.Spacing.xs, vertical = DS.Spacing.xxs)
                         } else {
                             Modifier
                         },
@@ -265,8 +266,8 @@ fun SubtitleSettingsDialog(
         },
         confirmButton = {
             Row(
-                modifier = Modifier.padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(horizontal = DS.Spacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
             ) {
                 TextButton(
                     onClick = {
@@ -314,17 +315,17 @@ private fun SettingSection(
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
         shape = MaterialTheme.shapes.medium,
-        tonalElevation = 1.dp,
+        tonalElevation = DS.elevationSubtle,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(DS.Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(DS.Spacing.md),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(DS.Spacing.md),
             ) {
                 Icon(
                     imageVector = icon,
@@ -379,9 +380,9 @@ private fun ColorButton(
         onClick = onClick,
         shape = MaterialTheme.shapes.small,
         border = if (isSelected) {
-            BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+            BorderStroke(DS.strokeThick, MaterialTheme.colorScheme.primary)
         } else {
-            BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+            BorderStroke(DS.strokeThin, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
         },
         modifier = modifier,
     ) {
@@ -420,7 +421,7 @@ private fun FontFamilySelector(
 ) {
     Column {
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
             maxItemsInEachRow = 2,
         ) {
             FontFamilyOptions.forEach { (name, family) ->
@@ -428,7 +429,7 @@ private fun FontFamilySelector(
                     onClick = { onFamilySelected(family) },
                     shape = MaterialTheme.shapes.small,
                     border = BorderStroke(
-                        width = 1.dp,
+                        width = DS.strokeThin,
                         color = if (selectedFamily == family) {
                             MaterialTheme.colorScheme.primary
                         } else {
@@ -437,14 +438,14 @@ private fun FontFamilySelector(
                     ),
                     modifier = Modifier
                         .weight(1f)
-                        .padding(2.dp),
+                        .padding(DS.Spacing.xxs),
                 ) {
                     Text(
                         text = name,
                         fontFamily = family,
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier
-                            .padding(8.dp)
+                            .padding(DS.Spacing.sm)
                             .fillMaxWidth(),
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     )
@@ -460,7 +461,7 @@ private fun BorderStyleSelector(
     onStyleSelected: (BorderStyle) -> Unit,
 ) {
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
         maxItemsInEachRow = 3,
     ) {
         BorderStyle.values().forEach { style ->
@@ -468,7 +469,7 @@ private fun BorderStyleSelector(
                 onClick = { onStyleSelected(style) },
                 shape = MaterialTheme.shapes.small,
                 border = BorderStroke(
-                    width = 1.dp,
+                    width = DS.strokeThin,
                     color = if (selectedStyle == style) {
                         MaterialTheme.colorScheme.primary
                     } else {
@@ -477,7 +478,7 @@ private fun BorderStyleSelector(
                 ),
                 modifier = Modifier
                     .weight(1f)
-                    .padding(2.dp),
+                    .padding(DS.Spacing.xxs),
             ) {
                 Text(
                     text = when (style) {
@@ -489,7 +490,7 @@ private fun BorderStyleSelector(
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier
-                        .padding(8.dp)
+                        .padding(DS.Spacing.sm)
                         .fillMaxWidth(),
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )

@@ -46,7 +46,7 @@ fun CastControlSheet(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp),
+            .padding(DS.Spacing.lg),
     ) {
         ListItem(
             leadingContent = { Icon(Icons.Default.PlayArrow, null) },
@@ -73,7 +73,7 @@ fun CastControlSheet(
             Text(
                 text = stringResource(TLMR.strings.queue),
                 style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.padding(vertical = 8.dp),
+                modifier = Modifier.padding(vertical = DS.Spacing.sm),
             )
             LazyColumn {
                 items(queueItems) { item ->

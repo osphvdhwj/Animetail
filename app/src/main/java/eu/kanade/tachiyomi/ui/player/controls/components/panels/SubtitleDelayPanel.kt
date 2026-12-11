@@ -17,6 +17,7 @@
 
 package eu.kanade.tachiyomi.ui.player.controls.components.panels
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -365,7 +366,7 @@ fun SubtitleDelayTitle(
             Icon(
                 Icons.Default.Close,
                 null,
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(DS.Size.controlCompact),
             )
         }
     }

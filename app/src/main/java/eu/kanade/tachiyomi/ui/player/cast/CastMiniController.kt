@@ -1,5 +1,6 @@
 ﻿package eu.kanade.tachiyomi.ui.player.cast
 
+import eu.kanade.presentation.design.DS
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.animation.core.animateFloatAsState
@@ -83,8 +84,8 @@ fun CastMiniController(
 
     Surface(
         modifier = modifier,
-        tonalElevation = 4.dp,
-        shadowElevation = 4.dp,
+        tonalElevation = DS.elevationPlayerCast,
+        shadowElevation = DS.elevationPlayerCast,
     ) {
         Column(
             modifier = Modifier
@@ -117,7 +118,7 @@ fun CastMiniController(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(64.dp)
+                    .height(DS.Size.playerCastMiniControllerHeight)
                     .then(
                         if (onControllerClick != null) {
                             Modifier.clickable(onClick = onControllerClick)
@@ -125,14 +126,14 @@ fun CastMiniController(
                             Modifier
                         },
                     )
-                    .padding(horizontal = 8.dp),
+                    .padding(horizontal = DS.Spacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (!currentMedia?.thumbnail.isNullOrEmpty()) {
                     Surface(
                         modifier = Modifier
-                            .size(48.dp)
-                            .padding(end = 8.dp),
+                            .size(DS.Size.touchTarget)
+                            .padding(end = DS.Spacing.sm),
                         shape = RoundedCornerShape(4.dp),
                     ) {
                         AsyncImage(
@@ -170,12 +171,12 @@ fun CastMiniController(
 
                 // Control buttons
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(
                         onClick = { castManager.previousVideo() },
-                        modifier = Modifier.size(40.dp),
+                        modifier = Modifier.size(DS.Size.controlStandard),
                     ) {
                         Icon(
                             imageVector = Icons.Default.SkipPrevious,
@@ -187,7 +188,7 @@ fun CastMiniController(
 
                     IconButton(
                         onClick = { castManager.seekRelative(-10) },
-                        modifier = Modifier.size(40.dp),
+                        modifier = Modifier.size(DS.Size.controlStandard),
                     ) {
                         Icon(
                             imageVector = Icons.Default.Replay10,
@@ -203,7 +204,7 @@ fun CastMiniController(
                                 if (isPlaying) remoteClient.pause() else remoteClient.play()
                             }
                         },
-                        modifier = Modifier.size(48.dp),
+                        modifier = Modifier.size(DS.Size.touchTarget),
                     ) {
                         Icon(
                             imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
@@ -214,7 +215,7 @@ fun CastMiniController(
 
                     IconButton(
                         onClick = { castManager.seekRelative(10) },
-                        modifier = Modifier.size(40.dp),
+                        modifier = Modifier.size(DS.Size.controlStandard),
                     ) {
                         Icon(
                             imageVector = Icons.Default.Forward10,
@@ -226,7 +227,7 @@ fun CastMiniController(
 
                     IconButton(
                         onClick = { castManager.nextVideo() },
-                        modifier = Modifier.size(40.dp),
+                        modifier = Modifier.size(DS.Size.controlStandard),
                     ) {
                         Icon(
                             imageVector = Icons.Default.SkipNext,

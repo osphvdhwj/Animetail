@@ -1,5 +1,6 @@
 ﻿package eu.kanade.tachiyomi.ui.player.controls.components.dialogs
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -173,7 +174,7 @@ private fun EpisodeListItem(
                 contentDescription = null,
                 tint = bookmarkColor,
                 modifier = Modifier
-                    .sizeIn(maxHeight = with(LocalDensity.current) { textHeight.toDp() - 2.dp })
+                    .sizeIn(maxHeight = with(LocalDensity.current) { textHeight.toDp() - DS.Spacing.xxs })
                     .alpha(bookmarkAlpha),
             )
         }
@@ -184,12 +185,12 @@ private fun EpisodeListItem(
                 contentDescription = null,
                 tint = fillermarkColor,
                 modifier = Modifier
-                    .sizeIn(maxHeight = with(LocalDensity.current) { textHeight.toDp() - 2.dp })
+                    .sizeIn(maxHeight = with(LocalDensity.current) { textHeight.toDp() - DS.Spacing.xxs })
                     .alpha(fillermarkAlpha),
             )
         }
 
-        Spacer(modifier = Modifier.width(2.dp))
+        Spacer(modifier = Modifier.width(DS.Spacing.xxs))
 
         Column {
             Text(

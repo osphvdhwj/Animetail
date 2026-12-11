@@ -17,6 +17,7 @@
 
 package eu.kanade.tachiyomi.ui.player.controls.components
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
@@ -58,12 +59,12 @@ fun CurrentChapter(
 ) {
     ControlsSurface(
         modifier = modifier
-            .height(45.dp)
+            .height(DS.Size.playerControlButton)
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(50),
     ) {
         Box(
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier.padding(horizontal = DS.Spacing.lg),
             contentAlignment = Alignment.Center,
         ) {
             AnimatedContent(
@@ -83,12 +84,12 @@ fun CurrentChapter(
             ) { currentChapter ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.compact),
                 ) {
                     Icon(
                         imageVector = Icons.Default.Bookmarks,
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(DS.Size.iconSmall),
                         tint = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
@@ -116,7 +117,7 @@ fun CurrentChapter(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier
-                                .widthIn(max = 180.dp)
+                                .widthIn(max = DS.Size.playerChapterMaxWidth)
                                 .basicMarquee(),
                         )
                     }

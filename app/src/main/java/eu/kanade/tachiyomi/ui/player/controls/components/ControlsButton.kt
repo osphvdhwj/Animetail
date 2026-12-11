@@ -62,7 +62,7 @@ import tachiyomi.presentation.core.components.material.padding
 @Suppress("CompositionLocalAllowlist")
 val LocalHidePlayerButtonsBackground = compositionLocalOf { false }
 
-/** Row container matching mpvEx's 4.dp spacing between individual Surface buttons. */
+/** Row container matching mpvEx's DS.Spacing.xs spacing between individual Surface buttons. */
 @Composable
 fun ControlsGroup(
     modifier: Modifier = Modifier,
@@ -178,7 +178,7 @@ fun ControlsButton(
     modifier: Modifier = Modifier,
     onLongClick: () -> Unit = {},
     color: Color? = null,
-    buttonHeight: Dp = 45.dp,
+    buttonHeight: Dp = DS.Size.playerControlButton,
     hideBackground: Boolean = LocalHidePlayerButtonsBackground.current,
     useSurface: Boolean = true,
 ) {

@@ -1,5 +1,6 @@
 ﻿package eu.kanade.tachiyomi.ui.player.controls.components
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Row
@@ -55,7 +56,7 @@ private fun DoubleTapArrow(
         painter = painterResource(R.drawable.ic_play_seek_triangle),
         contentDescription = null,
         modifier = Modifier
-            .size(width = 16.dp, height = 20.dp)
+            .size(width = DS.Size.iconSmall, height = DS.Size.iconMedium)
             .alpha(alpha = alpha),
         tint = Color.White,
     )

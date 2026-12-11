@@ -34,7 +34,7 @@ fun AutoPlaySwitch(
     isChecked: Boolean,
     onToggleAutoPlay: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    iconSize: Dp = 24.dp,
+    iconSize: Dp = DS.Size.iconLarge,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val clickEvent = LocalPlayerButtonsClickEvent.current
@@ -64,7 +64,7 @@ fun AutoPlaySwitch(
 
     Box(
         modifier = modifier
-            .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
+            .defaultMinSize(minWidth = DS.Size.touchTarget, minHeight = DS.Size.controlStandard)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -75,7 +75,7 @@ fun AutoPlaySwitch(
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            modifier = Modifier.size(width = 46.dp, height = 24.dp),
+            modifier = Modifier.size(width = DS.Size.playerSwitchTrackWidth, height = DS.Size.playerSwitchTrackHeight),
             contentAlignment = Alignment.Center,
         ) {
             Box(

@@ -17,6 +17,7 @@
 
 package eu.kanade.tachiyomi.ui.player.controls.components.sheets
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -117,7 +118,7 @@ fun PlaybackSpeedSheet(
                                     Icons.Default.Close,
                                     contentDescription = "Remove preset",
                                     modifier = Modifier
-                                        .size(20.dp)
+                                        .size(DS.Size.playerControlIcon)
                                         .clickable {
                                             val speedToRemove = it
                                             preferences.speedPresets().set(
@@ -126,7 +127,7 @@ fun PlaybackSpeedSheet(
                                                 }.toSet(),
                                             )
                                         }
-                                        .padding(2.dp),
+                                        .padding(DS.Spacing.xxs),
                                 )
                             },
                         )

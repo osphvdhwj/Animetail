@@ -17,6 +17,7 @@
 
 package eu.kanade.tachiyomi.ui.player.controls.components.panels
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -66,7 +67,7 @@ fun VideoFiltersPanel(
     ConstraintLayout(
         modifier = modifier
             .fillMaxSize()
-            .padding(MaterialTheme.padding.medium),
+            .padding(DS.Spacing.lg),
     ) {
         val filtersCard = createRef()
 
@@ -99,7 +100,7 @@ fun FiltersCard(
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(start = MaterialTheme.padding.medium),
+                .padding(start = DS.Spacing.lg),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -109,7 +110,7 @@ fun FiltersCard(
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+                horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
             ) {
                 TextButton(
                     onClick = {
@@ -147,9 +148,9 @@ fun FiltersCard(
                 if (decoderPreferences.gpuNext().get()) return@item
                 Column(
                     modifier = Modifier
-                        .padding(MaterialTheme.padding.medium)
+                        .padding(DS.Spacing.lg)
                         .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
+                    verticalArrangement = Arrangement.spacedBy(DS.Spacing.lg),
                     horizontalAlignment = Alignment.Start,
                 ) {
                     Icon(Icons.Outlined.Info, null)

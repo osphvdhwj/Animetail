@@ -178,6 +178,18 @@ object DS {
         val playerSpeedMinWidth = 248.dp
         val playerSpeedMaxWidth = 336.dp
         val playerCompactIndicatorHeight = 42.dp
+        val playerSwitchTrackWidth = 46.dp
+        val playerSwitchTrackHeight = 24.dp
+        val playerChapterMaxWidth = 180.dp
+        val playerMoreDialogWidth = 360.dp
+        val playerQualityFallbackIcon = 28.dp
+        val playerCastDialogWidth = 200.dp
+        val playerCastArtworkSize = 120.dp
+        val playerPanelMaxWidth = 420.dp
+        val playerSubtitlePreviewHeight = 100.dp
+        val playerCastPreviewHeight = 200.dp
+        val playerCastControlRowHeight = 36.dp
+        val playerCastMiniControllerHeight = 64.dp
         val sliderTrackLength = 180.dp
         val sliderControlThickness = 50.dp
         val libraryAdaptiveGridCell = 128.dp
@@ -267,6 +279,7 @@ object DS {
     val elevationNone = 0.dp
     val elevationLow = 2.dp
     val elevationMedium = 6.dp
+    val elevationPlayerCast = 4.dp
     val elevationHigh = 10.dp
     val elevationIsland = 8.dp
     val elevationSubtle = 1.dp

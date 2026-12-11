@@ -257,7 +257,7 @@ fun MoreSheet(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
                                 contentDescription = null,
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier.size(DS.Size.playerControlIconSmall),
                             )
                         },
                         label = { Text("-1f") },
@@ -269,7 +269,7 @@ fun MoreSheet(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                                 contentDescription = null,
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier.size(DS.Size.playerControlIconSmall),
                             )
                         },
                         label = { Text("+1f") },
@@ -459,7 +459,7 @@ fun MoreSheet(
                             Text(
                                 text = button.name,
                                 style = MaterialTheme.typography.labelLarge,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                modifier = Modifier.padding(horizontal = DS.Spacing.playerHudHorizontal, vertical = DS.Spacing.sm),
                             )
                         }
                     }
@@ -514,17 +514,17 @@ fun TimePickerDialog(
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp,
+            tonalElevation = DS.elevationMedium,
             modifier = modifier
-                .width(360.dp)
+                .width(DS.Size.playerMoreDialogWidth)
                 .padding(MaterialTheme.padding.medium),
         ) {
             Column(
                 modifier = Modifier
                     .verticalScroll(rememberScrollState())
-                    .padding(24.dp),
+                    .padding(DS.Spacing.xxl),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(1DS.Spacing.compact),
             ) {
                 var currentLayoutType by rememberSaveable { mutableIntStateOf(0) }
                 Column(
@@ -536,7 +536,7 @@ fun TimePickerDialog(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Spacer(Modifier.size(8.dp))
+                    Spacer(Modifier.size(DS.Spacing.sm))
                     Text(
                         text = stringResource(
                             if (currentLayoutType == 1) {
@@ -572,11 +572,11 @@ fun TimePickerDialog(
                         text = "Quick Presets",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(bottom = 8.dp),
+                        modifier = Modifier.padding(bottom = DS.Spacing.sm),
                     )
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
                     ) {
                         listOf(15, 30, 45, 60).forEach { minutes ->
                             FilterChip(
@@ -607,7 +607,7 @@ fun TimePickerDialog(
                             contentDescription = null,
                         )
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
                         if (remainingTime > 0) {
                             TextButton(onClick = {
                                 onTimeSelect(0)

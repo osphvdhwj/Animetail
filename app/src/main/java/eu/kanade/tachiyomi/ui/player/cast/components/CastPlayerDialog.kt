@@ -1,5 +1,6 @@
 ﻿package eu.kanade.tachiyomi.ui.player.cast.components
-import android.R
+
+import eu.kanade.presentation.design.DSimport android.R
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,14 +74,14 @@ fun CastPlayerDialog(
             text = {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
                 ) {
                     if (orientation == Configuration.ORIENTATION_PORTRAIT) {
                         if (!mediaInfo.value?.thumbnail.isNullOrEmpty()) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(200.dp),
+                                    .height(DS.Size.playerCastDialogWidth),
                             ) {
                                 AsyncImage(
                                     model = mediaInfo.value?.thumbnail,
@@ -131,7 +132,7 @@ fun CastPlayerDialog(
                         Text(
                             text = "${stringResource(TLMR.strings.cast_volume)}: ${(volume.value * 100).toInt()}%",
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(horizontal = 16.dp),
+                            modifier = Modifier.padding(horizontal = DS.Spacing.lg),
                         )
                         Slider(
                             value = volume.value,
@@ -139,7 +140,7 @@ fun CastPlayerDialog(
                             valueRange = 0f..1f,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp),
+                                .padding(horizontal = DS.Spacing.lg),
                         )
                     }
                 }
@@ -163,7 +164,7 @@ fun CastPlayerDialog(
                         Icon(
                             Icons.AutoMirrored.Filled.ExitToApp,
                             contentDescription = stringResource(TLMR.strings.cast_end_session),
-                            modifier = Modifier.padding(end = 8.dp),
+                            modifier = Modifier.padding(end = DS.Spacing.sm),
                         )
                         Text(text = stringResource(TLMR.strings.cast_end_session))
                     }

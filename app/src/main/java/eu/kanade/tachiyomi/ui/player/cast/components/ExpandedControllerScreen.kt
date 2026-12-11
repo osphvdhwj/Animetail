@@ -1,5 +1,6 @@
 ﻿package eu.kanade.tachiyomi.ui.player.cast.components
 
+import eu.kanade.presentation.design.DS
 import android.annotation.SuppressLint
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -176,13 +177,13 @@ fun ExpandedControllerScreen(
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(DS.Spacing.lg),
         ) {
             TopAppBar(
                 navigationIcon = navigationIcon,
                 title = {
                     Column(
-                        modifier = Modifier.padding(start = 8.dp),
+                        modifier = Modifier.padding(start = DS.Spacing.sm),
                     ) {
                         Text(
                             text = mediaStatus?.mediaInfo?.metadata?.getString(MediaMetadata.KEY_TITLE)
@@ -246,7 +247,7 @@ fun ExpandedControllerScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
+                    .padding(horizontal = DS.Spacing.xxl),
                 verticalArrangement = Arrangement.spacedBy(24.dp),
             ) {
                 Box(
@@ -264,22 +265,22 @@ fun ExpandedControllerScreen(
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(8.dp),
+                            .padding(DS.Spacing.sm),
                     )
                 }
 
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(DS.Spacing.md),
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 2.dp),
+                                .padding(horizontal = DS.Spacing.xxs),
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
@@ -297,7 +298,7 @@ fun ExpandedControllerScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(36.dp),
+                                .height(DS.Size.playerCastControlRowHeight),
                             contentAlignment = Alignment.Center,
                         ) {
                             Slider(
@@ -319,7 +320,7 @@ fun ExpandedControllerScreen(
                                 thumb = {
                                     Box(
                                         modifier = Modifier
-                                            .size(16.dp)
+                                            .size(DS.Size.iconSmall)
                                             .background(
                                                 color = MaterialTheme.colorScheme.primary,
                                                 shape = MaterialTheme.shapes.small,
@@ -328,7 +329,7 @@ fun ExpandedControllerScreen(
                                 },
                                 track = {
                                     SliderDefaults.Track(
-                                        modifier = Modifier.height(4.dp),
+                                        modifier = Modifier.height(DS.Size.sheetHandleHeight),
                                         sliderState = it,
                                         colors = SliderDefaults.colors(
                                             activeTrackColor = MaterialTheme.colorScheme.primary,
@@ -343,7 +344,7 @@ fun ExpandedControllerScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 8.dp),
+                            .padding(vertical = DS.Spacing.sm),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -398,7 +399,7 @@ fun ExpandedControllerScreen(
                             colors = IconButtonDefaults.filledIconButtonColors(
                                 containerColor = MaterialTheme.colorScheme.primary,
                             ),
-                            modifier = Modifier.size(56.dp),
+                            modifier = Modifier.size(DS.Size.toolbar),
                         ) {
                             Icon(
                                 imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
@@ -408,7 +409,7 @@ fun ExpandedControllerScreen(
                                     stringResource(TLMR.strings.cast_play)
                                 },
                                 tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(32.dp),
+                                modifier = Modifier.size(DS.Size.controlCompact),
                             )
                         }
 
@@ -646,17 +647,17 @@ private fun VolumeControl(
                 ) {
                     Surface(
                         modifier = Modifier
-                            .width(280.dp)
-                            .height(64.dp),
+                            .width(DS.Size.dialogMinWidth)
+                            .height(DS.Size.navigationItem),
                         shape = MaterialTheme.shapes.medium,
-                        tonalElevation = 3.dp,
-                        shadowElevation = 6.dp,
+                        tonalElevation = DS.elevationNavigation,
+                        shadowElevation = DS.elevationMedium,
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(horizontal = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.md),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             IconButton(
@@ -665,12 +666,12 @@ private fun VolumeControl(
                                     volume = newVolume
                                     castContext.sessionManager.currentCastSession?.volume = newVolume.toDouble()
                                 },
-                                modifier = Modifier.size(32.dp),
+                                modifier = Modifier.size(DS.Size.controlCompact),
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.VolumeDown,
                                     contentDescription = stringResource(TLMR.strings.cast_volume_down),
-                                    modifier = Modifier.size(20.dp),
+                                    modifier = Modifier.size(DS.Size.playerControlIcon),
                                 )
                             }
 
@@ -700,19 +701,19 @@ private fun VolumeControl(
                                     volume = newVolume
                                     castContext.sessionManager.currentCastSession?.volume = newVolume.toDouble()
                                 },
-                                modifier = Modifier.size(32.dp),
+                                modifier = Modifier.size(DS.Size.controlCompact),
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.VolumeUp,
                                     contentDescription = stringResource(TLMR.strings.cast_volume_up),
-                                    modifier = Modifier.size(20.dp),
+                                    modifier = Modifier.size(DS.Size.playerControlIcon),
                                 )
                             }
 
                             Text(
                                 text = "${(volume * 100).toInt()}%",
                                 style = MaterialTheme.typography.labelMedium,
-                                modifier = Modifier.width(48.dp),
+                                modifier = Modifier.width(DS.Size.touchTarget),
                             )
                         }
                     }
@@ -769,8 +770,8 @@ private fun QueueDialog(
                 )
             } else {
                 LazyColumn(
-                    modifier = Modifier.height(200.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.height(DS.Size.playerCastPreviewHeight),
+                    verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
                 ) {
                     client?.mediaInfo?.let { currentMediaInfo ->
                         item {
@@ -829,7 +830,7 @@ private fun ExpandedControllerQueueItem(
                 },
                 shape = MaterialTheme.shapes.small,
             )
-            .padding(8.dp),
+            .padding(DS.Spacing.sm),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -838,7 +839,7 @@ private fun ExpandedControllerQueueItem(
                 IconButton(
                     onClick = onMoveUp,
                     enabled = currentIndex > 0,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(DS.Size.iconLarge),
                 ) {
                     Icon(
                         imageVector = Icons.Default.ArrowUpward,
@@ -853,7 +854,7 @@ private fun ExpandedControllerQueueItem(
                 IconButton(
                     onClick = onMoveDown,
                     enabled = currentIndex < totalItems - 1,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(DS.Size.iconLarge),
                 ) {
                     Icon(
                         imageVector = Icons.Default.ArrowDownward,
@@ -870,7 +871,7 @@ private fun ExpandedControllerQueueItem(
 
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
         ) {
             Text(
                 text = item.media?.metadata?.getString(MediaMetadata.KEY_TITLE) ?: "",
@@ -902,7 +903,7 @@ private fun ExpandedControllerQueueItem(
                     castManager.removeQueueItem(item.itemId)
                     castManager.updateQueueItems()
                 },
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(DS.Size.controlCompact),
             ) {
                 Icon(
                     imageVector = Icons.Default.Clear,
@@ -963,7 +964,7 @@ private fun TracksSelectionDialog(
                         Text(
                             text = stringResource(TLMR.strings.cast_subtitles),
                             style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(vertical = 8.dp),
+                            modifier = Modifier.padding(vertical = DS.Spacing.sm),
                         )
 
                         TrackItem(
@@ -1010,7 +1011,7 @@ private fun TracksSelectionDialog(
                         Text(
                             text = stringResource(TLMR.strings.cast_audio_tracks),
                             style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(vertical = 8.dp),
+                            modifier = Modifier.padding(vertical = DS.Spacing.sm),
                         )
                     }
 
@@ -1053,7 +1054,7 @@ private fun TrackItem(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onSelected(!isSelected) }
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.sm),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {

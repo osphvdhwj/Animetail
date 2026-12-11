@@ -1,5 +1,6 @@
 ﻿package eu.kanade.tachiyomi.ui.player.controls.components.sheets
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -288,7 +289,7 @@ fun HosterTrack(
 ) {
     Row(
         modifier = modifier
-            .height(32.dp)
+            .height(DS.Size.controlCompact)
             .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -322,8 +323,8 @@ fun HosterTrack(
             is HosterState.Loading -> {
                 Spacer(modifier = Modifier.weight(1f))
                 CircularProgressIndicator(
-                    modifier = Modifier.then(Modifier.size(24.dp)),
-                    strokeWidth = 2.dp,
+                    modifier = Modifier.then(Modifier.size(DS.Size.iconLarge)),
+                    strokeWidth = DS.strokeThick,
                 )
             }
 
@@ -395,7 +396,7 @@ private fun VideoIcon(
     noHoster: Boolean,
 ) {
     Box(
-        modifier = Modifier.size(if (noHoster) 28.dp else 20.dp),
+        modifier = Modifier.size(if (noHoster) DS.Size.playerQualityFallbackIcon else DS.Size.playerControlIcon),
         contentAlignment = Alignment.Center,
     ) {
         when (videoState) {
@@ -404,7 +405,7 @@ private fun VideoIcon(
             Video.State.LOAD_VIDEO -> {
                 CircularProgressIndicator(
                     modifier = Modifier.fillMaxSize(),
-                    strokeWidth = 2.dp,
+                    strokeWidth = DS.strokeThick,
                 )
             }
 

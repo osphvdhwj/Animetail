@@ -102,7 +102,7 @@ fun PlayerPanels(
     }
 }
 
-val CARDS_MAX_WIDTH = 420.dp
+val CARDS_MAX_WIDTH = DS.Size.playerPanelMaxWidth
 val panelCardsColors: @Composable () -> CardColors = {
     val playerPreferences = remember { Injekt.get<PlayerPreferences>() }
     val opacity by playerPreferences.panelOpacity().collectAsState()

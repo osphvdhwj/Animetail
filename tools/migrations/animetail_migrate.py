@@ -68,19 +68,56 @@ def add_import(source:str,import_line:str)->str:
                 break
             lines.insert(insertion,import_line+"\n")
     return "".join(lines)
+def mask_non_code(line:str,in_block_comment:bool=False)->tuple[str,bool]:
+    """Mask strings and comments while preserving offsets for safe token matching."""
+    chars=list(line); i=0; quote=None; triple=False
+    while i<len(line):
+        if in_block_comment:
+            end=line.find("*/",i)
+            stop=len(line) if end<0 else end+2
+            for j in range(i,stop): chars[j]=" "
+            i=stop
+            if end>=0: in_block_comment=False
+            continue
+        if quote:
+            if line[i]=="\\": 
+                chars[i]=" "
+                if i+1<len(line): chars[i+1]=" "
+                i+=2; continue
+            closing=quote*3 if triple else quote
+            if line.startswith(closing,i):
+                for j in range(i,min(i+len(closing),len(line))): chars[j]=" "
+                i+=len(closing); quote=None; triple=False; continue
+            chars[i]=" "; i+=1; continue
+        if line.startswith("//",i):
+            for j in range(i,len(line)): chars[j]=" "
+            break
+        if line.startswith("/*",i):
+            in_block_comment=True
+            continue
+        if line.startswith('"""',i):
+            quote='"'; triple=True
+            for j in range(i,i+3): chars[j]=" "
+            i+=3; continue
+        if line[i] in ("'",'"'):
+            quote=line[i]; triple=False; chars[i]=" "; i+=1; continue
+        i+=1
+    return "".join(chars),in_block_comment
+
 def migrate_source(source:str,import_line:str=APP_IMPORT)->tuple[str,FileResult]:
     result=FileResult(path="",module="")
-    output=[]
+    output=[]; in_block_comment=False
     for line in source.splitlines(keepends=True):
-        if line.lstrip().startswith(("//","*")):
+        masked,in_block_comment=mask_non_code(line,in_block_comment)
+        matches=list(SAFE_CLICK.finditer(masked))
+        if not matches:
             output.append(line); continue
-        def replace_call(match):
-            before=line[:match.start()]
-            if before.count('"')%2 or before.count("'")%2 or "//" in before:
-                return match.group(0)
-            return match.group("prefix")+"bouncyClickable(onClick = "+match.group("callback")+")"
-        replaced,count=SAFE_CLICK.subn(replace_call,line)
-        result.safe_clicks+=count; output.append(replaced)
+        pieces=[]; cursor=0
+        for match in matches:
+            pieces.append(line[cursor:match.start()])
+            pieces.append(match.group("prefix")+"bouncyClickable(onClick = "+match.group("callback")+")")
+            cursor=match.end(); result.safe_clicks+=1
+        pieces.append(line[cursor:]); output.append("".join(pieces))
     updated="".join(output)
     if result.safe_clicks:
         updated=add_import(updated,import_line)

@@ -60,6 +60,17 @@ fun example() {
         updated,result=MIGRATOR.migrate_source(source)
         self.assertEqual(result.safe_clicks,0)
         self.assertEqual(updated,source)
+    def test_code_after_string_literal_is_migrated(self):
+        source='val label = ".clickable(onClick = fake)"; Modifier.clickable(onClick = onOpen)\n'
+        updated,result=MIGRATOR.migrate_source(source)
+        self.assertEqual(result.safe_clicks,1)
+        self.assertIn('".clickable(onClick = fake)"',updated)
+        self.assertIn('Modifier.bouncyClickable(onClick = onOpen)',updated)
+    def test_block_comments_are_not_rewritten(self):
+        source='/* Modifier.clickable(onClick = ignored) */\\nModifier.clickable(onClick = onOpen)\\n'
+        updated,result=MIGRATOR.migrate_source(source)
+        self.assertEqual(result.safe_clicks,1)
+        self.assertIn('/* Modifier.clickable(onClick = ignored) */',updated)
     def test_discovers_nested_modules_and_shared_dependency(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)

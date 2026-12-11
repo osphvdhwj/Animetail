@@ -84,7 +84,7 @@ fn strip_unwanted_season_noise(input: &str) -> String {
                 while end < bytes.len() && bytes[end].is_ascii_digit() { end += 1; }
                 if end > i + 1 { i = end; continue; }
             }
-            out.push_str(&input[start..i]);
+            out.push_str(&lower[start..i]);
             continue;
         }
         if bytes[i] == b'(' {
@@ -94,7 +94,7 @@ fn strip_unwanted_season_noise(input: &str) -> String {
                 if !inner.is_empty() && inner.bytes().all(|b| b.is_ascii_digit()) { i = end + 1; continue; }
             }
         }
-        let ch = input[i..].chars().next().expect("valid UTF-8 boundary");
+        let ch = lower[i..].chars().next().expect("valid UTF-8 boundary");
         out.push(ch);
         i += ch.len_utf8();
     }
@@ -501,5 +501,23 @@ mod tests {
             batch_parse_entry_numbers("Show", &names, &existing, true),
             vec![1.0, 2.5, 99.0]
         );
+    }
+
+    #[test]
+    fn recognizes_season_numbers_and_release_noise() {
+        assert_eq!(
+            parse_season_number(
+                "Boku no Hero Academia",
+                "Boku.no.Hero.Academia.S02.1080p-ITH",
+                -1.0,
+            ),
+            2.0
+        );
+        assert_eq!(parse_season_number("One Piece", "One Piece 12.5", -1.0), 12.5);
+        assert_eq!(parse_season_number("One Piece", "One Piece 12 special", -1.0), 12.97);
+        assert_eq!(parse_season_number("Show", "Show (2017) Season 3", -1.0), 3.0);
+        assert_eq!(parse_season_number("Show", "Season 2", 7.0), 7.0);
+        assert_eq!(parse_season_number("Show", "Season 2", -2.0), -2.0);
+        assert_eq!(parse_season_number("Show", "No number here", -1.0), -1.0);
     }
 }

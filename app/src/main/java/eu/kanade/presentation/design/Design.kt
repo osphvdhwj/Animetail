@@ -68,6 +68,16 @@ object DS {
         val segmentedInset get() = CoreDS.Spacing.segmentedInset
         val segmentedHorizontal get() = CoreDS.Spacing.segmentedHorizontal
         val segmentedVertical get() = CoreDS.Spacing.segmentedVertical
+        val navigationBarHorizontal get() = CoreDS.Spacing.navigationBarHorizontal
+        val navigationBarVertical get() = CoreDS.Spacing.navigationBarVertical
+        val navigationContentHorizontal get() = CoreDS.Spacing.navigationContentHorizontal
+        val navigationContentVertical get() = CoreDS.Spacing.navigationContentVertical
+        val navigationItemCompactHorizontal get() = CoreDS.Spacing.navigationItemCompactHorizontal
+        val navigationItemCompactExpandedHorizontal get() = CoreDS.Spacing.navigationItemCompactExpandedHorizontal
+        val navigationItemIconOnlyHorizontal get() = CoreDS.Spacing.navigationItemIconOnlyHorizontal
+        val navigationItemStandardHorizontal get() = CoreDS.Spacing.navigationItemStandardHorizontal
+        val navigationItemStandardExpandedHorizontal get() = CoreDS.Spacing.navigationItemStandardExpandedHorizontal
+        val navigationLabelGap get() = CoreDS.Spacing.navigationLabelGap
     }
 
     object Size {
@@ -81,6 +91,12 @@ object DS {
         val listRowMinimum get() = CoreDS.Size.listRowMinimum
         val toolbar get() = CoreDS.Size.toolbar
         val navigationItem get() = CoreDS.Size.navigationItem
+        val navigationBarCompactHeight get() = CoreDS.Size.navigationBarCompactHeight
+        val navigationBarIconOnlyHeight get() = CoreDS.Size.navigationBarIconOnlyHeight
+        val navigationBarStandardHeight get() = CoreDS.Size.navigationBarStandardHeight
+        val navigationItemCompactHeight get() = CoreDS.Size.navigationItemCompactHeight
+        val navigationItemIconOnlyHeight get() = CoreDS.Size.navigationItemIconOnlyHeight
+        val navigationItemStandardHeight get() = CoreDS.Size.navigationItemStandardHeight
     }
 
     object Opacity {
@@ -111,6 +127,8 @@ object DS {
     val elevationMedium get() = CoreDS.elevationMedium
     val elevationHigh get() = CoreDS.elevationHigh
     val elevationIsland get() = CoreDS.elevationIsland
+    val elevationSubtle get() = CoreDS.elevationSubtle
+    val elevationNavigation get() = CoreDS.elevationNavigation
 
     val Motion = CoreDS.Motion
     val Surface = CoreDS.Surface

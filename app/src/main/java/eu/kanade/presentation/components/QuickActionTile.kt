@@ -1,7 +1,6 @@
 package eu.kanade.presentation.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyClickable
 
 /**
  * Shared quick action tile using standard Material 3 surface styling.
@@ -38,15 +38,19 @@ fun QuickActionTile(
 ) {
     Surface(
         shape = DS.radiusBento,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 1.dp,
-        modifier = modifier.clickable(onClick = onClick),
+        color = DS.Surface.raised(),
+        tonalElevation = DS.elevationSubtle,
+        modifier = modifier.bouncyClickable(
+            pressedScale = 0.985f,
+            shape = DS.radiusBento,
+            onClick = onClick,
+        ),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(DS.Spacing.md),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -57,14 +61,14 @@ fun QuickActionTile(
                     shape = CircleShape,
                     color = accentColor.copy(alpha = 0.14f),
                     border = BorderStroke(DS.strokeHairline, accentColor.copy(alpha = 0.28f)),
-                    modifier = Modifier.size(40.dp),
+                    modifier = Modifier.size(DS.Size.controlStandard),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = icon,
                             contentDescription = null,
                             tint = accentColor,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(DS.Size.iconMedium),
                         )
                     }
                 }
@@ -78,7 +82,7 @@ fun QuickActionTile(
                             text = if (badgeCount > 99) "99+" else badgeCount.toString(),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            modifier = Modifier.padding(horizontal = DS.Spacing.sm, vertical = 3.dp),
                         )
                     }
                 }

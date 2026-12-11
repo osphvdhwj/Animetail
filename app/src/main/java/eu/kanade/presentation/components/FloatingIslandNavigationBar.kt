@@ -51,14 +51,14 @@ import eu.kanade.domain.ui.model.NavPillDensity
 import eu.kanade.presentation.design.DS
 
 /**
- * Compact frosted-glass floating pill navigation bar shell.
+ * Compact, flat Material 3 floating pill navigation bar shell.
  */
 @Composable
 fun FloatingIslandGlassPill(
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
-    elevation: Dp = 3.dp,
+    elevation: Dp = DS.elevationNavigation,
     content: @Composable () -> Unit,
 ) {
     Surface(
@@ -82,14 +82,14 @@ fun FloatingIslandNavigationBar(
     content: @Composable RowScope.() -> Unit,
 ) {
     val barHeight = when (density) {
-        NavPillDensity.COMPACT -> 46.dp
-        NavPillDensity.ICON_ONLY -> 48.dp
-        NavPillDensity.STANDARD -> 54.dp
+        NavPillDensity.COMPACT -> DS.Size.navigationBarCompactHeight
+        NavPillDensity.ICON_ONLY -> DS.Size.navigationBarIconOnlyHeight
+        NavPillDensity.STANDARD -> DS.Size.navigationBarStandardHeight
     }
     Box(
         modifier = modifier
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = DS.Spacing.navigationBarHorizontal, vertical = DS.Spacing.navigationBarVertical),
         contentAlignment = Alignment.Center,
     ) {
         FloatingIslandGlassPill(
@@ -100,10 +100,10 @@ fun FloatingIslandNavigationBar(
             Row(
                 modifier = Modifier
                     .height(barHeight)
-                    .padding(horizontal = 6.dp, vertical = 4.dp)
+                    .padding(horizontal = DS.Spacing.navigationContentHorizontal, vertical = DS.Spacing.navigationContentVertical)
                     .selectableGroup(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                horizontalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
                 content = content,
             )
         }
@@ -132,15 +132,15 @@ fun RowScope.FloatingIslandNavItem(
     val haptic = LocalHapticFeedback.current
     val showLabel = selected && alwaysShowLabel && density != NavPillDensity.ICON_ONLY
     val itemHeight = when (density) {
-        NavPillDensity.COMPACT -> 38.dp
-        NavPillDensity.ICON_ONLY -> 40.dp
-        NavPillDensity.STANDARD -> 44.dp
+        NavPillDensity.COMPACT -> DS.Size.navigationItemCompactHeight
+        NavPillDensity.ICON_ONLY -> DS.Size.navigationItemIconOnlyHeight
+        NavPillDensity.STANDARD -> DS.Size.navigationItemStandardHeight
     }
     val horizontalPad by animateDpAsState(
         targetValue = when (density) {
-            NavPillDensity.COMPACT -> if (showLabel) 11.dp else 9.dp
-            NavPillDensity.ICON_ONLY -> 12.dp
-            NavPillDensity.STANDARD -> if (showLabel) 14.dp else 11.dp
+            NavPillDensity.COMPACT -> if (showLabel) DS.Spacing.navigationItemCompactExpandedHorizontal else DS.Spacing.navigationItemCompactHorizontal
+            NavPillDensity.ICON_ONLY -> DS.Spacing.navigationItemIconOnlyHorizontal
+            NavPillDensity.STANDARD -> if (showLabel) DS.Spacing.navigationItemStandardExpandedHorizontal else DS.Spacing.navigationItemStandardHorizontal
         },
         animationSpec = DS.Motion.pop(),
         label = "island_item_pad",
@@ -222,7 +222,7 @@ fun RowScope.FloatingIslandNavItem(
                     ) + fadeOut(animationSpec = DS.Motion.fast()),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(DS.Spacing.navigationLabelGap))
                         Text(
                             text = label,
                             style = MaterialTheme.typography.labelMedium,

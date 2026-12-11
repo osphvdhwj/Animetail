@@ -67,6 +67,16 @@ object DS {
         val segmentedInset = 3.dp
         val segmentedHorizontal = 10.dp
         val segmentedVertical = 6.dp
+        val navigationBarHorizontal = 16.dp
+        val navigationBarVertical = 10.dp
+        val navigationContentHorizontal = 6.dp
+        val navigationContentVertical = 4.dp
+        val navigationItemCompactHorizontal = 9.dp
+        val navigationItemCompactExpandedHorizontal = 11.dp
+        val navigationItemIconOnlyHorizontal = 12.dp
+        val navigationItemStandardHorizontal = 11.dp
+        val navigationItemStandardExpandedHorizontal = 14.dp
+        val navigationLabelGap = 6.dp
     }
 
     /** Canonical component dimensions and touch-target sizes. */
@@ -81,6 +91,12 @@ object DS {
         val listRowMinimum = 56.dp
         val toolbar = 56.dp
         val navigationItem = 64.dp
+        val navigationBarCompactHeight = 46.dp
+        val navigationBarIconOnlyHeight = 48.dp
+        val navigationBarStandardHeight = 54.dp
+        val navigationItemCompactHeight = 38.dp
+        val navigationItemIconOnlyHeight = 40.dp
+        val navigationItemStandardHeight = 44.dp
     }
 
     /** Shared opacity values for overlays, disabled states, and subtle emphasis. */
@@ -130,6 +146,8 @@ object DS {
     val elevationMedium = 6.dp
     val elevationHigh = 10.dp
     val elevationIsland = 8.dp
+    val elevationSubtle = 1.dp
+    val elevationNavigation = 3.dp
 
     /**
      * Motion vocabulary. Expressive spring curves and emphasized easing curves.

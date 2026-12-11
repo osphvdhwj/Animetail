@@ -47,9 +47,7 @@ jobs:
 
       - name: Run repository-wide migration
         run: |
-          python tools/migrations/animetail_migrate.py \\
-            --mode "${{ inputs.mode }}" \\
-            --report migration-report.md
+          python tools/migrations/animetail_migrate.py --mode "${{ inputs.mode }}" --report migration-report.md
 
       - name: Validate patch formatting
         run: git diff --check

@@ -1,4 +1,4 @@
-﻿package eu.kanade.presentation.reader
+package eu.kanade.presentation.reader
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -9,7 +9,6 @@ import androidx.compose.material.icons.outlined.Photo
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -18,12 +17,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AdaptiveSheet
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.ActionButton
-import tachiyomi.presentation.core.components.material.padding
+import eu.kanade.presentation.design.DS
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -51,8 +49,8 @@ fun ReaderPageActionsDialog(
 
     AdaptiveSheet(onDismissRequest = onDismissRequest) {
         Row(
-            modifier = Modifier.padding(vertical = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+            modifier = Modifier.padding(vertical = DS.Spacing.lg),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
         ) {
             ActionButton(
                 modifier = Modifier.weight(1f),
@@ -102,7 +100,7 @@ fun ReaderPageActionsDialog(
         }
         if (hasExtraPage) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
             ) {
                 ActionButton(
                     modifier = Modifier.weight(1f),
@@ -133,7 +131,7 @@ fun ReaderPageActionsDialog(
                 )
             }
             Row(
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
             ) {
                 ActionButton(
                     modifier = Modifier.weight(1f),

@@ -1,4 +1,4 @@
-﻿package eu.kanade.presentation.reader.appbars
+package eu.kanade.presentation.reader.appbars
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -39,7 +39,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.design.DS
@@ -49,11 +48,10 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
-private val readerBarsSlideAnimationSpec = tween<IntOffset>(240, easing = DS.Motion.easing)
-private val readerBarsFadeAnimationSpec = tween<Float>(180)
+private val readerBarsSlideAnimationSpec = tween<IntOffset>(DS.Motion.durationNormal, easing = DS.Motion.easing)
+private val readerBarsFadeAnimationSpec = tween<Float>(DS.Motion.durationFast)
 
 @Composable
 @Suppress("LongMethod")
@@ -109,8 +107,8 @@ fun ReaderAppBars(
     // SY <--
 ) {
     val backgroundColor = MaterialTheme.colorScheme
-        .surfaceColorAtElevation(3.dp)
-        .copy(alpha = if (isSystemInDarkTheme()) 0.86f else 0.92f)
+        .surfaceColorAtElevation(DS.elevationNavigation)
+        .copy(alpha = if (isSystemInDarkTheme()) DS.Opacity.medium else DS.Opacity.overlay)
 
     Column(
         modifier = Modifier.fillMaxHeight(),
@@ -124,7 +122,7 @@ fun ReaderAppBars(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = DS.Spacing.md),
             ) {
                 if (fullscreen) {
                     Spacer(
@@ -133,7 +131,7 @@ fun ReaderAppBars(
                 }
                 Column(
                     modifier = Modifier
-                        .padding(top = 6.dp)
+                        .padding(top = DS.Spacing.compact)
                         .clip(DS.radiusBento)
                         .background(backgroundColor, DS.radiusBento)
                         .clickable(onClick = onClickTopAppBar),
@@ -225,7 +223,7 @@ fun ReaderAppBars(
                             fadeOut(readerBarsFadeAnimationSpec),
                     ) {
                         Row {
-                            Spacer(modifier = Modifier.width(MaterialTheme.padding.small))
+                            Spacer(modifier = Modifier.width(DS.Spacing.sm))
                             Box(
                                 modifier = Modifier.fillMaxHeight(),
                                 contentAlignment = Alignment.BottomCenter,
@@ -262,7 +260,7 @@ fun ReaderAppBars(
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(if (fullscreen) Modifier.navigationBarsPadding() else Modifier)
-                    .padding(bottom = 10.dp),
+                    .padding(bottom = DS.Spacing.md),
             ) {
                 if (chapterNavigatorType.isHorizontal()) {
                     ChapterNavigator(
@@ -277,7 +275,7 @@ fun ReaderAppBars(
                         onPageIndexChange = onPageIndexChange,
                         onPageIndexChangeFinished = onPageIndexChangeFinished,
                     )
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(DS.Spacing.md))
                 }
                 BottomReaderBar(
                     enabledButtons = enabledButtons,

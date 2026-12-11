@@ -1,4 +1,4 @@
-﻿package eu.kanade.presentation.reader.appbars
+package eu.kanade.presentation.reader.appbars
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -32,13 +32,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.design.DS
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -75,7 +72,7 @@ fun ExhUtils(
                         Modifier
                             .fillMaxWidth(0.5f)
                             .fillMaxHeight()
-                            .padding(5.dp)
+                            .padding(DS.Spacing.xs)
                             .clickable(enabled = isAutoScrollEnabled) { onToggleAutoscroll(!isAutoScroll) },
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
@@ -87,8 +84,6 @@ fun ExhUtils(
                             Text(
                                 text = stringResource(TLMR.strings.eh_autoscroll),
                                 color = MaterialTheme.colorScheme.onSurface,
-                                fontSize = 13.sp,
-                                fontFamily = FontFamily.SansSerif,
                                 style = MaterialTheme.typography.labelLarge,
                                 modifier = Modifier.fillMaxWidth(0.75f),
                                 textAlign = TextAlign.Center,
@@ -106,7 +101,7 @@ fun ExhUtils(
                         }
                     }
                     Row(
-                        Modifier.fillMaxWidth(0.9f).padding(5.dp),
+                        Modifier.fillMaxWidth(0.9f).padding(DS.Spacing.xs),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -151,8 +146,7 @@ fun ExhUtils(
                             Text(
                                 text = "?",
                                 color = MaterialTheme.colorScheme.onSurface,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleSmall,
                             )
                         }
                     }
@@ -162,7 +156,7 @@ fun ExhUtils(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row(
-                        Modifier.fillMaxWidth(0.5f).padding(5.dp),
+                        Modifier.fillMaxWidth(0.5f).padding(DS.Spacing.xs),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -173,8 +167,7 @@ fun ExhUtils(
                             Text(
                                 text = stringResource(TLMR.strings.eh_retry_all),
                                 color = MaterialTheme.colorScheme.onSurface,
-                                fontSize = 13.sp,
-                                fontFamily = FontFamily.SansSerif,
+                                style = MaterialTheme.typography.labelLarge,
                             )
                         }
                         TextButton(
@@ -184,8 +177,7 @@ fun ExhUtils(
                             Text(
                                 text = "?",
                                 color = MaterialTheme.colorScheme.onSurface,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleSmall,
                             )
                         }
                     }

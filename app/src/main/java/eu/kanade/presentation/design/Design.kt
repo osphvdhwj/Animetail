@@ -132,6 +132,7 @@ object DS {
         val paceCardSectionGap get() = CoreDS.Spacing.paceCardSectionGap
         val paceCardHeaderGap get() = CoreDS.Spacing.paceCardHeaderGap
         val statsCardHeaderGap get() = CoreDS.Spacing.statsCardHeaderGap
+        val episodeDownloadInset get() = CoreDS.Spacing.episodeDownloadInset
     }
 
     object Size {

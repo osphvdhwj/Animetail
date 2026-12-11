@@ -146,6 +146,7 @@ object DS {
         val paceCardSectionGap = 14.dp
         val paceCardHeaderGap = 10.dp
         val statsCardHeaderGap = 10.dp
+        val episodeDownloadInset = 10.dp
     }
 
     /** Canonical component dimensions and touch-target sizes. */

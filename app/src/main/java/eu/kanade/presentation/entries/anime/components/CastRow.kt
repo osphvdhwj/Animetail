@@ -50,7 +50,6 @@ import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
@@ -104,7 +103,7 @@ fun CastRow(
                     .scale(scale)
                     .animateItem()
                     .border(
-                        width = 1.5.dp,
+                        width = DS.strokeMedium,
                         brush = Brush.sweepGradient(
                             colors = listOf(
                                 MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),

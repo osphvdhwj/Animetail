@@ -27,8 +27,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.components.ArrowModifier
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.components.IndicatorModifier
@@ -220,8 +218,8 @@ private fun DownloadedIndicator(
             text = formatFileSize(fileSize),
             maxLines = 1,
             style = MaterialTheme.typography.bodyMedium
-                .copy(color = MaterialTheme.colorScheme.primary, fontSize = 12.sp),
-            modifier = Modifier.padding(all = 10.dp),
+                .copy(color = MaterialTheme.colorScheme.primary, fontSize = DS.TypeScale.compact),
+            modifier = Modifier.padding(all = DS.Spacing.episodeDownloadInset),
         )
     }
     // <-- AM (FILE_SIZE)

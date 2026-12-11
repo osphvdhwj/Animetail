@@ -17,6 +17,7 @@
 
 package eu.kanade.tachiyomi.ui.player.controls
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -68,7 +69,7 @@ fun BottomRightPlayerControls(
     onPipClick: () -> Unit,
     controlsShown: Boolean = true,
     modifier: Modifier = Modifier,
-    buttonSize: Dp = 45.dp,
+    buttonSize: Dp = DS.Size.playerControlButton,
     onFrameStep: (Boolean) -> Unit = {},
     onSnapshotClick: () -> Unit = {},
     onAspectLongClick: () -> Unit = {},
@@ -81,7 +82,7 @@ fun BottomRightPlayerControls(
 
     ControlsGroup(
         modifier = modifier.horizontalScroll(rememberScrollState()),
-        horizontalSpacing = 6.dp,
+        horizontalSpacing = DS.Spacing.compact,
     ) {
         if (skipIntroButton != null) {
             AniSkipOverlayPill(
@@ -112,7 +113,7 @@ fun BottomRightPlayerControls(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xxs),
                             ) {
                                 ControlsButton(
                                     text = "-1f",

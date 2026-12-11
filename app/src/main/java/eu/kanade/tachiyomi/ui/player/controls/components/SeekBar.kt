@@ -17,6 +17,7 @@
 
 package eu.kanade.tachiyomi.ui.player.controls.components
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -125,9 +126,9 @@ fun SeekbarWithTimers(
 
     val clickEvent = LocalPlayerButtonsClickEvent.current
     Row(
-        modifier = modifier.height(48.dp),
+        modifier = modifier.height(DS.Size.touchTarget),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
     ) {
         VideoTimer(
             value = position,
@@ -268,8 +269,8 @@ private fun MpvExSeekbar(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .offset(x = ((maxWidth - 56.dp).coerceAtLeast(0.dp) * progressFraction))
-                    .background(MaterialTheme.colorScheme.inverseSurface, RoundedCornerShape(6.dp))
-                    .padding(horizontal = 6.dp, vertical = 3.dp),
+                    .background(MaterialTheme.colorScheme.inverseSurface, RoundedCornerShape(DS.Spacing.compact))
+                    .padding(horizontal = DS.Spacing.compact, vertical = 3.dp),
                 color = MaterialTheme.colorScheme.inverseOnSurface,
                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
             )
@@ -284,13 +285,13 @@ private fun MpvExSeekbar(
             if (width <= 0f) return@Canvas
 
             val trackStrokePx = when (style) {
-                SeekbarStyle.Thick -> 14.dp.toPx()
-                SeekbarStyle.Standard -> 6.dp.toPx()
+                SeekbarStyle.Thick -> DS.Spacing.playerHudHorizontal.toPx()
+                SeekbarStyle.Standard -> DS.Spacing.compact.toPx()
                 SeekbarStyle.Wavy -> 4.5.dp.toPx()
             }
             val thumbWidthPx = 5.dp.toPx()
-            val thumbHeightPx = if (isDragging) 28.dp.toPx() else 24.dp.toPx()
-            val thumbGapPx = 4.dp.toPx()
+            val thumbHeightPx = if (isDragging) 28.dp.toPx() else DS.Spacing.xxl.toPx()
+            val thumbGapPx = DS.Spacing.xs.toPx()
 
             val thumbCenterX = (progressFraction * width).coerceIn(thumbWidthPx / 2f, width - thumbWidthPx / 2f)
             val activeEndX = (thumbCenterX - thumbGapPx - thumbWidthPx / 2f).coerceAtLeast(0f)
@@ -354,7 +355,7 @@ private fun MpvExSeekbar(
             }
 
             // 4. Chapter ticks
-            val dotRadius = if (style == SeekbarStyle.Thick) 2.5.dp.toPx() else 2.dp.toPx()
+            val dotRadius = if (style == SeekbarStyle.Thick) 2.5.dp.toPx() else DS.Spacing.xxs.toPx()
             chapters.forEach { segment ->
                 if (segment.start > 0f && segment.start < duration) {
                     val cx = (segment.start / duration).coerceIn(0f, 1f) * width
@@ -377,21 +378,21 @@ private fun MpvExSeekbar(
                         color = AB_LOOP_GOLD.copy(alpha = 0.72f),
                         start = Offset(aX, centerY),
                         end = Offset(bX, centerY),
-                        strokeWidth = (trackStrokePx + 2.dp.toPx()),
+                        strokeWidth = (trackStrokePx + DS.Spacing.xxs.toPx()),
                         cap = StrokeCap.Round,
                     )
                     drawRoundRect(
                         color = AB_LOOP_GOLD,
-                        topLeft = Offset(bX - 1.5.dp.toPx(), centerY - 10.dp.toPx()),
-                        size = Size(3.dp.toPx(), 20.dp.toPx()),
-                        cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()),
+                        topLeft = Offset(bX - 1.5.dp.toPx(), centerY - DS.Spacing.skipPillVertical.toPx()),
+                        size = Size(3.dp.toPx(), DS.Spacing.xl.toPx()),
+                        cornerRadius = CornerRadius(DS.Spacing.xxs.toPx(), DS.Spacing.xxs.toPx()),
                     )
                 }
                 drawRoundRect(
                     color = AB_LOOP_GOLD,
-                    topLeft = Offset(aX - 1.5.dp.toPx(), centerY - 10.dp.toPx()),
-                    size = Size(3.dp.toPx(), 20.dp.toPx()),
-                    cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()),
+                    topLeft = Offset(aX - 1.5.dp.toPx(), centerY - DS.Spacing.skipPillVertical.toPx()),
+                    size = Size(3.dp.toPx(), DS.Spacing.xl.toPx()),
+                    cornerRadius = CornerRadius(DS.Spacing.xxs.toPx(), DS.Spacing.xxs.toPx()),
                 )
             }
 

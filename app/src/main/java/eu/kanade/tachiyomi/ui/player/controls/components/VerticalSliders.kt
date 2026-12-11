@@ -165,7 +165,7 @@ fun BrightnessSlider(
     val brightnessPercent = (brightness * 100f).roundToInt()
     ControlsSurface(
         modifier = modifier,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(DS.Spacing.xxl),
         alpha = DS.Opacity.playerSurface,
     ) {
         Column(
@@ -218,11 +218,11 @@ fun VolumeSlider(
     val totalPercent = percentageInt + boostVolume
     ControlsSurface(
         modifier = modifier,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(DS.Spacing.xxl),
         alpha = 0.68f,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 16.dp),
+            modifier = Modifier.padding(horizontal = DS.Spacing.playerHudHorizontal, vertical = DS.Spacing.lg),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
         ) {

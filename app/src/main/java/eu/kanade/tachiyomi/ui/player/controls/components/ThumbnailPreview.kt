@@ -103,12 +103,12 @@ fun ThumbnailPreview(
 
                 val targetX = startInset + timerWidth + (seekbarWidth * progress)
 
-                val minX = startInset + 8.dp
-                val maxX = (screenWidth - previewWidth - endInset - 8.dp).coerceAtLeast(minX)
+                val minX = startInset + DS.Spacing.sm
+                val maxX = (screenWidth - previewWidth - endInset - DS.Spacing.sm).coerceAtLeast(minX)
 
                 val constrainedX = when {
                     targetX - previewWidth / 2 < minX -> minX
-                    targetX + previewWidth / 2 > screenWidth - endInset - 8.dp -> maxX
+                    targetX + previewWidth / 2 > screenWidth - endInset - DS.Spacing.sm -> maxX
                     else -> targetX - previewWidth / 2
                 }
 
@@ -138,10 +138,10 @@ fun ThumbnailPreview(
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .padding(8.dp)
+                            .padding(DS.Spacing.sm)
                             .clip(DS.radiusSmall)
                             .background(Color.Black.copy(alpha = 0.72f))
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                            .padding(horizontal = DS.Spacing.sm, vertical = DS.Spacing.xs),
                     ) {
                         Text(
                             text = timeLabel,
@@ -159,7 +159,7 @@ fun ThumbnailPreview(
                                 SizeTransform(clip = false)
                         },
                         contentAlignment = Alignment.CenterStart,
-                        modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
+                        modifier = Modifier.align(Alignment.BottomStart).padding(DS.Spacing.sm),
                         label = "ChapterNameAnimation",
                     ) { chapterName ->
                         if (chapterName?.name?.isEmpty() == false) {
@@ -167,7 +167,7 @@ fun ThumbnailPreview(
                                 modifier = Modifier
                                     .clip(DS.radiusSmall)
                                     .background(Color.Black.copy(alpha = 0.65f))
-                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                                    .padding(horizontal = DS.Spacing.sm, vertical = DS.Spacing.xs),
                             ) {
                                 Text(
                                     text = chapterName.name,

@@ -17,6 +17,7 @@
 
 package eu.kanade.tachiyomi.ui.player.controls.components.panels
 
+import eu.kanade.presentation.design.DS
 import android.content.res.Configuration.ORIENTATION_PORTRAIT
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -80,7 +81,7 @@ fun SubtitleSettingsPanel(
         if (orientation == ORIENTATION_PORTRAIT) {
             Column(
                 modifier = Modifier.constrainAs(subSettingsCards) {
-                    top.linkTo(parent.top, 32.dp)
+                    top.linkTo(parent.top, DS.Spacing.xxxl)
                     start.linkTo(parent.start)
                 },
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
@@ -117,11 +118,11 @@ fun SubtitleSettingsPanel(
                 modifier = Modifier
                     .constrainAs(subSettingsCards) {
                         top.linkTo(parent.top)
-                        end.linkTo(parent.end, 32.dp)
+                        end.linkTo(parent.end, DS.Spacing.xxxl)
                     }
                     .verticalScroll(rememberScrollState()),
             ) {
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(DS.Spacing.lg))
                 Row(
                     Modifier
                         .width(CARDS_MAX_WIDTH),
@@ -138,7 +139,7 @@ fun SubtitleSettingsPanel(
                     }
                 }
                 repeat(3) { cards(it, Modifier) }
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(DS.Spacing.lg))
             }
         }
     }

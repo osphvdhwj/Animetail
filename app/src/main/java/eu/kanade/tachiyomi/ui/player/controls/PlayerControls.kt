@@ -194,7 +194,7 @@ fun PlayerControls(
     val seekbarStyle by playerPreferences.seekbarStyle().collectAsState()
     val decoder by viewModel.currentDecoder.collectAsState()
     val isPortrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
-    val buttonSize = if (isPortrait) 48.dp else 45.dp
+    val buttonSize = if (isPortrait) DS.Size.touchTarget else DS.Size.playerControlButton
 
     val baseScheme = MaterialTheme.colorScheme
     val isSystemDark = isSystemInDarkTheme()
@@ -429,7 +429,7 @@ fun PlayerControls(
                         when {
                             areTopControlsVisible && hasStatusBadges -> top.linkTo(statusBadges.bottom, spacing.small)
                             areTopControlsVisible -> top.linkTo(topRightControls.bottom, spacing.small)
-                            else -> top.linkTo(parent.top, if (isPortrait) 32.dp else 64.dp)
+                            else -> top.linkTo(parent.top, if (isPortrait) DS.Spacing.xxxl else 64.dp)
                         }
                     },
                 ) {
@@ -669,14 +669,14 @@ fun PlayerControls(
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+                                    modifier = Modifier.padding(horizontal = DS.Spacing.md, vertical = DS.Spacing.compact),
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.ZoomOutMap,
                                         contentDescription = "Reset zoom",
                                         tint = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.size(14.dp),
+                                        modifier = Modifier.size(DS.Spacing.playerHudHorizontal),
                                     )
                                     Text(
                                         text = "${(videoZoomScale * 100f).toInt()}% • Reset",
@@ -696,14 +696,14 @@ fun PlayerControls(
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+                                    modifier = Modifier.padding(horizontal = DS.Spacing.md, vertical = DS.Spacing.compact),
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.Timer,
                                         contentDescription = "Sleep timer",
                                         tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(14.dp),
+                                        modifier = Modifier.size(DS.Spacing.playerHudHorizontal),
                                     )
                                     Text(
                                         text = DateUtils.formatElapsedTime(sleepTimerTimeRemaining.toLong()),
@@ -736,7 +736,7 @@ fun PlayerControls(
                         fadeOut(playerControlsExitAnimationSpec())
                     },
                     modifier = Modifier.constrainAs(bottomRightControls) {
-                        bottom.linkTo(seekbar.top, 6.dp)
+                        bottom.linkTo(seekbar.top, DS.Spacing.compact)
                         end.linkTo(seekbar.end)
                         if (isPortrait) {
                             start.linkTo(seekbar.start)
@@ -796,7 +796,7 @@ fun PlayerControls(
                             } else {
                                 seekbar.top
                             },
-                            margin = 10.dp,
+                            margin = DS.Spacing.skipPillVertical,
                         )
                         end.linkTo(parent.end)
                     },
@@ -820,11 +820,11 @@ fun PlayerControls(
                     },
                     modifier = Modifier.constrainAs(bottomLeftControls) {
                         if (isPortrait) {
-                            bottom.linkTo(bottomRightControls.top, 6.dp)
+                            bottom.linkTo(bottomRightControls.top, DS.Spacing.compact)
                             start.linkTo(seekbar.start)
                             end.linkTo(seekbar.end)
                         } else {
-                            bottom.linkTo(seekbar.top, 6.dp)
+                            bottom.linkTo(seekbar.top, DS.Spacing.compact)
                             start.linkTo(seekbar.start)
                             end.linkTo(bottomRightControls.start, spacing.small)
                         }

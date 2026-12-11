@@ -99,12 +99,12 @@ fun SpeedControlSlider(
         shape = DS.radiusHero,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        shadowElevation = 4.dp,
+        shadowElevation = DS.Spacing.xs,
     ) {
         Column(
             modifier = Modifier.padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.md),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -115,7 +115,7 @@ fun SpeedControlSlider(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(DS.Spacing.compact),
                 ) {
-                    AnimatedFastForwardIcon(iconSize = 18.dp, maxOffset = 2f)
+                    AnimatedFastForwardIcon(iconSize = DS.Spacing.skipPillTrailingGap, maxOffset = 2f)
                     Text(
                         text = "${formatSpeedBadge(currentSpeed)} Speed",
                         style = MaterialTheme.typography.titleSmall.copy(
@@ -130,7 +130,7 @@ fun SpeedControlSlider(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
                         .background(MaterialTheme.colorScheme.onSurface.copy(alpha = DS.Opacity.playerSliderTrack))
-                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                        .padding(horizontal = DS.Spacing.sm, vertical = DS.Spacing.xxs),
                 ) {
                     Text(
                         text = if (isLocked) "↑↓ Unlock speed" else "←→ Change · ↑↓ Lock",
@@ -146,7 +146,7 @@ fun SpeedControlSlider(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(4.dp)
+                    .height(DS.Spacing.xs)
                     .clip(RoundedCornerShape(50))
                     .background(MaterialTheme.colorScheme.onSurface.copy(alpha = DS.Opacity.playerSliderTrack)),
             ) {
@@ -173,7 +173,7 @@ fun SpeedControlSlider(
                                 if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else Color.Transparent,
                                 shape = CircleShape,
                             )
-                            .padding(horizontal = 7.dp, vertical = 2.dp),
+                            .padding(horizontal = 7.dp, vertical = DS.Spacing.xxs),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
@@ -211,14 +211,14 @@ fun CompactSpeedIndicator(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        shadowElevation = 4.dp,
+        shadowElevation = DS.Spacing.xs,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = DS.Spacing.playerHudHorizontal),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.compact),
         ) {
-            AnimatedFastForwardIcon(iconSize = 16.dp, maxOffset = 1.5f)
+            AnimatedFastForwardIcon(iconSize = DS.Spacing.lg, maxOffset = 1.5f)
             Text(
                 text = formatSpeedBadge(currentSpeed),
                 style = MaterialTheme.typography.bodyMedium.copy(

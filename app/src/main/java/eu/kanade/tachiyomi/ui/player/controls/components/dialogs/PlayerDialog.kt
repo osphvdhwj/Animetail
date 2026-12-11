@@ -45,10 +45,10 @@ fun PlayerDialog(
             shape = DS.radiusBento,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             contentColor = MaterialTheme.colorScheme.onSurface,
-            tonalElevation = 6.dp,
+            tonalElevation = DS.Spacing.compact,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.padding(DS.Spacing.lg)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleLarge,

@@ -17,6 +17,7 @@
 
 package eu.kanade.tachiyomi.ui.player.controls.components.panels
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -99,7 +100,7 @@ fun AudioDelayCardTitle(
             Icon(
                 Icons.Default.Close,
                 null,
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(DS.Spacing.xxxl),
             )
         }
     }

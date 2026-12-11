@@ -17,6 +17,7 @@
 
 package eu.kanade.tachiyomi.ui.player.controls.components.panels
 
+import eu.kanade.presentation.design.DS
 import android.annotation.SuppressLint
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -94,7 +95,7 @@ fun SubtitleSettingsTypographyCard(
     val fonts by remember { mutableStateOf(mutableListOf(preferences.subtitleFont().defaultValue())) }
     var fontsLoadingIndicator: (@Composable () -> Unit)? by remember {
         val indicator: (@Composable () -> Unit) = {
-            CircularProgressIndicator(Modifier.size(32.dp))
+            CircularProgressIndicator(Modifier.size(DS.Spacing.xxxl))
         }
         mutableStateOf(indicator)
     }
@@ -178,7 +179,7 @@ fun SubtitleSettingsTypographyCard(
                     Icon(
                         Icons.Default.FormatBold,
                         null,
-                        modifier = Modifier.size(32.dp),
+                        modifier = Modifier.size(DS.Spacing.xxxl),
                     )
                 }
                 IconToggleButton(
@@ -192,7 +193,7 @@ fun SubtitleSettingsTypographyCard(
                     Icon(
                         Icons.Default.FormatItalic,
                         null,
-                        modifier = Modifier.size(32.dp),
+                        modifier = Modifier.size(DS.Spacing.xxxl),
                     )
                 }
                 SubtitleJustification.entries.minus(SubtitleJustification.Auto).forEach { justification ->
@@ -248,7 +249,7 @@ fun SubtitleSettingsTypographyCard(
                 Icon(
                     painterResource(R.drawable.outline_brand_family_24),
                     null,
-                    modifier = Modifier.size(32.dp),
+                    modifier = Modifier.size(DS.Spacing.xxxl),
                 )
                 ExposedTextDropDownMenu(
                     selectedValue = font,

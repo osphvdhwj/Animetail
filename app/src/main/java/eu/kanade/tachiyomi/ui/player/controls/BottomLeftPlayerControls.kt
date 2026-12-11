@@ -59,7 +59,7 @@ fun BottomLeftPlayerControls(
     onPlaybackSpeedChange: (Float) -> Unit,
     onOpenSheet: (Sheets) -> Unit,
     modifier: Modifier = Modifier,
-    buttonSize: Dp = 45.dp,
+    buttonSize: Dp = DS.Size.playerControlButton,
     loopFileEnabled: Boolean = false,
     onToggleLoopFile: () -> Unit = {},
     abLoopState: ABLoopState = ABLoopState(),

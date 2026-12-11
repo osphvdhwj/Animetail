@@ -17,6 +17,7 @@
 
 package eu.kanade.tachiyomi.ui.player.controls.components
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -51,14 +52,14 @@ fun PlayerUpdate(
 ) {
     ControlsSurface(
         modifier = modifier
-            .height(45.dp)
+            .height(DS.Size.playerControlButton)
             .animateContentSize(),
         shape = RoundedCornerShape(50),
         hideBackground = false,
         alpha = 0.68f,
     ) {
         Box(
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier.padding(horizontal = DS.Spacing.lg),
             contentAlignment = Alignment.Center,
         ) {
             content()
@@ -104,13 +105,13 @@ fun SeekPlayerUpdate(
         alpha = 0.72f,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = DS.Spacing.skipPillTrailingGap, vertical = DS.Spacing.skipPillVertical),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(DS.Spacing.compact),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
             ) {
                 Text(
                     text = Utils.prettyTime(targetSec),
@@ -124,7 +125,7 @@ fun SeekPlayerUpdate(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
                         .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
-                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                        .padding(horizontal = DS.Spacing.sm, vertical = DS.Spacing.xxs),
                 ) {
                     Text(
                         text = deltaText,
@@ -140,7 +141,7 @@ fun SeekPlayerUpdate(
                 Box(
                     modifier = Modifier
                         .width(148.dp)
-                        .height(4.dp)
+                        .height(DS.Spacing.xs)
                         .clip(RoundedCornerShape(50))
                         .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)),
                 ) {
@@ -175,7 +176,7 @@ fun SpeedPlayerUpdate(
                 onClickLabel = if (isLocked) "Unlock playback speed" else "Lock playback speed",
                 onClick = onToggleLock,
             )
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.sm),
         color = Color.White,
         style = MaterialTheme.typography.headlineMedium.copy(
             fontFamily = FontFamily.Monospace,

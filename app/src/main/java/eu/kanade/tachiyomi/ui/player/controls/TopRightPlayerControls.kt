@@ -1,5 +1,6 @@
 ﻿package eu.kanade.tachiyomi.ui.player.controls
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -49,7 +50,7 @@ fun TopRightPlayerControls(
     isCastEnabled: () -> Boolean,
 
     modifier: Modifier = Modifier,
-    buttonSize: Dp = 45.dp,
+    buttonSize: Dp = DS.Size.playerControlButton,
     isPortrait: Boolean = false,
     compactPortraitControls: Boolean = true,
     showDecoderButton: Boolean = true,
@@ -74,7 +75,7 @@ fun TopRightPlayerControls(
                 shape = RoundedCornerShape(50),
             ) {
                 Box(
-                    modifier = Modifier.padding(horizontal = 8.dp),
+                    modifier = Modifier.padding(horizontal = DS.Spacing.sm),
                     contentAlignment = Alignment.Center,
                 ) {
                     AutoPlaySwitch(

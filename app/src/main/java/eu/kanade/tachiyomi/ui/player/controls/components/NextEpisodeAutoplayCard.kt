@@ -73,8 +73,8 @@ fun NextEpisodeAutoplayCard(
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f), DS.radiusCard),
         ) {
             Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(DS.Spacing.playerHudHorizontal),
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
             ) {
                 // Header row with countdown and dismiss
                 Row(
@@ -84,13 +84,13 @@ fun NextEpisodeAutoplayCard(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.compact),
                     ) {
                         Icon(
                             imageVector = Icons.Default.SkipNext,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(DS.Spacing.skipPillTrailingGap),
                         )
                         Text(
                             text = "Up Next in ${countdownSeconds}s",
@@ -104,13 +104,13 @@ fun NextEpisodeAutoplayCard(
                         onClick = onDismiss,
                         modifier = Modifier
                             .defaultMinSize(minWidth = 40.dp, minHeight = 40.dp)
-                            .size(32.dp),
+                            .size(DS.Spacing.xxxl),
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = stringResource(MR.strings.action_cancel),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.size(DS.Spacing.lg),
                         )
                     }
                 }
@@ -136,24 +136,24 @@ fun NextEpisodeAutoplayCard(
                     progress = { progress.coerceIn(0f, 1f) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(4.dp)
+                        .height(DS.Spacing.xs)
                         .clip(DS.radiusPill),
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 )
 
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(DS.Spacing.xxs))
 
                 // Action buttons
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
                 ) {
                     OutlinedButton(
                         onClick = onDismiss,
                         modifier = Modifier.weight(1f),
                         shape = DS.radiusPill,
-                        contentPadding = PaddingValues(vertical = 6.dp),
+                        contentPadding = PaddingValues(vertical = DS.Spacing.compact),
                     ) {
                         Text(
                             text = stringResource(MR.strings.action_cancel),
@@ -169,7 +169,7 @@ fun NextEpisodeAutoplayCard(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary,
                         ),
-                        contentPadding = PaddingValues(vertical = 6.dp),
+                        contentPadding = PaddingValues(vertical = DS.Spacing.compact),
                     ) {
                         Text(
                             text = "Play Now",

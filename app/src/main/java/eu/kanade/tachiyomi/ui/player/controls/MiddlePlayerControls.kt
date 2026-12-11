@@ -1,5 +1,6 @@
 ﻿package eu.kanade.tachiyomi.ui.player.controls
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -58,7 +59,7 @@ fun MiddlePlayerControls(
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(24.dp),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xxl),
     ) {
         AnimatedVisibility(
             visible = controlsShown && !areControlsLocked && gestureSeekAmount == null,
@@ -123,7 +124,7 @@ fun MiddlePlayerControls(
                         ) {
                             Image(
                                 painter = rememberAnimatedVectorPainter(icon, !paused),
-                                modifier = Modifier.size(32.dp),
+                                modifier = Modifier.size(DS.Spacing.xxxl),
                                 contentDescription = null,
                                 colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
                             )

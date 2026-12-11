@@ -1,5 +1,6 @@
 ﻿package eu.kanade.tachiyomi.ui.player.controls
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
@@ -33,7 +34,7 @@ fun TopLeftPlayerControls(
     onTitleClick: () -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
-    buttonSize: Dp = 45.dp,
+    buttonSize: Dp = DS.Size.playerControlButton,
 ) {
     ControlsGroup(modifier = modifier) {
         ControlsButton(
@@ -50,7 +51,7 @@ fun TopLeftPlayerControls(
                 shape = RoundedCornerShape(50),
             ) {
                 Box(
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(horizontal = DS.Spacing.lg),
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     val titleText = buildAnnotatedString {

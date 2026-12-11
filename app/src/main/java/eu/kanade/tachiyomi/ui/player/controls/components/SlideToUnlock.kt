@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.player.controls.components
 
+import eu.kanade.presentation.design.DS
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -57,7 +58,7 @@ fun SlideToUnlock(
     val trackWidth = 200.dp
     val trackHeight = 64.dp
     val thumbSize = 56.dp
-    val thumbPadding = 4.dp
+    val thumbPadding = DS.Spacing.xs
 
     val maxDragPx = with(density) { (trackWidth - thumbSize - thumbPadding * 2).toPx() }
     val dragOffset = remember { Animatable(0f) }
@@ -81,7 +82,7 @@ fun SlideToUnlock(
                 onClickLabel = "Unlock player controls",
                 onClick = ::unlock,
             ),
-        shape = RoundedCornerShape(32.dp),
+        shape = RoundedCornerShape(DS.Spacing.xxxl),
         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.80f),
     ) {
         Box(
@@ -97,7 +98,7 @@ fun SlideToUnlock(
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .padding(start = 24.dp)
+                    .padding(start = DS.Spacing.xxl)
                     .alpha(textAlpha),
             )
 
@@ -126,7 +127,7 @@ fun SlideToUnlock(
                     ),
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.primary,
-                shadowElevation = 4.dp,
+                shadowElevation = DS.Spacing.xs,
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Crossfade(
@@ -137,7 +138,7 @@ fun SlideToUnlock(
                             imageVector = if (unlocked) Icons.Filled.LockOpen else Icons.Filled.Lock,
                             contentDescription = "Slide to Unlock",
                             tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(DS.Spacing.xxl),
                         )
                     }
                 }

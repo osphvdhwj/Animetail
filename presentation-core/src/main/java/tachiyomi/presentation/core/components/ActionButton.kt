@@ -13,7 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.design.DS
 
 @Composable
@@ -29,7 +28,7 @@ fun ActionButton(
         onClick = onClick,
     ) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+            verticalArrangement = Arrangement.spacedBy(DS.Spacing.inline),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Icon(

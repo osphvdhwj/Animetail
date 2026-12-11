@@ -59,6 +59,12 @@ object DS {
         val screenVertical get() = CoreDS.Spacing.screenVertical
         val listItemVertical get() = CoreDS.Spacing.listItemVertical
         val compactItemVertical get() = CoreDS.Spacing.compactItemVertical
+        val tight get() = CoreDS.Spacing.tight
+        val inline get() = CoreDS.Spacing.inline
+        val pillHorizontal get() = CoreDS.Spacing.pillHorizontal
+        val pillVertical get() = CoreDS.Spacing.pillVertical
+        val settingsItemHorizontal get() = CoreDS.Spacing.settingsItemHorizontal
+        val settingsItemVertical get() = CoreDS.Spacing.settingsItemVertical
     }
 
     object Size {

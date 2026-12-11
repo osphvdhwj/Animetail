@@ -58,6 +58,12 @@ object DS {
         val screenVertical = 16.dp
         val listItemVertical = 12.dp
         val compactItemVertical = 8.dp
+        val tight = 2.dp
+        val inline = 4.dp
+        val pillHorizontal = 8.dp
+        val pillVertical = 2.dp
+        val settingsItemHorizontal = 24.dp
+        val settingsItemVertical = 10.dp
     }
 
     /** Canonical component dimensions and touch-target sizes. */

@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.dp
 import tachiyomi.presentation.core.design.DS
 
 @Composable
@@ -30,7 +29,7 @@ fun Pill(
         contentColor = contentColor,
     ) {
         Box(
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+            modifier = Modifier.padding(horizontal = DS.Spacing.pillHorizontal, vertical = DS.Spacing.pillVertical),
             contentAlignment = Alignment.Center,
         ) {
             Text(

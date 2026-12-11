@@ -77,8 +77,8 @@ import tachiyomi.presentation.core.theme.header
 import tachiyomi.presentation.core.util.collectAsState
 
 object SettingsItemsPaddings {
-    val Horizontal = 24.dp
-    val Vertical = 10.dp
+    val Horizontal = DS.Spacing.settingsItemHorizontal
+    val Vertical = DS.Spacing.settingsItemVertical
 }
 
 @Composable

@@ -14,11 +14,12 @@ import androidx.compose.ui.unit.Dp
 import dev.icerock.moko.resources.StringResource
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.design.DS
 
 @Composable
 fun LazyItemScope.SectionCard(
     titleRes: StringResource? = null,
-    horizontalPadding: Dp = MaterialTheme.padding.medium,
+    horizontalPadding: Dp = DS.Spacing.lg,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     SectionCard(
@@ -38,7 +39,7 @@ fun LazyItemScope.SectionCard(
         Text(
             modifier = Modifier.padding(
                 horizontal = horizontalPadding,
-                vertical = MaterialTheme.padding.small,
+                vertical = DS.Spacing.sm,
             ),
             text = title,
             style = MaterialTheme.typography.titleSmall,

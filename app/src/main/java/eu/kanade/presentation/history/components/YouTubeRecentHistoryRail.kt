@@ -68,19 +68,19 @@ fun YouTubeRecentHistoryRail(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
     ) {
         // Section Header with "View All"
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = DS.Spacing.lg),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
             ) {
                 Icon(
                     imageVector = Icons.Outlined.History,
@@ -103,7 +103,7 @@ fun YouTubeRecentHistoryRail(
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold,
                 )
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(DS.Spacing.xs))
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
                     contentDescription = "View all history",
@@ -114,8 +114,8 @@ fun YouTubeRecentHistoryRail(
         }
 
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = DS.Spacing.lg),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.md),
             modifier = Modifier.fillMaxWidth(),
         ) {
             items(
@@ -139,7 +139,7 @@ private fun YouTubeHistoryCard(
             .width(160.dp)
             .clip(DS.radiusMedium)
             .clickable(onClick = item.onClick)
-            .padding(4.dp),
+            .padding(DS.Spacing.xs),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Box(
@@ -176,7 +176,7 @@ private fun YouTubeHistoryCard(
                     contentColor = Color.White,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(6.dp)
+                        .padding(DS.Spacing.compact)
                         .size(30.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -211,7 +211,7 @@ private fun YouTubeHistoryCard(
             fontWeight = FontWeight.Bold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            lineHeight = 16.sp,
+            lineHeight = DS.TypeScale.compactLabel,
         )
 
         Text(

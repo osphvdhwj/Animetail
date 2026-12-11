@@ -241,7 +241,7 @@ fun HomeFeedScreen(
                     modifier = modifier
                         .fillMaxSize()
                         .padding(topHorizontalPadding),
-                    contentPadding = PaddingValues(bottom = maxOf(104.dp, 88.dp + navBottomInset)),
+                    contentPadding = PaddingValues(bottom = maxOf(DS.navIslandBottomClearance + DS.Spacing.xs, DS.Size.navigationBarHeight + DS.Spacing.xs + navBottomInset)),
                     verticalArrangement = Arrangement.spacedBy(DS.Spacing.lg),
                 ) {
                     item(

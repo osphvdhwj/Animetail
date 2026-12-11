@@ -58,11 +58,11 @@ fun MediaFormatBadge(
         shape = DS.radiusSmall,
         color = mediaType.color.copy(alpha = 0.95f),
         contentColor = Color.White,
-        shadowElevation = 2.dp,
+        shadowElevation = DS.elevationLow,
         border = BorderStroke(DS.strokeHairline, Color.White.copy(alpha = 0.25f)),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = DS.Spacing.compact, vertical = 3.dp),
+            modifier = Modifier.padding(horizontal = DS.Spacing.compact, vertical = DS.Spacing.xxs),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
         ) {
@@ -76,7 +76,7 @@ fun MediaFormatBadge(
                 text = badgeLabel,
                 color = Color.White,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 10.sp,
+                    fontSize = DS.TypeScale.badge,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.5.sp,
                 ),
@@ -103,7 +103,7 @@ fun RatingBadge(
         Row(
             modifier = Modifier.padding(horizontal = DS.Spacing.xs, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xxs),
         ) {
             Icon(
                 imageVector = Icons.Default.Star,
@@ -163,7 +163,7 @@ fun MediaPosterCard(
             }
         }
 
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(DS.Spacing.compact))
 
         Text(
             text = item.title,
@@ -207,7 +207,7 @@ fun ContinueWatchingReadingCard(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = DS.elevationSubtle),
     ) {
         Column {
             Box(
@@ -290,7 +290,7 @@ fun ContinueWatchingReadingCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(horizontal = DS.Spacing.md, vertical = DS.Spacing.sm + DS.Spacing.xxs),
             ) {
                 Text(
                     text = title,
@@ -300,7 +300,7 @@ fun ContinueWatchingReadingCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(DS.Spacing.xxs))
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,

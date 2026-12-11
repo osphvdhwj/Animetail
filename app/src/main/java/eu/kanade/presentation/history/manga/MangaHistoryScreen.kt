@@ -160,7 +160,7 @@ private fun MangaHistoryScreenContent(
         stickyHeader(key = "history_quick_filters") {
             androidx.compose.material3.Surface(
                 color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 1.dp,
+                shadowElevation = DS.elevationSubtle,
             ) {
                 HistoryQuickFilterBar(
                 selectedFilter = selectedFilter,

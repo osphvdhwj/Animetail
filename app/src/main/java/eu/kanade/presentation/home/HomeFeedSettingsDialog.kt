@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.design.DS
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.components.TabbedDialog
 import eu.kanade.presentation.components.TabbedDialogPaddings
@@ -54,12 +55,12 @@ private fun <T> CompactSegmentedControl(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-        shape = RoundedCornerShape(8.dp),
+        shape = DS.radiusSmall,
         modifier = modifier.fillMaxWidth(),
     ) {
         Row(
             modifier = Modifier.padding(2.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xxs),
         ) {
             options.forEach { (value, label) ->
                 val isSelected = value == selected
@@ -75,7 +76,7 @@ private fun <T> CompactSegmentedControl(
                 }
                 Surface(
                     color = surfaceColor,
-                    shape = RoundedCornerShape(6.dp),
+                    shape = DS.radiusSmall,
                     modifier = Modifier
                         .weight(1f)
                         .clickable { onSelect(value) },
@@ -87,8 +88,8 @@ private fun <T> CompactSegmentedControl(
                         color = textColor,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         maxLines = 1,
-                        fontSize = 11.sp,
-                        modifier = Modifier.padding(vertical = 6.dp, horizontal = 2.dp),
+                        fontSize = DS.TypeScale.compactLabel,
+                        modifier = Modifier.padding(vertical = DS.Spacing.compact, horizontal = DS.Spacing.xxs),
                     )
                 }
             }
@@ -165,7 +166,7 @@ private fun ContentFilterTab(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.compact),
     ) {
         CompactSegmentedControl(
             options = listOf(
@@ -182,7 +183,7 @@ private fun ContentFilterTab(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.compact),
     ) {
         CompactSegmentedControl(
             options = listOf(
@@ -231,7 +232,7 @@ private fun FeaturedSettingsTab(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.compact),
     ) {
         CompactSegmentedControl(
             options = listOf(

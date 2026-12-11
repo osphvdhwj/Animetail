@@ -83,8 +83,8 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.time.Clock
 
-private val COVER_SHAPE = RoundedCornerShape(11.dp)
-private val ROW_SHAPE = RoundedCornerShape(16.dp)
+private val COVER_SHAPE = DS.radiusSmall
+private val ROW_SHAPE = DS.radiusCard
 
 internal enum class HistoryTimeFilter(val label: String) {
     ALL("All"),
@@ -156,7 +156,7 @@ internal fun HistoryQuickFilterBar(
         items(HistoryTimeFilter.entries, key = { it.name }) { filter ->
             val selected = filter == selectedFilter
             Surface(
-                shape = RoundedCornerShape(8.dp),
+                shape = DS.radiusSmall,
                 color = if (selected) {
                     MaterialTheme.colorScheme.secondaryContainer
                 } else {
@@ -178,7 +178,7 @@ internal fun HistoryQuickFilterBar(
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = DS.Spacing.compact),
+                    modifier = Modifier.padding(horizontal = DS.Spacing.md + DS.Spacing.xxs, vertical = DS.Spacing.compact),
                 )
             }
         }
@@ -187,7 +187,7 @@ internal fun HistoryQuickFilterBar(
         item(key = "history_sort_chip") {
             Box {
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = DS.radiusSmall,
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     border = BorderStroke(DS.strokeHairline, MaterialTheme.colorScheme.outlineVariant),
                     onClick = { showSortMenu = true },
@@ -240,7 +240,7 @@ internal fun HistoryQuickFilterBar(
         // Compact vs Comfortable density toggle
         item(key = "history_density_toggle") {
             Surface(
-                shape = RoundedCornerShape(8.dp),
+                shape = DS.radiusSmall,
                 color = if (compactMode) {
                     MaterialTheme.colorScheme.secondaryContainer
                 } else {
@@ -273,7 +273,7 @@ internal fun HistoryQuickFilterBar(
                 text = "$entryCount",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
+                modifier = Modifier.padding(horizontal = DS.Spacing.compact, vertical = DS.Spacing.compact),
             )
         }
     }
@@ -440,7 +440,7 @@ internal fun HistoryMediaCard(
                                 fontWeight = FontWeight.SemiBold,
                                 color = swipeVisual.contentColor,
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(DS.Spacing.sm))
                             Icon(
                                 imageVector = swipeVisual.icon,
                                 contentDescription = swipeVisual.label,
@@ -478,7 +478,7 @@ internal fun HistoryMediaCard(
                             }
                         },
                     )
-                    .padding(horizontal = DS.Spacing.sm, vertical = if (compact) 10.dp else DS.Spacing.md),
+                    .padding(horizontal = DS.Spacing.sm, vertical = if (compact) DS.Spacing.md + DS.Spacing.xxs else DS.Spacing.md),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
@@ -582,7 +582,7 @@ internal fun HistoryMediaCard(
                     }
                 }
 
-                Spacer(modifier = Modifier.width(10.dp))
+                Spacer(modifier = Modifier.width(DS.Spacing.md + DS.Spacing.xxs))
 
                 // Selection indicator in multi-select mode, or Delete / Options trigger
                 if (selectionMode) {
@@ -621,7 +621,7 @@ internal fun HistoryMediaCard(
         }
 
         HorizontalDivider(
-            modifier = Modifier.padding(start = if (compact) 68.dp else 90.dp, end = 8.dp),
+            modifier = Modifier.padding(start = if (compact) 68.dp else 90.dp, end = DS.Spacing.sm),
             thickness = DS.strokeHairline,
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
         )

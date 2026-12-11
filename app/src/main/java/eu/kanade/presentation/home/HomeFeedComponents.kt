@@ -34,10 +34,10 @@ fun SectionHeader(
     Text(
         text = title,
         style = MaterialTheme.typography.titleMedium.copy(
-            fontSize = 18.sp,
+            fontSize = DS.TypeScale.toolbarSearch,
             fontWeight = FontWeight.Bold,
         ),
-        modifier = modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = modifier.padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.md),
     )
 }
 
@@ -50,8 +50,8 @@ fun MediaFormatFilterChips(
     val mediaTypes = remember { MediaType.entries.toTypedArray() }
     LazyRow(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(horizontal = DS.Spacing.lg, vertical = DS.Spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
     ) {
         items(
             items = mediaTypes,
@@ -113,8 +113,8 @@ fun GenreFilterChips(
 ) {
     LazyRow(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        contentPadding = PaddingValues(horizontal = DS.Spacing.lg, vertical = DS.Spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.compact),
     ) {
         items(
             items = POPULAR_GENRES,
@@ -173,8 +173,8 @@ fun HomeFeedSection(
         Column(modifier = modifier) {
             SectionHeader(title = title)
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(horizontal = DS.Spacing.lg),
+                horizontalArrangement = Arrangement.spacedBy(DS.Spacing.md),
             ) {
                 itemsIndexed(
                     items = filteredItems,

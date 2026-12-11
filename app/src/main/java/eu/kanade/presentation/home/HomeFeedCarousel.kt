@@ -108,8 +108,8 @@ fun HeroMediaCarousel(
             Row(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 12.dp, end = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    .padding(top = DS.Spacing.md, end = DS.Spacing.md),
+                horizontalArrangement = Arrangement.spacedBy(DS.Spacing.compact),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (onToggleAutoScroll != null) {
@@ -137,7 +137,7 @@ fun HeroMediaCarousel(
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.compact),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         repeat(displayList.size) { index ->
@@ -183,7 +183,7 @@ fun HeroMediaBanner(
             .fillMaxWidth()
             .height(270.dp),
         shape = DS.radiusHero,
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = DS.elevationLow),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             AsyncImage(
@@ -222,11 +222,11 @@ fun HeroMediaBanner(
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(16.dp),
+                    .padding(DS.Spacing.lg),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
                 ) {
                     MediaFormatBadge(mediaType = mediaType)
 
@@ -271,7 +271,7 @@ fun HeroMediaBanner(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(DS.Spacing.compact))
 
                 Text(
                     text = title,
@@ -284,7 +284,7 @@ fun HeroMediaBanner(
                     overflow = TextOverflow.Ellipsis,
                 )
 
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(DS.Spacing.xxs))
 
                 Text(
                     text = genres,
@@ -295,7 +295,7 @@ fun HeroMediaBanner(
                 )
 
                 if (synopsis.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(2.dp))
+                    Spacer(modifier = Modifier.height(DS.Spacing.xxs))
                     Text(
                         text = synopsis,
                         style = MaterialTheme.typography.bodySmall,
@@ -305,7 +305,7 @@ fun HeroMediaBanner(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(DS.Spacing.md + DS.Spacing.xxs))
 
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -315,7 +315,7 @@ fun HeroMediaBanner(
                         onClick = onPrimaryAction,
                         colors = ButtonDefaults.buttonColors(containerColor = mediaType.color),
                         shape = DS.radiusPill,
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        contentPadding = PaddingValues(horizontal = DS.Spacing.lg, vertical = DS.Spacing.sm),
                     ) {
                         Icon(
                             imageVector = if (mediaType == MediaType.MANGA) Icons.Default.Book else Icons.Default.PlayArrow,
@@ -342,7 +342,7 @@ fun HeroMediaBanner(
                                 containerColor = Color.Black.copy(alpha = 0.48f),
                                 contentColor = Color.White,
                             ),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                            contentPadding = PaddingValues(horizontal = DS.Spacing.md + DS.Spacing.xxs, vertical = DS.Spacing.sm),
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Info,

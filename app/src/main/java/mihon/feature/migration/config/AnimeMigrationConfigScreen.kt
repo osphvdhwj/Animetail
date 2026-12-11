@@ -1,7 +1,6 @@
 package mihon.feature.migration.config
 
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -40,6 +39,7 @@ import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.presentation.browse.anime.components.AnimeSourceIcon
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
+import eu.kanade.presentation.design.bouncyClickable
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.ui.browse.anime.migration.search.MigrateAnimeSearchScreen
@@ -287,7 +287,7 @@ private fun ReorderableCollectionItemScope.MigrationSourceItem(
     onSelect: () -> Unit,
 ) {
     ListItem(
-        modifier = Modifier.clickable(onClick = onSelect),
+        modifier = Modifier.bouncyClickable(onClick = onSelect),
         supportingContent = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

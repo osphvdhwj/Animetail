@@ -2,7 +2,6 @@ package eu.kanade.tachiyomi.ui.discover.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,6 +43,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.design.bouncyClickable
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -226,7 +226,7 @@ private fun HubFeatureCard(
         color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = modifier
             .clip(DS.radiusCard)
-            .clickable(onClick = onClick),
+            .bouncyClickable(onClick = onClick),
     ) {
         Row(
             modifier = Modifier.padding(12.dp),

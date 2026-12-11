@@ -2,7 +2,6 @@ package mihon.feature.upcoming.components.calendar
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.offset
@@ -19,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.design.bouncyClickable
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -52,7 +52,7 @@ fun CalendarDay(
                 },
             )
             .clip(shape = CircleShape)
-            .clickable(onClick = onDayClick)
+            .bouncyClickable(onClick = onDayClick)
             .circleLayout(),
         contentAlignment = Alignment.Center,
     ) {

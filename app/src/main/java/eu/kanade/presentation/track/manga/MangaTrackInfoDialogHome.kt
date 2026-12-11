@@ -2,7 +2,6 @@ package eu.kanade.presentation.track.manga
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -55,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyClickable
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.presentation.track.components.TrackLogoIcon
 import eu.kanade.tachiyomi.data.track.MangaTracker
@@ -290,7 +290,7 @@ fun TrackDetailsItem(
     Box(
         modifier = modifier
             .clip(DS.radiusMedium)
-            .clickable(onClick = onClick)
+            .bouncyClickable(onClick = onClick)
             .fillMaxHeight()
             .padding(DS.Spacing.md),
         contentAlignment = Alignment.Center,

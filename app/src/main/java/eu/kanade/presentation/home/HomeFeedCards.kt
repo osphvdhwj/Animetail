@@ -1,9 +1,9 @@
 package eu.kanade.presentation.home
 
 import androidx.compose.foundation.BorderStroke
+import eu.kanade.presentation.design.bouncyClickable
 import eu.kanade.presentation.design.glassSurface
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
@@ -138,7 +138,7 @@ fun MediaPosterCard(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             )
             .clip(DS.radiusCard)
-            .clickable(onClick = onClick)
+            .bouncyClickable(onClick = onClick)
             .padding(bottom = 4.dp),
     ) {
         Surface(
@@ -212,7 +212,7 @@ fun ContinueWatchingReadingCard(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 borderWidth = DS.strokeHairline,
             )
-            .clickable(onClick = onClick),
+            .bouncyClickable(onClick = onClick),
         shape = DS.radiusCard,
         colors = CardDefaults.cardColors(
             containerColor = Color.Transparent,

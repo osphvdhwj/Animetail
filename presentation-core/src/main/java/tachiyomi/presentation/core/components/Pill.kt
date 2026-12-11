@@ -29,7 +29,10 @@ fun Pill(
         contentColor = contentColor,
     ) {
         Box(
-            modifier = Modifier.padding(horizontal = DS.Spacing.pillHorizontal, vertical = DS.Spacing.pillVertical),
+            modifier = Modifier.padding(
+                horizontal = DS.Spacing.pillHorizontal,
+                vertical = DS.Spacing.pillVertical,
+            ),
             contentAlignment = Alignment.Center,
         ) {
             Text(

@@ -4,6 +4,7 @@ import dev.zacsweers.metro.Inject
 import eu.kanade.domain.entries.anime.model.toDomainAnime
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.model.SAnime
+import eu.kanade.tachiyomi.rust.RustCoreEngine
 import tachiyomi.domain.entries.anime.interactor.NetworkToLocalAnime
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.anime.model.NoSeasonsException
@@ -11,7 +12,6 @@ import tachiyomi.domain.entries.anime.model.toAnimeUpdate
 import tachiyomi.domain.entries.anime.repository.AnimeRepository
 import tachiyomi.domain.items.season.interactor.GetAnimeSeasonsByParentId
 import tachiyomi.domain.items.season.interactor.ShouldUpdateDbSeason
-import tachiyomi.domain.items.season.service.SeasonRecognition
 import tachiyomi.source.local.entries.anime.isLocal
 import java.time.ZonedDateTime
 
@@ -57,7 +57,7 @@ class SyncSeasonsWithSource(
             var season = sourceSeason
 
             // Recognize season number for the season
-            val seasonNumber = SeasonRecognition.parseSeasonNumber(
+            val seasonNumber = RustCoreEngine.parseSeasonNumber(
                 anime.title,
                 season.title,
                 season.seasonNumber,

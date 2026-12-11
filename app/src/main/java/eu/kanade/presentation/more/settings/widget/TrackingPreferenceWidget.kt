@@ -2,7 +2,7 @@
 
 import eu.kanade.presentation.design.DS
 
-import androidx.compose.foundation.clickable
+import eu.kanade.presentation.design.bouncyClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,7 +38,11 @@ fun TrackingPreferenceWidget(
     Box(modifier = Modifier.highlightBackground(highlighted)) {
         Row(
             modifier = modifier
-                .clickable(enabled = onClick != null, onClick = { onClick?.invoke() })
+                .bouncyClickable(
+                    enabled = onClick != null,
+                    shape = DS.radiusSmall,
+                    onClick = { onClick?.invoke() },
+                )
                 .fillMaxWidth()
                 .padding(horizontal = PrefsHorizontalPadding, vertical = DS.Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,

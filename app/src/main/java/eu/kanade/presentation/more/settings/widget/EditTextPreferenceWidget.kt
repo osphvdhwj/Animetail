@@ -1,5 +1,6 @@
 ﻿package eu.kanade.presentation.more.settings.widget
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
@@ -25,6 +26,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.window.DialogProperties
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.bouncyPress
 import kotlinx.coroutines.launch
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -79,7 +81,12 @@ fun EditTextPreferenceWidget(
                         if ((textFieldValue.text.isBlank() && !canBeBlank) || !validate(textFieldValue.text)) {
                             Icon(imageVector = Icons.Filled.Error, contentDescription = null)
                         } else {
-                            IconButton(onClick = { textFieldValue = TextFieldValue("") }) {
+                            val clearInteractionSource = remember { MutableInteractionSource() }
+                            IconButton(
+                                onClick = { textFieldValue = TextFieldValue("") },
+                                interactionSource = clearInteractionSource,
+                                modifier = Modifier.bouncyPress(interactionSource = clearInteractionSource),
+                            ) {
                                 Icon(imageVector = Icons.Filled.Cancel, contentDescription = null)
                             }
                         }

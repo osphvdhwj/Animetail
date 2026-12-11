@@ -1,7 +1,7 @@
 ﻿// AM (CONNECTIONS) -->
 package eu.kanade.presentation.more.settings.widget
 
-import androidx.compose.foundation.clickable
+import eu.kanade.presentation.design.bouncyClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,7 +36,11 @@ fun ConnectionsPreferenceWidget(
     Box(modifier = Modifier.highlightBackground(highlighted)) {
         Row(
             modifier = modifier
-                .clickable(enabled = onClick != null, onClick = { onClick?.invoke() })
+                .bouncyClickable(
+                    enabled = onClick != null,
+                    shape = DS.radiusSmall,
+                    onClick = { onClick?.invoke() },
+                )
                 .fillMaxWidth()
                 .padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,

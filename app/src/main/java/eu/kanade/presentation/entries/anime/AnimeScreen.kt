@@ -116,7 +116,6 @@ import tachiyomi.presentation.core.components.TwoPanelBox
 import tachiyomi.presentation.core.components.material.ExtendedFloatingActionButton
 import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.Scaffold
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.shouldExpandFAB
@@ -680,7 +679,7 @@ private fun AnimeScreenSmallImpl(
                                             onClick = onRelatedAnimesScreenClick,
                                             onLongClick = null,
                                             modifier = Modifier
-                                                .padding(horizontal = MaterialTheme.padding.medium),
+                                                .padding(horizontal = DS.Spacing.lg),
                                         )
                                         RelatedAnimesRow(
                                             relatedAnimes = state.relatedAnimesSorted,
@@ -1130,7 +1129,7 @@ fun AnimeScreenLargeImpl(
                                                     onClick = onRelatedAnimesScreenClick,
                                                     onLongClick = null,
                                                     modifier = Modifier
-                                                        .padding(horizontal = MaterialTheme.padding.medium),
+                                                        .padding(horizontal = DS.Spacing.lg),
                                                 )
                                                 RelatedAnimesRow(
                                                     relatedAnimes = state.relatedAnimesSorted,

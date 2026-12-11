@@ -96,7 +96,6 @@ import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 import uy.kohesive.injekt.Injekt
@@ -436,7 +435,7 @@ fun EpisodeOptionsDialog(
             .verticalScroll(rememberScrollState())
             .padding(vertical = TabbedDialogPaddings.Vertical)
             .windowInsetsPadding(WindowInsets.systemBars),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
     ) {
         Text(
             text = episodeTitle,
@@ -720,7 +719,7 @@ private fun ClickableRow(
             .fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        var textPadding = MaterialTheme.padding.medium
+        var textPadding = DS.Spacing.lg
 
         if (icon != null) {
             Icon(
@@ -730,9 +729,9 @@ private fun ClickableRow(
                 tint = MaterialTheme.colorScheme.onSurface,
             )
 
-            Spacer(Modifier.width(MaterialTheme.padding.small))
+            Spacer(Modifier.width(DS.Spacing.sm))
 
-            textPadding = MaterialTheme.padding.small
+            textPadding = DS.Spacing.sm
         }
         Text(
             text = text,

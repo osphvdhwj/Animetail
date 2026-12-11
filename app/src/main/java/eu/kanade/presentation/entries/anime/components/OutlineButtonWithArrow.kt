@@ -22,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import tachiyomi.presentation.core.components.material.padding
 
 @Composable
 fun OutlinedButtonWithArrow(
@@ -36,8 +35,8 @@ fun OutlinedButtonWithArrow(
         modifier = modifier
             .fillMaxWidth()
             .padding(
-                horizontal = MaterialTheme.padding.medium,
-                vertical = MaterialTheme.padding.small,
+                horizontal = DS.Spacing.lg,
+                vertical = DS.Spacing.sm,
             ),
         colors = ButtonDefaults.outlinedButtonColors(),
         shape = DS.radiusSmall,

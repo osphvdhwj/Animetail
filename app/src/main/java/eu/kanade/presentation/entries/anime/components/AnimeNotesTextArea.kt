@@ -52,7 +52,6 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.time.Duration.Companion.seconds
 
@@ -98,7 +97,7 @@ fun AnimeNotesTextArea(
 
     Box(
         modifier = modifier
-            .padding(horizontal = MaterialTheme.padding.small)
+            .padding(horizontal = DS.Spacing.sm)
             .fillMaxSize(),
     ) {
         RichTextEditor(
@@ -114,7 +113,7 @@ fun AnimeNotesTextArea(
                 unfocusedIndicatorColor = Color.Transparent,
             ),
             contentPadding = PaddingValues(
-                horizontal = MaterialTheme.padding.medium,
+                horizontal = DS.Spacing.lg,
             ),
             modifier = Modifier
                 .fillMaxSize()
@@ -128,7 +127,7 @@ fun AnimeNotesTextArea(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.surface)
-                .padding(vertical = MaterialTheme.padding.small),
+                .padding(vertical = DS.Spacing.sm),
         ) {
             LazyRow(
                 verticalAlignment = Alignment.CenterVertically,
@@ -162,8 +161,8 @@ fun AnimeNotesTextArea(
                 item {
                     VerticalDivider(
                         modifier = Modifier
-                            .padding(horizontal = MaterialTheme.padding.extraSmall)
-                            .height(MaterialTheme.padding.large),
+                            .padding(horizontal = DS.Spacing.xs)
+                            .height(DS.Spacing.xxl),
                     )
                 }
                 item {
@@ -192,7 +191,7 @@ fun AnimeNotesTextArea(
                     } else {
                         Color.Unspecified
                     },
-                    modifier = Modifier.padding(MaterialTheme.padding.extraSmall),
+                    modifier = Modifier.padding(DS.Spacing.xs),
                 )
             }
         }
@@ -228,7 +227,7 @@ fun AnimeNotesTextAreaButton(
                         Color.Transparent
                     },
                 )
-                .padding(MaterialTheme.padding.extraSmall),
+                .padding(DS.Spacing.xs),
         )
     }
 }

@@ -298,19 +298,19 @@ private fun AnimeExtensionItem(
         icon = {
             Box(
                 modifier = Modifier
-                    .size(40.dp),
+                    .size(DS.Size.controlStandard),
                 contentAlignment = Alignment.Center,
             ) {
                 val idle = installStep.isCompleted()
                 if (!idle) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(40.dp),
-                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(DS.Size.controlStandard),
+                        strokeWidth = DS.strokeThick,
                     )
                 }
 
                 val padding by animateDpAsState(
-                    targetValue = if (idle) 0.dp else 8.dp,
+                    targetValue = if (idle) 0.dp else DS.Spacing.sm,
                     animationSpec = DS.Motion.emphasized(),
                     label = "iconPadding",
                 )
@@ -347,7 +347,7 @@ private fun AnimeExtensionItemContent(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.padding(start = MaterialTheme.padding.medium),
+        modifier = modifier.padding(start = DS.Spacing.lg),
     ) {
         Text(
             text = extension.name,
@@ -358,7 +358,7 @@ private fun AnimeExtensionItemContent(
         // Won't look good but it's not like we can ellipsize overflowing content
         FlowRow(
             modifier = Modifier.secondaryItemAlpha(),
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
         ) {
             ProvideTextStyle(value = MaterialTheme.typography.bodySmall) {
                 if (extension is AnimeExtension.Installed && extension.lang.isNotEmpty()) {
@@ -424,7 +424,7 @@ private fun AnimeExtensionItemActions(
 
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
     ) {
         when {
             !isIdle -> {

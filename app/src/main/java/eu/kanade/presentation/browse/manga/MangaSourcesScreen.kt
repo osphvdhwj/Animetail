@@ -70,7 +70,7 @@ fun MangaSourcesScreen(
 
         else -> {
             ScrollbarLazyColumn(
-                contentPadding = contentPadding + topSmallPaddingValues + PaddingValues(bottom = 96.dp),
+                contentPadding = contentPadding + topSmallPaddingValues + PaddingValues(bottom = DS.navIslandBottomClearance),
             ) {
                 items(
                     items = state.items,
@@ -119,10 +119,10 @@ private fun SourceHeader(
         text = LocaleHelper.getSourceDisplayName(language, context),
         modifier = modifier
             .padding(
-                start = 16.dp,
-                end = 16.dp,
-                top = 12.dp,
-                bottom = 4.dp,
+                start = DS.Spacing.lg,
+                end = DS.Spacing.lg,
+                top = DS.Spacing.md,
+                bottom = DS.Spacing.xs,
             ),
         style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.SemiBold,
@@ -149,7 +149,7 @@ private fun SourceItem(
                     shape = DS.radiusPill,
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
                     modifier = Modifier
-                        .padding(end = 4.dp)
+                        .padding(end = DS.Spacing.xs)
                         .clip(DS.radiusPill)
                         .clickable { onClickItem(source, Listing.Latest) },
                 ) {
@@ -158,7 +158,7 @@ private fun SourceItem(
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = DS.Spacing.md, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = DS.Spacing.md, vertical = DS.Spacing.compact),
                     )
                 }
             }
@@ -215,7 +215,7 @@ fun MangaSourceOptionsDialog(
                     modifier = Modifier
                         .clickable(onClick = onClickPin)
                         .fillMaxWidth()
-                        .padding(vertical = 16.dp),
+                        .padding(vertical = DS.Spacing.lg),
                 )
                 if (source.id != LocalMangaSource.ID) {
                     Text(
@@ -223,7 +223,7 @@ fun MangaSourceOptionsDialog(
                         modifier = Modifier
                             .clickable(onClick = onClickDisable)
                             .fillMaxWidth()
-                            .padding(vertical = 16.dp),
+                            .padding(vertical = DS.Spacing.lg),
                     )
                 }
                 // SY -->
@@ -237,7 +237,7 @@ fun MangaSourceOptionsDialog(
                         modifier = Modifier
                             .clickable(onClick = onClickToggleDataSaver)
                             .fillMaxWidth()
-                            .padding(vertical = 16.dp),
+                            .padding(vertical = DS.Spacing.lg),
                     )
                 }
                 // SY <--

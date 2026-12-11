@@ -48,6 +48,7 @@ import eu.kanade.presentation.browse.manga.components.MangaExtensionIcon
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.WarningBanner
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.TrailingWidgetBuffer
 import eu.kanade.tachiyomi.R
@@ -218,10 +219,10 @@ private fun DetailsHeader(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = MaterialTheme.padding.medium)
+                .padding(horizontal = DS.Spacing.lg)
                 .padding(
-                    top = MaterialTheme.padding.medium,
-                    bottom = MaterialTheme.padding.small,
+                    top = DS.Spacing.lg,
+                    bottom = DS.Spacing.sm,
                 )
                 .clickable {
                     val extDebugInfo = buildString {
@@ -254,7 +255,7 @@ private fun DetailsHeader(
         ) {
             MangaExtensionIcon(
                 modifier = Modifier
-                    .size(112.dp),
+                    .size(DS.Size.extensionIcon),
                 extension = extension,
                 density = DisplayMetrics.DENSITY_XXXHIGH,
             )
@@ -277,8 +278,8 @@ private fun DetailsHeader(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(
-                    horizontal = MaterialTheme.padding.extraLarge,
-                    vertical = MaterialTheme.padding.small,
+                    horizontal = DS.Spacing.xxl,
+                    vertical = DS.Spacing.sm,
                 ),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
@@ -315,9 +316,9 @@ private fun DetailsHeader(
 
         Row(
             modifier = Modifier
-                .padding(horizontal = MaterialTheme.padding.medium)
-                .padding(top = MaterialTheme.padding.small),
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
+                .padding(horizontal = DS.Spacing.lg)
+                .padding(top = DS.Spacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.lg),
         ) {
             OutlinedButton(
                 modifier = Modifier.weight(1f),
@@ -340,7 +341,7 @@ private fun DetailsHeader(
         }
 
         TextPreferenceWidget(
-            modifier = Modifier.padding(horizontal = MaterialTheme.padding.small),
+            modifier = Modifier.padding(horizontal = DS.Spacing.sm),
             title = stringResource(MR.strings.pref_incognito_mode),
             subtitle = stringResource(MR.strings.pref_incognito_mode_extension_summary),
             icon = ImageVector.vectorResource(R.drawable.ic_glasses_24dp),
@@ -398,7 +399,7 @@ private fun InfoText(
 @Composable
 private fun InfoDivider() {
     VerticalDivider(
-        modifier = Modifier.height(20.dp),
+        modifier = Modifier.height(DS.Size.browseDividerHeight),
     )
 }
 

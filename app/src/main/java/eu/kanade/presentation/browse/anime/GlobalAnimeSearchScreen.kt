@@ -116,8 +116,8 @@ fun GlobalAnimeSearchScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = MaterialTheme.padding.medium),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
+                            verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
                         ) {
                             recentQueries.forEach { query ->
                                 AssistChip(
@@ -159,16 +159,16 @@ fun GlobalAnimeSearchScreen(
                                 imageVector = Icons.Outlined.TravelExplore,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-                                modifier = Modifier.size(48.dp),
+                                modifier = Modifier.size(DS.Size.controlLarge),
                             )
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(DS.Spacing.md))
                             Text(
                                 text = stringResource(MR.strings.action_global_search),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(DS.Spacing.xs))
                             Text(
                                 text = stringResource(MR.strings.action_search_hint),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -193,7 +193,7 @@ fun GlobalAnimeSearchScreen(
             else -> {
                 GlobalSearchContent(
                     items = state.filteredItems,
-                    contentPadding = paddingValues + PaddingValues(bottom = 16.dp),
+                    contentPadding = paddingValues + PaddingValues(bottom = DS.Spacing.lg),
                     getAnime = getAnime,
                     onClickSource = onClickSource,
                     onClickItem = onClickItem,
@@ -229,7 +229,7 @@ internal fun GlobalSearchContent(
                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f),
                         modifier = Modifier
                             .animateItem()
-                            .padding(horizontal = MaterialTheme.padding.small, vertical = 4.dp),
+                            .padding(horizontal = MaterialTheme.padding.small, vertical = DS.Spacing.xs),
                     ) {
                         Column {
                             Row(
@@ -239,8 +239,8 @@ internal fun GlobalSearchContent(
                                     .padding(
                                         start = MaterialTheme.padding.small,
                                         end = MaterialTheme.padding.extraSmall,
-                                        top = 4.dp,
-                                        bottom = 4.dp,
+                                        top = DS.Spacing.xs,
+                                        bottom = DS.Spacing.xs,
                                     ),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
@@ -251,15 +251,15 @@ internal fun GlobalSearchContent(
                                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                            modifier = Modifier.padding(horizontal = DS.Spacing.pillHorizontal, vertical = DS.Spacing.pillVertical),
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xxs),
                                         ) {
                                             Icon(
                                                 imageVector = Icons.AutoMirrored.Rounded.ArrowRight,
                                                 contentDescription = null,
                                                 tint = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.size(16.dp),
+                                                modifier = Modifier.size(DS.Size.iconSmall),
                                             )
                                             Text(
                                                 text = source.name,
@@ -275,7 +275,7 @@ internal fun GlobalSearchContent(
                                         text = LocaleHelper.getLocalizedDisplayName(source.lang),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(start = 8.dp, top = 2.dp),
+                                        modifier = Modifier.padding(start = DS.Spacing.sm, top = DS.Spacing.xxs),
                                     )
                                 }
                                 IconButton(onClick = { onClickSource(source) }) {

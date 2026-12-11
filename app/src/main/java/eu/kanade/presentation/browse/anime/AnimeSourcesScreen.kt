@@ -74,7 +74,7 @@ fun AnimeSourcesScreen(
 
         else -> {
             ScrollbarLazyColumn(
-                contentPadding = contentPadding + topSmallPaddingValues + PaddingValues(bottom = 96.dp),
+                contentPadding = contentPadding + topSmallPaddingValues + PaddingValues(bottom = DS.navIslandBottomClearance),
             ) {
                 items(
                     items = state.items,
@@ -140,10 +140,10 @@ private fun AnimeSourceHeader(
         // SY <--
         modifier = modifier
             .padding(
-                start = 16.dp,
-                end = 16.dp,
-                top = 12.dp,
-                bottom = 4.dp,
+                start = DS.Spacing.lg,
+                end = DS.Spacing.lg,
+                top = DS.Spacing.md,
+                bottom = DS.Spacing.xs,
             ),
         style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.SemiBold,
@@ -174,7 +174,7 @@ private fun AnimeSourceItem(
                     shape = DS.radiusPill,
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
                     modifier = Modifier
-                        .padding(end = 4.dp)
+                        .padding(end = DS.Spacing.xs)
                         .clip(DS.radiusPill)
                         .clickable { onClickItem(source, Listing.Latest) },
                 ) {
@@ -183,7 +183,7 @@ private fun AnimeSourceItem(
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = DS.Spacing.md, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = DS.Spacing.md, vertical = DS.Spacing.compact),
                     )
                 }
             }
@@ -241,7 +241,7 @@ fun AnimeSourceOptionsDialog(
                     modifier = Modifier
                         .clickable(onClick = onClickPin)
                         .fillMaxWidth()
-                        .padding(vertical = 16.dp),
+                        .padding(vertical = DS.Spacing.lg),
                 )
                 if (source.id != LocalAnimeSource.ID) {
                     Text(
@@ -249,7 +249,7 @@ fun AnimeSourceOptionsDialog(
                         modifier = Modifier
                             .clickable(onClick = onClickDisable)
                             .fillMaxWidth()
-                            .padding(vertical = 16.dp),
+                            .padding(vertical = DS.Spacing.lg),
                     )
                 }
             }

@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.entries.components.ItemCover
 import eu.kanade.presentation.entries.manga.components.BaseMangaListItem
@@ -150,7 +151,7 @@ private fun MigrateMangaItem(
                     checked = isSelected,
                     onCheckedChange = null,
                 )
-                Spacer(modifier = Modifier.width(MaterialTheme.padding.medium))
+                Spacer(modifier = Modifier.width(DS.Spacing.lg))
             }
             ItemCover.Book(
                 modifier = Modifier.fillMaxHeight(),

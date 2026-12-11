@@ -12,7 +12,7 @@ RUST_BRIDGE_MODULES = RUST_BRIDGE.parent / "jni_bridge"
 
 kotlin_source = KOTLIN.read_text(encoding="utf-8")
 rust_sources = [RUST_BRIDGE, *sorted(RUST_BRIDGE_MODULES.rglob("*.rs"))]
-rust_source = "\\n".join(path.read_text(encoding="utf-8") for path in rust_sources)
+rust_source = "\n".join(path.read_text(encoding="utf-8") for path in rust_sources)
 
 kotlin_names = re.findall(r"private\s+external\s+fun\s+(native[A-Za-z0-9_]+)", kotlin_source)
 rust_names = re.findall(

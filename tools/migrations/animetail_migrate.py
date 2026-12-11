@@ -11,6 +11,7 @@ INCLUDE_MODULE=re.compile(r'^\s*include\((["\'])(:[^"\']+)\1\)',re.MULTILINE)
 SAFE_CLICK=re.compile(r'(?P<prefix>\.)clickable\(onClick\s*=\s*(?P<callback>[A-Za-z_][A-Za-z0-9_.]*)\)')
 RAW_CLICK=re.compile(r"\.clickable\s*\(")
 RAW_DP=re.compile(r"(?<![A-Za-z0-9_])\d+(?:\.\d+)?\.dp\b")
+SEMANTIC_PADDING=re.compile(r"(?P<prefix>\.padding\s*\([^\)\n]*?\b(?P<axis>horizontal|vertical)\s*=\s*)16\.dp")
 ANIMATION=re.compile(r"\b(?:animate\w*AsState|spring|tween|keyframes)\s*\(")
 SOURCE_EXTENSIONS={".kt",".kts",".rs",".java",".xml",".toml",".gradle",".pro"}
 APP_IMPORT="import eu.kanade.presentation.design.bouncyClickable"
@@ -20,6 +21,7 @@ class FileResult:
     path:str
     module:str
     safe_clicks:int=0
+    semantic_dimensions:int=0
     raw_clicks:int=0
     raw_dp:int=0
     animation_calls:int=0
@@ -107,21 +109,33 @@ def mask_non_code(line:str,in_block_comment:bool=False)->tuple[str,bool]:
 def migrate_source(source:str,import_line:str=APP_IMPORT)->tuple[str,FileResult]:
     result=FileResult(path="",module="")
     output=[]; in_block_comment=False
+    has_ds_import=bool(re.search(r"(?m)^import [A-Za-z0-9_.]+\\.DS\\s*$",source))
+    same_design_package=bool(re.search(r"(?m)^package (?:tachiyomi\\.presentation\\.core\\.design|eu\\.kanade\\.presentation\\.design)\\s*$",source))
     for line in source.splitlines(keepends=True):
         masked,in_block_comment=mask_non_code(line,in_block_comment)
-        matches=list(SAFE_CLICK.finditer(masked))
-        if not matches:
+        edits=[]
+        for match in SAFE_CLICK.finditer(masked):
+            replacement=match.group("prefix")+"bouncyClickable(onClick = "+match.group("callback")+")"
+            edits.append((match.start(),match.end(),replacement,"click"))
+        if has_ds_import or same_design_package:
+            for match in SEMANTIC_PADDING.finditer(masked):
+                token="screenHorizontal" if match.group("axis")=="horizontal" else "screenVertical"
+                replacement=match.group("prefix")+"DS.Spacing."+token
+                edits.append((match.start(),match.end(),replacement,"dimension"))
+        if not edits:
             output.append(line); continue
+        edits.sort(key=lambda item:item[0])
         pieces=[]; cursor=0
-        for match in matches:
-            pieces.append(line[cursor:match.start()])
-            pieces.append(match.group("prefix")+"bouncyClickable(onClick = "+match.group("callback")+")")
-            cursor=match.end(); result.safe_clicks+=1
+        for start,end,replacement,kind in edits:
+            if start<cursor: continue
+            pieces.append(line[cursor:start]); pieces.append(replacement); cursor=end
+            if kind=="click": result.safe_clicks+=1
+            else: result.semantic_dimensions+=1
         pieces.append(line[cursor:]); output.append("".join(pieces))
     updated="".join(output)
     if result.safe_clicks:
         updated=add_import(updated,import_line)
-        if not RAW_CLICK.search(updated): updated=updated.replace("import androidx.compose.foundation.clickable\n","")
+        if not RAW_CLICK.search(updated): updated=updated.replace("import androidx.compose.foundation.clickable\\n","")
     result.changed=updated!=source
     result.raw_clicks=len(RAW_CLICK.findall(updated)); result.raw_dp=len(RAW_DP.findall(updated))
     result.animation_calls=len(ANIMATION.findall(updated))

@@ -26,13 +26,13 @@ fun LabeledCheckbox(
 ) {
     Row(
         modifier = modifier
-            .clip(MaterialTheme.shapes.small)
+            .clip(DS.radiusSmall)
             .fillMaxWidth()
             .heightIn(min = DS.Size.touchTarget)
             .semantics { role = Role.Checkbox }
             .bouncyClickable(
                 enabled = enabled,
-                shape = MaterialTheme.shapes.small,
+                shape = DS.radiusSmall,
                 onClick = { onCheckedChange(!checked) },
             ),
         verticalAlignment = Alignment.CenterVertically,

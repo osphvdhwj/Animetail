@@ -10,7 +10,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
@@ -21,12 +20,12 @@ import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import tachiyomi.presentation.core.design.DS
-import tachiyomi.presentation.core.design.glassSurface
+import tachiyomi.presentation.core.design.appearanceSurface
 
 @Composable
 fun BadgeGroup(
     modifier: Modifier = Modifier,
-    shape: Shape = MaterialTheme.shapes.extraSmall,
+    shape: Shape = DS.radiusSmall,
     content: @Composable RowScope.() -> Unit,
 ) {
     Row(modifier = modifier.clip(shape)) {
@@ -45,7 +44,14 @@ fun Badge(
     Text(
         text = text,
         modifier = modifier
-            .glassSurface(shape = shape, containerColor = color, borderWidth = 0.dp)
+            .appearanceSurface(
+                shape = shape,
+                containerColor = color,
+                accentTint = color,
+                borderColor = color,
+                borderWidth = 0.dp,
+                shadowElevation = DS.elevationNone,
+            )
             .padding(horizontal = DS.Spacing.badgeHorizontal, vertical = DS.Spacing.badgeVertical),
         color = textColor,
         fontWeight = FontWeight.Medium,
@@ -89,8 +95,14 @@ fun Badge(
         text = text,
         inlineContent = inlineContent,
         modifier = modifier
-            .clip(shape)
-            .background(color)
+            .appearanceSurface(
+                shape = shape,
+                containerColor = color,
+                accentTint = color,
+                borderColor = color,
+                borderWidth = 0.dp,
+                shadowElevation = DS.elevationNone,
+            )
             .padding(horizontal = DS.Spacing.badgeHorizontal, vertical = DS.Spacing.badgeVertical),
         color = iconColor,
         fontWeight = FontWeight.Medium,

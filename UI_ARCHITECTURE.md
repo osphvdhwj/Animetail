@@ -21,7 +21,7 @@ independent token values.
 ## Shared design API
 
 - **Theme colors:** use `MaterialTheme.colorScheme`; theme variants remain selected centrally by `TachiyomiTheme`.
-- **Surfaces:** use `DS.Surface.screen()`, `content()`, `container()`, `raised()`, `highest()`, `overlay()`, and the shared outline helpers. These are semantic Material 3 surfaces, not blur/glass effects.
+- **Surfaces:** use `DS.Surface.screen()`, `content()`, `container()`, `raised()`, `highest()`, `overlay()`, and the shared outline helpers for semantic Material 3 colors. Shared component surfaces must apply `Modifier.appearanceSurface(...)` so Standard, Frosted Glass, and Liquid Glass treatments remain centrally controlled. The glass-named modifiers are compatibility APIs; new shared components should use the semantic entry point.
 - **Geometry:** use `DS.Spacing`, `DS.Size`, `DS.radius*`, `DS.stroke*`, and `DS.elevation*`.
 - **Motion:** use `DS.Motion` presets for transitions and interaction feedback. Shared clickable modifiers use the same spring press response.
 - **Components:** extend or reuse `:presentation-core` components before creating screen-local copies of buttons, chips, rows, section headers, sheets, dialogs, and loading/empty states.
@@ -53,7 +53,7 @@ independent token values.
 - App bars use semantic Material 3 surfaces.
 - Floating navigation bars, quick-action tiles, and contextual/Speed Dial FABs use shared dimensions, spacing, elevation, surfaces, and motion.
 - Library category tabs, tabbed screens, and tabbed dialogs use shared tab and dialog spacing.
-- Badges, labeled checkboxes, link buttons, adaptive sheets, action footers, collapsible headers, two-panel layouts, fast scrollers, and wheel pickers consume shared spacing and sizing tokens.
+- Badges, labeled checkboxes, link buttons, adaptive sheets, action footers, collapsible headers, two-panel layouts, fast scrollers, and wheel pickers consume shared spacing and sizing tokens. Badge surfaces and wheel-picker selection surfaces also use the canonical appearance treatment; checkbox hit areas use shared shape tokens.
 - Player HUD buttons, control groups, brightness/volume sliders, hold-to-speed indicators, player setting sliders, and player switch rows consume shared dimensions, spacing, opacity, typography, and motion tokens.
 
 ## Progressive migration

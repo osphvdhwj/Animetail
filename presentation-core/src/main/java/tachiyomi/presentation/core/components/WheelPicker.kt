@@ -1,6 +1,5 @@
 package tachiyomi.presentation.core.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -42,13 +40,13 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.design.DS
+import tachiyomi.presentation.core.design.appearanceSurface
 import tachiyomi.presentation.core.util.clearFocusOnSoftKeyboardHide
 import tachiyomi.presentation.core.util.clickableNoIndication
 import tachiyomi.presentation.core.util.showSoftKeyboard
@@ -83,7 +81,7 @@ fun WheelTextPicker(
     items: List<String>,
     modifier: Modifier = Modifier,
     startIndex: Int = 0,
-    size: DpSize = DpSize(128.dp, 128.dp),
+    size: DpSize = DpSize(DS.Size.wheelPicker, DS.Size.wheelPicker),
     onSelectionChanged: (index: Int) -> Unit = {},
     backgroundContent: (@Composable (size: DpSize) -> Unit)? = {
         WheelPickerDefaults.Background(size = it)
@@ -106,7 +104,7 @@ private fun <T> WheelPicker(
     items: List<T>,
     modifier: Modifier = Modifier,
     startIndex: Int = 0,
-    size: DpSize = DpSize(128.dp, 128.dp),
+    size: DpSize = DpSize(DS.Size.wheelPicker, DS.Size.wheelPicker),
     onSelectionChanged: (index: Int) -> Unit = {},
     manualInputType: KeyboardType? = null,
     backgroundContent: (@Composable (size: DpSize) -> Unit)? = {
@@ -257,10 +255,17 @@ object WheelPickerDefaults {
     fun Background(size: DpSize) {
         androidx.compose.material3.Surface(
             modifier = Modifier
-                .size(size.width, size.height / ROW_COUNT),
+                .size(size.width, size.height / ROW_COUNT)
+                .appearanceSurface(
+                    shape = DS.radiusMedium,
+                    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
+                    accentTint = MaterialTheme.colorScheme.primary,
+                    borderColor = MaterialTheme.colorScheme.primary,
+                    borderWidth = DS.strokeThin,
+                    shadowElevation = DS.elevationNone,
+                ),
             shape = DS.radiusMedium,
-            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
-            border = BorderStroke(DS.strokeThin, MaterialTheme.colorScheme.primary),
+            color = androidx.compose.ui.graphics.Color.Transparent,
             content = {},
         )
     }

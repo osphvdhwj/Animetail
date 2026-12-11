@@ -458,8 +458,14 @@ object DS {
     }
 }
 
+/**
+ * Applies the active app-wide appearance treatment to a semantic component surface.
+ *
+ * This is the canonical surface entry point for shared components. The legacy glass-named
+ * modifiers below remain as compatibility wrappers for existing call sites.
+ */
 @Composable
-private fun Modifier.appearanceSurface(
+fun Modifier.appearanceSurface(
     shape: Shape,
     containerColor: Color,
     accentTint: Color,

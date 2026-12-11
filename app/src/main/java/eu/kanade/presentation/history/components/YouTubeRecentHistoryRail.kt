@@ -40,7 +40,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import eu.kanade.presentation.design.DS
@@ -177,13 +176,13 @@ private fun YouTubeHistoryCard(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(DS.Spacing.compact)
-                        .size(30.dp),
+                        .size(DS.Size.youtubeResumeButtonSize),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = if (item.isAnime) Icons.Outlined.PlayArrow else Icons.Outlined.AutoStories,
                             contentDescription = "Resume",
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(DS.Size.iconSmallPlus),
                             tint = Color.White,
                         )
                     }
@@ -196,7 +195,7 @@ private fun YouTubeHistoryCard(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
-                            .height(3.dp),
+                            .height(DS.Size.historyProgressHeight),
                         color = MaterialTheme.colorScheme.primary,
                         trackColor = Color.White.copy(alpha = 0.3f),
                     )

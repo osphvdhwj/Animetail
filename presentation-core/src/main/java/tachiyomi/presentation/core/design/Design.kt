@@ -197,6 +197,7 @@ object DS {
         val historyProgressHeight = 3.dp
         val historyActionIconSize = 22.dp
         val historyActionButtonSize = 38.dp
+        val youtubeResumeButtonSize = 30.dp
         val downloadIndicatorArrow = 19.dp
         val paceProgressTrackHeight = 8.dp
         val paceMetricDividerHeight = 28.dp

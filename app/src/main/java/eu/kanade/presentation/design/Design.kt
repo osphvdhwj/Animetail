@@ -182,6 +182,7 @@ object DS {
         val historyProgressHeight get() = CoreDS.Size.historyProgressHeight
         val historyActionIconSize get() = CoreDS.Size.historyActionIconSize
         val historyActionButtonSize get() = CoreDS.Size.historyActionButtonSize
+        val youtubeResumeButtonSize get() = CoreDS.Size.youtubeResumeButtonSize
         val downloadIndicatorArrow get() = CoreDS.Size.downloadIndicatorArrow
         val paceProgressTrackHeight get() = CoreDS.Size.paceProgressTrackHeight
         val paceMetricDividerHeight get() = CoreDS.Size.paceMetricDividerHeight

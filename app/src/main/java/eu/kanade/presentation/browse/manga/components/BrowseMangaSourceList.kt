@@ -8,11 +8,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import eu.kanade.presentation.browse.BrowseSourceLoadingItem
 import eu.kanade.presentation.browse.InLibraryBadge
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.library.components.CommonEntryItemDefaults
 import eu.kanade.presentation.library.components.EntryListItem
 import kotlinx.coroutines.flow.StateFlow
@@ -36,7 +36,7 @@ fun BrowseMangaSourceList(
 
         LazyColumn(
             state = sourceListState,
-            contentPadding = contentPadding + PaddingValues(vertical = 8.dp),
+            contentPadding = contentPadding + PaddingValues(vertical = DS.Spacing.sm),
         ) {
             item {
                 if (mangaList.loadState.prepend is LoadState.Loading) {

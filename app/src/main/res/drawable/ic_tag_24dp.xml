@@ -1,8 +1,8 @@
 <!-- res/drawable/ic_tag_24dp.xml -->
 <vector
     xmlns:android="http://schemas.android.com/apk/res/android"
-    android:height="24dp"
-    android:width="24dp"
+    android:height="@dimen/icon_size_24"
+    android:width="@dimen/icon_size_24"
     android:viewportWidth="24"
     android:viewportHeight="24">
 

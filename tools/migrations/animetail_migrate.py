@@ -169,7 +169,7 @@ def main()->int:
     parser=argparse.ArgumentParser()
     parser.add_argument("--mode",choices=("audit","apply"),default="audit")
     parser.add_argument("--report",default="migration-report.md")
-    parser.add_argument("--batch-size",type=int,default=100)
+    parser.add_argument("--batch-size",type=int,default=10,help="maximum number of Kotlin files with approved changes per run")
     args=parser.parse_args()
     if args.batch_size<1: parser.error("--batch-size must be at least 1")
     root=Path.cwd(); modules=discover_modules(root)
@@ -178,20 +178,23 @@ def main()->int:
         inventory[p.suffix]+=1; module_counts[module_for(p,root,modules)][p.suffix]+=1
     candidates=[p for p in repository_sources(root) if production_kotlin(p,root)]
     results=[]
-    for offset in range(0,len(candidates),args.batch_size):
-        for p in candidates[offset:offset+args.batch_size]:
-            mod=module_for(p,root,modules); imp=migration_import(mod,modules.get(mod,root),root)
-            result=FileResult(p.relative_to(root).as_posix(),mod); original=p.read_text(encoding="utf-8")
-            if imp:
-                updated,measured=migrate_source(original,imp)
-                result.safe_clicks=measured.safe_clicks; result.semantic_dimensions=measured.semantic_dimensions; result.semantic_gaps=measured.semantic_gaps; result.raw_clicks=measured.raw_clicks
-                result.raw_dp=measured.raw_dp; result.animation_calls=measured.animation_calls
-                result.changed=measured.changed
-                if args.mode=="apply" and result.changed: p.write_text(updated,encoding="utf-8")
-            else:
-                result.raw_clicks=len(RAW_CLICK.findall(original)); result.raw_dp=len(RAW_DP.findall(original))
-                result.animation_calls=len(ANIMATION.findall(original))
-            results.append(result)
+    changed_files_in_batch=0
+    for p in candidates:
+        if changed_files_in_batch>=args.batch_size: break
+        mod=module_for(p,root,modules); imp=migration_import(mod,modules.get(mod,root),root)
+        result=FileResult(p.relative_to(root).as_posix(),mod); original=p.read_text(encoding="utf-8")
+        if imp:
+            updated,measured=migrate_source(original,imp)
+            result.safe_clicks=measured.safe_clicks; result.semantic_dimensions=measured.semantic_dimensions; result.semantic_gaps=measured.semantic_gaps; result.raw_clicks=measured.raw_clicks
+            result.raw_dp=measured.raw_dp; result.animation_calls=measured.animation_calls
+            result.changed=measured.changed
+            if result.changed:
+                changed_files_in_batch+=1
+                if args.mode=="apply": p.write_text(updated,encoding="utf-8")
+        else:
+            result.raw_clicks=len(RAW_CLICK.findall(original)); result.raw_dp=len(RAW_DP.findall(original))
+            result.animation_calls=len(ANIMATION.findall(original))
+        results.append(result)
     report=build_report(args.mode,inventory,results,module_counts,args.batch_size)
     Path(args.report).write_text(report,encoding="utf-8"); print(report)
     return 0

@@ -277,6 +277,7 @@ object DS {
     val radiusPill get() = CoreDS.radiusPill
     val navIslandBottomClearance get() = CoreDS.navIslandBottomClearance
 
+    val strokeNone get() = CoreDS.strokeNone
     val strokeHairline get() = CoreDS.strokeHairline
     val strokeThin get() = CoreDS.strokeThin
     val strokeMedium get() = CoreDS.strokeMedium

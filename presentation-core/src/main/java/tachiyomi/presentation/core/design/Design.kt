@@ -329,6 +329,7 @@ object DS {
     val navIslandBottomClearance = 96.dp
 
     /** Border thickness tokens. */
+    val strokeNone = 0.dp
     val strokeHairline = 0.5.dp
     val strokeThin = 1.dp
     val strokeMedium = 1.5.dp

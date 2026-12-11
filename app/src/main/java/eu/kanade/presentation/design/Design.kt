@@ -133,6 +133,7 @@ object DS {
         val paceCardHeaderGap get() = CoreDS.Spacing.paceCardHeaderGap
         val statsCardHeaderGap get() = CoreDS.Spacing.statsCardHeaderGap
         val statsCardSectionGap get() = CoreDS.Spacing.statsCardSectionGap
+        val statsHeroVerticalInset get() = CoreDS.Spacing.statsHeroVerticalInset
         val episodeDownloadInset get() = CoreDS.Spacing.episodeDownloadInset
     }
 
@@ -197,6 +198,9 @@ object DS {
         val statsMetricMarkerSize get() = CoreDS.Size.statsMetricMarkerSize
         val statsMetricProgressHeight get() = CoreDS.Size.statsMetricProgressHeight
         val storageMetricDividerHeight get() = CoreDS.Size.storageMetricDividerHeight
+        val statsHeroArtworkSize get() = CoreDS.Size.statsHeroArtworkSize
+        val statsHeroIconSize get() = CoreDS.Size.statsHeroIconSize
+        val statsDonutStrokeWidth get() = CoreDS.Size.statsDonutStrokeWidth
         val categoryIndicatorHeight get() = CoreDS.Size.categoryIndicatorHeight
         val compactIconContainer get() = CoreDS.Size.compactIconContainer
         val iconSmallPlus get() = CoreDS.Size.iconSmallPlus

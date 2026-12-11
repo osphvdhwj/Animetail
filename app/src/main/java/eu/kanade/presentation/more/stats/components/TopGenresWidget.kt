@@ -32,7 +32,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
@@ -50,7 +49,7 @@ fun TopGenresWidget(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.statsCardHeaderGap),
     ) {
         genres.take(maxItems).forEachIndexed { index, (name, count) ->
             val ratio = count / maxCount
@@ -77,7 +76,7 @@ fun TopGenresWidget(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.compact),
                         modifier = Modifier.weight(1f),
                     ) {
                         Box(
@@ -113,7 +112,7 @@ fun TopGenresWidget(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(DS.Spacing.xxs))
 
                 LinearProgressIndicator(
                     progress = { animatedProgress },
@@ -121,7 +120,7 @@ fun TopGenresWidget(
                     trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(6.dp)
+                        .height(DS.Size.statsMetricProgressHeight)
                         .clip(CircleShape),
                 )
             }

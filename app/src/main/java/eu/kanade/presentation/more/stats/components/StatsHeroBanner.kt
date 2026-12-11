@@ -32,7 +32,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
 import kotlinx.coroutines.delay
@@ -98,7 +97,7 @@ fun StatsHeroBanner(
             .fillMaxWidth()
             .clip(DS.radiusBento)
             .background(gradient)
-            .padding(horizontal = DS.Spacing.xxl, vertical = 28.dp),
+            .padding(horizontal = DS.Spacing.xxl, vertical = DS.Spacing.statsHeroVerticalInset),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -113,14 +112,14 @@ fun StatsHeroBanner(
                     color = Color.White,
                     fontSize = DS.TypeScale.displayLarge,
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(DS.Spacing.xxs))
                 Text(
                     text = label,
                     style = MaterialTheme.typography.titleMedium,
                     color = Color.White.copy(alpha = 0.85f),
                     fontWeight = FontWeight.Medium,
                 )
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(DS.Spacing.md))
                 Surface(
                     shape = DS.radiusPill,
                     color = Color.White.copy(alpha = 0.2f),
@@ -129,18 +128,18 @@ fun StatsHeroBanner(
                         text = timeSummary,
                         style = MaterialTheme.typography.labelMedium,
                         color = Color.White.copy(alpha = 0.95f),
-                        modifier = Modifier.padding(horizontal = DS.Spacing.md, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = DS.Spacing.md, vertical = DS.Spacing.compact),
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(DS.Spacing.lg))
 
             // Large icon badge
             Box(
                 modifier = Modifier
-                    .size(72.dp)
+                    .size(DS.Size.statsHeroArtworkSize)
                     .clip(DS.radiusHero)
                     .background(Color.White.copy(alpha = 0.18f)),
                 contentAlignment = Alignment.Center,
@@ -149,7 +148,7 @@ fun StatsHeroBanner(
                     imageVector = if (isAnime) Icons.Outlined.PlayCircle else Icons.Outlined.AutoStories,
                     contentDescription = null,
                     tint = Color.White,
-                    modifier = Modifier.size(40.dp),
+                    modifier = Modifier.size(DS.Size.statsHeroIconSize),
                 )
             }
         }

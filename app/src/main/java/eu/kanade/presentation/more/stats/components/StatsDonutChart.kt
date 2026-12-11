@@ -33,7 +33,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
@@ -48,7 +47,7 @@ fun StatsDonutChart(
     segments: List<DonutSegment>,
     modifier: Modifier = Modifier,
     centerLabel: String = "Total",
-    strokeWidth: Dp = 18.dp,
+    strokeWidth: Dp = DS.Size.statsDonutStrokeWidth,
 ) {
     val total = remember(segments) { segments.sumOf { it.count }.coerceAtLeast(0) }
 
@@ -72,11 +71,11 @@ fun StatsDonutChart(
     ) {
         // Donut Canvas with Center Text
         Box(
-            modifier = Modifier.size(130.dp),
+            modifier = Modifier.size(DS.Size.scoreDistributionChartHeight),
             contentAlignment = Alignment.Center,
         ) {
             val progress = animationProgress.value
-            Canvas(modifier = Modifier.size(130.dp)) {
+            Canvas(modifier = Modifier.size(DS.Size.scoreDistributionChartHeight)) {
                 val strokeWidthPx = strokeWidth.toPx()
                 val halfStroke = strokeWidthPx / 2f
                 val arcSize = Size(
@@ -133,7 +132,7 @@ fun StatsDonutChart(
         // Legend Column
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(DS.Spacing.compact),
         ) {
             segments.forEach { segment ->
                 val count = segment.count
@@ -143,17 +142,17 @@ fun StatsDonutChart(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(6.dp))
-                        .padding(vertical = 2.dp, horizontal = DS.Spacing.xs),
+                        .clip(RoundedCornerShape(DS.Spacing.compact))
+                        .padding(vertical = DS.Spacing.tight, horizontal = DS.Spacing.xs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(10.dp)
+                            .size(DS.Size.statsMetricMarkerSize)
                             .clip(CircleShape)
                             .background(segment.color.copy(alpha = if (isZero) 0.35f else 1f)),
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(DS.Spacing.sm))
                     Text(
                         text = segment.label,
                         style = MaterialTheme.typography.bodySmall,

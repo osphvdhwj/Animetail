@@ -147,6 +147,7 @@ object DS {
         val paceCardHeaderGap = 10.dp
         val statsCardHeaderGap = 10.dp
         val statsCardSectionGap = 14.dp
+        val statsHeroVerticalInset = 28.dp
         val episodeDownloadInset = 10.dp
     }
 
@@ -212,6 +213,9 @@ object DS {
         val statsMetricMarkerSize = 10.dp
         val statsMetricProgressHeight = 6.dp
         val storageMetricDividerHeight = 30.dp
+        val statsHeroArtworkSize = 72.dp
+        val statsHeroIconSize = 40.dp
+        val statsDonutStrokeWidth = 18.dp
         val categoryIndicatorHeight = 28.dp
         val compactIconContainer = 36.dp
         val iconSmallPlus = 18.dp

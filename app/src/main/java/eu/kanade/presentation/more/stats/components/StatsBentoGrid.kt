@@ -44,7 +44,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import java.util.Locale
@@ -172,17 +171,17 @@ private fun BentoMiniCard(
     Surface(
         shape = DS.radiusCard,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 1.dp,
+        tonalElevation = DS.elevationSubtle,
         modifier = modifier,
     ) {
         Column(
             modifier = Modifier.padding(DS.Spacing.md),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(DS.Spacing.compact),
         ) {
             // Icon badge
             Box(
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(DS.Size.iconMedium)
                     .clip(CircleShape)
                     .background(iconColor.copy(alpha = 0.15f)),
                 contentAlignment = Alignment.Center,
@@ -191,7 +190,7 @@ private fun BentoMiniCard(
                     imageVector = icon,
                     contentDescription = null,
                     tint = iconColor,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(DS.Size.iconSmall),
                 )
             }
 
@@ -205,7 +204,7 @@ private fun BentoMiniCard(
                         imageVector = valueLeadingIcon,
                         contentDescription = null,
                         tint = iconColor,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(DS.Size.iconSmall),
                     )
                     Text(
                         text = value,
@@ -248,7 +247,7 @@ private fun BentoMiniCard(
                         trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                         modifier = Modifier
                             .weight(1f)
-                            .height(4.dp)
+                            .height(DS.Spacing.xxs)
                             .clip(CircleShape),
                     )
                 }

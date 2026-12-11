@@ -25,7 +25,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
 
@@ -89,12 +88,12 @@ fun StatsGranularitySelector(
                         .clip(DS.radiusPill)
                         .background(containerColor, DS.radiusPill)
                         .clickable { onSelectMode(mode) }
-                        .padding(vertical = 10.dp),
+                        .padding(vertical = DS.Spacing.statsCardHeaderGap),
                     contentAlignment = Alignment.Center,
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.compact),
                     ) {
                         Icon(
                             imageVector = mode.icon,

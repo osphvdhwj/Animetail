@@ -223,6 +223,9 @@ object DS {
         /** Paging and full-screen screen transitions. */
         const val durationPaging = 400
 
+        /** Continuous rotation cycle for determinate progress feedback. */
+        const val durationProgressRotation = 2000
+
         /** Signature easing — accelerate then settle (M3 "emphasized" curve). */
         val easing: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 

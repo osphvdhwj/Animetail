@@ -9,7 +9,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import eu.kanade.presentation.design.DS
 import tachiyomi.presentation.core.components.material.AlertDialogContent
@@ -33,9 +32,9 @@ fun AppAlertDialog(
     ) {
         Surface(
             shape = DS.radiusBento,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = DS.Surface.raised(),
             contentColor = MaterialTheme.colorScheme.onSurface,
-            tonalElevation = 6.dp,
+            tonalElevation = DS.elevationMedium,
         ) {
             AlertDialogContent(
                 icon = icon,
@@ -44,8 +43,8 @@ fun AppAlertDialog(
                 buttons = {
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.End),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm, androidx.compose.ui.Alignment.End),
+                        verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
                     ) {
                         dismissButton?.invoke()
                         confirmButton()

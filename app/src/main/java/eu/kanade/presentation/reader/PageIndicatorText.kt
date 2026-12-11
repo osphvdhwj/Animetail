@@ -1,4 +1,4 @@
-﻿package eu.kanade.presentation.reader
+package eu.kanade.presentation.reader
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
@@ -12,6 +12,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 
 @Composable
@@ -27,8 +28,8 @@ fun PageIndicatorText(
 
     val style = TextStyle(
         color = Color(235, 235, 235),
-        fontSize = MaterialTheme.typography.bodySmall.fontSize,
-        fontWeight = FontWeight.Bold,
+        fontSize = DS.TypeScale.compactLabel,
+        fontWeight = DS.TypeScale.headerWeight,
         letterSpacing = 1.sp,
     )
     val strokeStyle = style.copy(

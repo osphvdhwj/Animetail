@@ -1,4 +1,4 @@
-﻿package eu.kanade.presentation.reader.appbars
+package eu.kanade.presentation.reader.appbars
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderBottomButton
@@ -51,7 +50,7 @@ fun BottomReaderBar(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = DS.Spacing.screenHorizontal),
         contentAlignment = Alignment.Center,
     ) {
         Row(
@@ -59,7 +58,7 @@ fun BottomReaderBar(
                 .fillMaxWidth()
                 .clip(DS.radiusPill)
                 .background(backgroundColor, DS.radiusPill)
-                .padding(horizontal = 8.dp, vertical = 4.dp),
+                .padding(horizontal = DS.Spacing.sm, vertical = DS.Spacing.xs),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {

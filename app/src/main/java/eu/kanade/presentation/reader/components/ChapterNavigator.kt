@@ -1,4 +1,4 @@
-﻿package eu.kanade.presentation.reader.components
+package eu.kanade.presentation.reader.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.SkipPrevious
@@ -45,7 +44,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.presentation.util.isTabletUi
 import tachiyomi.i18n.MR
@@ -101,11 +99,11 @@ fun ChapterNavigator(
     }
 
     val isTabletUi = isTabletUi()
-    val mainAxisPadding = if (isTabletUi) 24.dp else 14.dp
+    val mainAxisPadding = if (isTabletUi) DS.Spacing.xxl else DS.Spacing.screenHorizontal
 
     // Match with toolbar background color set in ReaderActivity
     val backgroundColor = MaterialTheme.colorScheme
-        .surfaceColorAtElevation(3.dp)
+        .surfaceColorAtElevation(DS.elevationNavigation)
         .copy(alpha = if (isSystemInDarkTheme()) 0.86f else 0.92f)
     val buttonColor = IconButtonDefaults.filledIconButtonColors(
         containerColor = Color.Transparent,
@@ -194,10 +192,10 @@ fun HorizontalChapterNavigator(
                     Row(
                         modifier = Modifier
                             .weight(1f)
-                            .padding(horizontal = 8.dp)
+                            .padding(horizontal = DS.Spacing.sm)
                             .clip(DS.radiusPill)
                             .background(backgroundColor, DS.radiusPill)
-                            .padding(horizontal = 16.dp),
+                            .padding(horizontal = DS.Spacing.lg),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         // SY -->
@@ -279,10 +277,10 @@ fun VerticalChapterNavigator(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(vertical = 8.dp)
+                    .padding(vertical = DS.Spacing.sm)
                     .clip(DS.radiusPill)
                     .background(backgroundColor, DS.radiusPill)
-                    .padding(vertical = 16.dp),
+                    .padding(vertical = DS.Spacing.lg),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(text = currentPageText)

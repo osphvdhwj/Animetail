@@ -104,6 +104,7 @@ object DS {
     val elevationIsland get() = CoreDS.elevationIsland
 
     val Motion = CoreDS.Motion
+    val Surface = CoreDS.Surface
     val Glass = CoreDS.Glass
 }
 

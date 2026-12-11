@@ -187,42 +187,63 @@ object DS {
     /**
      * Surface and subtle hairline outline tokens aligned with Material 3 flat surfaces.
      */
+    /**
+     * Semantic Material 3 surfaces. Prefer these names in new code; they describe
+     * hierarchy and purpose rather than a visual effect such as glass or blur.
+     */
+    object Surface {
+        @Composable
+        fun screen(alpha: Float = 1f): Color =
+            MaterialTheme.colorScheme.background.copy(alpha = alpha)
+
+        @Composable
+        fun content(alpha: Float = 1f): Color =
+            MaterialTheme.colorScheme.surface.copy(alpha = alpha)
+
+        @Composable
+        fun container(alpha: Float = 1f): Color =
+            MaterialTheme.colorScheme.surfaceContainer.copy(alpha = alpha)
+
+        @Composable
+        fun raised(alpha: Float = 1f): Color =
+            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = alpha)
+
+        @Composable
+        fun highest(alpha: Float = 1f): Color =
+            MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = alpha)
+
+        @Composable
+        fun overlay(alpha: Float = 1f): Color =
+            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = alpha)
+
+        @Composable
+        fun outline(alpha: Float = 0.24f): Color =
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = alpha)
+
+        @Composable
+        fun activeOutline(alpha: Float = 0.58f): Color =
+            MaterialTheme.colorScheme.primary.copy(alpha = alpha)
+    }
+
     object Glass {
-        /** Default container color respecting dark, light, and AMOLED modes. */
+        /** Legacy compatibility: use [Surface] in new code. */
         @Composable
-        fun containerColor(@Suppress("UNUSED_PARAMETER") alpha: Float = 1f): Color {
-            return MaterialTheme.colorScheme.surfaceContainer
-        }
+        fun containerColor(alpha: Float = 1f): Color = Surface.container(alpha)
 
-        /** High-emphasis container color. */
         @Composable
-        fun containerColorHigh(@Suppress("UNUSED_PARAMETER") alpha: Float = 1f): Color {
-            return MaterialTheme.colorScheme.surfaceContainerHigh
-        }
+        fun containerColorHigh(alpha: Float = 1f): Color = Surface.raised(alpha)
 
-        /** Highest-emphasis container color. */
         @Composable
-        fun containerColorHighest(@Suppress("UNUSED_PARAMETER") alpha: Float = 1f): Color {
-            return MaterialTheme.colorScheme.surfaceContainerHighest
-        }
+        fun containerColorHighest(alpha: Float = 1f): Color = Surface.highest(alpha)
 
-        /** Overlay surface fill for modals, sheets, dialogs, and menus. */
         @Composable
-        fun containerColorOverlay(@Suppress("UNUSED_PARAMETER") alpha: Float = 1f): Color {
-            return MaterialTheme.colorScheme.surfaceContainerHigh
-        }
+        fun containerColorOverlay(alpha: Float = 1f): Color = Surface.overlay(alpha)
 
-        /** Subtle outline divider stroke color. */
         @Composable
-        fun borderColor(alpha: Float = 0.24f): Color {
-            return MaterialTheme.colorScheme.outlineVariant.copy(alpha = alpha)
-        }
+        fun borderColor(alpha: Float = 0.24f): Color = Surface.outline(alpha)
 
-        /** Primary-tinted stroke color for active or highlighted elements. */
         @Composable
-        fun activeBorderColor(alpha: Float = 0.58f): Color {
-            return MaterialTheme.colorScheme.primary.copy(alpha = alpha)
-        }
+        fun activeBorderColor(alpha: Float = 0.58f): Color = Surface.activeOutline(alpha)
     }
 }
 
@@ -287,7 +308,22 @@ fun Modifier.bouncyPress(
     enabled: Boolean = true,
     pressedScale: Float = 0.95f,
     interactionSource: MutableInteractionSource? = null,
-): Modifier = this
+): Modifier = composed {
+    if (!enabled) return@composed this
+
+    val source = interactionSource ?: remember { MutableInteractionSource() }
+    val isPressed by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) pressedScale else 1f,
+        animationSpec = DS.Motion.pop(),
+        label = "designSystemPressScale",
+    )
+
+    this.graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
+}
 
 /**
  * Convenience clickable with Material 3 ripple sharing one [MutableInteractionSource].
@@ -300,6 +336,7 @@ fun Modifier.bouncyClickable(
 ): Modifier = composed {
     val interactionSource = remember { MutableInteractionSource() }
     this
+        .bouncyPress(enabled = enabled, pressedScale = pressedScale, interactionSource = interactionSource)
         .clip(shape)
         .clickable(
             enabled = enabled,
@@ -321,6 +358,7 @@ fun Modifier.bouncyCombinedClickable(
 ): Modifier = composed {
     val interactionSource = remember { MutableInteractionSource() }
     this
+        .bouncyPress(enabled = enabled, pressedScale = pressedScale, interactionSource = interactionSource)
         .clip(shape)
         .combinedClickable(
             enabled = enabled,

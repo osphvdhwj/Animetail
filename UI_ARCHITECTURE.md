@@ -3,46 +3,55 @@
 ## Single source of truth
 
 The shared UI foundation lives in `:presentation-core`, under
-`tachiyomi.presentation.core`. The app module consumes this foundation and must not
-create parallel design-token implementations.
+`tachiyomi.presentation.core.design.DS`. The app module consumes this foundation through
+`eu.kanade.presentation.design.DS`; that facade forwards to the core and must not grow
+independent token values.
 
 ### Ownership
 
 | Concern | Canonical owner |
 | --- | --- |
-| Theme colors and theme selection | `:app` `eu.kanade.presentation.theme.TachiyomiTheme` and color-scheme providers |
-| Shapes, spacing, dimensions, opacity, elevation, motion | `:presentation-core` `tachiyomi.presentation.core.design.DS` |
+| Theme selection and color schemes | `:app` `eu.kanade.presentation.theme.TachiyomiTheme` |
+| Semantic surfaces, shapes, spacing, dimensions, opacity, elevation, motion | `:presentation-core` `DS` |
 | Shared Compose primitives | `:presentation-core` `tachiyomi.presentation.core.components` |
-| Reusable entry widgets | `:presentation-widget` |
-| App compatibility facade | `:app` `eu.kanade.presentation.design.DS`, forwarding to CoreDS |
-| Screen state and business behavior | The owning feature/screen |
+| Reusable launcher widgets | `:presentation-widget` |
+| App compatibility facade | `:app` `eu.kanade.presentation.design.DS` |
+| Screen state, navigation, data and business behavior | The owning feature/screen |
+
+## Shared design API
+
+- **Theme colors:** use `MaterialTheme.colorScheme`; theme variants remain selected centrally by `TachiyomiTheme`.
+- **Surfaces:** use `DS.Surface.screen()`, `content()`, `container()`, `raised()`, `highest()`, `overlay()`, and the shared outline helpers. These are semantic Material 3 surfaces, not blur/glass effects.
+- **Geometry:** use `DS.Spacing`, `DS.Size`, `DS.radius*`, `DS.stroke*`, and `DS.elevation*`.
+- **Motion:** use `DS.Motion` presets for transitions and interaction feedback. Shared clickable modifiers use the same spring press response.
+- **Components:** extend or reuse `:presentation-core` components before creating screen-local copies of buttons, chips, rows, section headers, sheets, dialogs, and loading/empty states.
 
 ## Rules for every screen
 
-1. Use `MaterialTheme.colorScheme` for semantic colors. Do not hard-code colors for normal app surfaces, text, borders, or selected states.
-2. Use `DS.Spacing`, `DS.Size`, `DS.radius*`, `DS.stroke*`, and `DS.elevation*` for geometry. New one-off dp values need a documented reason.
-3. Use `DS.Motion` for transitions, springs, and interaction feedback. Avoid page-local timing/easing duplicates unless an interaction genuinely requires it.
-4. Reuse or extend a shared component in `:presentation-core` before creating a screen-local copy of a button, chip, row, section, sheet, dialog, or empty/loading state.
-5. Keep feature logic, navigation, data loading, and preferences inside their existing owners. The design system owns presentation, not business logic.
-6. Keep player HUD controls legible over video; use the dedicated player overlay treatment rather than app-surface treatments.
-7. Respect accessibility: minimum 48dp touch targets, meaningful icon descriptions, scalable text, and adequate contrast.
-8. Preserve existing behavior and persisted preferences when replacing local styling with shared components.
+1. Do not hard-code colors for normal app surfaces, text, borders, or selected states.
+2. Do not duplicate spacing, sizing, corner radii, stroke widths, or animation timing without a documented reason.
+3. Prefer semantic surface names over legacy visual-effect names. Existing `DS.Glass` and glass modifier APIs remain compatibility shims; new code should use `DS.Surface`.
+4. Keep feature logic, navigation, data loading, and preferences in their existing owners. The design system owns presentation, not business logic.
+5. Keep player HUD controls legible over video; use the dedicated player overlay treatment rather than app-page surfaces.
+6. Respect accessibility: minimum 48dp touch targets, meaningful icon descriptions, scalable text, and adequate contrast.
+7. Preserve existing behavior and persisted preferences when migrating local styling to shared components.
 
-## How future updates should work
+## Future update workflow
 
-- **New UI style:** update semantic theme colors or shared components once, then adopt them through the shared layer.
-- **New animation:** add a named preset to `DS.Motion`; screens reference that preset.
-- **New background/surface:** add a semantic surface helper in the shared design layer instead of duplicating modifier chains.
-- **Global layout change:** adjust shared tokens or components, not dozens of screen files.
-- **Feature-specific exception:** keep it local only when it is genuinely unique and document why.
+- **New UI style:** change semantic theme colors or shared components once.
+- **New animation:** add a named preset to `DS.Motion`, then use it from screens.
+- **New background/surface treatment:** add a semantic helper to `DS.Surface`, not duplicated modifier chains.
+- **Global layout change:** adjust shared tokens or shared components rather than editing every screen.
+- **New reusable component:** implement it in `:presentation-core` and expose it through the existing shared package.
+- **Feature-specific exception:** keep it local only when genuinely unique and document why.
 
-## Migration checklist
+## Progressive migration
 
-When a screen is touched, migrate duplicated styling to shared tokens/components as part of that change. Do not use blind repository-wide replacements: verify each call site and preserve interaction semantics. Track remaining local styles by feature and retire them progressively.
+Migrate duplicated styling whenever a screen is already being changed. Avoid blind repository-wide replacements: inspect each call site and preserve its interaction semantics. Track remaining local styles by feature and retire them progressively.
 
 ## Non-goals
 
-- No visual redesign is implied by this architecture change.
+- No visual redesign is implied by this architecture work.
 - No remote theme downloads or runtime code injection.
 - No replacement of feature modules, navigation, data sources, or Rust engine.
-- No forced animation or surface effect on screens that do not need it.
+- No forced animation, blur, or surface effect on screens that do not need it.

@@ -21,7 +21,6 @@ import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.anime.model.AnimeCover
 import tachiyomi.domain.entries.anime.model.asAnimeCover
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -83,7 +82,7 @@ private fun EmptyResultItem() {
         modifier = Modifier
             .padding(
                 horizontal = DS.Spacing.md,
-                vertical = MaterialTheme.padding.small,
+                vertical = DS.Spacing.sm,
             ),
     )
 }

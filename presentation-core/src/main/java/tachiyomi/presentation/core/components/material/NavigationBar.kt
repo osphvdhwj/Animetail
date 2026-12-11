@@ -1,6 +1,7 @@
 package tachiyomi.presentation.core.components.material
 
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.RectangleShape
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import tachiyomi.presentation.core.design.DS
+import tachiyomi.presentation.core.design.glassSurface
 
 /**
  * M3 Navbar with no horizontal spacer
@@ -31,10 +33,14 @@ fun NavigationBar(
     content: @Composable RowScope.() -> Unit,
 ) {
     androidx.compose.material3.Surface(
-        color = containerColor,
+        color = Color.Transparent,
         contentColor = contentColor,
-        tonalElevation = tonalElevation,
-        modifier = modifier,
+        tonalElevation = DS.Spacing.none,
+        modifier = modifier.glassSurface(
+            shape = RectangleShape,
+            containerColor = containerColor,
+            shadowElevation = tonalElevation,
+        ),
     ) {
         Row(
             modifier = Modifier

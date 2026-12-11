@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RectangleShape
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
@@ -19,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import tachiyomi.presentation.core.design.DS
+import tachiyomi.presentation.core.design.glassSurface
 
 /**
  * Center-aligned M3 Navigation rail
@@ -35,10 +37,14 @@ fun NavigationRail(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     androidx.compose.material3.Surface(
-        color = containerColor,
+        color = Color.Transparent,
         contentColor = contentColor,
-        modifier = modifier,
-        tonalElevation = DS.elevationNavigation,
+        modifier = modifier.glassSurface(
+            shape = RectangleShape,
+            containerColor = containerColor,
+            shadowElevation = DS.elevationNavigation,
+        ),
+        tonalElevation = DS.Spacing.none,
     ) {
         Column(
             Modifier

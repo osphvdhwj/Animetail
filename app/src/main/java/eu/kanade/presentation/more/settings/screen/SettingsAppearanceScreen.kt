@@ -43,6 +43,7 @@ import com.materialkolor.PaletteStyle
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
+import tachiyomi.presentation.core.design.AppearanceStyle
 import eu.kanade.domain.ui.model.NavPillDensity
 import eu.kanade.domain.ui.model.NavStyle
 import eu.kanade.domain.ui.model.StartScreen
@@ -132,6 +133,12 @@ object SettingsAppearanceScreen : SearchableSettings {
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_theme),
             preferenceItems = listOf(
+                Preference.PreferenceItem.ListPreference(
+                    preference = uiPreferences.appearanceStyle,
+                    entries = AppearanceStyle.entries.associateWith { it.label },
+                    title = "Global material style",
+                    subtitle = "Applies to shared glass surfaces across the app.",
+                ),
                 Preference.PreferenceItem.CustomPreference(
                     title = stringResource(MR.strings.pref_app_theme),
                 ) {

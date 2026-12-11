@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +38,19 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
+/**
+ * App-wide material treatment. Kept in presentation-core so shared components can
+ * react without depending on the application module.
+ */
+enum class AppearanceStyle(val label: String) {
+    STANDARD("Standard"),
+    FROSTED_GLASS("Frosted glass"),
+    LIQUID_GLASS("Liquid glass"),
+}
+
+/** Composition-scoped appearance contract consumed by shared presentation components. */
+val LocalAppearanceStyle = staticCompositionLocalOf { AppearanceStyle.STANDARD }
 
 /**
  * Core Animetail design language, shared across `presentation-core` and `:app`.
@@ -445,25 +459,72 @@ object DS {
 }
 
 @Composable
+private fun Modifier.appearanceSurface(
+    shape: Shape,
+    containerColor: Color,
+    accentTint: Color,
+    borderColor: Color,
+    borderWidth: Dp,
+    shadowElevation: Dp,
+): Modifier {
+    val style = LocalAppearanceStyle.current
+    val surfaceColor = when (style) {
+        AppearanceStyle.STANDARD -> containerColor
+        AppearanceStyle.FROSTED_GLASS -> containerColor.copy(alpha = minOf(containerColor.alpha, 0.88f))
+        AppearanceStyle.LIQUID_GLASS -> containerColor.copy(alpha = minOf(containerColor.alpha, 0.76f))
+    }
+    val surface = when (style) {
+        AppearanceStyle.STANDARD,
+        AppearanceStyle.FROSTED_GLASS,
+        -> background(surfaceColor, shape)
+        AppearanceStyle.LIQUID_GLASS -> background(
+            Brush.linearGradient(
+                colors = listOf(
+                    surfaceColor,
+                    accentTint.copy(alpha = 0.12f),
+                    surfaceColor.copy(alpha = 0.92f),
+                ),
+            ),
+            shape,
+        )
+    }
+    return this
+        .then(if (shadowElevation > 0.dp) Modifier.shadow(shadowElevation, shape) else Modifier)
+        .clip(shape)
+        .then(surface)
+        .then(if (borderWidth > 0.dp) Modifier.border(borderWidth, borderColor, shape) else Modifier)
+}
+
+@Composable
 fun Modifier.glassSurface(
     shape: Shape = DS.radiusCard,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
-    @Suppress("UNUSED_PARAMETER") borderColor: Color = Color.Transparent,
-    @Suppress("UNUSED_PARAMETER") borderWidth: Dp = 0.dp,
-    @Suppress("UNUSED_PARAMETER") shadowElevation: Dp = 0.dp,
-): Modifier = this
-    .clip(shape)
-    .background(containerColor, shape)
+    borderColor: Color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f),
+    borderWidth: Dp = 0.dp,
+    shadowElevation: Dp = 0.dp,
+): Modifier = appearanceSurface(
+    shape = shape,
+    containerColor = containerColor,
+    accentTint = MaterialTheme.colorScheme.primary,
+    borderColor = borderColor,
+    borderWidth = borderWidth,
+    shadowElevation = shadowElevation,
+)
 
 @Composable
 fun Modifier.glassIsland(
     shape: Shape = DS.radiusPill,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    @Suppress("UNUSED_PARAMETER") borderColor: Color = Color.Transparent,
-    @Suppress("UNUSED_PARAMETER") elevation: Dp = 0.dp,
-): Modifier = this
-    .clip(shape)
-    .background(containerColor, shape)
+    borderColor: Color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f),
+    elevation: Dp = 0.dp,
+): Modifier = appearanceSurface(
+    shape = shape,
+    containerColor = containerColor,
+    accentTint = MaterialTheme.colorScheme.primary,
+    borderColor = borderColor,
+    borderWidth = if (LocalAppearanceStyle.current == AppearanceStyle.STANDARD) 0.dp else 0.75.dp,
+    shadowElevation = elevation,
+)
 
 /**
  * Dark-scrim frosted glass pill tuned for video player HUD controls overlaid on bright video frames.
@@ -480,23 +541,33 @@ fun Modifier.playerFrostedGlass(
 fun Modifier.frostLiquidGlass(
     shape: Shape = DS.radiusCard,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
-    @Suppress("UNUSED_PARAMETER") accentTint: Color = MaterialTheme.colorScheme.primary,
-    @Suppress("UNUSED_PARAMETER") borderWidth: Dp = 0.dp,
-    @Suppress("UNUSED_PARAMETER") shadowElevation: Dp = 0.dp,
-): Modifier = this
-    .clip(shape)
-    .background(containerColor, shape)
+    accentTint: Color = MaterialTheme.colorScheme.primary,
+    borderWidth: Dp = 0.dp,
+    shadowElevation: Dp = 0.dp,
+): Modifier = appearanceSurface(
+    shape = shape,
+    containerColor = containerColor,
+    accentTint = accentTint,
+    borderColor = accentTint.copy(alpha = 0.22f),
+    borderWidth = borderWidth,
+    shadowElevation = shadowElevation,
+)
 
 @Composable
 fun Modifier.liquidGlassSurface(
     shape: Shape = DS.radiusCard,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
-    @Suppress("UNUSED_PARAMETER") accentTint: Color = MaterialTheme.colorScheme.primary,
-    @Suppress("UNUSED_PARAMETER") borderWidth: Dp = 0.dp,
-    @Suppress("UNUSED_PARAMETER") shadowElevation: Dp = 0.dp,
-): Modifier = this
-    .clip(shape)
-    .background(containerColor, shape)
+    accentTint: Color = MaterialTheme.colorScheme.primary,
+    borderWidth: Dp = 0.dp,
+    shadowElevation: Dp = 0.dp,
+): Modifier = appearanceSurface(
+    shape = shape,
+    containerColor = containerColor,
+    accentTint = accentTint,
+    borderColor = accentTint.copy(alpha = 0.30f),
+    borderWidth = borderWidth,
+    shadowElevation = shadowElevation,
+)
 
 /**
  * Bouncy spring press scale feedback matching the nav bar spring feel across interactive surfaces.

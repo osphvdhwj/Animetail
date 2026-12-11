@@ -70,7 +70,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import eu.kanade.presentation.design.DS
 import androidx.compose.ui.unit.sp
 import eu.kanade.domain.ui.model.HistorySwipeAction
 import eu.kanade.presentation.design.DS
@@ -179,7 +178,7 @@ internal fun HistoryQuickFilterBar(
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
-                    modifier = Modifier.padding(horizontal = DS.Spacing.md + DS.Spacing.xs, vertical = DS.Spacing.compact),
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = DS.Spacing.compact),
                 )
             }
         }
@@ -381,7 +380,7 @@ internal fun HistoryMediaCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = DS.Spacing.md, vertical = if (compact) DS.Spacing.tight / 2 else DS.Spacing.tight),
+            .padding(horizontal = DS.Spacing.md, vertical = if (compact) 1.dp else DS.Spacing.tight),
     ) {
         SwipeToDismissBox(
             state = dismissState,
@@ -479,7 +478,7 @@ internal fun HistoryMediaCard(
                             }
                         },
                     )
-                    .padding(horizontal = DS.Spacing.sm, vertical = if (compact) DS.Spacing.compact + DS.Spacing.xs else DS.Spacing.md),
+                    .padding(horizontal = DS.Spacing.sm, vertical = if (compact) 10.dp else DS.Spacing.md),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
@@ -505,7 +504,7 @@ internal fun HistoryMediaCard(
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(if (compact) DS.Spacing.tight + DS.Spacing.xs / 2 else DS.Spacing.compact - DS.Spacing.xs / 2),
+                    verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 5.dp),
                 ) {
                     // Line 1: Title (SemiBold)
                     Text(
@@ -639,7 +638,7 @@ internal fun HistoryMediaCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = DS.Spacing.xl)
-                    .padding(bottom = DS.Spacing.xxl + DS.Spacing.xs),
+                    .padding(bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
             ) {
                 Row(

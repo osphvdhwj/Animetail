@@ -60,7 +60,6 @@ object DS {
         val listItemVertical get() = CoreDS.Spacing.listItemVertical
         val compactItemVertical get() = CoreDS.Spacing.compactItemVertical
         val tight get() = CoreDS.Spacing.tight
-        val compact get() = CoreDS.Spacing.compact
         val inline get() = CoreDS.Spacing.inline
         val pillHorizontal get() = CoreDS.Spacing.pillHorizontal
         val pillVertical get() = CoreDS.Spacing.pillVertical

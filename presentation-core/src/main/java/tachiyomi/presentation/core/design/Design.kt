@@ -59,7 +59,6 @@ object DS {
         val listItemVertical = 12.dp
         val compactItemVertical = 8.dp
         val tight = 2.dp
-        val compact = 6.dp
         val inline = 4.dp
         val pillHorizontal = 8.dp
         val pillVertical = 2.dp

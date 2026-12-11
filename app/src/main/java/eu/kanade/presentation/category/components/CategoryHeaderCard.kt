@@ -40,8 +40,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
 import tachiyomi.presentation.core.design.appearanceSurface
 import eu.kanade.tachiyomi.util.system.toast
@@ -86,7 +84,7 @@ fun CategoryHeaderCard(
                     containerColor = Color.Transparent,
                     accentTint = MaterialTheme.colorScheme.primary,
                     borderColor = DS.Surface.outline(),
-                    borderWidth = 0.dp,
+                    borderWidth = DS.strokeNone,
                     shadowElevation = DS.elevationNone,
                 ),
         ) {
@@ -175,7 +173,7 @@ fun Category2x4PresetBar(
     Surface(
         shape = DS.radiusBento,
         color = MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 1.dp,
+        tonalElevation = DS.elevationSubtle,
         modifier = modifier.appearanceSurface(
             shape = DS.radiusBento,
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -203,7 +201,7 @@ fun Category2x4PresetBar(
                     Icon(
                         imageVector = Icons.Filled.AutoAwesome,
                         contentDescription = null,
-                        modifier = Modifier.size(15.dp),
+                        modifier = Modifier.size(DS.Size.categoryHeaderLeadingIcon),
                         tint = MaterialTheme.colorScheme.primary,
                     )
                     Text(
@@ -218,7 +216,7 @@ fun Category2x4PresetBar(
                     text = "Tap to add",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    fontSize = 10.5.sp,
+                    fontSize = DS.TypeScale.categoryMetadata,
                 )
             }
 
@@ -309,7 +307,7 @@ private fun Category2x4Tile(
         modifier = modifier.heightIn(min = DS.Size.touchTarget),
     ) {
         Box(
-            modifier = Modifier.padding(horizontal = DS.Spacing.compact, vertical = 5.dp),
+            modifier = Modifier.padding(horizontal = DS.Spacing.compact, vertical = DS.Spacing.categoryChipVertical),
             contentAlignment = Alignment.Center,
         ) {
             Column(
@@ -324,13 +322,13 @@ private fun Category2x4Tile(
                     } else {
                         MaterialTheme.colorScheme.primary.copy(alpha = 0.80f)
                     },
-                    modifier = Modifier.size(13.dp),
+                    modifier = Modifier.size(DS.Size.categoryHeaderSmallIcon),
                 )
                 Spacer(modifier = Modifier.height(DS.Spacing.xxs))
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelSmall,
-                    fontSize = 10.5.sp,
+                    fontSize = DS.TypeScale.categoryMetadata,
                     lineHeight = DS.TypeScale.compact,
                     fontWeight = if (isAdded) FontWeight.Bold else FontWeight.Medium,
                     color = contentColor,
@@ -374,7 +372,7 @@ fun EmptyCategoryCard(
     Surface(
         shape = DS.radiusBento,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 1.dp,
+        tonalElevation = DS.elevationSubtle,
         modifier = modifier
             .fillMaxWidth()
             .appearanceSurface(
@@ -394,7 +392,7 @@ fun EmptyCategoryCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(64.dp)
+                    .size(DS.Size.categoryHeaderArtwork)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center,
@@ -433,7 +431,7 @@ fun EmptyCategoryCard(
                     Icon(
                         imageVector = Icons.Outlined.Add,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(DS.Size.iconSmallPlus),
                     )
                     Spacer(modifier = Modifier.width(DS.Spacing.sm))
                     Text("Create Category")
@@ -447,7 +445,7 @@ fun EmptyCategoryCard(
                         Icon(
                             imageVector = Icons.Filled.AutoAwesome,
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(DS.Size.iconSmallPlus),
                         )
                         Spacer(modifier = Modifier.width(DS.Spacing.compact))
                         Text("Preload Presets")

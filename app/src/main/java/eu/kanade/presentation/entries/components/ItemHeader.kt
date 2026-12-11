@@ -12,7 +12,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.animesource.model.FetchType
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
@@ -38,7 +37,7 @@ fun ItemHeader(
                 enabled = enabled,
                 onClick = onClick,
             )
-            .padding(horizontal = DS.Spacing.screenHorizontal, vertical = 4.dp),
+            .padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.inline),
         verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
     ) {
         Text(

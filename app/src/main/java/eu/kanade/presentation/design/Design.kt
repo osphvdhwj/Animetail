@@ -125,6 +125,7 @@ object DS {
         val skipPillVertical get() = CoreDS.Spacing.skipPillVertical
         val skipPillIconGap get() = CoreDS.Spacing.skipPillIconGap
         val skipPillTrailingGap get() = CoreDS.Spacing.skipPillTrailingGap
+        val categoryChipVertical get() = CoreDS.Spacing.categoryChipVertical
     }
 
     object Size {
@@ -172,6 +173,9 @@ object DS {
         val categoryIndicatorHeight get() = CoreDS.Size.categoryIndicatorHeight
         val compactIconContainer get() = CoreDS.Size.compactIconContainer
         val iconSmallPlus get() = CoreDS.Size.iconSmallPlus
+        val categoryHeaderLeadingIcon get() = CoreDS.Size.categoryHeaderLeadingIcon
+        val categoryHeaderSmallIcon get() = CoreDS.Size.categoryHeaderSmallIcon
+        val categoryHeaderArtwork get() = CoreDS.Size.categoryHeaderArtwork
         val homeCarouselControlSize get() = CoreDS.Size.homeCarouselControlSize
         val dialogMinWidth get() = CoreDS.Size.dialogMinWidth
         val dialogMaxWidth get() = CoreDS.Size.dialogMaxWidth
@@ -233,6 +237,7 @@ object DS {
 
     object TypeScale {
         val micro get() = CoreDS.TypeScale.micro
+        val categoryMetadata get() = CoreDS.TypeScale.categoryMetadata
         val tiny get() = CoreDS.TypeScale.tiny
         val dense get() = CoreDS.TypeScale.dense
         val compact get() = CoreDS.TypeScale.compact

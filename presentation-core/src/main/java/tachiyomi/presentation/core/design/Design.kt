@@ -139,6 +139,7 @@ object DS {
         val skipPillVertical = 10.dp
         val skipPillIconGap = 10.dp
         val skipPillTrailingGap = 6.dp
+        val categoryChipVertical = 5.dp
     }
 
     /** Canonical component dimensions and touch-target sizes. */
@@ -187,6 +188,9 @@ object DS {
         val categoryIndicatorHeight = 28.dp
         val compactIconContainer = 36.dp
         val iconSmallPlus = 18.dp
+        val categoryHeaderLeadingIcon = 15.dp
+        val categoryHeaderSmallIcon = 13.dp
+        val categoryHeaderArtwork = 64.dp
         val homeCarouselControlSize = 28.dp
         val extensionIcon = 112.dp
         val browseFeedRowHeight = 48.dp
@@ -264,6 +268,7 @@ object DS {
     /** Shared text-size tokens for compact labels used by common components. */
     object TypeScale {
         val micro = 9.sp
+        val categoryMetadata = 10.5.sp
         val tiny = 10.sp
         val dense = 11.sp
         val compact = 12.sp

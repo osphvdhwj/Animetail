@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.tooling.preview.Preview
+import tachiyomi.presentation.core.design.DS
 
 /**
  * A combined [CircularProgressIndicator] that always rotates.
@@ -57,7 +58,7 @@ fun CombinedCircularProgressIndicator(
                 initialValue = 0f,
                 targetValue = 360f,
                 animationSpec = infiniteRepeatable(
-                    animation = tween(2000, easing = LinearEasing),
+                    animation = tween(DS.Motion.durationProgressRotation, easing = LinearEasing),
                     repeatMode = RepeatMode.Restart,
                 ),
                 label = "rotation",

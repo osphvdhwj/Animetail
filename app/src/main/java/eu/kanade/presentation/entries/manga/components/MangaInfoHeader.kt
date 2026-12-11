@@ -105,7 +105,6 @@ import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.TextButton
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.clickableNoIndication
@@ -317,7 +316,7 @@ fun ExpandableMangaDescription(
                 if (expanded) {
                     FlowRow(
                         modifier = Modifier.padding(horizontal = DS.Spacing.lg),
-                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
                     ) {
                         tags.forEach {
                             TagsChip(
@@ -332,8 +331,8 @@ fun ExpandableMangaDescription(
                     }
                 } else {
                     LazyRow(
-                        contentPadding = PaddingValues(horizontal = MaterialTheme.padding.medium),
-                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+                        contentPadding = PaddingValues(horizontal = DS.Spacing.lg),
+                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
                     ) {
                         items(items = tags) {
                             TagsChip(
@@ -518,7 +517,7 @@ private fun ColumnScope.MangaContentInfo(
 
     Row(
         modifier = Modifier.secondaryItemAlpha(),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -549,7 +548,7 @@ private fun ColumnScope.MangaContentInfo(
     if (!artist.isNullOrBlank() && author != artist) {
         Row(
             modifier = Modifier.secondaryItemAlpha(),
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(

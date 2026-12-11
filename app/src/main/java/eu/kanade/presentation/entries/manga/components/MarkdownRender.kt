@@ -66,7 +66,6 @@ import org.intellij.markdown.parser.markerblocks.providers.CodeFenceProvider
 import org.intellij.markdown.parser.markerblocks.providers.HorizontalRuleProvider
 import org.intellij.markdown.parser.markerblocks.providers.ListMarkerProvider
 import org.intellij.markdown.parser.markerblocks.providers.SetextHeaderProvider
-import tachiyomi.presentation.core.components.material.padding
 
 const val MARKDOWN_INLINE_IMAGE_TAG = "MARKDOWN_INLINE_IMAGE"
 
@@ -162,12 +161,12 @@ private val markdownComponents = markdownComponents(
     horizontalRule = {
         MarkdownDivider(
             modifier = Modifier
-                .padding(vertical = MaterialTheme.padding.extraSmall)
+                .padding(vertical = DS.Spacing.xs)
                 .fillMaxWidth(),
         )
     },
     orderedList = { ol ->
-        Column(modifier = Modifier.padding(start = MaterialTheme.padding.small)) {
+        Column(modifier = Modifier.padding(start = DS.Spacing.sm)) {
             MarkdownOrderedList(
                 content = ol.content,
                 node = ol.node,
@@ -184,7 +183,7 @@ private val markdownComponents = markdownComponents(
         CompositionLocalProvider(
             LocalBulletListHandler provides { _, _, _, _, _ -> "${markers[ul.listDepth % markers.size]} " },
         ) {
-            Column(modifier = Modifier.padding(start = MaterialTheme.padding.small)) {
+            Column(modifier = Modifier.padding(start = DS.Spacing.sm)) {
                 MarkdownBulletList(
                     content = ul.content,
                     node = ul.node,

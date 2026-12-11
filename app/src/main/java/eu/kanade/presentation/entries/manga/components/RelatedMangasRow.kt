@@ -29,7 +29,6 @@ import eu.kanade.tachiyomi.ui.entries.manga.RelatedManga
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.entries.manga.model.MangaCover
 import tachiyomi.domain.entries.manga.model.asMangaCover
-import tachiyomi.presentation.core.components.material.padding
 
 @Composable
 fun RelatedMangasRow(
@@ -69,8 +68,8 @@ fun RelatedMangaCardRow(
     val loading = relatedMangas.filterIsInstance<RelatedManga.Loading>().firstOrNull()
 
     LazyRow(
-        contentPadding = PaddingValues(MaterialTheme.padding.small),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+        contentPadding = PaddingValues(DS.Spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
     ) {
         items(mangas, key = { "related-row-${it.url.hashCode()}" }) {
             val manga by getManga(it)
@@ -119,7 +118,7 @@ fun RelatedMangaLoadingItem() {
         modifier = Modifier
             .width(DS.Size.browseSearchCardWidth)
             .aspectRatio(ItemCover.Book.ratio)
-            .padding(vertical = MaterialTheme.padding.medium),
+            .padding(vertical = DS.Spacing.lg),
     ) {
         CircularProgressIndicator(
             modifier = Modifier

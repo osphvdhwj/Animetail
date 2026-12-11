@@ -31,7 +31,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -72,7 +71,7 @@ fun ScanlatorFilterDialog(
                                     .minimumInteractiveComponentSize()
                                     .clip(MaterialTheme.shapes.small)
                                     .fillMaxWidth()
-                                    .padding(horizontal = MaterialTheme.padding.small),
+                                    .padding(horizontal = DS.Spacing.sm),
                             ) {
                                 Icon(
                                     imageVector = if (isExcluded) {

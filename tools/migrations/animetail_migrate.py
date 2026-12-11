@@ -12,7 +12,7 @@ SAFE_CLICK=re.compile(r'(?P<prefix>\.)clickable\(onClick\s*=\s*(?P<callback>[A-Z
 RAW_CLICK=re.compile(r"\.clickable\s*\(")
 RAW_DP=re.compile(r"(?<![A-Za-z0-9_])\d+(?:\.\d+)?\.dp\b")
 SEMANTIC_PADDING=re.compile(r"(?P<prefix>\.padding\s*\([^\)\n]*?\b(?P<axis>horizontal|vertical)\s*=\s*)16\.dp")
-SEMANTIC_GAP=re.compile(r"(?P<prefix>Arrangement\.spacedBy\s*\(\s*)8\.dp(?P<suffix>\s*\))")
+SEMANTIC_GAP=re.compile(r"(?P<prefix>Arrangement\.spacedBy\s*\(\s*)(?P<value>4|8|12|16|20|24|32)\.dp(?P<suffix>\s*\))")
 ANIMATION=re.compile(r"\b(?:animate\w*AsState|spring|tween|keyframes)\s*\(")
 SOURCE_EXTENSIONS={".kt",".kts",".rs",".java",".xml",".toml",".gradle",".pro"}
 APP_IMPORT="import eu.kanade.presentation.design.bouncyClickable"
@@ -125,7 +125,7 @@ def migrate_source(source:str,import_line:str=APP_IMPORT)->tuple[str,FileResult]
                 replacement=match.group("prefix")+"DS.Spacing."+token
                 edits.append((match.start(),match.end(),replacement,"dimension"))
             for match in SEMANTIC_GAP.finditer(masked):
-                replacement=match.group("prefix")+"DS.Spacing.sm"+match.group("suffix")
+                replacement=match.group("prefix")+"DS.Spacing."+{"4":"xs","8":"sm","12":"md","16":"lg","20":"xl","24":"xxl","32":"xxxl"}[match.group("value")]+match.group("suffix")
                 edits.append((match.start(),match.end(),replacement,"gap"))
         if not edits:
             output.append(line); continue

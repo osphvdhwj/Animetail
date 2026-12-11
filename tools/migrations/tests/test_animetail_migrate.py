@@ -149,4 +149,12 @@ Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {}
         updated,result=MIGRATOR.migrate_source(source)
         self.assertEqual(result.semantic_gaps,0)
         self.assertEqual(updated,source)
+    def test_arrangement_gap_scale_maps_to_matching_semantic_tokens(self):
+        cases={"4.dp":"xs","8.dp":"sm","12.dp":"md","16.dp":"lg","20.dp":"xl","24.dp":"xxl","32.dp":"xxxl"}
+        for literal,token in cases.items():
+            with self.subTest(literal=literal):
+                source="import tachiyomi.presentation.core.design.DS\\nArrangement.spacedBy("+literal+")\\n"
+                updated,result=MIGRATOR.migrate_source(source)
+                self.assertEqual(result.semantic_gaps,1)
+                self.assertIn("Arrangement.spacedBy(DS.Spacing."+token+")",updated)
 if __name__=="__main__": unittest.main()

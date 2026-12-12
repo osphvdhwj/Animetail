@@ -253,10 +253,15 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
 
                 MangaLibraryGroup.BY_TAG -> {
                     val tagExtra = groupExtra?.nullIfBlank()?.toIntOrNull()
-                    val tag = libraryManga.map { it.manga.genre }
-                        .distinct()
-                        .getOrNull(tagExtra ?: -1)
-                    if (tag != null) libraryManga.filter { it.manga.genre == tag } else emptyList()
+                    val genres = libraryManga.map { it.manga.genre }
+                    val tag = genres.distinct().getOrNull(tagExtra ?: -1)
+                    if (tag != null) {
+                        val indices = eu.kanade.tachiyomi.rust.RustCoreEngine.filterLibraryStringIndices(
+                            values = genres,
+                            selectedValue = tag,
+                        )
+                        indices.mapNotNull(libraryManga::getOrNull)
+                    } else emptyList()
                 }
 
                 MangaLibraryGroup.BY_STATUS -> {

@@ -192,7 +192,9 @@ fn parse_json_integer(json: &str, start: usize, end: usize) -> Option<i64> {
 
 fn skip_whitespace(json: &str, mut cursor: usize) -> usize {
     let bytes = json.as_bytes();
-    while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
+    // RFC 8259 permits exactly space, horizontal tab, line feed, and carriage return.
+    // Rust's is_ascii_whitespace() also accepts vertical tab and form feed.
+    while cursor < bytes.len() && matches!(bytes[cursor], b' ' | b'\\t' | b'\\n' | b'\\r') {
         cursor += 1;
     }
     cursor
@@ -379,6 +381,23 @@ mod tests {
             parse_aniskip_response(body),
             vec!["0", "85.5e0", "175.0", "3", "100", "120.25"]
         );
+    }
+
+    #[test]
+    fn rejects_non_json_ascii_whitespace() {
+        for invalid_whitespace in ['\\u{000B}', '\\u{000C}'] {
+            let aniskip = format!(
+                r#"{{"found":true,{}"results":[]}}"#,
+                invalid_whitespace,
+            );
+            assert!(parse_aniskip_response(&aniskip).is_empty());
+
+            let anilist = format!(
+                r#"{{{}"data":{{"Media":{{"idMal":42}}}}}}"#,
+                invalid_whitespace,
+            );
+            assert_eq!(extract_anilist_mal_id(&anilist), 0);
+        }
     }
 
     #[test]

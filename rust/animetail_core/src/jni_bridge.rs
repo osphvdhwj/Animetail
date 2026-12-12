@@ -16,7 +16,7 @@ mod library_ops;
 
 use jni::objects::{JClass, JDoubleArray, JFloatArray, JIntArray, JLongArray, JObjectArray, JString};
 use jni::sys::{
-    jboolean, jdoubleArray, jfloat, jfloatArray, jint, jintArray, jlong, jlongArray,
+    jboolean, jfloat, jint, jintArray, jlong, jlongArray,
     jobjectArray, jstring, JNI_FALSE, JNI_TRUE,
 };
 use jni::JNIEnv;

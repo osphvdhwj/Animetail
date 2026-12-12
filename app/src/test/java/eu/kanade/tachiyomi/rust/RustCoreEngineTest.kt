@@ -17,6 +17,22 @@ class RustCoreEngineTest {
     }
 
     @Test
+    fun `library numeric grouping selection preserves original item order`() {
+        assertArrayEquals(
+            intArrayOf(1, 4),
+            RustCoreEngine.filterLibraryValueIndicesKotlin(longArrayOf(9, 4, 9, 2, 4), 4L),
+        )
+        assertArrayEquals(
+            intArrayOf(),
+            RustCoreEngine.filterLibraryValueIndicesKotlin(longArrayOf(1, 2, 3), 99L),
+        )
+        assertArrayEquals(
+            intArrayOf(),
+            RustCoreEngine.filterLibraryValueIndicesKotlin(longArrayOf(), 1L),
+        )
+    }
+
+    @Test
     fun `library category selection matches direct and global include exclude semantics`() {
         assertArrayEquals(
             intArrayOf(0, 2),

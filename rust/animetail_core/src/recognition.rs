@@ -417,15 +417,10 @@ fn decimal_addition(decimal: Option<&str>, alpha: Option<&str>) -> f64 {
         let trimmed = a.trim_start_matches('.');
         if trimmed.len() == 1 {
             return match trimmed.as_bytes()[0] {
-                b'a' => 0.1,
-                b'b' => 0.2,
-                b'c' => 0.3,
-                b'd' => 0.4,
-                b'e' => 0.5,
-                b'f' => 0.6,
-                b'g' => 0.7,
-                b'h' => 0.8,
-                _ => 0.9,
+                b'a'..=b'i' => f64::from(trimmed.as_bytes()[0] - b'a' + 1) / 10.0,
+                // Match the Kotlin domain parser: only a-i are valid alpha
+                // sub-number suffixes; j-z contribute no fractional value.
+                _ => 0.0,
             };
         }
     }
@@ -484,6 +479,10 @@ mod tests {
             parse_entry_number("Manga", "Ch. 10 extra", -1.0, false),
             10.99
         );
+        // Kotlin's ChapterRecognition maps only a-i to fractional suffixes.
+        assert_eq!(parse_entry_number("Manga", "Ch. 10i", -1.0, false), 10.9);
+        assert_eq!(parse_entry_number("Manga", "Ch. 10j", -1.0, false), 10.0);
+        assert_eq!(parse_entry_number("Manga", "Ch. 10z", -1.0, false), 10.0);
     }
 
     #[test]

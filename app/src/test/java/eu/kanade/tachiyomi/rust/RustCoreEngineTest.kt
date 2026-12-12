@@ -8,6 +8,12 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class RustCoreEngineTest {
+    @Test
+    fun `library format classifiers preserve precedence`() {
+        assertEquals(listOf(0, 1, 2, 3, 4), listOf("OVA movie", "OVA", "web special", "especial", "unknown").map { RustCoreEngine.classifyLibraryFormatKotlin(it, true) })
+        assertEquals(listOf(5, 6, 7, 8, 9), listOf("light novel webtoon", "manhua novel", "light novel", "one-shot", "unknown").map { RustCoreEngine.classifyLibraryFormatKotlin(it, false) })
+    }
+
 
     @Test
     fun `tracker status mapping matches native contract and JVM fallback`() {

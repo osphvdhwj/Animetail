@@ -349,6 +349,34 @@ object RustCoreEngine {
      * Aggregates comma/slash-delimited tags across the library in Rust and returns the top [topN]
      * `(label, count)` pairs sorted descending by frequency.
      */
+    fun classifyLibraryFormats(values: Array<String>, isAnime: Boolean): IntArray {
+        if (values.isEmpty()) return IntArray(0)
+        if (!isNativeActive) return IntArray(values.size) { classifyLibraryFormatKotlin(values[it], isAnime) }
+        return try {
+            nativeClassifyLibraryFormats(values, if (isAnime) 0 else 1)
+        } catch (_: UnsatisfiedLinkError) {
+            IntArray(values.size) { classifyLibraryFormatKotlin(values[it], isAnime) }
+        }
+    }
+
+    @VisibleForTesting
+    internal fun classifyLibraryFormatKotlin(value: String, isAnime: Boolean): Int {
+        val text = value.lowercase()
+        return if (isAnime) when {
+            text.contains("movie") || text.contains("película") || text.contains("film") -> 0
+            text.contains("ova") -> 1
+            text.contains("ona") || text.contains("web") -> 2
+            text.contains("special") || text.contains("especial") -> 3
+            else -> 4
+        } else when {
+            text.contains("manhwa") || text.contains("webtoon") -> 5
+            text.contains("manhua") -> 6
+            text.contains("novel") || text.contains("light novel") -> 7
+            text.contains("oneshot") || text.contains("one-shot") -> 8
+            else -> 9
+        }
+    }
+
     fun topTagCounts(rawTagLists: List<String>, topN: Int): List<Pair<String, Int>> {
         if (rawTagLists.isEmpty() || topN <= 0) return emptyList()
         if (!isNativeActive) return topTagCountsKotlin(rawTagLists, topN)
@@ -2767,6 +2795,10 @@ object RustCoreEngine {
         targetGenres: String,
         candidateGenres: Array<String>,
     ): IntArray
+
+    @Keep
+    @JvmStatic
+    private external fun nativeClassifyLibraryFormats(values: Array<String>, mediaType: Int): IntArray
 
     @Keep
     @JvmStatic

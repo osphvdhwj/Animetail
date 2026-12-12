@@ -104,17 +104,14 @@ class AnimeStatsViewModel(
                 )
             }
 
-            // Format distribution
+            // Rust classifies each title/genre/description; Kotlin retains aggregation.
+            val animeFormatLabels = arrayOf("Movie", "OVA", "ONA", "Special", "TV Series")
+            val animeFormatInputs = distinctLibraryAnime.map { a ->
+                "${a.anime.title} ${a.anime.genre?.joinToString()} ${a.anime.description}"
+            }.toTypedArray()
             val formatCounts = mutableMapOf<String, Int>()
-            distinctLibraryAnime.forEach { libAnime ->
-                val text = "${libAnime.anime.title} ${libAnime.anime.genre?.joinToString()} ${libAnime.anime.description}".lowercase()
-                val format = when {
-                    text.contains("movie") || text.contains("película") || text.contains("film") -> "Movie"
-                    text.contains("ova") -> "OVA"
-                    text.contains("ona") || text.contains("web") -> "ONA"
-                    text.contains("special") || text.contains("especial") -> "Special"
-                    else -> "TV Series"
-                }
+            eu.kanade.tachiyomi.rust.RustCoreEngine.classifyLibraryFormats(animeFormatInputs, true).forEach { code ->
+                val format = animeFormatLabels.getOrElse(code) { "TV Series" }
                 formatCounts[format] = (formatCounts[format] ?: 0) + 1
             }
 

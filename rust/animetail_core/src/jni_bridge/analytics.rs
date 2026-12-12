@@ -164,3 +164,31 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeScoreH
     }))
     .unwrap_or(std::ptr::null_mut())
 }
+
+
+#[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeClassifyLibraryFormats<'local>(
+    mut env: JNIEnv<'local>, _class: JClass<'local>, values: JObjectArray<'local>, media_type: jint,
+) -> jintArray {
+    catch_unwind(AssertUnwindSafe(|| {
+        if values.is_null() {
+            return env.new_int_array(0).map(|a| a.into_raw()).unwrap_or(std::ptr::null_mut());
+        }
+        let len = env.get_array_length(&values).unwrap_or(0).max(0) as usize;
+        let mut input = Vec::with_capacity(len);
+        for i in 0..len {
+            let item = match env.get_object_array_element(&values, i as i32) {
+                Ok(item) => item,
+                Err(_) => { input.push(String::new()); continue; }
+            };
+            if item.is_null() { input.push(String::new()); continue; }
+            let value = JString::from(item);
+            input.push(env.get_string(&value).ok().map(String::from).unwrap_or_default());
+            let _ = env.delete_local_ref(value);
+        }
+        let output: Vec<jint> = input.iter().map(|v| stats::classify_library_format(v, media_type)).collect();
+        let Ok(array) = env.new_int_array(output.len() as i32) else { return std::ptr::null_mut(); };
+        if !output.is_empty() && env.set_int_array_region(&array, 0, &output).is_err() { return std::ptr::null_mut(); }
+        array.into_raw()
+    })).unwrap_or(std::ptr::null_mut())
+}

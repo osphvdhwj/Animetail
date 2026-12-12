@@ -64,3 +64,41 @@ mod tests {
         assert_eq!(score_histogram_10(&scores), [1, 0, 0, 0, 0, 0, 0, 2, 0, 2]);
     }
 }
+
+
+/// Classifies library text for statistics. 0=anime, 1=manga.
+pub fn classify_library_format(text: &str, media_type: i32) -> i32 {
+    let text = text.to_lowercase();
+    if media_type == 0 {
+        if text.contains("movie") || text.contains("película") || text.contains("film") { 0 }
+        else if text.contains("ova") { 1 }
+        else if text.contains("ona") || text.contains("web") { 2 }
+        else if text.contains("special") || text.contains("especial") { 3 }
+        else { 4 }
+    } else if text.contains("manhwa") || text.contains("webtoon") { 5 }
+    else if text.contains("manhua") { 6 }
+    else if text.contains("novel") || text.contains("light novel") { 7 }
+    else if text.contains("oneshot") || text.contains("one-shot") { 8 }
+    else { 9 }
+}
+
+#[cfg(test)]
+mod format_tests {
+    use super::classify_library_format;
+    #[test]
+    fn preserves_anime_precedence() {
+        assert_eq!(classify_library_format("OVA movie", 0), 0);
+        assert_eq!(classify_library_format("OVA", 0), 1);
+        assert_eq!(classify_library_format("web special", 0), 2);
+        assert_eq!(classify_library_format("especial", 0), 3);
+        assert_eq!(classify_library_format("unknown", 0), 4);
+    }
+    #[test]
+    fn preserves_manga_precedence() {
+        assert_eq!(classify_library_format("light novel webtoon", 1), 5);
+        assert_eq!(classify_library_format("manhua novel", 1), 6);
+        assert_eq!(classify_library_format("light novel", 1), 7);
+        assert_eq!(classify_library_format("one-shot", 1), 8);
+        assert_eq!(classify_library_format("unknown", 1), 9);
+    }
+}

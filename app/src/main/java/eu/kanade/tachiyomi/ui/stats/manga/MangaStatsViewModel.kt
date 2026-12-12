@@ -97,17 +97,14 @@ class MangaStatsViewModel(
                 )
             }
 
-            // Format distribution
+            // Rust classifies each title/genre/description; Kotlin retains aggregation.
+            val mangaFormatLabels = arrayOf("Manhwa", "Manhua", "Light Novel", "One-shot", "Manga")
+            val mangaFormatInputs = distinctLibraryManga.map { m ->
+                "${m.manga.title} ${m.manga.genre?.joinToString()} ${m.manga.description}"
+            }.toTypedArray()
             val mangaFormatCounts = mutableMapOf<String, Int>()
-            distinctLibraryManga.forEach { libManga ->
-                val text = "${libManga.manga.title} ${libManga.manga.genre?.joinToString()} ${libManga.manga.description}".lowercase()
-                val format = when {
-                    text.contains("manhwa") || text.contains("webtoon") -> "Manhwa"
-                    text.contains("manhua") -> "Manhua"
-                    text.contains("novel") || text.contains("light novel") -> "Light Novel"
-                    text.contains("oneshot") || text.contains("one-shot") -> "One-shot"
-                    else -> "Manga"
-                }
+            eu.kanade.tachiyomi.rust.RustCoreEngine.classifyLibraryFormats(mangaFormatInputs, false).forEach { code ->
+                val format = mangaFormatLabels.getOrElse(code - 5) { "Manga" }
                 mangaFormatCounts[format] = (mangaFormatCounts[format] ?: 0) + 1
             }
 

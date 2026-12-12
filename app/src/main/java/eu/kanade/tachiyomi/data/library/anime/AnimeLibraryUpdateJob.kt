@@ -240,11 +240,15 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
 
                 AnimeLibraryGroup.BY_TAG -> {
                     val tagExtra = groupExtra?.nullIfBlank()?.toIntOrNull()
-                    val tag = libraryAnime.map { it.anime.genre }
-                        .distinct()
-                        .getOrNull(tagExtra ?: -1)
-
-                    if (tag != null) libraryAnime.filter { it.anime.genre == tag } else emptyList()
+                    val genres = libraryAnime.map { it.anime.genre }
+                    val tag = genres.distinct().getOrNull(tagExtra ?: -1)
+                    if (tag != null) {
+                        val indices = eu.kanade.tachiyomi.rust.RustCoreEngine.filterLibraryStringIndices(
+                            values = genres,
+                            selectedValue = tag,
+                        )
+                        indices.mapNotNull(libraryAnime::getOrNull)
+                    } else emptyList()
                 }
 
                 AnimeLibraryGroup.BY_STATUS -> {

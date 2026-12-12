@@ -257,3 +257,63 @@ mod tests {
         assert_eq!(filter_history_indices(&days, 101), Vec::<i32>::new());
     }
 }
+
+
+/// Selects library candidates by category for both manga and anime update jobs.
+/// A concrete category takes precedence over include/exclude preferences. In global mode,
+/// an empty include list means all categories; exclusions are always applied.
+pub fn filter_library_category_indices(
+    category_ids: &[i64],
+    selected_category_id: i64,
+    included_category_ids: &[i64],
+    excluded_category_ids: &[i64],
+) -> Vec<i32> {
+    use std::collections::HashSet;
+
+    if selected_category_id != -1 {
+        return category_ids.iter().enumerate()
+            .filter_map(|(index, id)| (*id == selected_category_id).then_some(index as i32))
+            .collect();
+    }
+
+    let included: HashSet<i64> = included_category_ids.iter().copied().collect();
+    let excluded: HashSet<i64> = excluded_category_ids.iter().copied().collect();
+    let filter_included = !included.is_empty();
+
+    category_ids.iter().enumerate()
+        .filter_map(|(index, id)| {
+            ((!filter_included || included.contains(id)) && !excluded.contains(id))
+                .then_some(index as i32)
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod category_selection_tests {
+    use super::filter_library_category_indices;
+
+    #[test]
+    fn selects_explicit_category_without_applying_global_preferences() {
+        assert_eq!(
+            filter_library_category_indices(&[1, 2, 1, 3], 1, &[2], &[1]),
+            vec![0, 2],
+        );
+    }
+
+    #[test]
+    fn applies_include_and_exclude_categories_in_global_mode() {
+        assert_eq!(
+            filter_library_category_indices(&[1, 2, 3, 2, 4], -1, &[2, 3], &[3]),
+            vec![1, 3],
+        );
+    }
+
+    #[test]
+    fn empty_include_means_all_except_excluded_and_empty_library_is_safe() {
+        assert_eq!(
+            filter_library_category_indices(&[1, 2, 3], -1, &[], &[2]),
+            vec![0, 2],
+        );
+        assert!(filter_library_category_indices(&[], -1, &[], &[]).is_empty());
+    }
+}

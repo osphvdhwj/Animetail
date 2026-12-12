@@ -1551,6 +1551,7 @@ object RustCoreEngine {
             dbUrls.forEachIndexed { index, url -> plan[matchSourceUrls.size + index] = if (url in retainedSet) 0 else 1 }
         }
     }
+
     fun mergeVersionedKeyPairs(
         localKeys: List<String>,
         localVersions: LongArray,
@@ -2873,6 +2874,7 @@ object RustCoreEngine {
         retainedSourceUrls: Array<String>,
         dbUrls: Array<String>,
     ): IntArray
+
     @Keep
     @JvmStatic
     private external fun nativeMergeVersionedKeyPairs(

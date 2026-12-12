@@ -73,6 +73,7 @@ pub fn plan_chapter_sync(
     out.extend(db_urls.iter().map(|url| (!retained_set.contains(url.as_str())) as i32));
     out
 }
+
 /// Evaluates episode or chapter backup/sync merge conflicts against existing DB items.
 ///
 /// For each backup item, produces 5 ints `[action, local_idx, next_seen, next_bm_fl, use_local_pos]`:
@@ -164,6 +165,7 @@ mod tests {
         assert_eq!(plan_chapter_sync(&[], &[], &["gone".into()]), vec![1]);
         assert_eq!(plan_chapter_sync(&["fresh".into()], &["fresh".into()], &[]), vec![-1]);
     }
+
     #[test]
     fn merges_versioned_entries_choosing_higher_version() {
         let merged = merge_versioned_key_pairs(

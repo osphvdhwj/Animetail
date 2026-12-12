@@ -17,6 +17,20 @@ class RustCoreEngineTest {
     }
 
     @Test
+    fun `planChapterSync Kotlin fallback preserves first matches and original URL retention`() {
+        val plan = RustCoreEngine.planChapterSyncKotlin(
+            matchSourceUrls = listOf("new", "existing", "shared"),
+            retainedSourceUrls = listOf("existing", "shared"),
+            dbUrls = listOf("existing", "removed", "shared", "shared"),
+        )
+
+        assertArrayEquals(intArrayOf(-1, 0, 2, 0, 1, 0, 0), plan)
+        assertArrayEquals(
+            intArrayOf(-1, 1),
+            RustCoreEngine.planChapterSyncKotlin(listOf("fresh"), listOf("fresh"), emptyList()),
+        )
+    }
+    @Test
     fun `fuzzyScore matches exact prefix substring and ranks above mid-title match`() {
         val exact = RustCoreEngine.fuzzyScore("naruto", "Naruto")
         val prefix = RustCoreEngine.fuzzyScore("naruto", "Naruto Shippuden")

@@ -171,3 +171,28 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeEvalua
     }))
     .unwrap_or(std::ptr::null_mut())
 }
+
+
+#[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeFilterLibraryCategoryIndices<'local>(
+    env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    category_ids: JLongArray<'local>,
+    selected_category_id: jlong,
+    included_category_ids: JLongArray<'local>,
+    excluded_category_ids: JLongArray<'local>,
+) -> jintArray {
+    catch_unwind(AssertUnwindSafe(|| {
+        let categories = collect_jlong_array(&env, &category_ids);
+        let included = collect_jlong_array(&env, &included_category_ids);
+        let excluded = collect_jlong_array(&env, &excluded_category_ids);
+        let result = library::filter_library_category_indices(
+            &categories,
+            selected_category_id,
+            &included,
+            &excluded,
+        );
+        int_slice_to_jint_array(&env, &result)
+    }))
+    .unwrap_or(std::ptr::null_mut())
+}

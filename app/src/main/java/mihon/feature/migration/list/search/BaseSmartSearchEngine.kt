@@ -15,7 +15,7 @@ abstract class BaseSmartSearchEngine<T>(
 
     protected suspend fun regularSearch(searchAction: SearchAction<T>, title: String): T? {
         return baseSearch(searchAction, listOf(title)) { _, candidates ->
-            RustCoreEngine.batchFuzzyScores(title, candidates.map(getTitle).toTypedArray())
+            RustCoreEngine.batchFuzzyScores(title, candidates.map { getTitle(it) }.toTypedArray())
         }
     }
 

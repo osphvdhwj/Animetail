@@ -1,4 +1,0 @@
-# The Android linker is supplied by the build environment (for example,
-# CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER). Do not pin a developer-local NDK path.
-[target.aarch64-linux-android]
-rustflags = ["-C", "link-arg=-Wl,-z,max-page-size=16384"]

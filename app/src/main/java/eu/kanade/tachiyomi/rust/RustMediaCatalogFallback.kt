@@ -29,7 +29,12 @@ internal object RustMediaCatalogFallback {
                 kept.add(i)
             }
         }
-        val lower = if (sortType == 3) names.map { it.lowercase() } else emptyList()
+        // Keep one key per item, matching Rust's empty-string fallback for missing names.
+        val lower = if (sortType == 3) {
+            List(flagsBitmask.size) { index -> names.getOrNull(index)?.lowercase().orEmpty() }
+        } else {
+            emptyList()
+        }
         kept.sortWith { a, b ->
             val cmp = when (sortType) {
                 0 -> {

@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.data.track.simkl
 
+import eu.kanade.tachiyomi.rust.RustCoreEngine
+
 import android.graphics.Color
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.R
@@ -46,7 +48,7 @@ class Simkl(id: Long) : BaseTracker(id, "Simkl"), AnimeTracker {
     override fun getScoreList(): ImmutableList<String> = SCORE_LIST
 
     override fun displayScore(track: DomainAnimeTrack): String {
-        return track.score.toInt().toString()
+        return RustCoreEngine.formatIntegerTrackerScore(track.score)
     }
 
     private suspend fun add(track: AnimeTrack): AnimeTrack {

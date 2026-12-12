@@ -235,3 +235,22 @@ mod anilist_picker_tests {
         assert_eq!(display(80.0,"POINT_100"),None);
     }
 }
+
+
+/// Formats integer-scale tracker scores with Kotlin Double.toInt() saturation semantics.
+pub fn format_integer_tracker_score(score: f64) -> String {
+    (score as i32).to_string()
+}
+
+#[cfg(test)]
+mod integer_tracker_score_tests {
+    use super::format_integer_tracker_score as format;
+    #[test]
+    fn truncates_and_handles_float_edges_like_kotlin() {
+        assert_eq!(format(8.9), "8");
+        assert_eq!(format(-1.9), "-1");
+        assert_eq!(format(f64::NAN), "0");
+        assert_eq!(format(f64::INFINITY), i32::MAX.to_string());
+        assert_eq!(format(f64::NEG_INFINITY), i32::MIN.to_string());
+    }
+}

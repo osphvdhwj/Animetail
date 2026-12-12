@@ -1485,6 +1485,12 @@ object RustCoreEngine {
             else -> throw IllegalArgumentException("Unsupported custom score type: $scoreType")
         }
 
+    fun formatIntegerTrackerScore(score: Double): String {
+        if (!isNativeActive) return score.toInt().toString()
+        return try { nativeFormatIntegerTrackerScore(score) }
+        catch (_: UnsatisfiedLinkError) { score.toInt().toString() }
+    }
+
     /** Maps a remote tracker status to the shared TrackStatus enum ordinal, or -1. */
     fun parseTrackerStatus(trackerId: Long, status: Long): Int {
         if (!isNativeActive) return parseTrackerStatusKotlin(trackerId, status)
@@ -3253,6 +3259,10 @@ object RustCoreEngine {
     @Keep
     @JvmStatic
     private external fun nativeAnilistScoreToApi(score: Double, scoreType: String): String
+
+    @Keep
+    @JvmStatic
+    private external fun nativeFormatIntegerTrackerScore(score: Double): String
 
     @Keep
     @JvmStatic

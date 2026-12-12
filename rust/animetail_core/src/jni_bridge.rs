@@ -747,3 +747,14 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeAnilis
         env.new_string(value).map(|string| string.into_raw()).unwrap_or(std::ptr::null_mut())
     })).unwrap_or(std::ptr::null_mut())
 }
+
+
+#[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeFormatIntegerTrackerScore(
+    mut env: JNIEnv<'_>, _class: JClass<'_>, score: jni::sys::jdouble,
+) -> jstring {
+    catch_unwind(AssertUnwindSafe(|| {
+        env.new_string(track_status::format_integer_tracker_score(score))
+            .map(|string| string.into_raw()).unwrap_or(std::ptr::null_mut())
+    })).unwrap_or(std::ptr::null_mut())
+}

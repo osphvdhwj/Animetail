@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.data.track.hikka
 
+import eu.kanade.tachiyomi.rust.RustCoreEngine
+
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.database.models.anime.AnimeTrack
@@ -124,11 +126,11 @@ class Hikka(id: Long) :
     }
 
     override fun displayScore(track: DomainMangaTrack): String {
-        return track.score.toInt().toString()
+        return RustCoreEngine.formatIntegerTrackerScore(track.score)
     }
 
     override fun displayScore(track: DomainAnimeTrack): String {
-        return track.score.toInt().toString()
+        return RustCoreEngine.formatIntegerTrackerScore(track.score)
     }
 
     override fun getLogoColor(): Int = 0xFF2A2C31.toInt()

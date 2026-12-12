@@ -242,7 +242,13 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                         .sorted()
                         .getOrNull(sourceExtra ?: -1)
 
-                    if (source != null) libraryManga.filter { it.manga.source == source } else emptyList()
+                    if (source != null) {
+                        val indices = eu.kanade.tachiyomi.rust.RustCoreEngine.filterLibraryValueIndices(
+                            values = libraryManga.map { it.manga.source }.toLongArray(),
+                            selectedValue = source,
+                        )
+                        indices.mapNotNull(libraryManga::getOrNull)
+                    } else emptyList()
                 }
 
                 MangaLibraryGroup.BY_TAG -> {
@@ -255,9 +261,11 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
 
                 MangaLibraryGroup.BY_STATUS -> {
                     val statusExtra = groupExtra?.toLongOrNull() ?: -1
-                    libraryManga.filter {
-                        it.manga.status == statusExtra
-                    }
+                    val indices = eu.kanade.tachiyomi.rust.RustCoreEngine.filterLibraryValueIndices(
+                        values = libraryManga.map { it.manga.status }.toLongArray(),
+                        selectedValue = statusExtra,
+                    )
+                    indices.mapNotNull(libraryManga::getOrNull)
                 }
 
                 MangaLibraryGroup.UNGROUPED -> libraryManga

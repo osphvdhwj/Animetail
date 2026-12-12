@@ -317,3 +317,23 @@ mod category_selection_tests {
         assert!(filter_library_category_indices(&[], -1, &[], &[]).is_empty());
     }
 }
+
+
+/// Returns indices whose numeric library grouping value matches the selected value.
+pub fn filter_library_value_indices(values: &[i64], selected_value: i64) -> Vec<i32> {
+    values.iter().enumerate()
+        .filter_map(|(index, value)| (*value == selected_value).then_some(index as i32))
+        .collect()
+}
+
+#[cfg(test)]
+mod value_selection_tests {
+    use super::filter_library_value_indices;
+
+    #[test]
+    fn filters_source_and_status_values_without_reordering_candidates() {
+        assert_eq!(filter_library_value_indices(&[9, 4, 9, 2, 4], 4), vec![1, 4]);
+        assert_eq!(filter_library_value_indices(&[1, 2, 3], 99), Vec::<i32>::new());
+        assert!(filter_library_value_indices(&[], 1).is_empty());
+    }
+}

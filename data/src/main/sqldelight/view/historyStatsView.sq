@@ -1,0 +1,7 @@
+CREATE VIEW historyStatsView AS
+SELECT
+    chapters.manga_id,
+    SUM(CASE WHEN history.last_read > 0 THEN 1 ELSE 0 END) AS readCount
+FROM chapters
+LEFT JOIN history ON chapters._id = history.chapter_id
+GROUP BY chapters.manga_id;

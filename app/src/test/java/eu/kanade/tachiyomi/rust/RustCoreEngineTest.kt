@@ -17,6 +17,34 @@ class RustCoreEngineTest {
     }
 
     @Test
+    fun `library category selection matches direct and global include exclude semantics`() {
+        assertArrayEquals(
+            intArrayOf(0, 2),
+            RustCoreEngine.filterLibraryCategoryIndicesKotlin(
+                longArrayOf(1, 2, 1, 3), 1L, longArrayOf(2), longArrayOf(1),
+            ),
+        )
+        assertArrayEquals(
+            intArrayOf(1, 3),
+            RustCoreEngine.filterLibraryCategoryIndicesKotlin(
+                longArrayOf(1, 2, 3, 2, 4), -1L, longArrayOf(2, 3), longArrayOf(3),
+            ),
+        )
+        assertArrayEquals(
+            intArrayOf(0, 2),
+            RustCoreEngine.filterLibraryCategoryIndicesKotlin(
+                longArrayOf(1, 2, 3), -1L, longArrayOf(), longArrayOf(2),
+            ),
+        )
+        assertArrayEquals(
+            intArrayOf(),
+            RustCoreEngine.filterLibraryCategoryIndicesKotlin(
+                longArrayOf(), -1L, longArrayOf(), longArrayOf(),
+            ),
+        )
+    }
+
+    @Test
     fun `planChapterSync Kotlin fallback preserves first matches and original URL retention`() {
         val plan = RustCoreEngine.planChapterSyncKotlin(
             matchSourceUrls = listOf("new", "existing", "shared"),

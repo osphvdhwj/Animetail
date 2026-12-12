@@ -224,7 +224,7 @@ pub fn continuous_progress(entry_numbers: &[f64], seen_flags: &[i32]) -> f64 {
 pub fn plan_eligible_tracker_indices(logged_in_flags: &[i32], current_progress: &[f64], target_progress: f64) -> Vec<i32> {
     logged_in_flags.iter().zip(current_progress.iter()).enumerate()
         .filter_map(|(index, (logged_in, current))| {
-            (*logged_in != 0 && target_progress.partial_cmp(current) == Some(std::cmp::Ordering::Greater)).then_some(index as i32)
+            (*logged_in != 0 && !matches!(target_progress.partial_cmp(current), Some(std::cmp::Ordering::Less | std::cmp::Ordering::Equal))).then_some(index as i32)
         }).collect()
 }
 

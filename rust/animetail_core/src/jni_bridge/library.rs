@@ -212,3 +212,20 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeFilter
     }))
     .unwrap_or(std::ptr::null_mut())
 }
+
+
+#[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeFilterLibraryStringIndices<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    values: JObjectArray<'local>,
+    selected_value: jni::objects::JString<'local>,
+) -> jintArray {
+    catch_unwind(AssertUnwindSafe(|| {
+        let values = collect_jstring_array(&mut env, &values);
+        let selected = env.get_string(&selected_value).ok().map(String::from).unwrap_or_default();
+        let result = library::filter_library_string_indices(&values, &selected);
+        int_slice_to_jint_array(&env, &result)
+    }))
+    .unwrap_or(std::ptr::null_mut())
+}

@@ -337,3 +337,24 @@ mod value_selection_tests {
         assert!(filter_library_value_indices(&[], 1).is_empty());
     }
 }
+
+
+/// Returns the original positions of entries whose tag value matches exactly.
+pub fn filter_library_string_indices(values: &[String], selected_value: &str) -> Vec<i32> {
+    values.iter().enumerate()
+        .filter_map(|(index, value)| (value == selected_value).then_some(index as i32))
+        .collect()
+}
+
+#[cfg(test)]
+mod string_selection_tests {
+    use super::filter_library_string_indices;
+
+    #[test]
+    fn filters_exact_tag_values_and_preserves_original_order() {
+        let values = vec!["Action".to_string(), "Drama".to_string(), "Action".to_string(), "Comedy".to_string()];
+        assert_eq!(filter_library_string_indices(&values, "Action"), vec![0, 2]);
+        assert!(filter_library_string_indices(&values, "action").is_empty());
+        assert!(filter_library_string_indices(&[], "Action").is_empty());
+    }
+}

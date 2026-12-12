@@ -41,6 +41,9 @@ jobs:
         with:
           workspaces: rust/animetail_core
 
+      - name: Verify Kotlin and Rust JNI parity
+        run: python3 tools/migrations/animetail_rust_parity_audit.py
+
       - name: Test Rust core
         working-directory: rust/animetail_core
         run: cargo test --locked

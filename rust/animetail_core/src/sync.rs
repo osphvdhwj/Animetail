@@ -171,9 +171,8 @@ pub fn plan_related_anime_groups(
         let end = offset.saturating_add(size).min(urls.len());
         let mut seen = HashSet::<&str>::with_capacity(end.saturating_sub(offset));
         let mut selected = Vec::new();
-        for index in offset..end {
-            let url = urls[index].as_str();
-            if url != current_url && seen.insert(url) {
+        for (index, url) in urls.iter().enumerate().take(end).skip(offset) {
+            if url != current_url && seen.insert(url.as_str()) {
                 selected.push(index);
                 if selected.len() == max_per_group { break; }
             }

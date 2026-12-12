@@ -50,6 +50,10 @@ object RustDomainBridge {
         }
     }
 
+    fun missingEpisodesCount(numbers: List<Double>): Int = missingChaptersCount(numbers)
+
+    fun calculateEpisodeGap(higher: Double, lower: Double): Int = calculateChapterGap(higher, lower)
+
     fun calculateChapterGap(higher: Double, lower: Double): Int {
         if (higher < 0.0 || lower < 0.0) return 0
         if (!nativeAvailable) return calculateChapterGapKotlin(higher, lower)

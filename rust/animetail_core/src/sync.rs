@@ -52,20 +52,25 @@ pub fn merge_versioned_key_pairs(
 
 /// Plans chapter URL reconciliation before the database layer applies updates.
 ///
-/// Returns a packed IntArray: the first source_urls.len() values map each incoming
-/// source URL to the first matching database index (or -1); the remaining
+/// Returns a packed IntArray: the first match_source_urls.len() values map each
+/// prepared incoming URL to the first matching database index (or -1); the remaining
 /// db_urls.len() values are 1 when that database row should be removed, else 0.
-pub fn plan_chapter_sync(source_urls: &[String], db_urls: &[String]) -> Vec<i32> {
+/// retained_source_urls preserves the original pre-prepare URL set used by the Kotlin sync flow.
+pub fn plan_chapter_sync(
+    match_source_urls: &[String],
+    retained_source_urls: &[String],
+    db_urls: &[String],
+) -> Vec<i32> {
     let mut db_by_url: HashMap<&str, usize> = HashMap::with_capacity(db_urls.len());
     for (index, url) in db_urls.iter().enumerate() {
         db_by_url.entry(url.as_str()).or_insert(index);
     }
-    let source_set: HashSet<&str> = source_urls.iter().map(String::as_str).collect();
-    let mut out = Vec::with_capacity(source_urls.len() + db_urls.len());
-    out.extend(source_urls.iter().map(|url| {
+    let retained_set: HashSet<&str> = retained_source_urls.iter().map(String::as_str).collect();
+    let mut out = Vec::with_capacity(match_source_urls.len() + db_urls.len());
+    out.extend(match_source_urls.iter().map(|url| {
         db_by_url.get(url.as_str()).map(|index| *index as i32).unwrap_or(-1)
     }));
-    out.extend(db_urls.iter().map(|url| (!source_set.contains(url.as_str())) as i32));
+    out.extend(db_urls.iter().map(|url| (!retained_set.contains(url.as_str())) as i32));
     out
 }
 /// Evaluates episode or chapter backup/sync merge conflicts against existing DB items.
@@ -147,6 +152,7 @@ mod tests {
     fn plans_chapter_sync_matches_first_duplicate_and_marks_missing_rows() {
         let plan = plan_chapter_sync(
             &["new".into(), "existing".into(), "shared".into()],
+            &["existing".into(), "shared".into()],
             &["existing".into(), "removed".into(), "shared".into(), "shared".into()],
         );
         assert_eq!(plan, vec![-1, 0, 2, 0, 1, 0, 0]);
@@ -154,9 +160,9 @@ mod tests {
 
     #[test]
     fn plans_chapter_sync_with_empty_inputs() {
-        assert!(plan_chapter_sync(&[], &[]).is_empty());
-        assert_eq!(plan_chapter_sync(&[], &["gone".into()]), vec![1]);
-        assert_eq!(plan_chapter_sync(&["fresh".into()], &[]), vec![-1]);
+        assert!(plan_chapter_sync(&[], &[], &[]).is_empty());
+        assert_eq!(plan_chapter_sync(&[], &[], &["gone".into()]), vec![1]);
+        assert_eq!(plan_chapter_sync(&["fresh".into()], &["fresh".into()], &[]), vec![-1]);
     }
     #[test]
     fn merges_versioned_entries_choosing_higher_version() {

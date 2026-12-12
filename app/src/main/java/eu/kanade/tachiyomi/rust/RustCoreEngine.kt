@@ -1522,23 +1522,33 @@ object RustCoreEngine {
      * Returns source-to-database indices followed by a removal flag for each DB row.
      * Native work is pure planning; repository and download side effects remain in Kotlin.
      */
-    fun planChapterSync(sourceUrls: List<String>, dbUrls: List<String>): IntArray {
-        if (!isNativeActive) return planChapterSyncKotlin(sourceUrls, dbUrls)
+    fun planChapterSync(
+        matchSourceUrls: List<String>,
+        retainedSourceUrls: List<String>,
+        dbUrls: List<String>,
+    ): IntArray {
+        if (!isNativeActive) return planChapterSyncKotlin(matchSourceUrls, retainedSourceUrls, dbUrls)
         return try {
-            nativePlanChapterSync(sourceUrls.toTypedArray(), dbUrls.toTypedArray())
+            nativePlanChapterSync(
+                matchSourceUrls.toTypedArray(), retainedSourceUrls.toTypedArray(), dbUrls.toTypedArray(),
+            )
         } catch (_: UnsatisfiedLinkError) {
-            planChapterSyncKotlin(sourceUrls, dbUrls)
+            planChapterSyncKotlin(matchSourceUrls, retainedSourceUrls, dbUrls)
         }
     }
 
     @VisibleForTesting
-    internal fun planChapterSyncKotlin(sourceUrls: List<String>, dbUrls: List<String>): IntArray {
+    internal fun planChapterSyncKotlin(
+        matchSourceUrls: List<String>,
+        retainedSourceUrls: List<String>,
+        dbUrls: List<String>,
+    ): IntArray {
         val dbByUrl = HashMap<String, Int>(dbUrls.size)
         dbUrls.forEachIndexed { index, url -> dbByUrl.putIfAbsent(url, index) }
-        val sourceSet = sourceUrls.toHashSet()
-        return IntArray(sourceUrls.size + dbUrls.size).also { plan ->
-            sourceUrls.forEachIndexed { index, url -> plan[index] = dbByUrl[url] ?: -1 }
-            dbUrls.forEachIndexed { index, url -> plan[sourceUrls.size + index] = if (url in sourceSet) 0 else 1 }
+        val retainedSet = retainedSourceUrls.toHashSet()
+        return IntArray(matchSourceUrls.size + dbUrls.size).also { plan ->
+            matchSourceUrls.forEachIndexed { index, url -> plan[index] = dbByUrl[url] ?: -1 }
+            dbUrls.forEachIndexed { index, url -> plan[matchSourceUrls.size + index] = if (url in retainedSet) 0 else 1 }
         }
     }
     fun mergeVersionedKeyPairs(
@@ -2859,7 +2869,8 @@ object RustCoreEngine {
     @Keep
     @JvmStatic
     private external fun nativePlanChapterSync(
-        sourceUrls: Array<String>,
+        matchSourceUrls: Array<String>,
+        retainedSourceUrls: Array<String>,
         dbUrls: Array<String>,
     ): IntArray
     @Keep

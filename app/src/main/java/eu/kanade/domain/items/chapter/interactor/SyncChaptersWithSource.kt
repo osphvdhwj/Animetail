@@ -77,14 +77,17 @@ class SyncChaptersWithSource(
 
         val dbChapters = getChaptersByMangaId.await(manga.id)
 
-        val dbChapterByUrl = HashMap<String, Chapter>(dbChapters.size).apply {
-            dbChapters.forEach { putIfAbsent(it.url, it) }
-        }
-        val sourceChapterUrls = sourceChapters.mapTo(HashSet(sourceChapters.size)) { it.url }
+        val syncPlan = eu.kanade.tachiyomi.rust.RustCoreEngine.planChapterSync(
+            sourceUrls = sourceChapters.map { it.url },
+            dbUrls = dbChapters.map { it.url },
+        )
+        val sourceToDbIndices = syncPlan.copyOfRange(0, sourceChapters.size)
 
         val newChapters = mutableListOf<Chapter>()
         val updatedChapters = mutableListOf<Chapter>()
-        val removedChapters = dbChapters.filterNot { it.url in sourceChapterUrls }
+        val removedChapters = dbChapters.filterIndexed { index, _ ->
+            syncPlan[sourceChapters.size + index] != 0
+        }
 
         // Used to not set upload date of older chapters
         // to a higher value than newer chapters
@@ -110,7 +113,8 @@ class SyncChaptersWithSource(
         for (index in preparedChapters.indices) {
             var chapter = preparedChapters[index].copy(chapterNumber = recognizedNumbers[index])
 
-            val dbChapter = dbChapterByUrl[chapter.url]
+            val dbIndex = sourceToDbIndices[index]
+            val dbChapter = dbChapters.getOrNull(dbIndex)
 
             if (dbChapter == null) {
                 val toAddChapter = if (chapter.dateUpload == 0L) {

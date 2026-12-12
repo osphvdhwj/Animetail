@@ -1518,6 +1518,29 @@ object RustCoreEngine {
         pinnedIds: Set<Long>,
     ): IntArray = RustMediaCatalogFallback.filterAndSortFeedSourcesKotlin(sourceIds, names, langs, enabledLangs, disabledIds, pinnedIds)
 
+    /**
+     * Returns source-to-database indices followed by a removal flag for each DB row.
+     * Native work is pure planning; repository and download side effects remain in Kotlin.
+     */
+    fun planChapterSync(sourceUrls: List<String>, dbUrls: List<String>): IntArray {
+        if (!isNativeActive) return planChapterSyncKotlin(sourceUrls, dbUrls)
+        return try {
+            nativePlanChapterSync(sourceUrls.toTypedArray(), dbUrls.toTypedArray())
+        } catch (_: UnsatisfiedLinkError) {
+            planChapterSyncKotlin(sourceUrls, dbUrls)
+        }
+    }
+
+    @VisibleForTesting
+    internal fun planChapterSyncKotlin(sourceUrls: List<String>, dbUrls: List<String>): IntArray {
+        val dbByUrl = HashMap<String, Int>(dbUrls.size)
+        dbUrls.forEachIndexed { index, url -> dbByUrl.putIfAbsent(url, index) }
+        val sourceSet = sourceUrls.toHashSet()
+        return IntArray(sourceUrls.size + dbUrls.size).also { plan ->
+            sourceUrls.forEachIndexed { index, url -> plan[index] = dbByUrl[url] ?: -1 }
+            dbUrls.forEachIndexed { index, url -> plan[sourceUrls.size + index] = if (url in sourceSet) 0 else 1 }
+        }
+    }
     fun mergeVersionedKeyPairs(
         localKeys: List<String>,
         localVersions: LongArray,
@@ -2833,6 +2856,12 @@ object RustCoreEngine {
         pinnedIds: LongArray,
     ): IntArray
 
+    @Keep
+    @JvmStatic
+    private external fun nativePlanChapterSync(
+        sourceUrls: Array<String>,
+        dbUrls: Array<String>,
+    ): IntArray
     @Keep
     @JvmStatic
     private external fun nativeMergeVersionedKeyPairs(

@@ -4,6 +4,22 @@
 use super::*;
 
 #[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativePlanChapterSync<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    source_urls: JObjectArray<'local>,
+    db_urls: JObjectArray<'local>,
+) -> jintArray {
+    catch_unwind(AssertUnwindSafe(|| {
+        let source = collect_jstring_array(&mut env, &source_urls);
+        let db = collect_jstring_array(&mut env, &db_urls);
+        let plan = sync::plan_chapter_sync(&source, &db);
+        int_slice_to_jint_array(&env, &plan)
+    }))
+    .unwrap_or(std::ptr::null_mut())
+}
+
+#[no_mangle]
 pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeMergeVersionedKeyPairs<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,

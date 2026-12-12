@@ -7,7 +7,7 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 
 use jni::objects::{JClass, JIntArray, JLongArray, JString};
 use jni::sys::{
-    jboolean, jdouble, jdoubleArray, jfloat, jfloatArray, jint, jintArray, jlong, jlongArray,
+    jboolean, jdouble, jdoubleArray, jfloat, jfloatArray, jint, jintArray, jlong,
     jobjectArray, JNI_TRUE,
 };
 use jni::JNIEnv;

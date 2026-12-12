@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.data.track.DeletableAnimeTracker
 import eu.kanade.tachiyomi.data.track.DeletableMangaTracker
 import eu.kanade.tachiyomi.data.track.MangaTracker
 import eu.kanade.tachiyomi.data.track.kitsu.dto.KitsuOAuth
+import eu.kanade.tachiyomi.rust.RustCoreEngine
 import eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch
 import eu.kanade.tachiyomi.data.track.model.MangaTrackSearch
 import eu.kanade.tachiyomi.data.track.model.TrackAnimeMetadata
@@ -151,8 +152,7 @@ class Kitsu(id: Long) :
     }
 
     override fun indexToScore(index: Int): Double {
-        if (index == 0) return 0.0
-        return getCurrentRatingSystem().twentyScale[index - 1].toDouble()
+        return RustCoreEngine.kitsuIndexToScore(index, getCurrentRatingSystem().name).toDouble()
     }
 
     override fun displayScore(track: DomainMangaTrack): String {
@@ -160,7 +160,7 @@ class Kitsu(id: Long) :
         // Since Kitsu's valid score range is 2-20, unset values of -1.0 or 0.0 will both return -1 from indexOfLast
         // which is turned into index 0 of the scoreList, giving us the "unset" display score (- or 0).
         // Proper scores are "rounded down" to the nearest value of the scale (also what Kitsu's website does)
-        return ratingSystem.scoreList[ratingSystem.twentyScale.indexOfLast { it <= track.score } + 1]
+        return ratingSystem.scoreList[RustCoreEngine.kitsuDisplayScoreIndex(track.score, ratingSystem.name)]
     }
 
     override fun displayScore(track: DomainAnimeTrack): String {

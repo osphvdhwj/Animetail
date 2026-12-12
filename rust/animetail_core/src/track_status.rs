@@ -129,3 +129,67 @@ mod anilist_score_tests {
         assert_eq!(convert(80.0, "UNKNOWN"), None);
     }
 }
+
+
+/// Returns the Kitsu native 2-20 score for a selected rating-list index.
+/// Index zero is the unset score; invalid indices return None.
+pub fn kitsu_index_to_score(index: i32, rating_type: &str) -> Option<i32> {
+    if index == 0 {
+        return Some(0);
+    }
+    if index < 0 {
+        return None;
+    }
+    let score = match rating_type {
+        "simple" => [2, 8, 14, 20].get((index - 1) as usize).copied(),
+        "regular" => (index <= 10).then_some(index * 2),
+        "advanced" => (index <= 19).then_some(index + 1),
+        _ => None,
+    };
+    score
+}
+
+/// Returns the display-list index for a stored Kitsu score.
+/// Scores are rounded down to the last configured value not greater than the score.
+pub fn kitsu_display_score_index(score: f64, rating_type: &str) -> Option<i32> {
+    let values: Vec<i32> = match rating_type {
+        "simple" => vec![2, 8, 14, 20],
+        "regular" => (1..=10).map(|value| value * 2).collect(),
+        "advanced" => (2..=20).collect(),
+        _ => return None,
+    };
+    Some(values.iter().rposition(|value| (*value as f64) <= score).map_or(0, |index| index as i32 + 1))
+}
+
+#[cfg(test)]
+mod kitsu_score_tests {
+    use super::{kitsu_display_score_index as display_index, kitsu_index_to_score as to_score};
+
+    #[test]
+    fn maps_every_kitsu_rating_scale() {
+        assert_eq!((0..=4).map(|i| to_score(i, "simple")).collect::<Vec<_>>(), vec![Some(0), Some(2), Some(8), Some(14), Some(20)]);
+        assert_eq!((0..=10).map(|i| to_score(i, "regular")).collect::<Vec<_>>(), (0..=10).map(|i| Some(i * 2)).collect::<Vec<_>>());
+        assert_eq!((0..=19).map(|i| to_score(i, "advanced")).collect::<Vec<_>>(), (0..=19).map(|i| Some(if i == 0 { 0 } else { i + 1 })).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn rounds_display_scores_down_and_handles_unset_values() {
+        assert_eq!(display_index(-1.0, "regular"), Some(0));
+        assert_eq!(display_index(0.0, "regular"), Some(0));
+        assert_eq!(display_index(2.0, "regular"), Some(1));
+        assert_eq!(display_index(3.9, "regular"), Some(1));
+        assert_eq!(display_index(4.0, "regular"), Some(2));
+        assert_eq!(display_index(20.0, "advanced"), Some(19));
+        assert_eq!(display_index(f64::NAN, "advanced"), Some(0));
+        assert_eq!(display_index(5.0, "unsupported"), None);
+    }
+
+    #[test]
+    fn rejects_invalid_kitsu_indices_and_rating_types() {
+        assert_eq!(to_score(-1, "simple"), None);
+        assert_eq!(to_score(5, "simple"), None);
+        assert_eq!(to_score(11, "regular"), None);
+        assert_eq!(to_score(20, "advanced"), None);
+        assert_eq!(to_score(1, "unknown"), None);
+    }
+}

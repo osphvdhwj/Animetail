@@ -1416,6 +1416,44 @@ object RustCoreEngine {
         }
     }
 
+
+    /** Converts Kitsu's selected rating index to its native 2-20 score. */
+    fun kitsuIndexToScore(index: Int, ratingType: String): Int {
+        val fallback = {
+            when (ratingType) {
+                "simple" -> listOf(2, 8, 14, 20).getOrNull(index - 1)
+                "regular" -> if (index in 1..10) index * 2 else null
+                "advanced" -> if (index in 1..19) index + 1 else null
+                else -> null
+            } ?: if (index == 0) 0 else throw IndexOutOfBoundsException("Invalid Kitsu score index: $index")
+        }
+        if (!isNativeActive) return fallback()
+        return try {
+            nativeKitsuIndexToScore(index, ratingType).takeIf { it >= 0 } ?: fallback()
+        } catch (_: UnsatisfiedLinkError) {
+            fallback()
+        }
+    }
+
+    /** Returns the Kitsu score-list index after rounding a stored score down to its scale. */
+    fun kitsuDisplayScoreIndex(score: Double, ratingType: String): Int {
+        val fallback = {
+            val values = when (ratingType) {
+                "simple" -> listOf(2, 8, 14, 20)
+                "regular" -> (1..10).map { it * 2 }
+                "advanced" -> (2..20).toList()
+                else -> throw IllegalArgumentException("Unknown Kitsu score type: $ratingType")
+            }
+            values.indexOfLast { it <= score } + 1
+        }
+        if (!isNativeActive) return fallback()
+        return try {
+            nativeKitsuDisplayScoreIndex(score, ratingType).takeIf { it >= 0 } ?: fallback()
+        } catch (_: UnsatisfiedLinkError) {
+            fallback()
+        }
+    }
+
     /** Maps a remote tracker status to the shared TrackStatus enum ordinal, or -1. */
     fun parseTrackerStatus(trackerId: Long, status: Long): Int {
         if (!isNativeActive) return parseTrackerStatusKotlin(trackerId, status)
@@ -3184,6 +3222,14 @@ object RustCoreEngine {
     @Keep
     @JvmStatic
     private external fun nativeAnilistScoreToApi(score: Double, scoreType: String): String
+
+    @Keep
+    @JvmStatic
+    private external fun nativeKitsuIndexToScore(index: Int, ratingType: String): Int
+
+    @Keep
+    @JvmStatic
+    private external fun nativeKitsuDisplayScoreIndex(score: Double, ratingType: String): Int
 
     @Keep
     @JvmStatic

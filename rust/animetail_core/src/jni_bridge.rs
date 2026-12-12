@@ -698,3 +698,30 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeAnilis
     }))
     .unwrap_or(std::ptr::null_mut())
 }
+
+
+#[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeKitsuIndexToScore<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    index: jint,
+    rating_type: JString<'local>,
+) -> jint {
+    catch_unwind(AssertUnwindSafe(|| {
+        let Some(rating) = extract_jstring(&mut env, &rating_type) else { return -1; };
+        track_status::kitsu_index_to_score(index, &rating).unwrap_or(-1)
+    })).unwrap_or(-1)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeKitsuDisplayScoreIndex<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    score: jni::sys::jdouble,
+    rating_type: JString<'local>,
+) -> jint {
+    catch_unwind(AssertUnwindSafe(|| {
+        let Some(rating) = extract_jstring(&mut env, &rating_type) else { return -1; };
+        track_status::kitsu_display_score_index(score, &rating).unwrap_or(-1)
+    })).unwrap_or(-1)
+}

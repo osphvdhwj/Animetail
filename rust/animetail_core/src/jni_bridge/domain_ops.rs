@@ -9,7 +9,7 @@ use crate::chapter;
 
 #[no_mangle]
 pub extern "system" fn Java_eu_kanade_tachiyomi_core_common_rust_RustDomainBridge_nativeMissingChaptersCount(
-    mut env: JNIEnv<'_>,
+    env: JNIEnv<'_>,
     _class: JClass<'_>,
     numbers: JDoubleArray<'_>,
 ) -> jint {

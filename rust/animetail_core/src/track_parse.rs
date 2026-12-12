@@ -194,7 +194,7 @@ fn skip_whitespace(json: &str, mut cursor: usize) -> usize {
     let bytes = json.as_bytes();
     // RFC 8259 permits exactly space, horizontal tab, line feed, and carriage return.
     // Rust's is_ascii_whitespace() also accepts vertical tab and form feed.
-    while cursor < bytes.len() && matches!(bytes[cursor], b' ' | b'\\t' | b'\\n' | b'\\r') {
+    while cursor < bytes.len() && matches!(bytes[cursor], b' ' | b'\t' | b'\n' | b'\r') {
         cursor += 1;
     }
     cursor
@@ -385,7 +385,7 @@ mod tests {
 
     #[test]
     fn rejects_non_json_ascii_whitespace() {
-        for invalid_whitespace in ['\\u{000B}', '\\u{000C}'] {
+        for invalid_whitespace in ['\u{000B}', '\u{000C}'] {
             let aniskip = format!(
                 r#"{{"found":true,{}"results":[]}}"#,
                 invalid_whitespace,

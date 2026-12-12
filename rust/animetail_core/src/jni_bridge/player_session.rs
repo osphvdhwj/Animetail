@@ -11,7 +11,7 @@ use jni::JNIEnv;
 
 use crate::player_engine;
 
-fn double_slice_to_jdouble_array(env: &JNIEnv<'_>, vals: &[f64]) -> jdoubleArray {
+pub(super) fn double_slice_to_jdouble_array(env: &JNIEnv<'_>, vals: &[f64]) -> jdoubleArray {
     let Ok(out) = env.new_double_array(vals.len() as i32) else {
         return std::ptr::null_mut();
     };

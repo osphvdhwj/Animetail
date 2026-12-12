@@ -13,6 +13,7 @@ use jni::sys::{
 use jni::JNIEnv;
 
 use crate::player_engine;
+use super::player_session::double_slice_to_jdouble_array;
 
 fn extract_jstring(env: &mut JNIEnv<'_>, value: &JString<'_>) -> Option<String> {
     if value.is_null() {

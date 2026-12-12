@@ -11,7 +11,8 @@ mod reader_ops;
 mod recognition;
 mod player_session;
 mod playback_controls;
-mod library;
+#[path = "jni_bridge/library.rs"]
+mod library_ops;
 
 use jni::objects::{JClass, JDoubleArray, JFloatArray, JIntArray, JLongArray, JObjectArray, JString};
 use jni::sys::{

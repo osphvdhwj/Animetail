@@ -1384,6 +1384,38 @@ object RustCoreEngine {
         }.toIntArray()
     }
 
+    /** Converts AniList's stored 100-point score using Rust, with JVM parity fallback. */
+    fun anilistScoreToApi(score: Double, scoreType: String): String {
+        val fallback = {
+            when (scoreType) {
+                "POINT_10" -> (score.toInt() / 10).toString()
+                "POINT_100" -> score.toInt().toString()
+                "POINT_5" -> when {
+                    score == 0.0 -> "0"
+                    score < 30.0 -> "1"
+                    score < 50.0 -> "2"
+                    score < 70.0 -> "3"
+                    score < 90.0 -> "4"
+                    else -> "5"
+                }
+                "POINT_3" -> when {
+                    score == 0.0 -> "0"
+                    score <= 35.0 -> "1"
+                    score <= 60.0 -> "2"
+                    else -> "3"
+                }
+                "POINT_10_DECIMAL" -> (score / 10.0).toString()
+                else -> throw IllegalArgumentException("Unknown score type: $scoreType")
+            }
+        }
+        if (!isNativeActive) return fallback()
+        return try {
+            nativeAnilistScoreToApi(score, scoreType).ifEmpty { fallback() }
+        } catch (_: UnsatisfiedLinkError) {
+            fallback()
+        }
+    }
+
     /** Maps a remote tracker status to the shared TrackStatus enum ordinal, or -1. */
     fun parseTrackerStatus(trackerId: Long, status: Long): Int {
         if (!isNativeActive) return parseTrackerStatusKotlin(trackerId, status)
@@ -3148,6 +3180,10 @@ object RustCoreEngine {
         isDownloadedLoader: Boolean,
         markDupEnabled: Boolean,
     ): IntArray
+
+    @Keep
+    @JvmStatic
+    private external fun nativeAnilistScoreToApi(score: Double, scoreType: String): String
 
     @Keep
     @JvmStatic

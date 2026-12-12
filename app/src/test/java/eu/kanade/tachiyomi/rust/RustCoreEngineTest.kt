@@ -43,6 +43,25 @@ class RustCoreEngineTest {
     }
 
     @Test
+    fun `related anime planning deduplicates within groups excludes current and applies per group limit`() {
+        val plan = RustCoreEngine.planRelatedAnimeGroupsKotlin(
+            groupSizes = intArrayOf(5, 2, 1),
+            urls = listOf("self", "a", "a", "b", "c", "self", "d", "self"),
+            currentUrl = "self",
+            maxPerGroup = 2,
+        )
+        assertArrayEquals(intArrayOf(2, 0, 2, 1, 3, 1, 1, 6), plan)
+        assertArrayEquals(
+            intArrayOf(0),
+            RustCoreEngine.planRelatedAnimeGroupsKotlin(intArrayOf(), emptyList(), "self", 10),
+        )
+        assertArrayEquals(
+            intArrayOf(0),
+            RustCoreEngine.planRelatedAnimeGroupsKotlin(intArrayOf(1), listOf("a"), "self", 0),
+        )
+    }
+
+    @Test
     fun `fuzzyScore matches exact prefix substring and ranks above mid-title match`() {
         val exact = RustCoreEngine.fuzzyScore("naruto", "Naruto")
         val prefix = RustCoreEngine.fuzzyScore("naruto", "Naruto Shippuden")

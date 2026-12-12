@@ -3,6 +3,7 @@ package eu.kanade.domain.entries.anime.interactor
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.entries.anime.model.toDomainAnime
 import eu.kanade.domain.entries.anime.model.toSAnime
+import eu.kanade.tachiyomi.rust.RustCoreEngine
 import tachiyomi.domain.entries.anime.interactor.NetworkToLocalAnime
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.anime.repository.AnimeRelationRepository
@@ -26,15 +27,33 @@ class SyncRelatedAnimeWithSource(
             if (lastFetchedAt != null && now - lastFetchedAt < TTL) return
         }
 
-        val groups = source.getRelatedAnimeList(anime.toSAnime())
-            .map { relation ->
-                relation.name to relation.animes
-                    .distinctBy { it.url }
-                    .filterNot { it.url == anime.url }
-                    .take(MAX_PER_GROUP)
-                    .map { networkToLocalAnime.await(it.toDomainAnime(anime.source)).id }
+        val sourceGroups = source.getRelatedAnimeList(anime.toSAnime())
+        val groupSizes = sourceGroups.map { it.animes.size }.toIntArray()
+        val flattened = sourceGroups.flatMap { it.animes }
+        val plan = RustCoreEngine.planRelatedAnimeGroups(
+            groupSizes = groupSizes,
+            urls = flattened.map { it.url },
+            currentUrl = anime.url,
+            maxPerGroup = MAX_PER_GROUP,
+        )
+        var cursor = 1
+        val groups = buildList {
+            repeat(plan.firstOrNull()?.coerceAtLeast(0) ?: 0) {
+                val groupIndex = plan[cursor++]
+                val itemCount = plan[cursor++].coerceAtLeast(0)
+                val ids = buildList {
+                    repeat(itemCount) {
+                        val sourceIndex = plan[cursor++]
+                        flattened.getOrNull(sourceIndex)?.let { related ->
+                            add(networkToLocalAnime.await(related.toDomainAnime(anime.source)).id)
+                        }
+                    }
+                }
+                sourceGroups.getOrNull(groupIndex)?.name?.let { name ->
+                    if (ids.isNotEmpty()) add(name to ids)
+                }
             }
-            .filter { (_, ids) -> ids.isNotEmpty() }
+        }
 
         relationRepository.replaceRelations(anime.id, groups, now)
     }

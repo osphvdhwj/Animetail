@@ -92,3 +92,24 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeResolv
     .unwrap_or(std::ptr::null_mut())
 }
 
+
+#[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativePlanRelatedAnimeGroups<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    group_sizes: JIntArray<'local>,
+    urls: JObjectArray<'local>,
+    current_url: JString<'local>,
+    max_per_group: jint,
+) -> jintArray {
+    catch_unwind(AssertUnwindSafe(|| {
+        let sizes = collect_jint_array(&env, &group_sizes);
+        let urls = collect_jstring_array(&mut env, &urls);
+        let current = extract_jstring(&mut env, &current_url).unwrap_or_default();
+        let plan = sync::plan_related_anime_groups(
+            &sizes, &urls, &current, max_per_group.max(0) as usize,
+        );
+        int_slice_to_jint_array(&env, &plan)
+    }))
+    .unwrap_or(std::ptr::null_mut())
+}

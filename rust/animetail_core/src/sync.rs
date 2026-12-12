@@ -152,6 +152,45 @@ pub fn resolve_restore_item_states(
     out
 }
 
+/// Selects related-anime URL indices per source group, preserving group order.
+/// The packed result is [group_count, group_index, item_count, item_indices...].
+/// URLs are deduplicated within each group, the current anime is excluded, and
+/// the per-group limit is applied after filtering.
+pub fn plan_related_anime_groups(
+    group_sizes: &[i32],
+    urls: &[String],
+    current_url: &str,
+    max_per_group: usize,
+) -> Vec<i32> {
+    let mut output = Vec::new();
+    let mut offset = 0usize;
+    let mut groups = Vec::<(usize, Vec<usize>)>::new();
+    for (group_index, raw_size) in group_sizes.iter().enumerate() {
+        let size = (*raw_size).max(0) as usize;
+        let end = offset.saturating_add(size).min(urls.len());
+        let mut seen = HashSet::<&str>::with_capacity(end.saturating_sub(offset));
+        let mut selected = Vec::new();
+        for index in offset..end {
+            let url = urls[index].as_str();
+            if url != current_url && seen.insert(url) {
+                selected.push(index);
+                if selected.len() == max_per_group { break; }
+            }
+        }
+        if !selected.is_empty() {
+            groups.push((group_index, selected));
+        }
+        offset = end;
+    }
+    output.push(groups.len() as i32);
+    for (group_index, indices) in groups {
+        output.push(group_index as i32);
+        output.push(indices.len() as i32);
+        output.extend(indices.into_iter().map(|index| index as i32));
+    }
+    output
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -187,6 +226,24 @@ mod tests {
         assert!(plan_season_sync(&[], &[]).is_empty());
         assert_eq!(plan_season_sync(&[], &["gone".into()]), vec![1]);
         assert_eq!(plan_season_sync(&["fresh".into()], &[]), vec![-1]);
+    }
+
+    #[test]
+    fn plans_related_anime_groups_with_dedup_exclusion_limit_and_empty_groups() {
+        let plan = plan_related_anime_groups(
+            &[5, 2, 1],
+            &["self".into(), "a".into(), "a".into(), "b".into(), "c".into(),
+              "self".into(), "d".into(), "self".into(),],
+            "self",
+            2,
+        );
+        assert_eq!(plan, vec![2, 0, 2, 1, 3, 1, 1, 6]);
+    }
+
+    #[test]
+    fn plans_related_anime_groups_with_zero_limit_and_empty_input() {
+        assert_eq!(plan_related_anime_groups(&[], &[], "self", 10), vec![0]);
+        assert_eq!(plan_related_anime_groups(&[1], &["a".into()], "self", 0), vec![0]);
     }
 
     #[test]

@@ -1576,6 +1576,49 @@ object RustCoreEngine {
         }
     }
 
+    fun planRelatedAnimeGroups(
+        groupSizes: IntArray,
+        urls: List<String>,
+        currentUrl: String,
+        maxPerGroup: Int,
+    ): IntArray {
+        if (!isNativeActive) return planRelatedAnimeGroupsKotlin(groupSizes, urls, currentUrl, maxPerGroup)
+        return try {
+            nativePlanRelatedAnimeGroups(groupSizes, urls.toTypedArray(), currentUrl, maxPerGroup)
+        } catch (_: UnsatisfiedLinkError) {
+            planRelatedAnimeGroupsKotlin(groupSizes, urls, currentUrl, maxPerGroup)
+        }
+    }
+
+    @VisibleForTesting
+    internal fun planRelatedAnimeGroupsKotlin(
+        groupSizes: IntArray,
+        urls: List<String>,
+        currentUrl: String,
+        maxPerGroup: Int,
+    ): IntArray {
+        val groups = mutableListOf<Pair<Int, List<Int>>>()
+        var offset = 0
+        groupSizes.forEachIndexed { groupIndex, rawSize ->
+            val end = (offset + rawSize.coerceAtLeast(0)).coerceAtMost(urls.size)
+            val selected = linkedSetOf<Int>()
+            for (index in offset until end) {
+                if (urls[index] != currentUrl) selected.add(index)
+                if (selected.size >= maxPerGroup.coerceAtLeast(0)) break
+            }
+            if (selected.isNotEmpty()) groups += groupIndex to selected.toList()
+            offset = end
+        }
+        return buildList {
+            add(groups.size)
+            groups.forEach { (groupIndex, indices) ->
+                add(groupIndex)
+                add(indices.size)
+                addAll(indices)
+            }
+        }.toIntArray()
+    }
+
     fun mergeVersionedKeyPairs(
         localKeys: List<String>,
         localVersions: LongArray,
@@ -2889,6 +2932,15 @@ object RustCoreEngine {
         enabledLangs: Array<String>,
         disabledIds: LongArray,
         pinnedIds: LongArray,
+    ): IntArray
+
+    @Keep
+    @JvmStatic
+    private external fun nativePlanRelatedAnimeGroups(
+        groupSizes: IntArray,
+        urls: Array<String>,
+        currentUrl: String,
+        maxPerGroup: Int,
     ): IntArray
 
     @Keep

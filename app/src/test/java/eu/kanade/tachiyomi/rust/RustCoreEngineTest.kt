@@ -26,6 +26,16 @@ class RustCoreEngineTest {
     }
 
     @Test
+    fun `continuous tracker progress stops at first unread entry`() {
+        assertEquals(2.0, RustCoreEngine.continuousProgressKotlin(
+            doubleArrayOf(1.0, 2.0, 3.0, 4.0), intArrayOf(1, 1, 0, 1),
+        ))
+        assertEquals(0.0, RustCoreEngine.continuousProgressKotlin(doubleArrayOf(1.0, 2.0), intArrayOf(0, 1)))
+        assertEquals(1.0, RustCoreEngine.continuousProgressKotlin(doubleArrayOf(1.0, 2.0), intArrayOf(1)))
+        assertEquals(0.0, RustCoreEngine.continuousProgressKotlin(doubleArrayOf(), intArrayOf()))
+    }
+
+    @Test
     fun `eligible tracker planner preserves login and progress guard semantics`() {
         assertArrayEquals(intArrayOf(0, 3), RustCoreEngine.planEligibleTrackerIndicesKotlin(
             intArrayOf(1, 1, 0, 1), doubleArrayOf(2.0, 5.0, 0.0, 1.0), 3.0,

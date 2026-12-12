@@ -595,6 +595,17 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeExtrac
 
 
 #[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeContinuousProgress<'local>(
+    env: JNIEnv<'local>, _class: JClass<'local>, entry_numbers: JDoubleArray<'local>, seen_flags: JIntArray<'local>,
+) -> jni::sys::jdouble {
+    catch_unwind(AssertUnwindSafe(|| {
+        let numbers = collect_jdouble_array(&env, &entry_numbers);
+        let flags = collect_jint_array(&env, &seen_flags);
+        sync::continuous_progress(&numbers, &flags)
+    })).unwrap_or(0.0)
+}
+
+#[no_mangle]
 pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativePlanEligibleTrackerIndices<'local>(
     mut env: JNIEnv<'local>, _class: JClass<'local>, logged_in_flags: JIntArray<'local>,
     current_progress: JDoubleArray<'local>, target_progress: jni::sys::jdouble,

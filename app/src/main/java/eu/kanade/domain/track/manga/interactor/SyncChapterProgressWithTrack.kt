@@ -41,7 +41,10 @@ class SyncChapterProgressWithTrack(
         val chapterUpdates = updateIndices.map { index -> sortedChapters[index].copy(read = true).toChapterUpdate() }
 
         // only take into account continuous reading
-        val localLastRead = sortedChapters.takeWhile { it.read }.lastOrNull()?.chapterNumber ?: 0F
+        val localLastRead = eu.kanade.tachiyomi.rust.RustCoreEngine.continuousProgress(
+            DoubleArray(sortedChapters.size) { sortedChapters[it].chapterNumber.toDouble() },
+            IntArray(sortedChapters.size) { if (sortedChapters[it].read) 1 else 0 },
+        ).toFloat()
         val lastRead = max(remoteTrack.lastChapterRead, localLastRead.toDouble())
         val updatedTrack = remoteTrack.copy(lastChapterRead = lastRead)
 

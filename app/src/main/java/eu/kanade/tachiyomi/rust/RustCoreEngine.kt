@@ -1246,6 +1246,27 @@ object RustCoreEngine {
     internal fun filterLibraryValueIndicesKotlin(values: LongArray, selectedValue: Long): IntArray =
         RustLibraryFallback.filterLibraryValueIndicesKotlin(values, selectedValue)
 
+    /** Returns the last contiguous seen/read number from ascending recognized entries. */
+    fun continuousProgress(entryNumbers: DoubleArray, seenFlags: IntArray): Double {
+        if (entryNumbers.isEmpty() || seenFlags.isEmpty()) return 0.0
+        if (!isNativeActive) return continuousProgressKotlin(entryNumbers, seenFlags)
+        return try {
+            nativeContinuousProgress(entryNumbers, seenFlags)
+        } catch (_: UnsatisfiedLinkError) {
+            continuousProgressKotlin(entryNumbers, seenFlags)
+        }
+    }
+
+    @VisibleForTesting
+    internal fun continuousProgressKotlin(entryNumbers: DoubleArray, seenFlags: IntArray): Double {
+        var progress = 0.0
+        for (index in 0 until minOf(entryNumbers.size, seenFlags.size)) {
+            if ((seenFlags[index] and 1) == 0) break
+            progress = entryNumbers[index]
+        }
+        return progress
+    }
+
     /** Selects logged-in tracker rows whose progress is behind the requested entry. */
     fun planEligibleTrackerIndices(loggedInFlags: IntArray, currentProgress: DoubleArray, targetProgress: Double): IntArray {
         if (loggedInFlags.isEmpty() || currentProgress.isEmpty()) return IntArray(0)
@@ -2666,6 +2687,10 @@ object RustCoreEngine {
             else -> 2
         }
     }
+
+    @Keep
+    @JvmStatic
+    private external fun nativeContinuousProgress(entryNumbers: DoubleArray, seenFlags: IntArray): Double
 
     @Keep
     @JvmStatic

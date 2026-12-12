@@ -1,3 +1,0 @@
--- Add notes column
-ALTER TABLE animes
-ADD notes TEXT NOT NULL DEFAULT "";

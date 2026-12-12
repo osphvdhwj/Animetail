@@ -208,6 +208,17 @@ pub fn plan_track_progress_updates(
 }
 
 
+/// Returns the last contiguous seen/read entry number from already ascending entries.
+/// Stops at the first unseen entry and returns 0.0 when the first entry is unseen.
+pub fn continuous_progress(entry_numbers: &[f64], seen_flags: &[i32]) -> f64 {
+    let mut progress = 0.0;
+    for (number, seen) in entry_numbers.iter().zip(seen_flags.iter()) {
+        if (*seen & 1) == 0 { break; }
+        progress = *number;
+    }
+    progress
+}
+
 /// Selects tracker rows that are logged in and whose progress is behind the requested value.
 /// Mirrors Kotlin's `target <= current` guard, including NaN behavior.
 pub fn plan_eligible_tracker_indices(logged_in_flags: &[i32], current_progress: &[f64], target_progress: f64) -> Vec<i32> {
@@ -220,6 +231,14 @@ pub fn plan_eligible_tracker_indices(logged_in_flags: &[i32], current_progress: 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn continuous_progress_stops_at_first_unseen_entry() {
+        assert_eq!(continuous_progress(&[1.0, 2.0, 3.0, 4.0], &[1, 1, 0, 1]), 2.0);
+        assert_eq!(continuous_progress(&[1.0, 2.0], &[0, 1]), 0.0);
+        assert_eq!(continuous_progress(&[1.0, 2.0], &[1]), 1.0);
+        assert_eq!(continuous_progress(&[], &[]), 0.0);
+    }
 
     #[test]
     fn plans_eligible_trackers_respects_login_and_progress_guard() {

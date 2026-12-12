@@ -972,12 +972,7 @@ object RustCoreEngine {
     }
 
     @VisibleForTesting
-    internal fun computePinchZoomLog2Kotlin(currentZoomLog2: Double, zoomFactor: Float): Double {
-        if (!currentZoomLog2.isFinite() || !zoomFactor.isFinite() || zoomFactor <= 0f) return 0.0
-        val currentScale = Math.pow(2.0, currentZoomLog2)
-        val newScale = (currentScale * zoomFactor).coerceIn(0.25, 4.0)
-        return kotlin.math.log2(newScale)
-    }
+    internal fun computePinchZoomLog2Kotlin(currentZoomLog2: Double, zoomFactor: Float): Double = RustPlaybackInteractionFallback.computePinchZoomLog2Kotlin(currentZoomLog2, zoomFactor)
 
     fun evaluateSeekAccumulation(
         posSec: Float,
@@ -1009,28 +1004,7 @@ object RustCoreEngine {
         currentAccum: Int,
         value: Int,
         isAbsolute: Boolean,
-    ): IntArray {
-        val safePosition = if (posSec.isFinite()) posSec else 0f
-        val safeDuration = if (durationSec.isFinite()) durationSec.coerceAtLeast(0f) else 0f
-
-        return if (isAbsolute) {
-            val target = value.coerceIn(0, safeDuration.toInt())
-            val nextAccum = (target.toLong() - safePosition.toInt().toLong())
-                .coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong())
-                .toInt()
-            intArrayOf(nextAccum, if (target > 0) 1 else 0, target)
-        } else {
-            val nextPosition = safePosition + value
-            val nextAccum = if ((value < 0 && currentAccum < 0) || nextPosition > safeDuration) {
-                0
-            } else {
-                (currentAccum.toLong() + value.toLong())
-                    .coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong())
-                    .toInt()
-            }
-            intArrayOf(nextAccum, if (value > 0) 1 else 0, value)
-        }
-    }
+    ): IntArray = RustPlaybackInteractionFallback.evaluateSeekAccumulationKotlin(posSec, durationSec, currentAccum, value, isAbsolute)
 
     fun findThumbnailTileIndex(sortedTimesMs: LongArray, targetMs: Long): Int {
         if (sortedTimesMs.isEmpty()) return -1
@@ -1043,15 +1017,7 @@ object RustCoreEngine {
     }
 
     @VisibleForTesting
-    internal fun findThumbnailTileIndexKotlin(sortedTimesMs: LongArray, targetMs: Long): Int {
-        var lo = 0
-        var hi = sortedTimesMs.size
-        while (lo < hi) {
-            val mid = (lo + hi) ushr 1
-            if (sortedTimesMs[mid] <= targetMs) lo = mid + 1 else hi = mid
-        }
-        return lo - 1
-    }
+    internal fun findThumbnailTileIndexKotlin(sortedTimesMs: LongArray, targetMs: Long): Int = RustPlaybackInteractionFallback.findThumbnailTileIndexKotlin(sortedTimesMs, targetMs)
 
     fun selectBestHosterVideo(
         hosterIndices: IntArray,
@@ -1080,20 +1046,7 @@ object RustCoreEngine {
         preferred: IntArray,
         hasUrl: IntArray,
         states: IntArray,
-    ): IntArray {
-        val n = minOf(hosterIndices.size, videoIndices.size, preferred.size, hasUrl.size, states.size)
-        for (i in 0 until n) {
-            if (preferred[i] != 0 && (states[i] == 0 || states[i] == 2)) {
-                return intArrayOf(hosterIndices[i], videoIndices[i])
-            }
-        }
-        for (i in 0 until n) {
-            if (hasUrl[i] != 0 && (states[i] == 0 || states[i] == 2)) {
-                return intArrayOf(hosterIndices[i], videoIndices[i])
-            }
-        }
-        return intArrayOf(-1, -1)
-    }
+    ): IntArray = RustPlaybackInteractionFallback.selectBestHosterVideoKotlin(hosterIndices, videoIndices, preferred, hasUrl, states)
 
     fun filterPlaylistIndices(
         episodeIds: LongArray,
@@ -1133,31 +1086,7 @@ object RustCoreEngine {
         downloadedMode: Int,
         bookmarkedMode: Int,
         fillermarkedMode: Int,
-    ): IntArray {
-        val n = minOf(episodeIds.size, flagsBitmask.size)
-        val kept = ArrayList<Int>(n)
-        var hasSelected = false
-        var selectedIdx = -1
-        fun checkMode(bit: Boolean, mode: Int): Boolean = when (mode) {
-            1 -> bit
-            2 -> !bit
-            else -> true
-        }
-        for (i in 0 until n) {
-            if (episodeIds[i] == selectedEpisodeId) selectedIdx = i
-            val f = flagsBitmask[i]
-            val keep = checkMode((f and 1) != 0, unseenMode) &&
-                checkMode((f and 2) != 0, downloadedMode) &&
-                checkMode((f and 4) != 0, bookmarkedMode) &&
-                checkMode((f and 8) != 0, fillermarkedMode)
-            if (keep) {
-                if (episodeIds[i] == selectedEpisodeId) hasSelected = true
-                kept.add(i)
-            }
-        }
-        if (!hasSelected && selectedIdx >= 0) kept.add(selectedIdx)
-        return kept.toIntArray()
-    }
+    ): IntArray = RustPlaybackInteractionFallback.filterPlaylistIndicesKotlin(episodeIds, flagsBitmask, selectedEpisodeId, unseenMode, downloadedMode, bookmarkedMode, fillermarkedMode)
 
     fun evaluatePostCompleteDecisions(
         currentEpIdx: Int,
@@ -1207,21 +1136,7 @@ object RustCoreEngine {
         autoUpdateTrack: Boolean,
         markDupEnabled: Boolean,
         isNetworkStream: Boolean,
-    ): IntArray {
-        if (isNetworkStream || currentEpIdx !in 0 until playlistLen) {
-            return intArrayOf(0, -1, 0, 0)
-        }
-        val shouldTrack = if (!incognito && hasTrackers && autoUpdateTrack) 1 else 0
-        val deleteIdx = if (removeAfterSeenSlots >= 0) {
-            val idx = currentEpIdx - removeAfterSeenSlots
-            if (idx in 0 until playlistLen) idx else -1
-        } else {
-            -1
-        }
-        val dup = if (markDupEnabled) 1 else 0
-        val dl = if (downloadAheadAmount > 0 && currentEpIdx + 1 < playlistLen) 1 else 0
-        return intArrayOf(shouldTrack, deleteIdx, dup, dl)
-    }
+    ): IntArray = RustPlaybackInteractionFallback.evaluatePostCompleteDecisionsKotlin(currentEpIdx, playlistLen, removeAfterSeenSlots, downloadAheadAmount, incognito, hasTrackers, autoUpdateTrack, markDupEnabled, isNetworkStream)
 
     fun computeSkipIntroLength(defaultLen: Int, animeLen: Int, disableSkip: Boolean): Int {
         if (!isNativeActive) return computeSkipIntroLengthKotlin(defaultLen, animeLen, disableSkip)
@@ -1233,13 +1148,7 @@ object RustCoreEngine {
     }
 
     @VisibleForTesting
-    internal fun computeSkipIntroLengthKotlin(defaultLen: Int, animeLen: Int, disableSkip: Boolean): Int {
-        return when {
-            disableSkip -> 0
-            animeLen <= 0 -> defaultLen.coerceAtLeast(0)
-            else -> animeLen
-        }
-    }
+    internal fun computeSkipIntroLengthKotlin(defaultLen: Int, animeLen: Int, disableSkip: Boolean): Int = RustPlaybackInteractionFallback.computeSkipIntroLengthKotlin(defaultLen, animeLen, disableSkip)
 
     fun parseLuaInvocation(property: String, value: String): LuaInvocationCommand {
         val raw = if (!isNativeActive) {
@@ -1256,41 +1165,7 @@ object RustCoreEngine {
     }
 
     @VisibleForTesting
-    internal fun parseLuaInvocationKotlin(property: String, value: String): Array<String> {
-        val data = value.removePrefix("\"").removeSuffix("\"")
-        if (data.isEmpty()) return arrayOf("0")
-        return when (property.substringAfterLast('/')) {
-            "show_text" -> arrayOf("1", data)
-            "toggle_ui" -> arrayOf("2", data)
-            "show_panel" -> arrayOf("3", data)
-            "set_button_title" -> arrayOf("4", data)
-            "reset_button_title" -> arrayOf("5")
-            "switch_episode" -> arrayOf("6", data)
-            "launch_int_picker" -> {
-                val p = data.split('|')
-                if (p.size == 6 && p[2].toIntOrNull() != null && p[3].toIntOrNull() != null && p[4].toIntOrNull() != null) {
-                    arrayOf("7", p[0], p[1], p[2], p[3], p[4], p[5])
-                } else {
-                    arrayOf("0")
-                }
-            }
-            "pause" -> arrayOf("8", data)
-            "seek_to_with_text" -> {
-                val p = data.split('|', limit = 2)
-                if (p.size == 2 && p[0].trim().toIntOrNull() != null) arrayOf("9", p[0].trim(), p[1]) else arrayOf("0")
-            }
-            "seek_by_with_text" -> {
-                val p = data.split('|', limit = 2)
-                if (p.size == 2 && p[0].trim().toIntOrNull() != null) arrayOf("10", p[0].trim(), p[1]) else arrayOf("0")
-            }
-            "seek_by" -> if (data.trim().toIntOrNull() != null) arrayOf("11", data.trim()) else arrayOf("0")
-            "seek_to" -> if (data.trim().toIntOrNull() != null) arrayOf("12", data.trim()) else arrayOf("0")
-            "toggle_button" -> arrayOf("13", data)
-            "software_keyboard" -> arrayOf("14", data)
-            "show_seek_text" -> arrayOf("15", data)
-            else -> arrayOf("0")
-        }
-    }
+    internal fun parseLuaInvocationKotlin(property: String, value: String): Array<String> = RustLuaInvocationFallback.parseLuaInvocationKotlin(property, value)
 
     data class ReaderPageTickDecision(
         val shouldSaveProgress: Boolean,

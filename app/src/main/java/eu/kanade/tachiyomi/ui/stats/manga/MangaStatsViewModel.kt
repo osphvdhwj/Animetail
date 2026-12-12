@@ -105,19 +105,12 @@ class MangaStatsViewModel(
                 mangaFormatCounts[format] = (mangaFormatCounts[format] ?: 0) + 1
             }
 
-            // Top Authors
-            val authorCounts = mutableMapOf<String, Int>()
-            distinctLibraryManga.forEach { libManga ->
-                val author = libManga.manga.author?.trim()?.takeIf { it.isNotBlank() }
+            // Top Authors: exact-value frequency aggregation in Rust.
+            val authorValues = distinctLibraryManga.mapNotNull { libManga ->
+                libManga.manga.author?.trim()?.takeIf { it.isNotBlank() }
                     ?: libManga.manga.artist?.trim()?.takeIf { it.isNotBlank() }
-                if (author != null) {
-                    authorCounts[author] = (authorCounts[author] ?: 0) + 1
-                }
             }
-            val topAuthors = authorCounts.entries
-                .sortedByDescending { it.value }
-                .take(5)
-                .map { it.key to it.value }
+            val topAuthors = eu.kanade.tachiyomi.rust.RustCoreEngine.topValueCounts(authorValues, 5)
 
             val totalReadChapters = distinctLibraryManga.sumOf { it.readCount }.toInt()
             val totalChapters = distinctLibraryManga.sumOf { it.totalChapters }.toInt()

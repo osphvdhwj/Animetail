@@ -29,6 +29,22 @@ pub fn top_tag_counts(raw_tag_lists: &[String], top_n: usize) -> Vec<(String, i3
     entries
 }
 
+
+/// Counts exact, non-blank values and returns the most frequent entries.
+/// Values are not split or case-normalized.
+pub fn top_value_counts(values: &[String], top_n: usize) -> Vec<(String, i32)> {
+    if values.is_empty() || top_n == 0 { return Vec::new(); }
+    let mut counts: HashMap<String, i32> = HashMap::new();
+    for value in values {
+        let trimmed = value.trim();
+        if !trimmed.is_empty() { *counts.entry(trimmed.to_string()).or_insert(0) += 1; }
+    }
+    let mut entries: Vec<(String, i32)> = counts.into_iter().collect();
+    entries.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    entries.truncate(top_n);
+    entries
+}
+
 /// Builds a 10-bucket score distribution histogram `[1..=10]` from raw 10-point scores.
 pub fn score_histogram_10(scores: &[f64]) -> [i32; 10] {
     let mut hist = [0i32; 10];
@@ -56,6 +72,12 @@ mod tests {
         ];
         let top = top_tag_counts(&tags, 2);
         assert_eq!(top, vec![("Action".to_string(), 3), ("Fantasy".to_string(), 2)]);
+    }
+
+    #[test]
+    fn counts_exact_values_without_splitting_or_case_folding() {
+        let values = vec!["Alice".to_string(), "Bob".to_string(), "Alice".to_string(), "alice".to_string(), " ".to_string()];
+        assert_eq!(top_value_counts(&values, 2), vec![("Alice".to_string(), 2), ("Bob".to_string(), 1)]);
     }
 
     #[test]

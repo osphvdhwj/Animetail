@@ -192,3 +192,35 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeClassi
         array.into_raw()
     })).unwrap_or(std::ptr::null_mut())
 }
+
+
+#[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeTopValueCounts<'local>(
+    mut env: JNIEnv<'local>, _class: JClass<'local>, values: JObjectArray<'local>, top_n: jint,
+) -> jni::sys::jobjectArray {
+    catch_unwind(AssertUnwindSafe(|| {
+        let Ok(str_class) = env.find_class("java/lang/String") else { return std::ptr::null_mut(); };
+        let Ok(empty) = env.new_string("") else { return std::ptr::null_mut(); };
+        if values.is_null() || top_n <= 0 {
+            return env.new_object_array(0, &str_class, &empty).map(|a| a.into_raw()).unwrap_or(std::ptr::null_mut());
+        }
+        let len = env.get_array_length(&values).unwrap_or(0).max(0) as usize;
+        let mut input = Vec::with_capacity(len);
+        for i in 0..len {
+            let Ok(item) = env.get_object_array_element(&values, i as i32) else { continue; };
+            if item.is_null() { continue; }
+            let value = JString::from(item);
+            input.push(env.get_string(&value).ok().map(String::from).unwrap_or_default());
+            let _ = env.delete_local_ref(value);
+        }
+        let top = stats::top_value_counts(&input, top_n as usize);
+        let Ok(output) = env.new_object_array(top.len() as i32, &str_class, &empty) else { return std::ptr::null_mut(); };
+        for (index, (value, count)) in top.iter().enumerate() {
+            if let Ok(encoded) = env.new_string(format!("{value}\t{count}")) {
+                let _ = env.set_object_array_element(&output, index as i32, &encoded);
+                let _ = env.delete_local_ref(encoded);
+            }
+        }
+        output.into_raw()
+    })).unwrap_or(std::ptr::null_mut())
+}

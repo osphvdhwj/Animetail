@@ -19,6 +19,15 @@ internal object RustTrackerFallback {
         else -> -1
     }
 
+
+    internal fun topValueCountsKotlin(values: List<String>, topN: Int): List<Pair<String, Int>> {
+        if (values.isEmpty() || topN <= 0) return emptyList()
+        return values.asSequence().map(String::trim).filter(String::isNotEmpty)
+            .groupingBy { it }.eachCount()
+            .entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+            .take(topN).map { it.key to it.value }
+    }
+
     internal fun scoreHistogram10Kotlin(scores: DoubleArray): IntArray {
         val hist = IntArray(10)
         for (s in scores) {

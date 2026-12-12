@@ -396,6 +396,23 @@ object RustCoreEngine {
     /**
      * Computes a 1..10 score distribution map from raw 10-point tracker scores.
      */
+
+    /** Counts exact author/studio values without splitting genre delimiters. */
+    fun topValueCounts(values: List<String>, topN: Int): List<Pair<String, Int>> {
+        if (values.isEmpty() || topN <= 0) return emptyList()
+        if (!isNativeActive) return RustTrackerFallback.topValueCountsKotlin(values, topN)
+        return try {
+            nativeTopValueCounts(values.toTypedArray(), topN).mapNotNull { encoded ->
+                val tabIdx = encoded.lastIndexOf('\t')
+                if (tabIdx <= 0) return@mapNotNull null
+                val count = encoded.substring(tabIdx + 1).toIntOrNull() ?: return@mapNotNull null
+                encoded.substring(0, tabIdx) to count
+            }
+        } catch (_: UnsatisfiedLinkError) {
+            RustTrackerFallback.topValueCountsKotlin(values, topN)
+        }
+    }
+
     fun scoreHistogram10(scores: DoubleArray): Map<Int, Int> {
         if (scores.isEmpty()) return emptyMap()
         val buckets = if (!isNativeActive) {
@@ -2806,6 +2823,11 @@ object RustCoreEngine {
         rawTagLists: Array<String>,
         topN: Int,
     ): Array<String>
+
+
+    @Keep
+    @JvmStatic
+    private external fun nativeTopValueCounts(values: Array<String>, topN: Int): Array<String>
 
     @Keep
     @JvmStatic

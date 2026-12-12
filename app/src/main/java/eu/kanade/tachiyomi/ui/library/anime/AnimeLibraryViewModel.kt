@@ -247,7 +247,7 @@ class AnimeLibraryViewModel(
             return items.filter { it.matches(searchQuery, sourceManager) }
         }
 
-        val (positiveCharCount, negativeTokens) = parseSearchTokens(trimmedQuery)
+        val (positiveCharCount, negativeTokens) = RustCoreEngine.parseLibrarySearchTokens(trimmedQuery)
         val allowFuzzy = trimmedQuery.length >= MIN_FUZZY_QUERY_LENGTH &&
             positiveCharCount >= MIN_FUZZY_QUERY_LENGTH
         if (!allowFuzzy) {
@@ -265,25 +265,6 @@ class AnimeLibraryViewModel(
             },
             negativeExclusionPredicate = { passesNegativeExclusions(negativeTokens, it) },
         )
-    }
-
-    private fun parseSearchTokens(query: String): Pair<Int, List<String>> {
-        var positiveChars = 0
-        val negTokens = ArrayList<String>()
-        for (raw in query.split(' ', '\t', '\n', ',')) {
-            if (raw.isEmpty() || raw == "-") continue
-            when {
-                raw.startsWith("\\-") -> {
-                    positiveChars += (raw.length - 1).coerceAtLeast(1)
-                }
-                raw.startsWith('-') -> {
-                    val excluded = raw.substring(1).trim()
-                    if (excluded.isNotEmpty()) negTokens.add(excluded)
-                }
-                else -> positiveChars += raw.length
-            }
-        }
-        return positiveChars to negTokens
     }
 
     private fun passesNegativeExclusions(

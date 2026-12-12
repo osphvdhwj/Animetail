@@ -40,6 +40,32 @@ object RustCoreEngine {
     internal fun findNextUnseenIndexKotlin(seenFlags: IntArray, descending: Boolean): Int =
         if (descending) seenFlags.indexOfLast { it == 0 } else seenFlags.indexOfFirst { it == 0 }
 
+    /** Parses Anime library query tokens in Rust; returns positive UTF-16 length and exclusions. */
+    fun parseLibrarySearchTokens(query: String): Pair<Int, List<String>> {
+        if (!isNativeActive) return parseLibrarySearchTokensKotlin(query)
+        return try {
+            val encoded = nativeParseLibrarySearchTokens(query)
+            (encoded.firstOrNull()?.toIntOrNull() ?: 0) to encoded.drop(1)
+        } catch (_: UnsatisfiedLinkError) {
+            parseLibrarySearchTokensKotlin(query)
+        }
+    }
+
+    @VisibleForTesting
+    internal fun parseLibrarySearchTokensKotlin(query: String): Pair<Int, List<String>> {
+        var positiveChars = 0
+        val negativeTokens = ArrayList<String>()
+        for (raw in query.split(' ', '\\t', '\\n', ',')) {
+            if (raw.isEmpty() || raw == "-") continue
+            when {
+                raw.startsWith("\\\\-") -> positiveChars += (raw.length - 1).coerceAtLeast(1)
+                raw.startsWith('-') -> raw.substring(1).trim().takeIf { it.isNotEmpty() }?.let(negativeTokens::add)
+                else -> positiveChars += raw.length
+            }
+        }
+        return positiveChars to negativeTokens
+    }
+
     fun engineVersion(): String {
         if (!isNativeActive) return FALLBACK_VERSION
         return try {
@@ -3122,6 +3148,10 @@ object RustCoreEngine {
         isDownloadedLoader: Boolean,
         markDupEnabled: Boolean,
     ): IntArray
+
+    @Keep
+    @JvmStatic
+    private external fun nativeParseLibrarySearchTokens(query: String): Array<String>
 
     @Keep
     @JvmStatic

@@ -114,3 +114,17 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeFilter
     }))
     .unwrap_or(std::ptr::null_mut())
 }
+
+#[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeParseLibrarySearchTokens<'local>(
+    mut env: JNIEnv<'local>, _class: JClass<'local>, query: JString<'local>,
+) -> jobjectArray {
+    catch_unwind(AssertUnwindSafe(|| {
+        let raw = extract_jstring(&mut env, &query).unwrap_or_default();
+        let (positive_count, negative_tokens) = search::parse_library_search_tokens(&raw);
+        let mut encoded = Vec::with_capacity(negative_tokens.len() + 1);
+        encoded.push(positive_count.to_string());
+        encoded.extend(negative_tokens);
+        strings_to_jobject_array(&mut env, &encoded)
+    })).unwrap_or(std::ptr::null_mut())
+}

@@ -2,6 +2,24 @@
 
 const STACK_CHAR_CAP: usize = 128;
 
+/// Splits Anime library query tokens into positive UTF-16 length and negative terms.
+pub fn parse_library_search_tokens(query: &str) -> (i32, Vec<String>) {
+    let mut positive_chars = 0i32;
+    let mut negative_tokens = Vec::new();
+    for raw in query.split(|c| c == ' ' || c == '\t' || c == '\n' || c == ',') {
+        if raw.is_empty() || raw == "-" { continue; }
+        if raw.starts_with("\\-") {
+            positive_chars += raw.encode_utf16().count().saturating_sub(1) as i32;
+        } else if let Some(rest) = raw.strip_prefix('-') {
+            let excluded = rest.trim();
+            if !excluded.is_empty() { negative_tokens.push(excluded.to_string()); }
+        } else {
+            positive_chars += raw.encode_utf16().count() as i32;
+        }
+    }
+    (positive_chars, negative_tokens)
+}
+
 #[derive(Default)]
 struct SearchScratch {
     cand_lower: String,
@@ -375,6 +393,14 @@ fn jaro_winkler_inner(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn parses_library_positive_and_negative_tokens() {
+        let (count, excluded) = super::parse_library_search_tokens("one -two \\\\-three,四");
+        assert_eq!(count, 10);
+        assert_eq!(excluded, vec!["two"]);
+        assert_eq!(super::parse_library_search_tokens("- -  ").0, 0);
+    }
+
     use super::*;
 
     #[test]

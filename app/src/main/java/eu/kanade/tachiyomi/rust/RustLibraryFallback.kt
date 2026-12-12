@@ -124,6 +124,9 @@ internal object RustLibraryFallback {
     internal fun filterLibraryValueIndicesKotlin(values: LongArray, selectedValue: Long): IntArray =
         values.indices.filter { values[it] == selectedValue }.toIntArray()
 
+    internal fun filterLibraryStringIndicesKotlin(values: List<String>, selectedValue: String): IntArray =
+        values.indices.filter { values[it] == selectedValue }.toIntArray()
+
     internal fun evaluateLibraryUpdateFiltersKotlin(flagsBitmask: IntArray, restrictionsMask: Int): IntArray{
         return IntArray(flagsBitmask.size) { i ->
             val f = flagsBitmask[i]

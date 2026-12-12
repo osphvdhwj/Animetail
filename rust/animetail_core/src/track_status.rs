@@ -193,3 +193,45 @@ mod kitsu_score_tests {
         assert_eq!(to_score(1, "unknown"), None);
     }
 }
+
+
+pub fn anilist_index_to_score(index: i32, score_type: &str) -> Option<f64> {
+    match score_type {
+        "POINT_10" => Some(index as f64 * 10.0),
+        "POINT_100" | "POINT_10_DECIMAL" => Some(index as f64),
+        "POINT_5" => Some(if index == 0 { 0.0 } else { index as f64 * 20.0 - 10.0 }),
+        "POINT_3" => Some(if index == 0 { 0.0 } else { index as f64 * 25.0 + 10.0 }),
+        _ => None,
+    }
+}
+
+pub fn anilist_display_score(score: f64, score_type: &str) -> Option<String> {
+    match score_type {
+        "POINT_5" => Some(if score == 0.0 { "0 ★".to_string() } else { format!("{} ★", ((score + 10.0) / 20.0) as i32) }),
+        "POINT_3" => Some(if score == 0.0 { "0".to_string() } else if score <= 35.0 { "😦".to_string() } else if score <= 60.0 { "😐".to_string() } else { "😊".to_string() }),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod anilist_picker_tests {
+    use super::{anilist_display_score as display, anilist_index_to_score as from_index};
+    #[test]
+    fn maps_picker_indices() {
+        let cases = [(0,"POINT_10",0.0),(10,"POINT_10",100.0),(75,"POINT_100",75.0),(5,"POINT_10_DECIMAL",5.0),(1,"POINT_5",10.0),(5,"POINT_5",90.0),(1,"POINT_3",35.0),(2,"POINT_3",60.0),(3,"POINT_3",85.0)];
+        for (index, format, expected) in cases { assert_eq!(from_index(index, format), Some(expected)); }
+        assert_eq!(from_index(1, "UNKNOWN"), None);
+    }
+    #[test]
+    fn formats_custom_display_modes() {
+        assert_eq!(display(0.0,"POINT_5").as_deref(),Some("0 ★"));
+        assert_eq!(display(10.0,"POINT_5").as_deref(),Some("1 ★"));
+        assert_eq!(display(99.0,"POINT_5").as_deref(),Some("5 ★"));
+        assert_eq!(display(0.0,"POINT_3").as_deref(),Some("0"));
+        assert_eq!(display(35.0,"POINT_3").as_deref(),Some("😦"));
+        assert_eq!(display(35.01,"POINT_3").as_deref(),Some("😐"));
+        assert_eq!(display(60.0,"POINT_3").as_deref(),Some("😐"));
+        assert_eq!(display(60.01,"POINT_3").as_deref(),Some("😊"));
+        assert_eq!(display(80.0,"POINT_100"),None);
+    }
+}

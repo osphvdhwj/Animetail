@@ -152,71 +152,19 @@ class Anilist(id: Long) :
         return track.score / 10.0
     }
 
-    override fun indexToScore(index: Int): Double {
-        return when (scorePreference.get()) {
-            // 10 point
-            POINT_10 -> index * 10.0
-
-            // 100 point
-            POINT_100 -> index.toDouble()
-
-            // 5 stars
-            POINT_5 -> when (index) {
-                0 -> 0.0
-                else -> index * 20.0 - 10.0
-            }
-
-            // Smiley
-            POINT_3 -> when (index) {
-                0 -> 0.0
-                else -> index * 25.0 + 10.0
-            }
-
-            // 10 point decimal
-            POINT_10_DECIMAL -> index.toDouble()
-
-            else -> throw Exception("Unknown score type")
-        }
-    }
+    override fun indexToScore(index: Int): Double =
+        RustCoreEngine.anilistIndexToScore(index, scorePreference.get())
 
     override fun displayScore(track: DomainMangaTrack): String {
         val score = track.score
-
-        return when (scorePreference.get()) {
-            POINT_5 -> when (score) {
-                0.0 -> "0 ★"
-                else -> "${((score + 10) / 20).toInt()} ★"
-            }
-
-            POINT_3 -> when {
-                score == 0.0 -> "0"
-                score <= 35 -> "😦"
-                score <= 60 -> "😐"
-                else -> "😊"
-            }
-
-            else -> track.toApiScore(appGraph.trackPreferences)
-        }
+        return RustCoreEngine.anilistDisplayScore(score, scorePreference.get())
+            ?: track.toApiScore(appGraph.trackPreferences)
     }
 
     override fun displayScore(track: DomainAnimeTrack): String {
         val score = track.score
-
-        return when (scorePreference.get()) {
-            POINT_5 -> when (score) {
-                0.0 -> "0 ★"
-                else -> "${((score + 10) / 20).toInt()} ★"
-            }
-
-            POINT_3 -> when {
-                score == 0.0 -> "0"
-                score <= 35 -> "😦"
-                score <= 60 -> "😐"
-                else -> "😊"
-            }
-
-            else -> track.toApiScore(appGraph.trackPreferences)
-        }
+        return RustCoreEngine.anilistDisplayScore(score, scorePreference.get())
+            ?: track.toApiScore(appGraph.trackPreferences)
     }
 
     private suspend fun add(track: MangaTrack): MangaTrack {

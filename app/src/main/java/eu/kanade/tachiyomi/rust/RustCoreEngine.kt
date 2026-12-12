@@ -1454,6 +1454,37 @@ object RustCoreEngine {
         }
     }
 
+
+    fun anilistIndexToScore(index: Int, scoreType: String): Double {
+        val fallback = {
+            when (scoreType) {
+                "POINT_10" -> index * 10.0
+                "POINT_100", "POINT_10_DECIMAL" -> index.toDouble()
+                "POINT_5" -> if (index == 0) 0.0 else index * 20.0 - 10.0
+                "POINT_3" -> if (index == 0) 0.0 else index * 25.0 + 10.0
+                else -> throw IllegalArgumentException("Unknown score type: $scoreType")
+            }
+        }
+        if (!isNativeActive) return fallback()
+        return try { nativeAnilistIndexToScore(index, scoreType).takeIf { it.isFinite() } ?: fallback() }
+        catch (_: UnsatisfiedLinkError) { fallback() }
+    }
+
+    fun anilistDisplayScore(score: Double, scoreType: String): String? {
+        if (scoreType != "POINT_5" && scoreType != "POINT_3") return null
+        if (!isNativeActive) return anilistDisplayScoreKotlin(score, scoreType)
+        return try { nativeAnilistDisplayScore(score, scoreType) }
+        catch (_: UnsatisfiedLinkError) { anilistDisplayScoreKotlin(score, scoreType) }
+    }
+
+    @VisibleForTesting
+    internal fun anilistDisplayScoreKotlin(score: Double, scoreType: String): String =
+        when (scoreType) {
+            "POINT_5" -> if (score == 0.0) "0 ★" else "${((score + 10) / 20).toInt()} ★"
+            "POINT_3" -> when { score == 0.0 -> "0"; score <= 35 -> "😦"; score <= 60 -> "😐"; else -> "😊" }
+            else -> throw IllegalArgumentException("Unsupported custom score type: $scoreType")
+        }
+
     /** Maps a remote tracker status to the shared TrackStatus enum ordinal, or -1. */
     fun parseTrackerStatus(trackerId: Long, status: Long): Int {
         if (!isNativeActive) return parseTrackerStatusKotlin(trackerId, status)
@@ -3222,6 +3253,14 @@ object RustCoreEngine {
     @Keep
     @JvmStatic
     private external fun nativeAnilistScoreToApi(score: Double, scoreType: String): String
+
+    @Keep
+    @JvmStatic
+    private external fun nativeAnilistIndexToScore(index: Int, scoreType: String): Double
+
+    @Keep
+    @JvmStatic
+    private external fun nativeAnilistDisplayScore(score: Double, scoreType: String): String?
 
     @Keep
     @JvmStatic

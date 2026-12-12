@@ -725,3 +725,25 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeKitsuD
         track_status::kitsu_display_score_index(score, &rating).unwrap_or(-1)
     })).unwrap_or(-1)
 }
+
+
+#[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeAnilistIndexToScore<'local>(
+    mut env: JNIEnv<'local>, _class: JClass<'local>, index: jint, score_type: JString<'local>,
+) -> jni::sys::jdouble {
+    catch_unwind(AssertUnwindSafe(|| {
+        let Some(format) = extract_jstring(&mut env, &score_type) else { return f64::NAN; };
+        track_status::anilist_index_to_score(index, &format).unwrap_or(f64::NAN)
+    })).unwrap_or(f64::NAN)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeAnilistDisplayScore<'local>(
+    mut env: JNIEnv<'local>, _class: JClass<'local>, score: jni::sys::jdouble, score_type: JString<'local>,
+) -> jstring {
+    catch_unwind(AssertUnwindSafe(|| {
+        let Some(format) = extract_jstring(&mut env, &score_type) else { return std::ptr::null_mut(); };
+        let Some(value) = track_status::anilist_display_score(score, &format) else { return std::ptr::null_mut(); };
+        env.new_string(value).map(|string| string.into_raw()).unwrap_or(std::ptr::null_mut())
+    })).unwrap_or(std::ptr::null_mut())
+}

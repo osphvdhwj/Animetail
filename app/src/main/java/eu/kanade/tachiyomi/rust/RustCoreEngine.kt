@@ -47,6 +47,17 @@ object RustCoreEngine {
         }
     }
 
+    fun batchFuzzyScores(query: String, candidates: Array<String>): FloatArray {
+        if (candidates.isEmpty()) return FloatArray(0)
+        if (query.isBlank()) return FloatArray(candidates.size)
+        if (!isNativeActive) return candidates.map { fuzzyScoreKotlin(query, it) }.toFloatArray()
+        return try {
+            nativeBatchFuzzyScores(query, candidates)
+        } catch (_: UnsatisfiedLinkError) {
+            candidates.map { fuzzyScoreKotlin(query, it) }.toFloatArray()
+        }
+    }
+
     fun rankIndices(
         query: String,
         candidates: List<String>,
@@ -2675,6 +2686,10 @@ object RustCoreEngine {
     @Keep
     @JvmStatic
     private external fun nativeFuzzyScore(query: String, candidate: String): Float
+
+    @Keep
+    @JvmStatic
+    private external fun nativeBatchFuzzyScores(query: String, candidates: Array<String>): FloatArray
 
     @Keep
     @JvmStatic

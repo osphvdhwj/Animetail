@@ -85,6 +85,17 @@ pub fn fuzzy_score(query: &str, candidate: &str) -> f32 {
     score_parsed(&parsed, candidate, &mut scratch)
 }
 
+/// Computes fuzzy scores for a batch of candidates while parsing the query only once.
+pub fn batch_fuzzy_scores(query: &str, candidates: &[String]) -> Vec<f32> {
+    if query.trim().is_empty() || candidates.is_empty() { return vec![0.0; candidates.len()]; }
+    let parsed = ParsedQuery::parse(query);
+    if parsed.pos_tokens.is_empty() { return vec![0.0; candidates.len()]; }
+    let mut scratch = SearchScratch::default();
+    candidates.iter().map(|candidate| {
+        if candidate.trim().is_empty() { 0.0 } else { score_parsed(&parsed, candidate, &mut scratch) }
+    }).collect()
+}
+
 /// Returns candidate indices with `score >= min_score` (and `score > 0.0`), sorted descending
 /// by relevance score and breaking ties stably by original index.
 pub fn rank_indices(query: &str, candidates: &[String], min_score: f32) -> Vec<i32> {
@@ -365,6 +376,15 @@ fn jaro_winkler_inner(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn batch_scores_match_scalar_scores_and_preserve_order() {
+        let candidates = vec!["Naruto".to_string(), "Naruto Shippuden".to_string(), "".to_string(), "Bleach".to_string()];
+        let batch = batch_fuzzy_scores("naruto", &candidates);
+        let scalar: Vec<f32> = candidates.iter().map(|candidate| fuzzy_score("naruto", candidate)).collect();
+        assert_eq!(batch, scalar);
+        assert_eq!(batch.len(), candidates.len());
+    }
 
     #[test]
     fn exact_and_prefix_ranking_order() {

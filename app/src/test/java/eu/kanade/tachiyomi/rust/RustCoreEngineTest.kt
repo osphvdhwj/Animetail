@@ -912,6 +912,17 @@ class RustCoreEngineTest {
     }
 
     @Test
+    fun `batch fuzzy scores match scalar scoring and preserve candidate order`() {
+        val candidates = arrayOf("Naruto", "Naruto Shippuden", "", "Bleach")
+        val batch = RustCoreEngine.batchFuzzyScores("naruto", candidates)
+        assertEquals(candidates.size, batch.size)
+        candidates.forEachIndexed { index, candidate ->
+            assertEquals(RustCoreEngine.fuzzyScore("naruto", candidate), batch[index], 0.0001f)
+        }
+        assertArrayEquals(FloatArray(candidates.size), RustCoreEngine.batchFuzzyScores("", candidates), 0.0001f)
+    }
+
+    @Test
     fun `batchCanonicalHashes and filterHistoryIndices match Rust semantics`() {
         val hashes = RustCoreEngine.batchCanonicalHashes(
             listOf("[SubsPlease] Frieren (2023)", "Frieren - Season 1", "Mob Psycho 100"),

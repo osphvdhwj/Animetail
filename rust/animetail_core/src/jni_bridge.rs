@@ -16,7 +16,7 @@ mod library_ops;
 
 use jni::objects::{JClass, JDoubleArray, JFloatArray, JIntArray, JLongArray, JObjectArray, JString};
 use jni::sys::{
-    jboolean, jfloat, jint, jintArray, jlong, jlongArray,
+    jboolean, jfloat, jfloatArray, jint, jintArray, jlong, jlongArray,
     jobjectArray, jstring, JNI_FALSE, JNI_TRUE,
 };
 use jni::JNIEnv;
@@ -64,6 +64,36 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeFuzzyS
         search::fuzzy_score(&q, &c)
     }))
     .unwrap_or(0.0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeBatchFuzzyScores<'local>(
+    mut env: JNIEnv<'local>, _class: JClass<'local>, query: JString<'local>, candidates: JObjectArray<'local>,
+) -> jfloatArray {
+    catch_unwind(AssertUnwindSafe(|| {
+        let empty = |env: &JNIEnv<'_>| env.new_float_array(0).map(|a| a.into_raw()).unwrap_or(std::ptr::null_mut());
+        let Some(q) = extract_jstring(&mut env, &query) else { return empty(&env); };
+        if candidates.is_null() { return empty(&env); }
+        let len = match env.get_array_length(&candidates) { Ok(n) => n as usize, Err(_) => return empty(&env) };
+        if len == 0 { return empty(&env); }
+        let mut values = Vec::with_capacity(len);
+        for index in 0..len {
+            let value = match env.get_object_array_element(&candidates, index as i32) {
+                Ok(object) if !object.is_null() => {
+                    let string = JString::from(object);
+                    let text = env.get_string(&string).ok().map(String::from).unwrap_or_default();
+                    let _ = env.delete_local_ref(string);
+                    text
+                }
+                _ => String::new(),
+            };
+            values.push(value);
+        }
+        let scores = search::batch_fuzzy_scores(&q, &values);
+        let Ok(output) = env.new_float_array(scores.len() as i32) else { return std::ptr::null_mut(); };
+        if env.set_float_array_region(&output, 0, &scores).is_err() { return std::ptr::null_mut(); }
+        output.into_raw()
+    })).unwrap_or(std::ptr::null_mut())
 }
 
 #[no_mangle]

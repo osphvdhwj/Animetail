@@ -14,8 +14,8 @@ abstract class BaseSmartSearchEngine<T>(
     protected abstract fun getTitle(result: T): String
 
     protected suspend fun regularSearch(searchAction: SearchAction<T>, title: String): T? {
-        return baseSearch(searchAction, listOf(title)) {
-            RustCoreEngine.fuzzyScore(title, getTitle(it)).toDouble()
+        return baseSearch(searchAction, listOf(title)) { _, candidates ->
+            RustCoreEngine.batchFuzzyScores(title, candidates.map(getTitle).toTypedArray())
         }
     }
 
@@ -25,18 +25,20 @@ abstract class BaseSmartSearchEngine<T>(
 
         val queries = getDeepSearchQueries(cleanedTitle)
 
-        return baseSearch(searchAction, queries) {
-            val candidateTitle = getTitle(it)
-            val candidateCanonical = RustCoreEngine.canonicalMatchKey(candidateTitle)
-            val cleanedTitle2 = if (candidateCanonical.length > 5) candidateCanonical else cleanDeepSearchTitle(candidateTitle)
-            RustCoreEngine.fuzzyScore(cleanedTitle, cleanedTitle2).toDouble()
+        return baseSearch(searchAction, queries) { _, candidates ->
+            val candidateTitles = candidates.map { candidate ->
+                val candidateTitle = getTitle(candidate)
+                val candidateCanonical = RustCoreEngine.canonicalMatchKey(candidateTitle)
+                if (candidateCanonical.length > 5) candidateCanonical else cleanDeepSearchTitle(candidateTitle)
+            }
+            RustCoreEngine.batchFuzzyScores(cleanedTitle, candidateTitles.toTypedArray())
         }
     }
 
     private suspend fun baseSearch(
         searchAction: SearchAction<T>,
         queries: List<String>,
-        calculateDistance: (T) -> Double,
+        calculateDistances: (String, List<T>) -> FloatArray,
     ): T? {
         val eligibleEntries = supervisorScope {
             queries.map { query ->
@@ -48,16 +50,15 @@ abstract class BaseSmartSearchEngine<T>(
                     }
 
                     val candidates = searchAction(builtQuery)
-                    candidates
-                        .map {
-                            val distance = if (queries.size > 1 || candidates.size > 1) {
-                                calculateDistance(it)
-                            } else {
-                                1.0
-                            }
-                            SearchEntry(it, distance)
-                        }
-                        .filter { it.distance >= eligibleThreshold }
+                    val distances = if (queries.size > 1 || candidates.size > 1) {
+                        calculateDistances(query, candidates)
+                    } else {
+                        FloatArray(candidates.size) { 1f }
+                    }
+                    candidates.mapIndexedNotNull { index, candidate ->
+                        val distance = distances.getOrElse(index) { 0f }.toDouble()
+                        if (distance >= eligibleThreshold) SearchEntry(candidate, distance) else null
+                    }
                 }
             }
                 .flatMap { it.await() }

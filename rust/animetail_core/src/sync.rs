@@ -163,6 +163,7 @@ pub fn plan_related_anime_groups(
     max_per_group: usize,
 ) -> Vec<i32> {
     let mut output = Vec::new();
+    if max_per_group == 0 { return vec![0]; }
     let mut offset = 0usize;
     let mut groups = Vec::<(usize, Vec<usize>)>::new();
     for (group_index, raw_size) in group_sizes.iter().enumerate() {

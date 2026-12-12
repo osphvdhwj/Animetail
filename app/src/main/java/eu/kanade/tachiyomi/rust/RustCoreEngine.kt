@@ -1597,6 +1597,7 @@ object RustCoreEngine {
         currentUrl: String,
         maxPerGroup: Int,
     ): IntArray {
+        if (maxPerGroup <= 0) return intArrayOf(0)
         val groups = mutableListOf<Pair<Int, List<Int>>>()
         var offset = 0
         groupSizes.forEachIndexed { groupIndex, rawSize ->

@@ -1235,6 +1235,20 @@ object RustCoreEngine {
     internal fun filterLibraryValueIndicesKotlin(values: LongArray, selectedValue: Long): IntArray =
         RustLibraryFallback.filterLibraryValueIndicesKotlin(values, selectedValue)
 
+    fun filterLibraryStringIndices(values: List<String>, selectedValue: String): IntArray {
+        if (values.isEmpty()) return IntArray(0)
+        if (!isNativeActive) return filterLibraryStringIndicesKotlin(values, selectedValue)
+        return try {
+            nativeFilterLibraryStringIndices(values.toTypedArray(), selectedValue)
+        } catch (_: UnsatisfiedLinkError) {
+            filterLibraryStringIndicesKotlin(values, selectedValue)
+        }
+    }
+
+    @VisibleForTesting
+    internal fun filterLibraryStringIndicesKotlin(values: List<String>, selectedValue: String): IntArray =
+        RustLibraryFallback.filterLibraryStringIndicesKotlin(values, selectedValue)
+
     fun evaluateLibraryUpdateFilters(flagsBitmask: IntArray, restrictionsMask: Int): IntArray {
         if (flagsBitmask.isEmpty()) return IntArray(0)
         if (!isNativeActive) return evaluateLibraryUpdateFiltersKotlin(flagsBitmask, restrictionsMask)
@@ -2861,6 +2875,10 @@ object RustCoreEngine {
     @Keep
     @JvmStatic
     private external fun nativeParseLuaInvocation(property: String, value: String): Array<String>
+
+    @Keep
+    @JvmStatic
+    private external fun nativeFilterLibraryStringIndices(values: Array<String>, selectedValue: String): IntArray
 
     @Keep
     @JvmStatic

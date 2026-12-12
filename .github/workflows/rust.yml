@@ -1,6 +1,18 @@
 name: Rust core
 
 on:
+  push:
+    paths:
+      - 'rust/animetail_core/**'
+      - 'app/src/main/java/eu/kanade/tachiyomi/rust/RustCoreEngine.kt'
+      - 'tools/migrations/animetail_rust_parity_audit.py'
+      - '.github/workflows/rust.yml'
+  pull_request:
+    paths:
+      - 'rust/animetail_core/**'
+      - 'app/src/main/java/eu/kanade/tachiyomi/rust/RustCoreEngine.kt'
+      - 'tools/migrations/animetail_rust_parity_audit.py'
+      - '.github/workflows/rust.yml'
   workflow_dispatch:
 
 permissions:

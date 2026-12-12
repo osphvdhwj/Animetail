@@ -103,6 +103,24 @@ internal object RustLibraryFallback {
         return idxList.toIntArray()
     }
 
+    internal fun filterLibraryCategoryIndicesKotlin(
+        categoryIds: LongArray,
+        selectedCategoryId: Long,
+        includedCategoryIds: LongArray,
+        excludedCategoryIds: LongArray,
+    ): IntArray {
+        if (selectedCategoryId != -1L) {
+            return categoryIds.indices.filter { categoryIds[it] == selectedCategoryId }.toIntArray()
+        }
+        val included = includedCategoryIds.toHashSet()
+        val excluded = excludedCategoryIds.toHashSet()
+        val filterIncluded = included.isNotEmpty()
+        return categoryIds.indices.filter { index ->
+            val id = categoryIds[index]
+            (!filterIncluded || id in included) && id !in excluded
+        }.toIntArray()
+    }
+
     internal fun evaluateLibraryUpdateFiltersKotlin(flagsBitmask: IntArray, restrictionsMask: Int): IntArray{
         return IntArray(flagsBitmask.size) { i ->
             val f = flagsBitmask[i]

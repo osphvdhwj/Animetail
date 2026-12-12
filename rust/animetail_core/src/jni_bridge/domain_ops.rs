@@ -37,3 +37,26 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_core_common_rust_RustDomainBridg
     catch_unwind(AssertUnwindSafe(|| chapter::calculate_chapter_gap(higher, lower)))
         .unwrap_or(0)
 }
+
+
+#[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_core_common_rust_RustDomainBridge_nativeParseChapterNumber(
+    mut env: JNIEnv<'_>,
+    _class: JClass<'_>,
+    manga_title: jni::objects::JString<'_>,
+    chapter_name: jni::objects::JString<'_>,
+    existing_number: jni::sys::jdouble,
+) -> jni::sys::jdouble {
+    catch_unwind(AssertUnwindSafe(|| {
+        let title: String = match env.get_string(&manga_title) {
+            Ok(value) => value.into(),
+            Err(_) => return -1.0,
+        };
+        let name: String = match env.get_string(&chapter_name) {
+            Ok(value) => value.into(),
+            Err(_) => return -1.0,
+        };
+        crate::recognition::parse_entry_number(&title, &name, existing_number, false)
+    }))
+    .unwrap_or(-1.0)
+}

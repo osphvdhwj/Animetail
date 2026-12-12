@@ -1,5 +1,7 @@
 package tachiyomi.domain.items.chapter.service
 
+import eu.kanade.tachiyomi.core.common.rust.RustDomainBridge
+
 /**
  * -R> = regex conversion.
  */
@@ -31,6 +33,16 @@ object ChapterRecognition {
     private val unwantedWhiteSpace = Regex("""\s(?=extra|special|omake)""")
 
     fun parseChapterNumber(mangaTitle: String, chapterName: String, chapterNumber: Double? = null): Double {
+        if (chapterNumber != null && (chapterNumber == -2.0 || chapterNumber > -1.0)) {
+            return chapterNumber
+        }
+        RustDomainBridge.parseChapterNumberOrNull(mangaTitle, chapterName, chapterNumber ?: -1.0)?.let {
+            return it
+        }
+        return parseChapterNumberKotlin(mangaTitle, chapterName, chapterNumber)
+    }
+
+    private fun parseChapterNumberKotlin(mangaTitle: String, chapterName: String, chapterNumber: Double?): Double {
         // If chapter number is known return.
         if (chapterNumber != null && (chapterNumber == -2.0 || chapterNumber > -1.0)) {
             return chapterNumber

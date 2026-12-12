@@ -18,6 +18,15 @@ object RustDomainBridge {
         false
     }
 
+    fun parseChapterNumberOrNull(mangaTitle: String, chapterName: String, existingNumber: Double): Double? {
+        if (!nativeAvailable) return null
+        return try {
+            nativeParseChapterNumber(mangaTitle, chapterName, existingNumber)
+        } catch (_: UnsatisfiedLinkError) {
+            null
+        }
+    }
+
     fun missingChaptersCount(numbers: List<Double>): Int {
         if (numbers.isEmpty()) return 0
         val values = numbers.toDoubleArray()
@@ -60,6 +69,7 @@ object RustDomainBridge {
         return kotlin.math.floor(higher).toInt() - kotlin.math.floor(lower).toInt() - 1
     }
 
+    private external fun nativeParseChapterNumber(mangaTitle: String, chapterName: String, existingNumber: Double): Double
     private external fun nativeMissingChaptersCount(numbers: DoubleArray): Int
     private external fun nativeCalculateChapterGap(higher: Double, lower: Double): Int
 }

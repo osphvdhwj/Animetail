@@ -608,7 +608,7 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeContin
 
 #[no_mangle]
 pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativePlanEligibleTrackerIndices<'local>(
-    mut env: JNIEnv<'local>, _class: JClass<'local>, logged_in_flags: JIntArray<'local>,
+    env: JNIEnv<'local>, _class: JClass<'local>, logged_in_flags: JIntArray<'local>,
     current_progress: JDoubleArray<'local>, target_progress: jni::sys::jdouble,
 ) -> jintArray {
     catch_unwind(AssertUnwindSafe(|| {
@@ -633,7 +633,7 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativePlanEl
 
 #[no_mangle]
 pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativePlanTrackProgressUpdates<'local>(
-    mut env: JNIEnv<'local>,
+    env: JNIEnv<'local>,
     _class: JClass<'local>,
     entry_numbers: JDoubleArray<'local>,
     seen_flags: JIntArray<'local>,
@@ -752,7 +752,7 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeAnilis
 
 #[no_mangle]
 pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeFormatIntegerTrackerScore(
-    mut env: JNIEnv<'_>, _class: JClass<'_>, score: jni::sys::jdouble,
+    env: JNIEnv<'_>, _class: JClass<'_>, score: jni::sys::jdouble,
 ) -> jstring {
     catch_unwind(AssertUnwindSafe(|| {
         env.new_string(track_status::format_integer_tracker_score(score))

@@ -5,7 +5,7 @@
 //! paused=6, completed=7, dropped=8. Unknown values return -1.
 
 pub fn parse_tracker_status(tracker_id: i64, status: i64) -> i32 {
-    let code = match tracker_id {
+    match tracker_id {
         // MyAnimeList
         1 => match status { 1 => 0, 11 => 1, 2 => 7, 3 => 6, 6 => 4, 16 => 5, 4 => 8, 7 => 2, 17 => 3, _ => -1 },
         // AniList
@@ -25,8 +25,7 @@ pub fn parse_tracker_status(tracker_id: i64, status: i64) -> i32 {
         // TMDB
         200 => match status { 11 => 1, 2 => 7, 15 => 5, 4 => 8, 3 => 6, _ => -1 },
         _ => -1,
-    };
-    code
+    }
 }
 
 #[cfg(test)]

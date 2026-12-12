@@ -6,7 +6,7 @@ const STACK_CHAR_CAP: usize = 128;
 pub fn parse_library_search_tokens(query: &str) -> (i32, Vec<String>) {
     let mut positive_chars = 0i32;
     let mut negative_tokens = Vec::new();
-    for raw in query.split(|c| c == ' ' || c == '\t' || c == '\n' || c == ',') {
+    for raw in query.split([' ', '\t', '\n', ',']) {
         if raw.is_empty() || raw == "-" { continue; }
         if raw.starts_with("\\-") {
             positive_chars += raw.encode_utf16().count().saturating_sub(1) as i32;

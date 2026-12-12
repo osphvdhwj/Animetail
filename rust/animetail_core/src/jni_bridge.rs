@@ -1,6 +1,7 @@
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
 mod analytics;
+mod domain_ops;
 mod deep_search;
 mod storage_ops;
 mod startup_ops;

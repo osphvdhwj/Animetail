@@ -1,6 +1,8 @@
 #[deny(unsafe_code)]
 pub mod classify;
 #[deny(unsafe_code)]
+pub mod chapter;
+#[deny(unsafe_code)]
 pub mod downloader;
 #[deny(unsafe_code)]
 pub mod entries;

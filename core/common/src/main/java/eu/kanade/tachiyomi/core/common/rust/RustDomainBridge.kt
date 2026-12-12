@@ -1,0 +1,65 @@
+package eu.kanade.tachiyomi.core.common.rust
+
+import androidx.annotation.Keep
+
+/**
+ * Shared JNI boundary for pure domain operations implemented by the Rust core.
+ *
+ * This lives in core:common so domain modules can use it without depending on app.
+ * The Kotlin implementations remain deterministic for JVM tests and unsupported ABIs.
+ */
+@Keep
+object RustDomainBridge {
+
+    private val nativeAvailable: Boolean = try {
+        System.loadLibrary("animetail_rust")
+        true
+    } catch (_: Throwable) {
+        false
+    }
+
+    fun missingChaptersCount(numbers: List<Double>): Int {
+        if (numbers.isEmpty()) return 0
+        val values = numbers.toDoubleArray()
+        if (!nativeAvailable) return missingChaptersCountKotlin(values)
+        return try {
+            nativeMissingChaptersCount(values)
+        } catch (_: UnsatisfiedLinkError) {
+            missingChaptersCountKotlin(values)
+        }
+    }
+
+    fun calculateChapterGap(higher: Double, lower: Double): Int {
+        if (higher < 0.0 || lower < 0.0) return 0
+        if (!nativeAvailable) return calculateChapterGapKotlin(higher, lower)
+        return try {
+            nativeCalculateChapterGap(higher, lower)
+        } catch (_: UnsatisfiedLinkError) {
+            calculateChapterGapKotlin(higher, lower)
+        }
+    }
+
+    internal fun missingChaptersCountKotlin(numbers: DoubleArray): Int {
+        val items = numbers.asSequence()
+            .filter { it != -1.0 }
+            .map { it.toInt() }
+            .distinct()
+            .sorted()
+            .toList()
+        var missing = 0
+        var previous = 0
+        for (current in items) {
+            if (current > previous + 1) missing += current - previous - 1
+            previous = current
+        }
+        return missing
+    }
+
+    internal fun calculateChapterGapKotlin(higher: Double, lower: Double): Int {
+        if (higher < 0.0 || lower < 0.0) return 0
+        return kotlin.math.floor(higher).toInt() - kotlin.math.floor(lower).toInt() - 1
+    }
+
+    private external fun nativeMissingChaptersCount(numbers: DoubleArray): Int
+    private external fun nativeCalculateChapterGap(higher: Double, lower: Double): Int
+}

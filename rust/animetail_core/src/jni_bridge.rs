@@ -691,9 +691,7 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeAnilis
         let Some(format) = extract_jstring(&mut env, &score_type) else {
             return std::ptr::null_mut();
         };
-        let Some(value) = track_status::anilist_score_to_api(score, &format) else {
-            return std::ptr::null_mut();
-        };
+        let value = track_status::anilist_score_to_api(score, &format).unwrap_or_default();
         env.new_string(value)
             .map(|string| string.into_raw())
             .unwrap_or(std::ptr::null_mut())

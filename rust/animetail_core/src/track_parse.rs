@@ -162,8 +162,20 @@ fn parse_json_number(json: &str, start: usize, end: usize) -> Option<&str> {
 /// Extracts idMal from a nested AniList response. The scan ignores all string contents
 /// and only accepts an actual object key followed by a numeric JSON value.
 pub fn extract_anilist_mal_id(json_body: &str) -> i64 {
+    // Reject plausible idMal substrings from otherwise malformed responses.
+    // Validate the complete JSON document before scanning its keys.
+    let root = skip_whitespace(json_body, 0);
+    let Some(root_end) = skip_json_value(json_body, root, 0) else {
+        return 0;
+    };
+    if json_body.as_bytes().get(root) != Some(&b'{')
+        || skip_whitespace(json_body, root_end) != json_body.len()
+    {
+        return 0;
+    }
+
     let bytes = json_body.as_bytes();
-    let mut cursor = 0;
+    let mut cursor = root;
 
     while cursor < bytes.len() {
         if bytes[cursor] != b'"' {
@@ -410,5 +422,8 @@ mod tests {
         assert_eq!(extract_anilist_mal_id(body), 52991);
         assert_eq!(extract_anilist_mal_id(r#"{"note":"\"idMal\":12"}"#), 0);
         assert_eq!(extract_anilist_mal_id(r#"{"Media":{"idMal":12.5}}"#), 0);
+        assert_eq!(extract_anilist_mal_id(r#"{"Media":{"idMal":42}} trailing"#), 0);
+        assert_eq!(extract_anilist_mal_id(r#"[{"idMal":42}]"#), 0);
+        assert_eq!(extract_anilist_mal_id(r#"{"Media":{"idMal":42},}"#), 0);
     }
 }

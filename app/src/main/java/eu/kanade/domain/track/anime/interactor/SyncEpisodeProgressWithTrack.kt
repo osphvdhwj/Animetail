@@ -33,9 +33,12 @@ class SyncEpisodeProgressWithTrack(
             .sortedBy { it.episodeNumber }
             .filter { it.isRecognizedNumber }
 
-        val episodeUpdates = sortedEpisodes
-            .filter { episode -> episode.episodeNumber <= remoteTrack.lastEpisodeSeen && !episode.seen }
-            .map { it.copy(seen = true).toEpisodeUpdate() }
+        val updateIndices = eu.kanade.tachiyomi.rust.RustCoreEngine.planTrackProgressUpdateIndices(
+            entryNumbers = DoubleArray(sortedEpisodes.size) { sortedEpisodes[it].episodeNumber.toDouble() },
+            seenFlags = IntArray(sortedEpisodes.size) { if (sortedEpisodes[it].seen) 1 else 0 },
+            remoteProgress = remoteTrack.lastEpisodeSeen,
+        )
+        val episodeUpdates = updateIndices.map { index -> sortedEpisodes[index].copy(seen = true).toEpisodeUpdate() }
 
         // only take into account continuous watching
         val localLastSeen = sortedEpisodes.takeWhile { it.seen }.lastOrNull()?.episodeNumber ?: 0F

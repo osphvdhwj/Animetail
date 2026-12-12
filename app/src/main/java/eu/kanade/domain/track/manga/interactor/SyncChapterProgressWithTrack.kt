@@ -33,9 +33,12 @@ class SyncChapterProgressWithTrack(
             .sortedBy { it.chapterNumber }
             .filter { it.isRecognizedNumber }
 
-        val chapterUpdates = sortedChapters
-            .filter { chapter -> chapter.chapterNumber <= remoteTrack.lastChapterRead && !chapter.read }
-            .map { it.copy(read = true).toChapterUpdate() }
+        val updateIndices = eu.kanade.tachiyomi.rust.RustCoreEngine.planTrackProgressUpdateIndices(
+            entryNumbers = DoubleArray(sortedChapters.size) { sortedChapters[it].chapterNumber.toDouble() },
+            seenFlags = IntArray(sortedChapters.size) { if (sortedChapters[it].read) 1 else 0 },
+            remoteProgress = remoteTrack.lastChapterRead,
+        )
+        val chapterUpdates = updateIndices.map { index -> sortedChapters[index].copy(read = true).toChapterUpdate() }
 
         // only take into account continuous reading
         val localLastRead = sortedChapters.takeWhile { it.read }.lastOrNull()?.chapterNumber ?: 0F

@@ -26,6 +26,19 @@ class RustCoreEngineTest {
     }
 
     @Test
+    fun `tracker progress planner selects only unseen entries up to remote progress`() {
+        assertArrayEquals(intArrayOf(1, 2), RustCoreEngine.planTrackProgressUpdateIndicesKotlin(
+            doubleArrayOf(1.0, 2.0, 3.0, 4.0), intArrayOf(1, 0, 0, 1), 3.0,
+        ))
+        assertArrayEquals(intArrayOf(), RustCoreEngine.planTrackProgressUpdateIndicesKotlin(
+            doubleArrayOf(1.0, 2.0), intArrayOf(0, 0), Double.NaN,
+        ))
+        assertArrayEquals(intArrayOf(0), RustCoreEngine.planTrackProgressUpdateIndicesKotlin(
+            doubleArrayOf(1.0, Double.NaN, 3.0), intArrayOf(0, 0, 0), 2.0,
+        ))
+    }
+
+    @Test
     fun `engine version reports valid identifier on JVM fallback`() {
         assertFalse(RustCoreEngine.isNativeActive)
         val version = RustCoreEngine.engineVersion()

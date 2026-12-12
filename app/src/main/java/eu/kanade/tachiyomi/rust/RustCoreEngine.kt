@@ -1235,6 +1235,26 @@ object RustCoreEngine {
     internal fun filterLibraryValueIndicesKotlin(values: LongArray, selectedValue: Long): IntArray =
         RustLibraryFallback.filterLibraryValueIndicesKotlin(values, selectedValue)
 
+    /** Plans local entries to mark seen/read from remote tracker progress. */
+    fun planTrackProgressUpdateIndices(entryNumbers: DoubleArray, seenFlags: IntArray, remoteProgress: Double): IntArray {
+        if (entryNumbers.isEmpty() || seenFlags.isEmpty()) return IntArray(0)
+        if (!isNativeActive) return planTrackProgressUpdateIndicesKotlin(entryNumbers, seenFlags, remoteProgress)
+        return try {
+            nativePlanTrackProgressUpdates(entryNumbers, seenFlags, remoteProgress)
+        } catch (_: UnsatisfiedLinkError) {
+            planTrackProgressUpdateIndicesKotlin(entryNumbers, seenFlags, remoteProgress)
+        }
+    }
+
+    @VisibleForTesting
+    internal fun planTrackProgressUpdateIndicesKotlin(entryNumbers: DoubleArray, seenFlags: IntArray, remoteProgress: Double): IntArray {
+        if (!remoteProgress.isFinite()) return IntArray(0)
+        val length = minOf(entryNumbers.size, seenFlags.size)
+        return (0 until length).filter { index ->
+            entryNumbers[index].isFinite() && entryNumbers[index] <= remoteProgress && (seenFlags[index] and 1) == 0
+        }.toIntArray()
+    }
+
     /** Maps a remote tracker status to the shared TrackStatus enum ordinal, or -1. */
     fun parseTrackerStatus(trackerId: Long, status: Long): Int {
         if (!isNativeActive) return parseTrackerStatusKotlin(trackerId, status)
@@ -2621,6 +2641,10 @@ object RustCoreEngine {
             else -> 2
         }
     }
+
+    @Keep
+    @JvmStatic
+    private external fun nativePlanTrackProgressUpdates(entryNumbers: DoubleArray, seenFlags: IntArray, remoteProgress: Double): IntArray
 
     @Keep
     @JvmStatic

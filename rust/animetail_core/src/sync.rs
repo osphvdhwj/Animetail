@@ -191,9 +191,32 @@ pub fn plan_related_anime_groups(
     output
 }
 
+
+/// Selects unseen/unread entry indices at or below a remote tracker progress value.
+/// The caller supplies entries in ascending recognized-number order.
+pub fn plan_track_progress_updates(
+    entry_numbers: &[f64],
+    seen_flags: &[i32],
+    remote_progress: f64,
+) -> Vec<i32> {
+    if !remote_progress.is_finite() { return Vec::new(); }
+    entry_numbers.iter().zip(seen_flags.iter()).enumerate()
+        .filter_map(|(index, (number, seen))| {
+            (number.is_finite() && *number <= remote_progress && (*seen & 1) == 0).then_some(index as i32)
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn plans_track_progress_updates_only_unseen_entries_within_remote_progress() {
+        assert_eq!(plan_track_progress_updates(&[1.0, 2.0, 3.0, 4.0], &[1, 0, 0, 1], 3.0), vec![1, 2]);
+        assert!(plan_track_progress_updates(&[1.0, 2.0], &[0, 0], f64::NAN).is_empty());
+        assert!(plan_track_progress_updates(&[], &[], 5.0).is_empty());
+    }
 
     #[test]
     fn plans_chapter_sync_matches_first_duplicate_and_marks_missing_rows() {

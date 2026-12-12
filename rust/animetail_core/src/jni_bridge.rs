@@ -565,6 +565,44 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeExtrac
 
 
 #[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativePlanTrackProgressUpdates<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    entry_numbers: JDoubleArray<'local>,
+    seen_flags: JIntArray<'local>,
+    remote_progress: jni::sys::jdouble,
+) -> jintArray {
+    catch_unwind(AssertUnwindSafe(|| {
+        if entry_numbers.is_null() || seen_flags.is_null() {
+            return env.new_int_array(0).map(|array| array.into_raw()).unwrap_or(std::ptr::null_mut());
+        }
+        let numbers_len = match env.get_array_length(&entry_numbers) {
+            Ok(value) => value as usize,
+            Err(_) => return env.new_int_array(0).map(|array| array.into_raw()).unwrap_or(std::ptr::null_mut()),
+        };
+        let flags_len = match env.get_array_length(&seen_flags) {
+            Ok(value) => value as usize,
+            Err(_) => return env.new_int_array(0).map(|array| array.into_raw()).unwrap_or(std::ptr::null_mut()),
+        };
+        let len = numbers_len.min(flags_len);
+        let mut numbers = vec![0.0f64; len];
+        let mut flags = vec![0i32; len];
+        if env.get_double_array_region(&entry_numbers, 0, &mut numbers).is_err()
+            || env.get_int_array_region(&seen_flags, 0, &mut flags).is_err()
+        {
+            return env.new_int_array(0).map(|array| array.into_raw()).unwrap_or(std::ptr::null_mut());
+        }
+        let indices = sync::plan_track_progress_updates(&numbers, &flags, remote_progress);
+        let Ok(output) = env.new_int_array(indices.len() as i32) else { return std::ptr::null_mut(); };
+        if !indices.is_empty() && env.set_int_array_region(&output, 0, &indices).is_err() {
+            return std::ptr::null_mut();
+        }
+        output.into_raw()
+    }))
+    .unwrap_or(std::ptr::null_mut())
+}
+
+#[no_mangle]
 pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeParseTrackerStatus(
     _env: JNIEnv<'_>,
     _class: JClass<'_>,

@@ -17,6 +17,13 @@ class RustCoreEngineTest {
     }
 
     @Test
+    fun `library string grouping selection matches exact tags and preserves order`() {
+        assertArrayEquals(intArrayOf(0, 2), RustCoreEngine.filterLibraryStringIndicesKotlin(listOf("Action", "Drama", "Action", "Comedy"), "Action"))
+        assertArrayEquals(intArrayOf(), RustCoreEngine.filterLibraryStringIndicesKotlin(listOf("Action"), "action"))
+        assertArrayEquals(intArrayOf(), RustCoreEngine.filterLibraryStringIndicesKotlin(emptyList(), "Action"))
+    }
+
+    @Test
     fun `library numeric grouping selection preserves original item order`() {
         assertArrayEquals(
             intArrayOf(1, 4),

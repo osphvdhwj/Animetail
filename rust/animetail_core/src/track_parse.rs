@@ -159,11 +159,10 @@ fn parse_json_number(json: &str, start: usize, end: usize) -> Option<&str> {
     raw.parse::<f64>().ok()?.is_finite().then_some(raw)
 }
 
-/// Extracts idMal from a nested AniList response. The scan ignores all string contents
-/// and only accepts an actual object key followed by a numeric JSON value.
+/// Extracts idMal from the canonical AniList GraphQL response path:
+/// data.Media.idMal. Unrelated objects cannot spoof the media identifier.
 pub fn extract_anilist_mal_id(json_body: &str) -> i64 {
-    // Reject plausible idMal substrings from otherwise malformed responses.
-    // Validate the complete JSON document before scanning its keys.
+    // Validate the complete JSON document before inspecting the expected response path.
     let root = skip_whitespace(json_body, 0);
     let Some(root_end) = skip_json_value(json_body, root, 0) else {
         return 0;
@@ -174,36 +173,17 @@ pub fn extract_anilist_mal_id(json_body: &str) -> i64 {
         return 0;
     }
 
-    let bytes = json_body.as_bytes();
-    let mut cursor = root;
+    let Some((data_start, _)) = find_object_member(json_body, root, "data") else {
+        return 0;
+    };
+    let Some((media_start, _)) = find_object_member(json_body, data_start, "Media") else {
+        return 0;
+    };
+    let Some((id_start, id_end)) = find_object_member(json_body, media_start, "idMal") else {
+        return 0;
+    };
 
-    while cursor < bytes.len() {
-        if bytes[cursor] != b'"' {
-            cursor += 1;
-            continue;
-        }
-
-        let Some(key_end) = scan_json_string_end(json_body, cursor) else {
-            return 0;
-        };
-        let key = &json_body[cursor + 1..key_end - 1];
-        let after_key = skip_whitespace(json_body, key_end);
-
-        if key == "idMal" && bytes.get(after_key) == Some(&b':') {
-            let value_start = skip_whitespace(json_body, after_key + 1);
-            let Some(value_end) = skip_json_value(json_body, value_start, 0) else {
-                return 0;
-            };
-            let Some(value) = parse_json_integer(json_body, value_start, value_end) else {
-                return 0;
-            };
-            return value;
-        }
-
-        cursor = key_end;
-    }
-
-    0
+    parse_json_integer(json_body, id_start, id_end).unwrap_or(0)
 }
 
 fn parse_json_integer(json: &str, start: usize, end: usize) -> Option<i64> {
@@ -425,5 +405,9 @@ mod tests {
         assert_eq!(extract_anilist_mal_id(r#"{"Media":{"idMal":42}} trailing"#), 0);
         assert_eq!(extract_anilist_mal_id(r#"[{"idMal":42}]"#), 0);
         assert_eq!(extract_anilist_mal_id(r#"{"Media":{"idMal":42},}"#), 0);
+        // Only the canonical GraphQL data.Media field is trusted.
+        assert_eq!(extract_anilist_mal_id(r#"{"idMal":42,"data":{"Media":{"idMal":52991}}}"#), 52991);
+        assert_eq!(extract_anilist_mal_id(r#"{"data":{"Other":{"idMal":42}}}"#), 0);
+        assert_eq!(extract_anilist_mal_id(r#"{"data":{"Media":{"idMal":42}},"debug":{"idMal":99}}"#), 42);
     }
 }

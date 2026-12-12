@@ -184,7 +184,15 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         // SY <--
 
         val listToUpdate = if (categoryId != -1L) {
-            libraryAnime.filter { it.category == categoryId }
+            run {
+                val indices = eu.kanade.tachiyomi.rust.RustCoreEngine.filterLibraryCategoryIndices(
+                    categoryIds = libraryAnime.map { it.category }.toLongArray(),
+                    selectedCategoryId = categoryId,
+                    includedCategoryIds = longArrayOf(),
+                    excludedCategoryIds = longArrayOf(),
+                )
+                indices.mapNotNull(libraryAnime::getOrNull)
+            }
         } else if (
             group == AnimeLibraryGroup.BY_DEFAULT ||
             groupAnimeLibraryUpdateType == AnimeGroupLibraryMode.GLOBAL ||
@@ -193,22 +201,13 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                     group == AnimeLibraryGroup.UNGROUPED
                 )
         ) {
-            val categoriesToUpdate = libraryPreferences.animeUpdateCategories.get().map { it.toLong() }
-            val includedAnime = if (categoriesToUpdate.isNotEmpty()) {
-                libraryAnime.filter { it.category in categoriesToUpdate }
-            } else {
-                libraryAnime
-            }
-
-            val categoriesToExclude = libraryPreferences.animeUpdateCategoriesExclude.get().map { it.toLong() }
-            val excludedAnimeIds = if (categoriesToExclude.isNotEmpty()) {
-                libraryAnime.filter { it.category in categoriesToExclude }.map { it.anime.id }
-            } else {
-                emptyList()
-            }
-
-            includedAnime
-                .filterNot { it.anime.id in excludedAnimeIds }
+            val indices = eu.kanade.tachiyomi.rust.RustCoreEngine.filterLibraryCategoryIndices(
+                categoryIds = libraryAnime.map { it.category }.toLongArray(),
+                selectedCategoryId = -1L,
+                includedCategoryIds = libraryPreferences.animeUpdateCategories.get().map { it.toLong() }.toLongArray(),
+                excludedCategoryIds = libraryPreferences.animeUpdateCategoriesExclude.get().map { it.toLong() }.toLongArray(),
+            )
+            indices.mapNotNull(libraryAnime::getOrNull)
         } else {
             when (group) {
                 AnimeLibraryGroup.BY_TRACK_STATUS -> {

@@ -58,7 +58,7 @@ object RustCoreEngine {
         for (raw in query.split(' ', '\\t', '\\n', ',')) {
             if (raw.isEmpty() || raw == "-") continue
             when {
-                raw.startsWith("\\\\-") -> positiveChars += (raw.length - 1).coerceAtLeast(1)
+                raw.startsWith("\\-") -> positiveChars += (raw.length - 1).coerceAtLeast(1)
                 raw.startsWith('-') -> raw.substring(1).trim().takeIf { it.isNotEmpty() }?.let(negativeTokens::add)
                 else -> positiveChars += raw.length
             }

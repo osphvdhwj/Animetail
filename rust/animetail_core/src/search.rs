@@ -395,7 +395,7 @@ fn jaro_winkler_inner(
 mod tests {
     #[test]
     fn parses_library_positive_and_negative_tokens() {
-        let (count, excluded) = super::parse_library_search_tokens("one -two \\\\-three,四");
+        let (count, excluded) = super::parse_library_search_tokens(r"one -two \\-three,四");
         assert_eq!(count, 10);
         assert_eq!(excluded, vec!["two"]);
         assert_eq!(super::parse_library_search_tokens("- -  ").0, 0);

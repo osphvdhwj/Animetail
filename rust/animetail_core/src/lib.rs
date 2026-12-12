@@ -41,5 +41,7 @@ pub mod sync;
 pub mod title;
 #[deny(unsafe_code)]
 pub mod track_parse;
+#[deny(unsafe_code)]
+pub mod track_status;
 
 pub const ENGINE_VERSION: &str = "animetail-rust/0.3.0";

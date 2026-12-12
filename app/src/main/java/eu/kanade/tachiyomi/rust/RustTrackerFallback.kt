@@ -5,6 +5,20 @@ import kotlin.math.sqrt
 
 /** JVM fallback algorithms for tracker genre ranking and library score/tag analytics. */
 internal object RustTrackerFallback {
+
+    internal fun parseTrackerStatusKotlin(trackerId: Long, status: Long): Int = when (trackerId) {
+        1L -> when (status) { 1L -> 0; 11L -> 1; 2L -> 7; 3L -> 6; 6L -> 4; 16L -> 5; 4L -> 8; 7L -> 2; 17L -> 3; else -> -1 }
+        2L -> when (status) { 1L -> 0; 11L -> 1; 2L -> 7; 3L -> 6; 5L -> 4; 15L -> 5; 4L -> 8; 6L -> 2; 16L -> 3; else -> -1 }
+        3L -> when (status) { 1L -> 0; 11L -> 1; 2L -> 7; 3L -> 6; 5L -> 4; 15L -> 5; 4L -> 8; else -> -1 }
+        4L -> when (status) { 1L -> 0; 2L -> 7; 3L -> 6; 5L -> 4; 4L -> 8; 6L -> 2; else -> -1 }
+        5L -> when (status) { 3L -> 0; 2L -> 7; 4L -> 6; 1L -> 4; 5L -> 8; else -> -1 }
+        6L -> when (status) { 2L -> 0; 3L -> 7; else -> -1 }
+        7L -> when (status) { 0L -> 0; 2L -> 7; 4L -> 6; 1L -> 4; 3L -> 8; else -> -1 }
+        101L -> when (status) { 1L -> 1; 2L -> 7; 3L -> 6; 5L -> 5; 4L -> 8; else -> -1 }
+        200L -> when (status) { 11L -> 1; 2L -> 7; 15L -> 5; 4L -> 8; 3L -> 6; else -> -1 }
+        else -> -1
+    }
+
     internal fun scoreHistogram10Kotlin(scores: DoubleArray): IntArray {
         val hist = IntArray(10)
         for (s in scores) {

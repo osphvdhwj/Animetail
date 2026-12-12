@@ -24,7 +24,7 @@ use jni::JNIEnv;
 use crate::{
     classify, downloader, entries, episode, library, main_nav, migration, player,
     reader, search, startup, storage_path, sync, title,
-    track_parse, ENGINE_VERSION,
+    track_parse, track_status, ENGINE_VERSION,
 };
 
 fn extract_jstring(env: &mut JNIEnv<'_>, s: &JString<'_>) -> Option<String> {
@@ -562,3 +562,15 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeExtrac
     .unwrap_or(0)
 }
 
+
+
+#[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeParseTrackerStatus(
+    _env: JNIEnv<'_>,
+    _class: JClass<'_>,
+    tracker_id: jlong,
+    status: jlong,
+) -> jint {
+    catch_unwind(AssertUnwindSafe(|| track_status::parse_tracker_status(tracker_id, status)))
+        .unwrap_or(-1)
+}

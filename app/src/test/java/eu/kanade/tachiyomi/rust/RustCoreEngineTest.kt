@@ -10,6 +10,22 @@ import org.junit.jupiter.api.Test
 class RustCoreEngineTest {
 
     @Test
+    fun `tracker status mapping matches native contract and JVM fallback`() {
+        val cases = listOf(
+            Triple(1L, 1L, 0), Triple(1L, 11L, 1), Triple(1L, 7L, 2), Triple(1L, 17L, 3),
+            Triple(1L, 6L, 4), Triple(1L, 16L, 5), Triple(2L, 6L, 2), Triple(2L, 16L, 3),
+            Triple(3L, 15L, 5), Triple(4L, 6L, 2), Triple(5L, 3L, 0), Triple(5L, 1L, 4),
+            Triple(6L, 2L, 0), Triple(6L, 3L, 7), Triple(7L, 0L, 0), Triple(7L, 4L, 6),
+            Triple(101L, 1L, 1), Triple(101L, 5L, 5), Triple(200L, 11L, 1), Triple(200L, 15L, 5),
+        )
+        for ((tracker, status, expected) in cases) {
+            assertEquals(expected, RustCoreEngine.parseTrackerStatusKotlin(tracker, status))
+        }
+        assertEquals(-1, RustCoreEngine.parseTrackerStatusKotlin(999L, 1L))
+        assertEquals(-1, RustCoreEngine.parseTrackerStatusKotlin(6L, 1L))
+    }
+
+    @Test
     fun `engine version reports valid identifier on JVM fallback`() {
         assertFalse(RustCoreEngine.isNativeActive)
         val version = RustCoreEngine.engineVersion()

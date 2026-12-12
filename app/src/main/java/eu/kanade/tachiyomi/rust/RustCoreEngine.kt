@@ -1235,6 +1235,20 @@ object RustCoreEngine {
     internal fun filterLibraryValueIndicesKotlin(values: LongArray, selectedValue: Long): IntArray =
         RustLibraryFallback.filterLibraryValueIndicesKotlin(values, selectedValue)
 
+    /** Maps a remote tracker status to the shared TrackStatus enum ordinal, or -1. */
+    fun parseTrackerStatus(trackerId: Long, status: Long): Int {
+        if (!isNativeActive) return parseTrackerStatusKotlin(trackerId, status)
+        return try {
+            nativeParseTrackerStatus(trackerId, status)
+        } catch (_: UnsatisfiedLinkError) {
+            parseTrackerStatusKotlin(trackerId, status)
+        }
+    }
+
+    @VisibleForTesting
+    internal fun parseTrackerStatusKotlin(trackerId: Long, status: Long): Int =
+        RustTrackerFallback.parseTrackerStatusKotlin(trackerId, status)
+
     fun filterLibraryStringIndices(values: List<String>, selectedValue: String): IntArray {
         if (values.isEmpty()) return IntArray(0)
         if (!isNativeActive) return filterLibraryStringIndicesKotlin(values, selectedValue)
@@ -2607,6 +2621,10 @@ object RustCoreEngine {
             else -> 2
         }
     }
+
+    @Keep
+    @JvmStatic
+    private external fun nativeParseTrackerStatus(trackerId: Long, status: Long): Int
 
     @Keep
     @JvmStatic

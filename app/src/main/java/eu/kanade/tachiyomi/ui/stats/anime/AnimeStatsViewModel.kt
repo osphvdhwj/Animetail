@@ -2,7 +2,6 @@ package eu.kanade.tachiyomi.ui.stats.anime
 
 import androidx.compose.ui.util.fastDistinctBy
 import androidx.compose.ui.util.fastFilter
-import androidx.compose.ui.util.fastMapNotNull
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.zacsweers.metro.AppScope
@@ -10,8 +9,6 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
-import eu.kanade.core.util.fastCountNot
-import eu.kanade.core.util.fastFilterNot
 import eu.kanade.presentation.more.stats.StatsScreenState
 import eu.kanade.presentation.more.stats.data.StatsData
 import eu.kanade.tachiyomi.animesource.model.SAnime
@@ -173,33 +170,36 @@ class AnimeStatsViewModel(
     }
 
     private fun getGlobalUpdateItemCount(libraryAnime: List<LibraryAnime>): Int {
-        val includedCategories = preferences.animeUpdateCategories.get().map { it.toLong() }
-        val includedAnime = if (includedCategories.isNotEmpty()) {
-            libraryAnime.filter { it.category in includedCategories }
-        } else {
-            libraryAnime
-        }
+        val distinctAnime = libraryAnime.fastDistinctBy { it.anime.id }
+        if (distinctAnime.isEmpty()) return 0
 
-        val excludedCategories = preferences.animeUpdateCategoriesExclude.get().map { it.toLong() }
-        val excludedMangaIds = if (excludedCategories.isNotEmpty()) {
-            libraryAnime.fastMapNotNull { anime ->
-                anime.id.takeIf { anime.category in excludedCategories }
-            }
-        } else {
-            emptyList()
-        }
+        val categoryIndices = eu.kanade.tachiyomi.rust.RustCoreEngine.filterLibraryCategoryIndices(
+            categoryIds = distinctAnime.map { it.category }.toLongArray(),
+            selectedCategoryId = -1L,
+            includedCategoryIds = preferences.animeUpdateCategories.get().map { it.toLong() }.toLongArray(),
+            excludedCategoryIds = preferences.animeUpdateCategoriesExclude.get().map { it.toLong() }.toLongArray(),
+        )
 
-        val updateRestrictions = preferences.autoUpdateMangaRestrictions.get()
-        return includedAnime
-            .fastFilterNot { it.anime.id in excludedMangaIds }
-            .fastDistinctBy { it.anime.id }
-            .fastCountNot {
-                (ENTRY_NON_COMPLETED in updateRestrictions && it.anime.status.toInt() == SAnime.COMPLETED) ||
-                    (ENTRY_HAS_UNVIEWED in updateRestrictions && it.unseenCount != 0L) ||
-                    (ENTRY_NON_VIEWED in updateRestrictions && it.totalCount > 0 && !it.hasStarted)
-            }
+        val restrictions = preferences.autoUpdateMangaRestrictions.get()
+        var restrictionsMask = 0
+        if (ENTRY_NON_COMPLETED in restrictions) restrictionsMask = restrictionsMask or 1
+        if (ENTRY_HAS_UNVIEWED in restrictions) restrictionsMask = restrictionsMask or 2
+        if (ENTRY_NON_VIEWED in restrictions) restrictionsMask = restrictionsMask or 4
+
+        val flags = IntArray(distinctAnime.size) { index ->
+            val item = distinctAnime[index]
+            var mask = 1 // Eligibility is evaluated independently of update strategy.
+            if (item.anime.status.toInt() == SAnime.COMPLETED) mask = mask or 2
+            if (item.unseenCount != 0L) mask = mask or 4
+            if (item.totalCount > 0 && !item.hasStarted) mask = mask or 8
+            mask
+        }
+        val decisions = eu.kanade.tachiyomi.rust.RustCoreEngine.evaluateLibraryUpdateFilters(
+            flags,
+            restrictionsMask,
+        )
+        return categoryIndices.count { index -> decisions.getOrElse(index) { 1 } == 0 }
     }
-
     private suspend fun getAnimeTrackMap(libraryAnime: List<LibraryAnime>): Map<Long, List<AnimeTrack>> {
         val loggedInTrackerIds = loggedInTrackers.map { it.id }.toHashSet()
         return libraryAnime.associate { anime ->

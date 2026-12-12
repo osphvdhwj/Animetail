@@ -9,6 +9,7 @@ import eu.kanade.domain.track.anime.model.toDomainTrack
 import eu.kanade.domain.track.manga.model.toDbTrack
 import eu.kanade.domain.track.manga.model.toDomainTrack
 import eu.kanade.tachiyomi.data.track.TrackerManager
+import eu.kanade.tachiyomi.rust.RustCoreEngine
 import eu.kanade.tachiyomi.util.system.isOnline
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -74,12 +75,14 @@ class TrackSyncEngine(
         var successCount = 0
         var failedCount = 0
 
-        dbTracks.mapNotNull { track ->
-            val service = trackerManager.get(track.trackerId)
-            if (service == null || !service.isLoggedIn || episodeNumber <= track.lastEpisodeSeen) {
-                return@mapNotNull null
-            }
-
+        val services = dbTracks.map { trackerManager.get(it.trackerId) }
+        val eligibleIndices = RustCoreEngine.planEligibleTrackerIndices(
+            IntArray(services.size) { if (services[it]?.isLoggedIn == true) 1 else 0 },
+            DoubleArray(dbTracks.size) { dbTracks[it].lastEpisodeSeen }, episodeNumber,
+        ).toHashSet()
+        dbTracks.mapIndexedNotNull { index, track ->
+            val service = services[index]
+            if (index !in eligibleIndices || service == null) return@mapIndexedNotNull null
             async {
                 runCatching {
                     if (context.isOnline()) {
@@ -130,12 +133,14 @@ class TrackSyncEngine(
         var successCount = 0
         var failedCount = 0
 
-        dbTracks.mapNotNull { track ->
-            val service = trackerManager.get(track.trackerId)
-            if (service == null || !service.isLoggedIn || chapterNumber <= track.lastChapterRead) {
-                return@mapNotNull null
-            }
-
+        val services = dbTracks.map { trackerManager.get(it.trackerId) }
+        val eligibleIndices = RustCoreEngine.planEligibleTrackerIndices(
+            IntArray(services.size) { if (services[it]?.isLoggedIn == true) 1 else 0 },
+            DoubleArray(dbTracks.size) { dbTracks[it].lastChapterRead }, chapterNumber,
+        ).toHashSet()
+        dbTracks.mapIndexedNotNull { index, track ->
+            val service = services[index]
+            if (index !in eligibleIndices || service == null) return@mapIndexedNotNull null
             async {
                 runCatching {
                     if (context.isOnline()) {

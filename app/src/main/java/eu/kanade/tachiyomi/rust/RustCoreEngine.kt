@@ -1235,6 +1235,20 @@ object RustCoreEngine {
     internal fun filterLibraryValueIndicesKotlin(values: LongArray, selectedValue: Long): IntArray =
         RustLibraryFallback.filterLibraryValueIndicesKotlin(values, selectedValue)
 
+    /** Selects logged-in tracker rows whose progress is behind the requested entry. */
+    fun planEligibleTrackerIndices(loggedInFlags: IntArray, currentProgress: DoubleArray, targetProgress: Double): IntArray {
+        if (loggedInFlags.isEmpty() || currentProgress.isEmpty()) return IntArray(0)
+        if (!isNativeActive) return planEligibleTrackerIndicesKotlin(loggedInFlags, currentProgress, targetProgress)
+        return try { nativePlanEligibleTrackerIndices(loggedInFlags, currentProgress, targetProgress) }
+        catch (_: UnsatisfiedLinkError) { planEligibleTrackerIndicesKotlin(loggedInFlags, currentProgress, targetProgress) }
+    }
+
+    @VisibleForTesting
+    internal fun planEligibleTrackerIndicesKotlin(loggedInFlags: IntArray, currentProgress: DoubleArray, targetProgress: Double): IntArray {
+        val length = minOf(loggedInFlags.size, currentProgress.size)
+        return (0 until length).filter { loggedInFlags[it] != 0 && !(targetProgress <= currentProgress[it]) }.toIntArray()
+    }
+
     /** Plans local entries to mark seen/read from remote tracker progress. */
     fun planTrackProgressUpdateIndices(entryNumbers: DoubleArray, seenFlags: IntArray, remoteProgress: Double): IntArray {
         if (entryNumbers.isEmpty() || seenFlags.isEmpty()) return IntArray(0)
@@ -2641,6 +2655,10 @@ object RustCoreEngine {
             else -> 2
         }
     }
+
+    @Keep
+    @JvmStatic
+    private external fun nativePlanEligibleTrackerIndices(loggedInFlags: IntArray, currentProgress: DoubleArray, targetProgress: Double): IntArray
 
     @Keep
     @JvmStatic

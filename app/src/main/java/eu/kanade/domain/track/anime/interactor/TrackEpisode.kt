@@ -8,6 +8,7 @@ import eu.kanade.domain.track.anime.service.DelayedAnimeTrackingUpdateJob
 import eu.kanade.domain.track.anime.store.DelayedAnimeTrackingStore
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.util.system.isOnline
+import eu.kanade.tachiyomi.rust.RustCoreEngine
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import logcat.LogPriority
@@ -29,12 +30,14 @@ class TrackEpisode(
             val tracks = getTracks.await(animeId)
             if (tracks.isEmpty()) return@withNonCancellableContext
 
-            tracks.mapNotNull { track ->
-                val service = trackerManager.get(track.trackerId)
-                if (service == null || !service.isLoggedIn || episodeNumber <= track.lastEpisodeSeen) {
-                    return@mapNotNull null
-                }
-
+            val services = tracks.map { trackerManager.get(it.trackerId) }
+            val eligibleIndices = RustCoreEngine.planEligibleTrackerIndices(
+                IntArray(services.size) { if (services[it]?.isLoggedIn == true) 1 else 0 },
+                DoubleArray(tracks.size) { tracks[it].lastEpisodeSeen }, episodeNumber,
+            ).toHashSet()
+            tracks.mapIndexedNotNull { index, track ->
+                val service = services[index]
+                if (index !in eligibleIndices || service == null) return@mapIndexedNotNull null
                 async {
                     runCatching {
                         if (context.isOnline()) {

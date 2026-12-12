@@ -207,9 +207,26 @@ pub fn plan_track_progress_updates(
         .collect()
 }
 
+
+/// Selects tracker rows that are logged in and whose progress is behind the requested value.
+/// Mirrors Kotlin's `target <= current` guard, including NaN behavior.
+pub fn plan_eligible_tracker_indices(logged_in_flags: &[i32], current_progress: &[f64], target_progress: f64) -> Vec<i32> {
+    logged_in_flags.iter().zip(current_progress.iter()).enumerate()
+        .filter_map(|(index, (logged_in, current))| {
+            (*logged_in != 0 && !(target_progress <= *current)).then_some(index as i32)
+        }).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn plans_eligible_trackers_respects_login_and_progress_guard() {
+        assert_eq!(plan_eligible_tracker_indices(&[1, 1, 0, 1], &[2.0, 5.0, 0.0, 1.0], 3.0), vec![0, 3]);
+        assert_eq!(plan_eligible_tracker_indices(&[1], &[2.0], f64::NAN), vec![0]);
+        assert!(plan_eligible_tracker_indices(&[0], &[0.0], 1.0).is_empty());
+    }
 
     #[test]
     fn plans_track_progress_updates_only_unseen_entries_within_remote_progress() {

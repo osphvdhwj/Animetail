@@ -26,6 +26,19 @@ class RustCoreEngineTest {
     }
 
     @Test
+    fun `eligible tracker planner preserves login and progress guard semantics`() {
+        assertArrayEquals(intArrayOf(0, 3), RustCoreEngine.planEligibleTrackerIndicesKotlin(
+            intArrayOf(1, 1, 0, 1), doubleArrayOf(2.0, 5.0, 0.0, 1.0), 3.0,
+        ))
+        assertArrayEquals(intArrayOf(0), RustCoreEngine.planEligibleTrackerIndicesKotlin(
+            intArrayOf(1), doubleArrayOf(2.0), Double.NaN,
+        ))
+        assertArrayEquals(intArrayOf(), RustCoreEngine.planEligibleTrackerIndicesKotlin(
+            intArrayOf(0), doubleArrayOf(0.0), 1.0,
+        ))
+    }
+
+    @Test
     fun `tracker progress planner selects only unseen entries up to remote progress`() {
         assertArrayEquals(intArrayOf(1, 2), RustCoreEngine.planTrackProgressUpdateIndicesKotlin(
             doubleArrayOf(1.0, 2.0, 3.0, 4.0), intArrayOf(1, 0, 0, 1), 3.0,

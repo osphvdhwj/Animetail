@@ -565,6 +565,31 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeExtrac
 
 
 #[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativePlanEligibleTrackerIndices<'local>(
+    mut env: JNIEnv<'local>, _class: JClass<'local>, logged_in_flags: JIntArray<'local>,
+    current_progress: JDoubleArray<'local>, target_progress: jni::sys::jdouble,
+) -> jintArray {
+    catch_unwind(AssertUnwindSafe(|| {
+        if logged_in_flags.is_null() || current_progress.is_null() {
+            return env.new_int_array(0).map(|array| array.into_raw()).unwrap_or(std::ptr::null_mut());
+        }
+        let flags_len = match env.get_array_length(&logged_in_flags) { Ok(v) => v as usize, Err(_) => return env.new_int_array(0).map(|a| a.into_raw()).unwrap_or(std::ptr::null_mut()) };
+        let progress_len = match env.get_array_length(&current_progress) { Ok(v) => v as usize, Err(_) => return env.new_int_array(0).map(|a| a.into_raw()).unwrap_or(std::ptr::null_mut()) };
+        let len = flags_len.min(progress_len);
+        let mut flags = vec![0i32; len];
+        let mut progress = vec![0.0f64; len];
+        if env.get_int_array_region(&logged_in_flags, 0, &mut flags).is_err()
+            || env.get_double_array_region(&current_progress, 0, &mut progress).is_err() {
+            return env.new_int_array(0).map(|a| a.into_raw()).unwrap_or(std::ptr::null_mut());
+        }
+        let indices = sync::plan_eligible_tracker_indices(&flags, &progress, target_progress);
+        let Ok(output) = env.new_int_array(indices.len() as i32) else { return std::ptr::null_mut(); };
+        if !indices.is_empty() && env.set_int_array_region(&output, 0, &indices).is_err() { return std::ptr::null_mut(); }
+        output.into_raw()
+    })).unwrap_or(std::ptr::null_mut())
+}
+
+#[no_mangle]
 pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativePlanTrackProgressUpdates<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,

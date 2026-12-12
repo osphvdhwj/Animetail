@@ -8,7 +8,7 @@ pub fn parse_entry_number(
     existing_number: f64,
     is_anime: bool,
 ) -> f64 {
-    if existing_number == -2.0 || (existing_number.is_finite() && existing_number > -1.0) {
+    if existing_number == -2.0 || existing_number > -1.0 {
         return existing_number;
     }
 
@@ -494,10 +494,13 @@ mod tests {
     }
 
     #[test]
-    fn recognition_rejects_non_finite_existing_values_and_overflowed_numbers() {
+    fn recognition_preserves_kotlin_existing_number_semantics_and_handles_overflow() {
+        // Kotlin's existing-number guard is number == -2.0 || number > -1.0.
+        // Positive infinity is therefore already known; NaN and negative
+        // infinity fall through to parsing.
         assert_eq!(
             parse_entry_number("Show", "Episode 12", f64::INFINITY, true),
-            12.0
+            f64::INFINITY
         );
         assert_eq!(
             parse_entry_number("Show", "Episode 13", f64::NAN, true),
@@ -541,6 +544,8 @@ mod tests {
         assert_eq!(parse_season_number("One Piece", "One Piece 12 special", -1.0), 12.97);
         assert_eq!(parse_season_number("Show", "Show (2017) Season 3", -1.0), 3.0);
         assert_eq!(parse_season_number("Show", "Season 2", 7.0), 7.0);
+        assert_eq!(parse_season_number("Show", "Season 2", f64::INFINITY), f64::INFINITY);
+        assert_eq!(parse_season_number("Show", "Season 2", f64::NAN), 2.0);
         assert_eq!(parse_season_number("Show", "Season 2", -2.0), -2.0);
         assert_eq!(parse_season_number("Show", "No number here", -1.0), -1.0);
     }

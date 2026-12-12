@@ -16,13 +16,13 @@ mod library_ops;
 
 use jni::objects::{JClass, JDoubleArray, JFloatArray, JIntArray, JLongArray, JObjectArray, JString};
 use jni::sys::{
-    jboolean, jdouble, jdoubleArray, jfloat, jfloatArray, jint, jintArray, jlong, jlongArray,
+    jboolean, jdoubleArray, jfloat, jfloatArray, jint, jintArray, jlong, jlongArray,
     jobjectArray, jstring, JNI_FALSE, JNI_TRUE,
 };
 use jni::JNIEnv;
 
 use crate::{
-    classify, downloader, entries, episode, library, main_nav, migration, player, player_engine,
+    classify, downloader, entries, episode, library, main_nav, migration, player,
     reader, search, startup, storage_path, sync, title,
     track_parse, ENGINE_VERSION,
 };
@@ -520,26 +520,6 @@ fn int_slice_to_jint_array(env: &JNIEnv<'_>, vals: &[i32]) -> jintArray {
         return std::ptr::null_mut();
     };
     if !vals.is_empty() && env.set_int_array_region(&out, 0, vals).is_err() {
-        return std::ptr::null_mut();
-    }
-    out.into_raw()
-}
-
-fn double_slice_to_jdouble_array(env: &JNIEnv<'_>, vals: &[f64]) -> jdoubleArray {
-    let Ok(out) = env.new_double_array(vals.len() as i32) else {
-        return std::ptr::null_mut();
-    };
-    if !vals.is_empty() && env.set_double_array_region(&out, 0, vals).is_err() {
-        return std::ptr::null_mut();
-    }
-    out.into_raw()
-}
-
-fn float_slice_to_jfloat_array(env: &JNIEnv<'_>, vals: &[f32]) -> jfloatArray {
-    let Ok(out) = env.new_float_array(vals.len() as i32) else {
-        return std::ptr::null_mut();
-    };
-    if !vals.is_empty() && env.set_float_array_region(&out, 0, vals).is_err() {
         return std::ptr::null_mut();
     }
     out.into_raw()

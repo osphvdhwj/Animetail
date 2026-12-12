@@ -58,14 +58,26 @@ pub fn batch_parse_entry_numbers(
 
 /// Parses a season number from a season title, preserving Mihon/Aniyomi sentinel semantics.
 pub fn parse_season_number(anime_title: &str, season_name: &str, existing_number: f64) -> f64 {
-    if existing_number == -2.0 || existing_number > -1.0 { return existing_number; }
-    let clean = strip_outer_tags(&clean_base(anime_title, season_name));
+    if existing_number == -2.0 || existing_number > -1.0 {
+        return existing_number;
+    }
+    // Remove release-resolution tokens before numeric tokenization. Otherwise
+    // "S02.1080p" is parsed as the decimal season number 2.108.
+    let clean = strip_unwanted_season_noise(&strip_outer_tags(&clean_base(anime_title, season_name)));
     let matches = find_number_tokens(&clean);
-    if matches.is_empty() { return existing_number; }
-    if matches.len() == 1 { return matches[0].value; }
-    let stripped = strip_unwanted_season_noise(&clean);
-    if let Some(token) = find_season_prefixed_number(&stripped) { return token.value; }
-    find_number_tokens(&stripped).first().map(|token| token.value).unwrap_or(matches[0].value)
+    if matches.is_empty() {
+        return existing_number;
+    }
+    if matches.len() == 1 {
+        return matches[0].value;
+    }
+    if let Some(token) = find_season_prefixed_number(&clean) {
+        return token.value;
+    }
+    find_number_tokens(&clean)
+        .first()
+        .map(|token| token.value)
+        .unwrap_or(matches[0].value)
 }
 
 

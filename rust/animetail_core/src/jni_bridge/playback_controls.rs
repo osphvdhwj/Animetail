@@ -5,10 +5,10 @@
 
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
-use jni::objects::{JClass, JFloatArray, JIntArray, JLongArray, JObjectArray, JString};
+use jni::objects::{JClass, JIntArray, JLongArray, JString};
 use jni::sys::{
     jboolean, jdouble, jdoubleArray, jfloat, jfloatArray, jint, jintArray, jlong, jlongArray,
-    jobjectArray, JNI_FALSE, JNI_TRUE,
+    jobjectArray, JNI_TRUE,
 };
 use jni::JNIEnv;
 

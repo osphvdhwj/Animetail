@@ -6,7 +6,7 @@
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
 use jni::objects::{JClass, JDoubleArray, JObjectArray, JString};
-use jni::sys::{jdouble, jint, jintArray, jobjectArray};
+use jni::sys::{jdouble, jint, jintArray};
 use jni::JNIEnv;
 
 use crate::{recommend, stats};

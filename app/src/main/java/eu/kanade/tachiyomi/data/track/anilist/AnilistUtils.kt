@@ -26,36 +26,8 @@ fun AnimeTrack.toApiStatus() = when (status) {
     else -> throw NotImplementedError("Unknown status: $status")
 }
 
-private fun Double.toApiScore(preferences: TrackPreferences): String = when (preferences.anilistScoreType.get()) {
-    // 10 point
-    "POINT_10" -> (this.toInt() / 10).toString()
-
-    // 100 point
-    "POINT_100" -> this.toInt().toString()
-
-    // 5 stars
-    "POINT_5" -> when {
-        this == 0.0 -> "0"
-        this < 30 -> "1"
-        this < 50 -> "2"
-        this < 70 -> "3"
-        this < 90 -> "4"
-        else -> "5"
-    }
-
-    // Smiley
-    "POINT_3" -> when {
-        this == 0.0 -> "0"
-        this <= 35 -> "1"
-        this <= 60 -> "2"
-        else -> "3"
-    }
-
-    // 10 point decimal
-    "POINT_10_DECIMAL" -> (this / 10).toString()
-
-    else -> throw Exception("Unknown score type")
-}
+private fun Double.toApiScore(preferences: TrackPreferences): String =
+    eu.kanade.tachiyomi.rust.RustCoreEngine.anilistScoreToApi(this, preferences.anilistScoreType.get())
 
 fun DomainMangaTrack.toApiScore(preferences: TrackPreferences): String = this.score.toApiScore(preferences)
 fun DomainAnimeTrack.toApiScore(preferences: TrackPreferences): String = this.score.toApiScore(preferences)

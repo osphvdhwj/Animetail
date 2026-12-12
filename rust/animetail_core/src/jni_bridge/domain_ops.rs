@@ -60,3 +60,46 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_core_common_rust_RustDomainBridg
     }))
     .unwrap_or(-1.0)
 }
+
+
+#[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_core_common_rust_RustDomainBridge_nativeParseEpisodeNumber(
+    mut env: JNIEnv<'_>,
+    _class: JClass<'_>,
+    anime_title: jni::objects::JString<'_>,
+    episode_name: jni::objects::JString<'_>,
+    existing_number: jni::sys::jdouble,
+) -> jni::sys::jdouble {
+    catch_unwind(AssertUnwindSafe(|| {
+        let title: String = match env.get_string(&anime_title) {
+            Ok(value) => value.into(),
+            Err(_) => return -1.0,
+        };
+        let name: String = match env.get_string(&episode_name) {
+            Ok(value) => value.into(),
+            Err(_) => return -1.0,
+        };
+        crate::recognition::parse_entry_number(&title, &name, existing_number, true)
+    })).unwrap_or(-1.0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_core_common_rust_RustDomainBridge_nativeParseSeasonNumber(
+    mut env: JNIEnv<'_>,
+    _class: JClass<'_>,
+    anime_title: jni::objects::JString<'_>,
+    season_name: jni::objects::JString<'_>,
+    existing_number: jni::sys::jdouble,
+) -> jni::sys::jdouble {
+    catch_unwind(AssertUnwindSafe(|| {
+        let title: String = match env.get_string(&anime_title) {
+            Ok(value) => value.into(),
+            Err(_) => return existing_number,
+        };
+        let name: String = match env.get_string(&season_name) {
+            Ok(value) => value.into(),
+            Err(_) => return existing_number,
+        };
+        crate::recognition::parse_season_number(&title, &name, existing_number)
+    })).unwrap_or(existing_number)
+}

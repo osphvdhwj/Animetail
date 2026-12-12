@@ -1,5 +1,7 @@
 package tachiyomi.domain.items.season.service
 
+import eu.kanade.tachiyomi.core.common.rust.RustDomainBridge
+
 /**
  * -R> = regex conversion.
  */
@@ -37,6 +39,12 @@ object SeasonRecognition {
     private val unwantedWhiteSpace = Regex("""\s(?=extra|special|omake)""")
 
     fun parseSeasonNumber(animeTitle: String, seasonName: String, seasonNumber: Double? = null): Double {
+        if (seasonNumber != null && (seasonNumber == -2.0 || seasonNumber > -1.0)) return seasonNumber
+        RustDomainBridge.parseSeasonNumberOrNull(animeTitle, seasonName, seasonNumber ?: -1.0)?.let { return it }
+        return parseSeasonNumberKotlin(animeTitle, seasonName, seasonNumber)
+    }
+
+    private fun parseSeasonNumberKotlin(animeTitle: String, seasonName: String, seasonNumber: Double?): Double {
         // If season number is known return.
         if (seasonNumber != null && (seasonNumber == -2.0 || seasonNumber > -1.0)) {
             return seasonNumber

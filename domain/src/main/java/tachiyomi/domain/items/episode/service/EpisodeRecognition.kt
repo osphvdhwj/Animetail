@@ -1,5 +1,7 @@
 package tachiyomi.domain.items.episode.service
 
+import eu.kanade.tachiyomi.core.common.rust.RustDomainBridge
+
 /**
  * -R> = regex conversion.
  */
@@ -38,6 +40,12 @@ object EpisodeRecognition {
     private val unwantedWhiteSpace = Regex("""\s(?=extra|special|omake)""")
 
     fun parseEpisodeNumber(animeTitle: String, episodeName: String, episodeNumber: Double? = null): Double {
+        if (episodeNumber != null && (episodeNumber == -2.0 || episodeNumber > -1.0)) return episodeNumber
+        RustDomainBridge.parseEpisodeNumberOrNull(animeTitle, episodeName, episodeNumber ?: -1.0)?.let { return it }
+        return parseEpisodeNumberKotlin(animeTitle, episodeName, episodeNumber)
+    }
+
+    private fun parseEpisodeNumberKotlin(animeTitle: String, episodeName: String, episodeNumber: Double?): Double {
         // If episode number is known return.
         if (episodeNumber != null && (episodeNumber == -2.0 || episodeNumber > -1.0)) {
             return episodeNumber

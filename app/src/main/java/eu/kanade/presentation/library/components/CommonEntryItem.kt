@@ -1,0 +1,438 @@
+﻿package eu.kanade.presentation.library.components
+
+import androidx.compose.foundation.background
+import tachiyomi.presentation.core.design.appearanceSurface
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.contentColorFor
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.entries.components.ItemCover
+import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.BadgeGroup
+import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.selectedBackground
+import tachiyomi.domain.entries.EntryCover as EntryCoverModel
+
+object CommonEntryItemDefaults {
+    val GridHorizontalSpacer = DS.Spacing.xs
+    val GridVerticalSpacer = DS.Spacing.xs
+
+    @Suppress("ConstPropertyName")
+    const val BrowseFavoriteCoverAlpha = 0.34f
+}
+
+private val ContinueViewingButtonSizeSmall = DS.Size.libraryContinueButtonSmall
+private val ContinueViewingButtonSizeLarge = DS.Size.libraryContinueButtonLarge
+
+private val ContinueViewingButtonIconSizeSmall = DS.Size.libraryContinueIconSmall
+private val ContinueViewingButtonIconSizeLarge = DS.Size.libraryContinueIconLarge
+
+private val ContinueViewingButtonGridPadding = DS.Spacing.libraryContinueGridInset
+private val ContinueViewingButtonListSpacing = DS.Spacing.libraryContinueListGap
+
+private const val GRID_SELECTED_COVER_ALPHA = 0.76f
+
+/**
+ * Layout of grid list item with title overlaying the cover.
+ * Accepts null [title] for a cover-only view.
+ */
+@Composable
+fun EntryCompactGridItem(
+    coverData: EntryCoverModel,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    isSelected: Boolean = false,
+    title: String? = null,
+    onClickContinueViewing: (() -> Unit)? = null,
+    continueViewingIsRead: Boolean = false,
+    coverAlpha: Float = 1f,
+    coverBadgeStart: @Composable (RowScope.() -> Unit)? = null,
+    coverBadgeEnd: @Composable (RowScope.() -> Unit)? = null,
+) {
+    GridItemSelectable(
+        isSelected = isSelected,
+        onClick = onClick,
+        onLongClick = onLongClick,
+    ) {
+        EntryGridCover(
+            cover = {
+                ItemCover.Book(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
+                    data = coverData,
+                )
+            },
+            badgesStart = coverBadgeStart,
+            badgesEnd = coverBadgeEnd,
+            content = {
+                if (title != null) {
+                    CoverTextOverlay(
+                        title = title,
+                        onClickContinueViewing = onClickContinueViewing,
+                        continueViewingIsRead = continueViewingIsRead,
+                    )
+                } else if (onClickContinueViewing != null) {
+                    ContinueViewingButton(
+                        size = ContinueViewingButtonSizeLarge,
+                        iconSize = ContinueViewingButtonIconSizeLarge,
+                        onClick = onClickContinueViewing,
+                        isRead = continueViewingIsRead,
+                        modifier = Modifier
+                            .padding(ContinueViewingButtonGridPadding)
+                            .align(Alignment.BottomEnd),
+                    )
+                }
+            },
+        )
+    }
+}
+
+/**
+ * Title overlay for [EntryCompactGridItem]
+ */
+@Composable
+private fun BoxScope.CoverTextOverlay(
+    title: String,
+    onClickContinueViewing: (() -> Unit)? = null,
+    continueViewingIsRead: Boolean = false,
+) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(bottomStart = DS.Spacing.sm, bottomEnd = DS.Spacing.sm))
+            .background(
+                Brush.verticalGradient(
+                    0f to Color.Transparent,
+                    1f to Color(0xAA000000),
+                ),
+            )
+            .fillMaxHeight(0.33f)
+            .fillMaxWidth()
+            .align(Alignment.BottomCenter),
+    )
+    Row(
+        modifier = Modifier.align(Alignment.BottomStart),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        GridItemTitle(
+            modifier = Modifier
+                .weight(1f)
+                .padding(DS.Spacing.sm),
+            title = title,
+            style = MaterialTheme.typography.titleSmall.copy(
+                color = Color.White,
+                shadow = Shadow(
+                    color = Color.Black,
+                    blurRadius = 4f,
+                ),
+            ),
+            minLines = 1,
+        )
+        if (onClickContinueViewing != null) {
+            ContinueViewingButton(
+                size = ContinueViewingButtonSizeSmall,
+                iconSize = ContinueViewingButtonIconSizeSmall,
+                onClick = onClickContinueViewing,
+                isRead = continueViewingIsRead,
+                modifier = Modifier.padding(
+                    end = ContinueViewingButtonGridPadding,
+                    bottom = ContinueViewingButtonGridPadding,
+                ),
+            )
+        }
+    }
+}
+
+/**
+ * Layout of grid list item with title below the cover.
+ */
+@Composable
+fun EntryComfortableGridItem(
+    isSelected: Boolean = false,
+    title: String,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    titleMaxLines: Int = 2,
+    coverData: EntryCoverModel,
+    coverAlpha: Float = 1f,
+    coverBadgeStart: (@Composable RowScope.() -> Unit)? = null,
+    coverBadgeEnd: (@Composable RowScope.() -> Unit)? = null,
+    onClickContinueViewing: (() -> Unit)? = null,
+    continueViewingIsRead: Boolean = false,
+) {
+    GridItemSelectable(
+        isSelected = isSelected,
+        onClick = onClick,
+        onLongClick = onLongClick,
+    ) {
+        Column {
+            EntryGridCover(
+                cover = {
+                    ItemCover.Book(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
+                        data = coverData,
+                    )
+                },
+                badgesStart = coverBadgeStart,
+                badgesEnd = coverBadgeEnd,
+                content = {
+                    if (onClickContinueViewing != null) {
+                        ContinueViewingButton(
+                            size = ContinueViewingButtonSizeLarge,
+                            iconSize = ContinueViewingButtonIconSizeLarge,
+                            onClick = onClickContinueViewing,
+                            isRead = continueViewingIsRead,
+                            modifier = Modifier
+                                .padding(ContinueViewingButtonGridPadding)
+                                .align(Alignment.BottomEnd),
+                        )
+                    }
+                },
+            )
+            GridItemTitle(
+                modifier = Modifier.padding(DS.Spacing.xs),
+                title = title,
+                style = MaterialTheme.typography.titleSmall,
+                minLines = 2,
+                maxLines = titleMaxLines,
+            )
+        }
+    }
+}
+
+/**
+ * Common cover layout to add contents to be drawn on top of the cover.
+ */
+@Composable
+private fun EntryGridCover(
+    modifier: Modifier = Modifier,
+    cover: @Composable BoxScope.() -> Unit = {},
+    badgesStart: (@Composable RowScope.() -> Unit)? = null,
+    badgesEnd: (@Composable RowScope.() -> Unit)? = null,
+    content: @Composable (BoxScope.() -> Unit)? = null,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .aspectRatio(ItemCover.Book.ratio),
+    ) {
+        cover()
+        content?.invoke(this)
+        if (badgesStart != null) {
+            BadgeGroup(
+                modifier = Modifier
+                    .padding(DS.Spacing.libraryBadgeInset)
+                    .align(Alignment.TopStart),
+                content = badgesStart,
+            )
+        }
+
+        if (badgesEnd != null) {
+            BadgeGroup(
+                modifier = Modifier
+                    .padding(DS.Spacing.libraryBadgeInset)
+                    .align(Alignment.TopEnd),
+                content = badgesEnd,
+            )
+        }
+    }
+}
+
+@Composable
+private fun GridItemTitle(
+    title: String,
+    style: TextStyle,
+    minLines: Int,
+    modifier: Modifier = Modifier,
+    maxLines: Int = 2,
+) {
+    Text(
+        modifier = modifier,
+        text = title,
+        fontSize = DS.TypeScale.libraryGridTitle,
+        lineHeight = DS.TypeScale.libraryGridTitleLineHeight,
+        minLines = minLines,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+        style = style,
+    )
+}
+
+/**
+ * Wrapper for grid items to handle selection state, click and long click.
+ */
+@Composable
+private fun GridItemSelectable(
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier = modifier
+            .clip(DS.radiusMedium)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick,
+            )
+            .selectedOutline(isSelected = isSelected, color = MaterialTheme.colorScheme.secondary)
+            .padding(DS.Spacing.libraryBadgeInset),
+    ) {
+        val contentColor = if (isSelected) {
+            MaterialTheme.colorScheme.onSecondary
+        } else {
+            LocalContentColor.current
+        }
+        CompositionLocalProvider(LocalContentColor provides contentColor) {
+            content()
+        }
+    }
+}
+
+/**
+ * @see GridItemSelectable
+ */
+private fun Modifier.selectedOutline(
+    isSelected: Boolean,
+    color: Color,
+) = drawBehind { if (isSelected) drawRect(color = color) }
+
+/**
+ * Layout of list item.
+ */
+@Composable
+fun EntryListItem(
+    isSelected: Boolean = false,
+    title: String,
+    coverData: EntryCoverModel,
+    coverAlpha: Float = 1f,
+    onLongClick: () -> Unit,
+    onClick: () -> Unit,
+    badge: @Composable (RowScope.() -> Unit),
+    onClickContinueViewing: (() -> Unit)? = null,
+    continueViewingIsRead: Boolean = false,
+    entries: Int = 0,
+    containerHeight: Int = 0,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .then(
+                if (isSelected) Modifier.selectedBackground(true)
+                else Modifier.appearanceSurface(
+                    shape = DS.radiusMedium,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                ),
+            )
+            .height(
+                when (entries) {
+                    0 -> DS.Size.libraryDefaultListRow
+
+                    else -> {
+                        val density = LocalDensity.current
+                        with(density) { (containerHeight / entries).toDp() } - (3 / entries).dp
+                    }
+                },
+            )
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick,
+            )
+            .padding(horizontal = DS.Spacing.libraryListHorizontal, vertical = DS.Spacing.libraryListVertical),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ItemCover.Book(
+            modifier = Modifier
+                .fillMaxHeight()
+                .alpha(coverAlpha),
+            data = coverData,
+        )
+        Text(
+            text = title,
+            modifier = Modifier
+                .padding(horizontal = DS.Spacing.libraryListHorizontal)
+                .weight(1f),
+            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        BadgeGroup(content = badge)
+        if (onClickContinueViewing != null) {
+            ContinueViewingButton(
+                size = ContinueViewingButtonSizeSmall,
+                iconSize = ContinueViewingButtonIconSizeSmall,
+                onClick = onClickContinueViewing,
+                isRead = continueViewingIsRead,
+                modifier = Modifier.padding(start = ContinueViewingButtonListSpacing),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ContinueViewingButton(
+    size: Dp,
+    iconSize: Dp,
+    onClick: () -> Unit,
+    isRead: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Box(modifier = modifier) {
+        FilledIconButton(
+            onClick = onClick,
+            interactionSource = interactionSource,
+            shape = DS.radiusMedium,
+            colors = IconButtonDefaults.filledIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f),
+                contentColor = contentColorFor(MaterialTheme.colorScheme.primaryContainer),
+            ),
+            modifier = Modifier.size(size),
+        ) {
+            Icon(
+                imageVector = if (isRead) Icons.Outlined.MenuBook else Icons.Filled.PlayArrow,
+                contentDescription = if (isRead) "Read" else stringResource(MR.strings.action_resume),
+                modifier = Modifier.size(iconSize),
+            )
+        }
+    }
+}

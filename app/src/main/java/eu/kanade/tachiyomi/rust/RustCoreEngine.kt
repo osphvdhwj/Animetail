@@ -1188,6 +1188,39 @@ object RustCoreEngine {
         ascending: Boolean,
     ): IntArray = RustLibraryFallback.sortLibraryIndicesKotlin(titles, lastViewed, lastUpdate, unviewedCount, totalCount, latestUpload, fetchedAt, dateAdded, trackerScore, airingAt, sortType, ascending)
 
+    fun filterLibraryCategoryIndices(
+        categoryIds: LongArray,
+        selectedCategoryId: Long,
+        includedCategoryIds: LongArray,
+        excludedCategoryIds: LongArray,
+    ): IntArray {
+        if (categoryIds.isEmpty()) return IntArray(0)
+        if (!isNativeActive) {
+            return filterLibraryCategoryIndicesKotlin(
+                categoryIds, selectedCategoryId, includedCategoryIds, excludedCategoryIds,
+            )
+        }
+        return try {
+            nativeFilterLibraryCategoryIndices(
+                categoryIds, selectedCategoryId, includedCategoryIds, excludedCategoryIds,
+            )
+        } catch (_: UnsatisfiedLinkError) {
+            filterLibraryCategoryIndicesKotlin(
+                categoryIds, selectedCategoryId, includedCategoryIds, excludedCategoryIds,
+            )
+        }
+    }
+
+    @VisibleForTesting
+    internal fun filterLibraryCategoryIndicesKotlin(
+        categoryIds: LongArray,
+        selectedCategoryId: Long,
+        includedCategoryIds: LongArray,
+        excludedCategoryIds: LongArray,
+    ): IntArray = RustLibraryFallback.filterLibraryCategoryIndicesKotlin(
+        categoryIds, selectedCategoryId, includedCategoryIds, excludedCategoryIds,
+    )
+
     fun evaluateLibraryUpdateFilters(flagsBitmask: IntArray, restrictionsMask: Int): IntArray {
         if (flagsBitmask.isEmpty()) return IntArray(0)
         if (!isNativeActive) return evaluateLibraryUpdateFiltersKotlin(flagsBitmask, restrictionsMask)
@@ -2814,6 +2847,15 @@ object RustCoreEngine {
     @Keep
     @JvmStatic
     private external fun nativeParseLuaInvocation(property: String, value: String): Array<String>
+
+    @Keep
+    @JvmStatic
+    private external fun nativeFilterLibraryCategoryIndices(
+        categoryIds: LongArray,
+        selectedCategoryId: Long,
+        includedCategoryIds: LongArray,
+        excludedCategoryIds: LongArray,
+    ): IntArray
 
     @Keep
     @JvmStatic

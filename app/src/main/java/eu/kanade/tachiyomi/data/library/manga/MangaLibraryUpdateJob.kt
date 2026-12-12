@@ -197,7 +197,15 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         // SY <--
 
         val listToUpdate = if (categoryId != -1L) {
-            libraryManga.filter { it.category == categoryId }
+            run {
+                val indices = eu.kanade.tachiyomi.rust.RustCoreEngine.filterLibraryCategoryIndices(
+                    categoryIds = libraryManga.map { it.category }.toLongArray(),
+                    selectedCategoryId = categoryId,
+                    includedCategoryIds = longArrayOf(),
+                    excludedCategoryIds = longArrayOf(),
+                )
+                indices.mapNotNull(libraryManga::getOrNull)
+            }
         } else if (
             group == MangaLibraryGroup.BY_DEFAULT ||
             groupMangaLibraryUpdateType == MangaGroupLibraryMode.GLOBAL ||
@@ -206,22 +214,13 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                     group == MangaLibraryGroup.UNGROUPED
                 )
         ) {
-            val categoriesToUpdate = libraryPreferences.updateCategories.get().map { it.toLong() }
-            val includedManga = if (categoriesToUpdate.isNotEmpty()) {
-                libraryManga.filter { it.category in categoriesToUpdate }
-            } else {
-                libraryManga
-            }
-
-            val categoriesToExclude = libraryPreferences.updateCategoriesExclude.get().map { it.toLong() }
-            val excludedMangaIds = if (categoriesToExclude.isNotEmpty()) {
-                libraryManga.filter { it.category in categoriesToExclude }.map { it.manga.id }
-            } else {
-                emptyList()
-            }
-
-            includedManga
-                .filterNot { it.manga.id in excludedMangaIds }
+            val indices = eu.kanade.tachiyomi.rust.RustCoreEngine.filterLibraryCategoryIndices(
+                categoryIds = libraryManga.map { it.category }.toLongArray(),
+                selectedCategoryId = -1L,
+                includedCategoryIds = libraryPreferences.updateCategories.get().map { it.toLong() }.toLongArray(),
+                excludedCategoryIds = libraryPreferences.updateCategoriesExclude.get().map { it.toLong() }.toLongArray(),
+            )
+            indices.mapNotNull(libraryManga::getOrNull)
         } else {
             when (group) {
                 MangaLibraryGroup.BY_TRACK_STATUS -> {

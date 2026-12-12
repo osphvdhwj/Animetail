@@ -47,10 +47,13 @@ class SyncSeasonsWithSource(
 
         val newSeasons = mutableListOf<Anime>()
         val updatedSeasons = mutableListOf<Anime>()
-        val removedSeasons = dbSeasons.filterNot { dbSeasons ->
-            sourceSeasons.any { sourceSeason ->
-                dbSeasons.anime.url == sourceSeason.url
-            }
+        val syncPlan = RustCoreEngine.planSeasonSync(
+            sourceUrls = sourceSeasons.map { it.url },
+            dbUrls = dbSeasons.map { it.anime.url },
+        )
+        val sourceToDbIndices = syncPlan.copyOfRange(0, sourceSeasons.size)
+        val removedSeasons = dbSeasons.filterIndexed { index, _ ->
+            syncPlan[sourceSeasons.size + index] != 0
         }
 
         // Recognize all season numbers in one native call rather than crossing JNI per season.
@@ -63,7 +66,7 @@ class SyncSeasonsWithSource(
         for ((index, sourceSeason) in sourceSeasons.withIndex()) {
             var season = sourceSeason.copy(seasonNumber = recognizedNumbers[index])
 
-            val dbSeason = dbSeasons.find { it.anime.url == season.url }?.anime
+            val dbSeason = dbSeasons.getOrNull(sourceToDbIndices[index])?.anime
             if (dbSeason == null) {
                 newSeasons.add(season)
             } else {

@@ -31,6 +31,18 @@ class RustCoreEngineTest {
         )
     }
     @Test
+    fun `planSeasonSync Kotlin fallback preserves first matches and removal flags`() {
+        val plan = RustCoreEngine.planSeasonSyncKotlin(
+            sourceUrls = listOf("new", "existing", "shared"),
+            dbUrls = listOf("existing", "removed", "shared", "shared"),
+        )
+
+        assertArrayEquals(intArrayOf(-1, 0, 2, 0, 1, 0, 0), plan)
+        assertArrayEquals(intArrayOf(1), RustCoreEngine.planSeasonSyncKotlin(emptyList(), listOf("gone")))
+        assertArrayEquals(intArrayOf(-1), RustCoreEngine.planSeasonSyncKotlin(listOf("fresh"), emptyList()))
+    }
+
+    @Test
     fun `fuzzyScore matches exact prefix substring and ranks above mid-title match`() {
         val exact = RustCoreEngine.fuzzyScore("naruto", "Naruto")
         val prefix = RustCoreEngine.fuzzyScore("naruto", "Naruto Shippuden")

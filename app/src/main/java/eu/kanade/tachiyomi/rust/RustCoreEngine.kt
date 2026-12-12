@@ -1552,6 +1552,30 @@ object RustCoreEngine {
         }
     }
 
+    /**
+     * Returns source-to-database season indices followed by a removal flag for each DB row.
+     * Database and source operations remain owned by the Kotlin domain layer.
+     */
+    fun planSeasonSync(sourceUrls: List<String>, dbUrls: List<String>): IntArray {
+        if (!isNativeActive) return planSeasonSyncKotlin(sourceUrls, dbUrls)
+        return try {
+            nativePlanSeasonSync(sourceUrls.toTypedArray(), dbUrls.toTypedArray())
+        } catch (_: UnsatisfiedLinkError) {
+            planSeasonSyncKotlin(sourceUrls, dbUrls)
+        }
+    }
+
+    @VisibleForTesting
+    internal fun planSeasonSyncKotlin(sourceUrls: List<String>, dbUrls: List<String>): IntArray {
+        val dbByUrl = HashMap<String, Int>(dbUrls.size)
+        dbUrls.forEachIndexed { index, url -> dbByUrl.putIfAbsent(url, index) }
+        val sourceSet = sourceUrls.toHashSet()
+        return IntArray(sourceUrls.size + dbUrls.size).also { plan ->
+            sourceUrls.forEachIndexed { index, url -> plan[index] = dbByUrl[url] ?: -1 }
+            dbUrls.forEachIndexed { index, url -> plan[sourceUrls.size + index] = if (url in sourceSet) 0 else 1 }
+        }
+    }
+
     fun mergeVersionedKeyPairs(
         localKeys: List<String>,
         localVersions: LongArray,
@@ -2872,6 +2896,13 @@ object RustCoreEngine {
     private external fun nativePlanChapterSync(
         matchSourceUrls: Array<String>,
         retainedSourceUrls: Array<String>,
+        dbUrls: Array<String>,
+    ): IntArray
+
+    @Keep
+    @JvmStatic
+    private external fun nativePlanSeasonSync(
+        sourceUrls: Array<String>,
         dbUrls: Array<String>,
     ): IntArray
 

@@ -74,6 +74,13 @@ pub fn plan_chapter_sync(
     out
 }
 
+/// Plans anime season URL reconciliation before Kotlin applies database updates.
+/// Returns source-to-database indices followed by one removal flag per database row.
+/// Duplicate database URLs resolve to the first row, matching the Kotlin lookup behavior.
+pub fn plan_season_sync(source_urls: &[String], db_urls: &[String]) -> Vec<i32> {
+    plan_chapter_sync(source_urls, source_urls, db_urls)
+}
+
 /// Evaluates episode or chapter backup/sync merge conflicts against existing DB items.
 ///
 /// For each backup item, produces 5 ints `[action, local_idx, next_seen, next_bm_fl, use_local_pos]`:
@@ -164,6 +171,22 @@ mod tests {
         assert!(plan_chapter_sync(&[], &[], &[]).is_empty());
         assert_eq!(plan_chapter_sync(&[], &[], &["gone".into()]), vec![1]);
         assert_eq!(plan_chapter_sync(&["fresh".into()], &["fresh".into()], &[]), vec![-1]);
+    }
+
+    #[test]
+    fn plans_season_sync_matches_first_duplicate_and_marks_removed_rows() {
+        let plan = plan_season_sync(
+            &["new".into(), "existing".into(), "shared".into()],
+            &["existing".into(), "removed".into(), "shared".into(), "shared".into()],
+        );
+        assert_eq!(plan, vec![-1, 0, 2, 0, 1, 0, 0]);
+    }
+
+    #[test]
+    fn plans_season_sync_with_empty_inputs() {
+        assert!(plan_season_sync(&[], &[]).is_empty());
+        assert_eq!(plan_season_sync(&[], &["gone".into()]), vec![1]);
+        assert_eq!(plan_season_sync(&["fresh".into()], &[]), vec![-1]);
     }
 
     #[test]

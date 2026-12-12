@@ -196,3 +196,19 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeFilter
     }))
     .unwrap_or(std::ptr::null_mut())
 }
+
+
+#[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeFilterLibraryValueIndices<'local>(
+    env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    values: JLongArray<'local>,
+    selected_value: jlong,
+) -> jintArray {
+    catch_unwind(AssertUnwindSafe(|| {
+        let values = collect_jlong_array(&env, &values);
+        let result = library::filter_library_value_indices(&values, selected_value);
+        int_slice_to_jint_array(&env, &result)
+    }))
+    .unwrap_or(std::ptr::null_mut())
+}

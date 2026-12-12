@@ -53,3 +53,79 @@ mod tests {
         assert_eq!(parse(2, 999), -1);
     }
 }
+
+
+/// Converts the stored 100-point AniList score to the configured API representation.
+pub fn anilist_score_to_api(score: f64, score_type: &str) -> Option<String> {
+    let integer_score = score as i32;
+    match score_type {
+        "POINT_10" => Some((integer_score / 10).to_string()),
+        "POINT_100" => Some(integer_score.to_string()),
+        "POINT_5" => Some(if score == 0.0 {
+            "0"
+        } else if score < 30.0 {
+            "1"
+        } else if score < 50.0 {
+            "2"
+        } else if score < 70.0 {
+            "3"
+        } else if score < 90.0 {
+            "4"
+        } else {
+            "5"
+        }.to_string()),
+        "POINT_3" => Some(if score == 0.0 {
+            "0"
+        } else if score <= 35.0 {
+            "1"
+        } else if score <= 60.0 {
+            "2"
+        } else {
+            "3"
+        }.to_string()),
+        "POINT_10_DECIMAL" => {
+            let value = score / 10.0;
+            let mut rendered = value.to_string();
+            if value.is_finite() && !rendered.contains('.') && !rendered.contains('e') {
+                rendered.push_str(".0");
+            }
+            Some(rendered)
+        }
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod anilist_score_tests {
+    use super::anilist_score_to_api as convert;
+
+    #[test]
+    fn converts_all_anilist_score_formats_at_boundaries() {
+        let cases = [
+            (0.0, "POINT_10", "0"),
+            (99.0, "POINT_10", "9"),
+            (89.9, "POINT_100", "89"),
+            (0.0, "POINT_5", "0"),
+            (29.99, "POINT_5", "1"),
+            (30.0, "POINT_5", "2"),
+            (50.0, "POINT_5", "3"),
+            (70.0, "POINT_5", "4"),
+            (90.0, "POINT_5", "5"),
+            (0.0, "POINT_3", "0"),
+            (35.0, "POINT_3", "1"),
+            (35.01, "POINT_3", "2"),
+            (60.0, "POINT_3", "2"),
+            (60.01, "POINT_3", "3"),
+            (85.0, "POINT_10_DECIMAL", "8.5"),
+            (80.0, "POINT_10_DECIMAL", "8.0"),
+        ];
+        for (score, format, expected) in cases {
+            assert_eq!(convert(score, format).as_deref(), Some(expected));
+        }
+    }
+
+    #[test]
+    fn rejects_unknown_anilist_score_format() {
+        assert_eq!(convert(80.0, "UNKNOWN"), None);
+    }
+}

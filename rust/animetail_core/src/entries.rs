@@ -1,6 +1,13 @@
 use std::cmp::Ordering;
 use std::collections::HashSet;
 
+/// Returns the first unseen/unread item in the already-filtered order.
+/// Zero means unseen/unread; non-zero means seen/read.
+pub fn find_next_unseen_index(seen_flags: &[i32], descending: bool) -> i32 {
+    let found = if descending { seen_flags.iter().rposition(|&seen| seen == 0) } else { seen_flags.iter().position(|&seen| seen == 0) };
+    found.map(|index| index as i32).unwrap_or(-1)
+}
+
 fn check_tristate(flag_set: bool, mode: i32) -> bool {
     match mode {
         1 => flag_set,  // TriState.ENABLED_IS
@@ -181,6 +188,14 @@ pub fn filter_and_sort_feed_sources(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finds_next_unseen_in_display_order() {
+        assert_eq!(find_next_unseen_index(&[1, 0, 1, 0], false), 1);
+        assert_eq!(find_next_unseen_index(&[1, 0, 1, 0], true), 3);
+        assert_eq!(find_next_unseen_index(&[1, 1], false), -1);
+        assert_eq!(find_next_unseen_index(&[], true), -1);
+    }
 
     #[test]
     fn filters_and_sorts_episodes_by_source_and_number() {

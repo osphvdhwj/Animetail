@@ -28,6 +28,18 @@ object RustCoreEngine {
         false
     }
 
+    /** Finds the next unread/unseen item after platform-backed filters have been applied. */
+    fun findNextUnseenIndex(seenFlags: IntArray, descending: Boolean): Int {
+        if (seenFlags.isEmpty()) return -1
+        if (!isNativeActive) return findNextUnseenIndexKotlin(seenFlags, descending)
+        return try { nativeFindNextUnseenIndex(seenFlags, descending) }
+        catch (_: UnsatisfiedLinkError) { findNextUnseenIndexKotlin(seenFlags, descending) }
+    }
+
+    @VisibleForTesting
+    internal fun findNextUnseenIndexKotlin(seenFlags: IntArray, descending: Boolean): Int =
+        if (descending) seenFlags.indexOfLast { it == 0 } else seenFlags.indexOfFirst { it == 0 }
+
     fun engineVersion(): String {
         if (!isNativeActive) return FALLBACK_VERSION
         return try {
@@ -3110,6 +3122,10 @@ object RustCoreEngine {
         isDownloadedLoader: Boolean,
         markDupEnabled: Boolean,
     ): IntArray
+
+    @Keep
+    @JvmStatic
+    private external fun nativeFindNextUnseenIndex(seenFlags: IntArray, descending: Boolean): Int
 
     @Keep
     @JvmStatic

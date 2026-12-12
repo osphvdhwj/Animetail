@@ -126,3 +126,13 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeRemove
     .unwrap_or(std::ptr::null_mut())
 }
 
+
+#[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeFindNextUnseenIndex<'local>(
+    env: JNIEnv<'local>, _class: JClass<'local>, seen_flags: JIntArray<'local>, descending: jboolean,
+) -> jint {
+    catch_unwind(AssertUnwindSafe(|| {
+        let flags = collect_jint_array(&env, &seen_flags);
+        entries::find_next_unseen_index(&flags, descending == JNI_TRUE)
+    })).unwrap_or(-1)
+}

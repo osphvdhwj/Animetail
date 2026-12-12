@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.animesource.model.SEpisode
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadProvider
+import eu.kanade.tachiyomi.rust.RustCoreEngine
 import tachiyomi.data.items.episode.EpisodeSanitizer
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.items.episode.interactor.GetEpisodesByAnimeId
@@ -73,14 +74,8 @@ class SyncEpisodesWithSource(
 
         val dbEpisodes = getEpisodesByAnimeId.await(anime.id)
 
-        val dbEpisodeByUrl = HashMap<String, Episode>(dbEpisodes.size).apply {
-            dbEpisodes.forEach { putIfAbsent(it.url, it) }
-        }
-        val sourceEpisodeUrls = sourceEpisodes.mapTo(HashSet(sourceEpisodes.size)) { it.url }
-
         val newEpisodes = mutableListOf<Episode>()
         val updatedEpisodes = mutableListOf<Episode>()
-        val removedEpisodes = dbEpisodes.filterNot { it.url in sourceEpisodeUrls }
 
         // Used to not set upload date of older episodes
         // to a higher value than newer episodes
@@ -103,10 +98,20 @@ class SyncEpisodesWithSource(
             isAnime = true,
         )
 
+        val reconciliationPlan = RustCoreEngine.planChapterSync(
+            matchSourceUrls = preparedEpisodes.map { it.url },
+            retainedSourceUrls = sourceEpisodes.map { it.url },
+            dbUrls = dbEpisodes.map { it.url },
+        )
+        val removedEpisodes = dbEpisodes.filterIndexed { index, _ ->
+            reconciliationPlan[preparedEpisodes.size + index] != 0
+        }
+
         for (index in preparedEpisodes.indices) {
             var episode = preparedEpisodes[index].copy(episodeNumber = recognizedNumbers[index])
 
-            val dbEpisode = dbEpisodeByUrl[episode.url]
+            val dbIndex = reconciliationPlan.getOrNull(index) ?: -1
+            val dbEpisode = dbEpisodes.getOrNull(dbIndex)
 
             if (dbEpisode == null) {
                 val toAddEpisode = if (episode.dateUpload == 0L) {

@@ -229,7 +229,13 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                         .sorted()
                         .getOrNull(sourceExtra ?: -1)
 
-                    if (source != null) libraryAnime.filter { it.anime.source == source } else emptyList()
+                    if (source != null) {
+                        val indices = eu.kanade.tachiyomi.rust.RustCoreEngine.filterLibraryValueIndices(
+                            values = libraryAnime.map { it.anime.source }.toLongArray(),
+                            selectedValue = source,
+                        )
+                        indices.mapNotNull(libraryAnime::getOrNull)
+                    } else emptyList()
                 }
 
                 AnimeLibraryGroup.BY_TAG -> {
@@ -243,9 +249,11 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
 
                 AnimeLibraryGroup.BY_STATUS -> {
                     val statusExtra = groupExtra?.toLongOrNull() ?: -1
-                    libraryAnime.filter {
-                        it.anime.status == statusExtra
-                    }
+                    val indices = eu.kanade.tachiyomi.rust.RustCoreEngine.filterLibraryValueIndices(
+                        values = libraryAnime.map { it.anime.status }.toLongArray(),
+                        selectedValue = statusExtra,
+                    )
+                    indices.mapNotNull(libraryAnime::getOrNull)
                 }
 
                 AnimeLibraryGroup.UNGROUPED -> libraryAnime

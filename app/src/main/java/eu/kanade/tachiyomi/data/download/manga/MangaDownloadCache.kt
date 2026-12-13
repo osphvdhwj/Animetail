@@ -102,7 +102,18 @@ class MangaDownloadCache(
         get() = File(context.cacheDir, "dl_index_cache_v3")
 
     private val rootDownloadsDirMutex = Mutex()
-    private var rootDownloadsDir = RootDirectory(storageManager.getDownloadsDirectory())
+    private val rootDownloadsDirLock = Any()
+    @Volatile
+    private var rootDownloadsDir: RootDirectory? = null
+
+    private fun getRootDownloadsDir(): RootDirectory {
+        rootDownloadsDir?.let { return it }
+        return synchronized(rootDownloadsDirLock) {
+            rootDownloadsDir ?: RootDirectory(storageManager.getDownloadsDirectory()).also {
+                rootDownloadsDir = it
+            }
+        }
+    }
 
     init {
         // Attempt to read cache file
@@ -158,7 +169,7 @@ class MangaDownloadCache(
 
         renewCache()
 
-        val sourceDir = rootDownloadsDir.sourceDirs[sourceId]
+        val sourceDir = getRootDownloadsDir().sourceDirs[sourceId]
         if (sourceDir != null) {
             val mangaDir = sourceDir.mangaDirs[provider.getMangaDirName(mangaTitle)]
             if (mangaDir != null) {
@@ -175,7 +186,7 @@ class MangaDownloadCache(
     fun getTotalDownloadCount(): Int {
         renewCache()
 
-        return rootDownloadsDir.sourceDirs.values.sumOf { sourceDir ->
+        return getRootDownloadsDir().sourceDirs.values.sumOf { sourceDir ->
             sourceDir.mangaDirs.values.sumOf { mangaDir ->
                 mangaDir.chapterDirs.size
             }
@@ -190,7 +201,7 @@ class MangaDownloadCache(
     fun getDownloadCount(manga: Manga): Int {
         renewCache()
 
-        val sourceDir = rootDownloadsDir.sourceDirs[manga.source]
+        val sourceDir = getRootDownloadsDir().sourceDirs[manga.source]
         if (sourceDir != null) {
             val mangaDir = sourceDir.mangaDirs[provider.getMangaDirName(manga.title)]
             if (mangaDir != null) {
@@ -206,7 +217,7 @@ class MangaDownloadCache(
     fun getTotalDownloadSize(): Long {
         renewCache()
 
-        return rootDownloadsDir.sourceDirs.values.sumOf { sourceDir ->
+        return getRootDownloadsDir().sourceDirs.values.sumOf { sourceDir ->
             sourceDir.dir?.size() ?: 0L
         }
     }
@@ -219,7 +230,7 @@ class MangaDownloadCache(
     fun getDownloadSize(manga: Manga): Long {
         renewCache()
 
-        return rootDownloadsDir.sourceDirs[manga.source]?.mangaDirs?.get(
+        return getRootDownloadsDir().sourceDirs[manga.source]?.mangaDirs?.get(
             provider.getMangaDirName(
                 manga.title,
             ),
@@ -236,12 +247,12 @@ class MangaDownloadCache(
     suspend fun addChapter(chapterDirName: String, mangaUniFile: UniFile, manga: Manga) {
         rootDownloadsDirMutex.withLock {
             // Retrieve the cached source directory or cache a new one
-            var sourceDir = rootDownloadsDir.sourceDirs[manga.source]
+            var sourceDir = getRootDownloadsDir().sourceDirs[manga.source]
             if (sourceDir == null) {
                 val source = sourceManager.get(manga.source) ?: return
                 val sourceUniFile = provider.findSourceDir(source) ?: return
                 sourceDir = SourceDirectory(sourceUniFile)
-                rootDownloadsDir.sourceDirs += manga.source to sourceDir
+                getRootDownloadsDir().sourceDirs += manga.source to sourceDir
             }
 
             // Retrieve the cached manga directory or cache a new one
@@ -267,7 +278,7 @@ class MangaDownloadCache(
      */
     suspend fun removeChapter(chapter: Chapter, manga: Manga) {
         rootDownloadsDirMutex.withLock {
-            val sourceDir = rootDownloadsDir.sourceDirs[manga.source] ?: return
+            val sourceDir = getRootDownloadsDir().sourceDirs[manga.source] ?: return
             val mangaDir = sourceDir.mangaDirs[provider.getMangaDirName(manga.title)] ?: return
             provider.getValidChapterDirNames(chapter.name, chapter.scanlator, chapter.url).forEach {
                 if (it in mangaDir.chapterDirs) {
@@ -287,7 +298,7 @@ class MangaDownloadCache(
      */
     suspend fun removeChapters(chapters: List<Chapter>, manga: Manga) {
         rootDownloadsDirMutex.withLock {
-            val sourceDir = rootDownloadsDir.sourceDirs[manga.source] ?: return
+            val sourceDir = getRootDownloadsDir().sourceDirs[manga.source] ?: return
             val mangaDir = sourceDir.mangaDirs[provider.getMangaDirName(manga.title)] ?: return
             chapters.forEach { chapter ->
                 provider.getValidChapterDirNames(chapter.name, chapter.scanlator, chapter.url).forEach {
@@ -308,7 +319,7 @@ class MangaDownloadCache(
      */
     suspend fun removeManga(manga: Manga) {
         rootDownloadsDirMutex.withLock {
-            val sourceDir = rootDownloadsDir.sourceDirs[manga.source] ?: return
+            val sourceDir = getRootDownloadsDir().sourceDirs[manga.source] ?: return
             val mangaDirName = provider.getMangaDirName(manga.title)
             if (sourceDir.mangaDirs.containsKey(mangaDirName)) {
                 sourceDir.mangaDirs -= mangaDirName
@@ -320,7 +331,7 @@ class MangaDownloadCache(
 
     suspend fun renameManga(manga: Manga, oldDir: UniFile, newTitle: String) {
         rootDownloadsDirMutex.withLock {
-            val sourceDir = rootDownloadsDir.sourceDirs[manga.source] ?: return
+            val sourceDir = getRootDownloadsDir().sourceDirs[manga.source] ?: return
             val oldName = oldDir.name ?: provider.getMangaDirName(manga.title)
             val mangaDir = sourceDir.mangaDirs[oldName] ?: return
             val newName = provider.getMangaDirName(newTitle)
@@ -336,7 +347,7 @@ class MangaDownloadCache(
 
     suspend fun removeSource(source: MangaSource) {
         rootDownloadsDirMutex.withLock {
-            rootDownloadsDir.sourceDirs -= source.id
+            getRootDownloadsDir().sourceDirs -= source.id
         }
 
         notifyChanges()
@@ -452,7 +463,7 @@ class MangaDownloadCache(
         updateDiskCacheJob = scope.launchIO {
             delay(1.seconds)
             ensureActive()
-            val bytes = ProtoBuf.encodeToByteArray(rootDownloadsDir)
+            val bytes = ProtoBuf.encodeToByteArray(getRootDownloadsDir())
             ensureActive()
             try {
                 diskCacheFile.writeBytes(bytes)

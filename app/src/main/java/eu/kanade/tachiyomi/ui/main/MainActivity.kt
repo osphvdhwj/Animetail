@@ -369,8 +369,14 @@ class MainActivity : BaseActivity() {
                         .drop(1)
                         .onEach {
                             if (it) {
+                                try {
+                                    com.discord.socialsdk.DiscordSocialSdkInit.setEngineActivity(this@MainActivity)
+                                } catch (_: Exception) {}
                                 DiscordRPCService.start(this@MainActivity.applicationContext)
                             } else {
+                                try {
+                                    com.discord.socialsdk.DiscordSocialSdkInit.setEngineActivity(null)
+                                } catch (_: Exception) {}
                                 DiscordRPCService.stop(this@MainActivity.applicationContext, 0L)
                             }
                         }.launchIn(this)
@@ -804,9 +810,11 @@ class MainActivity : BaseActivity() {
         mpvConfig.copyFiles()
     }
     override fun onDestroy() {
-        try {
-            com.discord.socialsdk.DiscordSocialSdkInit.setEngineActivity(null)
-        } catch (_: Exception) {}
+        if (connectionsPreferences.enableDiscordRPC().get()) {
+            try {
+                com.discord.socialsdk.DiscordSocialSdkInit.setEngineActivity(null)
+            } catch (_: Exception) {}
+        }
         super.onDestroy()
     }
 

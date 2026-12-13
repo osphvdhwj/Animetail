@@ -36,6 +36,7 @@ import android.media.AudioManager
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.net.Uri
+import android.provider.OpenableColumns
 import android.os.Build
 import android.os.Bundle
 import android.util.Rational
@@ -1531,6 +1532,54 @@ class PlayerActivity : BaseActivity() {
 
     /** Returns the current local queue snapshot for the player controls. */
     fun getLocalPlaybackQueue(): List<Uri> = localPlaybackQueue.toList()
+
+    /** Reads lightweight display metadata for a local queue row without opening the media. */
+    fun getLocalPlaybackQueueMetadata(uri: Uri): String {
+        var displayName: String? = null
+        var size: Long? = null
+        if (uri.scheme == "content") {
+            runCatching {
+                contentResolver.query(
+                    uri,
+                    arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
+                    null,
+                    null,
+                    null,
+                )?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                        val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
+                        if (nameIndex >= 0 && !cursor.isNull(nameIndex)) {
+                            displayName = cursor.getString(nameIndex)
+                        }
+                        if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) {
+                            size = cursor.getLong(sizeIndex).takeIf { it >= 0L }
+                        }
+                    }
+                }
+            }
+        } else if (uri.scheme == "file") {
+            runCatching {
+                val file = File(uri.path.orEmpty())
+                displayName = file.name
+                size = file.takeIf { it.isFile }?.length()
+            }
+        }
+        val mimeType = runCatching { contentResolver.getType(uri) }.getOrNull()
+        val typeLabel = mimeType
+            ?.substringAfter('/')
+            ?.takeIf { it.isNotBlank() }
+            ?.uppercase()
+        val sizeLabel = size?.let { bytes ->
+            when {
+                bytes >= 1_073_741_824L -> String.format("%.1f GB", bytes / 1_073_741_824.0)
+                bytes >= 1_048_576L -> String.format("%.1f MB", bytes / 1_048_576.0)
+                bytes >= 1_024L -> String.format("%.0f KB", bytes / 1_024.0)
+                else -> "$bytes B"
+            }
+        }
+        return listOfNotNull(typeLabel, sizeLabel).joinToString(" • ")
+    }
 
     /** Reorders the MPV playlist and mirrors the same order through the Rust queue core. */
     fun moveLocalPlaybackQueueItem(from: Int, to: Int): List<Uri> {

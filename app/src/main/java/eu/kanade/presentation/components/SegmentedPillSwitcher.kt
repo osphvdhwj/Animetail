@@ -19,6 +19,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
@@ -82,7 +86,12 @@ fun SegmentedPillSwitcher(
                     color = containerColor,
                     contentColor = contentColor,
                     interactionSource = interactionSource,
-                    modifier = Modifier.bouncyPress(interactionSource = interactionSource),
+                    modifier = Modifier
+                        .bouncyPress(interactionSource = interactionSource)
+                        .semantics {
+                            role = Role.Tab
+                            this.selected = selected
+                        },
                 ) {
                     Row(
                         modifier = Modifier.padding(

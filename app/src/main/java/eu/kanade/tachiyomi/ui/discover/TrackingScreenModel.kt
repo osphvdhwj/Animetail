@@ -284,6 +284,12 @@ class TrackingScreenModel(
         }
     }
 
+    fun saveOfflineTrackerEntry(entryId: String, status: String, score: Double, notes: String, tags: List<String>) {
+        screenModelScope.launch {
+            trackerLibrary.updateLocalEntry(entryId, status, score, notes, tags)
+        }
+    }
+
     fun updateOfflineTrackerDetails(entryId: String, notes: String, tags: List<String>) {
         screenModelScope.launch {
             trackerLibrary.updateLocalDetails(entryId, notes, tags)

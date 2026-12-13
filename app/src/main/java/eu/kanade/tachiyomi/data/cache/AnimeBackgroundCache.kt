@@ -30,9 +30,9 @@ class AnimeBackgroundCache(private val context: Context) {
     /**
      * Cache directory used for cache management.
      */
-    private val cacheDir = getCacheDir(BACKGROUNDS_DIR)
+    private val cacheDir by lazy { getCacheDir(BACKGROUNDS_DIR) }
 
-    private val customBackgroundCacheDir = getCacheDir(CUSTOM_BACKGROUNDS_DIR)
+    private val customBackgroundCacheDir by lazy { getCacheDir(CUSTOM_BACKGROUNDS_DIR) }
 
     /**
      * Returns the background from cache.

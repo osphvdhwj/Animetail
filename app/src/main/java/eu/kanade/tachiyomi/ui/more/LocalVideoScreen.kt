@@ -235,7 +235,7 @@ object LocalVideoScreen : Screen() {
                         }
                         Box {
                             IconButton(onClick = { sortMenuExpanded = true }) {
-                                Icon(Icons.Outlined.Sort, contentDescription = stringResource(TLMR.strings.local_video_sort_recent))
+                                Icon(Icons.Outlined.Sort, contentDescription = stringResource(TLMR.strings.local_video_sort))
                             }
                             DropdownMenu(expanded = sortMenuExpanded, onDismissRequest = { sortMenuExpanded = false }) {
                                 LocalVideoSortOrder.entries.forEach { order ->

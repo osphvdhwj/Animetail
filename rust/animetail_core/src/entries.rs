@@ -13,7 +13,7 @@ pub fn next_items_start_index(current_index: i32, current_complete: bool, only_u
     if current_index < 0 {
         return 1.min(count);
     }
-    (current_index + if current_complete { 1 } else { 0 }).clamp(0, count)
+    current_index.saturating_add(if current_complete { 1 } else { 0 }).clamp(0, count)
 }
 
 /// Returns the first unseen/unread item in the already-filtered order.
@@ -213,6 +213,7 @@ mod tests {
         assert_eq!(next_items_start_index(-1, false, false, 5), 1);
         assert_eq!(next_items_start_index(-1, false, false, 0), 0);
         assert_eq!(next_items_start_index(8, false, false, 5), 5);
+        assert_eq!(next_items_start_index(i32::MAX, true, false, i32::MAX as usize), i32::MAX);
     }
 
     #[test]

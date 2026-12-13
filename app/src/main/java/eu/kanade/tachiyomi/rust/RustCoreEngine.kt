@@ -2160,7 +2160,7 @@ object RustCoreEngine {
         searchType: String,
     ): MainIntentResolution {
         val raw = nativeResolveMainIntent(
-            action, mimeType, dataScheme, dataUri, dataHost, hasVideoExt,
+            action, mimeType, dataScheme, dataHost, dataUri, hasVideoExt,
             shortcutKind, hasMangaExtra, hasAnimeExtra, searchQuery, searchFilter, searchType,
         )
         val op = raw.firstOrNull()?.toIntOrNull() ?: 0

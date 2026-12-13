@@ -65,7 +65,7 @@ internal fun TrackerWorkspaceNavigation(
                 horizontal = DS.Spacing.screenHorizontal,
                 vertical = DS.Spacing.xs,
             ),
-        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.inline),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
     ) {
         TrackerWorkspacePage.entries.forEach { page ->
             val isSelected = selected == page
@@ -194,7 +194,7 @@ internal fun TrackerOverviewScreen(
         item {
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.screenHorizontal, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.inline),
             ) {
                 Text("Sync", style = MaterialTheme.typography.titleMedium)
                 Text(
@@ -212,7 +212,7 @@ internal fun TrackerOverviewScreen(
         item {
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.screenHorizontal, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.inline),
             ) {
                 Text("Get started", style = MaterialTheme.typography.titleMedium)
                 Text(
@@ -430,7 +430,7 @@ internal fun TrackerLibraryScreen(
                                 modifier = Modifier.padding(top = DS.Spacing.xs),
                             )
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(DS.Spacing.tight)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(DS.Spacing.inline)) {
                             TextButton(onClick = { editingEntryId = entry.id }) { Text("Edit") }
                             TextButton(
                                 onClick = {
@@ -592,7 +592,7 @@ internal fun TrackerLibraryScreen(
                 ) { Text("Save") }
             },
             dismissButton = {
-                Row(horizontalArrangement = Arrangement.spacedBy(DS.Spacing.tight)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(DS.Spacing.inline)) {
                     TextButton(
                         onClick = { showRemoveConfirmation = true },
                         enabled = entryBeingEdited.providers.isEmpty(),

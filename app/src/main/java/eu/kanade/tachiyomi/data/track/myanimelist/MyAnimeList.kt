@@ -258,6 +258,8 @@ class MyAnimeList(id: Long) :
     override suspend fun login(username: String, password: String) = login(password)
 
     suspend fun login(authCode: String) {
+        // Keep the current account usable if a re-authentication attempt fails.
+        val previousOAuth = loadOAuth()
         try {
             val oauth = api.getAccessToken(authCode)
             interceptor.setAuth(oauth)
@@ -267,7 +269,7 @@ class MyAnimeList(id: Long) :
             // A successful re-authentication clears the expired-token warning from the prior session.
             trackPreferences.trackAuthExpired(this).set(false)
         } catch (e: Throwable) {
-            logout()
+            interceptor.setAuth(previousOAuth)
         }
     }
 

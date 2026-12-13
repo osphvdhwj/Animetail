@@ -17,6 +17,8 @@ class TrackLoginActivity : BaseOAuthLoginActivity() {
             "trakt-auth" -> handleTrakt(data)
             "tmdb-auth" -> handleTmdb(data)
             "hikka-auth" -> handleHikka(data)
+            // Do not leave the loading redirect activity open for an unknown or malformed callback.
+            else -> returnToSettings()
         }
     }
 

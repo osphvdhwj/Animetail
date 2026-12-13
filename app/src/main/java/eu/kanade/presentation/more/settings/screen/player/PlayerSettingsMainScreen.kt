@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.PlayCircleOutline
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Subtitles
 import androidx.compose.material.icons.outlined.Terminal
+import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -49,12 +50,14 @@ import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.more.settings.screen.SettingsSearchScreen
 import eu.kanade.presentation.more.settings.screen.player.custombutton.PlayerSettingsCustomButtonScreen
 import eu.kanade.presentation.more.settings.screen.player.editor.PlayerSettingsEditorScreen
+import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsLocalMediaScreen
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.util.LocalBackPress
 import eu.kanade.presentation.util.Screen
 import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.icons.CustomIcons
@@ -244,6 +247,17 @@ class PlayerSettingsMainScreen(private val mainSettings: Boolean) : Screen() {
                         subtitleRes = AYMR.strings.pref_player_decoder_summary,
                         icon = Icons.Outlined.Memory,
                         screen = PlayerSettingsDecoderScreen,
+                    ),
+                ),
+            ),
+            SectionGroup(
+                title = "Local Media",
+                items = listOf(
+                    Item(
+                        titleRes = TLMR.strings.local_video_settings_title,
+                        subtitleRes = TLMR.strings.local_video_settings_summary,
+                        icon = Icons.Outlined.VideoLibrary,
+                        screen = PlayerSettingsLocalMediaScreen,
                     ),
                 ),
             ),

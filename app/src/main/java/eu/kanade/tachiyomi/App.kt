@@ -710,9 +710,11 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             SyncDataJob.startNow(this@App)
         }
 
-        // AM (DISCORD) -->
-        DiscordRPCService.start(applicationContext)
-        // <-- AM (DISCORD)
+        // Do not initialize the optional Discord service during ordinary app startup.
+        // Its manager is initialized by MainActivity only when the user enables RPC.
+        if (connectionsPreferences.enableDiscordRPC().get()) {
+            DiscordRPCService.start(applicationContext)
+        }
     }
 
     override fun onStop(owner: LifecycleOwner) {

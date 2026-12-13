@@ -82,6 +82,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.components.AppBar
@@ -467,13 +470,28 @@ object LocalVideoScreen : Screen() {
                         val destination = runCatching { Uri.parse(manageTreeUri) }.getOrNull()
                         val sources = videos.orEmpty().filter { it.uri.toString() in selectedVideoUris }
                         if (destination == null || sources.isEmpty()) { context.toast("Choose a destination and select accessible videos"); return@TextButton }
-                        copyInProgress = true
-                        coroutineScope.launch {
-                            val result = withContext(Dispatchers.IO) { runCatching { sources.map { copyLocalVideoToTree(context.contentResolver, destination, it.uri, it.title) } } }
+                        if (sources.size > 50) {
+                            context.toast("Select up to 50 files per background copy")
+                            return@TextButton
+                        }
+                        runCatching {
+                            val request = OneTimeWorkRequestBuilder<LocalVideoCopyWorker>()
+                                .setInputData(LocalVideoCopyWorker.input(destination.toString(), sources.map { it.uri.toString() }))
+                                .build()
+                            WorkManager.getInstance(context).enqueueUniqueWork(
+                                "local-video-copy-${request.id}",
+                                ExistingWorkPolicy.KEEP,
+                                request,
+                            )
+                        }.onSuccess {
                             copyInProgress = false
                             copyDialogVisible = false
-                            result.onSuccess { selectedVideoUris = emptySet(); context.toast("Copied " + it.size + " file(s)") }
-                                .onFailure { error -> logcat(LogPriority.ERROR) { "Failed to copy local videos: " + error.message }; context.toast("Copy failed: " + (error.message ?: "destination unavailable")) }
+                            selectedVideoUris = emptySet()
+                            context.toast("Copy started. Progress will appear in notifications.")
+                        }.onFailure { error ->
+                            copyInProgress = false
+                            logcat(LogPriority.ERROR) { "Failed to enqueue local video copy: " + error.message }
+                            context.toast("Could not start copy: " + (error.message ?: "unknown error"))
                         }
                     }) { Text(if (copyInProgress) "Copying…" else "Copy") }
                 },

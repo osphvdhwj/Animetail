@@ -20,6 +20,11 @@ class NextItemsStartIndexTest {
     }
 
     @Test
+    fun `completed index at integer limit does not overflow`() {
+        assertEquals(Int.MAX_VALUE, RustDomainBridge.nextItemsStartIndexKotlin(Int.MAX_VALUE, true, false, Int.MAX_VALUE))
+    }
+
+    @Test
     fun `index is bounded by item count`() {
         assertEquals(5, RustDomainBridge.nextItemsStartIndexKotlin(8, false, false, 5))
     }

@@ -1052,14 +1052,20 @@ internal fun TrackerSyncScreen(
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Text(
-                        if (snapshot.pendingChanges.isEmpty()) "Queue is clear" else "No updates for this service",
+                        when {
+                            visibleConflicts.isNotEmpty() -> "Conflicts need attention"
+                            snapshot.pendingChanges.isEmpty() -> "Queue is clear"
+                            else -> "No updates for this service"
+                        },
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Text(
-                        if (snapshot.pendingChanges.isEmpty()) {
-                            "New offline edits will appear here when they need to reach a provider."
-                        } else {
-                            "Choose another service to view its queued updates."
+                        when {
+                            visibleConflicts.isNotEmpty() ->
+                                "Resolve the remote changes above. No queued updates are waiting for this service."
+                            snapshot.pendingChanges.isEmpty() ->
+                                "New offline edits will appear here when they need to reach a provider."
+                            else -> "Choose another service to view its queued updates."
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

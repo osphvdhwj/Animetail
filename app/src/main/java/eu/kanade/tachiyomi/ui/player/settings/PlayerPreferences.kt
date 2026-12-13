@@ -95,6 +95,10 @@ class PlayerPreferences(
     )
     fun externalPlayerPreference() = preferenceStore.getString("external_player_preference", "")
 
+    // Local video browser
+    fun localVideoGridView() = preferenceStore.getBoolean("pref_local_video_grid_view", false)
+    fun localVideoSortOrder() = preferenceStore.getString("pref_local_video_sort_order", "recent")
+
     // Non-preferences
 
     fun playerSpeed() = preferenceStore.getFloat("pref_player_speed", 1f)

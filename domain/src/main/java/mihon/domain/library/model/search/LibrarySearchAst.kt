@@ -73,21 +73,22 @@ sealed interface QueryNode {
             return LibrarySearchParser(tokens).parse()
         }
 
-        private fun parseWithRust(query: String): QueryNode? {
+        private fun parseWithRust(query: String): QueryNode? = runCatching {
             val records = RustDomainBridge.parseLibrarySearchQueryOrNull(query) ?: return null
             val stack = mutableListOf<QueryNode>()
             for (record in records.asList().chunked(6)) {
                 if (record.size != 6) return null
                 val (kind, field, comparator, value, negated, childCountRaw) = record
                 val childCount = childCountRaw.toIntOrNull() ?: return null
+                val isNegated = negated.toBooleanStrictOrNull()
                 when (kind) {
-                    "GENERAL" -> stack.add(GeneralQueryNode(value, negated.toBooleanStrictOrNull() ?: return null))
-                    "FIELD" -> stack.add(FieldQueryNode(MangaField.valueOf(field), value, negated.toBooleanStrictOrNull() ?: return null))
+                    "GENERAL" -> stack.add(GeneralQueryNode(value, isNegated ?: return null))
+                    "FIELD" -> stack.add(FieldQueryNode(MangaField.valueOf(field), value, isNegated ?: return null))
                     "COMP" -> stack.add(ComparisonQueryNode(
                         ComparisonField.valueOf(field),
                         value,
                         Comparator.fromString(comparator) ?: return null,
-                        negated.toBooleanStrictOrNull() ?: return null,
+                        isNegated ?: return null,
                     ))
                     "EMPTY" -> stack.add(EmptyQueryNode)
                     "NOT" -> {
@@ -104,8 +105,8 @@ sealed interface QueryNode {
                     else -> return null
                 }
             }
-            return stack.singleOrNull()
-        }
+            stack.singleOrNull()
+        }.getOrNull()
     }
 }
 

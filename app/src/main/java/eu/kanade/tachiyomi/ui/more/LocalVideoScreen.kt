@@ -12,6 +12,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +39,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import eu.kanade.presentation.design.DS
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.VideoLibrary
@@ -46,6 +48,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.outlined.PlaylistAdd
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -244,6 +247,7 @@ object LocalVideoScreen : Screen() {
         var playlistRenameDialogVisible by remember { mutableStateOf(false) }
         var playlistDeleteDialogVisible by remember { mutableStateOf(false) }
         var playlistName by rememberSaveable { mutableStateOf("") }
+        var selectedVideoUris by rememberSaveable { mutableStateOf<Set<String>>(emptySet()) }
         var selectedPlaylist by rememberSaveable { mutableStateOf<String?>(null) }
         val savedPlaylists = remember(playerPreferences.localVideoPlaylists().get(), refreshKey) {
             readLocalMediaPlaylists(playerPreferences.localVideoPlaylists().get())
@@ -375,10 +379,13 @@ object LocalVideoScreen : Screen() {
                         enabled = RustCoreEngine.normalizeLocalMediaPlaylistName(playlistName).isNotBlank() && videos.orEmpty().isNotEmpty(),
                         onClick = {
                             val name = RustCoreEngine.normalizeLocalMediaPlaylistName(playlistName)
+                            val selectedItems = if (selectedVideoUris.isEmpty()) videos.orEmpty() else
+                                videos.orEmpty().filter { it.uri.toString() in selectedVideoUris }
                             val updated = savedPlaylists.filterNot { it.name.equals(name, ignoreCase = true) } +
-                                LocalMediaPlaylist(name, videos.orEmpty())
+                                LocalMediaPlaylist(name, selectedItems)
                             writeLocalMediaPlaylists(playerPreferences, updated)
                             selectedPlaylist = name
+                            selectedVideoUris = emptySet()
                             playlistName = ""
                             playlistDialogVisible = false
                             refreshKey++
@@ -495,6 +502,11 @@ object LocalVideoScreen : Screen() {
                         IconButton(onClick = { filePicker.launch(arrayOf("video/*", "audio/*", "application/octet-stream")) }) {
                             Icon(Icons.Outlined.FolderOpen, contentDescription = stringResource(TLMR.strings.local_video_pick_file))
                         }
+                        if (selectedVideoUris.isNotEmpty()) {
+                            IconButton(onClick = { selectedVideoUris = emptySet() }) {
+                                Icon(Icons.Outlined.Close, contentDescription = "Clear selection")
+                            }
+                        }
                         IconButton(onClick = { playlistDialogVisible = true }) {
                             Icon(Icons.Outlined.PlaylistAdd, contentDescription = stringResource(TLMR.strings.local_video_save_playlist))
                         }
@@ -506,6 +518,14 @@ object LocalVideoScreen : Screen() {
             },
         ) { contentPadding ->
             Column(modifier = Modifier.fillMaxSize().padding(contentPadding)) {
+            if (selectedVideoUris.isNotEmpty()) {
+                Text(
+                    text = "${selectedVideoUris.size} selected",
+                    modifier = Modifier.padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
             if (searchVisible && hasPermission) {
                 TextField(
                     value = searchQuery,
@@ -617,13 +637,27 @@ object LocalVideoScreen : Screen() {
                             verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
                         ) {
                             items(visibleVideos, key = { it.uri.toString() }) { video ->
-                                LocalVideoGridCard(video = video)
+                                LocalVideoGridCard(
+                                    video = video,
+                                    selected = video.uri.toString() in selectedVideoUris,
+                                    onSelect = {
+                                        val key = video.uri.toString()
+                                        selectedVideoUris = if (key in selectedVideoUris) selectedVideoUris - key else selectedVideoUris + key
+                                    },
+                                )
                             }
                         }
                     } else {
                         LazyColumn(modifier = Modifier.fillMaxSize()) {
                             items(visibleVideos, key = { it.uri.toString() }) { video ->
-                                LocalVideoRow(video = video)
+                                LocalVideoRow(
+                                    video = video,
+                                    selected = video.uri.toString() in selectedVideoUris,
+                                    onSelect = {
+                                        val key = video.uri.toString()
+                                        selectedVideoUris = if (key in selectedVideoUris) selectedVideoUris - key else selectedVideoUris + key
+                                    },
+                                )
                             }
                         }
                     }
@@ -634,15 +668,20 @@ object LocalVideoScreen : Screen() {
     }
 
     @Composable
-    private fun LocalVideoRow(video: LocalVideoItem) {
+    private fun LocalVideoRow(video: LocalVideoItem, selected: Boolean, onSelect: () -> Unit) {
         val context = LocalContext.current
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable {
-                    recordRecentLocalVideo(Injekt.get<PlayerPreferences>(), video)
-                    context.startActivity(PlayerActivity.newFileIntent(context, video.uri, video.title))
-                }
+                .combinedClickable(
+                    onClick = {
+                        if (selected) onSelect() else {
+                            recordRecentLocalVideo(Injekt.get<PlayerPreferences>(), video)
+                            context.startActivity(PlayerActivity.newFileIntent(context, video.uri, video.title))
+                        }
+                    },
+                    onLongClick = onSelect,
+                )
                 .padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
@@ -672,21 +711,30 @@ object LocalVideoScreen : Screen() {
                     modifier = Modifier.secondaryItemAlpha(),
                 )
             }
+            Checkbox(checked = selected, onCheckedChange = { onSelect() })
         }
     }
 
     @Composable
-    private fun LocalVideoGridCard(video: LocalVideoItem) {
+    private fun LocalVideoGridCard(video: LocalVideoItem, selected: Boolean, onSelect: () -> Unit) {
         val context = LocalContext.current
         androidx.compose.material3.ElevatedCard(
-            modifier = Modifier.fillMaxWidth().clickable {
-                recordRecentLocalVideo(Injekt.get<PlayerPreferences>(), video)
-                context.startActivity(PlayerActivity.newFileIntent(context, video.uri, video.title))
-            },
+            modifier = Modifier.fillMaxWidth().combinedClickable(
+                onClick = {
+                    if (selected) onSelect() else {
+                        recordRecentLocalVideo(Injekt.get<PlayerPreferences>(), video)
+                        context.startActivity(PlayerActivity.newFileIntent(context, video.uri, video.title))
+                    }
+                },
+                onLongClick = onSelect,
+            ),
         ) {
             VideoThumbnail(video = video, modifier = Modifier.fillMaxWidth().height(112.dp))
             Column(Modifier.padding(MaterialTheme.padding.small)) {
-                Text(video.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(video.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Checkbox(checked = selected, onCheckedChange = { onSelect() })
+                }
                 Spacer(Modifier.height(2.dp))
                 Text(
                     listOfNotNull(

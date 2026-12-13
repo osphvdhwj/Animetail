@@ -383,6 +383,18 @@ mod backup_order_tests {
     }
 
     #[test]
+    fn matches_backup_identity_by_source_and_url_and_keeps_equal_timestamp_order() {
+        let plan = sort_backup_entry_indices(
+            &[1, 2, 1, 1],
+            &["shared".into(), "shared".into(), "fresh-a".into(), "fresh-b".into()],
+            &[5, 5, 10, 10],
+            &[1],
+            &["shared".into()],
+        );
+        assert_eq!(plan, vec![2, 3, 0, 1]);
+    }
+
+    #[test]
     fn handles_empty_and_mismatched_input_arrays() {
         assert!(sort_backup_entry_indices(&[], &[], &[], &[], &[]).is_empty());
         assert_eq!(

@@ -84,6 +84,40 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.secondaryItemAlpha
 
+private const val RECENT_FOLDER_FILTER = "\u0000recent"
+
+private fun readRecentLocalVideos(encoded: String): List<LocalVideoItem> =
+    encoded.lineSequence().mapNotNull { line ->
+        val parts = line.split('|')
+        if (parts.size != 3) return@mapNotNull null
+        runCatching {
+            LocalVideoItem(
+                uri = Uri.parse(Uri.decode(parts[1])),
+                title = Uri.decode(parts[2]),
+                durationMs = 0L,
+                sizeBytes = 0L,
+                filePath = null,
+                folderName = null,
+                dateAddedSeconds = parts[0].toLong(),
+            )
+        }.getOrNull()
+    }.toList()
+
+private fun recordRecentLocalVideo(preferences: PlayerPreferences, video: LocalVideoItem) {
+    val encodedUri = Uri.encode(video.uri.toString())
+    val encodedTitle = Uri.encode(video.title)
+    val entry = "${System.currentTimeMillis() / 1000}|$encodedUri|$encodedTitle"
+    val history = readRecentLocalVideos(preferences.localVideoRecentHistory().get())
+        .filterNot { it.uri == video.uri }
+        .toMutableList()
+    history.add(0, video)
+    preferences.localVideoRecentHistory().set(
+        (listOf(entry) + history.drop(1).take(29).map {
+            "${it.dateAddedSeconds}|${Uri.encode(it.uri.toString())}|${Uri.encode(it.title)}"
+        }).joinToString("\n"),
+    )
+}
+
 private enum class LocalVideoSortOrder(val key: String, val label: StringResource) {
     RECENT("recent", TLMR.strings.local_video_sort_recent),
     NAME("name", TLMR.strings.local_video_sort_name),
@@ -259,6 +293,10 @@ object LocalVideoScreen : Screen() {
                                     text = { Text(stringResource(TLMR.strings.local_video_all_folders)) },
                                     onClick = { selectedFolder = null; folderMenuExpanded = false },
                                 )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(TLMR.strings.local_video_recently_played)) },
+                                    onClick = { selectedFolder = RECENT_FOLDER_FILTER; folderMenuExpanded = false },
+                                )
                                 videos.orEmpty().mapNotNull { it.folderName }.distinct().sorted().forEach { folder ->
                                     DropdownMenuItem(
                                         text = { Text(folder) },
@@ -342,9 +380,13 @@ object LocalVideoScreen : Screen() {
                 }
 
                 else -> {
-                    val visibleVideos = videos.orEmpty()
+                    val recentVideos = remember(playerPreferences.localVideoRecentHistory().get(), refreshKey) {
+                        readRecentLocalVideos(playerPreferences.localVideoRecentHistory().get())
+                    }
+                    val sourceVideos = if (selectedFolder == RECENT_FOLDER_FILTER) recentVideos else videos.orEmpty()
+                    val visibleVideos = sourceVideos
                         .asSequence()
-                        .filter { selectedFolder == null || it.folderName == selectedFolder }
+                        .filter { selectedFolder == null || selectedFolder == RECENT_FOLDER_FILTER || it.folderName == selectedFolder }
                         .filter { it.title.contains(searchQuery.trim(), ignoreCase = true) }
                         .sortedWith(
                             when (sortOrder) {
@@ -397,7 +439,9 @@ object LocalVideoScreen : Screen() {
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable {
-                    context.startActivity(PlayerActivity.newFileIntent(context, video.uri, video.title))
+                    recordRecentLocalVideo(Injekt.get<PlayerPreferences>(), video)
+                    recordRecentLocalVideo(Injekt.get<PlayerPreferences>(), video)
+                context.startActivity(PlayerActivity.newFileIntent(context, video.uri, video.title))
                 }
                 .padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small),
             verticalAlignment = Alignment.CenterVertically,

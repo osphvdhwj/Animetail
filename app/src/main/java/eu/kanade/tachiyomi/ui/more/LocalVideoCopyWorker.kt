@@ -36,7 +36,6 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
             journal("running", completedSources.size, sources.size, null, treeUri.toString(), sources.joinToString("\n") { it.toString() }, operation)
             preferences.edit().putString("operation_id", operationId).commit()
             setForegroundAsync(foregroundInfo(0, sources.size, "Preparing copy")).get()
-            cleanupAbandonedPartials(applicationContext.contentResolver, treeUri)
             val completed = mutableListOf<String>()
             for (source in sources) {
                 if (isStopped) return Result.retry()
@@ -46,7 +45,13 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
                     continue
                 }
                 journal("running", completedSources.size, sources.size, null, treeUri.toString(), sources.joinToString("\n") { it.toString() }, operation)
-                val destinationName = copyOne(applicationContext.contentResolver, treeUri, source)
+                val destinationName = copyOne(
+                    applicationContext.contentResolver,
+                    treeUri,
+                    source,
+                    operationStore,
+                    operationId,
+                )
                 completed += destinationName
                 completedSources += source.toString()
                 preferences.edit().putString("completed_sources", completedSources.joinToString("\n")).commit()
@@ -119,24 +124,70 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
         editor.apply()
     }
 
-    private fun copyOne(resolver: ContentResolver, treeUri: Uri, sourceUri: Uri): String {
+    private fun copyOne(
+        resolver: ContentResolver,
+        treeUri: Uri,
+        sourceUri: Uri,
+        operationStore: LocalFileOperationStore,
+        operationId: String,
+    ): String {
         require(sourceUri.scheme == "content") { "Only content URIs can be copied in background." }
         val parentId = DocumentsContract.getTreeDocumentId(treeUri)
         val parentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, parentId)
-        val name = resolver.query(sourceUri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-            ?.use { if (it.moveToFirst()) it.getString(0) else null }
-            ?.takeIf { it.isNotBlank() } ?: "video-${System.currentTimeMillis()}"
+        val sourceMetadata = resolver.query(
+            sourceUri,
+            arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
+            null,
+            null,
+            null,
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                cursor.getString(0).orEmpty() to
+                    if (cursor.isNull(1)) null else cursor.getLong(1)
+            } else null
+        }
+        val name = sourceMetadata?.first?.takeIf { it.isNotBlank() }
+            ?: "video-${sourceUri.toString().hashCode().toUInt().toString(16)}"
+        val sourceSize = sourceMetadata?.second
         val existing = childNames(resolver, treeUri, parentId)
         val dot = name.lastIndexOf('.').takeIf { it > 0 } ?: name.length
         val stem = name.substring(0, dot)
         val extension = name.substring(dot)
-        var uniqueName = name
-        var suffix = 1
-        while (uniqueName in existing) { uniqueName = "$stem ($suffix)$extension"; suffix++ }
-        val partialName = ".animetail-partial-${System.currentTimeMillis()}-${uniqueName}"
-        val partial = DocumentsContract.createDocument(resolver, parentUri,
-            resolver.getType(sourceUri) ?: "application/octet-stream", partialName)
-            ?: error("Destination folder refused temporary file creation.")
+        var uniqueName = operationStore.getDestinationName(operationId, sourceUri.toString())
+        if (uniqueName.isNullOrBlank()) {
+            uniqueName = name
+            var suffix = 1
+            while (uniqueName in existing) {
+                uniqueName = "$stem ($suffix)$extension"
+                suffix++
+            }
+            operationStore.reserveDestinationName(operationId, sourceUri.toString(), uniqueName)
+            uniqueName = operationStore.getDestinationName(operationId, sourceUri.toString()) ?: uniqueName
+        }
+
+        if (uniqueName in existing) {
+            val existingUri = findChildDocument(resolver, treeUri, parentId, uniqueName)
+                ?: error("Destination entry exists but cannot be inspected: $uniqueName")
+            val destinationSize = resolver.query(
+                existingUri,
+                arrayOf(DocumentsContract.Document.COLUMN_SIZE),
+                null,
+                null,
+                null,
+            )?.use { cursor ->
+                if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else null
+            }
+            if (sourceSize != null && destinationSize == sourceSize) return uniqueName
+            error("A destination file named '$uniqueName' already exists and could not be verified. No file was overwritten.")
+        }
+
+        val partialName = ".animetail-partial-${operationId.take(8)}-${sourceUri.toString().hashCode().toUInt().toString(16)}"
+        val partial = DocumentsContract.createDocument(
+            resolver,
+            parentUri,
+            resolver.getType(sourceUri) ?: "application/octet-stream",
+            partialName,
+        ) ?: error("Destination provider refused temporary file creation.")
         try {
             val input = resolver.openInputStream(sourceUri) ?: error("Cannot read source file.")
             val output = resolver.openOutputStream(partial, "w") ?: error("Cannot write destination file.")
@@ -148,6 +199,33 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
             runCatching { DocumentsContract.deleteDocument(resolver, partial) }
             throw error
         }
+    }
+
+    private fun findChildDocument(
+        resolver: ContentResolver,
+        treeUri: Uri,
+        parentId: String,
+        displayName: String,
+    ): Uri? {
+        resolver.query(
+            DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentId),
+            arrayOf(
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            ),
+            null,
+            null,
+            null,
+        )?.use { cursor ->
+            val idColumn = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+            val nameColumn = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+            while (cursor.moveToNext()) {
+                if (cursor.getString(nameColumn) == displayName) {
+                    return DocumentsContract.buildDocumentUriUsingTree(treeUri, cursor.getString(idColumn))
+                }
+            }
+        }
+        return null
     }
 
     private fun childNames(resolver: ContentResolver, treeUri: Uri, parentId: String): MutableSet<String> {

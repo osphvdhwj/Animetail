@@ -78,11 +78,18 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
             journal("needs_permission", applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString("completed_sources", "").orEmpty().lineSequence().count { it.isNotBlank() }, sources.size, error.message, treeUri.toString(), sources.joinToString("\n") { it.toString() }, operation)
             Result.failure(workDataOf(KEY_ERROR to (error.message ?: "Storage permission was revoked")))
         } catch (error: Exception) {
-            journal("interrupted", applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString("completed_sources", "").orEmpty().lineSequence().count { it.isNotBlank() }, sources.size, error.message, treeUri.toString(), sources.joinToString("\n") { it.toString() }, operation)
-            if (runAttemptCount < 3) Result.retry()
-            else Result.failure(workDataOf(KEY_ERROR to (error.message ?: "Copy failed")))
+            if (isStopped) {
+                Result.retry()
+            } else {
+                journal("interrupted", operationStoreCompletedCount(operationId), sources.size, error.message, treeUri.toString(), sources.joinToString("\n") { it.toString() }, operation)
+                if (runAttemptCount < 3) Result.retry()
+                else Result.failure(workDataOf(KEY_ERROR to (error.message ?: "Copy failed")))
+            }
         }
     }
+
+    private fun operationStoreCompletedCount(operationId: String): Int =
+        runCatching { LocalFileOperationStore(applicationContext).getCompletedSources(operationId).size }.getOrDefault(0)
 
     private fun foregroundInfo(done: Int, total: Int, current: String): ForegroundInfo {
         val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -194,7 +201,18 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
         try {
             val input = resolver.openInputStream(sourceUri) ?: error("Cannot read source file.")
             val output = resolver.openOutputStream(partial, "w") ?: error("Cannot write destination file.")
-            input.use { source -> output.use { target -> source.copyTo(target); target.flush() } }
+            input.use { source ->
+                output.use { target ->
+                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                    while (true) {
+                        if (isStopped) throw java.io.InterruptedIOException("File operation cancelled")
+                        val count = source.read(buffer)
+                        if (count < 0) break
+                        target.write(buffer, 0, count)
+                    }
+                    target.flush()
+                }
+            }
             DocumentsContract.renameDocument(resolver, partial, uniqueName)
                 ?: error("Destination provider could not finalize the copied file.")
             return uniqueName

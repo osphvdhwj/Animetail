@@ -51,7 +51,7 @@ object RustDomainBridge {
         val count = itemCount.coerceAtLeast(0)
         if (onlyUnread) return currentIndex.coerceAtLeast(0).coerceAtMost(count)
         if (currentIndex < 0) return 1.coerceAtMost(count)
-        return (currentIndex + if (currentComplete) 1 else 0).coerceIn(0, count)
+        return (if (currentComplete && currentIndex == Int.MAX_VALUE) Int.MAX_VALUE else currentIndex + if (currentComplete) 1 else 0).coerceIn(0, count)
     }
 
     fun missingChaptersCount(numbers: List<Double>): Int {

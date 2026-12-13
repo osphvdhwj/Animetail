@@ -32,8 +32,21 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
                 setProgressAsync(workDataOf(KEY_COMPLETED to completed.size, KEY_TOTAL to sources.size))
                 setForegroundAsync(foregroundInfo(completed.size, sources.size, completed.last())).get()
             }
-            journal("completed", completed.size, sources.size, null)
-            Result.success(workDataOf(KEY_COMPLETED to completed.size, KEY_TOTAL to sources.size))
+            val operation = inputData.getString(KEY_OPERATION) ?: OPERATION_COPY
+            journal(
+                if (operation == OPERATION_MOVE) "awaiting_delete_consent" else "completed",
+                completed.size,
+                sources.size,
+                null,
+                treeUri.toString(),
+                sources.joinToString("\n") { it.toString() },
+            )
+            Result.success(workDataOf(
+                KEY_COMPLETED to completed.size,
+                KEY_TOTAL to sources.size,
+                KEY_OPERATION to operation,
+                KEY_SOURCE_URIS to sources.joinToString("\n") { it.toString() },
+            ))
         } catch (error: SecurityException) {
             journal("needs_permission", 0, sources.size, error.message)
             Result.failure(workDataOf(KEY_ERROR to (error.message ?: "Storage permission was revoked")))
@@ -62,10 +75,19 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
         } else ForegroundInfo(NOTIFICATION_ID, notification)
     }
 
-    private fun journal(state: String, completed: Int, total: Int, error: String?) {
+    private fun journal(
+        state: String,
+        completed: Int,
+        total: Int,
+        error: String?,
+        treeUri: String = "",
+        sourceUris: String = "",
+    ) {
         applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
             .putString("state", state).putInt("completed", completed).putInt("total", total)
-            .putString("error", error).putLong("updated_at", System.currentTimeMillis()).apply()
+            .putString("error", error).putString("tree_uri", treeUri)
+            .putString("source_uris", sourceUris)
+            .putLong("updated_at", System.currentTimeMillis()).apply()
     }
 
     private fun copyOne(resolver: ContentResolver, treeUri: Uri, sourceUri: Uri): String {
@@ -133,13 +155,17 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
         const val KEY_COMPLETED = "completed"
         const val KEY_TOTAL = "total"
         const val KEY_ERROR = "error"
+        const val KEY_OPERATION = "operation"
+        const val OPERATION_COPY = "copy"
+        const val OPERATION_MOVE = "move"
         const val CHANNEL_ID = "local_file_operations"
         const val NOTIFICATION_ID = 7314
         const val PREFS_NAME = "local_file_operation_journal"
 
-        fun input(treeUri: String, sourceUris: List<String>): Data = Data.Builder()
+        fun input(treeUri: String, sourceUris: List<String>, operation: String = OPERATION_COPY): Data = Data.Builder()
             .putString(KEY_TREE_URI, treeUri)
             .putStringArray(KEY_SOURCE_URIS, sourceUris.distinct().toTypedArray())
+            .putString(KEY_OPERATION, operation)
             .build()
     }
 }

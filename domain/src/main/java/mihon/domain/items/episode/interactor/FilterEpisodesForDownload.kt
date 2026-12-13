@@ -56,19 +56,12 @@ class FilterEpisodesForDownload(
         val categories = getCategories.await(id).map { it.id }.ifEmpty { listOf(DEFAULT_CATEGORY_ID) }
         val includedCategories = downloadPreferences.downloadNewEpisodeCategories.get().map { it.toLong() }
         val excludedCategories = downloadPreferences.downloadNewEpisodeCategoriesExclude.get().map { it.toLong() }
-        return when {
-            // Default Download from all categories
-            includedCategories.isEmpty() && excludedCategories.isEmpty() -> true
-
-            // In excluded category
-            categories.any { it in excludedCategories } -> false
-
-            // Included category not selected
-            includedCategories.isEmpty() -> true
-
-            // In included category
-            else -> categories.any { it in includedCategories }
-        }
+        return RustDomainBridge.shouldDownloadNewItems(
+            favorite = favorite,
+            categoryIds = categories.toLongArray(),
+            includedCategoryIds = includedCategories.toLongArray(),
+            excludedCategoryIds = excludedCategories.toLongArray(),
+        )
     }
 
     companion object {

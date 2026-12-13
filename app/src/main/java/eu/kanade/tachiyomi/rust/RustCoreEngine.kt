@@ -95,7 +95,7 @@ object RustCoreEngine {
         minScore: Float = 0f,
     ): IntArray {
         if (query.isBlank() || candidates.isEmpty()) return IntArray(0)
-        nativeRankIndices(query, candidates.toTypedArray(), minScore)
+        return nativeRankIndices(query, candidates.toTypedArray(), minScore)
     }
 
     fun rankIndices(
@@ -104,7 +104,7 @@ object RustCoreEngine {
         minScore: Float = 0f,
     ): IntArray {
         if (query.isBlank() || candidates.isEmpty()) return IntArray(0)
-        nativeRankIndices(query, candidates, minScore)
+        return nativeRankIndices(query, candidates, minScore)
     }
 
     fun canonicalTitle(raw: String): String {

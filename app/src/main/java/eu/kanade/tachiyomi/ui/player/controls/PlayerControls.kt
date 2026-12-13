@@ -143,6 +143,7 @@ fun PlayerControls(
     var localQueueItems by remember { mutableStateOf(playerActivity.getLocalPlaybackQueue()) }
     val localQueueVersion by playerActivity.localPlaybackQueueVersion.collectAsState()
     LaunchedEffect(localQueueVersion) { localQueueItems = playerActivity.getLocalPlaybackQueue() }
+    val currentLocalQueuePosition by playerActivity.localPlaybackQueuePosition.collectAsState()
     var showLocalQueueSheet by remember { mutableStateOf(false) }
     val castState by castManager.castState.collectAsState()
 
@@ -1031,16 +1032,24 @@ fun PlayerControls(
                 )
                 LazyColumn(modifier = Modifier.heightIn(max = 440.dp)) {
                     itemsIndexed(localQueueItems, key = { index, uri -> "$index:$uri" }) { index, uri ->
+                        val isCurrent = index == currentLocalQueuePosition
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(vertical = MaterialTheme.padding.extraSmall),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = "${index + 1}. ${uri.lastPathSegment?.substringAfterLast('/') ?: uri}",
+                                text = buildString {
+                                    append(if (isCurrent) "▶ " else "")
+                                    append(index + 1)
+                                    append(". ")
+                                    append(uri.lastPathSegment?.substringAfterLast('/') ?: uri)
+                                    if (isCurrent) append("  •  Playing")
+                                },
                                 modifier = Modifier.weight(1f),
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.bodyMedium,
+                                color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                             )
                             TextButton(
                                 enabled = index > 0,

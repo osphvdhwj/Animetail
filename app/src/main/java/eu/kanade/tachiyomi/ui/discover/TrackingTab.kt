@@ -1006,7 +1006,6 @@ data object TrackingTab : VoyagerTab {
                                         tags = tags,
                                     )
                                 },
-                                onUpdateDetails = screenModel::updateOfflineTrackerDetails,
                                 onRemoveEntry = screenModel::removeOfflineTrackerEntry,
                             )
                         }

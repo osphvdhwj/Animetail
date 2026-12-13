@@ -49,7 +49,7 @@ pub fn top_value_counts(values: &[String], top_n: usize) -> Vec<(String, i32)> {
 pub fn score_histogram_10(scores: &[f64]) -> [i32; 10] {
     let mut hist = [0i32; 10];
     for &s in scores {
-        if s.is_nan() || s <= 0.0 {
+        if !s.is_finite() || s <= 0.0 {
             continue;
         }
         let bucket = (s as i32).clamp(1, 10) as usize;
@@ -82,7 +82,10 @@ mod tests {
 
     #[test]
     fn computes_10_point_score_histogram() {
-        let scores = vec![8.5, 8.1, 10.0, 0.0, f64::NAN, 12.0, 1.0];
+        let scores = vec![
+            8.5, 8.1, 10.0, 0.0, f64::NAN, 12.0, 1.0,
+            f64::INFINITY, f64::NEG_INFINITY,
+        ];
         assert_eq!(score_histogram_10(&scores), [1, 0, 0, 0, 0, 0, 0, 2, 0, 2]);
     }
 }

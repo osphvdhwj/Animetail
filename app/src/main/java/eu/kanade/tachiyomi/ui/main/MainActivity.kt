@@ -206,13 +206,14 @@ class MainActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         registerSecureActivity(this)
-        graph.inject(this)
         val isLaunch = savedInstanceState == null
 
-        // Prevent splash screen showing up on configuration changes
+        // Install the system splash before dependency injection or other app initialization.
+        // This lets Android cover the full launch path instead of showing a blank window first.
         val splashScreen = if (isLaunch) installSplashScreen() else null
 
         super.onCreate(savedInstanceState)
+        graph.inject(this)
 
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),

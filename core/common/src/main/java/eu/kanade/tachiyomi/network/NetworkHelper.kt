@@ -28,7 +28,7 @@ class NetworkHelper(
 
     val cookieJar = AndroidCookieJar()
 
-    private val clientBuilder: OkHttpClient.Builder = run {
+    private val clientBuilder: OkHttpClient.Builder by lazy {
         val builder = OkHttpClient.Builder()
             .cookieJar(cookieJar)
             .connectTimeout(30.seconds)
@@ -116,18 +116,20 @@ class NetworkHelper(
         }
     }
 
-    val client = clientBuilder
+    val client: OkHttpClient by lazy {
+        clientBuilder
         .addInterceptor(
             CloudflareInterceptor(context, cookieJar, preferences, scope) { defaultUserAgentProvider() },
         )
         .build()
+    }
 
     /**
      * @deprecated Since extension-lib 1.5
      */
     @Deprecated("The regular client handles Cloudflare by default")
     @Suppress("UNUSED")
-    val cloudflareClient: OkHttpClient = client
+    val cloudflareClient: OkHttpClient by lazy { client }
 
     fun defaultUserAgentProvider() = preferences.defaultUserAgent.get().trim()
 }

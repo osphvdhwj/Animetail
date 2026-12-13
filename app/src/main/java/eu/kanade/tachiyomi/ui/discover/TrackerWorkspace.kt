@@ -64,7 +64,7 @@ internal fun TrackerWorkspaceNavigation(
                 horizontal = DS.Spacing.screenHorizontal,
                 vertical = DS.Spacing.xs,
             ),
-        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.inline),
     ) {
         TrackerWorkspacePage.entries.forEach { page ->
             val isSelected = selected == page
@@ -168,7 +168,7 @@ internal fun TrackerOverviewScreen(
         item {
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.md),
-                verticalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.inline),
             ) {
                 Text("Your tracking", style = MaterialTheme.typography.titleLarge)
                 Text(
@@ -641,7 +641,7 @@ internal fun TrackerServicesScreen(
         }
         LazyColumn(
             modifier = Modifier.fillMaxSize().weight(1f),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = DS.Spacing.md, vertical = DS.Spacing.tight),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = DS.Spacing.md, vertical = DS.Spacing.inline),
             verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
         ) {
             items(capabilities, key = { it.trackerId }) { service ->
@@ -1016,7 +1016,7 @@ internal fun TrackerSyncScreen(
                 }
                 item(key = "history_outcome_filter") {
                     Row(
-                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = DS.Spacing.tight),
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = DS.Spacing.inline),
                         horizontalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
                     ) {
                         listOf("ALL", "SUCCESS", "FAILED").forEach { outcome ->
@@ -1045,7 +1045,7 @@ internal fun TrackerSyncScreen(
                     }
                 } else {
                     items(visibleHistory, key = { it.id }) { item ->
-                        Column(Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.tight, vertical = 10.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.inline, vertical = 10.dp)) {
                             Row(
                                 Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,

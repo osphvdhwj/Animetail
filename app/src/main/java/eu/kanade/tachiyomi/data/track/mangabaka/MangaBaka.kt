@@ -157,8 +157,9 @@ class MangaBaka(id: Long) :
             scorePreference.set(scoreType)
             saveDisplayUsername(currentUser.nickname ?: currentUser.preferredUsername ?: currentUser.id)
             saveCredentials("user", oauth.accessToken)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             interceptor.setAuth(previousOAuth)
+            if (e is kotlinx.coroutines.CancellationException) throw e
         }
     }
 

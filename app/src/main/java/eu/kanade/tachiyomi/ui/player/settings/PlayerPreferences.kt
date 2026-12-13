@@ -98,6 +98,7 @@ class PlayerPreferences(
     // Local video browser
     fun localVideoGridView() = preferenceStore.getBoolean("pref_local_video_grid_view", false)
     fun localVideoSortOrder() = preferenceStore.getString("pref_local_video_sort_order", "recent")
+    fun localVideoRecentHistory() = preferenceStore.getString("pref_local_video_recent_history", "")
 
     // Non-preferences
 

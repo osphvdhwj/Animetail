@@ -30,9 +30,9 @@ class MangaCoverCache(private val context: Context) {
     /**
      * Cache directory used for cache management.
      */
-    private val cacheDir = getCacheDir(COVERS_DIR)
+    private val cacheDir by lazy { getCacheDir(COVERS_DIR) }
 
-    private val customCoverCacheDir = getCacheDir(CUSTOM_COVERS_DIR)
+    private val customCoverCacheDir by lazy { getCacheDir(CUSTOM_COVERS_DIR) }
 
     /**
      * Returns the cover from cache.

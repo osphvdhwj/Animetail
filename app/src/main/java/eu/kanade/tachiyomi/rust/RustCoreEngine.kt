@@ -1106,7 +1106,7 @@ object RustCoreEngine {
 
     fun anilistIndexToScore(index: Int, scoreType: String): Double =
         nativeAnilistIndexToScore(index, scoreType).takeIf { it.isFinite() }
-            ?: throw IllegalArgumentException("Unknown AniList score type: $scoreType")
+            ?: throw IllegalArgumentException("Invalid AniList score index or unsupported score type: $index / $scoreType")
 
     fun anilistDisplayScore(score: Double, scoreType: String): String? {
         if (scoreType != "POINT_5" && scoreType != "POINT_3") return null

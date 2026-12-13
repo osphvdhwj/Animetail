@@ -99,6 +99,33 @@ internal class LocalFileOperationStore(context: Context) :
     }
 
     @Synchronized
+    fun getDestinationName(id: String, sourceUri: String): String? {
+        readableDatabase.query(
+            "operation_sources",
+            arrayOf("destination_name"),
+            "operation_id = ? AND source_uri = ?",
+            arrayOf(id, sourceUri),
+            null,
+            null,
+            null,
+        ).use { cursor ->
+            if (cursor.moveToFirst()) return cursor.getString(0)
+        }
+        return null
+    }
+
+    @Synchronized
+    fun reserveDestinationName(id: String, sourceUri: String, destinationName: String) {
+        val values = ContentValues().apply { put("destination_name", destinationName) }
+        writableDatabase.update(
+            "operation_sources",
+            values,
+            "operation_id = ? AND source_uri = ? AND (destination_name IS NULL OR destination_name = '')",
+            arrayOf(id, sourceUri),
+        )
+    }
+
+    @Synchronized
     fun markSourceCompleted(id: String, sourceUri: String, destinationName: String) {
         val db = writableDatabase
         val source = ContentValues().apply {

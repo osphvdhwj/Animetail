@@ -739,15 +739,7 @@ object RustCoreEngine {
         dragAmount: Float,
         sensPercent: Int,
     ): HorizontalSeekResult {
-        val raw = if (!isNativeActive) {
-            evaluateHorizontalSeekDragKotlin(startPosSec, currentPosSec, durationSec, startX, curX, dragAmount, sensPercent)
-        } else {
-            try {
-                nativeEvaluateHorizontalSeekDrag(startPosSec, currentPosSec, durationSec, startX, curX, dragAmount, sensPercent)
-            } catch (_: UnsatisfiedLinkError) {
-                evaluateHorizontalSeekDragKotlin(startPosSec, currentPosSec, durationSec, startX, curX, dragAmount, sensPercent)
-            }
-        }
+        val raw = nativeEvaluateHorizontalSeekDrag(startPosSec, currentPosSec, durationSec, startX, curX, dragAmount, sensPercent)
         return HorizontalSeekResult(
             shouldApply = raw.getOrElse(0) { 0 } == 1,
             targetSec = raw.getOrElse(1) { startPosSec.coerceAtLeast(0) },
@@ -767,12 +759,7 @@ object RustCoreEngine {
     ): IntArray = RustPlaybackGestureFallback.evaluateHorizontalSeekDragKotlin(startPosSec, currentPosSec, durationSec, startX, curX, dragAmount, sensPercent)
 
     fun evaluateHoldSpeedDrag(startSpeedIdx: Int, startX: Float, curX: Float, speedsLen: Int): Int {
-        if (!isNativeActive) return evaluateHoldSpeedDragKotlin(startSpeedIdx, startX, curX, speedsLen)
-        return try {
-            nativeEvaluateHoldSpeedDrag(startSpeedIdx, startX, curX, speedsLen)
-        } catch (_: UnsatisfiedLinkError) {
-            evaluateHoldSpeedDragKotlin(startSpeedIdx, startX, curX, speedsLen)
-        }
+        return nativeEvaluateHoldSpeedDrag(startSpeedIdx, startX, curX, speedsLen)
     }
 
     @VisibleForTesting
@@ -793,24 +780,10 @@ object RustCoreEngine {
         deltaY: Float,
         sensPercent: Int,
     ): VerticalDragResult {
-        val raw = if (!isNativeActive) {
-            evaluateVerticalDragKotlin(
-                isBrightness, origBrightness, origVol, origMpvVol, curVol, curMpvVol,
-                maxVol, boostCap, startY, mpvStartY, curY, deltaY, sensPercent,
-            )
-        } else {
-            try {
-                nativeEvaluateVerticalDrag(
-                    isBrightness, origBrightness, origVol, origMpvVol, curVol, curMpvVol,
-                    maxVol, boostCap, startY, mpvStartY, curY, deltaY, sensPercent,
-                )
-            } catch (_: UnsatisfiedLinkError) {
-                evaluateVerticalDragKotlin(
-                    isBrightness, origBrightness, origVol, origMpvVol, curVol, curMpvVol,
-                    maxVol, boostCap, startY, mpvStartY, curY, deltaY, sensPercent,
-                )
-            }
-        }
+        val raw = nativeEvaluateVerticalDrag(
+            isBrightness, origBrightness, origVol, origMpvVol, curVol, curMpvVol,
+            maxVol, boostCap, startY, mpvStartY, curY, deltaY, sensPercent,
+        )
         return VerticalDragResult(
             mode = raw.getOrElse(0) { 0f }.toInt(),
             value = raw.getOrElse(1) { 0f },
@@ -837,12 +810,7 @@ object RustCoreEngine {
     ): FloatArray = RustPlaybackGestureFallback.evaluateVerticalDragKotlin(isBrightness, origBrightness, origVol, origMpvVol, curVol, curMpvVol, maxVol, boostCap, startY, mpvStartY, curY, deltaY, sensPercent)
 
     fun computePinchZoomLog2(currentZoomLog2: Double, zoomFactor: Float): Double {
-        if (!isNativeActive) return computePinchZoomLog2Kotlin(currentZoomLog2, zoomFactor)
-        return try {
-            nativeComputePinchZoomLog2(currentZoomLog2, zoomFactor)
-        } catch (_: UnsatisfiedLinkError) {
-            computePinchZoomLog2Kotlin(currentZoomLog2, zoomFactor)
-        }
+        return nativeComputePinchZoomLog2(currentZoomLog2, zoomFactor)
     }
 
     @VisibleForTesting
@@ -855,15 +823,7 @@ object RustCoreEngine {
         value: Int,
         isAbsolute: Boolean,
     ): SeekAccumResult {
-        val raw = if (!isNativeActive) {
-            evaluateSeekAccumulationKotlin(posSec, durationSec, currentAccum, value, isAbsolute)
-        } else {
-            try {
-                nativeEvaluateSeekAccumulation(posSec, durationSec, currentAccum, value, isAbsolute)
-            } catch (_: UnsatisfiedLinkError) {
-                evaluateSeekAccumulationKotlin(posSec, durationSec, currentAccum, value, isAbsolute)
-            }
-        }
+        val raw = nativeEvaluateSeekAccumulation(posSec, durationSec, currentAccum, value, isAbsolute)
         return SeekAccumResult(
             nextAccum = raw.getOrElse(0) { 0 },
             isForward = raw.getOrElse(1) { 0 } == 1,
@@ -882,12 +842,7 @@ object RustCoreEngine {
 
     fun findThumbnailTileIndex(sortedTimesMs: LongArray, targetMs: Long): Int {
         if (sortedTimesMs.isEmpty()) return -1
-        if (!isNativeActive) return findThumbnailTileIndexKotlin(sortedTimesMs, targetMs)
-        return try {
-            nativeFindThumbnailTileIndex(sortedTimesMs, targetMs)
-        } catch (_: UnsatisfiedLinkError) {
-            findThumbnailTileIndexKotlin(sortedTimesMs, targetMs)
-        }
+        return nativeFindThumbnailTileIndex(sortedTimesMs, targetMs)
     }
 
     @VisibleForTesting
@@ -901,15 +856,7 @@ object RustCoreEngine {
         states: IntArray,
     ): Pair<Int, Int> {
         if (hosterIndices.isEmpty()) return Pair(-1, -1)
-        val raw = if (!isNativeActive) {
-            selectBestHosterVideoKotlin(hosterIndices, videoIndices, preferred, hasUrl, states)
-        } else {
-            try {
-                nativeSelectBestHosterVideo(hosterIndices, videoIndices, preferred, hasUrl, states)
-            } catch (_: UnsatisfiedLinkError) {
-                selectBestHosterVideoKotlin(hosterIndices, videoIndices, preferred, hasUrl, states)
-            }
-        }
+        val raw = nativeSelectBestHosterVideo(hosterIndices, videoIndices, preferred, hasUrl, states)
         return Pair(raw.getOrElse(0) { -1 }, raw.getOrElse(1) { -1 })
     }
 
@@ -932,23 +879,10 @@ object RustCoreEngine {
         fillermarkedMode: Int,
     ): IntArray {
         if (episodeIds.isEmpty()) return IntArray(0)
-        if (!isNativeActive) {
-            return filterPlaylistIndicesKotlin(
-                episodeIds, flagsBitmask, selectedEpisodeId,
-                unseenMode, downloadedMode, bookmarkedMode, fillermarkedMode,
-            )
-        }
-        return try {
-            nativeFilterPlaylistIndices(
-                episodeIds, flagsBitmask, selectedEpisodeId,
-                unseenMode, downloadedMode, bookmarkedMode, fillermarkedMode,
-            )
-        } catch (_: UnsatisfiedLinkError) {
-            filterPlaylistIndicesKotlin(
-                episodeIds, flagsBitmask, selectedEpisodeId,
-                unseenMode, downloadedMode, bookmarkedMode, fillermarkedMode,
-            )
-        }
+        return nativeFilterPlaylistIndices(
+            episodeIds, flagsBitmask, selectedEpisodeId,
+            unseenMode, downloadedMode, bookmarkedMode, fillermarkedMode,
+        )
     }
 
     @VisibleForTesting
@@ -973,24 +907,10 @@ object RustCoreEngine {
         markDupEnabled: Boolean,
         isNetworkStream: Boolean,
     ): PostCompleteDecision {
-        val raw = if (!isNativeActive) {
-            evaluatePostCompleteDecisionsKotlin(
-                currentEpIdx, playlistLen, removeAfterSeenSlots, downloadAheadAmount,
-                incognito, hasTrackers, autoUpdateTrack, markDupEnabled, isNetworkStream,
-            )
-        } else {
-            try {
-                nativeEvaluatePostCompleteDecisions(
-                    currentEpIdx, playlistLen, removeAfterSeenSlots, downloadAheadAmount,
-                    incognito, hasTrackers, autoUpdateTrack, markDupEnabled, isNetworkStream,
-                )
-            } catch (_: UnsatisfiedLinkError) {
-                evaluatePostCompleteDecisionsKotlin(
-                    currentEpIdx, playlistLen, removeAfterSeenSlots, downloadAheadAmount,
-                    incognito, hasTrackers, autoUpdateTrack, markDupEnabled, isNetworkStream,
-                )
-            }
-        }
+        val raw = nativeEvaluatePostCompleteDecisions(
+            currentEpIdx, playlistLen, removeAfterSeenSlots, downloadAheadAmount,
+            incognito, hasTrackers, autoUpdateTrack, markDupEnabled, isNetworkStream,
+        )
         return PostCompleteDecision(
             shouldUpdateTrack = raw.getOrElse(0) { 0 } == 1,
             deleteTargetIndex = raw.getOrElse(1) { -1 },
@@ -1013,12 +933,7 @@ object RustCoreEngine {
     ): IntArray = RustPlaybackInteractionFallback.evaluatePostCompleteDecisionsKotlin(currentEpIdx, playlistLen, removeAfterSeenSlots, downloadAheadAmount, incognito, hasTrackers, autoUpdateTrack, markDupEnabled, isNetworkStream)
 
     fun computeSkipIntroLength(defaultLen: Int, animeLen: Int, disableSkip: Boolean): Int {
-        if (!isNativeActive) return computeSkipIntroLengthKotlin(defaultLen, animeLen, disableSkip)
-        return try {
-            nativeComputeSkipIntroLength(defaultLen, animeLen, disableSkip)
-        } catch (_: UnsatisfiedLinkError) {
-            computeSkipIntroLengthKotlin(defaultLen, animeLen, disableSkip)
-        }
+        return nativeComputeSkipIntroLength(defaultLen, animeLen, disableSkip)
     }
 
     @VisibleForTesting

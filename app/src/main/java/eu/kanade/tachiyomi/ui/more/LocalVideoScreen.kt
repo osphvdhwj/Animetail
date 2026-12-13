@@ -725,7 +725,7 @@ object LocalVideoScreen : Screen() {
         androidx.compose.material3.ElevatedCard(
             modifier = Modifier.fillMaxWidth().combinedClickable(
                 onClick = {
-                    if (selected) onSelect() else {
+                    if (selected || selectedVideoUris.isNotEmpty()) onSelect() else {
                         recordRecentLocalVideo(Injekt.get<PlayerPreferences>(), video)
                         context.startActivity(PlayerActivity.newFileIntent(context, video.uri, video.title))
                     }

@@ -467,7 +467,7 @@ object LocalVideoScreen : Screen() {
                                             text = { Text(stringResource(TLMR.strings.local_video_play_playlist)) },
                                             onClick = {
                                                 folderMenuExpanded = false
-                                                val queue = playlist.items.map { it.uri }
+                                                val queue = RustCoreEngine.orderLocalMediaPlaylistUris(playlist.items.map { it.uri.toString() }).map(Uri::parse)
                                                 queue.firstOrNull()?.let { first ->
                                                     context.startActivity(PlayerActivity.newFileIntent(context, first, playlist.items.first().title, queue))
                                                 }

@@ -46,6 +46,7 @@ import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.tachiyomi.data.track.EnhancedAnimeTracker
 import eu.kanade.tachiyomi.data.track.EnhancedMangaTracker
 import eu.kanade.tachiyomi.data.track.Tracker
+import eu.kanade.tachiyomi.data.discover.tracking.scheduleTrackerSync
 import eu.kanade.tachiyomi.data.track.anilist.AnilistApi
 import eu.kanade.tachiyomi.data.track.bangumi.BangumiApi
 import eu.kanade.tachiyomi.data.track.hikka.HikkaApi
@@ -280,7 +281,10 @@ object SettingsTrackingScreen : SearchableSettings {
                         .map { service ->
                             Preference.PreferenceItem.TrackerPreference(
                                 tracker = service,
-                                login = { (service as EnhancedMangaTracker).loginNoop() },
+                                login = {
+                                    (service as EnhancedMangaTracker).loginNoop()
+                                    scheduleTrackerSync(context)
+                                },
                                 logout = service::logout,
                             )
                         } +
@@ -288,7 +292,10 @@ object SettingsTrackingScreen : SearchableSettings {
                             .map { service ->
                                 Preference.PreferenceItem.TrackerPreference(
                                     tracker = service,
-                                    login = { (service as EnhancedAnimeTracker).loginNoop() },
+                                    login = {
+                                    (service as EnhancedAnimeTracker).loginNoop()
+                                    scheduleTrackerSync(context)
+                                },
                                     logout = service::logout,
                                 )
                             } +
@@ -406,6 +413,7 @@ object SettingsTrackingScreen : SearchableSettings {
     ): Boolean {
         return try {
             tracker.login(username, password)
+            scheduleTrackerSync(context)
             withUIContext { context.toast(MR.strings.login_success) }
             true
         } catch (e: Throwable) {
@@ -442,6 +450,7 @@ object SettingsTrackingScreen : SearchableSettings {
                         modifier = Modifier.weight(1f),
                         onClick = {
                             tracker.logout()
+                            scheduleTrackerSync(context)
                             onDismissRequest()
                             context.toast(MR.strings.logout_success)
                         },
@@ -519,6 +528,7 @@ private fun TrackingApiKeyDialog(
 
                             if (ok) {
                                 trackPreferences.setApiKey(tracker, keyText)
+                                scheduleTrackerSync(context)
                                 withUIContext {
                                     onDismissRequest()
                                     context.toast(MR.strings.login_success)
@@ -543,6 +553,7 @@ private fun TrackingApiKeyDialog(
                     onClick = {
                         trackPreferences.trackApiKey(tracker).set("")
                         tracker.logout()
+                        scheduleTrackerSync(context)
                         onDismissRequest()
                         context.toast(MR.strings.logout_success)
                     },

@@ -213,7 +213,9 @@ pub fn plan_track_progress_updates(
 pub fn continuous_progress(entry_numbers: &[f64], seen_flags: &[i32]) -> f64 {
     let mut progress = 0.0;
     for (number, seen) in entry_numbers.iter().zip(seen_flags.iter()) {
-        if (*seen & 1) == 0 { break; }
+        // A seen row without a finite recognized number cannot extend a contiguous
+        // progress prefix. Never let NaN/Infinity poison the value sent to trackers.
+        if (*seen & 1) == 0 || !number.is_finite() { break; }
         progress = *number;
     }
     progress
@@ -237,6 +239,9 @@ mod tests {
         assert_eq!(continuous_progress(&[1.0, 2.0, 3.0, 4.0], &[1, 1, 0, 1]), 2.0);
         assert_eq!(continuous_progress(&[1.0, 2.0], &[0, 1]), 0.0);
         assert_eq!(continuous_progress(&[1.0, 2.0], &[1]), 1.0);
+        assert_eq!(continuous_progress(&[f64::NAN, 2.0], &[1, 1]), 0.0);
+        assert_eq!(continuous_progress(&[1.0, f64::INFINITY, 3.0], &[1, 1, 1]), 1.0);
+        assert_eq!(continuous_progress(&[1.0, f64::NAN, 3.0], &[1, 1, 1]), 1.0);
         assert_eq!(continuous_progress(&[], &[]), 0.0);
     }
 

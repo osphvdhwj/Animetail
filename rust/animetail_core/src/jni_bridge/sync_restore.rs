@@ -113,3 +113,28 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativePlanRe
     }))
     .unwrap_or(std::ptr::null_mut())
 }
+
+
+#[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeSortBackupEntryIndices<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    backup_source_ids: JLongArray<'local>,
+    backup_urls: JObjectArray<'local>,
+    backup_modified_at: JLongArray<'local>,
+    local_source_ids: JLongArray<'local>,
+    local_urls: JObjectArray<'local>,
+) -> jintArray {
+    catch_unwind(AssertUnwindSafe(|| {
+        let backup_sources = collect_jlong_array(&env, &backup_source_ids);
+        let backup_urls = collect_jstring_array(&mut env, &backup_urls);
+        let modified = collect_jlong_array(&env, &backup_modified_at);
+        let local_sources = collect_jlong_array(&env, &local_source_ids);
+        let local_urls = collect_jstring_array(&mut env, &local_urls);
+        let result = sync::sort_backup_entry_indices(
+            &backup_sources, &backup_urls, &modified, &local_sources, &local_urls,
+        );
+        int_slice_to_jint_array(&env, &result)
+    }))
+    .unwrap_or(std::ptr::null_mut())
+}

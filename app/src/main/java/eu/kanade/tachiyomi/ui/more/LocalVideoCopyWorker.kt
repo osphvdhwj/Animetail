@@ -22,9 +22,11 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
         val sources = inputData.getStringArray(KEY_SOURCE_URIS)?.map(Uri::parse)?.distinct().orEmpty()
         if (treeUri.scheme != "content" || sources.isEmpty()) return Result.failure()
         val operation = inputData.getString(KEY_OPERATION) ?: OPERATION_COPY
+        val operationId = inputData.getString(KEY_OPERATION_ID) ?: params.id.toString()
         return try {
             val preferences = applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val sameBatch = preferences.getString("source_uris", null) == sources.joinToString("\n") { it.toString() } &&
+            val sameBatch = preferences.getString("operation_id", null) == operationId &&
+                preferences.getString("source_uris", null) == sources.joinToString("\n") { it.toString() } &&
                 preferences.getString("tree_uri", null) == treeUri.toString() &&
                 preferences.getString("operation", null) == operation
             val completedSources = if (sameBatch) {
@@ -35,6 +37,7 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
                 mutableSetOf()
             }
             journal("running", completedSources.size, sources.size, null, treeUri.toString(), sources.joinToString("\n") { it.toString() }, operation)
+            preferences.edit().putString("operation_id", operationId).commit()
             setForegroundAsync(foregroundInfo(0, sources.size, "Preparing copy")).get()
             cleanupAbandonedPartials(applicationContext.contentResolver, treeUri)
             val completed = mutableListOf<String>()
@@ -182,6 +185,7 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
         const val KEY_TOTAL = "total"
         const val KEY_ERROR = "error"
         const val KEY_OPERATION = "operation"
+        const val KEY_OPERATION_ID = "operation_id"
         const val OPERATION_COPY = "copy"
         const val OPERATION_MOVE = "move"
         const val CHANNEL_ID = "local_file_operations"
@@ -192,6 +196,7 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
             .putString(KEY_TREE_URI, treeUri)
             .putStringArray(KEY_SOURCE_URIS, sourceUris.distinct().toTypedArray())
             .putString(KEY_OPERATION, operation)
+            .putString(KEY_OPERATION_ID, java.util.UUID.randomUUID().toString())
             .build()
     }
 }

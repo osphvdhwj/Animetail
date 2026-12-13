@@ -355,7 +355,16 @@ internal fun TrackerLibraryScreen(
                     entry.notes.contains(query, ignoreCase = true) ||
                     entry.providers.any { it.providerName.contains(query, ignoreCase = true) }
                 ) &&
-                (selectedStatus == "ALL" || entry.status.equals(selectedStatus, true)) &&
+                (
+                    selectedStatus == "ALL" ||
+                        if (selectedStatus == "CURRENT") {
+                            entry.status.equals("CURRENT", true) ||
+                                entry.status.equals("WATCHING", true) ||
+                                entry.status.equals("READING", true)
+                        } else {
+                            entry.status.equals(selectedStatus, true)
+                        }
+                    ) &&
                 (selectedType == "ALL" || entry.mediaType.equals(selectedType, true))
         }
         if (visible.isEmpty()) {
@@ -886,6 +895,7 @@ internal fun TrackerSyncScreen(
         .sortedBy { it.second }
     val failedCount = snapshot.pendingChanges.count { it.lastError != null }
     val permanentCount = snapshot.pendingChanges.count { it.permanentFailure }
+    val readyCount = snapshot.pendingChanges.count { !it.permanentFailure }
     val visibleChanges = snapshot.pendingChanges.filter {
         selectedProvider == "ALL" || it.trackerId.toString() == selectedProvider
     }
@@ -911,10 +921,10 @@ internal fun TrackerSyncScreen(
             )
             Button(
                 onClick = onSync,
-                enabled = snapshot.pendingChanges.any { !it.permanentFailure },
+                enabled = readyCount > 0,
                 modifier = Modifier.padding(top = DS.Spacing.sm),
             ) {
-                Text("Sync ready updates")
+                Text(if (readyCount > 0) "Sync ready updates · $readyCount" else "No updates ready")
             }
         }
         Row(

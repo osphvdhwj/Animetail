@@ -1190,19 +1190,12 @@ object RustCoreEngine {
         }
 
     fun formatIntegerTrackerScore(score: Double): String {
-        if (!isNativeActive) return score.toInt().toString()
-        return try { nativeFormatIntegerTrackerScore(score) }
-        catch (_: UnsatisfiedLinkError) { score.toInt().toString() }
+        return nativeFormatIntegerTrackerScore(score)
     }
 
     /** Maps a remote tracker status to the shared TrackStatus enum ordinal, or -1. */
     fun parseTrackerStatus(trackerId: Long, status: Long): Int {
-        if (!isNativeActive) return parseTrackerStatusKotlin(trackerId, status)
-        return try {
-            nativeParseTrackerStatus(trackerId, status)
-        } catch (_: UnsatisfiedLinkError) {
-            parseTrackerStatusKotlin(trackerId, status)
-        }
+        return nativeParseTrackerStatus(trackerId, status)
     }
 
     @VisibleForTesting
@@ -1211,12 +1204,7 @@ object RustCoreEngine {
 
     fun filterLibraryStringIndices(values: List<String>, selectedValue: String): IntArray {
         if (values.isEmpty()) return IntArray(0)
-        if (!isNativeActive) return filterLibraryStringIndicesKotlin(values, selectedValue)
-        return try {
-            nativeFilterLibraryStringIndices(values.toTypedArray(), selectedValue)
-        } catch (_: UnsatisfiedLinkError) {
-            filterLibraryStringIndicesKotlin(values, selectedValue)
-        }
+        return nativeFilterLibraryStringIndices(values.toTypedArray(), selectedValue)
     }
 
     @VisibleForTesting
@@ -1225,12 +1213,7 @@ object RustCoreEngine {
 
     fun evaluateLibraryUpdateFilters(flagsBitmask: IntArray, restrictionsMask: Int): IntArray {
         if (flagsBitmask.isEmpty()) return IntArray(0)
-        if (!isNativeActive) return evaluateLibraryUpdateFiltersKotlin(flagsBitmask, restrictionsMask)
-        return try {
-            nativeEvaluateLibraryUpdateFilters(flagsBitmask, restrictionsMask)
-        } catch (_: UnsatisfiedLinkError) {
-            evaluateLibraryUpdateFiltersKotlin(flagsBitmask, restrictionsMask)
-        }
+        return nativeEvaluateLibraryUpdateFilters(flagsBitmask, restrictionsMask)
     }
 
     @VisibleForTesting
@@ -1248,23 +1231,10 @@ object RustCoreEngine {
         bookmarkedMode: Int,
     ): IntArray {
         if (chapterIds.isEmpty()) return IntArray(0)
-        if (!isNativeActive) {
-            return filterReaderChapterIndicesKotlin(
-                chapterIds, flagsBitmask, selectedChapterId,
-                skipRead, skipFiltered, downloadedOnly, unreadMode, downloadedMode, bookmarkedMode,
-            )
-        }
-        return try {
-            nativeFilterReaderChapterIndices(
-                chapterIds, flagsBitmask, selectedChapterId,
-                skipRead, skipFiltered, downloadedOnly, unreadMode, downloadedMode, bookmarkedMode,
-            )
-        } catch (_: UnsatisfiedLinkError) {
-            filterReaderChapterIndicesKotlin(
-                chapterIds, flagsBitmask, selectedChapterId,
-                skipRead, skipFiltered, downloadedOnly, unreadMode, downloadedMode, bookmarkedMode,
-            )
-        }
+        return nativeFilterReaderChapterIndices(
+            chapterIds, flagsBitmask, selectedChapterId,
+            skipRead, skipFiltered, downloadedOnly, unreadMode, downloadedMode, bookmarkedMode,
+        )
     }
 
     @VisibleForTesting
@@ -1309,14 +1279,7 @@ object RustCoreEngine {
         maxPerSource: Int,
     ): IntArray {
         if (sourceIds.isEmpty()) return IntArray(0)
-        if (!isNativeActive) {
-            return selectActiveDownloadIndicesKotlin(sourceIds, statuses, maxActiveStatus, maxSources, maxPerSource)
-        }
-        return try {
-            nativeSelectActiveDownloadIndices(sourceIds, statuses, maxActiveStatus, maxSources, maxPerSource)
-        } catch (_: UnsatisfiedLinkError) {
-            selectActiveDownloadIndicesKotlin(sourceIds, statuses, maxActiveStatus, maxSources, maxPerSource)
-        }
+        return nativeSelectActiveDownloadIndices(sourceIds, statuses, maxActiveStatus, maxSources, maxPerSource)
     }
 
     @VisibleForTesting
@@ -1354,15 +1317,7 @@ object RustCoreEngine {
         startPos: Int,
         endPos: Int,
     ): ShiftSelectionResult {
-        val raw = if (!isNativeActive) {
-            computeShiftSelectionRangeKotlin(itemIds, selectedIds, selectedIndex, selected, fromLongPress, startPos, endPos)
-        } else {
-            try {
-                nativeComputeShiftSelectionRange(itemIds, selectedIds, selectedIndex, selected, fromLongPress, startPos, endPos)
-            } catch (_: UnsatisfiedLinkError) {
-                computeShiftSelectionRangeKotlin(itemIds, selectedIds, selectedIndex, selected, fromLongPress, startPos, endPos)
-            }
-        }
+        val raw = nativeComputeShiftSelectionRange(itemIds, selectedIds, selectedIndex, selected, fromLongPress, startPos, endPos)
         if (raw.size < 2) {
             return ShiftSelectionResult(startPos, endPos, selectedIds.toHashSet())
         }

@@ -52,6 +52,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DriveFileMove
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.VideoLibrary
@@ -299,6 +300,8 @@ object LocalVideoScreen : Screen() {
         var moveInProgress by remember { mutableStateOf(false) }
         var pendingMoveSources by rememberSaveable { mutableStateOf("") }
         var pendingMoveDialogVisible by remember { mutableStateOf(false) }
+        var operationsDialogVisible by remember { mutableStateOf(false) }
+        var operationsRefresh by remember { mutableStateOf(0) }
         var renameTargetUri by rememberSaveable { mutableStateOf<String?>(null) }
         var renameValue by rememberSaveable { mutableStateOf("") }
         var playlistRenameDialogVisible by remember { mutableStateOf(false) }
@@ -515,6 +518,55 @@ object LocalVideoScreen : Screen() {
                 dismissButton = { TextButton(enabled = !copyInProgress, onClick = { copyDialogVisible = false }) { Text(stringResource(TLMR.strings.local_video_cancel)) } },
             )
         }
+        if (operationsDialogVisible) {
+            val journal = remember(operationsRefresh) {
+                context.getSharedPreferences(LocalVideoCopyWorker.PREFS_NAME, android.content.Context.MODE_PRIVATE)
+            }
+            val operationState = journal.getString("state", "No recorded operations").orEmpty()
+            val operationType = journal.getString("operation", "unknown").orEmpty()
+            val completedCount = journal.getInt("completed", 0)
+            val totalCount = journal.getInt("total", 0)
+            val operationError = journal.getString("error", null)
+            val updatedAt = journal.getLong("updated_at", 0L)
+            AlertDialog(
+                onDismissRequest = { operationsDialogVisible = false },
+                title = { Text("File operations") },
+                text = {
+                    Column(modifier = Modifier.heightIn(max = 360.dp)) {
+                        Text("Status: " + operationState.replace('_', ' '))
+                        Text("Type: " + operationType.replaceFirstChar { it.uppercase() })
+                        if (totalCount > 0) Text("Progress: $completedCount of $totalCount files")
+                        if (!operationError.isNullOrBlank()) {
+                            Text("Details: $operationError", color = MaterialTheme.colorScheme.error)
+                        }
+                        if (updatedAt > 0L) {
+                            Text(
+                                "Last update: " + java.text.DateFormat.getDateTimeInstance().format(java.util.Date(updatedAt)),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (operationState == "awaiting_delete_consent") {
+                            Text("A move is waiting for your approval. The originals have not been deleted.")
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        operationsRefresh++
+                        val latest = context.getSharedPreferences(LocalVideoCopyWorker.PREFS_NAME, android.content.Context.MODE_PRIVATE)
+                        if (latest.getString("state", "") == "awaiting_delete_consent") {
+                            pendingMoveSources = latest.getString("source_uris", "").orEmpty()
+                            pendingMoveDialogVisible = pendingMoveSources.isNotBlank()
+                        }
+                    }) { Text("Refresh") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { operationsDialogVisible = false }) { Text("Close") }
+                },
+            )
+        }
+
         if (pendingMoveDialogVisible) {
             val pendingUris = pendingMoveSources.lineSequence().mapNotNull { raw ->
                 runCatching { Uri.parse(raw) }.getOrNull()
@@ -872,6 +924,9 @@ object LocalVideoScreen : Screen() {
                     navigateUp = navigator::pop,
                     scrollBehavior = behavior,
                     actions = {
+                        IconButton(onClick = { operationsRefresh++; operationsDialogVisible = true }) {
+                            Icon(Icons.Outlined.History, contentDescription = "File operations")
+                        }
                         IconButton(onClick = { searchVisible = !searchVisible; if (!searchVisible) searchQuery = "" }) {
                             Icon(Icons.Outlined.Search, contentDescription = stringResource(TLMR.strings.local_video_search))
                         }

@@ -565,6 +565,8 @@ internal fun TrackerLibraryScreen(
         var title by remember { mutableStateOf("") }
         var totalUnits by remember { mutableStateOf("") }
         var mediaType by remember { mutableStateOf("ANIME") }
+        val totalUnitsValue = totalUnits.toLongOrNull()
+        val totalUnitsIsValid = totalUnits.isBlank() || (totalUnitsValue != null && totalUnitsValue >= 0L)
         AlertDialog(
             onDismissRequest = { showAddDialog = false },
             title = { Text("Add to local library") },
@@ -580,6 +582,10 @@ internal fun TrackerLibraryScreen(
                         value = totalUnits,
                         onValueChange = { totalUnits = it.filter(Char::isDigit) },
                         label = { Text("Total episodes / chapters (optional)") },
+                        supportingText = {
+                            if (!totalUnitsIsValid) Text("Enter a smaller whole number.")
+                        },
+                        isError = !totalUnitsIsValid,
                         singleLine = true,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(DS.Spacing.compact)) {
@@ -600,10 +606,12 @@ internal fun TrackerLibraryScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        if (title.isNotBlank()) onAddEntry(title.trim(), mediaType, totalUnits.toLongOrNull() ?: 0L)
-                        showAddDialog = false
+                        if (title.isNotBlank() && totalUnitsIsValid) {
+                            onAddEntry(title.trim(), mediaType, totalUnitsValue ?: 0L)
+                            showAddDialog = false
+                        }
                     },
-                    enabled = title.isNotBlank(),
+                    enabled = title.isNotBlank() && totalUnitsIsValid,
                 ) { Text("Add") }
             },
             dismissButton = { TextButton(onClick = { showAddDialog = false }) { Text("Cancel") } },

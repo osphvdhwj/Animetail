@@ -148,13 +148,12 @@ private fun readLocalMediaPlaylists(encoded: String): List<LocalMediaPlaylist> =
     }.filter { it.name.isNotBlank() && it.items.isNotEmpty() }.toList()
 
 private fun writeLocalMediaPlaylists(preferences: PlayerPreferences, playlists: List<LocalMediaPlaylist>) {
-    preferences.localVideoPlaylists().set(
-        playlists.take(50).joinToString("\n") { playlist ->
-            "${Uri.encode(playlist.name)}|" + playlist.items.distinctBy { it.uri }.take(500).joinToString(";") {
-                "${Uri.encode(it.uri.toString())},${Uri.encode(it.title)}"
-            }
-        },
-    )
+    val encoded = playlists.joinToString("\n") { playlist ->
+        "${Uri.encode(playlist.name)}|" + playlist.items.distinctBy { it.uri }.joinToString(";") {
+            "${Uri.encode(it.uri.toString())},${Uri.encode(it.title)}"
+        }
+    }
+    preferences.localVideoPlaylists().set(RustCoreEngine.normalizeLocalMediaPlaylists(encoded))
 }
 
 private enum class LocalVideoSortOrder(val key: String, val label: StringResource) {

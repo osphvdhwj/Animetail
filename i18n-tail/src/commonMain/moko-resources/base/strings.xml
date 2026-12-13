@@ -505,6 +505,8 @@
     <string name="local_video_playlist_name">Playlist name</string>
     <string name="local_video_save">Save</string>
     <string name="local_video_play_playlist">Play playlist</string>
+    <string name="local_video_edit_playlist">Edit playlist contents</string>
+    <string name="local_video_save_changes">Save changes</string>
     <string name="local_video_rename_playlist">Rename playlist</string>
     <string name="local_video_delete_playlist">Delete playlist</string>
     <string name="local_video_delete">Delete</string>

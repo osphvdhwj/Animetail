@@ -370,9 +370,9 @@ internal fun TrackerLibraryScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(visible, key = { it.id }) { entry ->
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 10.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.xs, vertical = DS.Spacing.listItemVertical)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs)) {
                                 Text(entry.title, style = MaterialTheme.typography.titleSmall)
                                 Text(
                                     "${entry.mediaType} · " +
@@ -406,7 +406,7 @@ internal fun TrackerLibraryScreen(
                         if (entry.totalUnits > 0) {
                             androidx.compose.material3.LinearProgressIndicator(
                                 progress = { (entry.progress / entry.totalUnits).toFloat().coerceIn(0f, 1f) },
-                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                                modifier = Modifier.fillMaxWidth().padding(top = DS.Spacing.sm),
                             )
                         }
                         if (entry.tags.isNotEmpty()) {
@@ -414,7 +414,7 @@ internal fun TrackerLibraryScreen(
                                 entry.tags.joinToString(" · "),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(top = 4.dp),
+                                modifier = Modifier.padding(top = DS.Spacing.xs),
                             )
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -642,7 +642,10 @@ internal fun TrackerServicesScreen(
                 }
                 val syncEnabled = linkedProviderStates.any { it.syncEnabled }
                 val lastSyncedAt = linkedProviderStates.maxOfOrNull { it.lastSyncedAt } ?: 0L
-                Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp)) {
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.xs, vertical = DS.Spacing.listItemVertical),
+                    verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+                ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(service.name, style = MaterialTheme.typography.titleSmall)
                         Text(

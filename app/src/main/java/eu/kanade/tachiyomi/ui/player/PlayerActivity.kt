@@ -101,6 +101,7 @@ import `is`.xyz.mpv.MPVNode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -190,6 +191,7 @@ class PlayerActivity : BaseActivity() {
     }
 
     private var localPlaybackQueue: List<Uri> = emptyList()
+    val localPlaybackQueueVersion = MutableStateFlow(0)
     private var appendedLocalQueueFor: String? = null
     private var pendingLocalVideoUri: Uri? = null
     private var pendingLocalVideoTitle: String? = null
@@ -1533,6 +1535,7 @@ class PlayerActivity : BaseActivity() {
             from,
             to,
         ).map(Uri::parse)
+        localPlaybackQueueVersion.value++
         return localPlaybackQueue.toList()
     }
 
@@ -1544,6 +1547,7 @@ class PlayerActivity : BaseActivity() {
             localPlaybackQueue.map(Uri::toString),
             index,
         ).map(Uri::parse)
+        localPlaybackQueueVersion.value++
         return localPlaybackQueue.toList()
     }
 
@@ -1558,6 +1562,7 @@ class PlayerActivity : BaseActivity() {
             localPlaybackQueue = listOf(uri) + localPlaybackQueue.filterNot { it == uri }
         }
         appendedLocalQueueFor = null
+        localPlaybackQueueVersion.value++
         viewModel.saveCurrentEpisodeWatchingProgress()
         lifecycleScope.launchNonCancellable {
             viewModel.prepareLocalVideo(uri, title)

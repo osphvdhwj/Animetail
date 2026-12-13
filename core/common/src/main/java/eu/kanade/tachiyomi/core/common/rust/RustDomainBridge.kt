@@ -39,6 +39,21 @@ object RustDomainBridge {
         }
     }
 
+    /** Selects the next chapter/episode start index without moving database work into Rust. */
+    fun nextItemsStartIndex(currentIndex: Int, currentComplete: Boolean, onlyUnread: Boolean, itemCount: Int): Int {
+        val count = itemCount.coerceAtLeast(0)
+        if (!nativeAvailable) return nextItemsStartIndexKotlin(currentIndex, currentComplete, onlyUnread, count)
+        return try { nativeNextItemsStartIndex(currentIndex, currentComplete, onlyUnread, count) }
+        catch (_: UnsatisfiedLinkError) { nextItemsStartIndexKotlin(currentIndex, currentComplete, onlyUnread, count) }
+    }
+
+    internal fun nextItemsStartIndexKotlin(currentIndex: Int, currentComplete: Boolean, onlyUnread: Boolean, itemCount: Int): Int {
+        val count = itemCount.coerceAtLeast(0)
+        if (onlyUnread) return currentIndex.coerceAtLeast(0).coerceAtMost(count)
+        if (currentIndex < 0) return 1.coerceAtMost(count)
+        return (currentIndex + if (currentComplete) 1 else 0).coerceIn(0, count)
+    }
+
     fun missingChaptersCount(numbers: List<Double>): Int {
         if (numbers.isEmpty()) return 0
         val values = numbers.toDoubleArray()
@@ -88,6 +103,7 @@ object RustDomainBridge {
     private external fun nativeParseEpisodeNumber(animeTitle: String, episodeName: String, existingNumber: Double): Double
     private external fun nativeParseSeasonNumber(animeTitle: String, seasonName: String, existingNumber: Double): Double
     private external fun nativeParseChapterNumber(mangaTitle: String, chapterName: String, existingNumber: Double): Double
+    private external fun nativeNextItemsStartIndex(currentIndex: Int, currentComplete: Boolean, onlyUnread: Boolean, itemCount: Int): Int
     private external fun nativeMissingChaptersCount(numbers: DoubleArray): Int
     private external fun nativeCalculateChapterGap(higher: Double, lower: Double): Int
 }

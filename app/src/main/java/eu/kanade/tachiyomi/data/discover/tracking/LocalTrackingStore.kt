@@ -524,8 +524,9 @@ class LocalTrackingStore(context: Context) {
         val entries = current.entries.mapNotNull { entry ->
             if (entry.id !in affectedEntryIds) entry else {
                 val providers = entry.providers.filterNot { it.trackerId == trackerId && it.remoteId in staleIds }
-                if (providers.isEmpty() && entry.notes.isBlank() && entry.tags.isEmpty()) null
-                else entry.copy(providers = providers, modifiedAt = System.currentTimeMillis())
+                // A provider unlink removes the remote association, not the user's
+                // local library record. Keep progress, score, dates and annotations intact.
+                entry.copy(providers = providers, modifiedAt = System.currentTimeMillis())
             }
         }
         current.copy(
@@ -571,11 +572,9 @@ class LocalTrackingStore(context: Context) {
                     val providers = entry.providers.filterNot {
                         it.trackerId == trackerId && it.remoteId in remoteIds
                     }
-                    if (providers.isEmpty() && entry.notes.isBlank() && entry.tags.isEmpty()) {
-                        null
-                    } else {
-                        entry.copy(providers = providers, modifiedAt = now)
-                    }
+                    // Keep the local entry even when its last provider is removed;
+                    // local progress and score are user data just like notes and tags.
+                    entry.copy(providers = providers, modifiedAt = now)
                 }
             }
             current.copy(

@@ -408,7 +408,7 @@ object LocalVideoScreen : Screen() {
                                         .clickable {
                                             editingPlaylistUris = if (uri in editingPlaylistUris) editingPlaylistUris - uri else editingPlaylistUris + uri
                                         }
-                                        .padding(vertical = MaterialTheme.padding.extraSmall),
+                                        .padding(vertical = MaterialTheme.padding.small),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Checkbox(
@@ -623,7 +623,7 @@ object LocalVideoScreen : Screen() {
             Column(modifier = Modifier.fillMaxSize().padding(contentPadding)) {
             if (manageTreeUri.isNotBlank()) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.extraSmall),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {

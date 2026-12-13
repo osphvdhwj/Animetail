@@ -140,7 +140,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import logcat.LogPriority
 import mihon.app.di.AppGraph
@@ -495,13 +494,13 @@ class MainActivity : BaseActivity() {
                 val animeId = savedInstanceState?.getLong(SAVED_STATE_ANIME_KEY)
                 val episodeId = savedInstanceState?.getLong(SAVED_STATE_EPISODE_KEY)
 
-                if (animeId != null && episodeId != null) {
-                    runBlocking {
+                lifecycleScope.launch {
+                    if (animeId != null && episodeId != null) {
                         ExternalIntents.externalIntents.initAnime(animeId, episodeId)
                     }
-                }
 
-                ExternalIntents.externalIntents.onActivityResult(this@MainActivity, result.data)
+                    ExternalIntents.externalIntents.onActivityResult(this@MainActivity, result.data)
+                }
             }
         }
     }

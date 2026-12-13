@@ -125,7 +125,7 @@ private fun recordRecentLocalVideo(preferences: PlayerPreferences, video: LocalV
 private data class LocalMediaPlaylist(val name: String, val items: List<LocalVideoItem>)
 
 private fun readLocalMediaPlaylists(encoded: String): List<LocalMediaPlaylist> =
-    encoded.lineSequence().mapNotNull { line ->
+    encoded.lineSequence().mapNotNull playlistLine@{ line ->
         val parts = line.split('|')
         if (parts.size != 2) return@playlistLine null
         runCatching {
@@ -241,6 +241,8 @@ object LocalVideoScreen : Screen() {
         var sortMenuExpanded by remember { mutableStateOf(false) }
         var folderMenuExpanded by remember { mutableStateOf(false) }
         var playlistDialogVisible by remember { mutableStateOf(false) }
+        var playlistRenameDialogVisible by remember { mutableStateOf(false) }
+        var playlistDeleteDialogVisible by remember { mutableStateOf(false) }
         var playlistName by rememberSaveable { mutableStateOf("") }
         var selectedPlaylist by rememberSaveable { mutableStateOf<String?>(null) }
         val savedPlaylists = remember(playerPreferences.localVideoPlaylists().get(), refreshKey) {
@@ -289,6 +291,68 @@ object LocalVideoScreen : Screen() {
                         .getOrDefault(emptyList())
                 }
             }
+        }
+
+        val activePlaylist = savedPlaylists.firstOrNull { it.name == selectedPlaylist }
+
+        if (playlistRenameDialogVisible && activePlaylist != null) {
+            AlertDialog(
+                onDismissRequest = { playlistRenameDialogVisible = false },
+                title = { Text(stringResource(TLMR.strings.local_video_rename_playlist)) },
+                text = {
+                    OutlinedTextField(
+                        value = playlistName,
+                        onValueChange = { playlistName = it },
+                        singleLine = true,
+                        label = { Text(stringResource(TLMR.strings.local_video_playlist_name)) },
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = playlistName.isNotBlank() &&
+                            !savedPlaylists.any { it.name != activePlaylist.name && it.name.equals(playlistName.trim(), ignoreCase = true) },
+                        onClick = {
+                            val newName = playlistName.trim()
+                            writeLocalMediaPlaylists(
+                                playerPreferences,
+                                savedPlaylists.map { if (it.name == activePlaylist.name) it.copy(name = newName) else it },
+                            )
+                            selectedPlaylist = newName
+                            playlistName = ""
+                            playlistRenameDialogVisible = false
+                            refreshKey++
+                        },
+                    ) { Text(stringResource(TLMR.strings.local_video_save)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { playlistRenameDialogVisible = false }) {
+                        Text(stringResource(TLMR.strings.local_video_cancel))
+                    }
+                },
+            )
+        }
+
+        if (playlistDeleteDialogVisible && activePlaylist != null) {
+            AlertDialog(
+                onDismissRequest = { playlistDeleteDialogVisible = false },
+                title = { Text(stringResource(TLMR.strings.local_video_delete_playlist)) },
+                text = { Text(activePlaylist.name) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            writeLocalMediaPlaylists(playerPreferences, savedPlaylists.filterNot { it.name == activePlaylist.name })
+                            selectedPlaylist = null
+                            playlistDeleteDialogVisible = false
+                            refreshKey++
+                        },
+                    ) { Text(stringResource(TLMR.strings.local_video_delete)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { playlistDeleteDialogVisible = false }) {
+                        Text(stringResource(TLMR.strings.local_video_cancel))
+                    }
+                },
+            )
         }
 
         if (playlistDialogVisible) {
@@ -384,6 +448,21 @@ object LocalVideoScreen : Screen() {
                                 }
                                 selectedPlaylist?.let { activeName ->
                                     savedPlaylists.firstOrNull { it.name == activeName }?.let { playlist ->
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(TLMR.strings.local_video_rename_playlist)) },
+                                            onClick = {
+                                                playlistName = playlist.name
+                                                playlistRenameDialogVisible = true
+                                                folderMenuExpanded = false
+                                            },
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(TLMR.strings.local_video_delete_playlist)) },
+                                            onClick = {
+                                                playlistDeleteDialogVisible = true
+                                                folderMenuExpanded = false
+                                            },
+                                        )
                                         DropdownMenuItem(
                                             text = { Text(stringResource(TLMR.strings.local_video_play_playlist)) },
                                             onClick = {

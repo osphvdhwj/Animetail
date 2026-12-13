@@ -288,6 +288,8 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
     @Inject lateinit var syncPreferences: SyncPreferences
 
+    @Inject lateinit var connectionsPreferences: ConnectionsPreferences
+
     @Inject lateinit var coverCache: MangaCoverCache
 
     @Inject lateinit var animeCoverCache: AnimeCoverCache

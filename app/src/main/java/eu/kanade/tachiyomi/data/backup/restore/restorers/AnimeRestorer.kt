@@ -48,16 +48,16 @@ class AnimeRestorer(
     }
 
     suspend fun sortByNew(backupAnimes: List<BackupAnime>): List<BackupAnime> {
-        val urlsBySource = handler.awaitList { animesQueries.getAllAnimeSourceAndUrl() }
-            .groupBy({ it.source }, { it.url })
-
-        return backupAnimes
-            .sortedWith(
-                compareBy<BackupAnime> { it.url in urlsBySource[it.source].orEmpty() }
-                    .then(compareByDescending { it.lastModifiedAt }),
-            )
+        val localEntries = handler.awaitList { animesQueries.getAllAnimeSourceAndUrl() }
+        val indices = eu.kanade.tachiyomi.rust.RustCoreEngine.sortBackupEntryIndices(
+            backupSourceIds = backupAnimes.map { it.source }.toLongArray(),
+            backupUrls = backupAnimes.map { it.url }.toTypedArray(),
+            backupModifiedAt = backupAnimes.map { it.lastModifiedAt }.toLongArray(),
+            localSourceIds = localEntries.map { it.source }.toLongArray(),
+            localUrls = localEntries.map { it.url }.toTypedArray(),
+        )
+        return indices.mapNotNull(backupAnimes::getOrNull)
     }
-
     suspend fun restore(
         backupAnime: BackupAnime,
         backupCategories: List<BackupCategory>,

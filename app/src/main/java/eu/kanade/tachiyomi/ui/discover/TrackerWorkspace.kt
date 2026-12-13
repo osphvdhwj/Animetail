@@ -367,10 +367,7 @@ internal fun TrackerLibraryScreen(
                         }
                     ) &&
                 (
-                    selectedType == "ALL" ||
-                        entry.mediaType.equals(selectedType, true) ||
-                        (selectedType == "ANIME" && entry.mediaType.equals("TV_ANIME", true)) ||
-                        (selectedType == "MANGA" && entry.mediaType.equals("NOVEL", true))
+                    selectedType == "ALL" || entry.mediaType.equals(selectedType, true)
                 )
         }
         if (visible.isEmpty()) {

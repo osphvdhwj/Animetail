@@ -341,6 +341,7 @@ class Anilist(id: Long) :
             saveCredentials(currentUser.id.toString(), oauth.accessToken)
         } catch (e: Throwable) {
             interceptor.setAuth(previousOAuth)
+            if (e is kotlinx.coroutines.CancellationException) throw e
         }
     }
 

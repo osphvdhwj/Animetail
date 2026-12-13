@@ -358,12 +358,19 @@ internal fun TrackerLibraryScreen(
                 ) &&
                 (
                     selectedStatus == "ALL" ||
-                        if (selectedStatus == "CURRENT") {
-                            entry.status.equals("CURRENT", true) ||
+                        when (selectedStatus) {
+                            "CURRENT" -> entry.status.equals("CURRENT", true) ||
                                 entry.status.equals("WATCHING", true) ||
                                 entry.status.equals("READING", true)
-                        } else {
-                            entry.status.equals(selectedStatus, true)
+                            "PLANNING" -> entry.status.equals("PLANNING", true) ||
+                                entry.status.equals("PLAN_TO_WATCH", true) ||
+                                entry.status.equals("PLAN_TO_READ", true)
+                            "PAUSED" -> entry.status.equals("PAUSED", true) ||
+                                entry.status.equals("ON_HOLD", true)
+                            "REPEATING" -> entry.status.equals("REPEATING", true) ||
+                                entry.status.equals("REWATCHING", true) ||
+                                entry.status.equals("REREADING", true)
+                            else -> entry.status.equals(selectedStatus, true)
                         }
                     ) &&
                 (

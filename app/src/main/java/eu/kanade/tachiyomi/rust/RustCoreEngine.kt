@@ -1090,7 +1090,7 @@ object RustCoreEngine {
     /** Converts AniList's stored score to the selected API scale using Rust. */
     fun anilistScoreToApi(score: Double, scoreType: String): String =
         nativeAnilistScoreToApi(score, scoreType).takeIf { it.isNotEmpty() }
-            ?: throw IllegalArgumentException("Unsupported AniList score type: $scoreType")
+            ?: throw IllegalArgumentException("Invalid AniList score or unsupported score type: $score / $scoreType")
 
 
     /** Converts Kitsu's selected rating index to its native 2-20 score. */

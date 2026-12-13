@@ -818,3 +818,52 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeOrderL
         output.into_raw()
     })).unwrap_or(std::ptr::null_mut())
 }
+
+ 
+#[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeRemoveLocalMediaQueueItem<'local>(
+    mut env: JNIEnv<'local>, _class: JClass<'local>, input: JObjectArray<'local>, index: jint,
+) -> jobjectArray {
+    catch_unwind(AssertUnwindSafe(|| {
+        if input.is_null() { return std::ptr::null_mut(); }
+        let Ok(length) = env.get_array_length(&input) else { return std::ptr::null_mut(); };
+        let mut uris = Vec::with_capacity(length as usize);
+        for position in 0..length {
+            let Ok(value) = env.get_object_array_element(&input, position) else { return std::ptr::null_mut(); };
+            let value = JString::from(value);
+            if let Some(uri) = extract_jstring(&mut env, &value) { uris.push(uri); }
+        }
+        let values = crate::local_media_playlist::remove_queue_item(&uris, index.max(0) as usize);
+        let Ok(class) = env.find_class("java/lang/String") else { return std::ptr::null_mut(); };
+        let Ok(output) = env.new_object_array(values.len() as i32, class, JObject::null()) else { return std::ptr::null_mut(); };
+        for (position, uri) in values.iter().enumerate() {
+            let Ok(value) = env.new_string(uri) else { return std::ptr::null_mut(); };
+            if env.set_object_array_element(&output, position as i32, value).is_err() { return std::ptr::null_mut(); }
+        }
+        output.into_raw()
+    })).unwrap_or(std::ptr::null_mut())
+}
+
+#[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeMoveLocalMediaQueueItem<'local>(
+    mut env: JNIEnv<'local>, _class: JClass<'local>, input: JObjectArray<'local>, from: jint, to: jint,
+) -> jobjectArray {
+    catch_unwind(AssertUnwindSafe(|| {
+        if input.is_null() { return std::ptr::null_mut(); }
+        let Ok(length) = env.get_array_length(&input) else { return std::ptr::null_mut(); };
+        let mut uris = Vec::with_capacity(length as usize);
+        for position in 0..length {
+            let Ok(value) = env.get_object_array_element(&input, position) else { return std::ptr::null_mut(); };
+            let value = JString::from(value);
+            if let Some(uri) = extract_jstring(&mut env, &value) { uris.push(uri); }
+        }
+        let values = crate::local_media_playlist::move_queue_item(&uris, from.max(0) as usize, to.max(0) as usize);
+        let Ok(class) = env.find_class("java/lang/String") else { return std::ptr::null_mut(); };
+        let Ok(output) = env.new_object_array(values.len() as i32, class, JObject::null()) else { return std::ptr::null_mut(); };
+        for (position, uri) in values.iter().enumerate() {
+            let Ok(value) = env.new_string(uri) else { return std::ptr::null_mut(); };
+            if env.set_object_array_element(&output, position as i32, value).is_err() { return std::ptr::null_mut(); }
+        }
+        output.into_raw()
+    })).unwrap_or(std::ptr::null_mut())
+}

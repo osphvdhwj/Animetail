@@ -20,22 +20,31 @@ class ShikimoriInterceptor(private val shikimori: Shikimori) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val originalRequest = chain.request()
 
-        val currAuth = oauth ?: throw Exception("Not authenticated with Shikimori")
+        var currentAuth = oauth ?: throw java.io.IOException("Not authenticated with Shikimori")
 
-        val refreshToken = currAuth.refreshToken!!
+        if (currentAuth.isExpired()) {
+            val refreshToken = currentAuth.refreshToken
+                ?: throw java.io.IOException("Shikimori refresh token is unavailable")
 
-        // Refresh access token if expired.
-        if (currAuth.isExpired()) {
-            val response = chain.proceed(ShikimoriApi.refreshTokenRequest(refreshToken))
-            if (response.isSuccessful) {
-                newAuth(json.decodeFromString<SMOAuth>(response.body.string()))
-            } else {
-                response.close()
+            val refreshedAuth = chain.proceed(ShikimoriApi.refreshTokenRequest(refreshToken)).use { response ->
+                if (!response.isSuccessful) {
+                    throw java.io.IOException("Shikimori token refresh failed: HTTP ${response.code}")
+                }
+
+                val body = response.body.string()
+                try {
+                    json.decodeFromString<SMOAuth>(body)
+                } catch (e: Exception) {
+                    throw java.io.IOException("Shikimori returned an invalid refreshed token", e)
+                }
             }
+
+            newAuth(refreshedAuth)
+            currentAuth = refreshedAuth
         }
-        // Add the authorization header to the original request.
+
         val authRequest = originalRequest.newBuilder()
-            .addHeader("Authorization", "Bearer ${oauth!!.accessToken}")
+            .header("Authorization", "Bearer ${currentAuth.accessToken}")
             .header("User-Agent", "Animetail v${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})")
             .build()
 

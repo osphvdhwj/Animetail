@@ -23,16 +23,35 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
         if (treeUri.scheme != "content" || sources.isEmpty()) return Result.failure()
         val operation = inputData.getString(KEY_OPERATION) ?: OPERATION_COPY
         return try {
-            journal("running", 0, sources.size, null, treeUri.toString(), sources.joinToString("\n") { it.toString() }, operation)
+            val preferences = applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val sameBatch = preferences.getString("source_uris", null) == sources.joinToString("\n") { it.toString() } &&
+                preferences.getString("tree_uri", null) == treeUri.toString() &&
+                preferences.getString("operation", null) == operation
+            val completedSources = if (sameBatch) {
+                preferences.getString("completed_sources", "").orEmpty().lineSequence()
+                    .filter { it.isNotBlank() }.toMutableSet()
+            } else {
+                preferences.edit().remove("completed_sources").apply()
+                mutableSetOf()
+            }
+            journal("running", completedSources.size, sources.size, null, treeUri.toString(), sources.joinToString("\n") { it.toString() }, operation)
             setForegroundAsync(foregroundInfo(0, sources.size, "Preparing copy")).get()
             cleanupAbandonedPartials(applicationContext.contentResolver, treeUri)
             val completed = mutableListOf<String>()
             sources.forEachIndexed { index, source ->
-                journal("running", index, sources.size, null, treeUri.toString(), sources.joinToString("\n") { it.toString() }, operation)
                 if (isStopped) return Result.retry()
-                completed += copyOne(applicationContext.contentResolver, treeUri, source)
-                setProgressAsync(workDataOf(KEY_COMPLETED to completed.size, KEY_TOTAL to sources.size))
-                setForegroundAsync(foregroundInfo(completed.size, sources.size, completed.last())).get()
+                if (source.toString() in completedSources) {
+                    completed += source.toString()
+                    setProgressAsync(workDataOf(KEY_COMPLETED to completedSources.size, KEY_TOTAL to sources.size))
+                    continue
+                }
+                journal("running", completedSources.size, sources.size, null, treeUri.toString(), sources.joinToString("\n") { it.toString() }, operation)
+                val destinationName = copyOne(applicationContext.contentResolver, treeUri, source)
+                completed += destinationName
+                completedSources += source.toString()
+                preferences.edit().putString("completed_sources", completedSources.joinToString("\n")).commit()
+                setProgressAsync(workDataOf(KEY_COMPLETED to completedSources.size, KEY_TOTAL to sources.size))
+                setForegroundAsync(foregroundInfo(completedSources.size, sources.size, destinationName)).get()
             }
             journal(
                 if (operation == OPERATION_MOVE) "awaiting_delete_consent" else "completed",
@@ -50,10 +69,10 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
                 KEY_SOURCE_URIS to sources.joinToString("\n") { it.toString() },
             ))
         } catch (error: SecurityException) {
-            journal("needs_permission", 0, sources.size, error.message)
+            journal("needs_permission", applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString("completed_sources", "").orEmpty().lineSequence().count { it.isNotBlank() }, sources.size, error.message, treeUri.toString(), sources.joinToString("\n") { it.toString() }, operation)
             Result.failure(workDataOf(KEY_ERROR to (error.message ?: "Storage permission was revoked")))
         } catch (error: Exception) {
-            journal("interrupted", 0, sources.size, error.message)
+            journal("interrupted", applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString("completed_sources", "").orEmpty().lineSequence().count { it.isNotBlank() }, sources.size, error.message, treeUri.toString(), sources.joinToString("\n") { it.toString() }, operation)
             if (runAttemptCount < 3) Result.retry()
             else Result.failure(workDataOf(KEY_ERROR to (error.message ?: "Copy failed")))
         }

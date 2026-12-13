@@ -440,8 +440,7 @@ object LocalVideoScreen : Screen() {
                 .fillMaxWidth()
                 .clickable {
                     recordRecentLocalVideo(Injekt.get<PlayerPreferences>(), video)
-                    recordRecentLocalVideo(Injekt.get<PlayerPreferences>(), video)
-                context.startActivity(PlayerActivity.newFileIntent(context, video.uri, video.title))
+                    context.startActivity(PlayerActivity.newFileIntent(context, video.uri, video.title))
                 }
                 .padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small),
             verticalAlignment = Alignment.CenterVertically,

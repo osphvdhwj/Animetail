@@ -1,5 +1,7 @@
 package mihon.domain.items.episode.interactor
 
+import eu.kanade.tachiyomi.core.common.rust.RustDomainBridge
+
 import dev.zacsweers.metro.Inject
 import tachiyomi.domain.category.anime.interactor.GetAnimeCategories
 import tachiyomi.domain.download.service.DownloadPreferences

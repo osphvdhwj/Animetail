@@ -56,6 +56,11 @@ mod tests {
 
 /// Converts the stored 100-point AniList score to the configured API representation.
 pub fn anilist_score_to_api(score: f64, score_type: &str) -> Option<String> {
+    // AniList scores are finite 0..100 values. Reject corrupted persisted values
+    // instead of silently converting NaN/Infinity into a valid-looking API score.
+    if !score.is_finite() || !(0.0..=100.0).contains(&score) {
+        return None;
+    }
     let integer_score = score as i32;
     match score_type {
         "POINT_10" => Some((integer_score / 10).to_string()),
@@ -126,6 +131,15 @@ mod anilist_score_tests {
     #[test]
     fn rejects_unknown_anilist_score_format() {
         assert_eq!(convert(80.0, "UNKNOWN"), None);
+    }
+
+    #[test]
+    fn rejects_non_finite_and_out_of_range_scores() {
+        for score in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, -0.01, 100.01] {
+            for format in ["POINT_10", "POINT_100", "POINT_5", "POINT_3", "POINT_10_DECIMAL"] {
+                assert_eq!(convert(score, format), None, "score={score}, format={format}");
+            }
+        }
     }
 }
 

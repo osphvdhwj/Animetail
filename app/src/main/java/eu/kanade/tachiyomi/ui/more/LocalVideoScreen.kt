@@ -71,6 +71,7 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.util.Screen
+import eu.kanade.tachiyomi.rust.RustCoreEngine
 import eu.kanade.tachiyomi.ui.player.PlayerActivity
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import uy.kohesive.injekt.Injekt
@@ -125,7 +126,7 @@ private fun recordRecentLocalVideo(preferences: PlayerPreferences, video: LocalV
 private data class LocalMediaPlaylist(val name: String, val items: List<LocalVideoItem>)
 
 private fun readLocalMediaPlaylists(encoded: String): List<LocalMediaPlaylist> =
-    encoded.lineSequence().mapNotNull playlistLine@{ line ->
+    RustCoreEngine.normalizeLocalMediaPlaylists(encoded).lineSequence().mapNotNull playlistLine@{ line ->
         val parts = line.split('|')
         if (parts.size != 2) return@playlistLine null
         runCatching {

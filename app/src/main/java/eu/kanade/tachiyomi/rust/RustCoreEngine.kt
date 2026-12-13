@@ -1885,12 +1885,7 @@ object RustCoreEngine {
 
     fun shouldSpoofChromiumPackageName(classNames: List<String>, methodNames: List<String>): Boolean {
         if (classNames.isEmpty() || methodNames.isEmpty()) return false
-        if (!isNativeActive) return shouldSpoofChromiumPackageNameKotlin(classNames, methodNames)
-        return try {
-            nativeShouldSpoofChromiumPackageName(classNames.toTypedArray(), methodNames.toTypedArray())
-        } catch (_: UnsatisfiedLinkError) {
-            shouldSpoofChromiumPackageNameKotlin(classNames, methodNames)
-        }
+        return nativeShouldSpoofChromiumPackageName(classNames.toTypedArray(), methodNames.toTypedArray())
     }
 
     @VisibleForTesting
@@ -1919,14 +1914,7 @@ object RustCoreEngine {
         syncOnAppResume: Boolean,
         syncOnAppStart: Boolean,
     ): Boolean {
-        if (!isNativeActive) {
-            return evaluateLifecycleSyncTriggerKotlin(isStart, syncEnabled, syncOnAppResume, syncOnAppStart)
-        }
-        return try {
-            nativeEvaluateLifecycleSyncTrigger(isStart, syncEnabled, syncOnAppResume, syncOnAppStart)
-        } catch (_: UnsatisfiedLinkError) {
-            evaluateLifecycleSyncTriggerKotlin(isStart, syncEnabled, syncOnAppResume, syncOnAppStart)
-        }
+        return nativeEvaluateLifecycleSyncTrigger(isStart, syncEnabled, syncOnAppResume, syncOnAppStart)
     }
 
     @VisibleForTesting
@@ -1946,12 +1934,7 @@ object RustCoreEngine {
     )
 
     fun evaluateSplashKeepOnScreen(elapsedMs: Long, ready: Boolean): Boolean {
-        if (!isNativeActive) return evaluateSplashKeepOnScreenKotlin(elapsedMs, ready)
-        return try {
-            nativeEvaluateSplashKeepOnScreen(elapsedMs, ready)
-        } catch (_: UnsatisfiedLinkError) {
-            evaluateSplashKeepOnScreenKotlin(elapsedMs, ready)
-        }
+        return nativeEvaluateSplashKeepOnScreen(elapsedMs, ready)
     }
 
     @VisibleForTesting
@@ -1960,12 +1943,7 @@ object RustCoreEngine {
     }
 
     fun shouldShowChangelog(didMigration: Boolean, isDebug: Boolean): Boolean {
-        if (!isNativeActive) return didMigration && !isDebug
-        return try {
-            nativeShouldShowChangelog(didMigration, isDebug)
-        } catch (_: UnsatisfiedLinkError) {
-            didMigration && !isDebug
-        }
+        return nativeShouldShowChangelog(didMigration, isDebug)
     }
 
     fun buildValidFilename(
@@ -2079,41 +2057,21 @@ object RustCoreEngine {
 
     fun cleanDeepSearchTitle(title: String): String {
         if (title.isEmpty()) return ""
-        if (!isNativeActive) return cleanDeepSearchTitleKotlin(title)
-        return try {
-            nativeCleanDeepSearchTitle(title)
-        } catch (_: UnsatisfiedLinkError) {
-            cleanDeepSearchTitleKotlin(title)
-        }
+        return nativeCleanDeepSearchTitle(title)
     }
 
     fun buildDeepSearchQueries(cleanedTitle: String): List<String> {
-        if (!isNativeActive) return buildDeepSearchQueriesKotlin(cleanedTitle)
-        return try {
-            nativeBuildDeepSearchQueries(cleanedTitle).toList()
-        } catch (_: UnsatisfiedLinkError) {
-            buildDeepSearchQueriesKotlin(cleanedTitle)
-        }
+        return nativeBuildDeepSearchQueries(cleanedTitle).toList()
     }
 
     fun batchCanonicalHashes(titles: List<String>): LongArray {
         if (titles.isEmpty()) return LongArray(0)
-        if (!isNativeActive) return batchCanonicalHashesKotlin(titles)
-        return try {
-            nativeBatchCanonicalHashes(titles.toTypedArray())
-        } catch (_: UnsatisfiedLinkError) {
-            batchCanonicalHashesKotlin(titles)
-        }
+        return nativeBatchCanonicalHashes(titles.toTypedArray())
     }
 
     fun filterHistoryIndices(headerEpochDays: LongArray, minEpochDay: Long): IntArray {
         if (headerEpochDays.isEmpty()) return IntArray(0)
-        if (!isNativeActive) return filterHistoryIndicesKotlin(headerEpochDays, minEpochDay)
-        return try {
-            nativeFilterHistoryIndices(headerEpochDays, minEpochDay)
-        } catch (_: UnsatisfiedLinkError) {
-            filterHistoryIndicesKotlin(headerEpochDays, minEpochDay)
-        }
+        return nativeFilterHistoryIndices(headerEpochDays, minEpochDay)
     }
 
     private fun md5HexPrefix6Kotlin(input: String): String {

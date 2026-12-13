@@ -299,6 +299,7 @@ object LocalVideoScreen : Screen() {
         var moveDialogVisible by remember { mutableStateOf(false) }
         var moveInProgress by remember { mutableStateOf(false) }
         var pendingMoveSources by rememberSaveable { mutableStateOf("") }
+        var pendingMoveOperationId by rememberSaveable { mutableStateOf<String?>(null) }
         var pendingMoveDialogVisible by remember { mutableStateOf(false) }
         var operationsDialogVisible by remember { mutableStateOf(false) }
         var operationsRefresh by remember { mutableStateOf(0) }
@@ -363,6 +364,12 @@ object LocalVideoScreen : Screen() {
             ActivityResultContracts.StartIntentSenderForResult(),
         ) { result ->
             moveInProgress = false
+            pendingMoveOperationId?.let { operationId ->
+                LocalFileOperationStore(context).updateState(
+                    operationId,
+                    if (result.resultCode == Activity.RESULT_OK) "completed" else "deletion_declined",
+                )
+            }
             context.getSharedPreferences(LocalVideoCopyWorker.PREFS_NAME, android.content.Context.MODE_PRIVATE)
                 .edit()
                 .putString("state", if (result.resultCode == Activity.RESULT_OK) "completed" else "deletion_declined")
@@ -379,9 +386,11 @@ object LocalVideoScreen : Screen() {
         }
 
         LaunchedEffect(Unit) {
-            val journal = context.getSharedPreferences(LocalVideoCopyWorker.PREFS_NAME, android.content.Context.MODE_PRIVATE)
-            if (journal.getString("state", "") == "awaiting_delete_consent") {
-                pendingMoveSources = journal.getString("source_uris", "").orEmpty()
+            val pendingMove = LocalFileOperationStore(context).getOperations()
+                .firstOrNull { it.state == "awaiting_delete_consent" }
+            if (pendingMove != null) {
+                pendingMoveOperationId = pendingMove.id
+                pendingMoveSources = pendingMove.sourceUris
                 pendingMoveDialogVisible = pendingMoveSources.isNotBlank()
             }
         }
@@ -551,6 +560,7 @@ object LocalVideoScreen : Screen() {
                                         style = MaterialTheme.typography.bodySmall,
                                     )
                                     TextButton(onClick = {
+                                        pendingMoveOperationId = operation.id
                                         pendingMoveSources = operation.sourceUris
                                         pendingMoveDialogVisible = pendingMoveSources.isNotBlank()
                                     }) { Text("Review move") }
@@ -602,6 +612,9 @@ object LocalVideoScreen : Screen() {
                 },
                 dismissButton = {
                     TextButton(onClick = {
+                        pendingMoveOperationId?.let { operationId ->
+                            LocalFileOperationStore(context).updateState(operationId, "deletion_declined")
+                        }
                         context.getSharedPreferences(LocalVideoCopyWorker.PREFS_NAME, android.content.Context.MODE_PRIVATE)
                             .edit().putString("state", "deletion_declined")
                             .putLong("updated_at", System.currentTimeMillis()).apply()

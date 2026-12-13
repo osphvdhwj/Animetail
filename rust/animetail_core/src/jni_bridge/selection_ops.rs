@@ -128,7 +128,7 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeRemove
 
 
 #[no_mangle]
-pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeNextItemsStartIndex(
+pub extern "system" fn Java_eu_kanade_tachiyomi_core_common_rust_RustDomainBridge_nativeNextItemsStartIndex(
     _env: JNIEnv<'_>,
     _class: JClass<'_>,
     current_index: jint,

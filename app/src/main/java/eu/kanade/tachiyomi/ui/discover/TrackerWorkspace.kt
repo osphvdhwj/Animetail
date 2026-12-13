@@ -163,12 +163,12 @@ internal fun TrackerOverviewScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = DS.Spacing.sm),
     ) {
         item {
             Column(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.md),
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
             ) {
                 Text("Your tracking", style = MaterialTheme.typography.titleLarge)
                 Text(
@@ -180,7 +180,7 @@ internal fun TrackerOverviewScreen(
         }
         item {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.md),
                 horizontalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 TrackerMetric("Titles", entries.size.toString(), Modifier.weight(1f))
@@ -192,8 +192,8 @@ internal fun TrackerOverviewScreen(
         item { HorizontalDivider() }
         item {
             Column(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.screenHorizontal, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
             ) {
                 Text("Sync", style = MaterialTheme.typography.titleMedium)
                 Text(
@@ -201,7 +201,7 @@ internal fun TrackerOverviewScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
                     TextButton(onClick = onOpenSync) { Text("View queue") }
                     TextButton(onClick = onSync, enabled = pending > 0) { Text("Sync now") }
                 }
@@ -210,8 +210,8 @@ internal fun TrackerOverviewScreen(
         item { HorizontalDivider() }
         item {
             Column(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.screenHorizontal, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
             ) {
                 Text("Get started", style = MaterialTheme.typography.titleMedium)
                 Text(
@@ -219,7 +219,7 @@ internal fun TrackerOverviewScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
                     TextButton(onClick = onImport, enabled = !isImporting) {
                         Text(if (isImporting) "Importing…" else "Import accounts")
                     }
@@ -265,7 +265,7 @@ internal fun TrackerOverviewScreen(
 
 @Composable
 private fun TrackerMetric(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(modifier.padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(modifier.padding(end = DS.Spacing.sm), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(value, style = MaterialTheme.typography.titleLarge)
         Text(
             label,
@@ -295,7 +295,7 @@ internal fun TrackerLibraryScreen(
 
     Column(modifier.fillMaxSize()) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.sm),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Column(Modifier.weight(1f)) {
@@ -311,7 +311,7 @@ internal fun TrackerLibraryScreen(
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.screenHorizontal),
             label = { Text("Search your library") },
             singleLine = true,
         )
@@ -319,7 +319,7 @@ internal fun TrackerLibraryScreen(
             Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = DS.Spacing.md, vertical = DS.Spacing.sm),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             statuses.forEach { status ->
@@ -331,7 +331,7 @@ internal fun TrackerLibraryScreen(
             }
         }
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = DS.Spacing.md),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             listOf("ALL", "ANIME", "MANGA", "MOVIE", "TV").forEach { type ->
@@ -352,7 +352,7 @@ internal fun TrackerLibraryScreen(
                 (selectedType == "ALL" || entry.mediaType.equals(selectedType, true))
         }
         if (visible.isEmpty()) {
-            Column(Modifier.fillMaxSize().weight(1f).padding(24.dp), verticalArrangement = Arrangement.Center) {
+            Column(Modifier.fillMaxSize().weight(1f).padding(DS.Spacing.xxl), verticalArrangement = Arrangement.Center) {
                 Text(
                     if (snapshot.entries.isEmpty()) "Your library is empty" else "No matching titles",
                     style = MaterialTheme.typography.titleMedium,
@@ -369,7 +369,7 @@ internal fun TrackerLibraryScreen(
                 if (snapshot.entries.isEmpty()) {
                     Button(
                         onClick = { showAddDialog = true },
-                        modifier = Modifier.padding(top = 12.dp),
+                        modifier = Modifier.padding(top = DS.Spacing.md),
                     ) {
                         Text("Add your first title")
                     }
@@ -378,8 +378,8 @@ internal fun TrackerLibraryScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().weight(1f),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = DS.Spacing.md, vertical = DS.Spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
             ) {
                 items(visible, key = { it.id }) { entry ->
                     Column(Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.xs, vertical = DS.Spacing.listItemVertical)) {
@@ -429,7 +429,7 @@ internal fun TrackerLibraryScreen(
                                 modifier = Modifier.padding(top = DS.Spacing.xs),
                             )
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(DS.Spacing.tight)) {
                             TextButton(onClick = { editingEntryId = entry.id }) { Text("Edit") }
                             TextButton(
                                 onClick = {
@@ -521,7 +521,7 @@ internal fun TrackerLibraryScreen(
             onDismissRequest = { editingEntryId = null },
             title = { Text("Edit ${entryBeingEdited.title}") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
                     Row(
                         Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -585,7 +585,7 @@ internal fun TrackerLibraryScreen(
                 ) { Text("Save") }
             },
             dismissButton = {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(DS.Spacing.tight)) {
                     TextButton(
                         onClick = { showRemoveConfirmation = true },
                         enabled = entryBeingEdited.providers.isEmpty(),
@@ -631,7 +631,7 @@ internal fun TrackerServicesScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize()) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Column(Modifier.padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.md)) {
             Text("Services", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text(
                 "See what each integration can actually import and sync.",
@@ -641,8 +641,8 @@ internal fun TrackerServicesScreen(
         }
         LazyColumn(
             modifier = Modifier.fillMaxSize().weight(1f),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = DS.Spacing.md, vertical = DS.Spacing.tight),
+            verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
         ) {
             items(capabilities, key = { it.trackerId }) { service ->
                 val pending = snapshot.pendingChanges.count { it.trackerId == service.trackerId }
@@ -730,7 +730,7 @@ internal fun TrackerServicesScreen(
             item {
                 OutlinedButton(
                     onClick = onManageAccounts,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = DS.Spacing.sm),
                 ) {
                     Text("Connect or manage accounts")
                 }
@@ -1016,7 +1016,7 @@ internal fun TrackerSyncScreen(
                 }
                 item(key = "history_outcome_filter") {
                     Row(
-                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = DS.Spacing.tight),
                         horizontalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
                     ) {
                         listOf("ALL", "SUCCESS", "FAILED").forEach { outcome ->
@@ -1045,7 +1045,7 @@ internal fun TrackerSyncScreen(
                     }
                 } else {
                     items(visibleHistory, key = { it.id }) { item ->
-                        Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 10.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.tight, vertical = 10.dp)) {
                             Row(
                                 Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1087,7 +1087,7 @@ internal fun TrackerSyncScreen(
                         "Showing up to 200 recent sync events stored on this device.",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = 12.dp),
+                        modifier = Modifier.padding(vertical = DS.Spacing.md),
                     )
                 }
             }

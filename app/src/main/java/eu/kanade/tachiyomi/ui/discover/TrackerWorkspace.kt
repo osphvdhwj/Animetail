@@ -974,7 +974,7 @@ internal fun TrackerSyncScreen(
                 verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
             ) {
                 Text(
-                    "Remote changes detected",
+                    "Remote changes detected · ${visibleConflicts.size}",
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.error,
                 )
@@ -1013,13 +1013,13 @@ internal fun TrackerSyncScreen(
                                 onClick = { onKeepLocalConflict(conflict.id) },
                                 modifier = Modifier.weight(1f),
                             ) {
-                                Text("Keep local")
+                                Text("Keep local edit")
                             }
                             Button(
                                 onClick = { onAcceptRemoteConflict(conflict.id) },
                                 modifier = Modifier.weight(1f),
                             ) {
-                                Text("Accept service")
+                                Text("Use service values")
                             }
                         }
                     }

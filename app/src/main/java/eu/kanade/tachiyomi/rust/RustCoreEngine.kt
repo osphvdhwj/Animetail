@@ -2970,11 +2970,9 @@ object RustCoreEngine {
     }
 
     @VisibleForTesting
-    @VisibleForTesting
     internal fun extractMediaNumberKotlin(raw: String): Float =
         RustEpisodeFallback.extractMediaNumberKotlin(raw)
 
-    @VisibleForTesting
     @VisibleForTesting
     internal fun naturalSortIndicesKotlin(items: List<String>): IntArray =
         RustEpisodeFallback.naturalSortIndicesKotlin(items)

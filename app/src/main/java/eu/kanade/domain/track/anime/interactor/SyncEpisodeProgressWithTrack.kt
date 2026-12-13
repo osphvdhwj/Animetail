@@ -1,6 +1,7 @@
 package eu.kanade.domain.track.anime.interactor
 
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.CancellationException
 import eu.kanade.domain.track.anime.model.toDbTrack
 import eu.kanade.tachiyomi.data.track.AnimeTracker
 import eu.kanade.tachiyomi.data.track.EnhancedAnimeTracker
@@ -52,6 +53,8 @@ class SyncEpisodeProgressWithTrack(
             service.update(updatedTrack.toDbTrack())
             updateEpisode.awaitAll(episodeUpdates)
             insertTrack.await(updatedTrack)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Throwable) {
             logcat(LogPriority.WARN, e)
         }

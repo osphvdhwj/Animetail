@@ -1053,8 +1053,9 @@ object RustCoreEngine {
     internal fun continuousProgressKotlin(entryNumbers: DoubleArray, seenFlags: IntArray): Double {
         var progress = 0.0
         for (index in 0 until minOf(entryNumbers.size, seenFlags.size)) {
-            if ((seenFlags[index] and 1) == 0) break
-            progress = entryNumbers[index]
+            val number = entryNumbers[index]
+            if ((seenFlags[index] and 1) == 0 || !number.isFinite()) break
+            progress = number
         }
         return progress
     }

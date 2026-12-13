@@ -147,6 +147,7 @@ class Simkl(id: Long) : BaseTracker(id, "Simkl"), AnimeTracker {
             saveCredentials(user.toString(), oauth.accessToken)
         } catch (e: Throwable) {
             interceptor.newAuth(previousOAuth)
+            if (e is kotlinx.coroutines.CancellationException) throw e
         }
     }
 

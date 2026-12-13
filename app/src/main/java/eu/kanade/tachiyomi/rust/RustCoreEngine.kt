@@ -20,7 +20,6 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 object RustCoreEngine {
 
-    private const val FALLBACK_VERSION = "animetail-kotlin/0.3.0"
     private var nativeLoadError: Throwable? = null
 
     val isNativeActive: Boolean = try {
@@ -49,9 +48,7 @@ object RustCoreEngine {
     /** Finds the next unread/unseen item after platform-backed filters have been applied. */
     fun findNextUnseenIndex(seenFlags: IntArray, descending: Boolean): Int {
         if (seenFlags.isEmpty()) return -1
-        if (!isNativeActive) return findNextUnseenIndexKotlin(seenFlags, descending)
-        return try { nativeFindNextUnseenIndex(seenFlags, descending) }
-        catch (_: UnsatisfiedLinkError) { findNextUnseenIndexKotlin(seenFlags, descending) }
+        nativeFindNextUnseenIndex(seenFlags, descending)
     }
 
     @VisibleForTesting
@@ -60,13 +57,8 @@ object RustCoreEngine {
 
     /** Parses Anime library query tokens in Rust; returns positive UTF-16 length and exclusions. */
     fun parseLibrarySearchTokens(query: String): Pair<Int, List<String>> {
-        if (!isNativeActive) return parseLibrarySearchTokensKotlin(query)
-        return try {
-            val encoded = nativeParseLibrarySearchTokens(query)
-            (encoded.firstOrNull()?.toIntOrNull() ?: 0) to encoded.drop(1)
-        } catch (_: UnsatisfiedLinkError) {
-            parseLibrarySearchTokensKotlin(query)
-        }
+        val encoded = nativeParseLibrarySearchTokens(query)
+        (encoded.firstOrNull()?.toIntOrNull() ?: 0) to encoded.drop(1)
     }
 
     @VisibleForTesting
@@ -84,34 +76,17 @@ object RustCoreEngine {
         return positiveChars to negativeTokens
     }
 
-    fun engineVersion(): String {
-        if (!isNativeActive) return FALLBACK_VERSION
-        return try {
-            nativeEngineVersion().ifEmpty { FALLBACK_VERSION }
-        } catch (_: UnsatisfiedLinkError) {
-            FALLBACK_VERSION
-        }
-    }
+    fun engineVersion(): String = nativeEngineVersion()
 
     fun fuzzyScore(query: String, candidate: String): Float {
         if (query.isBlank() || candidate.isBlank()) return 0f
-        if (!isNativeActive) return fuzzyScoreKotlin(query, candidate)
-        return try {
-            nativeFuzzyScore(query, candidate)
-        } catch (_: UnsatisfiedLinkError) {
-            fuzzyScoreKotlin(query, candidate)
-        }
+        nativeFuzzyScore(query, candidate)
     }
 
     fun batchFuzzyScores(query: String, candidates: Array<String>): FloatArray {
         if (candidates.isEmpty()) return FloatArray(0)
         if (query.isBlank()) return FloatArray(candidates.size)
-        if (!isNativeActive) return candidates.map { fuzzyScoreKotlin(query, it) }.toFloatArray()
-        return try {
-            nativeBatchFuzzyScores(query, candidates)
-        } catch (_: UnsatisfiedLinkError) {
-            candidates.map { fuzzyScoreKotlin(query, it) }.toFloatArray()
-        }
+        nativeBatchFuzzyScores(query, candidates)
     }
 
     fun rankIndices(
@@ -120,12 +95,7 @@ object RustCoreEngine {
         minScore: Float = 0f,
     ): IntArray {
         if (query.isBlank() || candidates.isEmpty()) return IntArray(0)
-        if (!isNativeActive) return rankIndicesKotlin(query, candidates, minScore)
-        return try {
-            nativeRankIndices(query, candidates.toTypedArray(), minScore)
-        } catch (_: UnsatisfiedLinkError) {
-            rankIndicesKotlin(query, candidates, minScore)
-        }
+        nativeRankIndices(query, candidates.toTypedArray(), minScore)
     }
 
     fun rankIndices(
@@ -134,22 +104,12 @@ object RustCoreEngine {
         minScore: Float = 0f,
     ): IntArray {
         if (query.isBlank() || candidates.isEmpty()) return IntArray(0)
-        if (!isNativeActive) return rankIndicesKotlin(query, candidates.asList(), minScore)
-        return try {
-            nativeRankIndices(query, candidates, minScore)
-        } catch (_: UnsatisfiedLinkError) {
-            rankIndicesKotlin(query, candidates.asList(), minScore)
-        }
+        nativeRankIndices(query, candidates, minScore)
     }
 
     fun canonicalTitle(raw: String): String {
         if (raw.isBlank()) return ""
-        if (!isNativeActive) return canonicalTitleKotlin(raw)
-        return try {
-            nativeCanonicalTitle(raw)
-        } catch (_: UnsatisfiedLinkError) {
-            canonicalTitleKotlin(raw)
-        }
+        nativeCanonicalTitle(raw)
     }
 
     @VisibleForTesting
@@ -176,32 +136,17 @@ object RustCoreEngine {
     }
 
     fun fastHash64(input: String): Long {
-        if (!isNativeActive) return fastHash64Kotlin(input)
-        return try {
-            nativeFastHash64(input)
-        } catch (_: UnsatisfiedLinkError) {
-            fastHash64Kotlin(input)
-        }
+        nativeFastHash64(input)
     }
 
     fun extractMediaNumber(raw: String): Float {
         if (raw.isBlank()) return -1f
-        if (!isNativeActive) return extractMediaNumberKotlin(raw)
-        return try {
-            nativeExtractMediaNumber(raw)
-        } catch (_: UnsatisfiedLinkError) {
-            extractMediaNumberKotlin(raw)
-        }
+        nativeExtractMediaNumber(raw)
     }
 
     fun naturalSortIndices(items: List<String>): IntArray {
         if (items.isEmpty()) return IntArray(0)
-        if (!isNativeActive) return naturalSortIndicesKotlin(items)
-        return try {
-            nativeNaturalSortIndices(items.toTypedArray())
-        } catch (_: UnsatisfiedLinkError) {
-            naturalSortIndicesKotlin(items)
-        }
+        nativeNaturalSortIndices(items.toTypedArray())
     }
 
     /**

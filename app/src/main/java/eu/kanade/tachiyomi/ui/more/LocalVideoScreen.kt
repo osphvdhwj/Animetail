@@ -383,7 +383,13 @@ object LocalVideoScreen : Screen() {
                     val recentVideos = remember(playerPreferences.localVideoRecentHistory().get(), refreshKey) {
                         readRecentLocalVideos(playerPreferences.localVideoRecentHistory().get())
                     }
-                    val sourceVideos = if (selectedFolder == RECENT_FOLDER_FILTER) recentVideos else videos.orEmpty()
+                    val sourceVideos = if (selectedFolder == RECENT_FOLDER_FILTER) {
+                        recentVideos.map { recent ->
+                            videos.orEmpty().firstOrNull { it.uri == recent.uri } ?: recent
+                        }
+                    } else {
+                        videos.orEmpty()
+                    }
                     val visibleVideos = sourceVideos
                         .asSequence()
                         .filter { selectedFolder == null || selectedFolder == RECENT_FOLDER_FILTER || it.folderName == selectedFolder }

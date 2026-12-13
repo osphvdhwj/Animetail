@@ -128,3 +128,20 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeParseL
         strings_to_jobject_array(&mut env, &encoded)
     })).unwrap_or(std::ptr::null_mut())
 }
+
+
+#[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_core_common_rust_RustDomainBridge_nativeTokenizeLibrarySearchQuery<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    query: JString<'local>,
+) -> jobjectArray {
+    catch_unwind(AssertUnwindSafe(|| {
+        let raw = extract_jstring(&mut env, &query).unwrap_or_default();
+        let tokens = crate::library_search::tokenize_library_search(&raw);
+        let mut encoded = Vec::with_capacity(tokens.len() * 4);
+        for token in &tokens { token.encode(&mut encoded); }
+        strings_to_jobject_array(&mut env, &encoded)
+    }))
+    .unwrap_or(std::ptr::null_mut())
+}

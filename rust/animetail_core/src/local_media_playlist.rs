@@ -28,7 +28,7 @@ pub fn normalize(encoded: &str) -> String {
     playlists.into_iter().map(|(name, items)| {
         let encoded_items = items.into_iter().map(|(uri, title)| format!("{uri},{title}")).collect::<Vec<_>>().join(";");
         format!("{name}|{encoded_items}")
-    }).collect::<Vec<_>>().join("\\n")
+    }).collect::<Vec<_>>().join("\n")
 }
 
 #[cfg(test)]
@@ -37,7 +37,7 @@ mod tests {
 
     #[test]
     fn removes_malformed_empty_and_duplicate_entries() {
-        let input = "List|uri1,title1;uri1,title2;broken;uri2,title2\\nEmpty|\\ninvalid\\n";
+        let input = "List|uri1,title1;uri1,title2;broken;uri2,title2\nEmpty|\ninvalid\n";
         assert_eq!(normalize(input), "List|uri1,title1;uri2,title2");
     }
 
@@ -50,6 +50,6 @@ mod tests {
 
     #[test]
     fn replaces_case_insensitive_duplicate_playlist_names() {
-        assert_eq!(normalize("Watch|a,A\\nwatch|b,B"), "watch|b,B");
+        assert_eq!(normalize("Watch|a,A\nwatch|b,B"), "watch|b,B");
     }
 }

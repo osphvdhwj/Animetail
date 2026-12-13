@@ -194,7 +194,8 @@ class TrackingScreenModel(
         discoverPreferences.lastPreloadTimestamp().set(now)
         try {
             cacheStore.preloadAllTrackers(force = false)
-        } catch (_: Throwable) {
+        } catch (error: Throwable) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
             // Background preload is best-effort; failures surface on explicit refresh
         }
     }
@@ -772,7 +773,8 @@ class TrackingScreenModel(
                     results = fresh.map { it.toAnimeTrackSearch() }
                 }
                 _advancedFilterResults.value = results
-            } catch (_: Throwable) {
+            } catch (error: Throwable) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
                 _advancedFilterResults.value = emptyList()
             } finally {
                 _isLoadingFilterResults.value = false
@@ -814,7 +816,8 @@ class TrackingScreenModel(
                         return@launch
                     }
                 _profileState.value = ProfileState.Success(stats)
-            } catch (_: Throwable) {
+            } catch (error: Throwable) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
                 _profileState.value = ProfileState.Error("Failed to load profile")
             }
         }
@@ -829,7 +832,8 @@ class TrackingScreenModel(
             try {
                 trackerManager.aniList.api.updateMediaProgress(mediaId, progress, status, score)
                     .onSuccess { loadProfileStats() }
-            } catch (_: Throwable) {
+            } catch (error: Throwable) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
                 // Best-effort remote edit; profile refresh surfaces any persistent failure
             }
         }
@@ -891,7 +895,8 @@ class TrackingScreenModel(
                 trackerLibrary.store.mergeProviderEntries(entries.map { it.toLocalTrackerEntry() })
                 trackerLibrary.snapshot()
                 _userListState.value = UserListState.Success(status, entries)
-            } catch (_: Throwable) {
+            } catch (error: Throwable) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
                 _userListState.value = UserListState.Error("Failed to load list")
             }
         }
@@ -919,7 +924,8 @@ class TrackingScreenModel(
                     .filter { it.trackerId == TrackerSource.ANILIST.id }
                     .map { it.remoteId }
                     .toSet()
-            } catch (_: Throwable) {
+            } catch (error: Throwable) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
                 // Filter stays empty — the schedule shows everything
             }
         }
@@ -1032,7 +1038,8 @@ class TrackingScreenModel(
                     )
                 }
                 _trackedRailState.value = TrackedRailState.Success(items)
-            } catch (_: Throwable) {
+            } catch (error: Throwable) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
                 _trackedRailState.value = TrackedRailState.Idle
             }
         }
@@ -1061,7 +1068,8 @@ class TrackingScreenModel(
                         return@launch
                     }
                 _activityState.value = ActivityState.Success(entries)
-            } catch (_: Throwable) {
+            } catch (error: Throwable) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
                 _activityState.value = ActivityState.Error("Failed to load activity")
             }
         }

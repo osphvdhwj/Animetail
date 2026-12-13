@@ -30,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -122,7 +123,7 @@ private fun TrackerFilterChip(
             MaterialTheme.colorScheme.onSurfaceVariant
         },
         modifier = Modifier.semantics {
-            role = Role.Checkbox
+            role = Role.RadioButton
             this.selected = selected
         },
     ) {
@@ -435,6 +436,9 @@ internal fun TrackerLibraryScreen(
                                 onClick = {
                                     onUpdateEntry(entry, (entry.progress - 1).coerceAtLeast(0.0), emptySet())
                                 },
+                                modifier = Modifier.semantics {
+                                    contentDescription = "Decrease progress for ${entry.title} by one"
+                                },
                                 enabled = entry.progress > 0,
                             ) { Text("−1") }
                             TextButton(
@@ -443,6 +447,9 @@ internal fun TrackerLibraryScreen(
                                         if (entry.totalUnits > 0) it.coerceAtMost(entry.totalUnits.toDouble()) else it
                                     }
                                     onUpdateEntry(entry, next, emptySet())
+                                },
+                                modifier = Modifier.semantics {
+                                    contentDescription = "Increase progress for ${entry.title} by one"
                                 },
                                 enabled = entry.totalUnits <= 0 || entry.progress < entry.totalUnits,
                             ) { Text("+1") }

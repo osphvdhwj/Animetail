@@ -501,6 +501,10 @@
     <string name="local_video_search">Search videos</string>
     <string name="local_video_all_folders">All folders</string>
     <string name="local_video_recently_played">Recently played</string>
+    <string name="local_video_save_playlist">Save as playlist</string>
+    <string name="local_video_playlist_name">Playlist name</string>
+    <string name="local_video_save">Save</string>
+    <string name="local_video_cancel">Cancel</string>
     <string name="local_video_sort">Sort videos</string>
     <string name="local_video_no_matches">No matching videos</string>
     <string name="local_video_list_view">List view</string>

@@ -351,7 +351,9 @@ internal fun TrackerLibraryScreen(
             (
                 query.isBlank() ||
                     entry.title.contains(query, ignoreCase = true) ||
-                    entry.tags.any { it.contains(query, true) }
+                    entry.tags.any { it.contains(query, true) } ||
+                    entry.notes.contains(query, ignoreCase = true) ||
+                    entry.providers.any { it.providerName.contains(query, ignoreCase = true) }
                 ) &&
                 (selectedStatus == "ALL" || entry.status.equals(selectedStatus, true)) &&
                 (selectedType == "ALL" || entry.mediaType.equals(selectedType, true))
@@ -392,6 +394,21 @@ internal fun TrackerLibraryScreen(
                 }
             }
         } else {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.xs),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    if (visible.size == snapshot.entries.size) "All titles" else "Filtered results",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    "${visible.size} of ${snapshot.entries.size}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             LazyColumn(
                 modifier = Modifier.fillMaxSize().weight(1f),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = DS.Spacing.md, vertical = DS.Spacing.sm),
@@ -403,8 +420,7 @@ internal fun TrackerLibraryScreen(
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs)) {
                                 Text(entry.title, style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    "${entry.mediaType} · " +
-                                        entry.status.lowercase().replaceFirstChar { it.uppercase() },
+                                    entry.mediaType,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -425,16 +441,58 @@ internal fun TrackerLibraryScreen(
                                     )
                                 }
                             }
-                            Text(
-                                "${entry.progress.toInt()} / " +
-                                    if (entry.totalUnits > 0) entry.totalUnits else "—",
-                                style = MaterialTheme.typography.labelLarge,
-                            )
+                            Surface(
+                                shape = DS.radiusPill,
+                                color = if (entry.status.equals("COMPLETED", true)) {
+                                    MaterialTheme.colorScheme.secondaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerHigh
+                                },
+                                contentColor = if (entry.status.equals("COMPLETED", true)) {
+                                    MaterialTheme.colorScheme.onSecondaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            ) {
+                                Text(
+                                    entry.status.lowercase().replaceFirstChar { it.uppercase() },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    modifier = Modifier.padding(
+                                        horizontal = DS.Spacing.pillHorizontal,
+                                        vertical = DS.Spacing.pillVertical,
+                                    ),
+                                )
+                            }
                         }
                         if (entry.totalUnits > 0) {
+                            val progressFraction = (entry.progress / entry.totalUnits).toFloat().coerceIn(0f, 1f)
+                            Row(
+                                Modifier.fillMaxWidth().padding(top = DS.Spacing.sm),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    "Progress",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    "${entry.progress.toInt()} / ${entry.totalUnits} · ${(progressFraction * 100).toInt()}%",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                             androidx.compose.material3.LinearProgressIndicator(
-                                progress = { (entry.progress / entry.totalUnits).toFloat().coerceIn(0f, 1f) },
-                                modifier = Modifier.fillMaxWidth().padding(top = DS.Spacing.sm),
+                                progress = { progressFraction },
+                                modifier = Modifier.fillMaxWidth().padding(top = DS.Spacing.xs),
+                                color = MaterialTheme.colorScheme.primary,
+                                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            )
+                        } else {
+                            Text(
+                                "Progress: ${entry.progress.toInt()}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = DS.Spacing.sm),
                             )
                         }
                         if (entry.tags.isNotEmpty()) {

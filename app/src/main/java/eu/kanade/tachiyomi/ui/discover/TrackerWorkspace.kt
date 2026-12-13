@@ -766,7 +766,7 @@ internal fun TrackerSyncScreen(
         .sortedByDescending { it.second }
 
     Column(modifier.fillMaxSize()) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Column(Modifier.padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.md)) {
             Text("Sync centre", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text(
                 "${snapshot.pendingChanges.size} waiting · $failedCount failed · $permanentCount need manual recovery · ${snapshot.syncConflicts.size} conflicts",
@@ -776,14 +776,14 @@ internal fun TrackerSyncScreen(
             Button(
                 onClick = onSync,
                 enabled = snapshot.pendingChanges.any { !it.permanentFailure },
-                modifier = Modifier.padding(top = 10.dp),
+                modifier = Modifier.padding(top = DS.Spacing.sm),
             ) {
                 Text("Sync ready updates")
             }
         }
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()) .padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.xs),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
         ) {
             TrackerFilterChip(
                 selected = selectedPage == "QUEUE",
@@ -798,8 +798,8 @@ internal fun TrackerSyncScreen(
         }
         if (providers.isNotEmpty()) {
             Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()) .padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.xs),
+                horizontalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
             ) {
                 TrackerFilterChip(
                     selected = selectedProvider == "ALL",
@@ -821,8 +821,8 @@ internal fun TrackerSyncScreen(
         }
         if (visibleConflicts.isNotEmpty()) {
             Column(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
             ) {
                 Text(
                     "Remote changes detected",
@@ -831,7 +831,7 @@ internal fun TrackerSyncScreen(
                 )
                 visibleConflicts.take(3).forEach { conflict ->
                     val title = snapshot.entries.firstOrNull { it.id == conflict.entryId }?.title ?: "Unknown title"
-                    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(vertical = DS.Spacing.xs)) {
                         Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                         Text(
                             "${conflict.providerName} changed progress or score after the last successful sync.",
@@ -858,7 +858,7 @@ internal fun TrackerSyncScreen(
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
                         ) {
                             OutlinedButton(
                                 onClick = { onKeepLocalConflict(conflict.id) },
@@ -894,7 +894,7 @@ internal fun TrackerSyncScreen(
         if (selectedPage == "QUEUE") {
             if (visibleChanges.isEmpty()) {
                 Column(
-                    Modifier.fillMaxSize().weight(1f).padding(24.dp),
+                    Modifier.fillMaxSize().weight(1f).padding(DS.Spacing.xxl),
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Text(
@@ -917,8 +917,8 @@ internal fun TrackerSyncScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().weight(1f),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
                 ) {
                     items(visibleChanges, key = { it.id }) { change ->
                         val title = snapshot.entries.firstOrNull { it.id == change.entryId }?.title ?: "Unknown title"
@@ -933,7 +933,7 @@ internal fun TrackerSyncScreen(
                             error.isNotBlank() -> "Temporary provider error"
                             else -> null
                         }
-                        Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.xs, vertical = DS.Spacing.listItemVertical)) {
                             Text(title, style = MaterialTheme.typography.titleSmall)
                             Text(
                                 "$providerName · ${change.status} · progress ${change.progress}",
@@ -970,21 +970,21 @@ internal fun TrackerSyncScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().weight(1f),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
             ) {
                 if (lastSuccessfulByProvider.isNotEmpty()) {
                     item(key = "last_sync_heading") {
                         Text(
                             "Last successful sync by service",
                             style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 10.dp),
+                            modifier = Modifier.padding(horizontal = DS.Spacing.xs, vertical = DS.Spacing.listItemVertical),
                         )
                     }
                     items(lastSuccessfulByProvider, key = { "last_sync_${it.first}" }) { (trackerId, timestamp) ->
                         val providerName = TrackerSource.entries.firstOrNull { it.id == trackerId }?.displayName
                             ?: "Service $trackerId"
-                        Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.xs, vertical = DS.Spacing.sm)) {
                             Text(providerName, style = MaterialTheme.typography.titleSmall)
                             Text(
                                 java.text.DateFormat.getDateTimeInstance().format(java.util.Date(timestamp)),
@@ -999,13 +999,13 @@ internal fun TrackerSyncScreen(
                     Text(
                         "Recent activity",
                         style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 10.dp),
+                        modifier = Modifier.padding(horizontal = DS.Spacing.xs, vertical = DS.Spacing.listItemVertical),
                     )
                 }
                 item(key = "history_outcome_filter") {
                     Row(
                         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
                     ) {
                         listOf("ALL", "SUCCESS", "FAILED").forEach { outcome ->
                             TrackerFilterChip(
@@ -1022,7 +1022,7 @@ internal fun TrackerSyncScreen(
                 }
                 if (visibleHistory.isEmpty()) {
                     item(key = "history_empty") {
-                        Column(Modifier.fillMaxWidth().padding(vertical = 24.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(vertical = DS.Spacing.xxl)) {
                             Text("No sync activity yet", style = MaterialTheme.typography.titleSmall)
                             Text(
                                 "Successful and failed provider updates will be recorded here. The history is stored locally.",

@@ -454,20 +454,13 @@ object RustCoreEngine {
         blacklist: List<String>,
     ): Int {
         if (trackNames.isEmpty() || prefLangSpecs.isEmpty()) return -1
-        if (!isNativeActive) {
-            return pickPreferredTrackIndexKotlin(trackNames, trackLangs, prefLangSpecs, whitelist, blacklist)
-        }
-        return try {
-            nativePickPreferredTrackIndex(
-                trackNames = trackNames.toTypedArray(),
-                trackLangs = trackLangs.toTypedArray(),
-                prefLangSpecs = prefLangSpecs.toTypedArray(),
-                whitelist = whitelist.toTypedArray(),
-                blacklist = blacklist.toTypedArray(),
-            )
-        } catch (_: UnsatisfiedLinkError) {
-            pickPreferredTrackIndexKotlin(trackNames, trackLangs, prefLangSpecs, whitelist, blacklist)
-        }
+        return nativePickPreferredTrackIndex(
+            trackNames = trackNames.toTypedArray(),
+            trackLangs = trackLangs.toTypedArray(),
+            prefLangSpecs = prefLangSpecs.toTypedArray(),
+            whitelist = whitelist.toTypedArray(),
+            blacklist = blacklist.toTypedArray(),
+        )
     }
 
     @VisibleForTesting
@@ -485,12 +478,7 @@ object RustCoreEngine {
         sourceName: String = "",
         isAnime: Boolean,
     ): Int {
-        if (!isNativeActive) return classifyMediaKindKotlin(title, genres, sourceName, isAnime)
-        return try {
-            nativeClassifyMediaKind(title, genres, sourceName, isAnime)
-        } catch (_: UnsatisfiedLinkError) {
-            classifyMediaKindKotlin(title, genres, sourceName, isAnime)
-        }
+        return nativeClassifyMediaKind(title, genres, sourceName, isAnime)
     }
 
     @VisibleForTesting
@@ -644,19 +632,15 @@ object RustCoreEngine {
         else nativePlayerStepSleepTimer(sessionId, setSeconds)
 
     fun toggleABLoopSession(sessionId: Long, currentPos: Double): AbLoopDecision? {
-        if (sessionId <= 0L || !isNativeActive) return null
-        return try {
-            val raw = nativePlayerToggleABLoopSession(sessionId, currentPos)
-            if (raw.size >= 3) {
-                AbLoopDecision(
-                    action = raw[0].toInt(),
-                    nextA = raw[1].takeIf { it >= 0.0 },
-                    nextB = raw[2].takeIf { it >= 0.0 },
-                )
-            } else {
-                null
-            }
-        } catch (_: UnsatisfiedLinkError) {
+        if (sessionId <= 0L) return null
+        val raw = nativePlayerToggleABLoopSession(sessionId, currentPos)
+        return if (raw.size >= 3) {
+            AbLoopDecision(
+                action = raw[0].toInt(),
+                nextA = raw[1].takeIf { it >= 0.0 },
+                nextB = raw[2].takeIf { it >= 0.0 },
+            )
+        } else {
             null
         }
     }
@@ -666,15 +650,7 @@ object RustCoreEngine {
     }
 
     fun evaluateABLoopToggle(pointA: Double?, pointB: Double?, currentPos: Double): AbLoopDecision {
-        val raw = if (!isNativeActive) {
-            evaluateABLoopToggleKotlin(pointA ?: -1.0, pointB ?: -1.0, currentPos)
-        } else {
-            try {
-                nativePlayerEvaluateABLoop(pointA ?: -1.0, pointB ?: -1.0, currentPos)
-            } catch (_: UnsatisfiedLinkError) {
-                evaluateABLoopToggleKotlin(pointA ?: -1.0, pointB ?: -1.0, currentPos)
-            }
-        }
+        val raw = nativePlayerEvaluateABLoop(pointA ?: -1.0, pointB ?: -1.0, currentPos)
         val a = raw.getOrElse(1) { -1.0 }.takeIf { it >= 0.0 }
         val b = raw.getOrElse(2) { -1.0 }.takeIf { it >= 0.0 }
         return AbLoopDecision(raw.getOrElse(0) { 0.0 }.toInt(), a, b)
@@ -684,15 +660,7 @@ object RustCoreEngine {
     internal fun evaluateABLoopToggleKotlin(pointA: Double, pointB: Double, currentPos: Double): DoubleArray = RustPlaybackFallback.evaluateABLoopToggleKotlin(pointA, pointB, currentPos)
 
     fun parseMpvConfOptionNames(conf: String): Set<String> {
-        val arr = if (!isNativeActive) {
-            parseMpvConfOptionNamesKotlin(conf)
-        } else {
-            try {
-                nativeParseMpvConfOptionNames(conf)
-            } catch (_: UnsatisfiedLinkError) {
-                parseMpvConfOptionNamesKotlin(conf)
-            }
-        }
+        val arr = nativeParseMpvConfOptionNames(conf)
         return arr.toSet()
     }
 
@@ -700,27 +668,14 @@ object RustCoreEngine {
     internal fun parseMpvConfOptionNamesKotlin(conf: String): Array<String> = RustPlaybackFallback.parseMpvConfOptionNamesKotlin(conf)
 
     fun computeVideoOutAspect(aspect: Double, rotateDeg: Int): Double {
-        if (!isNativeActive) return computeVideoOutAspectKotlin(aspect, rotateDeg)
-        return try {
-            nativeComputeVideoOutAspect(aspect, rotateDeg)
-        } catch (_: UnsatisfiedLinkError) {
-            computeVideoOutAspectKotlin(aspect, rotateDeg)
-        }
+        return nativeComputeVideoOutAspect(aspect, rotateDeg)
     }
 
     @VisibleForTesting
     internal fun computeVideoOutAspectKotlin(aspect: Double, rotateDeg: Int): Double = RustPlaybackFallback.computeVideoOutAspectKotlin(aspect, rotateDeg)
 
     fun computeVideoAspectOverride(aspectMode: Int, widthPx: Int, heightPx: Int): AspectOverrideResult {
-        val raw = if (!isNativeActive) {
-            computeVideoAspectOverrideKotlin(aspectMode, widthPx, heightPx)
-        } else {
-            try {
-                nativeComputeVideoAspectOverride(aspectMode, widthPx, heightPx)
-            } catch (_: UnsatisfiedLinkError) {
-                computeVideoAspectOverrideKotlin(aspectMode, widthPx, heightPx)
-            }
-        }
+        val raw = nativeComputeVideoAspectOverride(aspectMode, widthPx, heightPx)
         return AspectOverrideResult(
             videoAspectOverride = raw.getOrElse(0) { -1.0 },
             panscan = raw.getOrElse(1) { 0.0 },

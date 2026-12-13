@@ -281,7 +281,6 @@ internal fun TrackerLibraryScreen(
     onAddEntry: (String, String, Long) -> Unit,
     onUpdateEntry: (LocalTrackerEntry, Double, Set<Long>) -> Unit,
     onSaveEntry: (LocalTrackerEntry, String, Double, String, List<String>) -> Unit,
-    onUpdateDetails: (String, String, List<String>) -> Unit,
     onRemoveEntry: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {

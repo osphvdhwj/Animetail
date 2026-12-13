@@ -141,6 +141,8 @@ fun PlayerControls(
     var showCastSheet by remember { mutableStateOf(false) }
     val playerActivity = LocalContext.current as PlayerActivity
     var localQueueItems by remember { mutableStateOf(playerActivity.getLocalPlaybackQueue()) }
+    val localQueueVersion by playerActivity.localPlaybackQueueVersion.collectAsState()
+    LaunchedEffect(localQueueVersion) { localQueueItems = playerActivity.getLocalPlaybackQueue() }
     var showLocalQueueSheet by remember { mutableStateOf(false) }
     val castState by castManager.castState.collectAsState()
 

@@ -725,9 +725,47 @@ class PlayerViewModel(
         _selectedSubtitles.update { Pair(sid, secondarySid) }
     }
 
+    private var lastLocalResumeWriteAt = 0L
+    private var lastLocalResumeUri: String? = null
+
+    fun getLocalVideoResumePosition(uri: String): Long {
+        val encodedUri = Uri.encode(uri)
+        return playerPreferences.localVideoResumePositions().get()
+            .lineSequence()
+            .firstNotNullOfOrNull { line ->
+                val separator = line.lastIndexOf('|')
+                if (separator <= 0 || line.substring(0, separator) != encodedUri) {
+                    null
+                } else {
+                    line.substring(separator + 1).toLongOrNull()
+                }
+            } ?: 0L
+    }
+
+    private fun saveLocalVideoResumePosition(uri: String, positionSeconds: Long) {
+        val encodedUri = Uri.encode(uri)
+        val updated = "$encodedUri|${positionSeconds.coerceAtLeast(0)}"
+        val entries = playerPreferences.localVideoResumePositions().get()
+            .lineSequence()
+            .filter { it.isNotBlank() && !it.startsWith("$encodedUri|") }
+            .toMutableList()
+        entries.add(0, updated)
+        playerPreferences.localVideoResumePositions().set(entries.take(100).joinToString("\n"))
+    }
+
     fun updatePlayBackPos(pos: Float) {
         onSecondReached(pos.toInt(), duration.value.toInt())
         _pos.update { pos }
+        val uri = currentVideo.value?.videoUrl ?: return
+        if (!uri.startsWith("content://", ignoreCase = true) &&
+            !uri.startsWith("file://", ignoreCase = true)
+        ) return
+        val now = System.currentTimeMillis()
+        if (uri != lastLocalResumeUri || now - lastLocalResumeWriteAt >= 5_000L) {
+            lastLocalResumeUri = uri
+            lastLocalResumeWriteAt = now
+            saveLocalVideoResumePosition(uri, pos.toLong())
+        }
     }
 
     fun updateSeekPos(pos: Float) {

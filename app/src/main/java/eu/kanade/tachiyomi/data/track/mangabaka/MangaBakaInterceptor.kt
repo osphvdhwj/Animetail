@@ -4,6 +4,7 @@ import eu.kanade.tachiyomi.data.track.mangabaka.dto.MangaBakaOAuth
 import kotlinx.serialization.json.Json
 import okhttp3.Interceptor
 import okhttp3.Response
+import java.io.IOException
 import uy.kohesive.injekt.injectLazy
 
 class MangaBakaInterceptor(private val mangaBaka: MangaBaka) : Interceptor {
@@ -18,12 +19,15 @@ class MangaBakaInterceptor(private val mangaBaka: MangaBaka) : Interceptor {
         var currentAuth = oauth ?: throw Exception("Not authenticated with MangaBaka")
 
         if (currentAuth.isExpired()) {
+            // A failed refresh may be transient (offline/server error). Preserve the
+            // stored refresh token and fail this request so the sync can retry.
             val response = chain.proceed(MangaBakaApi.refreshTokenRequest(currentAuth.refreshToken))
-            if (response.isSuccessful) {
-                currentAuth = json.decodeFromString(response.body.string())
+            response.use {
+                if (!it.isSuccessful) {
+                    throw IOException("MangaBaka: Token refresh failed; retry when online")
+                }
+                currentAuth = json.decodeFromString(it.body.string())
                 setAuth(currentAuth)
-            } else {
-                response.close()
             }
         }
 

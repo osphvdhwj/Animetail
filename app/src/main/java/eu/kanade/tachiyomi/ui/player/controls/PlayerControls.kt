@@ -1074,22 +1074,25 @@ fun PlayerControls(
                                             change.consume()
                                             if (draggedLocalQueueUri != uri) return@detectDragGesturesAfterLongPress
                                             localQueueDragDistance += dragAmount.y
+                                            var workingQueue = latestLocalQueueItems
                                             while (localQueueDragDistance >= localQueueDragThreshold) {
-                                                val currentIndex = latestLocalQueueItems.indexOf(uri)
-                                                if (currentIndex < 0 || currentIndex >= latestLocalQueueItems.lastIndex) {
+                                                val currentIndex = workingQueue.indexOf(uri)
+                                                if (currentIndex < 0 || currentIndex >= workingQueue.lastIndex) {
                                                     localQueueDragDistance = 0f
                                                     break
                                                 }
-                                                localQueueItems = playerActivity.moveLocalPlaybackQueueItem(currentIndex, currentIndex + 1)
+                                                workingQueue = playerActivity.moveLocalPlaybackQueueItem(currentIndex, currentIndex + 1)
+                                                localQueueItems = workingQueue
                                                 localQueueDragDistance -= localQueueDragThreshold
                                             }
                                             while (localQueueDragDistance <= -localQueueDragThreshold) {
-                                                val currentIndex = latestLocalQueueItems.indexOf(uri)
+                                                val currentIndex = workingQueue.indexOf(uri)
                                                 if (currentIndex <= 0) {
                                                     localQueueDragDistance = 0f
                                                     break
                                                 }
-                                                localQueueItems = playerActivity.moveLocalPlaybackQueueItem(currentIndex, currentIndex - 1)
+                                                workingQueue = playerActivity.moveLocalPlaybackQueueItem(currentIndex, currentIndex - 1)
+                                                localQueueItems = workingQueue
                                                 localQueueDragDistance += localQueueDragThreshold
                                             }
                                         },

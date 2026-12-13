@@ -1,0 +1,117 @@
+package eu.kanade.tachiyomi.ui.more
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.ContentResolver
+import android.content.Context
+import android.net.Uri
+import android.os.Build
+import android.provider.DocumentsContract
+import android.provider.OpenableColumns
+import androidx.core.app.NotificationCompat
+import androidx.work.Data
+import androidx.work.ForegroundInfo
+import androidx.work.Worker
+import androidx.work.WorkerParameters
+import androidx.work.workDataOf
+
+/** Durable copy worker. Source deletion is intentionally left to a user-approved UI flow. */
+class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Worker(appContext, params) {
+    override fun doWork(): Result {
+        val treeUri = inputData.getString(KEY_TREE_URI)?.let(Uri::parse) ?: return Result.failure()
+        val sources = inputData.getStringArray(KEY_SOURCE_URIS)?.map(Uri::parse)?.distinct().orEmpty()
+        if (treeUri.scheme != "content" || sources.isEmpty()) return Result.failure()
+        return try {
+            setForegroundAsync(foregroundInfo(0, sources.size, "Preparing copy")).get()
+            val completed = mutableListOf<String>()
+            sources.forEach { source ->
+                if (isStopped) return Result.retry()
+                completed += copyOne(applicationContext.contentResolver, treeUri, source)
+                setProgressAsync(workDataOf(KEY_COMPLETED to completed.size, KEY_TOTAL to sources.size))
+                setForegroundAsync(foregroundInfo(completed.size, sources.size, completed.last())).get()
+            }
+            journal("completed", completed.size, sources.size, null)
+            Result.success(workDataOf(KEY_COMPLETED to completed.size, KEY_TOTAL to sources.size))
+        } catch (error: SecurityException) {
+            journal("needs_permission", 0, sources.size, error.message)
+            Result.failure(workDataOf(KEY_ERROR to (error.message ?: "Storage permission was revoked")))
+        } catch (error: Exception) {
+            journal("interrupted", 0, sources.size, error.message)
+            if (runAttemptCount < 3) Result.retry()
+            else Result.failure(workDataOf(KEY_ERROR to (error.message ?: "Copy failed")))
+        }
+    }
+
+    private fun foregroundInfo(done: Int, total: Int, current: String): ForegroundInfo {
+        val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, "File operations", NotificationManager.IMPORTANCE_LOW))
+        }
+        val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setContentTitle("Copying local videos")
+            .setContentText("$done of $total • $current")
+            .setProgress(total, done, false)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .build()
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ForegroundInfo(NOTIFICATION_ID, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        } else ForegroundInfo(NOTIFICATION_ID, notification)
+    }
+
+    private fun journal(state: String, completed: Int, total: Int, error: String?) {
+        applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putString("state", state).putInt("completed", completed).putInt("total", total)
+            .putString("error", error).putLong("updated_at", System.currentTimeMillis()).apply()
+    }
+
+    private fun copyOne(resolver: ContentResolver, treeUri: Uri, sourceUri: Uri): String {
+        require(sourceUri.scheme == "content") { "Only content URIs can be copied in background." }
+        val parentId = DocumentsContract.getTreeDocumentId(treeUri)
+        val parentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, parentId)
+        val name = resolver.query(sourceUri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { if (it.moveToFirst()) it.getString(0) else null }
+            ?.takeIf { it.isNotBlank() } ?: "video-${System.currentTimeMillis()}"
+        val existing = mutableSetOf<String>()
+        resolver.query(DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentId),
+            arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { cursor ->
+            val column = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+            while (cursor.moveToNext()) if (column >= 0) existing += cursor.getString(column)
+        }
+        val dot = name.lastIndexOf('.').takeIf { it > 0 } ?: name.length
+        val stem = name.substring(0, dot)
+        val extension = name.substring(dot)
+        var uniqueName = name
+        var suffix = 1
+        while (uniqueName in existing) { uniqueName = "$stem ($suffix)$extension"; suffix++ }
+        val destination = DocumentsContract.createDocument(resolver, parentUri,
+            resolver.getType(sourceUri) ?: "application/octet-stream", uniqueName)
+            ?: error("Destination folder refused file creation.")
+        try {
+            val input = resolver.openInputStream(sourceUri) ?: error("Cannot read source file.")
+            val output = resolver.openOutputStream(destination, "w") ?: error("Cannot write destination file.")
+            input.use { source -> output.use { target -> source.copyTo(target); target.flush() } }
+            return uniqueName
+        } catch (error: Exception) {
+            runCatching { DocumentsContract.deleteDocument(resolver, destination) }
+            throw error
+        }
+    }
+
+    companion object {
+        const val KEY_TREE_URI = "tree_uri"
+        const val KEY_SOURCE_URIS = "source_uris"
+        const val KEY_COMPLETED = "completed"
+        const val KEY_TOTAL = "total"
+        const val KEY_ERROR = "error"
+        const val CHANNEL_ID = "local_file_operations"
+        const val NOTIFICATION_ID = 7314
+        const val PREFS_NAME = "local_file_operation_journal"
+
+        fun input(treeUri: String, sourceUris: List<String>): Data = Data.Builder()
+            .putString(KEY_TREE_URI, treeUri)
+            .putStringArray(KEY_SOURCE_URIS, sourceUris.distinct().toTypedArray())
+            .build()
+    }
+}

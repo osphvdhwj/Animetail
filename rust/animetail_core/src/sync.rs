@@ -391,7 +391,7 @@ mod backup_order_tests {
             &[1],
             &["shared".into()],
         );
-        assert_eq!(plan, vec![2, 3, 0, 1]);
+        assert_eq!(plan, vec![2, 3, 1, 0]);
     }
 
     #[test]

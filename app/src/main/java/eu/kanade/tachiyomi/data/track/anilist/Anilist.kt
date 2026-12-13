@@ -330,6 +330,8 @@ class Anilist(id: Long) :
     override suspend fun login(username: String, password: String) = login(password)
 
     suspend fun login(token: String) {
+        // Keep the previously linked account if token exchange or profile lookup fails.
+        val previousOAuth = loadOAuth()
         try {
             val oauth = api.createOAuth(token)
             interceptor.setAuth(oauth)
@@ -338,7 +340,7 @@ class Anilist(id: Long) :
             saveDisplayUsername(currentUser.name)
             saveCredentials(currentUser.id.toString(), oauth.accessToken)
         } catch (e: Throwable) {
-            logout()
+            interceptor.setAuth(previousOAuth)
         }
     }
 

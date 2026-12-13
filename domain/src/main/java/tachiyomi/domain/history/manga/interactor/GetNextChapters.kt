@@ -6,7 +6,7 @@ import tachiyomi.domain.history.manga.repository.MangaHistoryRepository
 import tachiyomi.domain.items.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.items.chapter.model.Chapter
 import tachiyomi.domain.items.chapter.service.getChapterSort
-import eu.kanade.tachiyomi.rust.RustCoreEngine
+import eu.kanade.tachiyomi.core.common.rust.RustDomainBridge
 
 @Inject
 class GetNextChapters(
@@ -36,7 +36,7 @@ class GetNextChapters(
         val chapters = await(mangaId, onlyUnread)
         val currChapterIndex = chapters.indexOfFirst { it.id == fromChapterId }
         val fromChapter = chapters.getOrNull(currChapterIndex)
-        val startIndex = RustCoreEngine.nextItemsStartIndex(
+        val startIndex = RustDomainBridge.nextItemsStartIndex(
             currentIndex = currChapterIndex,
             currentComplete = fromChapter?.read ?: false,
             onlyUnread = onlyUnread,

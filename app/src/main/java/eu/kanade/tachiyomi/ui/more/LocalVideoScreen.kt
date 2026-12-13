@@ -7,6 +7,7 @@ import android.provider.MediaStore
 import android.text.format.DateUtils
 import android.text.format.Formatter
 import android.util.Size
+import dev.icerock.moko.resources.StringResource
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -83,11 +84,11 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.secondaryItemAlpha
 
-private enum class LocalVideoSortOrder(val key: String, val label: String) {
-    RECENT("recent", "Recently added"),
-    NAME("name", "Name"),
-    DURATION("duration", "Duration"),
-    SIZE("size", "File size"),
+private enum class LocalVideoSortOrder(val key: String, val label: StringResource) {
+    RECENT("recent", TLMR.strings.local_video_sort_recent),
+    NAME("name", TLMR.strings.local_video_sort_name),
+    DURATION("duration", TLMR.strings.local_video_sort_duration),
+    SIZE("size", TLMR.strings.local_video_sort_size),
 }
 
 /** A video (or audio file) indexed by MediaStore that can be opened in the player. */
@@ -215,7 +216,7 @@ object LocalVideoScreen : Screen() {
                     scrollBehavior = behavior,
                     actions = {
                         IconButton(onClick = { searchVisible = !searchVisible; if (!searchVisible) searchQuery = "" }) {
-                            Icon(Icons.Outlined.Search, contentDescription = "Search videos")
+                            Icon(Icons.Outlined.Search, contentDescription = stringResource(TLMR.strings.local_video_search))
                         }
                         IconButton(onClick = {
                             gridView = !gridView
@@ -223,17 +224,17 @@ object LocalVideoScreen : Screen() {
                         }) {
                             Icon(
                                 if (gridView) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.GridView,
-                                contentDescription = if (gridView) "List view" else "Grid view",
+                                contentDescription = stringResource(if (gridView) TLMR.strings.local_video_list_view else TLMR.strings.local_video_grid_view),
                             )
                         }
                         Box {
                             IconButton(onClick = { sortMenuExpanded = true }) {
-                                Icon(Icons.Outlined.Sort, contentDescription = "Sort videos")
+                                Icon(Icons.Outlined.Sort, contentDescription = stringResource(TLMR.strings.local_video_sort_recent))
                             }
                             DropdownMenu(expanded = sortMenuExpanded, onDismissRequest = { sortMenuExpanded = false }) {
                                 LocalVideoSortOrder.entries.forEach { order ->
                                     DropdownMenuItem(
-                                        text = { Text(order.label) },
+                                        text = { Text(stringResource(order.label)) },
                                         onClick = {
                                             sortOrder = order
                                             playerPreferences.localVideoSortOrder().set(order.key)
@@ -260,7 +261,7 @@ object LocalVideoScreen : Screen() {
                     onValueChange = { searchQuery = it },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small),
                     singleLine = true,
-                    placeholder = { Text("Search videos") },
+                    placeholder = { Text(stringResource(TLMR.strings.local_video_search)) },
                     leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                 )
             }
@@ -339,7 +340,7 @@ object LocalVideoScreen : Screen() {
                         ) {
                             Icon(Icons.Outlined.VideoLibrary, contentDescription = null, modifier = Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.height(MaterialTheme.padding.medium))
-                            Text(if (searchQuery.isBlank()) stringResource(TLMR.strings.local_video_empty) else "No matching videos")
+                            Text(if (searchQuery.isBlank()) stringResource(TLMR.strings.local_video_empty) else stringResource(TLMR.strings.local_video_no_matches))
                         }
                     } else if (gridView) {
                         LazyVerticalGrid(

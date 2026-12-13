@@ -123,6 +123,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -1543,6 +1544,7 @@ class PlayerActivity : BaseActivity() {
             to,
         ).map(Uri::parse)
         localPlaybackQueueVersion.value++
+        persistLocalPlaybackQueue()
         return localPlaybackQueue.toList()
     }
 
@@ -1555,14 +1557,57 @@ class PlayerActivity : BaseActivity() {
             index,
         ).map(Uri::parse)
         localPlaybackQueueVersion.value++
+        persistLocalPlaybackQueue()
         return localPlaybackQueue.toList()
+    }
+
+    private fun persistLocalPlaybackQueue() {
+        playerPreferences.localVideoPlaybackQueue().set(
+            Json.encodeToString(localPlaybackQueue.map(Uri::toString)),
+        )
+    }
+
+    private fun canRestoreLocalQueueUri(uri: Uri): Boolean = runCatching {
+        when (uri.scheme?.lowercase()) {
+            "file" -> File(uri.path.orEmpty()).canRead()
+            "content" -> contentResolver.openFileDescriptor(uri, "r")?.use { true } ?: false
+            else -> false
+        }
+    }.getOrDefault(false)
+
+    private fun persistIncomingUriGrants(uris: List<Uri>) {
+        if (intent.flags and Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION == 0) return
+        uris.filter { it.scheme == "content" }.forEach { grantedUri ->
+            runCatching {
+                contentResolver.takePersistableUriPermission(
+                    grantedUri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            }
+        }
     }
 
     private fun handleLocalVideoIntent(uri: Uri, title: String) {
         val incomingQueue = intent.getStringArrayListExtra("local_video_queue")
-            ?.mapNotNull { value -> runCatching { Uri.parse(value).toString() }.getOrNull() }
+            ?.mapNotNull { value -> runCatching { Uri.parse(value) }.getOrNull() }
             .orEmpty()
-        localPlaybackQueue = RustCoreEngine.orderLocalMediaPlaylistUris(incomingQueue)
+        persistIncomingUriGrants(
+            (incomingQueue + uri + (0 until (intent.clipData?.itemCount ?: 0)).mapNotNull { index ->
+                intent.clipData?.getItemAt(index)?.uri
+            }).distinct(),
+        )
+        val savedQueue = if (incomingQueue.size <= 1) {
+            runCatching {
+                Json.decodeFromString<List<String>>(playerPreferences.localVideoPlaybackQueue().get())
+                    .map(Uri::parse)
+            }.getOrDefault(emptyList())
+        } else {
+            emptyList()
+        }
+        val queueToRestore = savedQueue.takeIf { saved ->
+            saved.firstOrNull() == uri && saved.all(::canRestoreLocalQueueUri)
+        }?.map(Uri::toString) ?: incomingQueue.map(Uri::toString)
+        localPlaybackQueue = RustCoreEngine.orderLocalMediaPlaylistUris(queueToRestore)
             .map(Uri::parse)
             .ifEmpty { listOf(uri) }
         if (localPlaybackQueue.firstOrNull() != uri) {
@@ -1571,6 +1616,7 @@ class PlayerActivity : BaseActivity() {
         appendedLocalQueueFor = null
         localPlaybackQueuePosition.value = 0
         localPlaybackQueueVersion.value++
+        persistLocalPlaybackQueue()
         viewModel.saveCurrentEpisodeWatchingProgress()
         lifecycleScope.launchNonCancellable {
             viewModel.prepareLocalVideo(uri, title)

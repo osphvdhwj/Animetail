@@ -509,32 +509,32 @@ object LocalVideoScreen : Screen() {
                     TextButton(enabled = !moveInProgress && manageTreeUri.isNotBlank() && supportedMove, onClick = {
                         val destination = runCatching { Uri.parse(manageTreeUri) }.getOrNull()
                         if (destination == null) { context.toast("Choose a valid destination folder"); return@TextButton }
-                        moveInProgress = true
-                        coroutineScope.launch {
-                            val copied = withContext(Dispatchers.IO) { runCatching { moveSources.map { copyLocalVideoToTree(context.contentResolver, destination, it.uri, it.title) } } }
-                            copied.onFailure { error ->
-                                moveInProgress = false
-                                logcat(LogPriority.ERROR) { "Failed to copy before move: " + error.message }
-                                context.toast("Move cancelled; originals were not deleted")
-                            }.onSuccess {
-                                val uris = moveSources.map { it.uri }
-                                moveDialogVisible = false
-                                runCatching {
-                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                                        val request = MediaStore.createDeleteRequest(context.contentResolver, uris)
-                                        moveDeleteRequestLauncher.launch(IntentSenderRequest.Builder(request.intentSender).build())
-                                    } else {
-                                        val deleted = withContext(Dispatchers.IO) { uris.count { context.contentResolver.delete(it, null, null) > 0 } }
-                                        moveInProgress = false
-                                        if (deleted == uris.size) { selectedVideoUris = emptySet(); refreshKey++; context.toast("Videos moved") }
-                                        else context.toast("Some originals could not be deleted; destination copies remain")
-                                    }
-                                }.onFailure { error ->
-                                    moveInProgress = false
-                                    logcat(LogPriority.ERROR) { "Move delete consent failed: " + error.message }
-                                    context.toast("Copies created, but originals were not deleted")
-                                }
-                            }
+                        if (moveSources.size > 50) {
+                            context.toast("Select up to 50 files per background move")
+                            return@TextButton
+                        }
+                        runCatching {
+                            val request = OneTimeWorkRequestBuilder<LocalVideoCopyWorker>()
+                                .setInputData(
+                                    LocalVideoCopyWorker.input(
+                                        destination.toString(),
+                                        moveSources.map { it.uri.toString() },
+                                        LocalVideoCopyWorker.OPERATION_MOVE,
+                                    ),
+                                )
+                                .build()
+                            WorkManager.getInstance(context).enqueueUniqueWork(
+                                "local-video-move-${request.id}",
+                                ExistingWorkPolicy.KEEP,
+                                request,
+                            )
+                        }.onSuccess {
+                            moveInProgress = false
+                            moveDialogVisible = false
+                            context.toast("Move copy started. Originals are retained until deletion is approved.")
+                        }.onFailure { error ->
+                            logcat(LogPriority.ERROR) { "Failed to enqueue local video move: " + error.message }
+                            context.toast("Could not start move: " + (error.message ?: "unknown error"))
                         }
                     }) { Text(if (moveInProgress) "Moving…" else "Copy, then delete originals") }
                 },

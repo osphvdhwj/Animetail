@@ -18,6 +18,16 @@ object RustDomainBridge {
         false
     }
 
+    /** Returns fixed-width Rust lexer records: kind, field, comparator, value. */
+    fun tokenizeLibrarySearchQueryOrNull(query: String): Array<String>? {
+        if (!nativeAvailable) return null
+        return try {
+            nativeTokenizeLibrarySearchQuery(query).takeIf { it.size % 4 == 0 }
+        } catch (_: UnsatisfiedLinkError) {
+            null
+        }
+    }
+
     fun parseEpisodeNumberOrNull(animeTitle: String, episodeName: String, existingNumber: Double): Double? {
         if (!nativeAvailable) return null
         return try { nativeParseEpisodeNumber(animeTitle, episodeName, existingNumber) }
@@ -100,6 +110,7 @@ object RustDomainBridge {
         return kotlin.math.floor(higher).toInt() - kotlin.math.floor(lower).toInt() - 1
     }
 
+    private external fun nativeTokenizeLibrarySearchQuery(query: String): Array<String>
     private external fun nativeParseEpisodeNumber(animeTitle: String, episodeName: String, existingNumber: Double): Double
     private external fun nativeParseSeasonNumber(animeTitle: String, seasonName: String, existingNumber: Double): Double
     private external fun nativeParseChapterNumber(mangaTitle: String, chapterName: String, existingNumber: Double): Double

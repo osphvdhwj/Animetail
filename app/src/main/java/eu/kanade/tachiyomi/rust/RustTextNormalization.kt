@@ -2,7 +2,7 @@ package eu.kanade.tachiyomi.rust
 
 /** Shared text-normalization primitives used by Kotlin fallback implementations. */
 internal object RustTextNormalization {
-private fun stripBalancedBrackets(input: String): String {
+internal fun stripBalancedBrackets(input: String): String {
     val skip = BooleanArray(input.length)
     val stack = ArrayList<Pair<Char, Int>>()
 

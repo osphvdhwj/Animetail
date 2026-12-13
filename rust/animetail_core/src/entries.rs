@@ -134,7 +134,8 @@ pub fn remove_duplicate_chapter_indices(
     let mut groups: std::collections::HashMap<u64, Vec<usize>> = std::collections::HashMap::new();
 
     for (i, &num) in chapter_numbers.iter().enumerate().take(n) {
-        let key = num.to_bits();
+        // Match Kotlin Double.toBits(): all NaN payloads share one canonical key.
+        let key = if num.is_nan() { f64::NAN.to_bits() } else { num.to_bits() };
         if let Some(list) = groups.get_mut(&key) {
             list.push(i);
         } else {
@@ -264,6 +265,20 @@ mod tests {
             &["GroupA".into(), "GroupB".into(), "GroupA".into(), "GroupB".into()],
             11,
             "GroupA",
+        );
+        assert_eq!(kept, vec![1, 2]);
+    }
+
+    #[test]
+    fn canonicalizes_nan_payloads_like_kotlin_double_to_bits() {
+        let first_nan = f64::from_bits(0x7ff8_0000_0000_0001);
+        let second_nan = f64::from_bits(0x7ff8_0000_0000_0002);
+        let kept = remove_duplicate_chapter_indices(
+            &[first_nan, second_nan, 1.0],
+            &[10, 11, 12],
+            &["A".into(), "B".into(), "C".into()],
+            11,
+            "",
         );
         assert_eq!(kept, vec![1, 2]);
     }

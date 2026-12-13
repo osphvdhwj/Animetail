@@ -309,10 +309,13 @@ object LocalVideoScreen : Screen() {
                 },
                 confirmButton = {
                     TextButton(
-                        enabled = playlistName.isNotBlank() &&
-                            !savedPlaylists.any { it.name != activePlaylist.name && it.name.equals(playlistName.trim(), ignoreCase = true) },
+                        enabled = RustCoreEngine.normalizeLocalMediaPlaylistName(playlistName).isNotBlank() &&
+                            !savedPlaylists.any {
+                                it.name != activePlaylist.name &&
+                                    it.name.equals(RustCoreEngine.normalizeLocalMediaPlaylistName(playlistName), ignoreCase = true)
+                            },
                         onClick = {
-                            val newName = playlistName.trim()
+                            val newName = RustCoreEngine.normalizeLocalMediaPlaylistName(playlistName)
                             writeLocalMediaPlaylists(
                                 playerPreferences,
                                 savedPlaylists.map { if (it.name == activePlaylist.name) it.copy(name = newName) else it },
@@ -369,9 +372,9 @@ object LocalVideoScreen : Screen() {
                 },
                 confirmButton = {
                     TextButton(
-                        enabled = playlistName.isNotBlank() && videos.orEmpty().isNotEmpty(),
+                        enabled = RustCoreEngine.normalizeLocalMediaPlaylistName(playlistName).isNotBlank() && videos.orEmpty().isNotEmpty(),
                         onClick = {
-                            val name = playlistName.trim()
+                            val name = RustCoreEngine.normalizeLocalMediaPlaylistName(playlistName)
                             val updated = savedPlaylists.filterNot { it.name.equals(name, ignoreCase = true) } +
                                 LocalMediaPlaylist(name, videos.orEmpty())
                             writeLocalMediaPlaylists(playerPreferences, updated)

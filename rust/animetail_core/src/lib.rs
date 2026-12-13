@@ -12,6 +12,8 @@ pub mod jni_bridge;
 #[deny(unsafe_code)]
 pub mod library;
 #[deny(unsafe_code)]
+pub mod library_search;
+#[deny(unsafe_code)]
 pub mod main_nav;
 #[deny(unsafe_code)]
 pub mod migration;

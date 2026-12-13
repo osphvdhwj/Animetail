@@ -601,6 +601,64 @@ object LocalVideoScreen : Screen() {
                                         pendingMoveDialogVisible = pendingMoveSources.isNotBlank()
                                     }) { Text("Review move") }
                                 }
+                                val activeOperation = operation.state in setOf("queued", "running")
+                                val retryableOperation = operation.state in setOf(
+                                    "interrupted",
+                                    "needs_permission",
+                                    "failed",
+                                    "cancelled",
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    if (activeOperation) {
+                                        TextButton(onClick = {
+                                            WorkManager.getInstance(context)
+                                                .cancelUniqueWork("local-file-operation-${operation.id}")
+                                            LocalFileOperationStore(context).updateState(operation.id, "cancelled")
+                                            operationsRefresh++
+                                        }) { Text("Cancel") }
+                                    }
+                                    if (retryableOperation) {
+                                        TextButton(onClick = {
+                                            runCatching {
+                                                val request = OneTimeWorkRequestBuilder<LocalVideoCopyWorker>()
+                                                    .setInputData(
+                                                        LocalVideoCopyWorker.input(
+                                                            operation.treeUri,
+                                                            operation.sourceUris.lineSequence()
+                                                                .filter { it.isNotBlank() }.toList(),
+                                                            operation.type,
+                                                            operation.id,
+                                                        ),
+                                                    )
+                                                    .addTag("local-file-operation-${operation.id}")
+                                                    .build()
+                                                WorkManager.getInstance(context).enqueueUniqueWork(
+                                                    "local-file-operation-${operation.id}",
+                                                    ExistingWorkPolicy.KEEP,
+                                                    request,
+                                                )
+                                                LocalFileOperationStore(context).updateState(operation.id, "queued")
+                                            }.onFailure { error ->
+                                                LocalFileOperationStore(context).updateState(
+                                                    operation.id,
+                                                    "failed",
+                                                    error.message ?: "Could not retry operation",
+                                                )
+                                                context.toast("Could not retry: ${error.message ?: "unknown error"}")
+                                            }
+                                            operationsRefresh++
+                                        }) { Text("Retry") }
+                                    }
+                                    if (!activeOperation && operation.state != "awaiting_delete_consent") {
+                                        TextButton(onClick = {
+                                            LocalFileOperationStore(context).deleteOperation(operation.id)
+                                            operationsRefresh++
+                                        }) { Text("Remove history") }
+                                    }
+                                }
                                 Text(
                                     java.text.DateFormat.getDateTimeInstance().format(java.util.Date(operation.updatedAt)),
                                     style = MaterialTheme.typography.bodySmall,

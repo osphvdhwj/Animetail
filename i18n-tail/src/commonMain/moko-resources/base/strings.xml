@@ -512,6 +512,7 @@
     <string name="local_video_settings_title">Local media</string>
     <string name="local_video_settings_summary">Customize the local video browser</string>
     <string name="local_video_default_grid">Use grid layout by default</string>
+    <string name="local_video_resume_playback">Resume local videos from the last position</string>
     <string name="local_video_default_sort">Default sort order</string>
 
     <!-- Categories -->

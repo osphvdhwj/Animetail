@@ -314,6 +314,11 @@ internal fun TrackerLibraryScreen(
             onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.screenHorizontal),
             label = { Text("Search your library") },
+            trailingIcon = {
+                if (query.isNotEmpty()) {
+                    TextButton(onClick = { query = "" }) { Text("Clear") }
+                }
+            },
             singleLine = true,
         )
         Row(
@@ -367,6 +372,17 @@ internal fun TrackerLibraryScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (snapshot.entries.isNotEmpty()) {
+                    TextButton(
+                        onClick = {
+                            query = ""
+                            selectedStatus = "ALL"
+                            selectedType = "ALL"
+                        },
+                    ) {
+                        Text("Clear search and filters")
+                    }
+                }
                 if (snapshot.entries.isEmpty()) {
                     Button(
                         onClick = { showAddDialog = true },

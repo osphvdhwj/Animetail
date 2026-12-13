@@ -29,6 +29,13 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
                 preferences.getString("source_uris", null) == sources.joinToString("\n") { it.toString() } &&
                 preferences.getString("tree_uri", null) == treeUri.toString() &&
                 preferences.getString("operation", null) == operation
+            LocalFileOperationStore(applicationContext).ensureOperation(
+                operationId,
+                operation,
+                treeUri.toString(),
+                sources.map { it.toString() },
+            )
+            val operationStore = LocalFileOperationStore(applicationContext)
             val completedSources = if (sameBatch) {
                 preferences.getString("completed_sources", "").orEmpty().lineSequence()
                     .filter { it.isNotBlank() }.toMutableSet()
@@ -53,6 +60,7 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
                 completed += destinationName
                 completedSources += source.toString()
                 preferences.edit().putString("completed_sources", completedSources.joinToString("\n")).commit()
+                operationStore.markSourceCompleted(operationId, source.toString(), destinationName)
                 setProgressAsync(workDataOf(KEY_COMPLETED to completedSources.size, KEY_TOTAL to sources.size))
                 setForegroundAsync(foregroundInfo(completedSources.size, sources.size, destinationName)).get()
             }
@@ -109,6 +117,8 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
         operation: String = "",
     ) {
         val preferences = applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val operationId = inputData.getString(KEY_OPERATION_ID) ?: params.id.toString()
+        runCatching { LocalFileOperationStore(applicationContext).updateState(operationId, state, error) }
         val editor = preferences.edit()
             .putString("state", state).putInt("completed", completed).putInt("total", total)
             .putString("error", error)

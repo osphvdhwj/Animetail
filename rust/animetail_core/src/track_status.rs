@@ -209,6 +209,16 @@ mod kitsu_score_tests {
 
 
 pub fn anilist_index_to_score(index: i32, score_type: &str) -> Option<f64> {
+    let max_index = match score_type {
+        "POINT_10" => 10,
+        "POINT_100" | "POINT_10_DECIMAL" => 100,
+        "POINT_5" => 5,
+        "POINT_3" => 3,
+        _ => return None,
+    };
+    if !(0..=max_index).contains(&index) {
+        return None;
+    }
     match score_type {
         "POINT_10" => Some(index as f64 * 10.0),
         "POINT_100" | "POINT_10_DECIMAL" => Some(index as f64),
@@ -219,6 +229,9 @@ pub fn anilist_index_to_score(index: i32, score_type: &str) -> Option<f64> {
 }
 
 pub fn anilist_display_score(score: f64, score_type: &str) -> Option<String> {
+    if !score.is_finite() || !(0.0..=100.0).contains(&score) {
+        return None;
+    }
     match score_type {
         "POINT_5" => Some(if score == 0.0 { "0 ★".to_string() } else { format!("{} ★", ((score + 10.0) / 20.0) as i32) }),
         "POINT_3" => Some(if score == 0.0 { "0".to_string() } else if score <= 35.0 { "😦".to_string() } else if score <= 60.0 { "😐".to_string() } else { "😊".to_string() }),
@@ -234,6 +247,9 @@ mod anilist_picker_tests {
         let cases = [(0,"POINT_10",0.0),(10,"POINT_10",100.0),(75,"POINT_100",75.0),(5,"POINT_10_DECIMAL",5.0),(1,"POINT_5",10.0),(5,"POINT_5",90.0),(1,"POINT_3",35.0),(2,"POINT_3",60.0),(3,"POINT_3",85.0)];
         for (index, format, expected) in cases { assert_eq!(from_index(index, format), Some(expected)); }
         assert_eq!(from_index(1, "UNKNOWN"), None);
+        for (index, format) in [(-1, "POINT_10"), (11, "POINT_10"), (101, "POINT_100"), (6, "POINT_5"), (4, "POINT_3")] {
+            assert_eq!(from_index(index, format), None, "index={index}, format={format}");
+        }
     }
     #[test]
     fn formats_custom_display_modes() {
@@ -246,6 +262,10 @@ mod anilist_picker_tests {
         assert_eq!(display(60.0,"POINT_3").as_deref(),Some("😐"));
         assert_eq!(display(60.01,"POINT_3").as_deref(),Some("😊"));
         assert_eq!(display(80.0,"POINT_100"),None);
+        for score in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, -0.01, 100.01] {
+            assert_eq!(display(score, "POINT_5"), None);
+            assert_eq!(display(score, "POINT_3"), None);
+        }
     }
 }
 

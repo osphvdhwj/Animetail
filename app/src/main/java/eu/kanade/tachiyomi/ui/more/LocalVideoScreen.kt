@@ -34,7 +34,6 @@ import androidx.compose.material.icons.outlined.Sort
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.saveable.rememberSaveable
 import eu.kanade.presentation.design.DS
 import androidx.compose.material.icons.Icons
@@ -270,7 +269,6 @@ object LocalVideoScreen : Screen() {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(contentPadding)
                             .padding(MaterialTheme.padding.large),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -295,7 +293,7 @@ object LocalVideoScreen : Screen() {
                 }
 
                 videos == null -> {
-                    LoadingScreen(modifier = Modifier.padding(contentPadding))
+                    LoadingScreen()
                 }
 
                 videos!!.isEmpty() -> {

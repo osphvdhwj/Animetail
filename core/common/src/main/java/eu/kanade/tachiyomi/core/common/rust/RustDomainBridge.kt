@@ -120,6 +120,41 @@ object RustDomainBridge {
         return kotlin.math.floor(higher).toInt() - kotlin.math.floor(lower).toInt() - 1
     }
 
+    fun shouldDownloadNewItems(
+        favorite: Boolean,
+        categoryIds: LongArray,
+        includedCategoryIds: LongArray,
+        excludedCategoryIds: LongArray,
+    ): Boolean {
+        if (!nativeAvailable) return shouldDownloadNewItemsKotlin(
+            favorite, categoryIds, includedCategoryIds, excludedCategoryIds,
+        )
+        return try {
+            nativeShouldDownloadNewItems(favorite, categoryIds, includedCategoryIds, excludedCategoryIds)
+        } catch (_: UnsatisfiedLinkError) {
+            shouldDownloadNewItemsKotlin(favorite, categoryIds, includedCategoryIds, excludedCategoryIds)
+        }
+    }
+
+    internal fun shouldDownloadNewItemsKotlin(
+        favorite: Boolean,
+        categoryIds: LongArray,
+        includedCategoryIds: LongArray,
+        excludedCategoryIds: LongArray,
+    ): Boolean {
+        if (!favorite) return false
+        val categories = categoryIds.ifEmpty { longArrayOf(0L) }
+        if (categories.any { it in excludedCategoryIds }) return false
+        return includedCategoryIds.isEmpty() || categories.any { it in includedCategoryIds }
+    }
+
+    private external fun nativeShouldDownloadNewItems(
+        favorite: Boolean,
+        categoryIds: LongArray,
+        includedCategoryIds: LongArray,
+        excludedCategoryIds: LongArray,
+    ): Boolean
+
     private external fun nativeParseLibrarySearchQuery(query: String): Array<String>
     private external fun nativeTokenizeLibrarySearchQuery(query: String): Array<String>
     private external fun nativeParseEpisodeNumber(animeTitle: String, episodeName: String, existingNumber: Double): Double

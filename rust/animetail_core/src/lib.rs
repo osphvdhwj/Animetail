@@ -29,7 +29,9 @@ pub mod player_engine;
 #[deny(unsafe_code)]
 pub mod player_engine_hardening;
 #[deny(unsafe_code)]
-pub mod player_config;\n#[deny(unsafe_code)]\npub mod local_media_playlist;
+pub mod player_config;
+#[deny(unsafe_code)]
+pub mod local_media_playlist;
 #[deny(unsafe_code)]
 pub mod reader;
 #[deny(unsafe_code)]

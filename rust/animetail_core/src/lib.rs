@@ -1,3 +1,5 @@
+#![deny(unsafe_code)]
+
 #[deny(unsafe_code)]
 pub mod classify;
 #[deny(unsafe_code)]

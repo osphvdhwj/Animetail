@@ -15,8 +15,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * Native Rust backend bridge (`animetail_rust`) with deterministic pure-Kotlin fallbacks
- * for host JVM unit tests and unsupported ABIs.
+ * Native Rust backend bridge (`animetail_rust`). Deterministic Kotlin parity helpers remain
+ * available to host JVM unit tests; Android application startup requires the native library.
  */
 object RustCoreEngine {
 

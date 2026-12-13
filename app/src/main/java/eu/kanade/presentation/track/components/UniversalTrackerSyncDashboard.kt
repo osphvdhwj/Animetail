@@ -40,7 +40,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import eu.kanade.presentation.design.glassSurface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -102,10 +101,6 @@ fun UniversalTrackerSyncDashboard(
         modifier = modifier
             .fillMaxWidth()
             .padding(DS.Spacing.lg)
-            .glassSurface(
-                shape = DS.radiusBento,
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            ),
     ) {
         Column(
             modifier = Modifier.padding(DS.Spacing.lg),
@@ -228,10 +223,6 @@ private fun TrackerStatusRow(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .glassSurface(
-                shape = DS.radiusCard,
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            ),
     ) {
         Row(
             modifier = Modifier
@@ -281,12 +272,12 @@ private fun TrackerStatusRow(
             Surface(
                 shape = DS.radiusPill,
                 color = when (item.syncStatus) {
-                    SyncItemStatus.SYNCED -> Color(0xFF1B5E20).copy(alpha = 0.22f)
+                    SyncItemStatus.SYNCED -> MaterialTheme.colorScheme.secondaryContainer
                     SyncItemStatus.PENDING -> MaterialTheme.colorScheme.secondaryContainer
                     SyncItemStatus.SYNCING -> MaterialTheme.colorScheme.primaryContainer
-                    SyncItemStatus.FAILED -> Color(0xFFB71C1C).copy(alpha = 0.22f)
+                    SyncItemStatus.FAILED -> MaterialTheme.colorScheme.errorContainer
                     SyncItemStatus.IDLE -> MaterialTheme.colorScheme.surfaceContainerHigh
-                    SyncItemStatus.NOT_LOGGED_IN -> Color.Gray.copy(alpha = 0.14f)
+                    SyncItemStatus.NOT_LOGGED_IN -> MaterialTheme.colorScheme.surfaceContainerHigh
                 },
             ) {
                 Row(
@@ -308,11 +299,11 @@ private fun TrackerStatusRow(
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
                                 contentDescription = "Synced",
-                                tint = Color(0xFF2E7D32),
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.size(DS.Spacing.playerHudHorizontal),
                             )
                             Spacer(modifier = Modifier.width(DS.Spacing.xs))
-                            Text(text = "Synced", fontSize = DS.TypeScale.dense, color = Color(0xFF2E7D32), fontWeight = FontWeight.Bold)
+                            Text(text = "Synced", fontSize = DS.TypeScale.dense, color = MaterialTheme.colorScheme.onSecondaryContainer, fontWeight = FontWeight.Bold)
                         }
                         SyncItemStatus.SYNCING -> {
                             Icon(
@@ -330,17 +321,17 @@ private fun TrackerStatusRow(
                             Icon(
                                 imageVector = Icons.Default.Error,
                                 contentDescription = "Failed",
-                                tint = Color(0xFFC62828),
+                                tint = MaterialTheme.colorScheme.onErrorContainer,
                                 modifier = Modifier.size(DS.Spacing.playerHudHorizontal),
                             )
                             Spacer(modifier = Modifier.width(DS.Spacing.xs))
-                            Text(text = "Failed", fontSize = DS.TypeScale.dense, color = Color(0xFFC62828), fontWeight = FontWeight.Bold)
+                            Text(text = "Failed", fontSize = DS.TypeScale.dense, color = MaterialTheme.colorScheme.onErrorContainer, fontWeight = FontWeight.Bold)
                         }
                         SyncItemStatus.IDLE -> {
                             Text(text = "Ready", fontSize = DS.TypeScale.dense, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         SyncItemStatus.NOT_LOGGED_IN -> {
-                            Text(text = "Off", fontSize = DS.TypeScale.dense, color = Color.Gray)
+                            Text(text = "Off", fontSize = DS.TypeScale.dense, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }

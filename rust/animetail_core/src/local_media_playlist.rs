@@ -1,0 +1,55 @@
+//! Canonical validation and normalization for locally saved media playlists.
+//! Android URI encoding remains opaque here; Rust owns structure, limits and deduplication.
+
+pub const MAX_PLAYLISTS: usize = 50;
+pub const MAX_ITEMS_PER_PLAYLIST: usize = 500;
+
+/// Normalizes the existing pipe/semicolon/comma wire format without decoding Android URI tokens.
+pub fn normalize(encoded: &str) -> String {
+    let mut playlists: Vec<(String, Vec<(String, String)>)> = Vec::new();
+    for line in encoded.lines() {
+        if playlists.len() >= MAX_PLAYLISTS { break; }
+        let Some((name, entries)) = line.split_once('|') else { continue; };
+        if name.trim().is_empty() { continue; }
+        let mut items: Vec<(String, String)> = Vec::new();
+        for entry in entries.split(';') {
+            if items.len() >= MAX_ITEMS_PER_PLAYLIST { break; }
+            let Some((uri, title)) = entry.split_once(',') else { continue; };
+            if uri.is_empty() || title.is_empty() || items.iter().any(|(existing, _)| existing == uri) { continue; }
+            items.push((uri.to_owned(), title.to_owned()));
+        }
+        if items.is_empty() { continue; }
+        if let Some(existing) = playlists.iter_mut().find(|(existing, _)| existing.eq_ignore_ascii_case(name)) {
+            existing.1 = items;
+        } else {
+            playlists.push((name.to_owned(), items));
+        }
+    }
+    playlists.into_iter().map(|(name, items)| {
+        let encoded_items = items.into_iter().map(|(uri, title)| format!("{uri},{title}")).collect::<Vec<_>>().join(";");
+        format!("{name}|{encoded_items}")
+    }).collect::<Vec<_>>().join("\\n")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn removes_malformed_empty_and_duplicate_entries() {
+        let input = "List|uri1,title1;uri1,title2;broken;uri2,title2\\nEmpty|\\ninvalid\\n";
+        assert_eq!(normalize(input), "List|uri1,title1;uri2,title2");
+    }
+
+    #[test]
+    fn caps_playlist_and_item_counts() {
+        let items = (0..510).map(|i| format!("u{i},t{i}")).collect::<Vec<_>>().join(";");
+        let input = format!("P|{items}");
+        assert_eq!(normalize(&input).split(';').count(), MAX_ITEMS_PER_PLAYLIST);
+    }
+
+    #[test]
+    fn replaces_case_insensitive_duplicate_playlist_names() {
+        assert_eq!(normalize("Watch|a,A\\nwatch|b,B"), "watch|b,B");
+    }
+}

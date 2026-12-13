@@ -15,7 +15,7 @@ mod playback_controls;
 #[path = "jni_bridge/library.rs"]
 mod library_ops;
 
-use jni::objects::{JClass, JDoubleArray, JFloatArray, JIntArray, JLongArray, JObjectArray, JString};
+use jni::objects::{JObject, JClass, JDoubleArray, JFloatArray, JIntArray, JLongArray, JObjectArray, JString};
 use jni::sys::{
     jboolean, jfloat, jfloatArray, jint, jintArray, jlong, jlongArray,
     jobjectArray, jstring, JNI_FALSE, JNI_TRUE,
@@ -773,5 +773,32 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeNormal
         };
         let normalized = crate::local_media_playlist::normalize(&input);
         env.new_string(normalized).map(|value| value.into_raw()).unwrap_or(std::ptr::null_mut())
+    })).unwrap_or(std::ptr::null_mut())
+}
+
+
+#[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeOrderLocalMediaPlaylistUris<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    input: JObjectArray<'local>,
+) -> jobjectArray {
+    catch_unwind(AssertUnwindSafe(|| {
+        if input.is_null() { return std::ptr::null_mut(); }
+        let Ok(length) = env.get_array_length(&input) else { return std::ptr::null_mut(); };
+        let mut uris = Vec::with_capacity(length as usize);
+        for index in 0..length {
+            let Ok(value) = env.get_object_array_element(&input, index) else { return std::ptr::null_mut(); };
+            let value = JString::from(value);
+            if let Some(uri) = extract_jstring(&mut env, &value) { uris.push(uri); }
+        }
+        let ordered = crate::local_media_playlist::ordered_unique_uris(&uris);
+        let Ok(string_class) = env.find_class("java/lang/String") else { return std::ptr::null_mut(); };
+        let Ok(output) = env.new_object_array(ordered.len() as i32, string_class, JObject::null()) else { return std::ptr::null_mut(); };
+        for (index, uri) in ordered.iter().enumerate() {
+            let Ok(value) = env.new_string(uri) else { return std::ptr::null_mut(); };
+            if env.set_object_array_element(&output, index as i32, value).is_err() { return std::ptr::null_mut(); }
+        }
+        output.into_raw()
     })).unwrap_or(std::ptr::null_mut())
 }

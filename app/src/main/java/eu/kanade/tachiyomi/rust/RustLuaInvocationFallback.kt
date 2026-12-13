@@ -1,7 +1,5 @@
 package eu.kanade.tachiyomi.rust
 
-import androidx.annotation.VisibleForTesting
-
 /** Pure Kotlin parser for player Lua callback invocations. */
 internal object RustLuaInvocationFallback {
     internal fun parseLuaInvocationKotlin(property: String, value: String): Array<String> {

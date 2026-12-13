@@ -38,6 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import eu.kanade.presentation.design.DS
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Button
@@ -97,6 +98,7 @@ data class LocalVideoItem(
     val durationMs: Long,
     val sizeBytes: Long,
     val filePath: String?,
+    val folderName: String?,
     val dateAddedSeconds: Long,
 )
 
@@ -113,6 +115,7 @@ object LocalVideoScreen : Screen() {
         MediaStore.Video.Media.SIZE,
         MediaStore.Video.Media.DATE_ADDED,
         MediaStore.Video.Media.DATA,
+        MediaStore.Video.Media.BUCKET_DISPLAY_NAME,
     )
 
     private fun queryLocalVideos(context: android.content.Context): List<LocalVideoItem> {
@@ -129,6 +132,7 @@ object LocalVideoScreen : Screen() {
             val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DURATION)
             val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.SIZE)
             val dataCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATA)
+            val folderCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.BUCKET_DISPLAY_NAME)
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(idCol)
                 val uri = "${MediaStore.Video.Media.EXTERNAL_CONTENT_URI}/$id".toUri()
@@ -138,6 +142,7 @@ object LocalVideoScreen : Screen() {
                     durationMs = cursor.getLong(durationCol),
                     sizeBytes = cursor.getLong(sizeCol),
                     filePath = cursor.getString(dataCol),
+                    folderName = cursor.getString(folderCol),
                     dateAddedSeconds = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATE_ADDED)),
                 )
             }
@@ -162,6 +167,8 @@ object LocalVideoScreen : Screen() {
         var searchQuery by rememberSaveable { mutableStateOf("") }
         var gridView by rememberSaveable { mutableStateOf(playerPreferences.localVideoGridView().get()) }
         var sortMenuExpanded by remember { mutableStateOf(false) }
+        var folderMenuExpanded by remember { mutableStateOf(false) }
+        var selectedFolder by rememberSaveable { mutableStateOf<String?>(null) }
         var sortOrder by rememberSaveable {
             mutableStateOf(
                 LocalVideoSortOrder.entries.firstOrNull { it.key == playerPreferences.localVideoSortOrder().get() }
@@ -243,6 +250,23 @@ object LocalVideoScreen : Screen() {
                                 }
                             }
                         }
+                        Box {
+                            IconButton(onClick = { folderMenuExpanded = true }) {
+                                Icon(Icons.Outlined.Folder, contentDescription = stringResource(TLMR.strings.local_video_all_folders))
+                            }
+                            DropdownMenu(expanded = folderMenuExpanded, onDismissRequest = { folderMenuExpanded = false }) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(TLMR.strings.local_video_all_folders)) },
+                                    onClick = { selectedFolder = null; folderMenuExpanded = false },
+                                )
+                                videos.orEmpty().mapNotNull { it.folderName }.distinct().sorted().forEach { folder ->
+                                    DropdownMenuItem(
+                                        text = { Text(folder) },
+                                        onClick = { selectedFolder = folder; folderMenuExpanded = false },
+                                    )
+                                }
+                            }
+                        }
                         IconButton(onClick = { filePicker.launch(arrayOf("video/*", "audio/*", "application/octet-stream")) }) {
                             Icon(Icons.Outlined.FolderOpen, contentDescription = stringResource(TLMR.strings.local_video_pick_file))
                         }
@@ -320,6 +344,7 @@ object LocalVideoScreen : Screen() {
                 else -> {
                     val visibleVideos = videos.orEmpty()
                         .asSequence()
+                        .filter { selectedFolder == null || it.folderName == selectedFolder }
                         .filter { it.title.contains(searchQuery.trim(), ignoreCase = true) }
                         .sortedWith(
                             when (sortOrder) {

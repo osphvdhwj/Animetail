@@ -19,7 +19,7 @@ class MigrationJobFactory(
                     logcat {
                         "Running migration: { name = ${migration::class.simpleName}, version = ${migration.version} }"
                     }
-                    async(start = CoroutineStart.UNDISPATCHED) {
+                    async(start = CoroutineStart.DEFAULT) {
                         val prev = acc.await()
                         migration(migrationContext) || prev
                     }

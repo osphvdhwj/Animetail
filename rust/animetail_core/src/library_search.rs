@@ -214,7 +214,7 @@ impl Parser {
 
     fn advance(&mut self) -> Option<SearchToken> {
         let token = self.tokens.get(self.index).cloned();
-        self.index += usize::from(token.is_some());
+        if token.is_some() { self.index += 1; }
         token
     }
 

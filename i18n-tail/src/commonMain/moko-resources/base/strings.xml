@@ -506,6 +506,10 @@
     <string name="local_video_sort_name">Name</string>
     <string name="local_video_sort_duration">Duration</string>
     <string name="local_video_sort_size">File size</string>
+    <string name="local_video_settings_title">Local media</string>
+    <string name="local_video_settings_summary">Customize the local video browser</string>
+    <string name="local_video_default_grid">Use grid layout by default</string>
+    <string name="local_video_default_sort">Default sort order</string>
 
     <!-- Categories -->
     <string name="action_sort_alphabetically">Sort alphabetically</string>

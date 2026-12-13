@@ -900,12 +900,15 @@ internal fun TrackerSyncScreen(
                 )
         }
         .sortedBy { it.second }
-    val failedCount = snapshot.pendingChanges.count { it.lastError != null }
-    val permanentCount = snapshot.pendingChanges.count { it.permanentFailure }
     val readyCount = snapshot.pendingChanges.count { !it.permanentFailure }
     val visibleChanges = snapshot.pendingChanges.filter {
         selectedProvider == "ALL" || it.trackerId.toString() == selectedProvider
     }
+    val visibleConflicts = snapshot.syncConflicts.filter {
+        selectedProvider == "ALL" || it.trackerId.toString() == selectedProvider
+    }
+    val failedCount = visibleChanges.count { it.lastError != null }
+    val permanentCount = visibleChanges.count { it.permanentFailure }
     val visibleHistory = snapshot.syncHistory.filter { item ->
         (selectedProvider == "ALL" || item.trackerId.toString() == selectedProvider) &&
             (selectedOutcome == "ALL" || item.outcome == selectedOutcome)
@@ -923,7 +926,7 @@ internal fun TrackerSyncScreen(
         Column(Modifier.padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.md)) {
             Text("Sync centre", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text(
-                "${snapshot.pendingChanges.size} waiting · $failedCount failed · $permanentCount need manual recovery · ${snapshot.syncConflicts.size} conflicts",
+                "${if (selectedProvider == "ALL") "All services" else providers.firstOrNull { it.first == selectedProvider }?.second ?: "Selected service"} · ${visibleChanges.size} waiting · $failedCount failed · $permanentCount need manual recovery · ${visibleConflicts.size} conflicts",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -970,9 +973,6 @@ internal fun TrackerSyncScreen(
             }
         }
 
-        val visibleConflicts = snapshot.syncConflicts.filter {
-            selectedProvider == "ALL" || it.trackerId.toString() == selectedProvider
-        }
         if (selectedPage == "QUEUE" && visibleConflicts.isNotEmpty()) {
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.sm),

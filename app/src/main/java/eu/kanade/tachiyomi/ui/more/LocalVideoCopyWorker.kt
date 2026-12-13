@@ -38,7 +38,7 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
             setForegroundAsync(foregroundInfo(0, sources.size, "Preparing copy")).get()
             cleanupAbandonedPartials(applicationContext.contentResolver, treeUri)
             val completed = mutableListOf<String>()
-            sources.forEachIndexed { index, source ->
+            for (source in sources) {
                 if (isStopped) return Result.retry()
                 if (source.toString() in completedSources) {
                     completed += source.toString()

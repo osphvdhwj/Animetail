@@ -12,7 +12,7 @@ internal object RustMediaCatalogFallback {
         numbers: DoubleArray,
         uploadDates: LongArray,
         names: List<String>,
-    ): IntArray{
+    ): IntArray {
         fun check(bit: Boolean, mode: Int): Boolean = when (mode) {
             1 -> bit
             2 -> !bit
@@ -66,7 +66,7 @@ internal object RustMediaCatalogFallback {
         scanlators: List<String>,
         currentChapterId: Long,
         currentScanlator: String,
-    ): IntArray{
+    ): IntArray {
         val n = minOf(chapterNumbers.size, chapterIds.size, scanlators.size)
         val groups = LinkedHashMap<Long, MutableList<Int>>()
         for (i in 0 until n) {
@@ -89,7 +89,7 @@ internal object RustMediaCatalogFallback {
         enabledLangs: Set<String>,
         disabledIds: Set<Long>,
         pinnedIds: Set<Long>,
-    ): IntArray{
+    ): IntArray {
         val n = minOf(sourceIds.size, names.size, langs.size)
         val kept = ArrayList<Int>(n)
         for (i in 0 until n) {

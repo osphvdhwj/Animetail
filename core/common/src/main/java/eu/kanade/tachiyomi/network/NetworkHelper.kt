@@ -118,10 +118,10 @@ class NetworkHelper(
 
     val client: OkHttpClient by lazy {
         clientBuilder
-        .addInterceptor(
-            CloudflareInterceptor(context, cookieJar, preferences, scope) { defaultUserAgentProvider() },
-        )
-        .build()
+            .addInterceptor(
+                CloudflareInterceptor(context, cookieJar, preferences, scope) { defaultUserAgentProvider() },
+            )
+            .build()
     }
 
     /**

@@ -1519,6 +1519,34 @@ class PlayerActivity : BaseActivity() {
         else -> null
     }
 
+    /** Returns the current local queue snapshot for the player controls. */
+    fun getLocalPlaybackQueue(): List<Uri> = localPlaybackQueue.toList()
+
+    /** Reorders the MPV playlist and mirrors the same order through the Rust queue core. */
+    fun moveLocalPlaybackQueueItem(from: Int, to: Int): List<Uri> {
+        if (from !in localPlaybackQueue.indices || to !in localPlaybackQueue.indices || from == to) {
+            return localPlaybackQueue.toList()
+        }
+        mpv.command("playlist-move", from.toString(), to.toString())
+        localPlaybackQueue = RustCoreEngine.moveLocalMediaQueueItem(
+            localPlaybackQueue.map(Uri::toString),
+            from,
+            to,
+        ).map(Uri::parse)
+        return localPlaybackQueue.toList()
+    }
+
+    /** Removes an entry from both MPV and the Rust-owned local queue ordering. */
+    fun removeLocalPlaybackQueueItem(index: Int): List<Uri> {
+        if (index !in localPlaybackQueue.indices) return localPlaybackQueue.toList()
+        mpv.command("playlist-remove", index.toString())
+        localPlaybackQueue = RustCoreEngine.removeLocalMediaQueueItem(
+            localPlaybackQueue.map(Uri::toString),
+            index,
+        ).map(Uri::parse)
+        return localPlaybackQueue.toList()
+    }
+
     private fun handleLocalVideoIntent(uri: Uri, title: String) {
         val incomingQueue = intent.getStringArrayListExtra("local_video_queue")
             ?.mapNotNull { value -> runCatching { Uri.parse(value).toString() }.getOrNull() }

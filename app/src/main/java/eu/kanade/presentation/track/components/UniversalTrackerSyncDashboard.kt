@@ -242,7 +242,7 @@ private fun TrackerStatusRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = if (item.isLoggedIn) "Logged In" else "Tap to authenticate",
+                        text = if (item.isLoggedIn) "Logged in" else "Tap to authenticate",
                         style = MaterialTheme.typography.labelSmall,
                         color = if (item.isLoggedIn) {
                             MaterialTheme.colorScheme.secondary
@@ -250,6 +250,15 @@ private fun TrackerStatusRow(
                             MaterialTheme.colorScheme.outline
                         },
                     )
+                    item.lastSyncTime?.takeIf { it.isNotBlank() }?.let { lastSync ->
+                        Text(
+                            text = "Last synced $lastSync",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
 

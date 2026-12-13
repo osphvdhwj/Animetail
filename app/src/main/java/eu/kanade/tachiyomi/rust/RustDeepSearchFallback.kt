@@ -1,7 +1,5 @@
 package eu.kanade.tachiyomi.rust
 
-import androidx.annotation.VisibleForTesting
-
 /** JVM fallback logic for deep-search title cleanup and query expansion. */
 internal object RustDeepSearchFallback {
     private fun removeBracketsDirectionalKotlin(text: String, readForward: Boolean): String {

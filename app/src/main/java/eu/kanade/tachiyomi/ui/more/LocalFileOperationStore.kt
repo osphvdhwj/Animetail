@@ -154,6 +154,12 @@ internal class LocalFileOperationStore(context: Context) :
     }
 
     @Synchronized
+    fun deleteOperation(id: String) {
+        writableDatabase.delete("operations", "id = ?", arrayOf(id))
+        writableDatabase.delete("operation_sources", "operation_id = ?", arrayOf(id))
+    }
+
+    @Synchronized
     fun getCompletedSources(id: String): MutableSet<String> {
         val completed = linkedSetOf<String>()
         readableDatabase.query(

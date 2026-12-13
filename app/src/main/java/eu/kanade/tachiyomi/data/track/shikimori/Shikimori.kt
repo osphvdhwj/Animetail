@@ -246,6 +246,8 @@ class Shikimori(id: Long) :
     override suspend fun login(username: String, password: String) = login(password)
 
     suspend fun login(code: String) {
+        // Retain the existing account if token exchange or profile lookup fails.
+        val previousOAuth = restoreToken()
         try {
             val oauth = api.accessToken(code)
             interceptor.newAuth(oauth)
@@ -253,7 +255,7 @@ class Shikimori(id: Long) :
             saveDisplayUsername(user.nickname)
             saveCredentials(user.id, oauth.accessToken)
         } catch (e: Throwable) {
-            logout()
+            interceptor.newAuth(previousOAuth)
         }
     }
 

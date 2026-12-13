@@ -46,16 +46,16 @@ class MangaRestorer(
     private val currentFetchWindow = fetchInterval.getWindow(now.date, timeZone)
 
     suspend fun sortByNew(backupMangas: List<BackupManga>): List<BackupManga> {
-        val urlsBySource = handler.awaitList { mangasQueries.getAllMangaSourceAndUrl() }
-            .groupBy({ it.source }, { it.url })
-
-        return backupMangas
-            .sortedWith(
-                compareBy<BackupManga> { it.url in urlsBySource[it.source].orEmpty() }
-                    .then(compareByDescending { it.lastModifiedAt }),
-            )
+        val localEntries = handler.awaitList { mangasQueries.getAllMangaSourceAndUrl() }
+        val indices = eu.kanade.tachiyomi.rust.RustCoreEngine.sortBackupEntryIndices(
+            backupSourceIds = backupMangas.map { it.source }.toLongArray(),
+            backupUrls = backupMangas.map { it.url }.toTypedArray(),
+            backupModifiedAt = backupMangas.map { it.lastModifiedAt }.toLongArray(),
+            localSourceIds = localEntries.map { it.source }.toLongArray(),
+            localUrls = localEntries.map { it.url }.toTypedArray(),
+        )
+        return indices.mapNotNull(backupMangas::getOrNull)
     }
-
     suspend fun restore(
         backupManga: BackupManga,
         backupCategories: List<BackupCategory>,

@@ -1450,7 +1450,9 @@ class PlayerActivity : BaseActivity() {
                 )
 
                 // Append only the remaining local playlist entries after the first item has loaded.
-                if (!viewModel.isLoadingEpisode.value && localPlaybackQueue.size > 1 &&
+                if (!viewModel.isLoadingEpisode.value &&
+                    localPlaybackQueue.firstOrNull()?.toString() == video.videoUrl &&
+                    localPlaybackQueue.size > 1 &&
                     appendedLocalQueueFor != video.videoUrl
                 ) {
                     appendedLocalQueueFor = video.videoUrl

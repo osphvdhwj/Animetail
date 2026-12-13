@@ -21,11 +21,29 @@ import kotlinx.serialization.json.JsonPrimitive
 object RustCoreEngine {
 
     private const val FALLBACK_VERSION = "animetail-kotlin/0.3.0"
+    private var nativeLoadError: Throwable? = null
+
     val isNativeActive: Boolean = try {
         System.loadLibrary("animetail_rust")
         true
-    } catch (_: Throwable) {
+    } catch (error: Throwable) {
+        nativeLoadError = error
         false
+    }
+
+    /**
+     * Enforces the native-engine requirement for a real application process.
+     *
+     * Host-side JVM tests may still exercise the deterministic Kotlin parity helpers, but the
+     * installed Android app must never silently run without the packaged Rust engine.
+     */
+    fun requireNative() {
+        if (!isNativeActive) {
+            throw IllegalStateException(
+                "Animetail Rust engine failed to load; refusing to start without the native backend.",
+                nativeLoadError,
+            )
+        }
     }
 
     /** Finds the next unread/unseen item after platform-backed filters have been applied. */

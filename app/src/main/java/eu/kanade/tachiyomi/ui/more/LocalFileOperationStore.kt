@@ -127,6 +127,23 @@ internal class LocalFileOperationStore(context: Context) :
     }
 
     @Synchronized
+    fun getCompletedSources(id: String): MutableSet<String> {
+        val completed = linkedSetOf<String>()
+        readableDatabase.query(
+            "operation_sources",
+            arrayOf("source_uri"),
+            "operation_id = ? AND completed = 1",
+            arrayOf(id),
+            null,
+            null,
+            null,
+        ).use { cursor ->
+            while (cursor.moveToNext()) completed += cursor.getString(0)
+        }
+        return completed
+    }
+
+    @Synchronized
     fun getOperations(limit: Int = 100): List<Operation> {
         val result = mutableListOf<Operation>()
         readableDatabase.query(

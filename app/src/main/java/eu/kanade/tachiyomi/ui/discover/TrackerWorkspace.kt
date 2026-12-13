@@ -885,6 +885,7 @@ internal fun TrackerSyncScreen(
     var selectedPage by rememberSaveable { mutableStateOf("QUEUE") }
     var selectedProvider by rememberSaveable { mutableStateOf("ALL") }
     var selectedOutcome by rememberSaveable { mutableStateOf("ALL") }
+    var showAllConflicts by rememberSaveable { mutableStateOf(false) }
 
     val providers = (snapshot.pendingChanges.map { it.trackerId } + snapshot.syncHistory.map { it.trackerId })
         .distinct()
@@ -977,7 +978,7 @@ internal fun TrackerSyncScreen(
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.error,
                 )
-                visibleConflicts.take(3).forEach { conflict ->
+                (if (showAllConflicts) visibleConflicts else visibleConflicts.take(3)).forEach { conflict ->
                     val title = snapshot.entries.firstOrNull { it.id == conflict.entryId }?.title ?: "Unknown title"
                     Column(Modifier.fillMaxWidth().padding(vertical = DS.Spacing.xs)) {
                         Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
@@ -1025,11 +1026,11 @@ internal fun TrackerSyncScreen(
                     HorizontalDivider()
                 }
                 if (visibleConflicts.size > 3) {
-                    Text(
-                        "And ${visibleConflicts.size - 3} more conflicts",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    TextButton(onClick = { showAllConflicts = !showAllConflicts }) {
+                        Text(
+                            if (showAllConflicts) "Show fewer conflicts" else "Show all ${visibleConflicts.size} conflicts",
+                        )
+                    }
                 }
                 Text(
                     "Choose Keep local to retain the queued edit, or Accept service to replace the local progress and score. Other services remain unchanged.",

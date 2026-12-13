@@ -222,9 +222,13 @@ class MainActivity : BaseActivity() {
             window.isNavigationBarContrastEnforced = false
         }
 
-        try {
-            com.discord.socialsdk.DiscordSocialSdkInit.setEngineActivity(this)
-        } catch (_: Exception) {}
+        // The optional Discord Social SDK should not initialize on the launch path
+        // when Discord RPC is disabled.
+        if (connectionsPreferences.enableDiscordRPC().get()) {
+            try {
+                com.discord.socialsdk.DiscordSocialSdkInit.setEngineActivity(this)
+            } catch (_: Exception) {}
+        }
 
         val didMigration = Migrator.awaitAndRelease()
 

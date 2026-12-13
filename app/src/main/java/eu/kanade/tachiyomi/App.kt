@@ -734,9 +734,9 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             SyncDataJob.startNow(this@App)
         }
 
-        // AM (DISCORD) -->
-        DiscordRPCService.stop(applicationContext)
-        // <-- AM (DISCORD)
+        if (connectionsPreferences.enableDiscordRPC().get()) {
+            DiscordRPCService.stop(applicationContext)
+        }
     }
 
     override fun getPackageName(): String {

@@ -653,14 +653,39 @@ internal fun TrackerServicesScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize()) {
-        Column(Modifier.padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.md)) {
+        val connectedCount = capabilities.count { it.loggedIn }
+        val linkedTitleCount = snapshot.entries.count { entry ->
+            entry.providers.any { provider -> capabilities.any { it.trackerId == provider.trackerId && it.loggedIn } }
+        }
+        Column(
+            Modifier.padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+        ) {
             Text("Services", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text(
                 "See what each integration can actually import and sync.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Row(
+                Modifier.fillMaxWidth().padding(top = DS.Spacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xl),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs)) {
+                    Text("$connectedCount / ${capabilities.size}", style = MaterialTheme.typography.titleLarge)
+                    Text("Connected", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs)) {
+                    Text(linkedTitleCount.toString(), style = MaterialTheme.typography.titleLarge)
+                    Text("Titles linked", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs)) {
+                    Text(snapshot.pendingChanges.size.toString(), style = MaterialTheme.typography.titleLarge)
+                    Text("Pending", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
+        HorizontalDivider()
         LazyColumn(
             modifier = Modifier.fillMaxSize().weight(1f),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = DS.Spacing.md, vertical = DS.Spacing.inline),
@@ -680,25 +705,41 @@ internal fun TrackerServicesScreen(
                     Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.xs, vertical = DS.Spacing.listItemVertical),
                     verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
                 ) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(service.name, style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            if (service.loggedIn) "Connected" else "Not connected",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (service.loggedIn) MaterialTheme.colorScheme.primary
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    ) {
+                        Text(service.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Surface(
+                            shape = DS.radiusPill,
+                            color = if (service.loggedIn) MaterialTheme.colorScheme.secondaryContainer
+                            else MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = if (service.loggedIn) MaterialTheme.colorScheme.onSecondaryContainer
                             else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        ) {
+                            Text(
+                                if (service.loggedIn) "Connected" else "Not connected",
+                                style = MaterialTheme.typography.labelMedium,
+                                modifier = Modifier.padding(horizontal = DS.Spacing.pillHorizontal, vertical = DS.Spacing.pillVertical),
+                            )
+                        }
                     }
-                    Text(
-                        buildString {
-                            append(if (service.supportsAnime) "Anime" else "")
-                            if (service.supportsAnime && service.supportsManga) append(" · ")
-                            append(if (service.supportsManga) "Manga" else "")
-                            if (!service.supportsAnime && !service.supportsManga) append("No media types reported")
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs)) {
+                        if (service.supportsAnime) {
+                            Surface(shape = DS.radiusPill, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                                Text("Anime", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = DS.Spacing.pillHorizontal, vertical = DS.Spacing.pillVertical))
+                            }
+                        }
+                        if (service.supportsManga) {
+                            Surface(shape = DS.radiusPill, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                                Text("Manga", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = DS.Spacing.pillHorizontal, vertical = DS.Spacing.pillVertical))
+                            }
+                        }
+                        if (!service.supportsAnime && !service.supportsManga) {
+                            Text("No media types reported", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                     Text(
                         when {
                             service.importsFullAccountLibrary -> "Full account-library import"

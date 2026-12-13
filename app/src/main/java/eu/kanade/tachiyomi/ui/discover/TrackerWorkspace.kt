@@ -45,7 +45,7 @@ import eu.kanade.tachiyomi.data.discover.tracking.TrackerSyncReport
 internal enum class TrackerWorkspacePage(val label: String) {
     OVERVIEW("Overview"),
     LIBRARY("Library"),
-    DISCOVER("Discover"),
+    DISCOVER("Tracker"),
     SERVICES("Services"),
     SYNC("Sync"),
 }

@@ -182,6 +182,9 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
         }
 
         val partialName = ".animetail-partial-${operationId.take(8)}-${sourceUri.toString().hashCode().toUInt().toString(16)}"
+        findChildDocument(resolver, treeUri, parentId, partialName)?.let { stalePartial ->
+            runCatching { DocumentsContract.deleteDocument(resolver, stalePartial) }
+        }
         val partial = DocumentsContract.createDocument(
             resolver,
             parentUri,

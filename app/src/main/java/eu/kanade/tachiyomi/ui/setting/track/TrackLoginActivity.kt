@@ -52,6 +52,9 @@ class TrackLoginActivity : BaseOAuthLoginActivity() {
         val state = data.getQueryParameter("state")
         if (code != null && state != null) {
             if (!trackerManager.mangaBaka.verifyOAuthState(state)) {
+                // Reject the callback without changing any existing account credentials.
+                // Always finish the redirect activity so an invalid state cannot strand the user here.
+                returnToSettings()
                 return
             }
             lifecycleScope.launchIO {

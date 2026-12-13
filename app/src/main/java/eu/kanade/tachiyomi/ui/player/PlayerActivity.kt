@@ -1519,11 +1519,11 @@ class PlayerActivity : BaseActivity() {
     }
 
     private fun handleLocalVideoIntent(uri: Uri, title: String) {
-        localPlaybackQueue = intent.getStringArrayListExtra("local_video_queue")
-            ?.mapNotNull { value -> runCatching { Uri.parse(value) }.getOrNull() }
-            ?.distinct()
-            ?.take(500)
+        val incomingQueue = intent.getStringArrayListExtra("local_video_queue")
+            ?.mapNotNull { value -> runCatching { Uri.parse(value).toString() }.getOrNull() }
             .orEmpty()
+        localPlaybackQueue = RustCoreEngine.orderLocalMediaPlaylistUris(incomingQueue)
+            .map(Uri::parse)
             .ifEmpty { listOf(uri) }
         if (localPlaybackQueue.firstOrNull() != uri) {
             localPlaybackQueue = listOf(uri) + localPlaybackQueue.filterNot { it == uri }

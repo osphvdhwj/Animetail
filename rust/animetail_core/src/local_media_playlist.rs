@@ -4,6 +4,17 @@
 pub const MAX_PLAYLISTS: usize = 50;
 pub const MAX_ITEMS_PER_PLAYLIST: usize = 500;
 
+/// Keeps URI order stable while removing empty and duplicate entries.
+pub fn ordered_unique_uris(uris: &[String]) -> Vec<String> {
+    let mut result: Vec<String> = Vec::with_capacity(uris.len());
+    for uri in uris {
+        if !uri.is_empty() && !result.iter().any(|existing| existing == uri) {
+            result.push(uri.clone());
+        }
+    }
+    result
+}
+
 /// Normalizes the existing pipe/semicolon/comma wire format without decoding Android URI tokens.
 pub fn normalize(encoded: &str) -> String {
     let mut playlists: Vec<(String, Vec<(String, String)>)> = Vec::new();
@@ -34,6 +45,12 @@ pub fn normalize(encoded: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn queue_keeps_first_occurrence_order() {
+        let input = vec!["b".to_owned(), "a".to_owned(), "b".to_owned(), String::new()];
+        assert_eq!(ordered_unique_uris(&input), vec!["b", "a"]);
+    }
 
     #[test]
     fn removes_malformed_empty_and_duplicate_entries() {

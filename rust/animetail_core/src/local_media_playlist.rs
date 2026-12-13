@@ -16,12 +16,29 @@ pub fn normalize_playlist_name(name: &str) -> String {
 
 /// Keeps URI order stable while removing empty and duplicate entries.
 pub fn ordered_unique_uris(uris: &[String]) -> Vec<String> {
-    let mut result: Vec<String> = Vec::with_capacity(uris.len());
+    let mut result: Vec<String> = Vec::with_capacity(uris.len().min(MAX_ITEMS_PER_PLAYLIST));
     for uri in uris {
+        if result.len() >= MAX_ITEMS_PER_PLAYLIST { break; }
         if !uri.is_empty() && !result.iter().any(|existing| existing == uri) {
             result.push(uri.clone());
         }
     }
+    result
+}
+
+/// Removes a queue item by its current zero-based position.
+pub fn remove_queue_item(uris: &[String], index: usize) -> Vec<String> {
+    let mut result = ordered_unique_uris(uris);
+    if index < result.len() { result.remove(index); }
+    result
+}
+
+/// Moves a queue item to a target zero-based position, clamped to the queue bounds.
+pub fn move_queue_item(uris: &[String], from: usize, to: usize) -> Vec<String> {
+    let mut result = ordered_unique_uris(uris);
+    if from >= result.len() || result.is_empty() { return result; }
+    let item = result.remove(from);
+    result.insert(to.min(result.len()), item);
     result
 }
 
@@ -67,6 +84,20 @@ mod tests {
     fn queue_keeps_first_occurrence_order() {
         let input = vec!["b".to_owned(), "a".to_owned(), "b".to_owned(), String::new()];
         assert_eq!(ordered_unique_uris(&input), vec!["b", "a"]);
+    }
+
+    #[test]
+    fn queue_operations_remove_and_reorder_without_losing_order() {
+        let input = vec!["a".to_owned(), "b".to_owned(), "c".to_owned()];
+        assert_eq!(remove_queue_item(&input, 1), vec!["a", "c"]);
+        assert_eq!(move_queue_item(&input, 0, 2), vec!["b", "c", "a"]);
+        assert_eq!(move_queue_item(&input, 9, 0), input);
+    }
+
+    #[test]
+    fn queue_is_capped_at_playlist_item_limit() {
+        let input = (0..(MAX_ITEMS_PER_PLAYLIST + 10)).map(|i| format!("u{i}")).collect::<Vec<_>>();
+        assert_eq!(ordered_unique_uris(&input).len(), MAX_ITEMS_PER_PLAYLIST);
     }
 
     #[test]

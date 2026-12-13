@@ -1482,17 +1482,20 @@ class TrackerLibraryCoordinator(
             ?: error("AniList media ID is missing.")
     }
 
-    private fun enqueueSync() {
-        val constraints = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.CONNECTED)
-            .build()
-        val request = OneTimeWorkRequestBuilder<TrackerSyncWorker>()
-            .setConstraints(constraints)
-            .build()
-        WorkManager.getInstance(appContext).enqueueUniqueWork(
-            TrackerSyncWorker.UNIQUE_WORK_NAME,
-            ExistingWorkPolicy.REPLACE,
-            request,
-        )
-    }
+    private fun enqueueSync() = scheduleTrackerSync(appContext)
+}
+
+/** Enqueues the shared durable tracker queue after account credentials change. */
+fun scheduleTrackerSync(context: Context) {
+    val constraints = Constraints.Builder()
+        .setRequiredNetworkType(NetworkType.CONNECTED)
+        .build()
+    val request = OneTimeWorkRequestBuilder<TrackerSyncWorker>()
+        .setConstraints(constraints)
+        .build()
+    WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+        TrackerSyncWorker.UNIQUE_WORK_NAME,
+        ExistingWorkPolicy.REPLACE,
+        request,
+    )
 }

@@ -10,6 +10,9 @@ pub mod downloader;
 pub mod entries;
 #[deny(unsafe_code)]
 pub mod episode;
+// JNI entry points must export stable unmangled symbols. Keep the unsafe-attribute
+// allowance scoped to the FFI boundary; the rest of the Rust core remains denied.
+#[allow(unsafe_code)]
 pub mod jni_bridge;
 #[deny(unsafe_code)]
 pub mod library;

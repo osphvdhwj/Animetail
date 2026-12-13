@@ -31,7 +31,8 @@ class TrackLoginActivity : BaseOAuthLoginActivity() {
                 returnToSettings()
             }
         } else {
-            trackerManager.aniList.logout()
+            // A missing authorization value usually means the user cancelled or denied access.
+            // Preserve any previously connected account and return to Settings.
             returnToSettings()
         }
     }
@@ -44,7 +45,8 @@ class TrackLoginActivity : BaseOAuthLoginActivity() {
                 returnToSettings()
             }
         } else {
-            trackerManager.bangumi.logout()
+            // A missing authorization value usually means the user cancelled or denied access.
+            // Preserve any previously connected account and return to Settings.
             returnToSettings()
         }
     }
@@ -77,7 +79,8 @@ class TrackLoginActivity : BaseOAuthLoginActivity() {
                 returnToSettings()
             }
         } else {
-            trackerManager.myAnimeList.logout()
+            // A missing authorization value usually means the user cancelled or denied access.
+            // Preserve any previously connected account and return to Settings.
             returnToSettings()
         }
     }
@@ -90,7 +93,8 @@ class TrackLoginActivity : BaseOAuthLoginActivity() {
                 returnToSettings()
             }
         } else {
-            trackerManager.shikimori.logout()
+            // A missing authorization value usually means the user cancelled or denied access.
+            // Preserve any previously connected account and return to Settings.
             returnToSettings()
         }
     }
@@ -103,7 +107,8 @@ class TrackLoginActivity : BaseOAuthLoginActivity() {
                 returnToSettings()
             }
         } else {
-            trackerManager.simkl.logout()
+            // A missing authorization value usually means the user cancelled or denied access.
+            // Preserve any previously connected account and return to Settings.
             returnToSettings()
         }
     }
@@ -123,7 +128,8 @@ class TrackLoginActivity : BaseOAuthLoginActivity() {
                 }
             }
         } else {
-            trackerManager.trakt.logout()
+            // A missing authorization value usually means the user cancelled or denied access.
+            // Preserve any previously connected account and return to Settings.
             returnToSettings()
         }
     }
@@ -136,7 +142,8 @@ class TrackLoginActivity : BaseOAuthLoginActivity() {
                 returnToSettings()
             }
         } else {
-            trackerManager.tmdb.logout()
+            // A missing authorization value usually means the user cancelled or denied access.
+            // Preserve any previously connected account and return to Settings.
             returnToSettings()
         }
     }
@@ -149,7 +156,8 @@ class TrackLoginActivity : BaseOAuthLoginActivity() {
                 returnToSettings()
             }
         } else {
-            trackerManager.hikka.logout()
+            // A missing authorization value usually means the user cancelled or denied access.
+            // Preserve any previously connected account and return to Settings.
             returnToSettings()
         }
     }

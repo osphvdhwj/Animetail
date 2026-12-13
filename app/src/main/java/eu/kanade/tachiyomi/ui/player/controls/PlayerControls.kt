@@ -52,6 +52,11 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.consume
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Timer
@@ -144,6 +149,10 @@ fun PlayerControls(
     val localQueueVersion by playerActivity.localPlaybackQueueVersion.collectAsState()
     LaunchedEffect(localQueueVersion) { localQueueItems = playerActivity.getLocalPlaybackQueue() }
     val currentLocalQueuePosition by playerActivity.localPlaybackQueuePosition.collectAsState()
+    val latestLocalQueueItems by rememberUpdatedState(localQueueItems)
+    var draggedLocalQueueUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var localQueueDragDistance by remember { mutableStateOf(0f) }
+    val localQueueDragThreshold = with(LocalDensity.current) { 56.dp.toPx() }
     var showLocalQueueSheet by remember { mutableStateOf(false) }
     val castState by castManager.castState.collectAsState()
 
@@ -1030,11 +1039,63 @@ fun PlayerControls(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = MaterialTheme.padding.small),
                 )
+                Text(
+                    text = "Hold and drag a video to change its position.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = MaterialTheme.padding.small),
+                )
                 LazyColumn(modifier = Modifier.heightIn(max = 440.dp)) {
-                    itemsIndexed(localQueueItems, key = { index, uri -> "$index:$uri" }) { index, uri ->
+                    itemsIndexed(localQueueItems, key = { _, uri -> uri.toString() }) { index, uri ->
                         val isCurrent = index == currentLocalQueuePosition
+                        val isDragging = draggedLocalQueueUri == uri
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = MaterialTheme.padding.extraSmall),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    color = if (isDragging) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                                    shape = RoundedCornerShape(12.dp),
+                                )
+                                .pointerInput(uri) {
+                                    detectDragGesturesAfterLongPress(
+                                        onDragStart = {
+                                            draggedLocalQueueUri = uri
+                                            localQueueDragDistance = 0f
+                                        },
+                                        onDragEnd = {
+                                            draggedLocalQueueUri = null
+                                            localQueueDragDistance = 0f
+                                        },
+                                        onDragCancel = {
+                                            draggedLocalQueueUri = null
+                                            localQueueDragDistance = 0f
+                                        },
+                                        onDrag = { change, dragAmount ->
+                                            change.consume()
+                                            if (draggedLocalQueueUri != uri) return@detectDragGesturesAfterLongPress
+                                            localQueueDragDistance += dragAmount.y
+                                            while (localQueueDragDistance >= localQueueDragThreshold) {
+                                                val currentIndex = latestLocalQueueItems.indexOf(uri)
+                                                if (currentIndex < 0 || currentIndex >= latestLocalQueueItems.lastIndex) {
+                                                    localQueueDragDistance = 0f
+                                                    break
+                                                }
+                                                localQueueItems = playerActivity.moveLocalPlaybackQueueItem(currentIndex, currentIndex + 1)
+                                                localQueueDragDistance -= localQueueDragThreshold
+                                            }
+                                            while (localQueueDragDistance <= -localQueueDragThreshold) {
+                                                val currentIndex = latestLocalQueueItems.indexOf(uri)
+                                                if (currentIndex <= 0) {
+                                                    localQueueDragDistance = 0f
+                                                    break
+                                                }
+                                                localQueueItems = playerActivity.moveLocalPlaybackQueueItem(currentIndex, currentIndex - 1)
+                                                localQueueDragDistance += localQueueDragThreshold
+                                            }
+                                        },
+                                    )
+                                }
+                                .padding(vertical = MaterialTheme.padding.extraSmall, horizontal = MaterialTheme.padding.extraSmall),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(

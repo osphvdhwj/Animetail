@@ -41,6 +41,10 @@ import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.outlined.PlaylistAdd
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -115,6 +119,40 @@ private fun recordRecentLocalVideo(preferences: PlayerPreferences, video: LocalV
         (listOf(entry) + history.drop(1).take(29).map {
             "${it.dateAddedSeconds}|${Uri.encode(it.uri.toString())}|${Uri.encode(it.title)}"
         }).joinToString("\n"),
+    )
+}
+
+private data class LocalMediaPlaylist(val name: String, val items: List<LocalVideoItem>)
+
+private fun readLocalMediaPlaylists(encoded: String): List<LocalMediaPlaylist> =
+    encoded.lineSequence().mapNotNull { line ->
+        val parts = line.split('|')
+        if (parts.size != 2) return@mapNotNull null
+        runCatching {
+            val items = parts[1].split(';').mapNotNull { item ->
+                val fields = item.split(',')
+                if (fields.size != 2) return@mapNotNull null
+                LocalVideoItem(
+                    uri = Uri.parse(Uri.decode(fields[0])),
+                    title = Uri.decode(fields[1]),
+                    durationMs = 0L,
+                    sizeBytes = 0L,
+                    filePath = null,
+                    folderName = null,
+                    dateAddedSeconds = 0L,
+                )
+            }
+            LocalMediaPlaylist(Uri.decode(parts[0]), items)
+        }.getOrNull()
+    }.filter { it.name.isNotBlank() && it.items.isNotEmpty() }.toList()
+
+private fun writeLocalMediaPlaylists(preferences: PlayerPreferences, playlists: List<LocalMediaPlaylist>) {
+    preferences.localVideoPlaylists().set(
+        playlists.take(50).joinToString("\n") { playlist ->
+            "${Uri.encode(playlist.name)}|" + playlist.items.distinctBy { it.uri }.take(500).joinToString(";") {
+                "${Uri.encode(it.uri.toString())},${Uri.encode(it.title)}"
+            }
+        },
     )
 }
 
@@ -202,6 +240,12 @@ object LocalVideoScreen : Screen() {
         var gridView by rememberSaveable { mutableStateOf(playerPreferences.localVideoGridView().get()) }
         var sortMenuExpanded by remember { mutableStateOf(false) }
         var folderMenuExpanded by remember { mutableStateOf(false) }
+        var playlistDialogVisible by remember { mutableStateOf(false) }
+        var playlistName by rememberSaveable { mutableStateOf("") }
+        var selectedPlaylist by rememberSaveable { mutableStateOf<String?>(null) }
+        val savedPlaylists = remember(playerPreferences.localVideoPlaylists().get(), refreshKey) {
+            readLocalMediaPlaylists(playerPreferences.localVideoPlaylists().get())
+        }
         var selectedFolder by rememberSaveable { mutableStateOf<String?>(null) }
         var sortOrder by rememberSaveable {
             mutableStateOf(
@@ -245,6 +289,41 @@ object LocalVideoScreen : Screen() {
                         .getOrDefault(emptyList())
                 }
             }
+        }
+
+        if (playlistDialogVisible) {
+            AlertDialog(
+                onDismissRequest = { playlistDialogVisible = false },
+                title = { Text(stringResource(TLMR.strings.local_video_save_playlist)) },
+                text = {
+                    OutlinedTextField(
+                        value = playlistName,
+                        onValueChange = { playlistName = it },
+                        singleLine = true,
+                        label = { Text(stringResource(TLMR.strings.local_video_playlist_name)) },
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = playlistName.isNotBlank() && videos.orEmpty().isNotEmpty(),
+                        onClick = {
+                            val name = playlistName.trim()
+                            val updated = savedPlaylists.filterNot { it.name.equals(name, ignoreCase = true) } +
+                                LocalMediaPlaylist(name, videos.orEmpty())
+                            writeLocalMediaPlaylists(playerPreferences, updated)
+                            selectedPlaylist = name
+                            playlistName = ""
+                            playlistDialogVisible = false
+                            refreshKey++
+                        },
+                    ) { Text(stringResource(TLMR.strings.local_video_save)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { playlistDialogVisible = false }) {
+                        Text(stringResource(TLMR.strings.local_video_cancel))
+                    }
+                },
+            )
         }
 
         Scaffold(
@@ -297,6 +376,18 @@ object LocalVideoScreen : Screen() {
                                     text = { Text(stringResource(TLMR.strings.local_video_recently_played)) },
                                     onClick = { selectedFolder = RECENT_FOLDER_FILTER; folderMenuExpanded = false },
                                 )
+                                savedPlaylists.forEach { playlist ->
+                                    DropdownMenuItem(
+                                        text = { Text(playlist.name) },
+                                        onClick = { selectedPlaylist = playlist.name; selectedFolder = null; folderMenuExpanded = false },
+                                    )
+                                }
+                                if (selectedPlaylist != null) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(TLMR.strings.local_video_all_folders)) },
+                                        onClick = { selectedPlaylist = null; folderMenuExpanded = false },
+                                    )
+                                }
                                 videos.orEmpty().mapNotNull { it.folderName }.distinct().sorted().forEach { folder ->
                                     DropdownMenuItem(
                                         text = { Text(folder) },
@@ -307,6 +398,9 @@ object LocalVideoScreen : Screen() {
                         }
                         IconButton(onClick = { filePicker.launch(arrayOf("video/*", "audio/*", "application/octet-stream")) }) {
                             Icon(Icons.Outlined.FolderOpen, contentDescription = stringResource(TLMR.strings.local_video_pick_file))
+                        }
+                        IconButton(onClick = { playlistDialogVisible = true }) {
+                            Icon(Icons.Outlined.PlaylistAdd, contentDescription = stringResource(TLMR.strings.local_video_save_playlist))
                         }
                         IconButton(onClick = { refreshKey++ }) {
                             Icon(Icons.Outlined.Refresh, contentDescription = stringResource(TLMR.strings.local_video_refresh))
@@ -383,7 +477,12 @@ object LocalVideoScreen : Screen() {
                     val recentVideos = remember(playerPreferences.localVideoRecentHistory().get(), refreshKey) {
                         readRecentLocalVideos(playerPreferences.localVideoRecentHistory().get())
                     }
-                    val sourceVideos = if (selectedFolder == RECENT_FOLDER_FILTER) {
+                    val selectedPlaylistItems = savedPlaylists.firstOrNull { it.name == selectedPlaylist }?.items
+                    val sourceVideos = if (selectedPlaylistItems != null) {
+                        selectedPlaylistItems.map { saved ->
+                            videos.orEmpty().firstOrNull { it.uri == saved.uri } ?: saved
+                        }
+                    } else if (selectedFolder == RECENT_FOLDER_FILTER) {
                         recentVideos.map { recent ->
                             videos.orEmpty().firstOrNull { it.uri == recent.uri } ?: recent
                         }
@@ -392,7 +491,7 @@ object LocalVideoScreen : Screen() {
                     }
                     val visibleVideos = sourceVideos
                         .asSequence()
-                        .filter { selectedFolder == null || selectedFolder == RECENT_FOLDER_FILTER || it.folderName == selectedFolder }
+                        .filter { selectedPlaylist != null || selectedFolder == null || selectedFolder == RECENT_FOLDER_FILTER || it.folderName == selectedFolder }
                         .filter { it.title.contains(searchQuery.trim(), ignoreCase = true) }
                         .sortedWith(
                             when (sortOrder) {

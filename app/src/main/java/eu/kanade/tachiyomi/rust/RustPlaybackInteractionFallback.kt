@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.rust
 
-import androidx.annotation.VisibleForTesting
 
 /** Pure Kotlin fallbacks for playback gestures, playlist selection, and completion decisions. */
 internal object RustPlaybackInteractionFallback {

@@ -1,6 +1,21 @@
 use std::cmp::Ordering;
 use std::collections::HashSet;
 
+/// Computes the first item index for next-chapter/episode navigation.
+///
+/// Missing current IDs preserve the legacy behavior: show all items when filtering
+/// unread/unseen only, otherwise skip the first item because the current item is unknown.
+pub fn next_items_start_index(current_index: i32, current_complete: bool, only_unread: bool, item_count: usize) -> i32 {
+    let count = item_count.min(i32::MAX as usize) as i32;
+    if only_unread {
+        return current_index.max(0).min(count);
+    }
+    if current_index < 0 {
+        return 1.min(count);
+    }
+    (current_index + i32::from(current_complete)).clamp(0, count)
+}
+
 /// Returns the first unseen/unread item in the already-filtered order.
 /// Zero means unseen/unread; non-zero means seen/read.
 pub fn find_next_unseen_index(seen_flags: &[i32], descending: bool) -> i32 {
@@ -188,6 +203,17 @@ pub fn filter_and_sort_feed_sources(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn next_items_start_index_preserves_history_navigation_semantics() {
+        assert_eq!(next_items_start_index(2, false, false, 5), 2);
+        assert_eq!(next_items_start_index(2, true, false, 5), 3);
+        assert_eq!(next_items_start_index(2, true, true, 5), 2);
+        assert_eq!(next_items_start_index(-1, false, true, 5), 0);
+        assert_eq!(next_items_start_index(-1, false, false, 5), 1);
+        assert_eq!(next_items_start_index(-1, false, false, 0), 0);
+        assert_eq!(next_items_start_index(8, false, false, 5), 5);
+    }
 
     #[test]
     fn finds_next_unseen_in_display_order() {

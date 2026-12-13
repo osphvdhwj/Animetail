@@ -905,6 +905,7 @@ internal fun TrackerSyncScreen(
     }
     val lastSuccessfulByProvider = snapshot.entries
         .flatMap { it.providers }
+        .filter { selectedProvider == "ALL" || it.trackerId.toString() == selectedProvider }
         .filter { it.lastSyncedAt > 0L }
         .groupBy { it.trackerId }
         .mapValues { (_, states) -> states.maxOf { it.lastSyncedAt } }
@@ -965,7 +966,7 @@ internal fun TrackerSyncScreen(
         val visibleConflicts = snapshot.syncConflicts.filter {
             selectedProvider == "ALL" || it.trackerId.toString() == selectedProvider
         }
-        if (visibleConflicts.isNotEmpty()) {
+        if (selectedPage == "QUEUE" && visibleConflicts.isNotEmpty()) {
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),

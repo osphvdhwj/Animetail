@@ -358,7 +358,7 @@ object LocalVideoScreen : Screen() {
                     LoadingScreen()
                 }
 
-                videos!!.isEmpty() -> {
+                videos!!.isEmpty() && selectedFolder != RECENT_FOLDER_FILTER -> {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()

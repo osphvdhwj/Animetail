@@ -56,21 +56,33 @@ shipping in an APK.
 CI also runs `python3 rust/scripts/check_jni_parity.py` to ensure every Kotlin
 `external` declaration has exactly one matching Rust JNI export.
 
-## Compatibility
+## Runtime ownership and parity tests
 
-The JNI exports and Kotlin fallback implementations form a compatibility
-contract. When changing a native method, update its Kotlin fallback and the
-Rust JNI export together, then add regression tests for the affected behavior.
+The installed Android application requires the native library. `App.onCreate()`
+calls `RustCoreEngine.requireNative()` before dependency-graph initialization;
+if `libanimetail_rust.so` cannot load, startup fails rather than silently
+switching to a Kotlin implementation.
 
-Release builds use panic unwinding so the JNI bridge's `catch_unwind` guards can
-convert an unexpected Rust panic into the documented fallback return value
-instead of terminating the Android process. Panics must still be prevented by
-normal input validation; unwinding is a final containment boundary, not normal
-control flow.
+Kotlin parity implementations in `RustCoreEngine.kt` and the
+`Rust*Fallback.kt` files are retained as **test-only reference
+implementations** for JVM regression tests. They are not a production fallback
+path. Do not call these helpers from application code. When changing a native
+operation, update its Rust implementation and JNI contract, then keep the
+reference implementation and parity tests aligned where a test oracle exists.
 
-The native and Kotlin fallback engine identifiers are versioned together. Bump
-both when changing their shared behavior, and keep `Cargo.lock` in sync with
-the crate version.
+Kotlin remains responsible for Android framework integration, Compose UI,
+lifecycle, coroutines, persistence adapters, and platform APIs. Move
+platform-independent, deterministic business logic into Rust when doing so
+reduces duplicated logic or materially improves correctness/performance; do not
+force Android-bound code across JNI just to increase the Rust line count.
+
+Release builds use panic unwinding so JNI `catch_unwind` guards can contain an
+unexpected Rust panic and return the documented JNI sentinel instead of
+unwinding across the JNI boundary or terminating the process. This is a final
+containment boundary, not normal control flow. Validate inputs and handle
+expected errors explicitly before reaching it.
+
+Keep `Cargo.lock` committed and synchronized with the crate manifest.
 
 
 ### JNI playback-session boundary

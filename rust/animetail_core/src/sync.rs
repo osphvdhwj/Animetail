@@ -339,3 +339,55 @@ mod tests {
         );
     }
 }
+
+
+/// Returns stable backup-entry indices: new entries first, then newest modified first.
+/// Equal keys retain their original order, matching Kotlin's stable sortedWith behavior.
+pub fn sort_backup_entry_indices(
+    backup_source_ids: &[i64],
+    backup_urls: &[String],
+    backup_modified_at: &[i64],
+    local_source_ids: &[i64],
+    local_urls: &[String],
+) -> Vec<i32> {
+    let local: HashSet<(i64, &str)> = local_source_ids.iter().zip(local_urls.iter())
+        .map(|(source, url)| (*source, url.as_str()))
+        .collect();
+    let count = backup_source_ids.len().min(backup_urls.len());
+    let mut indices: Vec<usize> = (0..count).collect();
+    indices.sort_by(|&a, &b| {
+        let a_exists = local.contains(&(backup_source_ids[a], backup_urls[a].as_str()));
+        let b_exists = local.contains(&(backup_source_ids[b], backup_urls[b].as_str()));
+        a_exists.cmp(&b_exists).then_with(|| {
+            backup_modified_at.get(b).copied().unwrap_or(0)
+                .cmp(&backup_modified_at.get(a).copied().unwrap_or(0))
+        })
+    });
+    indices.into_iter().map(|i| i as i32).collect()
+}
+
+#[cfg(test)]
+mod backup_order_tests {
+    use super::sort_backup_entry_indices;
+
+    #[test]
+    fn sorts_new_first_then_newest_and_preserves_equal_order() {
+        let plan = sort_backup_entry_indices(
+            &[1, 1, 2, 1, 2],
+            &["old".into(), "new".into(), "local".into(), "same".into(), "new2".into()],
+            &[10, 30, 100, 30, 20],
+            &[1, 2],
+            &["same".into(), "local".into()],
+        );
+        assert_eq!(plan, vec![1, 4, 0, 2, 3]);
+    }
+
+    #[test]
+    fn handles_empty_and_mismatched_input_arrays() {
+        assert!(sort_backup_entry_indices(&[], &[], &[], &[], &[]).is_empty());
+        assert_eq!(
+            sort_backup_entry_indices(&[1, 2], &["a".into()], &[], &[], &[]),
+            vec![0],
+        );
+    }
+}

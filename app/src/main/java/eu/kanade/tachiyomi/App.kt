@@ -317,6 +317,10 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
     override fun onCreate() {
         super<Application>.onCreate()
 
+        // The Android application is Rust-first: fail immediately rather than silently
+        // executing Kotlin parity implementations when the native engine is unavailable.
+        eu.kanade.tachiyomi.rust.RustCoreEngine.requireNative()
+
         // Must run before the graph is built, since injecting dependencies initializes WebView and the
         // suffix can't be set once a provider exists in the process. Secondary processes die otherwise.
         val currentProcessName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) getProcessName() else ""

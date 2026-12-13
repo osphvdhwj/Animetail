@@ -1121,7 +1121,7 @@ internal fun TrackerSyncScreen(
                                 change.nextAttemptAt > System.currentTimeMillis()
                             ) {
                                 Text(
-                                    "Next attempt: ${java.text.DateFormat.getTimeInstance().format(java.util.Date(change.nextAttemptAt))}",
+                                    "Next attempt: ${java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(change.nextAttemptAt))}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )

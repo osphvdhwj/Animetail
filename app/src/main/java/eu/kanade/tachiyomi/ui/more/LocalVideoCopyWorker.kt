@@ -25,24 +25,14 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
         val operationId = inputData.getString(KEY_OPERATION_ID) ?: params.id.toString()
         return try {
             val preferences = applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val sameBatch = preferences.getString("operation_id", null) == operationId &&
-                preferences.getString("source_uris", null) == sources.joinToString("\n") { it.toString() } &&
-                preferences.getString("tree_uri", null) == treeUri.toString() &&
-                preferences.getString("operation", null) == operation
-            LocalFileOperationStore(applicationContext).ensureOperation(
+            val operationStore = LocalFileOperationStore(applicationContext)
+            operationStore.ensureOperation(
                 operationId,
                 operation,
                 treeUri.toString(),
                 sources.map { it.toString() },
             )
-            val operationStore = LocalFileOperationStore(applicationContext)
-            val completedSources = if (sameBatch) {
-                preferences.getString("completed_sources", "").orEmpty().lineSequence()
-                    .filter { it.isNotBlank() }.toMutableSet()
-            } else {
-                preferences.edit().remove("completed_sources").apply()
-                mutableSetOf()
-            }
+            val completedSources = operationStore.getCompletedSources(operationId)
             journal("running", completedSources.size, sources.size, null, treeUri.toString(), sources.joinToString("\n") { it.toString() }, operation)
             preferences.edit().putString("operation_id", operationId).commit()
             setForegroundAsync(foregroundInfo(0, sources.size, "Preparing copy")).get()

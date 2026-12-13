@@ -1067,6 +1067,18 @@ internal fun TrackerSyncScreen(
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.xs),
                     verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
                 ) {
+                    item(key = "queue_summary") {
+                        Text(
+                            if (selectedProvider == "ALL") {
+                                "${visibleChanges.size} queued updates"
+                            } else {
+                                "${visibleChanges.size} updates for ${providers.firstOrNull { it.first == selectedProvider }?.second ?: "this service"}"
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = DS.Spacing.xs, vertical = DS.Spacing.xs),
+                        )
+                    }
                     items(visibleChanges, key = { it.id }) { change ->
                         val title = snapshot.entries.firstOrNull { it.id == change.entryId }?.title ?: "Unknown title"
                         val providerName = TrackerSource.entries.firstOrNull { it.id == change.trackerId }?.displayName
@@ -1144,7 +1156,7 @@ internal fun TrackerSyncScreen(
                 }
                 item(key = "history_heading") {
                     Text(
-                        "Recent activity",
+                        "Recent activity · ${visibleHistory.size}",
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.padding(horizontal = DS.Spacing.xs, vertical = DS.Spacing.listItemVertical),
                     )

@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.rust
 
-import androidx.annotation.VisibleForTesting
 
 /** Pure Kotlin gesture calculations used when the Rust JNI backend is unavailable. */
 internal object RustPlaybackGestureFallback {

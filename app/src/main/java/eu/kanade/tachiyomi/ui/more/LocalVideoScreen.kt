@@ -252,6 +252,7 @@ object LocalVideoScreen : Screen() {
         var editingPlaylistUris by rememberSaveable { mutableStateOf<Set<String>>(emptySet()) }
         var playlistName by rememberSaveable { mutableStateOf("") }
         var selectedVideoUris by rememberSaveable { mutableStateOf<Set<String>>(emptySet()) }
+        var manageTreeUri by rememberSaveable { mutableStateOf(playerPreferences.localVideoManageTreeUri().get()) }
         var selectedPlaylist by rememberSaveable { mutableStateOf<String?>(null) }
         val savedPlaylists = remember(playerPreferences.localVideoPlaylists().get(), refreshKey) {
             readLocalMediaPlaylists(playerPreferences.localVideoPlaylists().get())
@@ -267,6 +268,24 @@ object LocalVideoScreen : Screen() {
         val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) {
                 context.startActivity(PlayerActivity.newFileIntent(context, uri))
+            }
+        }
+
+        val manageFolderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            if (uri != null) {
+                runCatching {
+                    context.contentResolver.takePersistableUriPermission(
+                        uri,
+                        android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                            android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                    )
+                }.onSuccess {
+                    manageTreeUri = uri.toString()
+                    playerPreferences.localVideoManageTreeUri().set(manageTreeUri)
+                    context.toast("Folder access granted")
+                }.onFailure {
+                    context.toast("Could not retain folder access")
+                }
             }
         }
 
@@ -583,6 +602,9 @@ object LocalVideoScreen : Screen() {
                         IconButton(onClick = { filePicker.launch(arrayOf("video/*", "audio/*", "application/octet-stream")) }) {
                             Icon(Icons.Outlined.FolderOpen, contentDescription = stringResource(TLMR.strings.local_video_pick_file))
                         }
+                        IconButton(onClick = { manageFolderPicker.launch(manageTreeUri.takeIf { it.isNotBlank() }?.toUri()) }) {
+                            Icon(Icons.Outlined.Folder, contentDescription = "Grant folder management access")
+                        }
                         if (selectedVideoUris.isNotEmpty()) {
                             IconButton(onClick = { selectedVideoUris = emptySet() }) {
                                 Icon(Icons.Outlined.Close, contentDescription = "Clear selection")
@@ -599,6 +621,22 @@ object LocalVideoScreen : Screen() {
             },
         ) { contentPadding ->
             Column(modifier = Modifier.fillMaxSize().padding(contentPadding)) {
+            if (manageTreeUri.isNotBlank()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.extraSmall),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = "Folder access enabled",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    TextButton(onClick = { manageFolderPicker.launch(manageTreeUri.toUri()) }) {
+                        Text("Change folder")
+                    }
+                }
+            }
             if (selectedVideoUris.isNotEmpty()) {
                 Text(
                     text = "${selectedVideoUris.size} selected",

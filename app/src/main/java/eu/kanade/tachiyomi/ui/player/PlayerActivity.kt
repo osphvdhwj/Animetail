@@ -188,6 +188,8 @@ class PlayerActivity : BaseActivity() {
         }
     }
 
+    private var localPlaybackQueue: List<Uri> = emptyList()
+    private var appendedLocalQueueFor: String? = null
     private var pendingLocalVideoUri: Uri? = null
     private var pendingLocalVideoTitle: String? = null
 
@@ -246,11 +248,18 @@ class PlayerActivity : BaseActivity() {
             context: Context,
             videoUri: Uri,
             title: String? = null,
+            queue: List<Uri> = listOf(videoUri),
         ): Intent {
+            val orderedQueue = (listOf(videoUri) + queue).distinct()
             return Intent(context, PlayerActivity::class.java).apply {
                 action = Intent.ACTION_VIEW
                 data = videoUri
                 putExtra("video_title", title ?: videoUri.lastPathSegment?.substringAfterLast('/') ?: "Local Video")
+                putStringArrayListExtra("local_video_queue", ArrayList(orderedQueue.map(Uri::toString)))
+                if (orderedQueue.isNotEmpty()) {
+                    clipData = android.content.ClipData.newUri(context.contentResolver, "Local video playlist", orderedQueue.first())
+                    orderedQueue.drop(1).forEach { clipData?.addItem(android.content.ClipData.Item(it)) }
+                }
                 addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
             }
         }
@@ -1439,6 +1448,23 @@ class PlayerActivity : BaseActivity() {
                     "0",
                     videoOptions,
                 )
+
+                // Append only the remaining local playlist entries after the first item has loaded.
+                if (!viewModel.isLoadingEpisode.value && localPlaybackQueue.size > 1 &&
+                    appendedLocalQueueFor != video.videoUrl
+                ) {
+                    appendedLocalQueueFor = video.videoUrl
+                    localPlaybackQueue.drop(1).forEach { queuedUri ->
+                        ensureActive()
+                        val queuedUrl = parseVideoUrl(queuedUri.toString())
+                        if (queuedUrl != null) {
+                            runCatching { mpv.command("loadfile", queuedUrl, "append") }
+                                .onFailure { error ->
+                                    logcat(LogPriority.WARN, error) { "Failed to append local playlist item: $queuedUri" }
+                                }
+                        }
+                    }
+                }
             }
         }
         updateDiscordRPC(exitingPlayer = false)
@@ -1491,6 +1517,16 @@ class PlayerActivity : BaseActivity() {
     }
 
     private fun handleLocalVideoIntent(uri: Uri, title: String) {
+        localPlaybackQueue = intent.getStringArrayListExtra("local_video_queue")
+            ?.mapNotNull { value -> runCatching { Uri.parse(value) }.getOrNull() }
+            ?.distinct()
+            ?.take(500)
+            .orEmpty()
+            .ifEmpty { listOf(uri) }
+        if (localPlaybackQueue.firstOrNull() != uri) {
+            localPlaybackQueue = listOf(uri) + localPlaybackQueue.filterNot { it == uri }
+        }
+        appendedLocalQueueFor = null
         viewModel.saveCurrentEpisodeWatchingProgress()
         lifecycleScope.launchNonCancellable {
             viewModel.prepareLocalVideo(uri, title)

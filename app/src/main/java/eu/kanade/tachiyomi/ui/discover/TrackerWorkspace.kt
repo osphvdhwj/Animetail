@@ -95,6 +95,37 @@ internal fun TrackerWorkspaceNavigation(
 }
 
 @Composable
+private fun TrackerFilterChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: @Composable () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        shape = DS.radiusPill,
+        color = if (selected) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        contentColor = if (selected) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+    ) {
+        Row(
+            modifier = Modifier.padding(
+                horizontal = DS.Spacing.pillHorizontal,
+                vertical = DS.Spacing.pillVertical,
+            ),
+        ) {
+            label()
+        }
+    }
+}
+
+@Composable
 internal fun TrackerOverviewScreen(
     snapshot: LocalTrackerSnapshot,
     capabilities: List<TrackerProviderCapabilities>,
@@ -280,7 +311,7 @@ internal fun TrackerLibraryScreen(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             statuses.forEach { status ->
-                FilterChip(
+                TrackerFilterChip(
                     selected = selectedStatus == status,
                     onClick = { selectedStatus = status },
                     label = { Text(status.lowercase().replaceFirstChar { it.uppercase() }) },
@@ -292,7 +323,7 @@ internal fun TrackerLibraryScreen(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             listOf("ALL", "ANIME", "MANGA", "MOVIE", "TV").forEach { type ->
-                FilterChip(
+                TrackerFilterChip(
                     selected = selectedType == type,
                     onClick = { selectedType = type },
                     label = { Text(type) },
@@ -442,7 +473,7 @@ internal fun TrackerLibraryScreen(
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("ANIME", "MANGA", "MOVIE", "TV").forEach { type ->
-                            FilterChip(
+                            TrackerFilterChip(
                                 selected = mediaType == type,
                                 onClick = { mediaType = type },
                                 label = { Text(type) },
@@ -484,7 +515,7 @@ internal fun TrackerLibraryScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         listOf("CURRENT", "PLANNING", "COMPLETED", "PAUSED", "DROPPED", "REPEATING").forEach { option ->
-                            FilterChip(
+                            TrackerFilterChip(
                                 selected = status.equals(option, true),
                                 onClick = { status = option },
                                 label = { Text(option.lowercase().replaceFirstChar { it.uppercase() }) },
@@ -751,12 +782,12 @@ internal fun TrackerSyncScreen(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            FilterChip(
+            TrackerFilterChip(
                 selected = selectedPage == "QUEUE",
                 onClick = { selectedPage = "QUEUE" },
                 label = { Text("Queue · ${snapshot.pendingChanges.size}") },
             )
-            FilterChip(
+            TrackerFilterChip(
                 selected = selectedPage == "HISTORY",
                 onClick = { selectedPage = "HISTORY" },
                 label = { Text("History · ${snapshot.syncHistory.size}") },
@@ -767,13 +798,13 @@ internal fun TrackerSyncScreen(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                FilterChip(
+                TrackerFilterChip(
                     selected = selectedProvider == "ALL",
                     onClick = { selectedProvider = "ALL" },
                     label = { Text("All services") },
                 )
                 providers.forEach { (id, name) ->
-                    FilterChip(
+                    TrackerFilterChip(
                         selected = selectedProvider == id,
                         onClick = { selectedProvider = id },
                         label = { Text(name) },
@@ -974,7 +1005,7 @@ internal fun TrackerSyncScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         listOf("ALL", "SUCCESS", "FAILED").forEach { outcome ->
-                            FilterChip(
+                            TrackerFilterChip(
                                 selected = selectedOutcome == outcome,
                                 onClick = { selectedOutcome = outcome },
                                 label = { Text(when (outcome) {

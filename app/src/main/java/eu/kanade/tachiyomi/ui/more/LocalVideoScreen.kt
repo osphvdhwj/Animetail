@@ -386,6 +386,22 @@ object LocalVideoScreen : Screen() {
         }
 
         LaunchedEffect(Unit) {
+            val legacyJournal = context.getSharedPreferences(
+                LocalVideoCopyWorker.PREFS_NAME,
+                android.content.Context.MODE_PRIVATE,
+            )
+            if (legacyJournal.getString("state", "") == "awaiting_delete_consent") {
+                val legacyId = legacyJournal.getString("operation_id", null)
+                    ?: "legacy-move-${legacyJournal.getLong("updated_at", 0L)}"
+                val legacySources = legacyJournal.getString("source_uris", "").orEmpty()
+                    .lineSequence().filter { it.isNotBlank() }.toList()
+                val legacyTree = legacyJournal.getString("tree_uri", "").orEmpty()
+                if (legacySources.isNotEmpty() && legacyTree.isNotBlank()) {
+                    val store = LocalFileOperationStore(context)
+                    store.ensureOperation(legacyId, LocalVideoCopyWorker.OPERATION_MOVE, legacyTree, legacySources)
+                    store.updateState(legacyId, "awaiting_delete_consent")
+                }
+            }
             val pendingMove = LocalFileOperationStore(context).getOperations()
                 .firstOrNull { it.state == "awaiting_delete_consent" }
             if (pendingMove != null) {

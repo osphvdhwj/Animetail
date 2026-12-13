@@ -1636,22 +1636,10 @@ object RustCoreEngine {
         remoteCompHashes: LongArray,
         isSync: Boolean,
     ): List<RestoreMergeDecision> {
-        val raw = if (!isNativeActive) {
-            resolveRestoreItemStatesKotlin(
-                localUrls, localFlags, localCompHashes, remoteUrls, remoteFlags, remoteCompHashes, isSync,
-            )
-        } else {
-            try {
-                nativeResolveRestoreItemStates(
-                    localUrls.toTypedArray(), localFlags, localCompHashes,
-                    remoteUrls.toTypedArray(), remoteFlags, remoteCompHashes, isSync,
-                )
-            } catch (_: UnsatisfiedLinkError) {
-                resolveRestoreItemStatesKotlin(
-                    localUrls, localFlags, localCompHashes, remoteUrls, remoteFlags, remoteCompHashes, isSync,
-                )
-            }
-        }
+        val raw = nativeResolveRestoreItemStates(
+            localUrls.toTypedArray(), localFlags, localCompHashes,
+            remoteUrls.toTypedArray(), remoteFlags, remoteCompHashes, isSync,
+        )
         val out = ArrayList<RestoreMergeDecision>(raw.size / 5)
         var i = 0
         while (i + 4 < raw.size) {
@@ -1716,15 +1704,7 @@ object RustCoreEngine {
     }
 
     fun parseAniSkipResponse(jsonBody: String): List<ParsedAniSkipStamp> {
-        val raw = if (!isNativeActive) {
-            parseAniSkipResponseKotlin(jsonBody)
-        } else {
-            try {
-                nativeParseAniSkipResponse(jsonBody)
-            } catch (_: UnsatisfiedLinkError) {
-                parseAniSkipResponseKotlin(jsonBody)
-            }
-        }
+        val raw = nativeParseAniSkipResponse(jsonBody)
         val out = ArrayList<ParsedAniSkipStamp>(raw.size / 3)
         var i = 0
         while (i + 2 < raw.size) {
@@ -1775,12 +1755,7 @@ object RustCoreEngine {
     }
 
     fun extractAnilistMalId(jsonBody: String): Long {
-        if (!isNativeActive) return extractAnilistMalIdKotlin(jsonBody)
-        return try {
-            nativeExtractAnilistMalId(jsonBody)
-        } catch (_: UnsatisfiedLinkError) {
-            extractAnilistMalIdKotlin(jsonBody)
-        }
+        return nativeExtractAnilistMalId(jsonBody)
     }
 
     @VisibleForTesting

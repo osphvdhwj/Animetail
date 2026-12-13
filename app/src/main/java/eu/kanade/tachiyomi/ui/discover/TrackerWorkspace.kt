@@ -1112,6 +1112,15 @@ internal fun TrackerSyncScreen(
                                 color = if (change.permanentFailure) MaterialTheme.colorScheme.error
                                     else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            if (!change.permanentFailure && change.lastError != null &&
+                                change.nextAttemptAt > System.currentTimeMillis()
+                            ) {
+                                Text(
+                                    "Next attempt: ${java.text.DateFormat.getTimeInstance().format(java.util.Date(change.nextAttemptAt))}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                             if (failureCategory != null) {
                                 Text(failureCategory, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                             }

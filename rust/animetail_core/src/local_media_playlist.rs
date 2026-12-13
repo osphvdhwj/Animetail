@@ -4,6 +4,16 @@
 pub const MAX_PLAYLISTS: usize = 50;
 pub const MAX_ITEMS_PER_PLAYLIST: usize = 500;
 
+/// Trims a playlist name, removes control characters and caps it at 64 Unicode scalar values.
+pub fn normalize_playlist_name(name: &str) -> String {
+    name.chars()
+        .filter(|character| !character.is_control())
+        .take(64)
+        .collect::<String>()
+        .trim()
+        .to_owned()
+}
+
 /// Keeps URI order stable while removing empty and duplicate entries.
 pub fn ordered_unique_uris(uris: &[String]) -> Vec<String> {
     let mut result: Vec<String> = Vec::with_capacity(uris.len());
@@ -45,6 +55,13 @@ pub fn normalize(encoded: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn playlist_names_are_trimmed_sanitized_and_limited() {
+        assert_eq!(normalize_playlist_name("  My Playlist  "), "My Playlist");
+        assert_eq!(normalize_playlist_name("A\nB"), "AB");
+        assert_eq!(normalize_playlist_name(&"x".repeat(80)).len(), 64);
+    }
 
     #[test]
     fn queue_keeps_first_occurrence_order() {

@@ -782,7 +782,7 @@ internal fun TrackerSyncScreen(
             }
         }
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()) .padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.xs),
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.xs),
             horizontalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
         ) {
             TrackerFilterChip(
@@ -798,7 +798,7 @@ internal fun TrackerSyncScreen(
         }
         if (providers.isNotEmpty()) {
             Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()) .padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.xs),
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.xs),
                 horizontalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
             ) {
                 TrackerFilterChip(

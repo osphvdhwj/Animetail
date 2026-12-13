@@ -273,6 +273,7 @@ class MyAnimeList(id: Long) :
 
     override fun logout() {
         super.logout()
+        trackPreferences.trackAuthExpired(this).set(false)
         trackPreferences.trackToken(this).delete()
         interceptor.setAuth(null)
     }

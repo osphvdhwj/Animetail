@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -247,6 +248,8 @@ object LocalVideoScreen : Screen() {
         var playlistDialogVisible by remember { mutableStateOf(false) }
         var playlistRenameDialogVisible by remember { mutableStateOf(false) }
         var playlistDeleteDialogVisible by remember { mutableStateOf(false) }
+        var playlistEditDialogVisible by remember { mutableStateOf(false) }
+        var editingPlaylistUris by rememberSaveable { mutableStateOf<Set<String>>(emptySet()) }
         var playlistName by rememberSaveable { mutableStateOf("") }
         var selectedVideoUris by rememberSaveable { mutableStateOf<Set<String>>(emptySet()) }
         var selectedPlaylist by rememberSaveable { mutableStateOf<String?>(null) }
@@ -363,6 +366,74 @@ object LocalVideoScreen : Screen() {
             )
         }
 
+        if (playlistEditDialogVisible && activePlaylist != null) {
+            val availableVideos = videos.orEmpty()
+            val availableUris = availableVideos.mapTo(mutableSetOf()) { it.uri.toString() }
+            val unavailableItems = activePlaylist.items.filter { it.uri.toString() !in availableUris }
+            AlertDialog(
+                onDismissRequest = { playlistEditDialogVisible = false },
+                title = { Text(stringResource(TLMR.strings.local_video_edit_playlist) + ": " + activePlaylist.name) },
+                text = {
+                    Column {
+                        Text(
+                            text = "${editingPlaylistUris.size} selected",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
+                            items(availableVideos, key = { it.uri.toString() }) { video ->
+                                val uri = video.uri.toString()
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            editingPlaylistUris = if (uri in editingPlaylistUris) editingPlaylistUris - uri else editingPlaylistUris + uri
+                                        }
+                                        .padding(vertical = MaterialTheme.padding.extraSmall),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Checkbox(
+                                        checked = uri in editingPlaylistUris,
+                                        onCheckedChange = { checked ->
+                                            editingPlaylistUris = if (checked) editingPlaylistUris + uri else editingPlaylistUris - uri
+                                        },
+                                    )
+                                    Text(text = video.title, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                        if (unavailableItems.isNotEmpty()) {
+                            Text(
+                                text = "${unavailableItems.size} unavailable playlist item(s) will be kept.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = editingPlaylistUris.isNotEmpty(),
+                        onClick = {
+                            val selectedItems = availableVideos.filter { it.uri.toString() in editingPlaylistUris }
+                            val retainedItems = unavailableItems + selectedItems
+                            val orderedUris = RustCoreEngine.orderLocalMediaPlaylistUris(retainedItems.map { it.uri.toString() })
+                            val itemsByUri = retainedItems.associateBy { it.uri.toString() }
+                            val updatedItems = orderedUris.mapNotNull(itemsByUri::get)
+                            writeLocalMediaPlaylists(playerPreferences, savedPlaylists.map { if (it.name == activePlaylist.name) it.copy(items = updatedItems) else it })
+                            playlistEditDialogVisible = false
+                            editingPlaylistUris = emptySet()
+                            refreshKey++
+                        },
+                    ) { Text(stringResource(TLMR.strings.local_video_save_changes)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { playlistEditDialogVisible = false; editingPlaylistUris = emptySet() }) {
+                        Text(stringResource(TLMR.strings.local_video_cancel))
+                    }
+                },
+            )
+        }
         if (playlistDialogVisible) {
             AlertDialog(
                 onDismissRequest = { playlistDialogVisible = false },
@@ -460,6 +531,14 @@ object LocalVideoScreen : Screen() {
                                 }
                                 selectedPlaylist?.let { activeName ->
                                     savedPlaylists.firstOrNull { it.name == activeName }?.let { playlist ->
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(TLMR.strings.local_video_edit_playlist)) },
+                                            onClick = {
+                                                editingPlaylistUris = playlist.items.mapTo(mutableSetOf()) { it.uri.toString() }
+                                                playlistEditDialogVisible = true
+                                                folderMenuExpanded = false
+                                            },
+                                        )
                                         DropdownMenuItem(
                                             text = { Text(stringResource(TLMR.strings.local_video_rename_playlist)) },
                                             onClick = {

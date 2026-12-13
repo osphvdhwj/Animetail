@@ -44,50 +44,6 @@ internal object RustReaderFallback {
         return finalList.toIntArray()
     }
 
-    fun evaluateReaderPageTick(
-        pageIndex: Int,
-        pageNumber: Int,
-        totalPages: Int,
-        pageHasError: Boolean,
-        incognito: Boolean,
-        removeAfterReadSlots: Int,
-        downloadAheadAmount: Int,
-        currentChapIdx: Int,
-        totalChapters: Int,
-        isDownloadedLoader: Boolean,
-        markDupEnabled: Boolean,
-    ): ReaderPageTickDecision {
-        val raw = if (!isNativeActive) {
-            evaluateReaderPageTickKotlin(
-                pageIndex, pageNumber, totalPages, pageHasError, incognito,
-                removeAfterReadSlots, downloadAheadAmount, currentChapIdx, totalChapters,
-                isDownloadedLoader, markDupEnabled,
-            )
-        } else {
-            try {
-                nativeEvaluateReaderPageTick(
-                    pageIndex, pageNumber, totalPages, pageHasError, incognito,
-                    removeAfterReadSlots, downloadAheadAmount, currentChapIdx, totalChapters,
-                    isDownloadedLoader, markDupEnabled,
-                )
-            } catch (_: UnsatisfiedLinkError) {
-                evaluateReaderPageTickKotlin(
-                    pageIndex, pageNumber, totalPages, pageHasError, incognito,
-                    removeAfterReadSlots, downloadAheadAmount, currentChapIdx, totalChapters,
-                    isDownloadedLoader, markDupEnabled,
-                )
-            }
-        }
-        return ReaderPageTickDecision(
-            shouldSaveProgress = raw.getOrElse(0) { 0 } == 1,
-            markComplete = raw.getOrElse(1) { 0 } == 1,
-            shouldUpdateTrack = raw.getOrElse(2) { 0 } == 1,
-            deleteTargetIndex = raw.getOrElse(3) { -1 },
-            shouldMarkDuplicates = raw.getOrElse(4) { 0 } == 1,
-            shouldDownloadAhead = raw.getOrElse(5) { 0 } == 1,
-        )
-    }
-
     @VisibleForTesting
     internal fun evaluateReaderPageTickKotlin(
         pageIndex: Int,

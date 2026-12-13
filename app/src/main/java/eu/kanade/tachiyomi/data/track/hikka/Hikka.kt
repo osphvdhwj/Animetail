@@ -286,6 +286,8 @@ class Hikka(id: Long) :
     override suspend fun login(username: String, password: String) = login(password)
 
     suspend fun login(reference: String) {
+        // A failed reconnect must not erase the previously linked Hikka account.
+        val previousOAuth = loadOAuth()
         try {
             val oauth = api.accessToken(reference)
             interceptor.setAuth(oauth)
@@ -293,7 +295,7 @@ class Hikka(id: Long) :
             saveDisplayUsername(user.username)
             saveCredentials(user.reference, oauth.accessToken)
         } catch (_: Throwable) {
-            logout()
+            interceptor.setAuth(previousOAuth)
         }
     }
 

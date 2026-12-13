@@ -30,7 +30,7 @@ internal object RustTrackerFallback {
     internal fun scoreHistogram10Kotlin(scores: DoubleArray): IntArray {
         val hist = IntArray(10)
         for (s in scores) {
-            if (s.isNaN() || s <= 0.0) continue
+            if (!s.isFinite() || s <= 0.0) continue
             val bucket = s.toInt().coerceIn(1, 10)
             hist[bucket - 1]++
         }

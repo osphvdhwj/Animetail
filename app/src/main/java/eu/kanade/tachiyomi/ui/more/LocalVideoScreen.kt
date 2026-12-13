@@ -382,6 +382,20 @@ object LocalVideoScreen : Screen() {
                                         onClick = { selectedPlaylist = playlist.name; selectedFolder = null; folderMenuExpanded = false },
                                     )
                                 }
+                                selectedPlaylist?.let { activeName ->
+                                    savedPlaylists.firstOrNull { it.name == activeName }?.let { playlist ->
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(TLMR.strings.local_video_play_playlist)) },
+                                            onClick = {
+                                                folderMenuExpanded = false
+                                                val queue = playlist.items.map { it.uri }
+                                                queue.firstOrNull()?.let { first ->
+                                                    context.startActivity(PlayerActivity.newFileIntent(context, first, playlist.items.first().title, queue))
+                                                }
+                                            },
+                                        )
+                                    }
+                                }
                                 if (selectedPlaylist != null) {
                                     DropdownMenuItem(
                                         text = { Text(stringResource(TLMR.strings.local_video_all_folders)) },

@@ -32,7 +32,8 @@ class TrackerSyncWorker(
             // waking the device every retry interval for accounts that need user action.
             val waitingForBackoff = report.waiting > report.disconnected
             if (report.retryableFailed > 0 || waitingForBackoff) Result.retry() else Result.success()
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            if (error is kotlinx.coroutines.CancellationException) throw error
             Result.retry()
         }
     }

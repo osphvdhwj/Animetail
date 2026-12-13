@@ -64,6 +64,7 @@ import androidx.compose.material.icons.outlined.ZoomOutMap
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalRippleConfiguration
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
@@ -154,6 +155,7 @@ fun PlayerControls(
     var localQueueDragDistance by remember { mutableStateOf(0f) }
     val localQueueDragThreshold = with(LocalDensity.current) { 56.dp.toPx() }
     var showLocalQueueSheet by remember { mutableStateOf(false) }
+    var selectedLocalQueueUris by remember { mutableStateOf<Set<android.net.Uri>>(emptySet()) }
     val castState by castManager.castState.collectAsState()
 
     val spacing = MaterialTheme.padding
@@ -1021,7 +1023,10 @@ fun PlayerControls(
     }
 
     if (showLocalQueueSheet) {
-        ModalBottomSheet(onDismissRequest = { showLocalQueueSheet = false }) {
+        ModalBottomSheet(onDismissRequest = {
+            showLocalQueueSheet = false
+            selectedLocalQueueUris = emptySet()
+        }) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1045,6 +1050,51 @@ fun PlayerControls(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = MaterialTheme.padding.small),
                 )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(
+                        onClick = {
+                            selectedLocalQueueUris = if (selectedLocalQueueUris.size == localQueueItems.size) {
+                                emptySet()
+                            } else {
+                                localQueueItems.toSet()
+                            }
+                        },
+                    ) {
+                        Text(if (selectedLocalQueueUris.size == localQueueItems.size) "Deselect all" else "Select all")
+                    }
+                    TextButton(
+                        enabled = selectedLocalQueueUris.isNotEmpty(),
+                        onClick = {
+                            localQueueItems.indices
+                                .filter { localQueueItems[it] in selectedLocalQueueUris }
+                                .sortedDescending()
+                                .forEach { playerActivity.removeLocalPlaybackQueueItem(it) }
+                            localQueueItems = playerActivity.getLocalPlaybackQueue()
+                            selectedLocalQueueUris = emptySet()
+                            if (localQueueItems.isEmpty()) showLocalQueueSheet = false
+                        },
+                    ) {
+                        Text("Remove selected (" + selectedLocalQueueUris.size + ")")
+                    }
+                    TextButton(
+                        enabled = localQueueItems.size > 1,
+                        onClick = {
+                            val currentIndex = currentLocalQueuePosition
+                                .takeIf { it in localQueueItems.indices } ?: 0
+                            for (index in localQueueItems.lastIndex downTo currentIndex + 1) {
+                                playerActivity.removeLocalPlaybackQueueItem(index)
+                            }
+                            localQueueItems = playerActivity.getLocalPlaybackQueue()
+                            selectedLocalQueueUris = selectedLocalQueueUris.intersect(localQueueItems.toSet())
+                        },
+                    ) {
+                        Text("Clear upcoming")
+                    }
+                }
                 LazyColumn(modifier = Modifier.heightIn(max = 440.dp)) {
                     itemsIndexed(localQueueItems, key = { _, uri -> uri.toString() }) { index, uri ->
                         val isCurrent = index == currentLocalQueuePosition
@@ -1052,6 +1102,13 @@ fun PlayerControls(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .clickable {
+                                    selectedLocalQueueUris = if (uri in selectedLocalQueueUris) {
+                                        selectedLocalQueueUris - uri
+                                    } else {
+                                        selectedLocalQueueUris + uri
+                                    }
+                                }
                                 .background(
                                     color = if (isDragging) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
                                     shape = RoundedCornerShape(12.dp),
@@ -1101,6 +1158,16 @@ fun PlayerControls(
                                 .padding(vertical = MaterialTheme.padding.extraSmall, horizontal = MaterialTheme.padding.extraSmall),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
+                            Checkbox(
+                                checked = uri in selectedLocalQueueUris,
+                                onCheckedChange = { checked ->
+                                    selectedLocalQueueUris = if (checked) {
+                                        selectedLocalQueueUris + uri
+                                    } else {
+                                        selectedLocalQueueUris - uri
+                                    }
+                                },
+                            )
                             Column(
                                 modifier = Modifier.weight(1f),
                                 verticalArrangement = Arrangement.spacedBy(3.dp),

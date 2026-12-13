@@ -280,7 +280,7 @@ internal fun TrackerLibraryScreen(
     snapshot: LocalTrackerSnapshot,
     onAddEntry: (String, String, Long) -> Unit,
     onUpdateEntry: (LocalTrackerEntry, Double, Set<Long>) -> Unit,
-    onSaveEntry: (LocalTrackerEntry, String, Double) -> Unit,
+    onSaveEntry: (LocalTrackerEntry, String, Double, String, List<String>) -> Unit,
     onUpdateDetails: (String, String, List<String>) -> Unit,
     onRemoveEntry: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -692,9 +692,6 @@ internal fun TrackerLibraryScreen(
                             entryBeingEdited,
                             status,
                             parsedScore?.takeIf { scoreIsValid } ?: entryBeingEdited.score,
-                        )
-                        onUpdateDetails(
-                            entryBeingEdited.id,
                             notes,
                             tags.split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
                         )

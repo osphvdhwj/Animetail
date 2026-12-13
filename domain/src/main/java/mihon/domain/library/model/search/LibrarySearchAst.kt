@@ -1,5 +1,7 @@
 package mihon.domain.library.model.search
 
+import eu.kanade.tachiyomi.core.common.rust.RustDomainBridge
+
 enum class MangaField(vararg val aliases: String, val fieldOnly: Boolean = false) {
     TITLE("title"),
     AUTHOR("author"),
@@ -66,10 +68,46 @@ enum class Comparator(val symbol: String) {
 sealed interface QueryNode {
     companion object {
         fun from(query: String): QueryNode {
+            parseWithRust(query)?.let { return it }
             val tokens = LibrarySearchLexer.tokenize(query)
             return LibrarySearchParser(tokens).parse()
         }
     }
+
+
+        private fun parseWithRust(query: String): QueryNode? {
+            val records = RustDomainBridge.parseLibrarySearchQueryOrNull(query) ?: return null
+            val stack = mutableListOf<QueryNode>()
+            for (record in records.asList().chunked(6)) {
+                if (record.size != 6) return null
+                val (kind, field, comparator, value, negated, childCountRaw) = record
+                val childCount = childCountRaw.toIntOrNull() ?: return null
+                when (kind) {
+                    "GENERAL" -> stack.add(GeneralQueryNode(value, negated.toBooleanStrictOrNull() ?: return null))
+                    "FIELD" -> stack.add(FieldQueryNode(MangaField.valueOf(field), value, negated.toBooleanStrictOrNull() ?: return null))
+                    "COMP" -> stack.add(ComparisonQueryNode(
+                        ComparisonField.valueOf(field),
+                        value,
+                        Comparator.fromString(comparator) ?: return null,
+                        negated.toBooleanStrictOrNull() ?: return null,
+                    ))
+                    "EMPTY" -> stack.add(EmptyQueryNode)
+                    "NOT" -> {
+                        if (childCount != 1 || stack.isEmpty()) return null
+                        stack.add(NotNode(stack.removeAt(stack.lastIndex)))
+                    }
+                    "AND", "OR" -> {
+                        if (childCount > stack.size) return null
+                        val start = stack.size - childCount
+                        val children = stack.subList(start, stack.size).toList()
+                        repeat(childCount) { stack.removeAt(stack.lastIndex) }
+                        stack.add(if (kind == "AND") AndNode(children) else OrNode(children))
+                    }
+                    else -> return null
+                }
+            }
+            return stack.singleOrNull()
+        }
 }
 
 data class AndNode(val children: List<QueryNode>) : QueryNode

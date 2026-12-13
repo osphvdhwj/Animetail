@@ -160,3 +160,31 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_core_common_rust_RustDomainBridg
     }))
     .unwrap_or(std::ptr::null_mut())
 }
+
+
+#[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_core_common_rust_RustDomainBridge_nativeShouldDownloadNewItems<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    favorite: jboolean,
+    category_ids: JLongArray<'local>,
+    included_category_ids: JLongArray<'local>,
+    excluded_category_ids: JLongArray<'local>,
+) -> jboolean {
+    catch_unwind(AssertUnwindSafe(|| {
+        let read_ids = |env: &mut JNIEnv<'local>, array: &JLongArray<'local>| -> Option<Vec<i64>> {
+            if array.is_null() { return Some(Vec::new()); }
+            let len = env.get_array_length(array).ok()? as usize;
+            let mut values = vec![0i64; len];
+            if len > 0 && env.get_long_array_region(array, 0, &mut values).is_err() {
+                return None;
+            }
+            Some(values)
+        };
+        let categories = match read_ids(&mut env, &category_ids) { Some(v) => v, None => return 0 };
+        let included = match read_ids(&mut env, &included_category_ids) { Some(v) => v, None => return 0 };
+        let excluded = match read_ids(&mut env, &excluded_category_ids) { Some(v) => v, None => return 0 };
+        if crate::downloader::should_download_new_items(favorite != 0, &categories, &included, &excluded) { 1 } else { 0 }
+    }))
+    .unwrap_or(0)
+}

@@ -100,6 +100,7 @@ class PlayerPreferences(
     fun localVideoSortOrder() = preferenceStore.getString("pref_local_video_sort_order", "recent")
     fun localVideoRecentHistory() = preferenceStore.getString("pref_local_video_recent_history", "")
     fun localVideoResumePositions() = preferenceStore.getString("pref_local_video_resume_positions", "")
+    fun localVideoResumePlaybackEnabled() = preferenceStore.getBoolean("pref_local_video_resume_playback_enabled", true)
 
     // Non-preferences
 

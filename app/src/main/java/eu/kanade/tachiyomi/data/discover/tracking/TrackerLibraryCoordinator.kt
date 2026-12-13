@@ -860,18 +860,24 @@ class TrackerLibraryCoordinator(
                 waiting++
                 continue
             }
-            val connectedTracker = trackerManager.get(change.trackerId)
-            if (connectedTracker != null && !connectedTracker.isLoggedIn) {
-                store.markDeferred(change, "${connectedTracker.name} is disconnected. Reconnect the account to resume sync.")
-                waiting++
-                disconnected++
-                continue
-            }
             val entry = snapshot.entries.firstOrNull { it.id == change.entryId }
             val provider = entry?.providers?.firstOrNull { it.trackerId == change.trackerId }
             if (entry == null || provider == null) {
                 store.markFailed(change, "The local entry or provider link no longer exists.", permanent = true)
                 failed++
+                continue
+            }
+            if (!provider.syncEnabled) {
+                // Keep the change queued while this provider is paused. Re-enabling sync
+                // schedules the queue again from the screen model.
+                waiting++
+                continue
+            }
+            val connectedTracker = trackerManager.get(change.trackerId)
+            if (connectedTracker != null && !connectedTracker.isLoggedIn) {
+                store.markDeferred(change, "${connectedTracker.name} is disconnected. Reconnect the account to resume sync.")
+                waiting++
+                disconnected++
                 continue
             }
 

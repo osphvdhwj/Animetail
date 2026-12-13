@@ -273,11 +273,16 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
         const val NOTIFICATION_ID = 7314
         const val PREFS_NAME = "local_file_operation_journal"
 
-        fun input(treeUri: String, sourceUris: List<String>, operation: String = OPERATION_COPY): Data = Data.Builder()
+        fun input(
+            treeUri: String,
+            sourceUris: List<String>,
+            operation: String = OPERATION_COPY,
+            operationId: String = java.util.UUID.randomUUID().toString(),
+        ): Data = Data.Builder()
             .putString(KEY_TREE_URI, treeUri)
             .putStringArray(KEY_SOURCE_URIS, sourceUris.distinct().toTypedArray())
             .putString(KEY_OPERATION, operation)
-            .putString(KEY_OPERATION_ID, java.util.UUID.randomUUID().toString())
+            .putString(KEY_OPERATION_ID, operationId)
             .build()
     }
 }

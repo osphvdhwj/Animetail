@@ -399,6 +399,10 @@ object LocalVideoScreen : Screen() {
                 if (legacySources.isNotEmpty() && legacyTree.isNotBlank()) {
                     val store = LocalFileOperationStore(context)
                     store.ensureOperation(legacyId, LocalVideoCopyWorker.OPERATION_MOVE, legacyTree, legacySources)
+                    legacyJournal.getString("completed_sources", "").orEmpty()
+                        .lineSequence().filter { it.isNotBlank() }.forEach { source ->
+                            store.markSourceCompleted(legacyId, source, "Recovered copy")
+                        }
                     store.updateState(legacyId, "awaiting_delete_consent")
                 }
             }

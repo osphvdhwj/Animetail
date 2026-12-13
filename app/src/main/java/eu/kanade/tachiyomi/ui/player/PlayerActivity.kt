@@ -192,6 +192,7 @@ class PlayerActivity : BaseActivity() {
 
     private var localPlaybackQueue: List<Uri> = emptyList()
     val localPlaybackQueueVersion = MutableStateFlow(0)
+    val localPlaybackQueuePosition = MutableStateFlow(-1)
     private var appendedLocalQueueFor: String? = null
     private var pendingLocalVideoUri: Uri? = null
     private var pendingLocalVideoTitle: String? = null
@@ -879,6 +880,12 @@ class PlayerActivity : BaseActivity() {
                 viewModel.setChapter(value.toFloat())
             }
 
+            "playlist-pos" -> {
+                if (localPlaybackQueue.isNotEmpty()) {
+                    localPlaybackQueuePosition.value = value.toInt().coerceIn(-1, localPlaybackQueue.lastIndex)
+                }
+            }
+
             "demuxer-cache-time" -> viewModel.updateReadAhead(value = value)
 
             "volume" -> viewModel.setMPVVolume(value.toInt())
@@ -1562,6 +1569,7 @@ class PlayerActivity : BaseActivity() {
             localPlaybackQueue = listOf(uri) + localPlaybackQueue.filterNot { it == uri }
         }
         appendedLocalQueueFor = null
+        localPlaybackQueuePosition.value = 0
         localPlaybackQueueVersion.value++
         viewModel.saveCurrentEpisodeWatchingProgress()
         lifecycleScope.launchNonCancellable {

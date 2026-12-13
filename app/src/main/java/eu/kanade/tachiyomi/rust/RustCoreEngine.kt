@@ -2297,6 +2297,21 @@ object RustCoreEngine {
     fun orderLocalMediaPlaylistUris(uris: List<String>): List<String> =
         nativeOrderLocalMediaPlaylistUris(uris.toTypedArray()).toList()
 
+    /** Rust-backed queue editing operations. */
+    fun removeLocalMediaQueueItem(uris: List<String>, index: Int): List<String> =
+        nativeRemoveLocalMediaQueueItem(uris.toTypedArray(), index).toList()
+
+    fun moveLocalMediaQueueItem(uris: List<String>, from: Int, to: Int): List<String> =
+        nativeMoveLocalMediaQueueItem(uris.toTypedArray(), from, to).toList()
+
+    @Keep
+    @JvmStatic
+    private external fun nativeRemoveLocalMediaQueueItem(uris: Array<String>, index: Int): Array<String>
+
+    @Keep
+    @JvmStatic
+    private external fun nativeMoveLocalMediaQueueItem(uris: Array<String>, from: Int, to: Int): Array<String>
+
     private external fun nativeEngineVersion(): String
 
     @Keep

@@ -895,15 +895,7 @@ object RustCoreEngine {
     internal fun computeSkipIntroLengthKotlin(defaultLen: Int, animeLen: Int, disableSkip: Boolean): Int = RustPlaybackInteractionFallback.computeSkipIntroLengthKotlin(defaultLen, animeLen, disableSkip)
 
     fun parseLuaInvocation(property: String, value: String): LuaInvocationCommand {
-        val raw = if (!isNativeActive) {
-            parseLuaInvocationKotlin(property, value)
-        } else {
-            try {
-                nativeParseLuaInvocation(property, value)
-            } catch (_: UnsatisfiedLinkError) {
-                parseLuaInvocationKotlin(property, value)
-            }
-        }
+        val raw = nativeParseLuaInvocation(property, value)
         val op = raw.firstOrNull()?.toIntOrNull() ?: 0
         return LuaInvocationCommand(opCode = op, args = raw.drop(1))
     }
@@ -934,20 +926,9 @@ object RustCoreEngine {
         excludedTrackMask: Long,
     ): IntArray {
         if (flagsBitmask.isEmpty()) return IntArray(0)
-        if (!isNativeActive) {
-            return filterLibraryIndicesKotlin(
-                flagsBitmask, filterModes, itemTrackMasks, includedTrackMask, excludedTrackMask,
-            )
-        }
-        return try {
-            nativeFilterLibraryIndices(
-                flagsBitmask, filterModes, itemTrackMasks, includedTrackMask, excludedTrackMask,
-            )
-        } catch (_: UnsatisfiedLinkError) {
-            filterLibraryIndicesKotlin(
-                flagsBitmask, filterModes, itemTrackMasks, includedTrackMask, excludedTrackMask,
-            )
-        }
+        return nativeFilterLibraryIndices(
+            flagsBitmask, filterModes, itemTrackMasks, includedTrackMask, excludedTrackMask,
+        )
     }
 
     @VisibleForTesting
@@ -974,23 +955,10 @@ object RustCoreEngine {
         ascending: Boolean,
     ): IntArray {
         if (titles.isEmpty()) return IntArray(0)
-        if (!isNativeActive) {
-            return sortLibraryIndicesKotlin(
-                titles, lastViewed, lastUpdate, unviewedCount, totalCount,
-                latestUpload, fetchedAt, dateAdded, trackerScore, airingAt, sortType, ascending,
-            )
-        }
-        return try {
-            nativeSortLibraryIndices(
-                titles.toTypedArray(), lastViewed, lastUpdate, unviewedCount, totalCount,
-                latestUpload, fetchedAt, dateAdded, trackerScore, airingAt, sortType, ascending,
-            )
-        } catch (_: UnsatisfiedLinkError) {
-            sortLibraryIndicesKotlin(
-                titles, lastViewed, lastUpdate, unviewedCount, totalCount,
-                latestUpload, fetchedAt, dateAdded, trackerScore, airingAt, sortType, ascending,
-            )
-        }
+        return nativeSortLibraryIndices(
+            titles.toTypedArray(), lastViewed, lastUpdate, unviewedCount, totalCount,
+            latestUpload, fetchedAt, dateAdded, trackerScore, airingAt, sortType, ascending,
+        )
     }
 
     @VisibleForTesting
@@ -1021,18 +989,9 @@ object RustCoreEngine {
         localUrls: Array<String>,
     ): IntArray {
         if (backupSourceIds.isEmpty() || backupUrls.isEmpty()) return IntArray(0)
-        if (!isNativeActive) return sortBackupEntryIndicesKotlin(
+        return nativeSortBackupEntryIndices(
             backupSourceIds, backupUrls, backupModifiedAt, localSourceIds, localUrls,
         )
-        return try {
-            nativeSortBackupEntryIndices(
-                backupSourceIds, backupUrls, backupModifiedAt, localSourceIds, localUrls,
-            )
-        } catch (_: UnsatisfiedLinkError) {
-            sortBackupEntryIndicesKotlin(
-                backupSourceIds, backupUrls, backupModifiedAt, localSourceIds, localUrls,
-            )
-        }
     }
 
     @VisibleForTesting
@@ -1062,20 +1021,9 @@ object RustCoreEngine {
         excludedCategoryIds: LongArray,
     ): IntArray {
         if (categoryIds.isEmpty()) return IntArray(0)
-        if (!isNativeActive) {
-            return filterLibraryCategoryIndicesKotlin(
-                categoryIds, selectedCategoryId, includedCategoryIds, excludedCategoryIds,
-            )
-        }
-        return try {
-            nativeFilterLibraryCategoryIndices(
-                categoryIds, selectedCategoryId, includedCategoryIds, excludedCategoryIds,
-            )
-        } catch (_: UnsatisfiedLinkError) {
-            filterLibraryCategoryIndicesKotlin(
-                categoryIds, selectedCategoryId, includedCategoryIds, excludedCategoryIds,
-            )
-        }
+        return nativeFilterLibraryCategoryIndices(
+            categoryIds, selectedCategoryId, includedCategoryIds, excludedCategoryIds,
+        )
     }
 
     @VisibleForTesting
@@ -1090,12 +1038,7 @@ object RustCoreEngine {
 
     fun filterLibraryValueIndices(values: LongArray, selectedValue: Long): IntArray {
         if (values.isEmpty()) return IntArray(0)
-        if (!isNativeActive) return filterLibraryValueIndicesKotlin(values, selectedValue)
-        return try {
-            nativeFilterLibraryValueIndices(values, selectedValue)
-        } catch (_: UnsatisfiedLinkError) {
-            filterLibraryValueIndicesKotlin(values, selectedValue)
-        }
+        return nativeFilterLibraryValueIndices(values, selectedValue)
     }
 
     @VisibleForTesting
@@ -1105,12 +1048,7 @@ object RustCoreEngine {
     /** Returns the last contiguous seen/read number from ascending recognized entries. */
     fun continuousProgress(entryNumbers: DoubleArray, seenFlags: IntArray): Double {
         if (entryNumbers.isEmpty() || seenFlags.isEmpty()) return 0.0
-        if (!isNativeActive) return continuousProgressKotlin(entryNumbers, seenFlags)
-        return try {
-            nativeContinuousProgress(entryNumbers, seenFlags)
-        } catch (_: UnsatisfiedLinkError) {
-            continuousProgressKotlin(entryNumbers, seenFlags)
-        }
+        return nativeContinuousProgress(entryNumbers, seenFlags)
     }
 
     @VisibleForTesting
@@ -1126,9 +1064,7 @@ object RustCoreEngine {
     /** Selects logged-in tracker rows whose progress is behind the requested entry. */
     fun planEligibleTrackerIndices(loggedInFlags: IntArray, currentProgress: DoubleArray, targetProgress: Double): IntArray {
         if (loggedInFlags.isEmpty() || currentProgress.isEmpty()) return IntArray(0)
-        if (!isNativeActive) return planEligibleTrackerIndicesKotlin(loggedInFlags, currentProgress, targetProgress)
-        return try { nativePlanEligibleTrackerIndices(loggedInFlags, currentProgress, targetProgress) }
-        catch (_: UnsatisfiedLinkError) { planEligibleTrackerIndicesKotlin(loggedInFlags, currentProgress, targetProgress) }
+        return nativePlanEligibleTrackerIndices(loggedInFlags, currentProgress, targetProgress)
     }
 
     @VisibleForTesting
@@ -1140,12 +1076,7 @@ object RustCoreEngine {
     /** Plans local entries to mark seen/read from remote tracker progress. */
     fun planTrackProgressUpdateIndices(entryNumbers: DoubleArray, seenFlags: IntArray, remoteProgress: Double): IntArray {
         if (entryNumbers.isEmpty() || seenFlags.isEmpty()) return IntArray(0)
-        if (!isNativeActive) return planTrackProgressUpdateIndicesKotlin(entryNumbers, seenFlags, remoteProgress)
-        return try {
-            nativePlanTrackProgressUpdates(entryNumbers, seenFlags, remoteProgress)
-        } catch (_: UnsatisfiedLinkError) {
-            planTrackProgressUpdateIndicesKotlin(entryNumbers, seenFlags, remoteProgress)
-        }
+        return nativePlanTrackProgressUpdates(entryNumbers, seenFlags, remoteProgress)
     }
 
     @VisibleForTesting

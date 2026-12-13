@@ -290,6 +290,8 @@ object LocalVideoScreen : Screen() {
         var detailsDialogVisible by remember { mutableStateOf(false) }
         var copyDialogVisible by remember { mutableStateOf(false) }
         var copyInProgress by remember { mutableStateOf(false) }
+        var moveDialogVisible by remember { mutableStateOf(false) }
+        var moveInProgress by remember { mutableStateOf(false) }
         var renameTargetUri by rememberSaveable { mutableStateOf<String?>(null) }
         var renameValue by rememberSaveable { mutableStateOf("") }
         var playlistRenameDialogVisible by remember { mutableStateOf(false) }
@@ -344,6 +346,19 @@ object LocalVideoScreen : Screen() {
                 context.toast("Selected videos deleted")
             } else {
                 context.toast("Delete was not approved")
+            }
+        }
+
+        val moveDeleteRequestLauncher = rememberLauncherForActivityResult(
+            ActivityResultContracts.StartIntentSenderForResult(),
+        ) { result ->
+            moveInProgress = false
+            if (result.resultCode == Activity.RESULT_OK) {
+                selectedVideoUris = emptySet()
+                refreshKey++
+                context.toast("Videos moved")
+            } else {
+                context.toast("Original files were kept; copied files remain in the destination")
             }
         }
 
@@ -462,6 +477,49 @@ object LocalVideoScreen : Screen() {
                     }) { Text(if (copyInProgress) "Copying…" else "Copy") }
                 },
                 dismissButton = { TextButton(enabled = !copyInProgress, onClick = { copyDialogVisible = false }) { Text(stringResource(TLMR.strings.local_video_cancel)) } },
+            )
+        }
+        if (moveDialogVisible) {
+            val moveSources = videos.orEmpty().filter { it.uri.toString() in selectedVideoUris }
+            val supportedMove = moveSources.isNotEmpty() && moveSources.size == selectedVideoUris.size && moveSources.all { it.uri.scheme == "content" && it.uri.authority == MediaStore.AUTHORITY }
+            AlertDialog(
+                onDismissRequest = { if (!moveInProgress) moveDialogVisible = false },
+                title = { Text("Move selected videos") },
+                text = { Text(if (manageTreeUri.isBlank()) "Grant destination-folder access first." else if (!supportedMove) "Move is currently supported only for selected MediaStore videos. Use Copy for other content sources." else "Files will be copied first. Android will then ask permission to delete the originals. If you decline, originals stay and the copies remain.") },
+                confirmButton = {
+                    TextButton(enabled = !moveInProgress && manageTreeUri.isNotBlank() && supportedMove, onClick = {
+                        val destination = runCatching { Uri.parse(manageTreeUri) }.getOrNull()
+                        if (destination == null) { context.toast("Choose a valid destination folder"); return@TextButton }
+                        moveInProgress = true
+                        coroutineScope.launch {
+                            val copied = withContext(Dispatchers.IO) { runCatching { moveSources.map { copyLocalVideoToTree(context.contentResolver, destination, it.uri, it.title) } } }
+                            copied.onFailure { error ->
+                                moveInProgress = false
+                                logcat(LogPriority.ERROR) { "Failed to copy before move: " + error.message }
+                                context.toast("Move cancelled; originals were not deleted")
+                            }.onSuccess {
+                                val uris = moveSources.map { it.uri }
+                                moveDialogVisible = false
+                                runCatching {
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                        val request = MediaStore.createDeleteRequest(context.contentResolver, uris)
+                                        moveDeleteRequestLauncher.launch(IntentSenderRequest.Builder(request.intentSender).build())
+                                    } else {
+                                        val deleted = withContext(Dispatchers.IO) { uris.count { context.contentResolver.delete(it, null, null) > 0 } }
+                                        moveInProgress = false
+                                        if (deleted == uris.size) { selectedVideoUris = emptySet(); refreshKey++; context.toast("Videos moved") }
+                                        else context.toast("Some originals could not be deleted; destination copies remain")
+                                    }
+                                }.onFailure { error ->
+                                    moveInProgress = false
+                                    logcat(LogPriority.ERROR) { "Move delete consent failed: " + error.message }
+                                    context.toast("Copies created, but originals were not deleted")
+                                }
+                            }
+                        }
+                    }) { Text(if (moveInProgress) "Moving…" else "Copy, then delete originals") }
+                },
+                dismissButton = { TextButton(enabled = !moveInProgress, onClick = { moveDialogVisible = false }) { Text(stringResource(TLMR.strings.local_video_cancel)) } },
             )
         }
         if (renameDialogVisible) {
@@ -864,6 +922,9 @@ object LocalVideoScreen : Screen() {
                         if (selectedVideoUris.isNotEmpty()) {
                             IconButton(onClick = { copyDialogVisible = true }) {
                                 Icon(Icons.Outlined.FolderOpen, contentDescription = "Copy selected videos")
+                            }
+                            IconButton(onClick = { moveDialogVisible = true }) {
+                                Icon(Icons.Outlined.DriveFileMove, contentDescription = "Move selected videos")
                             }
                             IconButton(onClick = { deleteDialogVisible = true }) {
                                 Icon(Icons.Outlined.Delete, contentDescription = "Delete selected videos")

@@ -176,7 +176,8 @@ class LocalTrackingStore(context: Context) {
                     entries.indices.filter { index ->
                         val existing = entries[index]
                         existing.mediaType == remote.mediaType &&
-                            normalizeTitle(existing.title) == normalized &&
+                            (normalizeTitle(existing.title) == normalized ||
+                                existing.alternateTitles.any { normalizeTitle(it) == normalized }) &&
                             (remoteProvider == null ||
                                 existing.providers.none { it.trackerId == remoteProvider.trackerId })
                     }

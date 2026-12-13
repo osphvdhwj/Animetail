@@ -53,6 +53,8 @@ data class TrackerSyncReport(
     val retryableFailed: Int = 0,
     /** Queued writes deferred because their provider account is disconnected. */
     val disconnected: Int = 0,
+    /** Queued writes intentionally held because provider sync is disabled. */
+    val paused: Int = 0,
     /** Provider-specific import errors; a partial import must never look like a full success. */
     val providerErrors: Map<Long, String> = emptyMap(),
 )
@@ -851,6 +853,7 @@ class TrackerLibraryCoordinator(
         var waiting = 0
         var retryableFailed = 0
         var disconnected = 0
+        var paused = 0
         val now = System.currentTimeMillis()
         val snapshot = store.refresh()
         val changes = store.pendingChanges()
@@ -871,6 +874,7 @@ class TrackerLibraryCoordinator(
                 // Keep the change queued while this provider is paused. Re-enabling sync
                 // schedules the queue again from the screen model.
                 waiting++
+                paused++
                 continue
             }
             val connectedTracker = trackerManager.get(change.trackerId)
@@ -922,6 +926,7 @@ class TrackerLibraryCoordinator(
             waiting = waiting,
             retryableFailed = retryableFailed,
             disconnected = disconnected,
+            paused = paused,
         )
     }
 

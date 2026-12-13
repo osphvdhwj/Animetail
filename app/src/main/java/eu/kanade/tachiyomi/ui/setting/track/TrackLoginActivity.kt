@@ -66,7 +66,7 @@ class TrackLoginActivity : BaseOAuthLoginActivity() {
                 returnToSettings()
             }
         } else {
-            trackerManager.mangaBaka.logout()
+            // A cancelled or denied authorization must not disconnect an existing account.
             returnToSettings()
         }
     }

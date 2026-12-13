@@ -68,6 +68,17 @@ class RustCoreEngineTest {
     }
 
     @Test
+    fun `next item start index preserves history navigation edge cases`() {
+        assertEquals(2, RustCoreEngine.nextItemsStartIndexKotlin(2, false, false, 5))
+        assertEquals(3, RustCoreEngine.nextItemsStartIndexKotlin(2, true, false, 5))
+        assertEquals(2, RustCoreEngine.nextItemsStartIndexKotlin(2, true, true, 5))
+        assertEquals(0, RustCoreEngine.nextItemsStartIndexKotlin(-1, false, true, 5))
+        assertEquals(1, RustCoreEngine.nextItemsStartIndexKotlin(-1, false, false, 5))
+        assertEquals(0, RustCoreEngine.nextItemsStartIndexKotlin(-1, false, false, 0))
+        assertEquals(5, RustCoreEngine.nextItemsStartIndexKotlin(8, false, false, 5))
+    }
+
+    @Test
     fun `engine version reports valid identifier on JVM fallback`() {
         assertFalse(RustCoreEngine.isNativeActive)
         val version = RustCoreEngine.engineVersion()

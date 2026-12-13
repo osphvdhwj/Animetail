@@ -654,6 +654,19 @@ class LocalTrackingStore(context: Context) {
         )
     }
 
+    /** Clear only a disconnect deferral once the provider account is authenticated again. */
+    suspend fun resumeDeferredChange(change: PendingTrackerChange): LocalTrackerSnapshot = mutate { current ->
+        val now = System.currentTimeMillis()
+        current.copy(
+            pendingChanges = current.pendingChanges.map {
+                if (it.id == change.id && it == change && it.lastError?.contains("Reconnect the account to resume sync.") == true) {
+                    it.copy(lastError = null, nextAttemptAt = 0L)
+                } else it
+            },
+            updatedAt = now,
+        )
+    }
+
     /** Defer a disconnected account without consuming retry attempts or treating it as an API failure. */
     suspend fun markDeferred(change: PendingTrackerChange, reason: String): LocalTrackerSnapshot = mutate { current ->
         val now = System.currentTimeMillis()

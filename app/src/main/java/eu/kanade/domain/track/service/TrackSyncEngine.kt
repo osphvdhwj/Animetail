@@ -11,9 +11,11 @@ import eu.kanade.domain.track.manga.model.toDomainTrack
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.rust.RustCoreEngine
 import eu.kanade.tachiyomi.util.system.isOnline
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import logcat.LogPriority
@@ -72,8 +74,8 @@ class TrackSyncEngine(
             completedCount = 0,
         )
 
-        var successCount = 0
-        var failedCount = 0
+        val successCount = AtomicInteger()
+        val failedCount = AtomicInteger()
 
         val services = dbTracks.map { trackerManager.get(it.trackerId) }
         val eligibleIndices = RustCoreEngine.planEligibleTrackerIndices(
@@ -91,20 +93,21 @@ class TrackSyncEngine(
                             .copy(lastEpisodeSeen = episodeNumber)
                         service.animeService.update(updatedTrack.toDbTrack(), true)
                         insertAnimeTrack.await(updatedTrack)
-                        successCount++
+                        successCount.incrementAndGet()
                     } else {
-                        failedCount++
+                        failedCount.incrementAndGet()
                     }
                 }.onFailure { err ->
-                    failedCount++
+                    if (err is CancellationException) throw err
+                    failedCount.incrementAndGet()
                     logcat(LogPriority.WARN, err) { "Failed to sync anime episode $episodeNumber with tracker ${track.trackerId}" }
                 }
             }
         }.awaitAll()
 
         _syncState.value = SyncProgressState.Completed(
-            successCount = successCount,
-            failedCount = failedCount,
+            successCount = successCount.get(),
+            failedCount = failedCount.get(),
         )
     }
 
@@ -130,8 +133,8 @@ class TrackSyncEngine(
             completedCount = 0,
         )
 
-        var successCount = 0
-        var failedCount = 0
+        val successCount = AtomicInteger()
+        val failedCount = AtomicInteger()
 
         val services = dbTracks.map { trackerManager.get(it.trackerId) }
         val eligibleIndices = RustCoreEngine.planEligibleTrackerIndices(
@@ -149,20 +152,21 @@ class TrackSyncEngine(
                             .copy(lastChapterRead = chapterNumber)
                         service.mangaService.update(updatedTrack.toDbTrack(), true)
                         insertMangaTrack.await(updatedTrack)
-                        successCount++
+                        successCount.incrementAndGet()
                     } else {
-                        failedCount++
+                        failedCount.incrementAndGet()
                     }
                 }.onFailure { err ->
-                    failedCount++
+                    if (err is CancellationException) throw err
+                    failedCount.incrementAndGet()
                     logcat(LogPriority.WARN, err) { "Failed to sync manga chapter $chapterNumber with tracker ${track.trackerId}" }
                 }
             }
         }.awaitAll()
 
         _syncState.value = SyncProgressState.Completed(
-            successCount = successCount,
-            failedCount = failedCount,
+            successCount = successCount.get(),
+            failedCount = failedCount.get(),
         )
     }
 }

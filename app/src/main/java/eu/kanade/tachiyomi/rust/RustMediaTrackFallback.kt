@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.rust
 
-import androidx.annotation.VisibleForTesting
 
 /** Pure Kotlin language, whitelist, and blacklist selection for media tracks. */
 internal object RustMediaTrackFallback {

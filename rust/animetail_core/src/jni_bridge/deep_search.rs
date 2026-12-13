@@ -145,3 +145,18 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_core_common_rust_RustDomainBridg
     }))
     .unwrap_or(std::ptr::null_mut())
 }
+
+
+#[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_core_common_rust_RustDomainBridge_nativeParseLibrarySearchQuery<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    query: JString<'local>,
+) -> jobjectArray {
+    catch_unwind(AssertUnwindSafe(|| {
+        let raw = extract_jstring(&mut env, &query).unwrap_or_default();
+        let encoded = crate::library_search::parse_library_search_query(&raw);
+        strings_to_jobject_array(&mut env, &encoded)
+    }))
+    .unwrap_or(std::ptr::null_mut())
+}

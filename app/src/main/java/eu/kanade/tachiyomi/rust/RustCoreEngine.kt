@@ -48,7 +48,7 @@ object RustCoreEngine {
     /** Finds the next unread/unseen item after platform-backed filters have been applied. */
     fun findNextUnseenIndex(seenFlags: IntArray, descending: Boolean): Int {
         if (seenFlags.isEmpty()) return -1
-        nativeFindNextUnseenIndex(seenFlags, descending)
+        return nativeFindNextUnseenIndex(seenFlags, descending)
     }
 
     @VisibleForTesting
@@ -80,13 +80,13 @@ object RustCoreEngine {
 
     fun fuzzyScore(query: String, candidate: String): Float {
         if (query.isBlank() || candidate.isBlank()) return 0f
-        nativeFuzzyScore(query, candidate)
+        return nativeFuzzyScore(query, candidate)
     }
 
     fun batchFuzzyScores(query: String, candidates: Array<String>): FloatArray {
         if (candidates.isEmpty()) return FloatArray(0)
         if (query.isBlank()) return FloatArray(candidates.size)
-        nativeBatchFuzzyScores(query, candidates)
+        return nativeBatchFuzzyScores(query, candidates)
     }
 
     fun rankIndices(
@@ -109,7 +109,7 @@ object RustCoreEngine {
 
     fun canonicalTitle(raw: String): String {
         if (raw.isBlank()) return ""
-        nativeCanonicalTitle(raw)
+        return nativeCanonicalTitle(raw)
     }
 
     @VisibleForTesting
@@ -136,17 +136,17 @@ object RustCoreEngine {
     }
 
     fun fastHash64(input: String): Long {
-        nativeFastHash64(input)
+        return nativeFastHash64(input)
     }
 
     fun extractMediaNumber(raw: String): Float {
         if (raw.isBlank()) return -1f
-        nativeExtractMediaNumber(raw)
+        return nativeExtractMediaNumber(raw)
     }
 
     fun naturalSortIndices(items: List<String>): IntArray {
         if (items.isEmpty()) return IntArray(0)
-        nativeNaturalSortIndices(items.toTypedArray())
+        return nativeNaturalSortIndices(items.toTypedArray())
     }
 
     /**

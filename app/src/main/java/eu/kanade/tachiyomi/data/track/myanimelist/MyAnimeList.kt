@@ -264,6 +264,8 @@ class MyAnimeList(id: Long) :
             val username = api.getCurrentUser()
             saveDisplayUsername(username)
             saveCredentials(username, oauth.accessToken)
+            // A successful re-authentication clears the expired-token warning from the prior session.
+            trackPreferences.trackAuthExpired(this).set(false)
         } catch (e: Throwable) {
             logout()
         }

@@ -997,15 +997,13 @@ data object TrackingTab : VoyagerTab {
                                         targetTrackerIds = targetTrackerIds,
                                     )
                                 },
-                                onSaveEntry = { entry, status, score ->
-                                    screenModel.updateOfflineTrackerEntry(
+                                onSaveEntry = { entry, status, score, notes, tags ->
+                                    screenModel.saveOfflineTrackerEntry(
                                         entryId = entry.id,
-                                        progress = entry.progress,
                                         status = status,
                                         score = score,
-                                        startedAt = entry.startedAt.takeIf { it > 0L },
-                                        finishedAt = entry.finishedAt.takeIf { it > 0L },
-                                        targetTrackerIds = emptySet(),
+                                        notes = notes,
+                                        tags = tags,
                                     )
                                 },
                                 onUpdateDetails = screenModel::updateOfflineTrackerDetails,

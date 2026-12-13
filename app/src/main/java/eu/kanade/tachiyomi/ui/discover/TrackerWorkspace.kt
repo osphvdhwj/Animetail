@@ -887,7 +887,12 @@ internal fun TrackerSyncScreen(
     var selectedOutcome by rememberSaveable { mutableStateOf("ALL") }
     var showAllConflicts by rememberSaveable { mutableStateOf(false) }
 
-    val providers = (snapshot.pendingChanges.map { it.trackerId } + snapshot.syncHistory.map { it.trackerId })
+    val providers = (
+        snapshot.pendingChanges.map { it.trackerId } +
+            snapshot.syncHistory.map { it.trackerId } +
+            snapshot.syncConflicts.map { it.trackerId } +
+            snapshot.entries.flatMap { entry -> entry.providers.map { it.trackerId } }
+        )
         .distinct()
         .map { id ->
             id.toString() to (

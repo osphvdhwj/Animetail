@@ -68,10 +68,16 @@ class RustCoreEngineTest {
     }
 
     @Test
-    fun `engine version reports valid identifier on JVM fallback`() {
+    fun `Android startup contract rejects a missing native engine on the host JVM`() {
         assertFalse(RustCoreEngine.isNativeActive)
-        val version = RustCoreEngine.engineVersion()
-        assertTrue(version.startsWith("animetail-"), "Unexpected version: $version")
+        val error = try {
+            RustCoreEngine.requireNative()
+            null
+        } catch (failure: IllegalStateException) {
+            failure
+        }
+        assertTrue(error != null, "Startup must reject a missing Rust native library")
+        assertTrue(error?.message?.contains("refusing to start without the native backend") == true)
     }
 
     @Test

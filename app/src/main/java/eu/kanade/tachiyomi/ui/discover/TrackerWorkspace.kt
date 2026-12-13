@@ -730,6 +730,9 @@ internal fun TrackerServicesScreen(
                             Switch(
                                 checked = syncEnabled,
                                 onCheckedChange = { onProviderSyncChanged(service.trackerId, it) },
+                                modifier = Modifier.semantics {
+                                    contentDescription = "Sync updates for ${service.name}"
+                                },
                             )
                         }
                         if (lastSyncedAt > 0L) {

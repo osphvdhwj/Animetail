@@ -102,6 +102,7 @@ class PlayerPreferences(
     fun localVideoPlaylists() = preferenceStore.getString("pref_local_video_playlists", "")
     fun localVideoResumePositions() = preferenceStore.getString("pref_local_video_resume_positions", "")
     fun localVideoResumePlaybackEnabled() = preferenceStore.getBoolean("pref_local_video_resume_playback_enabled", true)
+    fun localVideoPlaybackQueue() = preferenceStore.getString("pref_local_video_playback_queue", "")
 
     // Non-preferences
 

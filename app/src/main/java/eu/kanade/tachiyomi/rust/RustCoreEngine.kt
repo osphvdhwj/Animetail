@@ -1088,97 +1088,30 @@ object RustCoreEngine {
         }.toIntArray()
     }
 
-    /** Converts AniList's stored 100-point score using Rust, with JVM parity fallback. */
-    fun anilistScoreToApi(score: Double, scoreType: String): String {
-        val fallback = {
-            when (scoreType) {
-                "POINT_10" -> (score.toInt() / 10).toString()
-                "POINT_100" -> score.toInt().toString()
-                "POINT_5" -> when {
-                    score == 0.0 -> "0"
-                    score < 30.0 -> "1"
-                    score < 50.0 -> "2"
-                    score < 70.0 -> "3"
-                    score < 90.0 -> "4"
-                    else -> "5"
-                }
-                "POINT_3" -> when {
-                    score == 0.0 -> "0"
-                    score <= 35.0 -> "1"
-                    score <= 60.0 -> "2"
-                    else -> "3"
-                }
-                "POINT_10_DECIMAL" -> (score / 10.0).toString()
-                else -> throw IllegalArgumentException("Unknown score type: $scoreType")
-            }
-        }
-        if (!isNativeActive) return fallback()
-        return try {
-            nativeAnilistScoreToApi(score, scoreType).ifEmpty { fallback() }
-        } catch (_: UnsatisfiedLinkError) {
-            fallback()
-        }
-    }
+    /** Converts AniList's stored score to the selected API scale using Rust. */
+    fun anilistScoreToApi(score: Double, scoreType: String): String =
+        nativeAnilistScoreToApi(score, scoreType).takeIf { it.isNotEmpty() }
+            ?: throw IllegalArgumentException("Unsupported AniList score type: $scoreType")
 
 
     /** Converts Kitsu's selected rating index to its native 2-20 score. */
-    fun kitsuIndexToScore(index: Int, ratingType: String): Int {
-        val fallback = {
-            when (ratingType) {
-                "simple" -> listOf(2, 8, 14, 20).getOrNull(index - 1)
-                "regular" -> if (index in 1..10) index * 2 else null
-                "advanced" -> if (index in 1..19) index + 1 else null
-                else -> null
-            } ?: if (index == 0) 0 else throw IndexOutOfBoundsException("Invalid Kitsu score index: $index")
-        }
-        if (!isNativeActive) return fallback()
-        return try {
-            nativeKitsuIndexToScore(index, ratingType).takeIf { it >= 0 } ?: fallback()
-        } catch (_: UnsatisfiedLinkError) {
-            fallback()
-        }
-    }
+    fun kitsuIndexToScore(index: Int, ratingType: String): Int =
+        nativeKitsuIndexToScore(index, ratingType).takeIf { it >= 0 }
+            ?: throw IndexOutOfBoundsException("Invalid Kitsu score index or rating type: $index / $ratingType")
 
     /** Returns the Kitsu score-list index after rounding a stored score down to its scale. */
-    fun kitsuDisplayScoreIndex(score: Double, ratingType: String): Int {
-        val fallback = {
-            val values = when (ratingType) {
-                "simple" -> listOf(2, 8, 14, 20)
-                "regular" -> (1..10).map { it * 2 }
-                "advanced" -> (2..20).toList()
-                else -> throw IllegalArgumentException("Unknown Kitsu score type: $ratingType")
-            }
-            values.indexOfLast { it <= score } + 1
-        }
-        if (!isNativeActive) return fallback()
-        return try {
-            nativeKitsuDisplayScoreIndex(score, ratingType).takeIf { it >= 0 } ?: fallback()
-        } catch (_: UnsatisfiedLinkError) {
-            fallback()
-        }
-    }
+    fun kitsuDisplayScoreIndex(score: Double, ratingType: String): Int =
+        nativeKitsuDisplayScoreIndex(score, ratingType).takeIf { it >= 0 }
+            ?: throw IllegalArgumentException("Unknown Kitsu score type: $ratingType")
 
 
-    fun anilistIndexToScore(index: Int, scoreType: String): Double {
-        val fallback = {
-            when (scoreType) {
-                "POINT_10" -> index * 10.0
-                "POINT_100", "POINT_10_DECIMAL" -> index.toDouble()
-                "POINT_5" -> if (index == 0) 0.0 else index * 20.0 - 10.0
-                "POINT_3" -> if (index == 0) 0.0 else index * 25.0 + 10.0
-                else -> throw IllegalArgumentException("Unknown score type: $scoreType")
-            }
-        }
-        if (!isNativeActive) return fallback()
-        return try { nativeAnilistIndexToScore(index, scoreType).takeIf { it.isFinite() } ?: fallback() }
-        catch (_: UnsatisfiedLinkError) { fallback() }
-    }
+    fun anilistIndexToScore(index: Int, scoreType: String): Double =
+        nativeAnilistIndexToScore(index, scoreType).takeIf { it.isFinite() }
+            ?: throw IllegalArgumentException("Unknown AniList score type: $scoreType")
 
     fun anilistDisplayScore(score: Double, scoreType: String): String? {
         if (scoreType != "POINT_5" && scoreType != "POINT_3") return null
-        if (!isNativeActive) return anilistDisplayScoreKotlin(score, scoreType)
-        return try { nativeAnilistDisplayScore(score, scoreType) }
-        catch (_: UnsatisfiedLinkError) { anilistDisplayScoreKotlin(score, scoreType) }
+        return nativeAnilistDisplayScore(score, scoreType)
     }
 
     @VisibleForTesting

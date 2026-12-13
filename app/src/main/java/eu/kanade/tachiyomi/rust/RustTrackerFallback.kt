@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.rust
 
-import androidx.annotation.VisibleForTesting
 import kotlin.math.sqrt
 
 /** JVM fallback algorithms for tracker genre ranking and library score/tag analytics. */

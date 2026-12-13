@@ -523,34 +523,19 @@ object RustCoreEngine {
         stampTypes: IntArray,
         durationSec: Int,
     ): List<MergedChapterSpec> {
-        val raw = if (!isNativeActive) {
-            mergeTimelineChaptersKotlin(
-                playerNames, playerStarts, playerTypes, playerIndices,
-                stampNames, stampStarts, stampEnds, stampTypes, durationSec,
+        return nativeMergeTimelineChapters(
+            playerNames.toTypedArray(), playerStarts, playerTypes, playerIndices,
+            stampNames.toTypedArray(), stampStarts, stampEnds, stampTypes, durationSec,
+        ).mapNotNull { encoded ->
+            val parts = encoded.split('\t', limit = 4)
+            if (parts.size < 4) return@mapNotNull null
+            MergedChapterSpec(
+                index = parts[0].toIntOrNull() ?: 0,
+                start = parts[1].toFloatOrNull() ?: 0f,
+                chapterTypeCode = parts[2].toIntOrNull() ?: 0,
+                name = parts[3],
             )
-        } else {
-            try {
-                nativeMergeTimelineChapters(
-                    playerNames.toTypedArray(), playerStarts, playerTypes, playerIndices,
-                    stampNames.toTypedArray(), stampStarts, stampEnds, stampTypes, durationSec,
-                ).mapNotNull { encoded ->
-                    val parts = encoded.split('\t', limit = 4)
-                    if (parts.size < 4) return@mapNotNull null
-                    MergedChapterSpec(
-                        index = parts[0].toIntOrNull() ?: 0,
-                        start = parts[1].toFloatOrNull() ?: 0f,
-                        chapterTypeCode = parts[2].toIntOrNull() ?: 0,
-                        name = parts[3],
-                    )
-                }
-            } catch (_: UnsatisfiedLinkError) {
-                mergeTimelineChaptersKotlin(
-                    playerNames, playerStarts, playerTypes, playerIndices,
-                    stampNames, stampStarts, stampEnds, stampTypes, durationSec,
-                )
-            }
         }
-        return raw
     }
 
     fun evaluatePlaybackTick(
@@ -565,27 +550,11 @@ object RustCoreEngine {
         defaultWaitingTime: Int,
         watchedProgressThreshold: Float,
     ): PlaybackTickResult {
-        val arr = if (!isNativeActive) {
-            evaluatePlaybackTickKotlin(
-                positionSec, durationSec, chapterStarts, chapterTypes,
-                introSkipEnabled, autoSkip, netflixStyle,
-                waitingSkipIntro, defaultWaitingTime, watchedProgressThreshold,
-            )
-        } else {
-            try {
-                nativeEvaluatePlaybackTick(
-                    positionSec, durationSec, chapterStarts, chapterTypes,
-                    introSkipEnabled, autoSkip, netflixStyle,
-                    waitingSkipIntro, defaultWaitingTime, watchedProgressThreshold,
-                )
-            } catch (_: UnsatisfiedLinkError) {
-                evaluatePlaybackTickKotlin(
-                    positionSec, durationSec, chapterStarts, chapterTypes,
-                    introSkipEnabled, autoSkip, netflixStyle,
-                    waitingSkipIntro, defaultWaitingTime, watchedProgressThreshold,
-                )
-            }
-        }
+        val arr = nativeEvaluatePlaybackTick(
+            positionSec, durationSec, chapterStarts, chapterTypes,
+            introSkipEnabled, autoSkip, netflixStyle,
+            waitingSkipIntro, defaultWaitingTime, watchedProgressThreshold,
+        )
         return PlaybackTickResult(
             activeChapterIndex = arr.getOrElse(0) { -1 },
             skipUiMode = arr.getOrElse(1) { 0 },
@@ -665,32 +634,14 @@ object RustCoreEngine {
         val args: List<String>,
     )
 
-    fun createPlayerSession(episodeId: Long): Long {
-        if (!isNativeActive) return -1L
-        return try {
-            nativePlayerCreateSession(episodeId)
-        } catch (_: UnsatisfiedLinkError) {
-            -1L
-        }
-    }
+    fun createPlayerSession(episodeId: Long): Long = nativePlayerCreateSession(episodeId)
 
-    fun destroyPlayerSession(sessionId: Long): Boolean {
-        if (sessionId <= 0L || !isNativeActive) return false
-        return try {
-            nativePlayerDestroySession(sessionId)
-        } catch (_: UnsatisfiedLinkError) {
-            false
-        }
-    }
+    fun destroyPlayerSession(sessionId: Long): Boolean =
+        sessionId > 0L && nativePlayerDestroySession(sessionId)
 
-    fun stepPlayerSleepTimer(sessionId: Long, setSeconds: Int): Int {
-        if (sessionId <= 0L || !isNativeActive) return setSeconds.coerceAtLeast(0)
-        return try {
-            nativePlayerStepSleepTimer(sessionId, setSeconds)
-        } catch (_: UnsatisfiedLinkError) {
-            setSeconds.coerceAtLeast(0)
-        }
-    }
+    fun stepPlayerSleepTimer(sessionId: Long, setSeconds: Int): Int =
+        if (sessionId <= 0L) setSeconds.coerceAtLeast(0)
+        else nativePlayerStepSleepTimer(sessionId, setSeconds)
 
     fun toggleABLoopSession(sessionId: Long, currentPos: Double): AbLoopDecision? {
         if (sessionId <= 0L || !isNativeActive) return null
@@ -711,8 +662,7 @@ object RustCoreEngine {
     }
 
     fun clearABLoopSession(sessionId: Long) {
-        if (sessionId <= 0L || !isNativeActive) return
-        runCatching { nativePlayerClearABLoopSession(sessionId) }
+        if (sessionId > 0L) nativePlayerClearABLoopSession(sessionId)
     }
 
     fun evaluateABLoopToggle(pointA: Double?, pointB: Double?, currentPos: Double): AbLoopDecision {

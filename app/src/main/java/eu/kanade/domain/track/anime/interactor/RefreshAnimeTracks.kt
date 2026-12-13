@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.data.track.EnhancedAnimeTracker
 import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import kotlinx.coroutines.async
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.supervisorScope
 import tachiyomi.domain.track.anime.interactor.GetAnimeTracks
@@ -52,6 +53,8 @@ class RefreshAnimeTracks(
                             }
 
                             RefreshResult.Success(track)
+                        } catch (e: CancellationException) {
+                            throw e
                         } catch (e: Throwable) {
                             RefreshResult.Failure(service!!, e)
                         }

@@ -1,6 +1,8 @@
 package eu.kanade.tachiyomi.ui.more
 
 import android.graphics.Bitmap
+import android.app.Activity
+import androidx.activity.result.IntentSenderRequest
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
@@ -42,6 +44,7 @@ import eu.kanade.presentation.design.DS
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.VideoLibrary
@@ -246,6 +249,7 @@ object LocalVideoScreen : Screen() {
         var sortMenuExpanded by remember { mutableStateOf(false) }
         var folderMenuExpanded by remember { mutableStateOf(false) }
         var playlistDialogVisible by remember { mutableStateOf(false) }
+        var deleteDialogVisible by remember { mutableStateOf(false) }
         var playlistRenameDialogVisible by remember { mutableStateOf(false) }
         var playlistDeleteDialogVisible by remember { mutableStateOf(false) }
         var playlistEditDialogVisible by remember { mutableStateOf(false) }
@@ -289,6 +293,18 @@ object LocalVideoScreen : Screen() {
             }
         }
 
+        val deleteRequestLauncher = rememberLauncherForActivityResult(
+            ActivityResultContracts.StartIntentSenderForResult(),
+        ) { result ->
+            if (result.resultCode == Activity.RESULT_OK) {
+                selectedVideoUris = emptySet()
+                refreshKey++
+                context.toast("Selected videos deleted")
+            } else {
+                context.toast("Delete was not approved")
+            }
+        }
+
         val permissionLauncher = rememberLauncherForActivityResult(
             ActivityResultContracts.RequestMultiplePermissions(),
         ) { permissions ->
@@ -321,6 +337,54 @@ object LocalVideoScreen : Screen() {
         }
 
         val activePlaylist = savedPlaylists.firstOrNull { it.name == selectedPlaylist }
+
+        if (deleteDialogVisible) {
+            val deletableUris = selectedVideoUris.mapNotNull { raw ->
+                runCatching { Uri.parse(raw) }.getOrNull()?.takeIf {
+                    it.scheme == "content" && it.authority == MediaStore.AUTHORITY
+                }
+            }
+            AlertDialog(
+                onDismissRequest = { deleteDialogVisible = false },
+                title = { Text("Delete selected videos?") },
+                text = {
+                    Text(
+                        if (deletableUris.isEmpty()) {
+                            "No supported MediaStore videos are selected."
+                        } else {
+                            "Delete ${deletableUris.size} selected video(s) from this device? Android may ask you to confirm."
+                        },
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = deletableUris.isNotEmpty(),
+                        onClick = {
+                            deleteDialogVisible = false
+                            runCatching {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                    val request = MediaStore.createDeleteRequest(context.contentResolver, deletableUris)
+                                    deleteRequestLauncher.launch(IntentSenderRequest.Builder(request.intentSender).build())
+                                } else {
+                                    val deleted = deletableUris.count { context.contentResolver.delete(it, null, null) > 0 }
+                                    selectedVideoUris = emptySet()
+                                    refreshKey++
+                                    context.toast("Deleted $deleted video(s)")
+                                }
+                            }.onFailure {
+                                logcat(LogPriority.ERROR) { "Failed to delete local videos: ${it.message}" }
+                                context.toast("Could not delete selected videos")
+                            }
+                        },
+                    ) { Text(stringResource(TLMR.strings.local_video_delete)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { deleteDialogVisible = false }) {
+                        Text(stringResource(TLMR.strings.local_video_cancel))
+                    }
+                },
+            )
+        }
 
         if (playlistRenameDialogVisible && activePlaylist != null) {
             AlertDialog(
@@ -606,6 +670,9 @@ object LocalVideoScreen : Screen() {
                             Icon(Icons.Outlined.Folder, contentDescription = "Grant folder management access")
                         }
                         if (selectedVideoUris.isNotEmpty()) {
+                            IconButton(onClick = { deleteDialogVisible = true }) {
+                                Icon(Icons.Outlined.Delete, contentDescription = "Delete selected videos")
+                            }
                             IconButton(onClick = { selectedVideoUris = emptySet() }) {
                                 Icon(Icons.Outlined.Close, contentDescription = "Clear selection")
                             }

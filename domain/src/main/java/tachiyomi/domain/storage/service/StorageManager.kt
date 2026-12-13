@@ -35,6 +35,7 @@ class StorageManager(
     private val baseDirLock = Any()
     @Volatile
     private var baseDirInitialized = false
+    @Volatile
     private var baseDir: UniFile? = null
 
     private fun getBaseDir(): UniFile? {

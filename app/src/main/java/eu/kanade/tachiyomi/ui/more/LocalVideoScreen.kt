@@ -13,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -376,7 +377,8 @@ object LocalVideoScreen : Screen() {
                 },
                 confirmButton = {
                     TextButton(
-                        enabled = RustCoreEngine.normalizeLocalMediaPlaylistName(playlistName).isNotBlank() && videos.orEmpty().isNotEmpty(),
+                        enabled = RustCoreEngine.normalizeLocalMediaPlaylistName(playlistName).isNotBlank() &&
+                            (if (selectedVideoUris.isEmpty()) videos.orEmpty().isNotEmpty() else videos.orEmpty().any { it.uri.toString() in selectedVideoUris }),
                         onClick = {
                             val name = RustCoreEngine.normalizeLocalMediaPlaylistName(playlistName)
                             val selectedItems = if (selectedVideoUris.isEmpty()) videos.orEmpty() else
@@ -667,6 +669,7 @@ object LocalVideoScreen : Screen() {
         }
     }
 
+    @OptIn(ExperimentalFoundationApi::class)
     @Composable
     private fun LocalVideoRow(video: LocalVideoItem, selected: Boolean, onSelect: () -> Unit) {
         val context = LocalContext.current
@@ -675,7 +678,7 @@ object LocalVideoScreen : Screen() {
                 .fillMaxWidth()
                 .combinedClickable(
                     onClick = {
-                        if (selected) onSelect() else {
+                        if (selected || selectedVideoUris.isNotEmpty()) onSelect() else {
                             recordRecentLocalVideo(Injekt.get<PlayerPreferences>(), video)
                             context.startActivity(PlayerActivity.newFileIntent(context, video.uri, video.title))
                         }
@@ -715,6 +718,7 @@ object LocalVideoScreen : Screen() {
         }
     }
 
+    @OptIn(ExperimentalFoundationApi::class)
     @Composable
     private fun LocalVideoGridCard(video: LocalVideoItem, selected: Boolean, onSelect: () -> Unit) {
         val context = LocalContext.current

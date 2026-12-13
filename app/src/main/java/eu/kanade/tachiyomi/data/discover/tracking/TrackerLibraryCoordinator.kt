@@ -802,6 +802,14 @@ class TrackerLibraryCoordinator(
         tags: List<String>,
     ): LocalTrackerSnapshot = store.updateLocalDetails(entryId, notes, tags)
 
+    suspend fun updateLocalEntry(
+        entryId: String,
+        status: String,
+        score: Double,
+        notes: String,
+        tags: List<String>,
+    ): LocalTrackerSnapshot = store.updateLocalEntry(entryId, status, score, notes, tags)
+
     /** Applies local edits immediately and schedules network sync only when connected. */
     suspend fun updateOffline(
         entryId: String,

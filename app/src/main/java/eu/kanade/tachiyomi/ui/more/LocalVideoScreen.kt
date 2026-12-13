@@ -6,6 +6,9 @@ import android.app.Activity
 import androidx.activity.result.IntentSenderRequest
 import android.net.Uri
 import android.os.Build
+import android.provider.DocumentsContract
+import android.provider.OpenableColumns
+import android.content.ContentResolver
 import android.provider.MediaStore
 import android.text.format.DateUtils
 import android.text.format.Formatter
@@ -91,6 +94,7 @@ import eu.kanade.tachiyomi.ui.player.PlayerPermissionHelper
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import logcat.LogPriority
 import logcat.logcat
 import tachiyomi.i18n.tail.TLMR
@@ -101,6 +105,34 @@ import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.secondaryItemAlpha
 
 private const val RECENT_FOLDER_FILTER = "\u0000recent"
+
+private fun copyLocalVideoToTree(resolver: ContentResolver, treeUri: Uri, sourceUri: Uri, fallbackName: String): String {
+    require(treeUri.scheme == "content" && sourceUri.scheme == "content") { "Only accessible content files can be copied." }
+    val parentId = DocumentsContract.getTreeDocumentId(treeUri)
+    val parentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, parentId)
+    val existing = mutableSetOf<String>()
+    resolver.query(DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentId), arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { cursor ->
+        val column = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+        while (cursor.moveToNext()) if (column >= 0) existing += cursor.getString(column)
+    }
+    val originalName = runCatching { resolver.query(sourceUri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } }.getOrNull()?.takeIf { it.isNotBlank() } ?: fallbackName
+    val dot = originalName.lastIndexOf('.').takeIf { it > 0 } ?: originalName.length
+    val stem = originalName.substring(0, dot)
+    val extension = originalName.substring(dot)
+    var name = originalName
+    var suffix = 1
+    while (name in existing) { name = stem + " (" + suffix + ")" + extension; suffix++ }
+    val destination = DocumentsContract.createDocument(resolver, parentUri, resolver.getType(sourceUri) ?: "application/octet-stream", name) ?: error("Destination folder refused file creation.")
+    try {
+        val input = resolver.openInputStream(sourceUri) ?: error("Cannot read source file.")
+        val output = resolver.openOutputStream(destination, "w") ?: error("Cannot write destination file.")
+        input.use { source -> output.use { target -> source.copyTo(target) } }
+        return name
+    } catch (error: Exception) {
+        runCatching { DocumentsContract.deleteDocument(resolver, destination) }
+        throw error
+    }
+}
 
 private fun readRecentLocalVideos(encoded: String): List<LocalVideoItem> =
     encoded.lineSequence().mapNotNull playlistLine@{ line ->
@@ -238,6 +270,7 @@ object LocalVideoScreen : Screen() {
         val navigator = LocalNavigator.currentOrThrow
         val context = LocalContext.current
         val playerPreferences = remember { Injekt.get<PlayerPreferences>() }
+        val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
         val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
         val permissionRequiredText = stringResource(TLMR.strings.local_video_permission_required)
 
@@ -255,6 +288,8 @@ object LocalVideoScreen : Screen() {
         var deleteDialogVisible by remember { mutableStateOf(false) }
         var renameDialogVisible by remember { mutableStateOf(false) }
         var detailsDialogVisible by remember { mutableStateOf(false) }
+        var copyDialogVisible by remember { mutableStateOf(false) }
+        var copyInProgress by remember { mutableStateOf(false) }
         var renameTargetUri by rememberSaveable { mutableStateOf<String?>(null) }
         var renameValue by rememberSaveable { mutableStateOf("") }
         var playlistRenameDialogVisible by remember { mutableStateOf(false) }
@@ -406,6 +441,29 @@ object LocalVideoScreen : Screen() {
             )
         }
 
+        if (copyDialogVisible) {
+            AlertDialog(
+                onDismissRequest = { if (!copyInProgress) copyDialogVisible = false },
+                title = { Text("Copy selected videos") },
+                text = { Text(if (manageTreeUri.isBlank()) "Grant access to a destination folder using the folder icon first." else "Copy " + selectedVideoUris.size + " selected item(s)? Original files will remain unchanged.") },
+                confirmButton = {
+                    TextButton(enabled = !copyInProgress && manageTreeUri.isNotBlank() && selectedVideoUris.isNotEmpty(), onClick = {
+                        val destination = runCatching { Uri.parse(manageTreeUri) }.getOrNull()
+                        val sources = videos.orEmpty().filter { it.uri.toString() in selectedVideoUris }
+                        if (destination == null || sources.isEmpty()) { context.toast("Choose a destination and select accessible videos"); return@TextButton }
+                        copyInProgress = true
+                        coroutineScope.launch {
+                            val result = withContext(Dispatchers.IO) { runCatching { sources.map { copyLocalVideoToTree(context.contentResolver, destination, it.uri, it.title) } } }
+                            copyInProgress = false
+                            copyDialogVisible = false
+                            result.onSuccess { selectedVideoUris = emptySet(); context.toast("Copied " + it.size + " file(s)") }
+                                .onFailure { error -> logcat(LogPriority.ERROR) { "Failed to copy local videos: " + error.message }; context.toast("Copy failed: " + (error.message ?: "destination unavailable")) }
+                        }
+                    }) { Text(if (copyInProgress) "Copying…" else "Copy") }
+                },
+                dismissButton = { TextButton(enabled = !copyInProgress, onClick = { copyDialogVisible = false }) { Text(stringResource(TLMR.strings.local_video_cancel)) } },
+            )
+        }
         if (renameDialogVisible) {
             AlertDialog(
                 onDismissRequest = { renameDialogVisible = false },
@@ -804,6 +862,9 @@ object LocalVideoScreen : Screen() {
                             }
                         }
                         if (selectedVideoUris.isNotEmpty()) {
+                            IconButton(onClick = { copyDialogVisible = true }) {
+                                Icon(Icons.Outlined.FolderOpen, contentDescription = "Copy selected videos")
+                            }
                             IconButton(onClick = { deleteDialogVisible = true }) {
                                 Icon(Icons.Outlined.Delete, contentDescription = "Delete selected videos")
                             }

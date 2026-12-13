@@ -446,7 +446,7 @@ internal fun TrackerLibraryScreen(
                                 if (entry.providers.isNotEmpty()) {
                                     Text(
                                         entry.providers.joinToString(" · ") { provider ->
-                                            "${provider.providerName}: ${provider.progress.toInt()}/" +
+                                            "${provider.providerName}: ${provider.progress.toString().removeSuffix(".0")}/" +
                                                 if (provider.totalUnits > 0) provider.totalUnits else "—"
                                         },
                                         style = MaterialTheme.typography.labelSmall,
@@ -495,7 +495,7 @@ internal fun TrackerLibraryScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Text(
-                                    "${entry.progress.toInt()} / ${entry.totalUnits} · ${(progressFraction * 100).toInt()}%",
+                                    "${entry.progress.toString().removeSuffix(".0")} / ${entry.totalUnits} · ${(progressFraction * 100).toInt()}%",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -508,7 +508,7 @@ internal fun TrackerLibraryScreen(
                             )
                         } else {
                             Text(
-                                "Progress: ${entry.progress.toInt()}",
+                                "Progress: ${entry.progress.toString().removeSuffix(".0")}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(top = DS.Spacing.sm),

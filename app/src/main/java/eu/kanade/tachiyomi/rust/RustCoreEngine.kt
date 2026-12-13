@@ -1282,6 +1282,52 @@ object RustCoreEngine {
         ascending: Boolean,
     ): IntArray = RustLibraryFallback.sortLibraryIndicesKotlin(titles, lastViewed, lastUpdate, unviewedCount, totalCount, latestUpload, fetchedAt, dateAdded, trackerScore, airingAt, sortType, ascending)
 
+    /**
+     * Orders backup entries with new records first and newest modified records first.
+     * Database access remains in Kotlin; Rust receives only primitive arrays.
+     */
+    fun sortBackupEntryIndices(
+        backupSourceIds: LongArray,
+        backupUrls: Array<String>,
+        backupModifiedAt: LongArray,
+        localSourceIds: LongArray,
+        localUrls: Array<String>,
+    ): IntArray {
+        if (backupSourceIds.isEmpty() || backupUrls.isEmpty()) return IntArray(0)
+        if (!isNativeActive) return sortBackupEntryIndicesKotlin(
+            backupSourceIds, backupUrls, backupModifiedAt, localSourceIds, localUrls,
+        )
+        return try {
+            nativeSortBackupEntryIndices(
+                backupSourceIds, backupUrls, backupModifiedAt, localSourceIds, localUrls,
+            )
+        } catch (_: UnsatisfiedLinkError) {
+            sortBackupEntryIndicesKotlin(
+                backupSourceIds, backupUrls, backupModifiedAt, localSourceIds, localUrls,
+            )
+        }
+    }
+
+    @VisibleForTesting
+    internal fun sortBackupEntryIndicesKotlin(
+        backupSourceIds: LongArray,
+        backupUrls: Array<String>,
+        backupModifiedAt: LongArray,
+        localSourceIds: LongArray,
+        localUrls: Array<String>,
+    ): IntArray {
+        val localKeys = localSourceIds.indices
+            .mapNotNull { index -> localUrls.getOrNull(index)?.let { localSourceIds[index] to it } }
+            .toHashSet()
+        return backupSourceIds.indices
+            .filter { it < backupUrls.size }
+            .sortedWith(
+                compareBy<Int> { (backupSourceIds[it] to backupUrls[it]) in localKeys }
+                    .thenByDescending { backupModifiedAt.getOrElse(it) { 0L } },
+            )
+            .toIntArray()
+    }
+
     fun filterLibraryCategoryIndices(
         categoryIds: LongArray,
         selectedCategoryId: Long,
@@ -3174,6 +3220,16 @@ object RustCoreEngine {
     @Keep
     @JvmStatic
     private external fun nativeParseLuaInvocation(property: String, value: String): Array<String>
+
+    @Keep
+    @JvmStatic
+    private external fun nativeSortBackupEntryIndices(
+        backupSourceIds: LongArray,
+        backupUrls: Array<String>,
+        backupModifiedAt: LongArray,
+        localSourceIds: LongArray,
+        localUrls: Array<String>,
+    ): IntArray
 
     @Keep
     @JvmStatic

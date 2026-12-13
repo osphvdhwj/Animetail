@@ -1051,6 +1051,7 @@ data object TrackingTab : VoyagerTab {
                                 snapshot = trackerLibrarySnapshot,
                                 onSync = screenModel::syncPendingTrackerChanges,
                                 onRetryFailure = screenModel::retryTrackerFailure,
+                                onRetryPermanentFailure = screenModel::retryPermanentTrackerFailure,
                                 onKeepLocalConflict = screenModel::keepLocalTrackerConflict,
                                 onAcceptRemoteConflict = screenModel::acceptRemoteTrackerConflict,
                             )

@@ -21,6 +21,7 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
         val treeUri = inputData.getString(KEY_TREE_URI)?.let(Uri::parse) ?: return Result.failure()
         val sources = inputData.getStringArray(KEY_SOURCE_URIS)?.map(Uri::parse)?.distinct().orEmpty()
         if (treeUri.scheme != "content" || sources.isEmpty()) return Result.failure()
+        val operation = inputData.getString(KEY_OPERATION) ?: OPERATION_COPY
         return try {
             journal("running", 0, sources.size, null, treeUri.toString(), sources.joinToString("\n") { it.toString() }, operation)
             setForegroundAsync(foregroundInfo(0, sources.size, "Preparing copy")).get()
@@ -33,7 +34,6 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
                 setProgressAsync(workDataOf(KEY_COMPLETED to completed.size, KEY_TOTAL to sources.size))
                 setForegroundAsync(foregroundInfo(completed.size, sources.size, completed.last())).get()
             }
-            val operation = inputData.getString(KEY_OPERATION) ?: OPERATION_COPY
             journal(
                 if (operation == OPERATION_MOVE) "awaiting_delete_consent" else "completed",
                 completed.size,

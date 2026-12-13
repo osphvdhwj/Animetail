@@ -37,17 +37,21 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Timer
@@ -55,11 +59,15 @@ import androidx.compose.material.icons.outlined.ZoomOutMap
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalRippleConfiguration
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -131,6 +139,9 @@ fun PlayerControls(
     modifier: Modifier = Modifier,
 ) {
     var showCastSheet by remember { mutableStateOf(false) }
+    val playerActivity = LocalContext.current as PlayerActivity
+    var localQueueItems by remember { mutableStateOf(playerActivity.getLocalPlaybackQueue()) }
+    var showLocalQueueSheet by remember { mutableStateOf(false) }
     val castState by castManager.castState.collectAsState()
 
     val spacing = MaterialTheme.padding
@@ -405,7 +416,8 @@ fun PlayerControls(
                 val aspectRatio by playerPreferences.aspectState().collectAsState()
                 val hasZoomBadge = kotlin.math.abs(videoZoomScale - 1f) > 0.03f
                 val hasSleepBadge = sleepTimerTimeRemaining > 0
-                val hasStatusBadges = hasZoomBadge || hasSleepBadge
+                val hasLocalQueue = localQueueItems.size > 1
+                val hasStatusBadges = hasZoomBadge || hasSleepBadge || hasLocalQueue
                 val areTopControlsVisible = controlsShown && !areControlsLocked
                 LaunchedEffect(currentPlayerUpdate, aspectRatio, isHoldingSpeed) {
                     if (currentPlayerUpdate is PlayerUpdates.None) return@LaunchedEffect
@@ -650,7 +662,7 @@ fun PlayerControls(
 
                 // Active feature badges (Zoom reset / Sleep Timer) — only rendered when active
                 AnimatedVisibility(
-                    visible = controlsShown && !areControlsLocked && (hasZoomBadge || hasSleepBadge),
+                    visible = controlsShown && !areControlsLocked && (hasZoomBadge || hasSleepBadge || hasLocalQueue),
                     enter = fadeIn(playerControlsEnterAnimationSpec()),
                     exit = fadeOut(playerControlsExitAnimationSpec()),
                     modifier = Modifier.constrainAs(statusBadges) {
@@ -684,6 +696,27 @@ fun PlayerControls(
                                             fontFamily = FontFamily.Monospace,
                                             fontWeight = FontWeight.SemiBold,
                                         ),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
+                        }
+                        if (hasLocalQueue) {
+                            ControlsSurface(
+                                shape = RoundedCornerShape(50),
+                                modifier = Modifier.clickable {
+                                    localQueueItems = playerActivity.getLocalPlaybackQueue()
+                                    showLocalQueueSheet = true
+                                },
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+                                    modifier = Modifier.padding(horizontal = DS.Spacing.md, vertical = DS.Spacing.compact),
+                                ) {
+                                    Text(
+                                        text = "Queue • ${localQueueItems.size}",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                         color = MaterialTheme.colorScheme.onSurface,
                                     )
                                 }
@@ -973,6 +1006,63 @@ fun PlayerControls(
             },
             onDismissRequest = { viewModel.showDialog(Dialogs.None) },
         )
+    }
+
+    if (showLocalQueueSheet) {
+        ModalBottomSheet(onDismissRequest = { showLocalQueueSheet = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = MaterialTheme.padding.medium)
+                    .padding(bottom = MaterialTheme.padding.large),
+            ) {
+                Text(
+                    text = "Playback queue",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(bottom = MaterialTheme.padding.small),
+                )
+                Text(
+                    text = "${localQueueItems.size} videos",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = MaterialTheme.padding.small),
+                )
+                LazyColumn(modifier = Modifier.heightIn(max = 440.dp)) {
+                    itemsIndexed(localQueueItems, key = { index, uri -> "$index:$uri" }) { index, uri ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = MaterialTheme.padding.extraSmall),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "${index + 1}. ${uri.lastPathSegment?.substringAfterLast('/') ?: uri}",
+                                modifier = Modifier.weight(1f),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            TextButton(
+                                enabled = index > 0,
+                                onClick = {
+                                    localQueueItems = playerActivity.moveLocalPlaybackQueueItem(index, index - 1)
+                                },
+                            ) { Text("↑") }
+                            TextButton(
+                                enabled = index < localQueueItems.lastIndex,
+                                onClick = {
+                                    localQueueItems = playerActivity.moveLocalPlaybackQueueItem(index, index + 1)
+                                },
+                            ) { Text("↓") }
+                            TextButton(
+                                onClick = {
+                                    localQueueItems = playerActivity.removeLocalPlaybackQueueItem(index)
+                                    if (localQueueItems.isEmpty()) showLocalQueueSheet = false
+                                },
+                            ) { Text("Remove") }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     if (showCastSheet) {

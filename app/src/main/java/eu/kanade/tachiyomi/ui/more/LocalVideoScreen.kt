@@ -91,7 +91,7 @@ import tachiyomi.presentation.core.util.secondaryItemAlpha
 private const val RECENT_FOLDER_FILTER = "\u0000recent"
 
 private fun readRecentLocalVideos(encoded: String): List<LocalVideoItem> =
-    encoded.lineSequence().mapNotNull { line ->
+    encoded.lineSequence().mapNotNull playlistLine@{ line ->
         val parts = line.split('|')
         if (parts.size != 3) return@mapNotNull null
         runCatching {
@@ -127,11 +127,11 @@ private data class LocalMediaPlaylist(val name: String, val items: List<LocalVid
 private fun readLocalMediaPlaylists(encoded: String): List<LocalMediaPlaylist> =
     encoded.lineSequence().mapNotNull { line ->
         val parts = line.split('|')
-        if (parts.size != 2) return@mapNotNull null
+        if (parts.size != 2) return@playlistLine null
         runCatching {
-            val items = parts[1].split(';').mapNotNull { item ->
+            val items = parts[1].split(';').mapNotNull itemEntry@{ item ->
                 val fields = item.split(',')
-                if (fields.size != 2) return@mapNotNull null
+                if (fields.size != 2) return@itemEntry null
                 LocalVideoItem(
                     uri = Uri.parse(Uri.decode(fields[0])),
                     title = Uri.decode(fields[1]),
@@ -370,11 +370,11 @@ object LocalVideoScreen : Screen() {
                             DropdownMenu(expanded = folderMenuExpanded, onDismissRequest = { folderMenuExpanded = false }) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(TLMR.strings.local_video_all_folders)) },
-                                    onClick = { selectedFolder = null; folderMenuExpanded = false },
+                                    onClick = { selectedFolder = null; selectedPlaylist = null; folderMenuExpanded = false },
                                 )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(TLMR.strings.local_video_recently_played)) },
-                                    onClick = { selectedFolder = RECENT_FOLDER_FILTER; folderMenuExpanded = false },
+                                    onClick = { selectedFolder = RECENT_FOLDER_FILTER; selectedPlaylist = null; folderMenuExpanded = false },
                                 )
                                 savedPlaylists.forEach { playlist ->
                                     DropdownMenuItem(
@@ -391,7 +391,7 @@ object LocalVideoScreen : Screen() {
                                 videos.orEmpty().mapNotNull { it.folderName }.distinct().sorted().forEach { folder ->
                                     DropdownMenuItem(
                                         text = { Text(folder) },
-                                        onClick = { selectedFolder = folder; folderMenuExpanded = false },
+                                        onClick = { selectedFolder = folder; selectedPlaylist = null; folderMenuExpanded = false },
                                     )
                                 }
                             }

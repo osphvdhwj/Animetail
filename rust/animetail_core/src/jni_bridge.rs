@@ -762,6 +762,22 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeFormat
 
 
 #[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeNormalizeLocalMediaPlaylistName<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    name: JString<'local>,
+) -> jstring {
+    catch_unwind(AssertUnwindSafe(|| {
+        let Some(input) = extract_jstring(&mut env, &name) else {
+            return env.new_string("").map(|value| value.into_raw()).unwrap_or(std::ptr::null_mut());
+        };
+        let normalized = crate::local_media_playlist::normalize_playlist_name(&input);
+        env.new_string(normalized).map(|value| value.into_raw()).unwrap_or(std::ptr::null_mut())
+    })).unwrap_or(std::ptr::null_mut())
+}
+
+
+#[no_mangle]
 pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeNormalizeLocalMediaPlaylists<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,

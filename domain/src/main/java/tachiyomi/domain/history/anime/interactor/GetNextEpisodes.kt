@@ -6,7 +6,7 @@ import tachiyomi.domain.history.anime.repository.AnimeHistoryRepository
 import tachiyomi.domain.items.episode.interactor.GetEpisodesByAnimeId
 import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.domain.items.episode.service.getEpisodeSort
-import eu.kanade.tachiyomi.rust.RustCoreEngine
+import eu.kanade.tachiyomi.core.common.rust.RustDomainBridge
 
 @Inject
 class GetNextEpisodes(
@@ -36,7 +36,7 @@ class GetNextEpisodes(
         val episodes = await(animeId, onlyUnseen)
         val currEpisodeIndex = episodes.indexOfFirst { it.id == fromEpisodeId }
         val fromEpisode = episodes.getOrNull(currEpisodeIndex)
-        val startIndex = RustCoreEngine.nextItemsStartIndex(
+        val startIndex = RustDomainBridge.nextItemsStartIndex(
             currentIndex = currEpisodeIndex,
             currentComplete = fromEpisode?.seen ?: false,
             onlyUnread = onlyUnseen,

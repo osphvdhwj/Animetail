@@ -13,7 +13,7 @@ pub fn next_items_start_index(current_index: i32, current_complete: bool, only_u
     if current_index < 0 {
         return 1.min(count);
     }
-    (current_index + i32::from(current_complete)).clamp(0, count)
+    (current_index + if current_complete { 1 } else { 0 }).clamp(0, count)
 }
 
 /// Returns the first unseen/unread item in the already-filtered order.

@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.rust
 
-import androidx.annotation.VisibleForTesting
 
 /** Pure Kotlin fallback classification for anime, movies, and manga media kinds. */
 internal object RustMediaKindFallback {

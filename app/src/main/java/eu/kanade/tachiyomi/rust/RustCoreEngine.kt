@@ -1573,17 +1573,9 @@ object RustCoreEngine {
         remoteVersions: LongArray,
         strictGt: Boolean = false,
     ): List<VersionMergeDecision> {
-        val raw = if (!isNativeActive) {
-            mergeVersionedKeyPairsKotlin(localKeys, localVersions, remoteKeys, remoteVersions, strictGt)
-        } else {
-            try {
-                nativeMergeVersionedKeyPairs(
-                    localKeys.toTypedArray(), localVersions, remoteKeys.toTypedArray(), remoteVersions, strictGt,
-                )
-            } catch (_: UnsatisfiedLinkError) {
-                mergeVersionedKeyPairsKotlin(localKeys, localVersions, remoteKeys, remoteVersions, strictGt)
-            }
-        }
+        val raw = nativeMergeVersionedKeyPairs(
+            localKeys.toTypedArray(), localVersions, remoteKeys.toTypedArray(), remoteVersions, strictGt,
+        )
         val out = ArrayList<VersionMergeDecision>(raw.size / 3)
         var i = 0
         while (i + 2 < raw.size) {
@@ -1800,21 +1792,9 @@ object RustCoreEngine {
         syncEnabled: Boolean,
         syncOnAppStart: Boolean,
     ): StartupPlan {
-        val raw = if (!isNativeActive) {
-            evaluateStartupPlanKotlin(
-                sdkInt, packageName, processName, isDebugBuild, verboseLogging, syncEnabled, syncOnAppStart,
-            )
-        } else {
-            try {
-                nativeEvaluateStartupPlan(
-                    sdkInt, packageName, processName, isDebugBuild, verboseLogging, syncEnabled, syncOnAppStart,
-                )
-            } catch (_: UnsatisfiedLinkError) {
-                evaluateStartupPlanKotlin(
-                    sdkInt, packageName, processName, isDebugBuild, verboseLogging, syncEnabled, syncOnAppStart,
-                )
-            }
-        }
+        val raw = nativeEvaluateStartupPlan(
+            sdkInt, packageName, processName, isDebugBuild, verboseLogging, syncEnabled, syncOnAppStart,
+        )
         return StartupPlan(
             useWebviewSuffix = raw.getOrElse(0) { 0 } == 1,
             installConscrypt = raw.getOrElse(1) { 0 } == 1,
@@ -1849,15 +1829,7 @@ object RustCoreEngine {
         isLowRam: Boolean,
         verboseLogging: Boolean,
     ): ImageLoaderStartupConfig {
-        val raw = if (!isNativeActive) {
-            evaluateImageLoaderConfigKotlin(animatorDurationScale, isLowRam, verboseLogging)
-        } else {
-            try {
-                nativeEvaluateImageLoaderConfig(animatorDurationScale, isLowRam, verboseLogging)
-            } catch (_: UnsatisfiedLinkError) {
-                evaluateImageLoaderConfigKotlin(animatorDurationScale, isLowRam, verboseLogging)
-            }
-        }
+        val raw = nativeEvaluateImageLoaderConfig(animatorDurationScale, isLowRam, verboseLogging)
         return ImageLoaderStartupConfig(
             crossfadeMs = raw.getOrElse(0) { 300 },
             allowRgb565 = raw.getOrElse(1) { 0 } == 1,
@@ -1951,12 +1923,7 @@ object RustCoreEngine {
         maxBytes: Int = 240,
         disallowNonAscii: Boolean = false,
     ): String {
-        if (!isNativeActive) return buildValidFilenameKotlin(origName, maxBytes, disallowNonAscii)
-        return try {
-            nativeBuildValidFilename(origName, maxBytes, disallowNonAscii)
-        } catch (_: UnsatisfiedLinkError) {
-            buildValidFilenameKotlin(origName, maxBytes, disallowNonAscii)
-        }
+        return nativeBuildValidFilename(origName, maxBytes, disallowNonAscii)
     }
 
     fun getMediaItemDirName(
@@ -1969,38 +1936,15 @@ object RustCoreEngine {
     ): String {
         val hasScanlator = scanlator != null
         val sc = scanlator ?: ""
-        if (!isNativeActive) {
-            return getMediaItemDirNameKotlin(
-                itemName,
-                hasScanlator,
-                sc,
-                itemUrl,
-                isManga,
-                includeHash,
-                disallowNonAscii,
-            )
-        }
-        return try {
-            nativeGetMediaItemDirName(
-                itemName,
-                hasScanlator,
-                sc,
-                itemUrl,
-                isManga,
-                includeHash,
-                disallowNonAscii,
-            )
-        } catch (_: UnsatisfiedLinkError) {
-            getMediaItemDirNameKotlin(
-                itemName,
-                hasScanlator,
-                sc,
-                itemUrl,
-                isManga,
-                includeHash,
-                disallowNonAscii,
-            )
-        }
+        return nativeGetMediaItemDirName(
+            itemName,
+            hasScanlator,
+            sc,
+            itemUrl,
+            isManga,
+            includeHash,
+            disallowNonAscii,
+        )
     }
 
     fun getValidMediaDirNames(
@@ -2013,38 +1957,15 @@ object RustCoreEngine {
     ): List<String> {
         val hasScanlator = scanlator != null
         val sc = scanlator ?: ""
-        if (!isNativeActive) {
-            return getValidMediaDirNamesKotlin(
-                itemName,
-                hasScanlator,
-                sc,
-                itemUrl,
-                isManga,
-                includeHash,
-                disallowNonAscii,
-            )
-        }
-        return try {
-            nativeGetValidMediaDirNames(
-                itemName,
-                hasScanlator,
-                sc,
-                itemUrl,
-                isManga,
-                includeHash,
-                disallowNonAscii,
-            ).toList()
-        } catch (_: UnsatisfiedLinkError) {
-            getValidMediaDirNamesKotlin(
-                itemName,
-                hasScanlator,
-                sc,
-                itemUrl,
-                isManga,
-                includeHash,
-                disallowNonAscii,
-            )
-        }
+        return nativeGetValidMediaDirNames(
+            itemName,
+            hasScanlator,
+            sc,
+            itemUrl,
+            isManga,
+            includeHash,
+            disallowNonAscii,
+        ).toList()
     }
 
     @VisibleForTesting
@@ -2238,24 +2159,10 @@ object RustCoreEngine {
         searchFilter: String,
         searchType: String,
     ): MainIntentResolution {
-        val raw = if (!isNativeActive) {
-            resolveMainIntentKotlin(
-                action, mimeType, dataScheme, dataHost, dataUri, hasVideoExt,
-                shortcutKind, hasMangaExtra, hasAnimeExtra, searchQuery, searchFilter, searchType,
-            )
-        } else {
-            try {
-                nativeResolveMainIntent(
-                    action, mimeType, dataScheme, dataHost, dataUri, hasVideoExt,
-                    shortcutKind, hasMangaExtra, hasAnimeExtra, searchQuery, searchFilter, searchType,
-                )
-            } catch (_: UnsatisfiedLinkError) {
-                resolveMainIntentKotlin(
-                    action, mimeType, dataScheme, dataHost, dataUri, hasVideoExt,
-                    shortcutKind, hasMangaExtra, hasAnimeExtra, searchQuery, searchFilter, searchType,
-                )
-            }
-        }
+        val raw = nativeResolveMainIntent(
+            action, mimeType, dataScheme, dataUri, dataHost, hasVideoExt,
+            shortcutKind, hasMangaExtra, hasAnimeExtra, searchQuery, searchFilter, searchType,
+        )
         val op = raw.firstOrNull()?.toIntOrNull() ?: 0
         return MainIntentResolution(opCode = op, args = raw.drop(1))
     }

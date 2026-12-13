@@ -15,8 +15,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerEntry
 import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerSnapshot
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerProviderCapabilities
+import eu.kanade.presentation.design.DS
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerSyncReport
 
 internal enum class TrackerWorkspacePage(val label: String) {
@@ -55,15 +56,40 @@ internal fun TrackerWorkspaceNavigation(
         modifier = modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(
+                horizontal = DS.Spacing.screenHorizontal,
+                vertical = DS.Spacing.xs,
+            ),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
     ) {
         TrackerWorkspacePage.entries.forEach { page ->
-            FilterChip(
-                selected = selected == page,
+            val isSelected = selected == page
+            Surface(
                 onClick = { onSelect(page) },
-                label = { Text(page.label) },
-            )
+                shape = DS.radiusPill,
+                color = if (isSelected) {
+                    MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                },
+                contentColor = if (isSelected) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                tonalElevation = DS.elevationNone,
+            ) {
+                Text(
+                    text = page.label,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                    modifier = Modifier.padding(
+                        horizontal = DS.Spacing.segmentedHorizontal,
+                        vertical = DS.Spacing.segmentedVertical,
+                    ),
+                    maxLines = 1,
+                )
+            }
         }
     }
 }

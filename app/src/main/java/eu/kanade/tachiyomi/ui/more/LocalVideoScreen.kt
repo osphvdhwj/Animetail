@@ -47,6 +47,7 @@ import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.VideoLibrary
@@ -253,6 +254,7 @@ object LocalVideoScreen : Screen() {
         var playlistDialogVisible by remember { mutableStateOf(false) }
         var deleteDialogVisible by remember { mutableStateOf(false) }
         var renameDialogVisible by remember { mutableStateOf(false) }
+        var detailsDialogVisible by remember { mutableStateOf(false) }
         var renameTargetUri by rememberSaveable { mutableStateOf<String?>(null) }
         var renameValue by rememberSaveable { mutableStateOf("") }
         var playlistRenameDialogVisible by remember { mutableStateOf(false) }
@@ -366,6 +368,43 @@ object LocalVideoScreen : Screen() {
         }
 
         val activePlaylist = savedPlaylists.firstOrNull { it.name == selectedPlaylist }
+        val detailsVideo = videos.orEmpty().firstOrNull { it.uri.toString() in selectedVideoUris }
+
+        if (detailsDialogVisible && detailsVideo != null) {
+            val extension = detailsVideo.title.substringAfterLast('.', "").takeIf { it.isNotBlank() }
+            val mimeType = runCatching { context.contentResolver.getType(detailsVideo.uri) }.getOrNull()
+            val dateAdded = detailsVideo.dateAddedSeconds.takeIf { it > 0 }?.let {
+                java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it * 1000L))
+            } ?: "Unknown"
+            AlertDialog(
+                onDismissRequest = { detailsDialogVisible = false },
+                title = { Text("File details") },
+                text = {
+                    Column(modifier = Modifier.heightIn(max = 420.dp)) {
+                        val details = listOf(
+                            "Name" to detailsVideo.title,
+                            "Location" to (detailsVideo.filePath ?: detailsVideo.folderName ?: "Unavailable for this file"),
+                            "Folder" to (detailsVideo.folderName ?: "Unknown"),
+                            "Format" to (extension?.uppercase() ?: mimeType ?: "Unknown"),
+                            "MIME type" to (mimeType ?: "Unknown"),
+                            "Size" to detailsVideo.sizeBytes.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) }.orEmpty().ifBlank { "Unknown" },
+                            "Duration" to detailsVideo.durationMs.takeIf { it > 0 }?.let { DateUtils.formatElapsedTime(it / 1000) }.orEmpty().ifBlank { "Unknown" },
+                            "Date added" to dateAdded,
+                            "Source" to detailsVideo.uri.scheme.orEmpty().ifBlank { "Unknown" },
+                        )
+                        details.forEach { (label, value) ->
+                            Column(modifier = Modifier.fillMaxWidth().padding(vertical = MaterialTheme.padding.extraSmall)) {
+                                Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(value, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { detailsDialogVisible = false }) { Text("Close") }
+                },
+            )
+        }
 
         if (renameDialogVisible) {
             AlertDialog(
@@ -748,6 +787,9 @@ object LocalVideoScreen : Screen() {
                             Icon(Icons.Outlined.Folder, contentDescription = "Grant folder management access")
                         }
                         if (selectedVideoUris.size == 1) {
+                            IconButton(onClick = { detailsDialogVisible = true }) {
+                                Icon(Icons.Outlined.Info, contentDescription = "Show selected video details")
+                            }
                             IconButton(onClick = {
                                 val selected = videos.orEmpty().firstOrNull { it.uri.toString() in selectedVideoUris }
                                 if (selected != null && selected.uri.authority == MediaStore.AUTHORITY) {

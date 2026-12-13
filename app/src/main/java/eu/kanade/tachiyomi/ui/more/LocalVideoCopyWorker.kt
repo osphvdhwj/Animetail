@@ -22,11 +22,12 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
         val sources = inputData.getStringArray(KEY_SOURCE_URIS)?.map(Uri::parse)?.distinct().orEmpty()
         if (treeUri.scheme != "content" || sources.isEmpty()) return Result.failure()
         return try {
+            journal("running", 0, sources.size, null, treeUri.toString(), sources.joinToString("\n") { it.toString() }, operation)
             setForegroundAsync(foregroundInfo(0, sources.size, "Preparing copy")).get()
             cleanupAbandonedPartials(applicationContext.contentResolver, treeUri)
             val completed = mutableListOf<String>()
             sources.forEachIndexed { index, source ->
-                journal("running", index, sources.size, null)
+                journal("running", index, sources.size, null, treeUri.toString(), sources.joinToString("\n") { it.toString() }, operation)
                 if (isStopped) return Result.retry()
                 completed += copyOne(applicationContext.contentResolver, treeUri, source)
                 setProgressAsync(workDataOf(KEY_COMPLETED to completed.size, KEY_TOTAL to sources.size))
@@ -40,6 +41,7 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
                 null,
                 treeUri.toString(),
                 sources.joinToString("\n") { it.toString() },
+                operation,
             )
             Result.success(workDataOf(
                 KEY_COMPLETED to completed.size,
@@ -82,12 +84,17 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
         error: String?,
         treeUri: String = "",
         sourceUris: String = "",
+        operation: String = "",
     ) {
-        applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+        val preferences = applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val editor = preferences.edit()
             .putString("state", state).putInt("completed", completed).putInt("total", total)
-            .putString("error", error).putString("tree_uri", treeUri)
-            .putString("source_uris", sourceUris)
-            .putLong("updated_at", System.currentTimeMillis()).apply()
+            .putString("error", error)
+            .putLong("updated_at", System.currentTimeMillis())
+        if (treeUri.isNotBlank()) editor.putString("tree_uri", treeUri)
+        if (sourceUris.isNotBlank()) editor.putString("source_uris", sourceUris)
+        if (operation.isNotBlank()) editor.putString("operation", operation)
+        editor.apply()
     }
 
     private fun copyOne(resolver: ContentResolver, treeUri: Uri, sourceUri: Uri): String {

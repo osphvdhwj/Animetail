@@ -40,25 +40,6 @@ object RustCoreEngine {
     internal fun findNextUnseenIndexKotlin(seenFlags: IntArray, descending: Boolean): Int =
         if (descending) seenFlags.indexOfLast { it == 0 } else seenFlags.indexOfFirst { it == 0 }
 
-    /** Returns the first next-chapter/episode index using the shared Rust navigation policy. */
-    fun nextItemsStartIndex(currentIndex: Int, currentComplete: Boolean, onlyUnread: Boolean, itemCount: Int): Int {
-        val count = itemCount.coerceAtLeast(0)
-        if (!isNativeActive) return nextItemsStartIndexKotlin(currentIndex, currentComplete, onlyUnread, count)
-        return try {
-            nativeNextItemsStartIndex(currentIndex, currentComplete, onlyUnread, count)
-        } catch (_: UnsatisfiedLinkError) {
-            nextItemsStartIndexKotlin(currentIndex, currentComplete, onlyUnread, count)
-        }
-    }
-
-    @VisibleForTesting
-    internal fun nextItemsStartIndexKotlin(currentIndex: Int, currentComplete: Boolean, onlyUnread: Boolean, itemCount: Int): Int {
-        val count = itemCount.coerceAtLeast(0)
-        if (onlyUnread) return currentIndex.coerceAtLeast(0).coerceAtMost(count)
-        if (currentIndex < 0) return 1.coerceAtMost(count)
-        return (currentIndex + if (currentComplete) 1 else 0).coerceIn(0, count)
-    }
-
     /** Parses Anime library query tokens in Rust; returns positive UTF-16 length and exclusions. */
     fun parseLibrarySearchTokens(query: String): Pair<Int, List<String>> {
         if (!isNativeActive) return parseLibrarySearchTokensKotlin(query)
@@ -3303,9 +3284,6 @@ object RustCoreEngine {
     @JvmStatic
     private external fun nativeParseLibrarySearchTokens(query: String): Array<String>
 
-    @Keep
-    @JvmStatic
-    private external fun nativeNextItemsStartIndex(currentIndex: Int, currentComplete: Boolean, onlyUnread: Boolean, itemCount: Int): Int
 
     @Keep
     @JvmStatic

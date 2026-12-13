@@ -778,7 +778,7 @@ class LocalTrackingStore(context: Context) {
         )
     }
 
-    /** Persist a provider-wide sync preference. Disabling also cancels its unsent writes. */
+    /** Persist a provider-wide sync preference without discarding queued local edits. */
     suspend fun setProviderSyncEnabled(trackerId: Long, enabled: Boolean): LocalTrackerSnapshot =
         mutate { current ->
             val now = System.currentTimeMillis()
@@ -791,7 +791,6 @@ class LocalTrackingStore(context: Context) {
                         modifiedAt = if (entry.providers.any { it.trackerId == trackerId }) now else entry.modifiedAt,
                     )
                 },
-                pendingChanges = if (enabled) current.pendingChanges else current.pendingChanges.filterNot { it.trackerId == trackerId },
                 updatedAt = now,
             )
         }

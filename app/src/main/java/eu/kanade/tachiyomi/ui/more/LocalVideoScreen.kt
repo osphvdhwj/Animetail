@@ -67,6 +67,9 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.ui.player.PlayerActivity
+import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 import eu.kanade.tachiyomi.ui.player.PlayerPermissionHelper
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.Dispatchers
@@ -80,11 +83,11 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.secondaryItemAlpha
 
-private enum class LocalVideoSortOrder(val label: String) {
-    RECENT("Recently added"),
-    NAME("Name"),
-    DURATION("Duration"),
-    SIZE("File size"),
+private enum class LocalVideoSortOrder(val key: String, val label: String) {
+    RECENT("recent", "Recently added"),
+    NAME("name", "Name"),
+    DURATION("duration", "Duration"),
+    SIZE("size", "File size"),
 }
 
 /** A video (or audio file) indexed by MediaStore that can be opened in the player. */
@@ -146,6 +149,7 @@ object LocalVideoScreen : Screen() {
     override fun Content() {
         val navigator = LocalNavigator.currentOrThrow
         val context = LocalContext.current
+        val playerPreferences = remember { Injekt.get<PlayerPreferences>() }
         val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
         val permissionRequiredText = stringResource(TLMR.strings.local_video_permission_required)
 
@@ -156,9 +160,14 @@ object LocalVideoScreen : Screen() {
         var pendingPickAfterPermission by remember { mutableStateOf(false) }
         var searchVisible by rememberSaveable { mutableStateOf(false) }
         var searchQuery by rememberSaveable { mutableStateOf("") }
-        var gridView by rememberSaveable { mutableStateOf(false) }
+        var gridView by rememberSaveable { mutableStateOf(playerPreferences.localVideoGridView().get()) }
         var sortMenuExpanded by remember { mutableStateOf(false) }
-        var sortOrder by rememberSaveable { mutableStateOf(LocalVideoSortOrder.RECENT) }
+        var sortOrder by rememberSaveable {
+            mutableStateOf(
+                LocalVideoSortOrder.entries.firstOrNull { it.key == playerPreferences.localVideoSortOrder().get() }
+                    ?: LocalVideoSortOrder.RECENT,
+            )
+        }
 
         val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) {
@@ -208,7 +217,10 @@ object LocalVideoScreen : Screen() {
                         IconButton(onClick = { searchVisible = !searchVisible; if (!searchVisible) searchQuery = "" }) {
                             Icon(Icons.Outlined.Search, contentDescription = "Search videos")
                         }
-                        IconButton(onClick = { gridView = !gridView }) {
+                        IconButton(onClick = {
+                            gridView = !gridView
+                            playerPreferences.localVideoGridView().set(gridView)
+                        }) {
                             Icon(
                                 if (gridView) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.GridView,
                                 contentDescription = if (gridView) "List view" else "Grid view",
@@ -222,7 +234,11 @@ object LocalVideoScreen : Screen() {
                                 LocalVideoSortOrder.entries.forEach { order ->
                                     DropdownMenuItem(
                                         text = { Text(order.label) },
-                                        onClick = { sortOrder = order; sortMenuExpanded = false },
+                                        onClick = {
+                                            sortOrder = order
+                                            playerPreferences.localVideoSortOrder().set(order.key)
+                                            sortMenuExpanded = false
+                                        },
                                     )
                                 }
                             }

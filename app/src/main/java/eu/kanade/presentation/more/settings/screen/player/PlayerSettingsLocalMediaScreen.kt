@@ -32,6 +32,10 @@ object PlayerSettingsLocalMediaScreen : Screen(), SearchableSettings {
                         preference = preferences.localVideoGridView(),
                         title = stringResource(TLMR.strings.local_video_default_grid),
                     ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.localVideoResumePlaybackEnabled(),
+                        title = stringResource(TLMR.strings.local_video_resume_playback),
+                    ),
                     Preference.PreferenceItem.ListPreference(
                         preference = preferences.localVideoSortOrder(),
                         entries = persistentMapOf(

@@ -350,6 +350,30 @@ class LocalTrackingStore(context: Context) {
         }
     }
 
+    /** Saves the Tracker edit dialog as one atomic local-only update. */
+    suspend fun updateLocalEntry(
+        entryId: String,
+        status: String,
+        score: Double,
+        notes: String,
+        tags: List<String>,
+    ): LocalTrackerSnapshot = mutate { current ->
+        val now = System.currentTimeMillis()
+        val safeScore = score.takeIf { it.isFinite() }?.coerceIn(0.0, 10.0)
+        current.copy(
+            entries = current.entries.map { entry ->
+                if (entry.id != entryId) entry else entry.copy(
+                    status = status.ifBlank { entry.status },
+                    score = safeScore ?: entry.score,
+                    notes = notes,
+                    tags = tags.map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
+                    modifiedAt = now,
+                )
+            },
+            updatedAt = now,
+        )
+    }
+
     /** Updates private local-only fields; notes and tags are never sent to providers. */
     suspend fun updateLocalDetails(
         entryId: String,

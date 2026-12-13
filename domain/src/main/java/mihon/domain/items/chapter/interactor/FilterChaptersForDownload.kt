@@ -1,5 +1,7 @@
 package mihon.domain.items.chapter.interactor
 
+import eu.kanade.tachiyomi.core.common.rust.RustDomainBridge
+
 import dev.zacsweers.metro.Inject
 import tachiyomi.domain.category.manga.interactor.GetMangaCategories
 import tachiyomi.domain.download.service.DownloadPreferences

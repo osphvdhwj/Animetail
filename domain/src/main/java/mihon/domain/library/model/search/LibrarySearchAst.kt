@@ -72,8 +72,6 @@ sealed interface QueryNode {
             val tokens = LibrarySearchLexer.tokenize(query)
             return LibrarySearchParser(tokens).parse()
         }
-    }
-
 
         private fun parseWithRust(query: String): QueryNode? {
             val records = RustDomainBridge.parseLibrarySearchQueryOrNull(query) ?: return null
@@ -108,6 +106,7 @@ sealed interface QueryNode {
             }
             return stack.singleOrNull()
         }
+    }
 }
 
 data class AndNode(val children: List<QueryNode>) : QueryNode

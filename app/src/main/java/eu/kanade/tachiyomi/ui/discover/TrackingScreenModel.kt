@@ -416,8 +416,12 @@ class TrackingScreenModel(
 
             val page1 = trackerManager.aniList.getAiringSchedule(startTime, endTime, page = 1)
             val page2 = if (page1.size >= 40) {
-                runCatching { trackerManager.aniList.getAiringSchedule(startTime, endTime, page = 2) }
-                    .getOrDefault(emptyList())
+                try {
+                    trackerManager.aniList.getAiringSchedule(startTime, endTime, page = 2)
+                } catch (error: Throwable) {
+                    if (error is kotlinx.coroutines.CancellationException) throw error
+                    emptyList()
+                }
             } else {
                 emptyList()
             }

@@ -877,6 +877,7 @@ internal fun TrackerSyncScreen(
     snapshot: LocalTrackerSnapshot,
     onSync: () -> Unit,
     onRetryFailure: (String) -> Unit,
+    onRetryPermanentFailure: (String) -> Unit,
     onKeepLocalConflict: (String) -> Unit,
     onAcceptRemoteConflict: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -1117,8 +1118,16 @@ internal fun TrackerSyncScreen(
                                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                             }
                             if (change.lastError != null) {
-                                TextButton(onClick = { onRetryFailure(change.id) }) {
-                                    Text(if (change.permanentFailure) "Retry this update" else "Retry now")
+                                TextButton(
+                                    onClick = {
+                                        if (change.permanentFailure) {
+                                            onRetryPermanentFailure(change.id)
+                                        } else {
+                                            onRetryFailure(change.id)
+                                        }
+                                    },
+                                ) {
+                                    Text(if (change.permanentFailure) "Retry after fixing issue" else "Retry now")
                                 }
                             }
                         }

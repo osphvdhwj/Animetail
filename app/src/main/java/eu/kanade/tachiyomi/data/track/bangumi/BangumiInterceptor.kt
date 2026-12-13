@@ -20,16 +20,29 @@ class BangumiInterceptor(private val bangumi: Bangumi) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val originalRequest = chain.request()
 
-        var currAuth: BGMOAuth = oauth ?: throw Exception("Not authenticated with Bangumi")
+        var currAuth: BGMOAuth = oauth
+            ?: throw java.io.IOException("Not authenticated with Bangumi")
 
         if (currAuth.isExpired()) {
-            val response = chain.proceed(BangumiApi.refreshTokenRequest(currAuth.refreshToken!!))
-            if (response.isSuccessful) {
-                currAuth = json.decodeFromString<BGMOAuth>(response.body.string())
-                newAuth(currAuth)
-            } else {
-                response.close()
+            val refreshToken = currAuth.refreshToken
+                .takeIf { it.isNotBlank() }
+                ?: throw java.io.IOException("Bangumi refresh token is unavailable")
+
+            val refreshedAuth = chain.proceed(BangumiApi.refreshTokenRequest(refreshToken)).use { response ->
+                if (!response.isSuccessful) {
+                    throw java.io.IOException("Bangumi token refresh failed: HTTP ${response.code}")
+                }
+
+                try {
+                    json.decodeFromString<BGMOAuth>(response.body.string())
+                } catch (e: Exception) {
+                    throw java.io.IOException("Bangumi returned an invalid refreshed token", e)
+                }
             }
+
+            newAuth(refreshedAuth)
+            currAuth = oauth
+                ?: throw java.io.IOException("Bangumi refreshed token was not saved")
         }
 
         return originalRequest.newBuilder()
@@ -37,9 +50,7 @@ class BangumiInterceptor(private val bangumi: Bangumi) : Interceptor {
                 "User-Agent",
                 "Animetailapp/Animetail/v${BuildConfig.VERSION_NAME} (Android) (https://github.com/Animetailapp/Animetail)",
             )
-            .apply {
-                addHeader("Authorization", "Bearer ${currAuth.accessToken}")
-            }
+            .header("Authorization", "Bearer ${currAuth.accessToken}")
             .build()
             .let(chain::proceed)
     }

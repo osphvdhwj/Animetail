@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.rust
 
-import androidx.annotation.VisibleForTesting
 
 /** Deterministic JVM fallbacks for playback timeline, skip, loop, and video aspect decisions. */
 internal object RustPlaybackFallback {

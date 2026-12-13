@@ -270,6 +270,7 @@ class MyAnimeList(id: Long) :
             trackPreferences.trackAuthExpired(this).set(false)
         } catch (e: Throwable) {
             interceptor.setAuth(previousOAuth)
+            if (e is kotlinx.coroutines.CancellationException) throw e
         }
     }
 

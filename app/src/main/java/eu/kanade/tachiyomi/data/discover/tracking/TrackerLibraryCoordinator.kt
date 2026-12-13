@@ -858,7 +858,8 @@ class TrackerLibraryCoordinator(
         val snapshot = store.refresh()
         val changes = store.pendingChanges()
 
-        for (change in changes) {
+        for (queuedChange in changes) {
+            var change = queuedChange
             val entry = snapshot.entries.firstOrNull { it.id == change.entryId }
             val provider = entry?.providers?.firstOrNull { it.trackerId == change.trackerId }
             if (entry == null || provider == null) {
@@ -883,6 +884,12 @@ class TrackerLibraryCoordinator(
                 waiting++
                 disconnected++
                 continue
+            }
+            if (change.lastError?.contains("Reconnect the account to resume sync.") == true) {
+                // Authentication may have been restored outside this screen model. Resume
+                // this exact queued revision immediately instead of waiting for its old deadline.
+                store.resumeDeferredChange(change)
+                change = change.copy(lastError = null, nextAttemptAt = 0L)
             }
             if (change.nextAttemptAt > now) {
                 waiting++

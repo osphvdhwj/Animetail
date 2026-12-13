@@ -1201,12 +1201,29 @@ internal fun TrackerSyncScreen(
                 if (visibleHistory.isEmpty()) {
                     item(key = "history_empty") {
                         Column(Modifier.fillMaxWidth().padding(vertical = DS.Spacing.xxl)) {
-                            Text("No sync activity yet", style = MaterialTheme.typography.titleSmall)
                             Text(
-                                "Successful and failed provider updates will be recorded here. The history is stored locally.",
+                                if (snapshot.syncHistory.isEmpty()) "No sync activity yet" else "No matching activity",
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                if (snapshot.syncHistory.isEmpty()) {
+                                    "Successful and failed provider updates will be recorded here. The history is stored locally."
+                                } else {
+                                    "Try another service or outcome filter to see more sync events."
+                                },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            if (snapshot.syncHistory.isNotEmpty() &&
+                                (selectedProvider != "ALL" || selectedOutcome != "ALL")
+                            ) {
+                                TextButton(onClick = {
+                                    selectedProvider = "ALL"
+                                    selectedOutcome = "ALL"
+                                }) {
+                                    Text("Clear history filters")
+                                }
+                            }
                         }
                     }
                 } else {

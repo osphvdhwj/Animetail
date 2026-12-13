@@ -11,7 +11,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,12 +45,10 @@ import eu.kanade.presentation.design.DS
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import eu.kanade.domain.track.service.TrackSyncEngine.SyncProgressState
+import eu.kanade.presentation.track.components.TrackLogoIcon
 import eu.kanade.tachiyomi.data.track.Tracker
 
 data class TrackerStatusItem(
@@ -92,7 +89,7 @@ fun UniversalTrackerSyncDashboard(
     Surface(
         shape = DS.radiusBento,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 1.dp,
+        tonalElevation = DS.elevationLow,
         modifier = modifier
             .fillMaxWidth()
             .padding(DS.Spacing.lg)
@@ -227,19 +224,10 @@ private fun TrackerStatusRow(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(DS.Size.compactIconContainer)
-                        .clip(DS.radiusMedium)
-                        .background(Color(item.tracker.getLogoColor()))
-                        .padding(DS.Spacing.xs),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Image(
-                        painter = painterResource(item.tracker.getLogo()),
-                        contentDescription = item.tracker.name,
-                    )
-                }
+                TrackLogoIcon(
+                    tracker = item.tracker,
+                    size = DS.Size.compactIconContainer,
+                )
 
                 Spacer(modifier = Modifier.width(DS.Spacing.md))
 

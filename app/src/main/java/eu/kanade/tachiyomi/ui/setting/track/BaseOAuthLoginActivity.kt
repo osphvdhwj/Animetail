@@ -6,6 +6,7 @@ import android.os.Bundle
 import dev.zacsweers.metro.HasMemberInjections
 import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.data.track.TrackerManager
+import eu.kanade.tachiyomi.data.discover.tracking.scheduleTrackerSync
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.util.view.setComposeContent
@@ -31,6 +32,9 @@ abstract class BaseOAuthLoginActivity : BaseActivity() {
     }
 
     internal fun returnToSettings() {
+        // OAuth callbacks update credentials outside the Tracker screen; wake the durable
+        // queue here so reconnects resume deferred changes without requiring screen reopen.
+        scheduleTrackerSync(this)
         finish()
 
         val intent = Intent(this, MainActivity::class.java).apply {

@@ -1101,20 +1101,65 @@ fun PlayerControls(
                                 .padding(vertical = MaterialTheme.padding.extraSmall, horizontal = MaterialTheme.padding.extraSmall),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(
-                                text = buildString {
-                                    append(if (isCurrent) "▶ " else "")
-                                    append(index + 1)
-                                    append(". ")
-                                    append(uri.lastPathSegment?.substringAfterLast('/') ?: uri)
-                                    if (isCurrent) append("  •  Playing")
-                                },
+                            Column(
                                 modifier = Modifier.weight(1f),
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                            )
+                                verticalArrangement = Arrangement.spacedBy(3.dp),
+                            ) {
+                                Text(
+                                    text = buildString {
+                                        append(if (isCurrent) "▶ " else "")
+                                        append(index + 1)
+                                        append(". ")
+                                        append(uri.lastPathSegment?.substringAfterLast('/') ?: uri)
+                                    },
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                )
+                                val fileExtension = uri.lastPathSegment
+                                    ?.substringAfterLast('.', "")
+                                    ?.takeIf { it.isNotBlank() }
+                                    ?.uppercase()
+                                Text(
+                                    text = buildString {
+                                        append(if (isCurrent) "Playing" else "Local video")
+                                        if (fileExtension != null) append(" • ").append(fileExtension)
+                                        if (isCurrent && duration > 0f) {
+                                            append(" • ")
+                                            append(DateUtils.formatElapsedTime(position.toLong().coerceAtLeast(0)))
+                                            append(" / ")
+                                            append(DateUtils.formatElapsedTime(duration.toLong().coerceAtLeast(0)))
+                                        }
+                                    },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                if (isCurrent && duration > 0f) {
+                                    val queueProgress = (position / duration).coerceIn(0f, 1f)
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 3.dp)
+                                            .background(
+                                                MaterialTheme.colorScheme.surfaceVariant,
+                                                RoundedCornerShape(50),
+                                            ),
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth(queueProgress)
+                                                .heightIn(min = 3.dp)
+                                                .background(
+                                                    MaterialTheme.colorScheme.primary,
+                                                    RoundedCornerShape(50),
+                                                ),
+                                        )
+                                    }
+                                }
+                            }
                             TextButton(
                                 enabled = index > 0,
                                 onClick = {

@@ -351,6 +351,7 @@ internal fun TrackerLibraryScreen(
             (
                 query.isBlank() ||
                     entry.title.contains(query, ignoreCase = true) ||
+                    entry.alternateTitles.any { it.contains(query, ignoreCase = true) } ||
                     entry.tags.any { it.contains(query, true) } ||
                     entry.notes.contains(query, ignoreCase = true) ||
                     entry.providers.any { it.providerName.contains(query, ignoreCase = true) }
@@ -365,7 +366,12 @@ internal fun TrackerLibraryScreen(
                             entry.status.equals(selectedStatus, true)
                         }
                     ) &&
-                (selectedType == "ALL" || entry.mediaType.equals(selectedType, true))
+                (
+                    selectedType == "ALL" ||
+                        entry.mediaType.equals(selectedType, true) ||
+                        (selectedType == "ANIME" && entry.mediaType.equals("TV_ANIME", true)) ||
+                        (selectedType == "MANGA" && entry.mediaType.equals("NOVEL", true))
+                )
         }
         if (visible.isEmpty()) {
             Column(Modifier.fillMaxSize().weight(1f).padding(DS.Spacing.xxl), verticalArrangement = Arrangement.Center) {

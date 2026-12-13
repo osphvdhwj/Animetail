@@ -221,10 +221,7 @@ object RustCoreEngine {
         return result
     }
 
-    /**
-     * Batch-parses episode (`isAnime = true`) or chapter (`isAnime = false`) numbers in a single
-     * Rust JNI pass, falling back to [EpisodeRecognition] / [ChapterRecognition] on JVM/unsupported ABIs.
-     */
+    /** Batch-parses episode or chapter numbers in one Rust JNI call. */
     fun batchParseEntryNumbers(
         mediaTitle: String,
         entryNames: List<String>,
@@ -232,31 +229,19 @@ object RustCoreEngine {
         isAnime: Boolean,
     ): DoubleArray {
         if (entryNames.isEmpty()) return DoubleArray(0)
-        if (!isNativeActive) {
-            return batchParseEntryNumbersKotlin(mediaTitle, entryNames, existingNumbers, isAnime)
-        }
-        return try {
-            nativeBatchParseEntryNumbers(
-                mediaTitle = mediaTitle,
-                entryNames = entryNames.toTypedArray(),
-                existingNumbers = existingNumbers,
-                isAnime = isAnime,
-            )
-        } catch (_: UnsatisfiedLinkError) {
-            batchParseEntryNumbersKotlin(mediaTitle, entryNames, existingNumbers, isAnime)
-        }
+        return nativeBatchParseEntryNumbers(
+            mediaTitle = mediaTitle,
+            entryNames = entryNames.toTypedArray(),
+            existingNumbers = existingNumbers,
+            isAnime = isAnime,
+        )
     }
 
 
-    /** Parses a season number through Rust, retaining the existing domain parser as JVM fallback. */
+    /** Parses a season number through Rust. */
     fun parseSeasonNumber(animeTitle: String, seasonName: String, seasonNumber: Double? = null): Double {
         if (seasonNumber != null && (seasonNumber == -2.0 || seasonNumber > -1.0)) return seasonNumber
-        if (!isNativeActive) return parseSeasonNumberKotlin(animeTitle, seasonName, seasonNumber)
-        return try {
-            nativeParseSeasonNumber(animeTitle, seasonName, seasonNumber ?: -1.0)
-        } catch (_: UnsatisfiedLinkError) {
-            parseSeasonNumberKotlin(animeTitle, seasonName, seasonNumber)
-        }
+        return nativeParseSeasonNumber(animeTitle, seasonName, seasonNumber ?: -1.0)
     }
 
     @VisibleForTesting
@@ -290,19 +275,14 @@ object RustCoreEngine {
     }
 
 
-    /** Batch-parses season numbers in one Rust JNI call, with the domain parser as fallback. */
+    /** Batch-parses season numbers in one Rust JNI call. */
     fun batchParseSeasonNumbers(
         animeTitle: String,
         seasonNames: List<String>,
         existingNumbers: DoubleArray,
     ): DoubleArray {
         if (seasonNames.isEmpty()) return DoubleArray(0)
-        if (!isNativeActive) return batchParseSeasonNumbersKotlin(animeTitle, seasonNames, existingNumbers)
-        return try {
-            nativeBatchParseSeasonNumbers(animeTitle, seasonNames.toTypedArray(), existingNumbers)
-        } catch (_: UnsatisfiedLinkError) {
-            batchParseSeasonNumbersKotlin(animeTitle, seasonNames, existingNumbers)
-        }
+        return nativeBatchParseSeasonNumbers(animeTitle, seasonNames.toTypedArray(), existingNumbers)
     }
 
     @VisibleForTesting
@@ -327,15 +307,7 @@ object RustCoreEngine {
     ): List<T> {
         if (targetGenres.isBlank() || items.isEmpty()) return emptyList()
         val candidateGenres = items.map(genreSelector)
-        val rankedIndices = if (!isNativeActive) {
-            rankByGenreAffinityKotlin(targetGenres, candidateGenres)
-        } else {
-            try {
-                nativeRankByGenreAffinity(targetGenres, candidateGenres.toTypedArray())
-            } catch (_: UnsatisfiedLinkError) {
-                rankByGenreAffinityKotlin(targetGenres, candidateGenres)
-            }
-        }
+        val rankedIndices = nativeRankByGenreAffinity(targetGenres, candidateGenres.toTypedArray())
         return buildList(rankedIndices.size) {
             for (idx in rankedIndices) {
                 items.getOrNull(idx)?.let(::add)
@@ -352,12 +324,7 @@ object RustCoreEngine {
      */
     fun classifyLibraryFormats(values: Array<String>, isAnime: Boolean): IntArray {
         if (values.isEmpty()) return IntArray(0)
-        if (!isNativeActive) return IntArray(values.size) { classifyLibraryFormatKotlin(values[it], isAnime) }
-        return try {
-            nativeClassifyLibraryFormats(values, if (isAnime) 0 else 1)
-        } catch (_: UnsatisfiedLinkError) {
-            IntArray(values.size) { classifyLibraryFormatKotlin(values[it], isAnime) }
-        }
+        return nativeClassifyLibraryFormats(values, if (isAnime) 0 else 1)
     }
 
     @VisibleForTesting
@@ -380,17 +347,12 @@ object RustCoreEngine {
 
     fun topTagCounts(rawTagLists: List<String>, topN: Int): List<Pair<String, Int>> {
         if (rawTagLists.isEmpty() || topN <= 0) return emptyList()
-        if (!isNativeActive) return topTagCountsKotlin(rawTagLists, topN)
-        return try {
-            nativeTopTagCounts(rawTagLists.toTypedArray(), topN).mapNotNull { encoded ->
-                val tabIdx = encoded.lastIndexOf('\t')
-                if (tabIdx <= 0) return@mapNotNull null
-                val label = encoded.substring(0, tabIdx)
-                val count = encoded.substring(tabIdx + 1).toIntOrNull() ?: return@mapNotNull null
-                label to count
-            }
-        } catch (_: UnsatisfiedLinkError) {
-            topTagCountsKotlin(rawTagLists, topN)
+        return nativeTopTagCounts(rawTagLists.toTypedArray(), topN).mapNotNull { encoded ->
+            val tabIdx = encoded.lastIndexOf('\t')
+            if (tabIdx <= 0) return@mapNotNull null
+            val label = encoded.substring(0, tabIdx)
+            val count = encoded.substring(tabIdx + 1).toIntOrNull() ?: return@mapNotNull null
+            label to count
         }
     }
 
@@ -401,30 +363,17 @@ object RustCoreEngine {
     /** Counts exact author/studio values without splitting genre delimiters. */
     fun topValueCounts(values: List<String>, topN: Int): List<Pair<String, Int>> {
         if (values.isEmpty() || topN <= 0) return emptyList()
-        if (!isNativeActive) return RustTrackerFallback.topValueCountsKotlin(values, topN)
-        return try {
-            nativeTopValueCounts(values.toTypedArray(), topN).mapNotNull { encoded ->
-                val tabIdx = encoded.lastIndexOf('\t')
-                if (tabIdx <= 0) return@mapNotNull null
-                val count = encoded.substring(tabIdx + 1).toIntOrNull() ?: return@mapNotNull null
-                encoded.substring(0, tabIdx) to count
-            }
-        } catch (_: UnsatisfiedLinkError) {
-            RustTrackerFallback.topValueCountsKotlin(values, topN)
+        return nativeTopValueCounts(values.toTypedArray(), topN).mapNotNull { encoded ->
+            val tabIdx = encoded.lastIndexOf('\t')
+            if (tabIdx <= 0) return@mapNotNull null
+            val count = encoded.substring(tabIdx + 1).toIntOrNull() ?: return@mapNotNull null
+            encoded.substring(0, tabIdx) to count
         }
     }
 
     fun scoreHistogram10(scores: DoubleArray): Map<Int, Int> {
         if (scores.isEmpty()) return emptyMap()
-        val buckets = if (!isNativeActive) {
-            scoreHistogram10Kotlin(scores)
-        } else {
-            try {
-                nativeScoreHistogram10(scores)
-            } catch (_: UnsatisfiedLinkError) {
-                scoreHistogram10Kotlin(scores)
-            }
-        }
+        val buckets = nativeScoreHistogram10(scores)
         val out = LinkedHashMap<Int, Int>()
         for (i in buckets.indices) {
             if (buckets[i] > 0) {
@@ -446,12 +395,7 @@ object RustCoreEngine {
      */
     fun classifyChapterTypes(titles: List<String>): IntArray {
         if (titles.isEmpty()) return IntArray(0)
-        if (!isNativeActive) return classifyChapterTypesKotlin(titles)
-        return try {
-            nativeClassifyChapterTypes(titles.toTypedArray())
-        } catch (_: UnsatisfiedLinkError) {
-            classifyChapterTypesKotlin(titles)
-        }
+        return nativeClassifyChapterTypes(titles.toTypedArray())
     }
 
     @VisibleForTesting

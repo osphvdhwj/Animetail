@@ -138,13 +138,15 @@ class Simkl(id: Long) : BaseTracker(id, "Simkl"), AnimeTracker {
     override suspend fun login(username: String, password: String) = login(password)
 
     suspend fun login(code: String) {
+        // A failed reconnect must not discard the previously linked Simkl account.
+        val previousOAuth = restoreToken()
         try {
             val oauth = api.accessToken(code)
             interceptor.newAuth(oauth)
             val user = api.getCurrentUser()
             saveCredentials(user.toString(), oauth.accessToken)
         } catch (e: Throwable) {
-            logout()
+            interceptor.newAuth(previousOAuth)
         }
     }
 

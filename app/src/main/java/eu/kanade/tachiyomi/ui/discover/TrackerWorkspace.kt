@@ -604,6 +604,8 @@ internal fun TrackerLibraryScreen(
     if (entryBeingEdited != null && !showRemoveConfirmation) {
         var status by remember(entryBeingEdited.id) { mutableStateOf(entryBeingEdited.status) }
         var score by remember(entryBeingEdited.id) { mutableStateOf(entryBeingEdited.score.toString()) }
+        val parsedScore = score.toDoubleOrNull()
+        val scoreIsValid = score.isBlank() || (parsedScore != null && parsedScore in 0.0..10.0)
         var notes by remember(entryBeingEdited.id) { mutableStateOf(entryBeingEdited.notes) }
         var tags by remember(entryBeingEdited.id) { mutableStateOf(entryBeingEdited.tags.joinToString(", ")) }
         AlertDialog(
@@ -625,8 +627,16 @@ internal fun TrackerLibraryScreen(
                     }
                     OutlinedTextField(
                         value = score,
-                        onValueChange = { score = it },
+                        onValueChange = { value ->
+                            if (value.all { it.isDigit() || it == '.' } && value.count { it == '.' } <= 1) {
+                                score = value
+                            }
+                        },
                         label = { Text("Local score (0–10)") },
+                        supportingText = {
+                            if (!scoreIsValid) Text("Enter a score from 0 to 10.")
+                        },
+                        isError = !scoreIsValid,
                         singleLine = true,
                     )
                     OutlinedTextField(
@@ -658,11 +668,12 @@ internal fun TrackerLibraryScreen(
             },
             confirmButton = {
                 TextButton(
+                    enabled = scoreIsValid,
                     onClick = {
                         onSaveEntry(
                             entryBeingEdited,
                             status,
-                            score.toDoubleOrNull()?.coerceIn(0.0, 10.0) ?: entryBeingEdited.score,
+                            parsedScore?.takeIf { scoreIsValid } ?: entryBeingEdited.score,
                         )
                         onUpdateDetails(
                             entryBeingEdited.id,

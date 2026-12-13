@@ -1,5 +1,23 @@
 use std::collections::{HashMap, HashSet};
 
+/// Determines whether a favorite entry is eligible for automatic new-item downloads.
+/// Exclusion always wins; an empty inclusion list means all non-excluded categories.
+pub fn should_download_new_items(
+    favorite: bool,
+    category_ids: &[i64],
+    included_category_ids: &[i64],
+    excluded_category_ids: &[i64],
+) -> bool {
+    if !favorite { return false; }
+    let categories: &[i64] = if category_ids.is_empty() { &[0] } else { category_ids };
+    if categories.iter().any(|id| excluded_category_ids.contains(id)) {
+        return false;
+    }
+    included_category_ids.is_empty()
+        || categories.iter().any(|id| included_category_ids.contains(id))
+}
+
+
 /// Selects active queue indices up to `max_sources` distinct sources and `max_per_source` per source,
 /// ignoring entries whose status exceeds `max_active_status` (e.g. already DOWNLOADED/ERROR).
 pub fn select_active_download_indices(
@@ -123,6 +141,18 @@ pub fn compute_shift_selection_range(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+
+    #[test]
+    fn automatic_download_category_rules_match_preferences() {
+        assert!(should_download_new_items(true, &[1], &[], &[]));
+        assert!(should_download_new_items(true, &[1], &[1, 2], &[]));
+        assert!(!should_download_new_items(true, &[1], &[2], &[]));
+        assert!(!should_download_new_items(true, &[1, 2], &[1], &[2]));
+        assert!(!should_download_new_items(false, &[1], &[], &[]));
+        assert!(should_download_new_items(true, &[], &[0], &[]));
+        assert!(!should_download_new_items(true, &[], &[], &[0]));
+    }
 
     #[test]
     fn selects_active_downloads_per_source_and_limit() {

@@ -29,7 +29,6 @@ import dev.mihon.injekt.patchInjekt
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.createGraphFactory
 import eu.kanade.domain.base.BasePreferences
-import eu.kanade.domain.connections.service.ConnectionsPreferences
 import eu.kanade.domain.entries.anime.interactor.SetAnimeViewerFlags
 import eu.kanade.domain.entries.anime.interactor.SyncSeasonsWithSource
 import eu.kanade.domain.entries.anime.interactor.UpdateAnime
@@ -99,8 +98,6 @@ import eu.kanade.tachiyomi.data.coil.ImageDecoder
 import eu.kanade.tachiyomi.data.coil.MangaCoverFetcher
 import eu.kanade.tachiyomi.data.coil.MangaCoverKeyer
 import eu.kanade.tachiyomi.data.coil.MangaKeyer
-import eu.kanade.tachiyomi.data.connections.ConnectionsManager
-import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadCache
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadProvider
@@ -288,8 +285,6 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
     @Inject lateinit var syncPreferences: SyncPreferences
 
-    @Inject lateinit var connectionsPreferences: ConnectionsPreferences
-
     @Inject lateinit var coverCache: MangaCoverCache
 
     @Inject lateinit var animeCoverCache: AnimeCoverCache
@@ -440,7 +435,6 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         Injekt.addSingleton<SecurityPreferences>(graph.securityPreferences)
         Injekt.addSingleton<PrivacyPreferences>(graph.privacyPreferences)
         Injekt.addSingleton<DownloadPreferences>(graph.downloadPreferences)
-        Injekt.addSingleton<ConnectionsPreferences>(graph.connectionsPreferences)
         Injekt.addSingleton<PlayerPreferences>(graph.playerPreferences)
         Injekt.addSingleton<GesturePreferences>(graph.gesturePreferences)
         Injekt.addSingleton<AdvancedPlayerPreferences>(graph.advancedPlayerPreferences)
@@ -467,7 +461,6 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         Injekt.addSingleton<AnimeSourceManager>(graph.animeSourceManager)
         Injekt.addSingleton<MangaSourceManager>(graph.mangaSourceManager)
         Injekt.addSingleton<TrackerManager>(graph.trackerManager)
-        Injekt.addSingleton<ConnectionsManager>(graph.connectionsManager)
         Injekt.addSingleton<SyncManager>(graph.syncManager)
         Injekt.addSingleton<AppUpdateChecker>(graph.updateChecker)
         Injekt.addSingleton<MangaExtensionManager>(graph.mangaExtensionManager)
@@ -716,11 +709,6 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             SyncDataJob.startNow(this@App)
         }
 
-        // Do not initialize the optional Discord service during ordinary app startup.
-        // Its manager is initialized by MainActivity only when the user enables RPC.
-        if (connectionsPreferences.enableDiscordRPC().get()) {
-            DiscordRPCService.start(applicationContext)
-        }
     }
 
     override fun onStop(owner: LifecycleOwner) {
@@ -738,9 +726,6 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             SyncDataJob.startNow(this@App)
         }
 
-        if (connectionsPreferences.enableDiscordRPC().get()) {
-            DiscordRPCService.stop(applicationContext)
-        }
     }
 
     override fun getPackageName(): String {

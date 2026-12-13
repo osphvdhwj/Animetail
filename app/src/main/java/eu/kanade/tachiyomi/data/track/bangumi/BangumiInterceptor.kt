@@ -65,7 +65,7 @@ class BangumiInterceptor(private val bangumi: Bangumi) : Interceptor {
                 System.currentTimeMillis() / 1000,
                 oauth.expiresIn,
                 oauth.refreshToken,
-                this.oauth?.userId,
+                oauth.userId ?: this.oauth?.userId,
             )
         }
 

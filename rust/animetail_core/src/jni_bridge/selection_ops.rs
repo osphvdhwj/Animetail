@@ -128,6 +128,25 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeRemove
 
 
 #[no_mangle]
+pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeNextItemsStartIndex(
+    _env: JNIEnv<'_>,
+    _class: JClass<'_>,
+    current_index: jint,
+    current_complete: jboolean,
+    only_unread: jboolean,
+    item_count: jint,
+) -> jint {
+    catch_unwind(AssertUnwindSafe(|| {
+        crate::entries::next_items_start_index(
+            current_index,
+            current_complete == JNI_TRUE,
+            only_unread == JNI_TRUE,
+            item_count.max(0) as usize,
+        )
+    })).unwrap_or(0)
+}
+
+#[no_mangle]
 pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeFindNextUnseenIndex<'local>(
     env: JNIEnv<'local>, _class: JClass<'local>, seen_flags: JIntArray<'local>, descending: jboolean,
 ) -> jint {

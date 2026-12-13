@@ -9,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.vector.ImageVector
 import eu.kanade.core.preference.asState
-import eu.kanade.tachiyomi.data.connections.ConnectionsService
 import eu.kanade.tachiyomi.data.track.Tracker
 import kotlinx.coroutines.CoroutineScope
 import mihon.core.archive.openFileDescriptor
@@ -236,24 +235,6 @@ sealed class Preference {
             override val icon: ImageVector? = null
             override val onValueChanged: suspend (value: String) -> Boolean = { true }
         }
-
-        // AM (CONNECTIONS) -->
-
-        /**
-         * A [PreferenceItem] for individual connections service.
-         */
-        data class ConnectionsPreference(
-            val service: ConnectionsService,
-            override val title: String,
-            val login: () -> Unit,
-            val openSettings: () -> Unit,
-        ) : PreferenceItem<String>() {
-            override val enabled: Boolean = true
-            override val subtitle: String? = null
-            override val icon: ImageVector? = null
-            override val onValueChanged: suspend (newValue: String) -> Boolean = { true }
-        }
-        // <-- AM (CONNECTIONS)
 
         data class InfoPreference(
             override val title: String,

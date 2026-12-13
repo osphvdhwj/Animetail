@@ -6,6 +6,7 @@ import eu.kanade.domain.track.manga.model.toDomainTrack
 import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import kotlinx.coroutines.async
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.supervisorScope
 import tachiyomi.domain.track.manga.interactor.GetMangaTracks
@@ -36,6 +37,8 @@ class RefreshMangaTracks(
                             insertTrack.await(updatedTrack)
                             syncChapterProgressWithTrack.await(mangaId, updatedTrack, service.mangaService)
                             null
+                        } catch (e: CancellationException) {
+                            throw e
                         } catch (e: Throwable) {
                             service to e
                         }

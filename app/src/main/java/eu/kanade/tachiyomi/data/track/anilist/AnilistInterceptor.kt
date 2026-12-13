@@ -30,10 +30,10 @@ class AnilistInterceptor(val anilist: Anilist, private var token: String?) : Int
             oauth ?: anilist.loadOAuth()?.also { oauth = it }
         } ?: throw IOException("No authentication token")
 
-        // Refresh/logout access token if expired.
+        // AniList access tokens cannot be refreshed here. Keep the saved OAuth
+        // credentials so a temporary expiry or API issue does not erase the account.
         if (currentOAuth.isExpired()) {
-            anilist.logout()
-            throw IOException("Token expired")
+            throw IOException("AniList access token expired; reauthorization is required")
         }
 
         // Add the authorization header to the original request.

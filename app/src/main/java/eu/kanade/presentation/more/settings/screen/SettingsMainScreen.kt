@@ -15,7 +15,6 @@ import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.GetApp
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Search
@@ -245,12 +244,6 @@ object SettingsMainScreen : Screen() {
                     subtitleRes = TLMR.strings.pref_discover_summary,
                     icon = Icons.Outlined.Explore,
                     screen = SettingsDiscoverScreen,
-                ),
-                Item(
-                    titleRes = TLMR.strings.pref_category_connections,
-                    subtitleRes = TLMR.strings.pref_connections_summary,
-                    icon = Icons.Outlined.Link,
-                    screen = SettingsConnectionsScreen,
                 ),
             ),
         ),

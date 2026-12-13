@@ -1,0 +1,178 @@
+package eu.kanade.tachiyomi.ui.more
+
+import android.content.ContentValues
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+
+/**
+ * Separate durable journal for local file operations.
+ *
+ * It intentionally does not share the anime/manga SQLDelight schema: file operations
+ * have a different lifecycle and must remain independently recoverable.
+ */
+internal class LocalFileOperationStore(context: Context) :
+    SQLiteOpenHelper(context.applicationContext, DATABASE_NAME, null, DATABASE_VERSION) {
+
+    data class Operation(
+        val id: String,
+        val type: String,
+        val state: String,
+        val treeUri: String,
+        val sourceUris: String,
+        val completed: Int,
+        val total: Int,
+        val error: String?,
+        val createdAt: Long,
+        val updatedAt: Long,
+    )
+
+    override fun onCreate(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE operations (
+                id TEXT PRIMARY KEY NOT NULL,
+                type TEXT NOT NULL,
+                state TEXT NOT NULL,
+                tree_uri TEXT NOT NULL,
+                source_uris TEXT NOT NULL,
+                completed INTEGER NOT NULL DEFAULT 0,
+                total INTEGER NOT NULL DEFAULT 0,
+                error TEXT,
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            CREATE TABLE operation_sources (
+                operation_id TEXT NOT NULL,
+                source_uri TEXT NOT NULL,
+                completed INTEGER NOT NULL DEFAULT 0,
+                destination_name TEXT,
+                PRIMARY KEY (operation_id, source_uri),
+                FOREIGN KEY (operation_id) REFERENCES operations(id) ON DELETE CASCADE
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("CREATE INDEX operations_updated_at_idx ON operations(updated_at DESC)")
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        // Version 1 is the first dedicated file-operation journal.
+    }
+
+    @Synchronized
+    fun ensureOperation(
+        id: String,
+        type: String,
+        treeUri: String,
+        sourceUris: List<String>,
+    ) {
+        val now = System.currentTimeMillis()
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val values = ContentValues().apply {
+                put("id", id)
+                put("type", type)
+                put("state", "queued")
+                put("tree_uri", treeUri)
+                put("source_uris", sourceUris.joinToString("\n"))
+                put("total", sourceUris.size)
+                put("created_at", now)
+                put("updated_at", now)
+            }
+            db.insertWithOnConflict("operations", null, values, SQLiteDatabase.CONFLICT_IGNORE)
+            sourceUris.forEach { uri ->
+                val source = ContentValues().apply {
+                    put("operation_id", id)
+                    put("source_uri", uri)
+                }
+                db.insertWithOnConflict("operation_sources", null, source, SQLiteDatabase.CONFLICT_IGNORE)
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    @Synchronized
+    fun markSourceCompleted(id: String, sourceUri: String, destinationName: String) {
+        val db = writableDatabase
+        val source = ContentValues().apply {
+            put("completed", 1)
+            put("destination_name", destinationName)
+        }
+        db.update(
+            "operation_sources",
+            source,
+            "operation_id = ? AND source_uri = ?",
+            arrayOf(id, sourceUri),
+        )
+        refreshProgress(db, id)
+    }
+
+    @Synchronized
+    fun updateState(id: String, state: String, error: String? = null) {
+        val db = writableDatabase
+        val values = ContentValues().apply {
+            put("state", state)
+            put("error", error)
+            put("updated_at", System.currentTimeMillis())
+        }
+        db.update("operations", values, "id = ?", arrayOf(id))
+        refreshProgress(db, id)
+    }
+
+    @Synchronized
+    fun getOperations(limit: Int = 100): List<Operation> {
+        val result = mutableListOf<Operation>()
+        readableDatabase.query(
+            "operations",
+            arrayOf("id", "type", "state", "tree_uri", "source_uris", "completed", "total", "error", "created_at", "updated_at"),
+            null,
+            null,
+            null,
+            null,
+            "updated_at DESC",
+            limit.coerceIn(1, 500).toString(),
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                result += Operation(
+                    id = cursor.getString(0),
+                    type = cursor.getString(1),
+                    state = cursor.getString(2),
+                    treeUri = cursor.getString(3),
+                    sourceUris = cursor.getString(4),
+                    completed = cursor.getInt(5),
+                    total = cursor.getInt(6),
+                    error = cursor.getString(7),
+                    createdAt = cursor.getLong(8),
+                    updatedAt = cursor.getLong(9),
+                )
+            }
+        }
+        return result
+    }
+
+    private fun refreshProgress(db: SQLiteDatabase, id: String) {
+        val completed = db.compileStatement(
+            "SELECT COUNT(*) FROM operation_sources WHERE operation_id = ? AND completed = 1",
+        ).use { statement ->
+            statement.bindString(1, id)
+            statement.simpleQueryForLong().toInt()
+        }
+        val values = ContentValues().apply {
+            put("completed", completed)
+            put("updated_at", System.currentTimeMillis())
+        }
+        db.update("operations", values, "id = ?", arrayOf(id))
+    }
+
+    companion object {
+        private const val DATABASE_NAME = "local_file_operations.db"
+        private const val DATABASE_VERSION = 1
+    }
+}

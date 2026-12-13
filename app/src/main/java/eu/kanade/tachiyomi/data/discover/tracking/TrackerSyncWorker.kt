@@ -30,7 +30,7 @@ class TrackerSyncWorker(
             // A disconnected account cannot recover through WorkManager backoff alone.
             // Retry for transient failures and future backoff-due items, but don't keep
             // waking the device every retry interval for accounts that need user action.
-            val waitingForBackoff = report.waiting > report.disconnected
+            val waitingForBackoff = report.waiting > report.disconnected + report.paused
             if (report.retryableFailed > 0 || waitingForBackoff) Result.retry() else Result.success()
         } catch (error: Exception) {
             if (error is kotlinx.coroutines.CancellationException) throw error

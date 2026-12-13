@@ -38,6 +38,9 @@ class RustCoreEngineTest {
         ))
         assertEquals(0.0, RustCoreEngine.continuousProgressKotlin(doubleArrayOf(1.0, 2.0), intArrayOf(0, 1)))
         assertEquals(1.0, RustCoreEngine.continuousProgressKotlin(doubleArrayOf(1.0, 2.0), intArrayOf(1)))
+        assertEquals(0.0, RustCoreEngine.continuousProgressKotlin(doubleArrayOf(Double.NaN, 2.0), intArrayOf(1, 1)))
+        assertEquals(1.0, RustCoreEngine.continuousProgressKotlin(doubleArrayOf(1.0, Double.POSITIVE_INFINITY, 3.0), intArrayOf(1, 1, 1)))
+        assertEquals(1.0, RustCoreEngine.continuousProgressKotlin(doubleArrayOf(1.0, Double.NaN, 3.0), intArrayOf(1, 1, 1)))
         assertEquals(0.0, RustCoreEngine.continuousProgressKotlin(doubleArrayOf(), intArrayOf()))
     }
 

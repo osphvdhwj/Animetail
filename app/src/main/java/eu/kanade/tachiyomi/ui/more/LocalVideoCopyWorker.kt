@@ -23,8 +23,10 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
         if (treeUri.scheme != "content" || sources.isEmpty()) return Result.failure()
         return try {
             setForegroundAsync(foregroundInfo(0, sources.size, "Preparing copy")).get()
+            cleanupAbandonedPartials(applicationContext.contentResolver, treeUri)
             val completed = mutableListOf<String>()
-            sources.forEach { source ->
+            sources.forEachIndexed { index, source ->
+                journal("running", index, sources.size, null)
                 if (isStopped) return Result.retry()
                 completed += copyOne(applicationContext.contentResolver, treeUri, source)
                 setProgressAsync(workDataOf(KEY_COMPLETED to completed.size, KEY_TOTAL to sources.size))
@@ -73,29 +75,55 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
         val name = resolver.query(sourceUri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
             ?.use { if (it.moveToFirst()) it.getString(0) else null }
             ?.takeIf { it.isNotBlank() } ?: "video-${System.currentTimeMillis()}"
-        val existing = mutableSetOf<String>()
-        resolver.query(DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentId),
-            arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { cursor ->
-            val column = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-            while (cursor.moveToNext()) if (column >= 0) existing += cursor.getString(column)
-        }
+        val existing = childNames(resolver, treeUri, parentId)
         val dot = name.lastIndexOf('.').takeIf { it > 0 } ?: name.length
         val stem = name.substring(0, dot)
         val extension = name.substring(dot)
         var uniqueName = name
         var suffix = 1
         while (uniqueName in existing) { uniqueName = "$stem ($suffix)$extension"; suffix++ }
-        val destination = DocumentsContract.createDocument(resolver, parentUri,
-            resolver.getType(sourceUri) ?: "application/octet-stream", uniqueName)
-            ?: error("Destination folder refused file creation.")
+        val partialName = ".animetail-partial-${System.currentTimeMillis()}-${uniqueName}"
+        val partial = DocumentsContract.createDocument(resolver, parentUri,
+            resolver.getType(sourceUri) ?: "application/octet-stream", partialName)
+            ?: error("Destination folder refused temporary file creation.")
         try {
             val input = resolver.openInputStream(sourceUri) ?: error("Cannot read source file.")
-            val output = resolver.openOutputStream(destination, "w") ?: error("Cannot write destination file.")
+            val output = resolver.openOutputStream(partial, "w") ?: error("Cannot write destination file.")
             input.use { source -> output.use { target -> source.copyTo(target); target.flush() } }
+            DocumentsContract.renameDocument(resolver, partial, uniqueName)
+                ?: error("Destination provider could not finalize the copied file.")
             return uniqueName
         } catch (error: Exception) {
-            runCatching { DocumentsContract.deleteDocument(resolver, destination) }
+            runCatching { DocumentsContract.deleteDocument(resolver, partial) }
             throw error
+        }
+    }
+
+    private fun childNames(resolver: ContentResolver, treeUri: Uri, parentId: String): MutableSet<String> {
+        val names = mutableSetOf<String>()
+        resolver.query(DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentId),
+            arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { cursor ->
+            val column = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+            while (cursor.moveToNext()) if (column >= 0) names += cursor.getString(column)
+        }
+        return names
+    }
+
+    private fun cleanupAbandonedPartials(resolver: ContentResolver, treeUri: Uri) {
+        val parentId = DocumentsContract.getTreeDocumentId(treeUri)
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentId)
+        resolver.query(childrenUri, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { cursor ->
+            val idColumn = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+            val nameColumn = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+            while (cursor.moveToNext()) {
+                val name = cursor.getString(nameColumn) ?: continue
+                if (name.startsWith(".animetail-partial-")) {
+                    val documentId = cursor.getString(idColumn)
+                    val uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId)
+                    runCatching { DocumentsContract.deleteDocument(resolver, uri) }
+                }
+            }
         }
     }
 

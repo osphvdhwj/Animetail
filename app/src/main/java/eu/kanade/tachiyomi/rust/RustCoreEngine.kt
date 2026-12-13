@@ -2283,6 +2283,9 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
+    /** Canonicalizes persisted local playlist records in Rust (limits, malformed rows, duplicates). */
+    fun normalizeLocalMediaPlaylists(encoded: String): String = nativeNormalizeLocalMediaPlaylists(encoded)
+
     private external fun nativeEngineVersion(): String
 
     @Keep
@@ -2976,5 +2979,7 @@ object RustCoreEngine {
     internal fun naturalSortIndicesKotlin(items: List<String>): IntArray =
         RustEpisodeFallback.naturalSortIndicesKotlin(items)
 
+
+    private external fun nativeNormalizeLocalMediaPlaylists(encoded: String): String
 
 }

@@ -308,11 +308,18 @@ class LocalTrackingStore(context: Context) {
         }
         val now = System.currentTimeMillis()
         val normalized = normalizeTitle(entry.title)
-        val duplicate = current.entries.firstOrNull {
-            normalized.isNotEmpty() &&
-                it.mediaType == entry.mediaType &&
-                normalizeTitle(it.title) == normalized
+        val duplicateCandidates = if (normalized.isEmpty()) {
+            emptyList()
+        } else {
+            current.entries.filter { existing ->
+                existing.mediaType == entry.mediaType &&
+                    (normalizeTitle(existing.title) == normalized ||
+                        existing.alternateTitles.any { normalizeTitle(it) == normalized })
+            }
         }
+        // Alternate titles can identify an existing local title too. Merge only when
+        // the match is unique; an ambiguous alias must never merge unrelated entries.
+        val duplicate = duplicateCandidates.singleOrNull()
         if (duplicate != null) {
             current.copy(
                 entries = current.entries.map {

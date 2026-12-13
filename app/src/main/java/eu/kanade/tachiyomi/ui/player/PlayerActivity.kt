@@ -1371,7 +1371,7 @@ class PlayerActivity : BaseActivity() {
                 mpv.command("set", "start", "${resumePosition / 1000F}")
             }
         } else {
-            val resumePosition = viewModel.getLocalVideoResumePosition(video.videoUrl)
+            val resumePosition = if (playerPreferences.localVideoResumePlaybackEnabled().get()) viewModel.getLocalVideoResumePosition(video.videoUrl) else 0L
             if (resumePosition > 0L) {
                 mpv.command("set", "start", resumePosition.toString())
             }

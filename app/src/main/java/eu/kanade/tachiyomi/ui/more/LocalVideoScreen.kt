@@ -523,12 +523,28 @@ object LocalVideoScreen : Screen() {
                             context.toast("Select up to 50 files per background copy")
                             return@TextButton
                         }
+                        val operationId = java.util.UUID.randomUUID().toString()
                         runCatching {
+                            val operationStore = LocalFileOperationStore(context)
+                            operationStore.ensureOperation(
+                                operationId,
+                                LocalVideoCopyWorker.OPERATION_COPY,
+                                destination.toString(),
+                                sources.map { it.uri.toString() },
+                            )
                             val request = OneTimeWorkRequestBuilder<LocalVideoCopyWorker>()
-                                .setInputData(LocalVideoCopyWorker.input(destination.toString(), sources.map { it.uri.toString() }))
+                                .setInputData(
+                                    LocalVideoCopyWorker.input(
+                                        destination.toString(),
+                                        sources.map { it.uri.toString() },
+                                        LocalVideoCopyWorker.OPERATION_COPY,
+                                        operationId,
+                                    ),
+                                )
+                                .addTag("local-file-operation-$operationId")
                                 .build()
                             WorkManager.getInstance(context).enqueueUniqueWork(
-                                "local-video-copy-${request.id}",
+                                "local-file-operation-$operationId",
                                 ExistingWorkPolicy.KEEP,
                                 request,
                             )
@@ -660,18 +676,28 @@ object LocalVideoScreen : Screen() {
                             context.toast("Select up to 50 files per background move")
                             return@TextButton
                         }
+                        val operationId = java.util.UUID.randomUUID().toString()
                         runCatching {
+                            val operationStore = LocalFileOperationStore(context)
+                            operationStore.ensureOperation(
+                                operationId,
+                                LocalVideoCopyWorker.OPERATION_MOVE,
+                                destination.toString(),
+                                moveSources.map { it.uri.toString() },
+                            )
                             val request = OneTimeWorkRequestBuilder<LocalVideoCopyWorker>()
                                 .setInputData(
                                     LocalVideoCopyWorker.input(
                                         destination.toString(),
                                         moveSources.map { it.uri.toString() },
                                         LocalVideoCopyWorker.OPERATION_MOVE,
+                                        operationId,
                                     ),
                                 )
+                                .addTag("local-file-operation-$operationId")
                                 .build()
                             WorkManager.getInstance(context).enqueueUniqueWork(
-                                "local-video-move-${request.id}",
+                                "local-file-operation-$operationId",
                                 ExistingWorkPolicy.KEEP,
                                 request,
                             )

@@ -1,5 +1,7 @@
 package mihon.domain.library.model.search
 
+import eu.kanade.tachiyomi.core.common.rust.RustDomainBridge
+
 object LibrarySearchLexer {
 
     private val regex = Regex(
@@ -41,6 +43,28 @@ object LibrarySearchLexer {
     }
 
     fun tokenize(input: String): List<Token> {
+        tokenizeWithRust(input)?.let { return it }
+        return tokenizeWithKotlin(input)
+    }
+
+    private fun tokenizeWithRust(input: String): List<Token>? {
+        val records = RustDomainBridge.tokenizeLibrarySearchQueryOrNull(input) ?: return null
+        return records.asList().chunked(4).map { record ->
+            when (record[0]) {
+                "LP" -> Token.LParen
+                "RP" -> Token.RParen
+                "AND" -> Token.And
+                "OR" -> Token.Or
+                "NOT" -> Token.Not
+                "COMP" -> Token.CompField(record[1], record[2], record[3])
+                "FIELD" -> Token.Field(record[1], record[3])
+                "GENERAL" -> Token.General(record[3])
+                else -> return null
+            }
+        }
+    }
+
+    private fun tokenizeWithKotlin(input: String): List<Token> {
         val tokens = mutableListOf<Token>()
         val matches = regex.findAll(input)
 

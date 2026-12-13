@@ -1380,7 +1380,8 @@ class TrackerLibraryCoordinator(
     private suspend fun syncLinkedAnime(change: PendingTrackerChange, provider: ProviderTrackingState): Long {
         val tracker = trackerManager.get(change.trackerId) ?: error("Tracker is no longer available.")
         val service = tracker.animeService
-        val existing = getAnimeTracks.await(provider.localAnimeId!!)
+        val localAnimeId = provider.localAnimeId ?: error("This tracker change is missing its local anime link.")
+        val existing = getAnimeTracks.await(localAnimeId)
             .firstOrNull { it.trackerId == change.trackerId }
             ?: error("This title is no longer linked to ${tracker.name}.")
         val dbTrack = existing.toAnimeDbTrack().apply {
@@ -1407,7 +1408,8 @@ class TrackerLibraryCoordinator(
     private suspend fun syncLinkedManga(change: PendingTrackerChange, provider: ProviderTrackingState): Long {
         val tracker = trackerManager.get(change.trackerId) ?: error("Tracker is no longer available.")
         val service = tracker.mangaService
-        val existing = getMangaTracks.await(provider.localMangaId!!)
+        val localMangaId = provider.localMangaId ?: error("This tracker change is missing its local manga link.")
+        val existing = getMangaTracks.await(localMangaId)
             .firstOrNull { it.trackerId == change.trackerId }
             ?: error("This title is no longer linked to ${tracker.name}.")
         val dbTrack = existing.toMangaDbTrack().apply {

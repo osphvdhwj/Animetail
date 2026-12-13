@@ -159,3 +159,176 @@ mod tests {
         assert_eq!(encoded.len(), tokens.len() * 4);
     }
 }
+
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum QueryNode {
+    And(Vec<QueryNode>),
+    Or(Vec<QueryNode>),
+    Not(Box<QueryNode>),
+    Empty,
+    General(String, bool),
+    Field(String, String, bool),
+    Comparison(String, String, String, bool),
+}
+
+fn field_name(value: &str) -> Option<&'static str> {
+    match value.to_ascii_lowercase().as_str() {
+        "title" => Some("TITLE"),
+        "author" => Some("AUTHOR"),
+        "artist" => Some("ARTIST"),
+        "description" | "desc" => Some("DESCRIPTION"),
+        "genre" | "tag" => Some("GENRE"),
+        "source" | "src" => Some("SOURCE"),
+        "notes" | "note" => Some("NOTES"),
+        "language" | "lang" => Some("LANGUAGE"),
+        "source_id" | "sourceid" | "src_id" | "srcid" => Some("SOURCE_ID"),
+        _ => None,
+    }
+}
+
+fn comparison_field_name(value: &str) -> Option<&'static str> {
+    match value.to_ascii_lowercase().as_str() {
+        "id" => Some("ID"),
+        "added" => Some("DATE_ADDED"),
+        "fetchinterval" | "fi" => Some("FETCH_INTERVAL"),
+        "nextupdate" | "nu" => Some("NEXT_UPDATE"),
+        "unread" => Some("UNREAD"),
+        "read" => Some("READ"),
+        "total" => Some("TOTAL"),
+        _ => None,
+    }
+}
+
+fn valid_comparator(value: &str) -> bool {
+    matches!(value, ">=" | "<=" | ">" | "<" | "=")
+}
+
+struct Parser {
+    tokens: Vec<SearchToken>,
+    index: usize,
+}
+
+impl Parser {
+    fn peek(&self) -> Option<&SearchToken> { self.tokens.get(self.index) }
+
+    fn advance(&mut self) -> Option<SearchToken> {
+        let token = self.tokens.get(self.index).cloned();
+        self.index += usize::from(token.is_some());
+        token
+    }
+
+    fn parse(&mut self) -> QueryNode {
+        if self.tokens.is_empty() { return QueryNode::And(Vec::new()); }
+        self.parse_or()
+    }
+
+    fn parse_or(&mut self) -> QueryNode {
+        let mut nodes = vec![self.parse_and()];
+        while matches!(self.peek(), Some(SearchToken::Or)) {
+            self.advance();
+            nodes.push(self.parse_and());
+        }
+        if nodes.len() == 1 { nodes.remove(0) } else { QueryNode::Or(nodes) }
+    }
+
+    fn parse_and(&mut self) -> QueryNode {
+        let mut nodes = Vec::new();
+        while self.index < self.tokens.len()
+            && !matches!(self.peek(), Some(SearchToken::Or | SearchToken::RightParen))
+        {
+            if matches!(self.peek(), Some(SearchToken::And)) { self.advance(); }
+            nodes.push(self.parse_term());
+        }
+        nodes.retain(|node| !matches!(node, QueryNode::Empty));
+        match nodes.len() {
+            0 => QueryNode::Empty,
+            1 => nodes.remove(0),
+            _ => QueryNode::And(nodes),
+        }
+    }
+
+    fn parse_term(&mut self) -> QueryNode {
+        let mut negated = false;
+        while matches!(self.peek(), Some(SearchToken::Not)) {
+            self.advance();
+            negated = !negated;
+        }
+        if matches!(self.peek(), Some(SearchToken::LeftParen)) {
+            self.advance();
+            let subtree = self.parse_or();
+            if matches!(self.peek(), Some(SearchToken::RightParen)) { self.advance(); }
+            return if negated { QueryNode::Not(Box::new(subtree)) } else { subtree };
+        }
+        match self.advance() {
+            Some(SearchToken::General { value }) => QueryNode::General(value, negated),
+            Some(SearchToken::Field { field, value }) => match field_name(&field) {
+                Some(name) => QueryNode::Field(name.to_string(), value, negated),
+                None => QueryNode::General(format!("{field}:{value}"), negated),
+            },
+            Some(SearchToken::Comparison { field, comparator, value }) => {
+                match (comparison_field_name(&field), valid_comparator(&comparator)) {
+                    (Some(name), true) => QueryNode::Comparison(name.to_string(), comparator, value, negated),
+                    _ => QueryNode::General(format!("{field}{comparator}{value}"), negated),
+                }
+            }
+            _ => QueryNode::Empty,
+        }
+    }
+}
+
+fn encode_node(node: &QueryNode, output: &mut Vec<String>) {
+    match node {
+        QueryNode::And(children) | QueryNode::Or(children) => {
+            for child in children { encode_node(child, output); }
+            output.extend([
+                if matches!(node, QueryNode::And(_)) { "AND" } else { "OR" }.to_string(),
+                String::new(), String::new(), String::new(), String::new(), children.len().to_string(),
+            ]);
+        }
+        QueryNode::Not(child) => {
+            encode_node(child, output);
+            output.extend(["NOT".into(), String::new(), String::new(), String::new(), String::new(), "1".into()]);
+        }
+        QueryNode::Empty => output.extend(["EMPTY".into(), String::new(), String::new(), String::new(), String::new(), "0".into()]),
+        QueryNode::General(value, negated) => output.extend(["GENERAL".into(), String::new(), String::new(), value.clone(), negated.to_string(), "0".into()]),
+        QueryNode::Field(field, value, negated) => output.extend(["FIELD".into(), field.clone(), String::new(), value.clone(), negated.to_string(), "0".into()]),
+        QueryNode::Comparison(field, comparator, value, negated) => output.extend(["COMP".into(), field.clone(), comparator.clone(), value.clone(), negated.to_string(), "0".into()]),
+    }
+}
+
+/// Parses the complete library query grammar and emits postfix, fixed-width AST records.
+pub fn parse_library_search_query(query: &str) -> Vec<String> {
+    let tokens = tokenize_library_search(query);
+    let mut parser = Parser { tokens, index: 0 };
+    let ast = parser.parse();
+    let mut encoded = Vec::new();
+    encode_node(&ast, &mut encoded);
+    encoded
+}
+
+#[cfg(test)]
+mod parser_tests {
+    use super::*;
+
+    #[test]
+    fn parser_preserves_boolean_precedence_and_grouping() {
+        let records = parse_library_search_query("title:one || author:oda && unread>=3");
+        let kinds: Vec<&str> = records.chunks(6).map(|record| record[0].as_str()).collect();
+        assert_eq!(kinds, vec!["FIELD", "FIELD", "COMP", "AND", "OR"]);
+    }
+
+    #[test]
+    fn parser_encodes_negation_and_unknown_fields_as_general_terms() {
+        let records = parse_library_search_query("-unknown:value");
+        assert_eq!(records[0], "GENERAL");
+        assert_eq!(records[3], "unknown:value");
+        assert_eq!(records[4], "true");
+    }
+
+    #[test]
+    fn parser_handles_empty_input_and_empty_groups() {
+        assert_eq!(parse_library_search_query(""), vec!["AND", "", "", "", "", "0"]);
+        assert_eq!(parse_library_search_query("()")[0], "EMPTY");
+    }
+}

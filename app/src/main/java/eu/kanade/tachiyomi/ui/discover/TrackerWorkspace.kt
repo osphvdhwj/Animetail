@@ -266,7 +266,7 @@ internal fun TrackerOverviewScreen(
 
 @Composable
 private fun TrackerMetric(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(modifier.padding(end = DS.Spacing.sm), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(modifier.padding(end = DS.Spacing.sm), verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs)) {
         Text(value, style = MaterialTheme.typography.titleLarge)
         Text(
             label,
@@ -321,7 +321,7 @@ internal fun TrackerLibraryScreen(
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
                 .padding(horizontal = DS.Spacing.md, vertical = DS.Spacing.sm),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.compact),
         ) {
             statuses.forEach { status ->
                 TrackerFilterChip(
@@ -333,7 +333,7 @@ internal fun TrackerLibraryScreen(
         }
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = DS.Spacing.md),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.compact),
         ) {
             listOf("ALL", "ANIME", "MANGA", "MOVIE", "TV").forEach { type ->
                 TrackerFilterChip(
@@ -490,7 +490,7 @@ internal fun TrackerLibraryScreen(
                         label = { Text("Total episodes / chapters (optional)") },
                         singleLine = true,
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(DS.Spacing.compact)) {
                         listOf("ANIME", "MANGA", "MOVIE", "TV").forEach { type ->
                             TrackerFilterChip(
                                 selected = mediaType == type,
@@ -531,7 +531,7 @@ internal fun TrackerLibraryScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
                     Row(
                         Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.compact),
                     ) {
                         listOf("CURRENT", "PLANNING", "COMPLETED", "PAUSED", "DROPPED", "REPEATING").forEach { option ->
                             TrackerFilterChip(
@@ -699,7 +699,7 @@ internal fun TrackerServicesScreen(
                     )
                     if (linkedProviderStates.isNotEmpty()) {
                         Row(
-                            Modifier.fillMaxWidth().padding(top = 6.dp),
+                            Modifier.fillMaxWidth().padding(top = DS.Spacing.compact),
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Column(Modifier.weight(1f)) {

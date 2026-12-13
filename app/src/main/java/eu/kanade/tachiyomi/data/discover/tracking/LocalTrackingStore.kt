@@ -769,6 +769,7 @@ class LocalTrackingStore(context: Context) {
         current.copy(
             entries = current.entries.filterNot { it.id == entryId },
             pendingChanges = current.pendingChanges.filterNot { it.entryId == entryId },
+            syncConflicts = current.syncConflicts.filterNot { it.entryId == entryId },
             updatedAt = System.currentTimeMillis(),
         )
     }

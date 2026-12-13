@@ -64,6 +64,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -303,6 +304,12 @@ object LocalVideoScreen : Screen() {
         var pendingMoveDialogVisible by remember { mutableStateOf(false) }
         var operationsDialogVisible by remember { mutableStateOf(false) }
         var operationsRefresh by remember { mutableStateOf(0) }
+        LaunchedEffect(operationsDialogVisible) {
+            while (operationsDialogVisible) {
+                kotlinx.coroutines.delay(1_000)
+                operationsRefresh++
+            }
+        }
         var renameTargetUri by rememberSaveable { mutableStateOf<String?>(null) }
         var renameValue by rememberSaveable { mutableStateOf("") }
         var playlistRenameDialogVisible by remember { mutableStateOf(false) }
@@ -585,6 +592,13 @@ object LocalVideoScreen : Screen() {
                                 Text(
                                     "Progress: ${operation.completed} of ${operation.total} files",
                                     style = MaterialTheme.typography.bodyMedium,
+                                )
+                                val operationProgress = if (operation.total > 0) {
+                                    operation.completed.toFloat() / operation.total.toFloat()
+                                } else 0f
+                                LinearProgressIndicator(
+                                    progress = { operationProgress.coerceIn(0f, 1f) },
+                                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                                 )
                                 if (!operation.error.isNullOrBlank()) {
                                     Text(operation.error, color = MaterialTheme.colorScheme.error)

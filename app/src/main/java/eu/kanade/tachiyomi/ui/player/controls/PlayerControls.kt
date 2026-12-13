@@ -1099,6 +1099,9 @@ fun PlayerControls(
                     itemsIndexed(localQueueItems, key = { _, uri -> uri.toString() }) { index, uri ->
                         val isCurrent = index == currentLocalQueuePosition
                         val isDragging = draggedLocalQueueUri == uri
+                        val queueMetadata = remember(uri, localQueueVersion) {
+                            playerActivity.getLocalPlaybackQueueMetadata(uri)
+                        }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1184,14 +1187,10 @@ fun PlayerControls(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                                 )
-                                val fileExtension = uri.lastPathSegment
-                                    ?.substringAfterLast('.', "")
-                                    ?.takeIf { it.isNotBlank() }
-                                    ?.uppercase()
                                 Text(
                                     text = buildString {
                                         append(if (isCurrent) "Playing" else "Local video")
-                                        if (fileExtension != null) append(" • ").append(fileExtension)
+                                        if (queueMetadata.isNotBlank()) append(" • ").append(queueMetadata)
                                         if (isCurrent && duration > 0f) {
                                             append(" • ")
                                             append(DateUtils.formatElapsedTime(position.toLong().coerceAtLeast(0)))

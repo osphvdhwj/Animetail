@@ -68,6 +68,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -296,6 +297,8 @@ object LocalVideoScreen : Screen() {
         var copyInProgress by remember { mutableStateOf(false) }
         var moveDialogVisible by remember { mutableStateOf(false) }
         var moveInProgress by remember { mutableStateOf(false) }
+        var pendingMoveSources by rememberSaveable { mutableStateOf("") }
+        var pendingMoveDialogVisible by remember { mutableStateOf(false) }
         var renameTargetUri by rememberSaveable { mutableStateOf<String?>(null) }
         var renameValue by rememberSaveable { mutableStateOf("") }
         var playlistRenameDialogVisible by remember { mutableStateOf(false) }
@@ -357,12 +360,26 @@ object LocalVideoScreen : Screen() {
             ActivityResultContracts.StartIntentSenderForResult(),
         ) { result ->
             moveInProgress = false
+            context.getSharedPreferences(LocalVideoCopyWorker.PREFS_NAME, android.content.Context.MODE_PRIVATE)
+                .edit()
+                .putString("state", if (result.resultCode == Activity.RESULT_OK) "completed" else "deletion_declined")
+                .putLong("updated_at", System.currentTimeMillis())
+                .apply()
+            pendingMoveDialogVisible = false
             if (result.resultCode == Activity.RESULT_OK) {
                 selectedVideoUris = emptySet()
                 refreshKey++
                 context.toast("Videos moved")
             } else {
                 context.toast("Original files were kept; copied files remain in the destination")
+            }
+        }
+
+        LaunchedEffect(Unit) {
+            val journal = context.getSharedPreferences(LocalVideoCopyWorker.PREFS_NAME, android.content.Context.MODE_PRIVATE)
+            if (journal.getString("state", "") == "awaiting_delete_consent") {
+                pendingMoveSources = journal.getString("source_uris", "").orEmpty()
+                pendingMoveDialogVisible = pendingMoveSources.isNotBlank()
             }
         }
 
@@ -498,6 +515,45 @@ object LocalVideoScreen : Screen() {
                 dismissButton = { TextButton(enabled = !copyInProgress, onClick = { copyDialogVisible = false }) { Text(stringResource(TLMR.strings.local_video_cancel)) } },
             )
         }
+        if (pendingMoveDialogVisible) {
+            val pendingUris = pendingMoveSources.lineSequence().mapNotNull { raw ->
+                runCatching { Uri.parse(raw) }.getOrNull()
+            }.filter { it.scheme == "content" && it.authority == MediaStore.AUTHORITY }
+            AlertDialog(
+                onDismissRequest = { },
+                title = { Text("Finish interrupted move?") },
+                text = {
+                    Text(
+                        "The videos were copied, but Animetail did not finish deleting the originals. " +
+                            "The originals are still kept. Review and approve Android's deletion request to finish the move, " +
+                            "or keep both sets of files."
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = pendingUris.isNotEmpty() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R,
+                        onClick = {
+                            runCatching {
+                                val request = MediaStore.createDeleteRequest(context.contentResolver, pendingUris)
+                                moveDeleteRequestLauncher.launch(IntentSenderRequest.Builder(request.intentSender).build())
+                            }.onFailure {
+                                context.toast("Could not request deletion approval; originals remain safe")
+                            }
+                        },
+                    ) { Text("Review deletion") }
+                },
+                dismissButton = {
+                    TextButton(onClick = {
+                        context.getSharedPreferences(LocalVideoCopyWorker.PREFS_NAME, android.content.Context.MODE_PRIVATE)
+                            .edit().putString("state", "deletion_declined")
+                            .putLong("updated_at", System.currentTimeMillis()).apply()
+                        pendingMoveDialogVisible = false
+                        context.toast("Kept original files")
+                    }) { Text("Keep originals") }
+                },
+            )
+        }
+
         if (moveDialogVisible) {
             val moveSources = videos.orEmpty().filter { it.uri.toString() in selectedVideoUris }
             val supportedMove = moveSources.isNotEmpty() && moveSources.size == selectedVideoUris.size && moveSources.all { it.uri.scheme == "content" && it.uri.authority == MediaStore.AUTHORITY }

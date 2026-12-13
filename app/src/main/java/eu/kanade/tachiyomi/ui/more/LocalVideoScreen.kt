@@ -479,6 +479,7 @@ object LocalVideoScreen : Screen() {
         val context = LocalContext.current
         androidx.compose.material3.ElevatedCard(
             modifier = Modifier.fillMaxWidth().clickable {
+                recordRecentLocalVideo(Injekt.get<PlayerPreferences>(), video)
                 context.startActivity(PlayerActivity.newFileIntent(context, video.uri, video.title))
             },
         ) {

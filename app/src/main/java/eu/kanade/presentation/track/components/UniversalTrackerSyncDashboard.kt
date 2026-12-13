@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -134,6 +134,7 @@ fun UniversalTrackerSyncDashboard(
 
                 Button(
                     onClick = onSyncAll,
+                    enabled = trackersState.isNotEmpty() && syncProgressState !is SyncProgressState.Syncing,
                     shape = DS.radiusPill,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
@@ -141,7 +142,7 @@ fun UniversalTrackerSyncDashboard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
-                        contentDescription = "Sync All",
+                        contentDescription = null,
                         modifier = if (syncProgressState is SyncProgressState.Syncing) {
                             Modifier.rotate(rotationAngle)
                         } else {
@@ -149,7 +150,7 @@ fun UniversalTrackerSyncDashboard(
                         },
                     )
                     Spacer(modifier = Modifier.width(DS.Spacing.compact))
-                    Text(text = "Sync Now")
+                    Text(text = if (syncProgressState is SyncProgressState.Syncing) "Syncing…" else "Sync Now")
                 }
             }
 
@@ -188,7 +189,7 @@ fun UniversalTrackerSyncDashboard(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(DS.Spacing.playerPanelMaxWidth),
+                    .heightIn(max = DS.Size.playerPanelMaxWidth),
                 verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
             ) {
                 items(trackersState, key = { it.tracker.id }) { item ->
@@ -219,7 +220,7 @@ private fun TrackerStatusRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = DS.Spacing.md, vertical = DS.Size.controlStandardLabelGap),
+                .padding(horizontal = DS.Spacing.md, vertical = DS.Spacing.compact),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -264,7 +265,7 @@ private fun TrackerStatusRow(
                 },
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = DS.Size.controlStandardLabelGap, vertical = DS.Spacing.xs),
+                    modifier = Modifier.padding(horizontal = DS.Spacing.pillHorizontal, vertical = DS.Spacing.pillVertical),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     when (item.syncStatus) {

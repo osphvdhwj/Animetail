@@ -525,6 +525,9 @@ class LocalTrackingStore(context: Context) {
             pendingChanges = current.pendingChanges.filterNot {
                 it.trackerId == trackerId && it.entryId in affectedEntryIds
             },
+            syncConflicts = current.syncConflicts.filterNot {
+                it.trackerId == trackerId && it.entryId in affectedEntryIds
+            },
             providerBootstrapIds = current.providerBootstrapIds - key,
             updatedAt = System.currentTimeMillis(),
         )
@@ -570,6 +573,9 @@ class LocalTrackingStore(context: Context) {
             current.copy(
                 entries = updated,
                 pendingChanges = current.pendingChanges.filterNot {
+                    it.trackerId == trackerId && it.entryId in affectedEntryIds
+                },
+                syncConflicts = current.syncConflicts.filterNot {
                     it.trackerId == trackerId && it.entryId in affectedEntryIds
                 },
                 updatedAt = now,

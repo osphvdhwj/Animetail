@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.more
 
 import android.graphics.Bitmap
+import android.content.ContentValues
 import android.app.Activity
 import androidx.activity.result.IntentSenderRequest
 import android.net.Uri
@@ -45,6 +46,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.VideoLibrary
@@ -250,6 +252,9 @@ object LocalVideoScreen : Screen() {
         var folderMenuExpanded by remember { mutableStateOf(false) }
         var playlistDialogVisible by remember { mutableStateOf(false) }
         var deleteDialogVisible by remember { mutableStateOf(false) }
+        var renameDialogVisible by remember { mutableStateOf(false) }
+        var renameTargetUri by rememberSaveable { mutableStateOf<String?>(null) }
+        var renameValue by rememberSaveable { mutableStateOf("") }
         var playlistRenameDialogVisible by remember { mutableStateOf(false) }
         var playlistDeleteDialogVisible by remember { mutableStateOf(false) }
         var playlistEditDialogVisible by remember { mutableStateOf(false) }
@@ -305,6 +310,30 @@ object LocalVideoScreen : Screen() {
             }
         }
 
+        val renameRequestLauncher = rememberLauncherForActivityResult(
+            ActivityResultContracts.StartIntentSenderForResult(),
+        ) { result ->
+            val target = renameTargetUri?.let(Uri::parse)
+            val newName = renameValue.trim()
+            if (result.resultCode == Activity.RESULT_OK && target != null && newName.isNotBlank()) {
+                runCatching {
+                    val values = ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, newName) }
+                    context.contentResolver.update(target, values, null, null)
+                }.onSuccess {
+                    selectedVideoUris = emptySet()
+                    refreshKey++
+                    context.toast("File renamed")
+                }.onFailure {
+                    logcat(LogPriority.ERROR) { "Failed to rename local video: ${it.message}" }
+                    context.toast("Could not rename this file")
+                }
+            } else if (result.resultCode != Activity.RESULT_OK) {
+                context.toast("Rename permission was not approved")
+            }
+            renameTargetUri = null
+            renameValue = ""
+        }
+
         val permissionLauncher = rememberLauncherForActivityResult(
             ActivityResultContracts.RequestMultiplePermissions(),
         ) { permissions ->
@@ -337,6 +366,55 @@ object LocalVideoScreen : Screen() {
         }
 
         val activePlaylist = savedPlaylists.firstOrNull { it.name == selectedPlaylist }
+
+        if (renameDialogVisible) {
+            AlertDialog(
+                onDismissRequest = { renameDialogVisible = false },
+                title = { Text("Rename video") },
+                text = {
+                    OutlinedTextField(
+                        value = renameValue,
+                        onValueChange = { renameValue = it },
+                        singleLine = true,
+                        label = { Text("File name") },
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = renameValue.isNotBlank() && renameValue.trim() != renameTargetUri?.let { raw ->
+                            videos.orEmpty().firstOrNull { it.uri.toString() == raw }?.title
+                        } && !renameValue.contains('/') && !renameValue.contains('\\'),
+                        onClick = {
+                            val target = renameTargetUri?.let(Uri::parse)
+                            val newName = renameValue.trim()
+                            renameDialogVisible = false
+                            if (target != null) {
+                                runCatching {
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                        val request = MediaStore.createWriteRequest(context.contentResolver, listOf(target))
+                                        renameRequestLauncher.launch(IntentSenderRequest.Builder(request.intentSender).build())
+                                    } else {
+                                        val values = ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, newName) }
+                                        context.contentResolver.update(target, values, null, null)
+                                        selectedVideoUris = emptySet()
+                                        refreshKey++
+                                        context.toast("File renamed")
+                                    }
+                                }.onFailure {
+                                    logcat(LogPriority.ERROR) { "Failed to request local video rename: ${it.message}" }
+                                    context.toast("Could not rename this file")
+                                }
+                            }
+                        },
+                    ) { Text(stringResource(TLMR.strings.local_video_save)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { renameDialogVisible = false }) {
+                        Text(stringResource(TLMR.strings.local_video_cancel))
+                    }
+                },
+            )
+        }
 
         if (deleteDialogVisible) {
             val deletableUris = selectedVideoUris.mapNotNull { raw ->
@@ -668,6 +746,20 @@ object LocalVideoScreen : Screen() {
                         }
                         IconButton(onClick = { manageFolderPicker.launch(manageTreeUri.takeIf { it.isNotBlank() }?.toUri()) }) {
                             Icon(Icons.Outlined.Folder, contentDescription = "Grant folder management access")
+                        }
+                        if (selectedVideoUris.size == 1) {
+                            IconButton(onClick = {
+                                val selected = videos.orEmpty().firstOrNull { it.uri.toString() in selectedVideoUris }
+                                if (selected != null && selected.uri.authority == MediaStore.AUTHORITY) {
+                                    renameTargetUri = selected.uri.toString()
+                                    renameValue = selected.title
+                                    renameDialogVisible = true
+                                } else {
+                                    context.toast("Select one MediaStore video to rename")
+                                }
+                            }) {
+                                Icon(Icons.Outlined.Edit, contentDescription = "Rename selected video")
+                            }
                         }
                         if (selectedVideoUris.isNotEmpty()) {
                             IconButton(onClick = { deleteDialogVisible = true }) {

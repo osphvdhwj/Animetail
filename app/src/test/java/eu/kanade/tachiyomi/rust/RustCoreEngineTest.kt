@@ -444,6 +444,11 @@ class RustCoreEngineTest {
         val hist = RustCoreEngine.scoreHistogram10(doubleArrayOf(8.5, 8.1, 10.0, 0.0, Double.NaN, 12.0, 1.0))
         assertEquals(mapOf(1 to 1, 8 to 2, 10 to 2), hist)
 
+        val kotlinHist = RustCoreEngine.scoreHistogram10Kotlin(
+            doubleArrayOf(8.5, 8.1, 10.0, 0.0, Double.NaN, 12.0, 1.0, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY),
+        )
+        assertArrayEquals(intArrayOf(1, 0, 0, 0, 0, 0, 0, 2, 0, 2), kotlinHist)
+
         val chapterTypes = RustCoreEngine.classifyChapterTypes(
             listOf("OP 1", "Part A", "Ending Credits", "Recap", "Mixed OP"),
         )

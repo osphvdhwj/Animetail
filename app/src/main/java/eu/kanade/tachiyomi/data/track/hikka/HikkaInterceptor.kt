@@ -5,6 +5,7 @@ import eu.kanade.tachiyomi.data.track.hikka.dto.HKOAuth
 import kotlinx.serialization.json.Json
 import okhttp3.Interceptor
 import okhttp3.Response
+import java.io.IOException
 import uy.kohesive.injekt.injectLazy
 
 class HikkaInterceptor(private val hikka: Hikka) : Interceptor {
@@ -14,30 +15,32 @@ class HikkaInterceptor(private val hikka: Hikka) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val originalRequest = chain.request()
 
-        val currAuth = oauth ?: throw Exception("Hikka: You are not authorized")
+        var currAuth = oauth ?: throw IOException("Hikka: You are not authorized")
 
         if (currAuth.isExpired()) {
             val refreshTokenResponse = chain.proceed(HikkaApi.refreshTokenRequest(currAuth.accessToken))
             if (!refreshTokenResponse.isSuccessful) {
                 refreshTokenResponse.close()
-                hikka.logout()
-                throw Exception("Hikka: The token is expired")
-            } else {
-                refreshTokenResponse.close()
+                // A failed validation request may be caused by a temporary outage.
+                // Keep the saved token so the user can retry without signing in again.
+                throw IOException("Hikka: Token refresh failed; retry when online")
             }
+            refreshTokenResponse.close()
 
             val authTokenInfoResponse = chain.proceed(HikkaApi.authTokenInfo(currAuth.accessToken))
             if (!authTokenInfoResponse.isSuccessful) {
                 authTokenInfoResponse.close()
-                throw Exception("Hikka: Auth token info failed")
+                throw IOException("Hikka: Auth token info failed")
             }
 
             val authTokenInfo = json.decodeFromString<HKAuthTokenInfo>(authTokenInfoResponse.body.string())
+            authTokenInfoResponse.close()
             setAuth(HKOAuth(currAuth.accessToken, authTokenInfo.expiration, authTokenInfo.created))
+            currAuth = oauth ?: throw IOException("Hikka: Refreshed token was not saved")
         }
 
         val authRequest = originalRequest.newBuilder()
-            .addHeader("auth", currAuth.accessToken)
+            .header("auth", currAuth.accessToken)
             .addHeader("accept", "application/json")
             .build()
 

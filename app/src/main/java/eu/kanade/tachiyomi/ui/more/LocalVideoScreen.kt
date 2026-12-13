@@ -24,6 +24,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.material.icons.automirrored.outlined.ViewList
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Sort
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.saveable.rememberSaveable
 import eu.kanade.presentation.design.DS
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FolderOpen
@@ -69,6 +80,13 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.secondaryItemAlpha
 
+private enum class LocalVideoSortOrder(val label: String) {
+    RECENT("Recently added"),
+    NAME("Name"),
+    DURATION("Duration"),
+    SIZE("File size"),
+}
+
 /** A video (or audio file) indexed by MediaStore that can be opened in the player. */
 data class LocalVideoItem(
     val uri: Uri,
@@ -76,6 +94,7 @@ data class LocalVideoItem(
     val durationMs: Long,
     val sizeBytes: Long,
     val filePath: String?,
+    val dateAddedSeconds: Long,
 )
 
 /**
@@ -116,6 +135,7 @@ object LocalVideoScreen : Screen() {
                     durationMs = cursor.getLong(durationCol),
                     sizeBytes = cursor.getLong(sizeCol),
                     filePath = cursor.getString(dataCol),
+                    dateAddedSeconds = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATE_ADDED)),
                 )
             }
         }
@@ -134,6 +154,11 @@ object LocalVideoScreen : Screen() {
         }
         var refreshKey by remember { mutableStateOf(0) }
         var pendingPickAfterPermission by remember { mutableStateOf(false) }
+        var searchVisible by rememberSaveable { mutableStateOf(false) }
+        var searchQuery by rememberSaveable { mutableStateOf("") }
+        var gridView by rememberSaveable { mutableStateOf(false) }
+        var sortMenuExpanded by remember { mutableStateOf(false) }
+        var sortOrder by rememberSaveable { mutableStateOf(LocalVideoSortOrder.RECENT) }
 
         val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) {
@@ -180,6 +205,28 @@ object LocalVideoScreen : Screen() {
                     navigateUp = navigator::pop,
                     scrollBehavior = behavior,
                     actions = {
+                        IconButton(onClick = { searchVisible = !searchVisible; if (!searchVisible) searchQuery = "" }) {
+                            Icon(Icons.Outlined.Search, contentDescription = "Search videos")
+                        }
+                        IconButton(onClick = { gridView = !gridView }) {
+                            Icon(
+                                if (gridView) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.GridView,
+                                contentDescription = if (gridView) "List view" else "Grid view",
+                            )
+                        }
+                        Box {
+                            IconButton(onClick = { sortMenuExpanded = true }) {
+                                Icon(Icons.Outlined.Sort, contentDescription = "Sort videos")
+                            }
+                            DropdownMenu(expanded = sortMenuExpanded, onDismissRequest = { sortMenuExpanded = false }) {
+                                LocalVideoSortOrder.entries.forEach { order ->
+                                    DropdownMenuItem(
+                                        text = { Text(order.label) },
+                                        onClick = { sortOrder = order; sortMenuExpanded = false },
+                                    )
+                                }
+                            }
+                        }
                         IconButton(onClick = { filePicker.launch(arrayOf("video/*", "audio/*", "application/octet-stream")) }) {
                             Icon(Icons.Outlined.FolderOpen, contentDescription = stringResource(TLMR.strings.local_video_pick_file))
                         }
@@ -190,6 +237,17 @@ object LocalVideoScreen : Screen() {
                 )
             },
         ) { contentPadding ->
+            Column(modifier = Modifier.fillMaxSize().padding(contentPadding)) {
+            if (searchVisible && hasPermission) {
+                TextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small),
+                    singleLine = true,
+                    placeholder = { Text("Search videos") },
+                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                )
+            }
             when {
                 !hasPermission -> {
                     Column(
@@ -245,16 +303,49 @@ object LocalVideoScreen : Screen() {
                 }
 
                 else -> {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(contentPadding),
-                    ) {
-                        items(videos!!, key = { it.uri.toString() }) { video ->
-                            LocalVideoRow(video = video)
+                    val visibleVideos = videos.orEmpty()
+                        .asSequence()
+                        .filter { it.title.contains(searchQuery.trim(), ignoreCase = true) }
+                        .sortedWith(
+                            when (sortOrder) {
+                                LocalVideoSortOrder.RECENT -> compareByDescending<LocalVideoItem> { it.dateAddedSeconds }
+                                LocalVideoSortOrder.NAME -> compareBy(String.CASE_INSENSITIVE_ORDER) { it.title }
+                                LocalVideoSortOrder.DURATION -> compareByDescending<LocalVideoItem> { it.durationMs }
+                                LocalVideoSortOrder.SIZE -> compareByDescending<LocalVideoItem> { it.sizeBytes }
+                            },
+                        )
+                        .toList()
+                    if (visibleVideos.isEmpty()) {
+                        Column(
+                            modifier = Modifier.fillMaxSize().padding(MaterialTheme.padding.large),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Icon(Icons.Outlined.VideoLibrary, contentDescription = null, modifier = Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.height(MaterialTheme.padding.medium))
+                            Text(if (searchQuery.isBlank()) stringResource(TLMR.strings.local_video_empty) else "No matching videos")
+                        }
+                    } else if (gridView) {
+                        LazyVerticalGrid(
+                            columns = GridCells.Adaptive(minSize = 156.dp),
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(MaterialTheme.padding.medium),
+                            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
+                            verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
+                        ) {
+                            items(visibleVideos, key = { it.uri.toString() }) { video ->
+                                LocalVideoGridCard(video = video)
+                            }
+                        }
+                    } else {
+                        LazyColumn(modifier = Modifier.fillMaxSize()) {
+                            items(visibleVideos, key = { it.uri.toString() }) { video ->
+                                LocalVideoRow(video = video)
+                            }
                         }
                     }
                 }
+            }
             }
         }
     }
@@ -301,7 +392,32 @@ object LocalVideoScreen : Screen() {
     }
 
     @Composable
-    private fun VideoThumbnail(video: LocalVideoItem) {
+    private fun LocalVideoGridCard(video: LocalVideoItem) {
+        val context = LocalContext.current
+        androidx.compose.material3.ElevatedCard(
+            modifier = Modifier.fillMaxWidth().clickable {
+                context.startActivity(PlayerActivity.newFileIntent(context, video.uri, video.title))
+            },
+        ) {
+            VideoThumbnail(video = video, modifier = Modifier.fillMaxWidth().height(112.dp))
+            Column(Modifier.padding(MaterialTheme.padding.small)) {
+                Text(video.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    listOfNotNull(
+                        video.durationMs.takeIf { it > 0 }?.let { DateUtils.formatElapsedTime(it / 1000) },
+                        video.sizeBytes.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) },
+                    ).joinToString(" • "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+
+    @Composable
+    private fun VideoThumbnail(video: LocalVideoItem, modifier: Modifier = Modifier.size(width = 96.dp, height = 54.dp)) {
         val context = LocalContext.current
         val thumbnail by produceState<Bitmap?>(initialValue = null, video.uri) {
             value = withContext(Dispatchers.IO) {
@@ -317,8 +433,7 @@ object LocalVideoScreen : Screen() {
         }
 
         Box(
-            modifier = Modifier
-                .size(width = 96.dp, height = 54.dp)
+            modifier = modifier
                 .clip(DS.radiusSmall)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,

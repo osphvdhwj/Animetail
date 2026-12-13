@@ -183,7 +183,9 @@ pub fn extract_anilist_mal_id(json_body: &str) -> i64 {
         return 0;
     };
 
-    parse_json_integer(json_body, id_start, id_end).unwrap_or(0)
+    parse_json_integer(json_body, id_start, id_end)
+        .filter(|id| *id > 0)
+        .unwrap_or(0)
 }
 
 fn parse_json_integer(json: &str, start: usize, end: usize) -> Option<i64> {
@@ -363,6 +365,8 @@ mod tests {
         let al = r#"{"data":{"Media":{"idMal":52991}}}"#;
         assert_eq!(extract_anilist_mal_id(al), 52991);
         assert_eq!(extract_anilist_mal_id(r#"{"data":{"Media":{"idMal":null}}}"#), 0);
+        assert_eq!(extract_anilist_mal_id(r#"{"data":{"Media":{"idMal":0}}}"#), 0);
+        assert_eq!(extract_anilist_mal_id(r#"{"data":{"Media":{"idMal":-42}}}"#), 0);
     }
 
     #[test]

@@ -273,7 +273,7 @@ private fun TrackerStatusRow(
                         SyncItemStatus.PENDING -> {
                             Icon(
                                 imageVector = Icons.Default.CloudSync,
-                                contentDescription = "Queued",
+                                contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(DS.Spacing.playerHudHorizontal),
                             )
@@ -283,7 +283,7 @@ private fun TrackerStatusRow(
                         SyncItemStatus.SYNCED -> {
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
-                                contentDescription = "Synced",
+                                contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.size(DS.Spacing.playerHudHorizontal),
                             )
@@ -293,7 +293,7 @@ private fun TrackerStatusRow(
                         SyncItemStatus.SYNCING -> {
                             Icon(
                                 imageVector = Icons.Default.Sync,
-                                contentDescription = "Syncing",
+                                contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier
                                     .size(DS.Spacing.playerHudHorizontal)
@@ -305,7 +305,7 @@ private fun TrackerStatusRow(
                         SyncItemStatus.FAILED -> {
                             Icon(
                                 imageVector = Icons.Default.Error,
-                                contentDescription = "Failed",
+                                contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onErrorContainer,
                                 modifier = Modifier.size(DS.Spacing.playerHudHorizontal),
                             )

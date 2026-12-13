@@ -10,7 +10,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -23,6 +22,7 @@ fun TrackLogoIcon(
     tracker: Tracker,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
+    size: androidx.compose.ui.unit.Dp = DS.Size.touchTarget,
 ) {
     val modifier = if (onClick != null) {
         Modifier.clickableNoIndication(onClick = onClick, onLongClick = onLongClick)
@@ -32,7 +32,7 @@ fun TrackLogoIcon(
 
     Box(
         modifier = modifier
-            .size(DS.Size.touchTarget)
+            .size(size)
             .background(color = Color(tracker.getLogoColor()), shape = DS.radiusMedium)
             .padding(DS.Spacing.xs),
         contentAlignment = Alignment.Center,

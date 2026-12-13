@@ -34,24 +34,17 @@ class TraktInterceptor(
             throw IOException("Not authenticated with Trakt")
         }
 
-        try {
-            val saved = trakt.restoreToken()
-            if (saved != null) {
-                val expiresAt = (saved.created_at * 1000L) + (saved.expires_in * 1000L)
-                // Refresh 60 seconds before expiry
-                if (System.currentTimeMillis() > (expiresAt - 60_000L)) {
-                    val refreshed = trakt.refreshAuthBlocking()
-                    if (!refreshed) {
-                        trakt.logout()
-                        throw IOException("Token expired")
-                    } else {
-                        // tokenRef updated by setAuth inside trakt.refreshAuthBlocking()
-                    }
-                }
+        val saved = trakt.restoreToken()
+            ?: throw IOException("Trakt authentication is no longer available")
+
+        val expiresAt = (saved.created_at * 1000L) + (saved.expires_in * 1000L)
+        // Refresh 60 seconds before expiry. A failed refresh can be caused by a
+        // temporary network/server error, so never erase the user's credentials here.
+        if (System.currentTimeMillis() > (expiresAt - 60_000L)) {
+            if (!trakt.refreshAuthBlocking()) {
+                throw IOException("Failed to refresh Trakt token; retry when online")
             }
-        } catch (e: Exception) {
-            trakt.logout()
-            throw IOException("Failed to refresh Trakt token", e)
+            // tokenRef is updated by setAuth inside trakt.refreshAuthBlocking().
         }
 
         // and avoid duplicate headers (which can cause Trakt to reject the request).

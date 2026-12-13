@@ -1411,20 +1411,9 @@ object RustCoreEngine {
         names: List<String>,
     ): IntArray {
         if (flagsBitmask.isEmpty()) return IntArray(0)
-        if (!isNativeActive) {
-            return filterAndSortMediaItemsKotlin(
-                flagsBitmask, filterModes, sortType, sortDescending, sourceOrders, numbers, uploadDates, names,
-            )
-        }
-        return try {
-            nativeFilterAndSortMediaItems(
-                flagsBitmask, filterModes, sortType, sortDescending, sourceOrders, numbers, uploadDates, names.toTypedArray(),
-            )
-        } catch (_: UnsatisfiedLinkError) {
-            filterAndSortMediaItemsKotlin(
-                flagsBitmask, filterModes, sortType, sortDescending, sourceOrders, numbers, uploadDates, names,
-            )
-        }
+        return nativeFilterAndSortMediaItems(
+            flagsBitmask, filterModes, sortType, sortDescending, sourceOrders, numbers, uploadDates, names.toTypedArray(),
+        )
     }
 
     @VisibleForTesting
@@ -1447,20 +1436,9 @@ object RustCoreEngine {
         currentScanlator: String,
     ): IntArray {
         if (chapterNumbers.isEmpty()) return IntArray(0)
-        if (!isNativeActive) {
-            return removeDuplicateChapterIndicesKotlin(
-                chapterNumbers, chapterIds, scanlators, currentChapterId, currentScanlator,
-            )
-        }
-        return try {
-            nativeRemoveDuplicateChapterIndices(
-                chapterNumbers, chapterIds, scanlators.toTypedArray(), currentChapterId, currentScanlator,
-            )
-        } catch (_: UnsatisfiedLinkError) {
-            removeDuplicateChapterIndicesKotlin(
-                chapterNumbers, chapterIds, scanlators, currentChapterId, currentScanlator,
-            )
-        }
+        return nativeRemoveDuplicateChapterIndices(
+            chapterNumbers, chapterIds, scanlators.toTypedArray(), currentChapterId, currentScanlator,
+        )
     }
 
     @VisibleForTesting
@@ -1481,21 +1459,14 @@ object RustCoreEngine {
         pinnedIds: Set<Long>,
     ): IntArray {
         if (sourceIds.isEmpty()) return IntArray(0)
-        if (!isNativeActive) {
-            return filterAndSortFeedSourcesKotlin(sourceIds, names, langs, enabledLangs, disabledIds, pinnedIds)
-        }
-        return try {
-            nativeFilterAndSortFeedSources(
-                sourceIds,
-                names.toTypedArray(),
-                langs.toTypedArray(),
-                enabledLangs.toTypedArray(),
-                disabledIds.toLongArray(),
-                pinnedIds.toLongArray(),
-            )
-        } catch (_: UnsatisfiedLinkError) {
-            filterAndSortFeedSourcesKotlin(sourceIds, names, langs, enabledLangs, disabledIds, pinnedIds)
-        }
+        return nativeFilterAndSortFeedSources(
+            sourceIds,
+            names.toTypedArray(),
+            langs.toTypedArray(),
+            enabledLangs.toTypedArray(),
+            disabledIds.toLongArray(),
+            pinnedIds.toLongArray(),
+        )
     }
 
     @VisibleForTesting
@@ -1517,14 +1488,9 @@ object RustCoreEngine {
         retainedSourceUrls: List<String>,
         dbUrls: List<String>,
     ): IntArray {
-        if (!isNativeActive) return planChapterSyncKotlin(matchSourceUrls, retainedSourceUrls, dbUrls)
-        return try {
-            nativePlanChapterSync(
-                matchSourceUrls.toTypedArray(), retainedSourceUrls.toTypedArray(), dbUrls.toTypedArray(),
-            )
-        } catch (_: UnsatisfiedLinkError) {
-            planChapterSyncKotlin(matchSourceUrls, retainedSourceUrls, dbUrls)
-        }
+        return nativePlanChapterSync(
+            matchSourceUrls.toTypedArray(), retainedSourceUrls.toTypedArray(), dbUrls.toTypedArray(),
+        )
     }
 
     @VisibleForTesting
@@ -1547,12 +1513,7 @@ object RustCoreEngine {
      * Database and source operations remain owned by the Kotlin domain layer.
      */
     fun planSeasonSync(sourceUrls: List<String>, dbUrls: List<String>): IntArray {
-        if (!isNativeActive) return planSeasonSyncKotlin(sourceUrls, dbUrls)
-        return try {
-            nativePlanSeasonSync(sourceUrls.toTypedArray(), dbUrls.toTypedArray())
-        } catch (_: UnsatisfiedLinkError) {
-            planSeasonSyncKotlin(sourceUrls, dbUrls)
-        }
+        return nativePlanSeasonSync(sourceUrls.toTypedArray(), dbUrls.toTypedArray())
     }
 
     @VisibleForTesting
@@ -1572,12 +1533,7 @@ object RustCoreEngine {
         currentUrl: String,
         maxPerGroup: Int,
     ): IntArray {
-        if (!isNativeActive) return planRelatedAnimeGroupsKotlin(groupSizes, urls, currentUrl, maxPerGroup)
-        return try {
-            nativePlanRelatedAnimeGroups(groupSizes, urls.toTypedArray(), currentUrl, maxPerGroup)
-        } catch (_: UnsatisfiedLinkError) {
-            planRelatedAnimeGroupsKotlin(groupSizes, urls, currentUrl, maxPerGroup)
-        }
+        return nativePlanRelatedAnimeGroups(groupSizes, urls.toTypedArray(), currentUrl, maxPerGroup)
     }
 
     @VisibleForTesting

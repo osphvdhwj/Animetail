@@ -2286,6 +2286,13 @@ object RustCoreEngine {
     /** Canonicalizes persisted local playlist records in Rust (limits, malformed rows, duplicates). */
     fun normalizeLocalMediaPlaylists(encoded: String): String = nativeNormalizeLocalMediaPlaylists(encoded)
 
+    /** Sanitizes and bounds local playlist names in Rust. */
+    fun normalizeLocalMediaPlaylistName(name: String): String = nativeNormalizeLocalMediaPlaylistName(name)
+
+    @Keep
+    @JvmStatic
+    private external fun nativeNormalizeLocalMediaPlaylistName(name: String): String
+
     /** Builds a stable, de-duplicated local playback queue in Rust. */
     fun orderLocalMediaPlaylistUris(uris: List<String>): List<String> =
         nativeOrderLocalMediaPlaylistUris(uris.toTypedArray()).toList()

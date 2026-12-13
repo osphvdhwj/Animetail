@@ -519,47 +519,53 @@ object LocalVideoScreen : Screen() {
             )
         }
         if (operationsDialogVisible) {
-            val journal = remember(operationsRefresh) {
-                context.getSharedPreferences(LocalVideoCopyWorker.PREFS_NAME, android.content.Context.MODE_PRIVATE)
+            val operations = remember(operationsRefresh) {
+                LocalFileOperationStore(context).getOperations()
             }
-            val operationState = journal.getString("state", "No recorded operations").orEmpty()
-            val operationType = journal.getString("operation", "unknown").orEmpty()
-            val completedCount = journal.getInt("completed", 0)
-            val totalCount = journal.getInt("total", 0)
-            val operationError = journal.getString("error", null)
-            val updatedAt = journal.getLong("updated_at", 0L)
             AlertDialog(
                 onDismissRequest = { operationsDialogVisible = false },
                 title = { Text("File operations") },
                 text = {
-                    Column(modifier = Modifier.heightIn(max = 360.dp)) {
-                        Text("Status: " + operationState.replace('_', ' '))
-                        Text("Type: " + operationType.replaceFirstChar { it.uppercase() })
-                        if (totalCount > 0) Text("Progress: $completedCount of $totalCount files")
-                        if (!operationError.isNullOrBlank()) {
-                            Text("Details: $operationError", color = MaterialTheme.colorScheme.error)
+                    LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
+                        if (operations.isEmpty()) {
+                            item { Text("No recorded operations yet.") }
                         }
-                        if (updatedAt > 0L) {
-                            Text(
-                                "Last update: " + java.text.DateFormat.getDateTimeInstance().format(java.util.Date(updatedAt)),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        if (operationState == "awaiting_delete_consent") {
-                            Text("A move is waiting for your approval. The originals have not been deleted.")
+                        items(operations, key = { it.id }) { operation ->
+                            Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                                Text(
+                                    operation.type.replaceFirstChar { it.uppercase() } + " • " +
+                                        operation.state.replace('_', ' '),
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                                Text(
+                                    "Progress: ${operation.completed} of ${operation.total} files",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                if (!operation.error.isNullOrBlank()) {
+                                    Text(operation.error, color = MaterialTheme.colorScheme.error)
+                                }
+                                if (operation.state == "awaiting_delete_consent") {
+                                    Text(
+                                        "Copied successfully. Originals are still kept until you approve deletion.",
+                                        color = MaterialTheme.colorScheme.primary,
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                    TextButton(onClick = {
+                                        pendingMoveSources = operation.sourceUris
+                                        pendingMoveDialogVisible = pendingMoveSources.isNotBlank()
+                                    }) { Text("Review move") }
+                                }
+                                Text(
+                                    java.text.DateFormat.getDateTimeInstance().format(java.util.Date(operation.updatedAt)),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 },
                 confirmButton = {
-                    TextButton(onClick = {
-                        operationsRefresh++
-                        val latest = context.getSharedPreferences(LocalVideoCopyWorker.PREFS_NAME, android.content.Context.MODE_PRIVATE)
-                        if (latest.getString("state", "") == "awaiting_delete_consent") {
-                            pendingMoveSources = latest.getString("source_uris", "").orEmpty()
-                            pendingMoveDialogVisible = pendingMoveSources.isNotBlank()
-                        }
-                    }) { Text("Refresh") }
+                    TextButton(onClick = { operationsRefresh++ }) { Text("Refresh") }
                 },
                 dismissButton = {
                     TextButton(onClick = { operationsDialogVisible = false }) { Text("Close") }

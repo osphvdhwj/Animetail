@@ -302,9 +302,6 @@ internal object RustSearchFallback {
         return ch == '\'' || ch == '\u2019' || ch == '\u02BC' || ch == '`'
     }
 
-    private fun isApostrophe(ch: Char): Boolean =
-        ch == '\'' || ch == '\u2019' || ch == '\u02BC' || ch == '`'
-
     private fun isNumberOrRoman(token: String): Boolean {
         if (token.isNotEmpty() && token.all { it in '0'..'9' }) return true
         return token in ROMAN_NUMERALS

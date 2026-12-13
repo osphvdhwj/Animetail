@@ -859,10 +859,6 @@ class TrackerLibraryCoordinator(
         val changes = store.pendingChanges()
 
         for (change in changes) {
-            if (change.nextAttemptAt > now) {
-                waiting++
-                continue
-            }
             val entry = snapshot.entries.firstOrNull { it.id == change.entryId }
             val provider = entry?.providers?.firstOrNull { it.trackerId == change.trackerId }
             if (entry == null || provider == null) {
@@ -872,16 +868,24 @@ class TrackerLibraryCoordinator(
             }
             if (!provider.syncEnabled) {
                 // Keep the change queued while this provider is paused. Re-enabling sync
-                // schedules the queue again from the screen model.
+                // schedules the queue again from the screen model, regardless of backoff.
                 waiting++
                 paused++
                 continue
             }
             val connectedTracker = trackerManager.get(change.trackerId)
             if (connectedTracker != null && !connectedTracker.isLoggedIn) {
-                store.markDeferred(change, "${connectedTracker.name} is disconnected. Reconnect the account to resume sync.")
+                // A disconnected account cannot make progress through WorkManager retries.
+                // Preserve the existing retry deadline instead of extending it on every run.
+                if (change.nextAttemptAt <= now) {
+                    store.markDeferred(change, "${connectedTracker.name} is disconnected. Reconnect the account to resume sync.")
+                }
                 waiting++
                 disconnected++
+                continue
+            }
+            if (change.nextAttemptAt > now) {
+                waiting++
                 continue
             }
 

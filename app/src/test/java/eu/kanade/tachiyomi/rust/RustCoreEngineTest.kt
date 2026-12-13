@@ -98,6 +98,18 @@ class RustCoreEngineTest {
     }
 
     @Test
+    fun `backup restore ordering puts new entries first and newest first`() {
+        val result = RustCoreEngine.sortBackupEntryIndicesKotlin(
+            backupSourceIds = longArrayOf(1, 1, 2, 1, 2),
+            backupUrls = arrayOf("old", "new", "local", "same", "new2"),
+            backupModifiedAt = longArrayOf(10, 30, 100, 30, 20),
+            localSourceIds = longArrayOf(1, 2),
+            localUrls = arrayOf("same", "local"),
+        )
+        assertArrayEquals(intArrayOf(1, 4, 0, 2, 3), result)
+    }
+
+    @Test
     fun `library category selection matches direct and global include exclude semantics`() {
         assertArrayEquals(
             intArrayOf(0, 2),

@@ -256,6 +256,7 @@ class Shikimori(id: Long) :
             saveCredentials(user.id, oauth.accessToken)
         } catch (e: Throwable) {
             interceptor.newAuth(previousOAuth)
+            if (e is kotlinx.coroutines.CancellationException) throw e
         }
     }
 

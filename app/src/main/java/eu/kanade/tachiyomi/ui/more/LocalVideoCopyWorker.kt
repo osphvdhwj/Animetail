@@ -123,7 +123,7 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
     }
 
     private fun operationStoreCompletedCount(operationId: String): Int =
-        runCatching { LocalFileOperationStore(applicationContext).getCompletedSources(operationId).size }.getOrDefault(0)
+        LocalFileOperationStore(applicationContext).getCompletedSources(operationId).size
 
     private fun foregroundInfo(done: Int, total: Int, current: String): ForegroundInfo {
         val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

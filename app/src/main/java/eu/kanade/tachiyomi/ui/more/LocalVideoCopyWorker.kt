@@ -184,8 +184,12 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
             )?.use { cursor ->
                 if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else null
             }
-            if (sourceSize != null && destinationSize == sourceSize) return uniqueName
-            error("A destination file named '$uniqueName' already exists and could not be verified. No file was overwritten.")
+            if (sourceSize == null || destinationSize == null || destinationSize == sourceSize) {
+                val sourceDigest = sha256(resolver, sourceUri)
+                val destinationDigest = sha256(resolver, existingUri)
+                if (sourceDigest.contentEquals(destinationDigest)) return uniqueName
+            }
+            error("A destination file named '$uniqueName' already exists but its contents do not match the source. No file was overwritten.")
         }
 
         val partialName = ".animetail-partial-${operationId.take(8)}-${sourceUri.toString().hashCode().toUInt().toString(16)}"
@@ -221,6 +225,22 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
             runCatching { DocumentsContract.deleteDocument(resolver, partial) }
             throw error
         }
+    }
+
+    private fun sha256(resolver: ContentResolver, uri: Uri): ByteArray {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        val input = resolver.openInputStream(uri)
+            ?: error("Cannot read file while verifying an interrupted copy.")
+        input.use { stream ->
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            while (true) {
+                if (isStopped) throw java.io.InterruptedIOException("File verification cancelled")
+                val count = stream.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        return digest.digest()
     }
 
     private fun findChildDocument(

@@ -127,7 +127,9 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
     ) {
         val preferences = applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val operationId = inputData.getString(KEY_OPERATION_ID) ?: params.id.toString()
-        runCatching { LocalFileOperationStore(applicationContext).updateState(operationId, state, error) }
+        // SQLite is the recovery source of truth. Do not hide journal failures:
+        // reporting progress without persisting its state would make recovery unreliable.
+        LocalFileOperationStore(applicationContext).updateState(operationId, state, error)
         val editor = preferences.edit()
             .putString("state", state).putInt("completed", completed).putInt("total", total)
             .putString("error", error)

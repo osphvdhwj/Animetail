@@ -347,7 +347,7 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
         parentId: String,
         displayName: String,
     ): Uri? {
-        resolver.query(
+        val children = resolver.query(
             DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentId),
             arrayOf(
                 DocumentsContract.Document.COLUMN_DOCUMENT_ID,
@@ -356,12 +356,20 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
             null,
             null,
             null,
-        )?.use { cursor ->
-            val idColumn = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
-            val nameColumn = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+        ) ?: error("Destination provider could not list child documents.")
+        children.use { cursor ->
+            val idColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+            val nameColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+            check(idColumn >= 0 && nameColumn >= 0) {
+                "Destination provider omitted document ID or display-name metadata."
+            }
             while (cursor.moveToNext()) {
-                if (cursor.getString(nameColumn) == displayName) {
-                    return DocumentsContract.buildDocumentUriUsingTree(treeUri, cursor.getString(idColumn))
+                if (!cursor.isNull(nameColumn) && cursor.getString(nameColumn) == displayName) {
+                    val documentId = cursor.getString(idColumn)
+                    check(documentId.isNotBlank()) {
+                        "Destination provider returned a child without a document ID."
+                    }
+                    return DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId)
                 }
             }
         }
@@ -370,10 +378,21 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
 
     private fun childNames(resolver: ContentResolver, treeUri: Uri, parentId: String): MutableSet<String> {
         val names = mutableSetOf<String>()
-        resolver.query(DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentId),
-            arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { cursor ->
+        val children = resolver.query(
+            DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentId),
+            arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME),
+            null,
+            null,
+            null,
+        ) ?: error("Destination provider could not list child documents.")
+        children.use { cursor ->
             val column = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-            while (cursor.moveToNext()) if (column >= 0) names += cursor.getString(column)
+            check(column >= 0) {
+                "Destination provider omitted child display-name metadata; refusing to assume the folder is empty."
+            }
+            while (cursor.moveToNext()) {
+                if (!cursor.isNull(column)) names += cursor.getString(column)
+            }
         }
         return names
     }

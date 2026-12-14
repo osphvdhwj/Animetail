@@ -381,7 +381,8 @@ internal class LocalFileOperationStore(context: Context) :
             put("completed", completed)
             put("updated_at", System.currentTimeMillis())
         }
-        db.update("operations", values, "id = ?", arrayOf(id))
+        val updated = db.update("operations", values, "id = ?", arrayOf(id))
+        check(updated == 1) { "Cannot refresh progress for missing operation: $id" }
     }
 
     companion object {

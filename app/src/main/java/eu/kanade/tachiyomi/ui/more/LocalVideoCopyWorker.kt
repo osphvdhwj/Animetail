@@ -89,21 +89,33 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
             ))
         } catch (error: SecurityException) {
             // SQLite is authoritative; the preferences mirror can lag after a crash.
-            journal(
-                "needs_permission",
-                operationStoreCompletedCount(operationId),
-                sources.size,
-                error.message,
-                treeUri.toString(),
-                sources.joinToString("\n") { it.toString() },
-                operation,
-            )
+            runCatching {
+                journal(
+                    "needs_permission",
+                    operationStoreCompletedCount(operationId),
+                    sources.size,
+                    error.message,
+                    treeUri.toString(),
+                    sources.joinToString("\n") { it.toString() },
+                    operation,
+                )
+            }.onFailure(error::addSuppressed)
             Result.failure(workDataOf(KEY_ERROR to (error.message ?: "Storage permission was revoked")))
         } catch (error: Exception) {
             if (isStopped) {
                 Result.retry()
             } else {
-                journal("interrupted", operationStoreCompletedCount(operationId), sources.size, error.message, treeUri.toString(), sources.joinToString("\n") { it.toString() }, operation)
+                runCatching {
+                    journal(
+                        "interrupted",
+                        operationStoreCompletedCount(operationId),
+                        sources.size,
+                        error.message,
+                        treeUri.toString(),
+                        sources.joinToString("\n") { it.toString() },
+                        operation,
+                    )
+                }.onFailure(error::addSuppressed)
                 if (runAttemptCount < 3) Result.retry()
                 else Result.failure(workDataOf(KEY_ERROR to (error.message ?: "Copy failed")))
             }

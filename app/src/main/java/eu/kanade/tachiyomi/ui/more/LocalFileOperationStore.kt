@@ -75,6 +75,15 @@ internal class LocalFileOperationStore(context: Context) :
         treeUri: String,
         sourceUris: List<String>,
     ) {
+        require(id.isNotBlank()) { "File operation ID cannot be blank." }
+        require(sourceUris.isNotEmpty() && sourceUris.none { it.isBlank() }) {
+            "A file operation must contain valid source URIs."
+        }
+        val normalizedSources = sourceUris.distinct()
+        require(normalizedSources.size == sourceUris.size) {
+            "A file operation cannot contain duplicate source URIs."
+        }
+        val serializedSources = normalizedSources.joinToString("\n")
         val now = System.currentTimeMillis()
         val db = writableDatabase
         db.beginTransaction()
@@ -84,13 +93,47 @@ internal class LocalFileOperationStore(context: Context) :
                 put("type", type)
                 put("state", "queued")
                 put("tree_uri", treeUri)
-                put("source_uris", sourceUris.joinToString("\n"))
-                put("total", sourceUris.size)
+                put("source_uris", serializedSources)
+                put("total", normalizedSources.size)
                 put("created_at", now)
                 put("updated_at", now)
             }
-            db.insertWithOnConflict("operations", null, values, SQLiteDatabase.CONFLICT_IGNORE)
-            sourceUris.forEach { uri ->
+            val inserted = db.insertWithOnConflict(
+                "operations",
+                null,
+                values,
+                SQLiteDatabase.CONFLICT_IGNORE,
+            )
+            if (inserted == -1L) {
+                val existing = db.query(
+                    "operations",
+                    arrayOf("type", "tree_uri", "source_uris", "total"),
+                    "id = ?",
+                    arrayOf(id),
+                    null,
+                    null,
+                    null,
+                ).use { cursor ->
+                    check(cursor.moveToFirst()) {
+                        "Could not find the existing file operation in the journal."
+                    }
+                    listOf(
+                        cursor.getString(0),
+                        cursor.getString(1),
+                        cursor.getString(2),
+                        cursor.getInt(3).toString(),
+                    )
+                }
+                check(
+                    existing[0] == type &&
+                        existing[1] == treeUri &&
+                        existing[2] == serializedSources &&
+                        existing[3] == normalizedSources.size.toString(),
+                ) {
+                    "The operation ID is already associated with different files or a different destination."
+                }
+            }
+            normalizedSources.forEach { uri ->
                 val source = ContentValues().apply {
                     put("operation_id", id)
                     put("source_uri", uri)

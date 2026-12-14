@@ -1938,7 +1938,16 @@ class PlayerActivity : BaseActivity() {
     }
 
     private fun endFile(eofReached: Boolean) {
-        if (eofReached && playerPreferences.autoplayEnabled().get()) {
+        if (!eofReached) return
+
+        // Local files use MPV's own playlist. Do not let the anime episode autoplay
+        // preference redirect playback when the final local file reaches EOF.
+        if (localPlaybackQueue.isNotEmpty()) {
+            viewModel.setIsStopped(true)
+            return
+        }
+
+        if (playerPreferences.autoplayEnabled().get()) {
             viewModel.changeEpisode(previous = false, autoPlay = true)
         }
     }

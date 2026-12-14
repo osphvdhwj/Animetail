@@ -457,7 +457,17 @@ object LocalVideoScreen : Screen() {
                         val workInfos = runCatching {
                             workManager.getWorkInfosForUniqueWork("local-file-operation-${operation.id}").get()
                         }.getOrNull()
-                        val workState = workInfos?.lastOrNull()?.state
+                        // A unique-work name can retain prior terminal entries after REPLACE.
+                        // Prefer a currently active request so an older terminal entry cannot
+                        // incorrectly mark a newly queued/running operation as finished.
+                        val workState = workInfos
+                            ?.firstOrNull {
+                                it.state == androidx.work.WorkInfo.State.RUNNING ||
+                                    it.state == androidx.work.WorkInfo.State.ENQUEUED ||
+                                    it.state == androidx.work.WorkInfo.State.BLOCKED
+                            }
+                            ?.state
+                            ?: workInfos?.lastOrNull()?.state
                         val recoveredState = when (workState) {
                             androidx.work.WorkInfo.State.ENQUEUED,
                             androidx.work.WorkInfo.State.BLOCKED -> "queued"

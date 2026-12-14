@@ -81,7 +81,8 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
                 KEY_SOURCE_URIS to sources.joinToString("\n") { it.toString() },
             ))
         } catch (error: SecurityException) {
-            journal("needs_permission", applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString("completed_sources", "").orEmpty().lineSequence().count { it.isNotBlank() }, sources.size, error.message, treeUri.toString(), sources.joinToString("\n") { it.toString() }, operation)
+            // SQLite is authoritative; the preferences mirror can lag after a crash.
+            journal("needs_permission", operationStoreCompletedCount(operationId), sources.size, error.message, treeUri.toString(), sources.joinToString("\n") { it.toString() })
             Result.failure(workDataOf(KEY_ERROR to (error.message ?: "Storage permission was revoked")))
         } catch (error: Exception) {
             if (isStopped) {

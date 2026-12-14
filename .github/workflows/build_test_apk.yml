@@ -1,4 +1,5 @@
 name: Build test APK
+run-name: Build test APK (${{ github.sha }})
 
 on:
   workflow_dispatch:

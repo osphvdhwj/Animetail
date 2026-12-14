@@ -445,6 +445,38 @@ object LocalVideoScreen : Screen() {
                     store.updateState(legacyId, "awaiting_delete_consent")
                 }
             }
+            // Reconcile journal entries with WorkManager after process death or a force-stop.
+            // The SQLite journal survives independently, so "running" must not remain stale
+            // when WorkManager no longer has a corresponding request.
+            withContext(Dispatchers.IO) {
+                val store = LocalFileOperationStore(context)
+                val workManager = WorkManager.getInstance(context)
+                store.getOperations(500)
+                    .filter { it.state == "queued" || it.state == "running" }
+                    .forEach { operation ->
+                        val workInfos = runCatching {
+                            workManager.getWorkInfosForUniqueWork("local-file-operation-${operation.id}").get()
+                        }.getOrNull()
+                        val workState = workInfos?.lastOrNull()?.state
+                        val recoveredState = when (workState) {
+                            androidx.work.WorkInfo.State.ENQUEUED,
+                            androidx.work.WorkInfo.State.BLOCKED -> "queued"
+                            androidx.work.WorkInfo.State.RUNNING -> "running"
+                            androidx.work.WorkInfo.State.SUCCEEDED ->
+                                if (operation.type == LocalVideoCopyWorker.OPERATION_MOVE) "awaiting_delete_consent" else "completed"
+                            androidx.work.WorkInfo.State.FAILED -> "failed"
+                            androidx.work.WorkInfo.State.CANCELLED -> "cancelled"
+                            null -> "interrupted"
+                        }
+                        if (recoveredState != operation.state) {
+                            store.updateState(
+                                operation.id,
+                                recoveredState,
+                                if (recoveredState == "interrupted") "WorkManager no longer has this operation. Retry to continue." else null,
+                            )
+                        }
+                    }
+            }
             val pendingMove = LocalFileOperationStore(context).getOperations()
                 .firstOrNull { it.state == "awaiting_delete_consent" }
             if (pendingMove != null) {

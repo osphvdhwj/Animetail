@@ -78,7 +78,12 @@ sealed interface QueryNode {
             val stack = mutableListOf<QueryNode>()
             for (record in records.asList().chunked(6)) {
                 if (record.size != 6) return null
-                val (kind, field, comparator, value, negated, childCountRaw) = record
+                val kind = record[0]
+                val field = record[1]
+                val comparator = record[2]
+                val value = record[3]
+                val negated = record[4]
+                val childCountRaw = record[5]
                 val childCount = childCountRaw.toIntOrNull() ?: return null
                 val isNegated = negated.toBooleanStrictOrNull()
                 when (kind) {

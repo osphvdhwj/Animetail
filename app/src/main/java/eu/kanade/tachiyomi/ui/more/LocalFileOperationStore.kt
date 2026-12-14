@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.more
 
 import android.content.ContentValues
 import android.content.Context
+import android.net.Uri
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
@@ -80,9 +81,11 @@ internal class LocalFileOperationStore(context: Context) :
             LocalVideoCopyWorker.OPERATION_COPY,
             LocalVideoCopyWorker.OPERATION_MOVE,
         )) { "Unsupported local file operation type: $type" }
-        require(treeUri.isNotBlank()) { "File operation destination cannot be blank." }
-        require(sourceUris.isNotEmpty() && sourceUris.none { it.isBlank() }) {
-            "A file operation must contain valid source URIs."
+        require(Uri.parse(treeUri).scheme == "content") {
+            "File operation destination must be a content URI."
+        }
+        require(sourceUris.isNotEmpty() && sourceUris.all { Uri.parse(it).scheme == "content" }) {
+            "A file operation must contain valid content source URIs."
         }
         val normalizedSources = sourceUris.distinct()
         require(normalizedSources.size == sourceUris.size) {
@@ -169,7 +172,9 @@ internal class LocalFileOperationStore(context: Context) :
 
     @Synchronized
     fun updateDestination(id: String, treeUri: String) {
-        require(treeUri.isNotBlank()) { "File operation destination cannot be blank." }
+        require(Uri.parse(treeUri).scheme == "content") {
+            "File operation destination must be a content URI."
+        }
         val values = ContentValues().apply {
             put("tree_uri", treeUri)
             put("updated_at", System.currentTimeMillis())

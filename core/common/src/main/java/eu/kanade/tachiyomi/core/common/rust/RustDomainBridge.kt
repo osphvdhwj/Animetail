@@ -143,7 +143,7 @@ object RustDomainBridge {
         excludedCategoryIds: LongArray,
     ): Boolean {
         if (!favorite) return false
-        val categories = categoryIds.ifEmpty { longArrayOf(0L) }
+        val categories = if (categoryIds.isEmpty()) longArrayOf(0L) else categoryIds
         if (categories.any { it in excludedCategoryIds }) return false
         return includedCategoryIds.isEmpty() || categories.any { it in includedCategoryIds }
     }

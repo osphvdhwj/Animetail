@@ -76,7 +76,10 @@ internal class LocalFileOperationStore(context: Context) :
         sourceUris: List<String>,
     ) {
         require(id.isNotBlank()) { "File operation ID cannot be blank." }
-        require(type.isNotBlank()) { "File operation type cannot be blank." }
+        require(type in setOf(
+            LocalVideoCopyWorker.OPERATION_COPY,
+            LocalVideoCopyWorker.OPERATION_MOVE,
+        )) { "Unsupported local file operation type: $type" }
         require(treeUri.isNotBlank()) { "File operation destination cannot be blank." }
         require(sourceUris.isNotEmpty() && sourceUris.none { it.isBlank() }) {
             "A file operation must contain valid source URIs."
@@ -274,7 +277,7 @@ internal class LocalFileOperationStore(context: Context) :
 
     @Synchronized
     fun updateState(id: String, state: String, error: String? = null) {
-        require(state.isNotBlank()) { "File operation state cannot be blank." }
+        require(state in VALID_STATES) { "Unsupported local file operation state: $state" }
         val db = writableDatabase
         db.beginTransaction()
         try {
@@ -371,6 +374,18 @@ internal class LocalFileOperationStore(context: Context) :
     }
 
     companion object {
+        private val VALID_STATES = setOf(
+            "queued",
+            "running",
+            "needs_permission",
+            "interrupted",
+            "awaiting_delete_consent",
+            "deletion_declined",
+            "completed",
+            "cancelled",
+            "failed",
+        )
+
         private const val DATABASE_NAME = "local_file_operations.db"
         private const val DATABASE_VERSION = 1
     }

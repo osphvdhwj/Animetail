@@ -319,6 +319,7 @@ object LocalVideoScreen : Screen() {
         var playlistName by rememberSaveable { mutableStateOf("") }
         var selectedVideoUris by rememberSaveable { mutableStateOf<Set<String>>(emptySet()) }
         var manageTreeUri by rememberSaveable { mutableStateOf(playerPreferences.localVideoManageTreeUri().get()) }
+        var pendingDestinationOperationId by rememberSaveable { mutableStateOf<String?>(null) }
         var selectedPlaylist by rememberSaveable { mutableStateOf<String?>(null) }
         val savedPlaylists = remember(playerPreferences.localVideoPlaylists().get(), refreshKey) {
             readLocalMediaPlaylists(playerPreferences.localVideoPlaylists().get())
@@ -348,7 +349,38 @@ object LocalVideoScreen : Screen() {
                 }.onSuccess {
                     manageTreeUri = uri.toString()
                     playerPreferences.localVideoManageTreeUri().set(manageTreeUri)
-                    context.toast("Folder access granted")
+                    val operationId = pendingDestinationOperationId
+                    pendingDestinationOperationId = null
+                    if (operationId != null) {
+                        val store = LocalFileOperationStore(context)
+                        val operation = store.getOperations(500).firstOrNull { it.id == operationId }
+                        if (operation == null) {
+                            context.toast("Operation history entry was not found")
+                        } else {
+                            store.updateDestination(operationId, uri.toString())
+                            val request = OneTimeWorkRequestBuilder<LocalVideoCopyWorker>()
+                                .setInputData(
+                                    LocalVideoCopyWorker.input(
+                                        uri.toString(),
+                                        operation.sourceUris.lineSequence().filter { it.isNotBlank() }.toList(),
+                                        operation.type,
+                                        operation.id,
+                                    ),
+                                )
+                                .addTag("local-file-operation-$operationId")
+                                .build()
+                            WorkManager.getInstance(context).enqueueUniqueWork(
+                                "local-file-operation-$operationId",
+                                ExistingWorkPolicy.REPLACE,
+                                request,
+                            )
+                            store.updateState(operationId, "queued")
+                            operationsRefresh++
+                            context.toast("Destination updated. Operation queued.")
+                        }
+                    } else {
+                        context.toast("Folder access granted")
+                    }
                 }.onFailure {
                     context.toast("Could not retain folder access")
                 }
@@ -634,7 +666,13 @@ object LocalVideoScreen : Screen() {
                                             operationsRefresh++
                                         }) { Text("Cancel") }
                                     }
-                                    if (retryableOperation) {
+                                    if (operation.state == "needs_permission") {
+                                        TextButton(onClick = {
+                                            pendingDestinationOperationId = operation.id
+                                            manageFolderPicker.launch(null)
+                                        }) { Text("Choose folder") }
+                                    }
+                                    if (retryableOperation && operation.state != "needs_permission") {
                                         TextButton(onClick = {
                                             runCatching {
                                                 val request = OneTimeWorkRequestBuilder<LocalVideoCopyWorker>()

@@ -742,6 +742,19 @@ class PlayerViewModel(
             } ?: 0L
     }
 
+    fun clearLocalVideoResumePosition(uri: String) {
+        val encodedUri = Uri.encode(uri)
+        val entries = playerPreferences.localVideoResumePositions().get()
+            .lineSequence()
+            .filter { it.isNotBlank() && !it.startsWith("$encodedUri|") }
+            .toList()
+        playerPreferences.localVideoResumePositions().set(entries.joinToString("\n"))
+        if (lastLocalResumeUri == uri) {
+            lastLocalResumeUri = null
+            lastLocalResumeWriteAt = 0L
+        }
+    }
+
     private fun saveLocalVideoResumePosition(uri: String, positionSeconds: Long) {
         val encodedUri = Uri.encode(uri)
         val updated = "$encodedUri|${positionSeconds.coerceAtLeast(0)}"

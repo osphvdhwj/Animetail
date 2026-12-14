@@ -300,11 +300,17 @@ internal class LocalFileOperationStore(context: Context) :
 
     @Synchronized
     fun deleteOperation(id: String) {
+        require(id.isNotBlank()) { "File operation ID cannot be blank." }
         val db = writableDatabase
         db.beginTransaction()
         try {
             // operation_sources is removed by the declared ON DELETE CASCADE constraint.
-            db.delete("operations", "id = ?", arrayOf(id))
+            // Treat a stale/missing history entry as an error instead of reporting a
+            // successful deletion while leaving the caller's UI out of sync.
+            val deleted = db.delete("operations", "id = ?", arrayOf(id))
+            check(deleted == 1) {
+                "Cannot remove a file operation that is missing from the journal."
+            }
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()

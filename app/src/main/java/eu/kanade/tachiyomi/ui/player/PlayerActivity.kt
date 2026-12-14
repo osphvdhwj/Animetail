@@ -281,14 +281,21 @@ class PlayerActivity : BaseActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
 
+        val sharedUris = intent.getSharedVideoUris()
         val incomingUri = intent.data
             ?: intent.clipData?.getItemAt(0)?.uri
-            ?: intent.getSharedVideoUri()
+            ?: sharedUris.firstOrNull()
         if (incomingUri != null) {
             val title = intent.getStringExtra("video_title")
                 ?: incomingUri.getFileName(this)
                 ?: incomingUri.lastPathSegment?.substringAfterLast('/')
                 ?: "Local Video"
+            if (sharedUris.size > 1 && intent.getStringArrayListExtra("local_video_queue").isNullOrEmpty()) {
+                intent.putStringArrayListExtra(
+                    "local_video_queue",
+                    ArrayList(sharedUris.map(Uri::toString)),
+                )
+            }
             setIntent(intent)
 
             if (!PlayerPermissionHelper.hasVideoPlaybackPermission(this, incomingUri)) {
@@ -1510,25 +1517,30 @@ class PlayerActivity : BaseActivity() {
      * other apps such as Telegram or file managers, where the media is in EXTRA_STREAM
      * instead of the intent data.
      */
-    private fun Intent.getSharedVideoUri(): Uri? = when (action) {
-        Intent.ACTION_SEND ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    private fun Intent.getSharedVideoUris(): List<Uri> = when (action) {
+        Intent.ACTION_SEND -> {
+            val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
             } else {
                 @Suppress("DEPRECATION")
                 getParcelableExtra(Intent.EXTRA_STREAM)
             }
+            listOfNotNull(uri)
+        }
 
-        Intent.ACTION_SEND_MULTIPLE ->
+        Intent.ACTION_SEND_MULTIPLE -> {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)?.firstOrNull()
+                getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
             } else {
                 @Suppress("DEPRECATION")
-                getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)?.firstOrNull()
+                getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
             }
+        }
 
-        else -> null
-    }
+        else -> emptyList()
+    }.distinct()
+
+    private fun Intent.getSharedVideoUri(): Uri? = getSharedVideoUris().firstOrNull()
 
     /** Returns the current local queue snapshot for the player controls. */
     fun getLocalPlaybackQueue(): List<Uri> = localPlaybackQueue.toList()

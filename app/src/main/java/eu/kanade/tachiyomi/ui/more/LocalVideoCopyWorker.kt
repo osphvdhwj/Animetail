@@ -52,10 +52,16 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
                     operationStore,
                     operationId,
                 )
+                // SQLite is the source of truth for recovery. Commit it before mirroring
+                // progress into preferences so a crash cannot leave a false "completed" entry.
+                operationStore.markSourceCompleted(operationId, source.toString(), destinationName)
                 completed += destinationName
                 completedSources += source.toString()
-                preferences.edit().putString("completed_sources", completedSources.joinToString("\n")).commit()
-                operationStore.markSourceCompleted(operationId, source.toString(), destinationName)
+                check(
+                    preferences.edit()
+                        .putString("completed_sources", completedSources.joinToString("\n"))
+                        .commit(),
+                ) { "Could not persist local file operation progress." }
                 setProgressAsync(workDataOf(KEY_COMPLETED to completedSources.size, KEY_TOTAL to sources.size))
                 setForegroundAsync(foregroundInfo(completedSources.size, sources.size, destinationName)).get()
             }

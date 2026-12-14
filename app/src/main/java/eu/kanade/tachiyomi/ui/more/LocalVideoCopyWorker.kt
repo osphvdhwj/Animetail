@@ -239,6 +239,12 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
 
             val renamedUri = DocumentsContract.renameDocument(resolver, partial, uniqueName)
                 ?: error("Destination provider could not finalize the copied file.")
+            // Verify the document again through its final URI. Some document providers
+            // transform or re-materialize content during rename/finalization.
+            val finalizedDigest = sha256(resolver, renamedUri)
+            check(sourceDigest.contentEquals(finalizedDigest)) {
+                "Final destination verification failed. The copied file may be incomplete."
+            }
             val actualName = resolver.query(
                 renamedUri,
                 arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME),

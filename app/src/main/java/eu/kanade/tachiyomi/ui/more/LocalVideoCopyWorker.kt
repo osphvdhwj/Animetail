@@ -221,6 +221,16 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
                 }
             } ?: error("Cannot read source file.")
             if (isStopped) throw java.io.InterruptedIOException("File operation cancelled")
+
+            // Verify the completed temporary document before publishing it under its final name.
+            // A provider can report successful writes while storing fewer bytes than requested.
+            val sourceDigest = sha256(resolver, sourceUri)
+            val partialDigest = sha256(resolver, partial)
+            check(sourceDigest.contentEquals(partialDigest)) {
+                "Temporary copy verification failed. The incomplete file will not be finalized."
+            }
+            if (isStopped) throw java.io.InterruptedIOException("File operation cancelled")
+
             val renamedUri = DocumentsContract.renameDocument(resolver, partial, uniqueName)
                 ?: error("Destination provider could not finalize the copied file.")
             val actualName = resolver.query(

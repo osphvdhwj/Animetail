@@ -109,7 +109,10 @@ internal class LocalFileOperationStore(context: Context) :
             put("tree_uri", treeUri)
             put("updated_at", System.currentTimeMillis())
         }
-        writableDatabase.update("operations", values, "id = ?", arrayOf(id))
+        val updated = writableDatabase.update("operations", values, "id = ?", arrayOf(id))
+        check(updated == 1) {
+            "Cannot update the destination for a missing file operation."
+        }
     }
 
     @Synchronized

@@ -249,23 +249,25 @@ object LocalVideoScreen : Screen() {
             null,
             "${MediaStore.Video.Media.DATE_ADDED} DESC",
         )?.use { cursor ->
-            val idCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media._ID)
-            val nameCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DISPLAY_NAME)
-            val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DURATION)
-            val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.SIZE)
-            val dataCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATA)
-            val folderCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.BUCKET_DISPLAY_NAME)
+            val idCol = cursor.getColumnIndex(MediaStore.Video.Media._ID)
+            val nameCol = cursor.getColumnIndex(MediaStore.Video.Media.DISPLAY_NAME)
+            val durationCol = cursor.getColumnIndex(MediaStore.Video.Media.DURATION)
+            val sizeCol = cursor.getColumnIndex(MediaStore.Video.Media.SIZE)
+            val dateCol = cursor.getColumnIndex(MediaStore.Video.Media.DATE_ADDED)
+            val dataCol = cursor.getColumnIndex(MediaStore.Video.Media.DATA)
+            val folderCol = cursor.getColumnIndex(MediaStore.Video.Media.BUCKET_DISPLAY_NAME)
+            check(idCol >= 0) { "MediaStore did not return video IDs." }
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(idCol)
-                val uri = "${MediaStore.Video.Media.EXTERNAL_CONTENT_URI}/$id".toUri()
+                val uri = android.content.ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id)
                 items += LocalVideoItem(
                     uri = uri,
-                    title = cursor.getString(nameCol) ?: "Video $id",
-                    durationMs = cursor.getLong(durationCol),
-                    sizeBytes = cursor.getLong(sizeCol),
-                    filePath = cursor.getString(dataCol),
-                    folderName = cursor.getString(folderCol),
-                    dateAddedSeconds = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATE_ADDED)),
+                    title = if (nameCol >= 0 && !cursor.isNull(nameCol)) cursor.getString(nameCol) else "Video $id",
+                    durationMs = if (durationCol >= 0 && !cursor.isNull(durationCol)) cursor.getLong(durationCol) else 0L,
+                    sizeBytes = if (sizeCol >= 0 && !cursor.isNull(sizeCol)) cursor.getLong(sizeCol) else 0L,
+                    filePath = if (dataCol >= 0 && !cursor.isNull(dataCol)) cursor.getString(dataCol) else null,
+                    folderName = if (folderCol >= 0 && !cursor.isNull(folderCol)) cursor.getString(folderCol) else null,
+                    dateAddedSeconds = if (dateCol >= 0 && !cursor.isNull(dateCol)) cursor.getLong(dateCol) else 0L,
                 )
             }
         }
@@ -334,7 +336,38 @@ object LocalVideoScreen : Screen() {
 
         val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) {
-                context.startActivity(PlayerActivity.newFileIntent(context, uri))
+                runCatching {
+                    context.contentResolver.takePersistableUriPermission(
+                        uri,
+                        android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                    )
+                }.onFailure {
+                    // Some document providers issue a temporary-only grant. Playback can
+                    // still start now; the player must not assume the grant survives reboot.
+                    logcat(LogPriority.WARN) { "Could not persist local video access: ${it.message}" }
+                }
+                val title = runCatching {
+                    context.contentResolver.query(
+                        uri,
+                        arrayOf(OpenableColumns.DISPLAY_NAME),
+                        null,
+                        null,
+                        null,
+                    )?.use { cursor ->
+                        val column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                        if (cursor.moveToFirst() && column >= 0 && !cursor.isNull(column)) cursor.getString(column) else null
+                    }
+                }.getOrNull()?.takeIf { it.isNotBlank() } ?: uri.lastPathSegment ?: "Local media"
+                recordRecentLocalVideo(
+                    playerPreferences,
+                    LocalVideoItem(uri, title, 0L, 0L, null, null, System.currentTimeMillis() / 1000),
+                )
+                runCatching {
+                    context.startActivity(PlayerActivity.newFileIntent(context, uri, title))
+                }.onFailure {
+                    context.toast("Could not open this media file")
+                    logcat(LogPriority.ERROR) { "Failed to launch local media player: ${it.message}" }
+                }
             }
         }
 

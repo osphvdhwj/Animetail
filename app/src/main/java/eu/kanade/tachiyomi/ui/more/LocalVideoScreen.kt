@@ -692,10 +692,44 @@ object LocalVideoScreen : Screen() {
                                 ) {
                                     if (activeOperation) {
                                         TextButton(onClick = {
-                                            WorkManager.getInstance(context)
-                                                .cancelUniqueWork("local-file-operation-${operation.id}")
-                                            LocalFileOperationStore(context).updateState(operation.id, "cancelled")
-                                            operationsRefresh++
+                                            coroutineScope.launch {
+                                                val workManager = WorkManager.getInstance(context)
+                                                val uniqueName = "local-file-operation-${operation.id}"
+                                                runCatching {
+                                                    withContext(Dispatchers.IO) {
+                                                        // Wait for WorkManager to accept cancellation, then wait for
+                                                        // the worker to reach a terminal state before changing SQLite.
+                                                        workManager.cancelUniqueWork(uniqueName).result.get()
+                                                        repeat(40) {
+                                                            val infos = workManager.getWorkInfosForUniqueWork(uniqueName).get()
+                                                            if (infos.isNotEmpty() && infos.all { it.state.isFinished }) {
+                                                                val terminal = infos.last().state
+                                                                val recoveredState = when (terminal) {
+                                                                    androidx.work.WorkInfo.State.CANCELLED -> "cancelled"
+                                                                    androidx.work.WorkInfo.State.SUCCEEDED -> if (
+                                                                        operation.type == LocalVideoCopyWorker.OPERATION_MOVE
+                                                                    ) "awaiting_delete_consent" else "completed"
+                                                                    androidx.work.WorkInfo.State.FAILED -> "failed"
+                                                                    else -> null
+                                                                }
+                                                                if (recoveredState != null) {
+                                                                    LocalFileOperationStore(context).updateState(operation.id, recoveredState)
+                                                                }
+                                                                return@withContext true
+                                                            }
+                                                            Thread.sleep(250)
+                                                        }
+                                                        false
+                                                    }
+                                                }.onSuccess { stopped ->
+                                                    if (!stopped) {
+                                                        context.toast("Cancellation requested; waiting for the worker to stop")
+                                                    }
+                                                }.onFailure { error ->
+                                                    context.toast("Could not cancel operation: ${error.message ?: "unknown error"}")
+                                                }
+                                                operationsRefresh++
+                                            }
                                         }) { Text("Cancel") }
                                     }
                                     if (operation.state == "needs_permission") {

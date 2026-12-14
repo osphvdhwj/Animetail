@@ -140,6 +140,17 @@ internal class LocalFileOperationStore(context: Context) :
     }
 
     @Synchronized
+    fun updateDestinationName(id: String, sourceUri: String, destinationName: String) {
+        val values = ContentValues().apply { put("destination_name", destinationName) }
+        writableDatabase.update(
+            "operation_sources",
+            values,
+            "operation_id = ? AND source_uri = ?",
+            arrayOf(id, sourceUri),
+        )
+    }
+
+    @Synchronized
     fun markSourceCompleted(id: String, sourceUri: String, destinationName: String) {
         val db = writableDatabase
         val source = ContentValues().apply {

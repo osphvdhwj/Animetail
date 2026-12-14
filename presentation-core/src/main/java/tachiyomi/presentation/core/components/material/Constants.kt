@@ -1,6 +1,7 @@
 package tachiyomi.presentation.core.components.material
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.MaterialTheme
 import tachiyomi.presentation.core.design.DS
 
 val topSmallPaddingValues = PaddingValues(top = DS.Spacing.sm)

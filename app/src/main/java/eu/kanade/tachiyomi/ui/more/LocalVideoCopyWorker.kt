@@ -20,9 +20,16 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
     override fun doWork(): Result {
         val treeUri = inputData.getString(KEY_TREE_URI)?.let(Uri::parse) ?: return Result.failure()
         val sources = inputData.getStringArray(KEY_SOURCE_URIS)?.map(Uri::parse)?.distinct().orEmpty()
-        if (treeUri.scheme != "content" || sources.isEmpty()) return Result.failure()
         val operation = inputData.getString(KEY_OPERATION) ?: OPERATION_COPY
         val operationId = inputData.getString(KEY_OPERATION_ID) ?: params.id.toString()
+        // Reject malformed work before creating a journal entry or touching destination storage.
+        if (
+            treeUri.scheme != "content" ||
+            sources.isEmpty() ||
+            sources.any { it.scheme != "content" } ||
+            operation !in setOf(OPERATION_COPY, OPERATION_MOVE) ||
+            operationId.isBlank()
+        ) return Result.failure()
         return try {
             val preferences = applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val operationStore = LocalFileOperationStore(applicationContext)
@@ -82,7 +89,15 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
             ))
         } catch (error: SecurityException) {
             // SQLite is authoritative; the preferences mirror can lag after a crash.
-            journal("needs_permission", operationStoreCompletedCount(operationId), sources.size, error.message, treeUri.toString(), sources.joinToString("\n") { it.toString() })
+            journal(
+                "needs_permission",
+                operationStoreCompletedCount(operationId),
+                sources.size,
+                error.message,
+                treeUri.toString(),
+                sources.joinToString("\n") { it.toString() },
+                operation,
+            )
             Result.failure(workDataOf(KEY_ERROR to (error.message ?: "Storage permission was revoked")))
         } catch (error: Exception) {
             if (isStopped) {

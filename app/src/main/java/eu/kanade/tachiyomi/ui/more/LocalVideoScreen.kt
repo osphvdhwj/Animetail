@@ -765,7 +765,7 @@ object LocalVideoScreen : Screen() {
                                                     .build()
                                                 WorkManager.getInstance(context).enqueueUniqueWork(
                                                     "local-file-operation-${operation.id}",
-                                                    ExistingWorkPolicy.KEEP,
+                                                    ExistingWorkPolicy.REPLACE,
                                                     request,
                                                 )
                                                 LocalFileOperationStore(context).updateState(operation.id, "queued")

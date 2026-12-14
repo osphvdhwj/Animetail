@@ -104,6 +104,15 @@ internal class LocalFileOperationStore(context: Context) :
     }
 
     @Synchronized
+    fun updateDestination(id: String, treeUri: String) {
+        val values = ContentValues().apply {
+            put("tree_uri", treeUri)
+            put("updated_at", System.currentTimeMillis())
+        }
+        writableDatabase.update("operations", values, "id = ?", arrayOf(id))
+    }
+
+    @Synchronized
     fun getDestinationName(id: String, sourceUri: String): String? {
         readableDatabase.query(
             "operation_sources",

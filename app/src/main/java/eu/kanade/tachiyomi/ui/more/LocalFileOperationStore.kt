@@ -192,32 +192,39 @@ internal class LocalFileOperationStore(context: Context) :
 
     @Synchronized
     fun reserveDestinationName(id: String, sourceUri: String, destinationName: String) {
+        require(destinationName.isNotBlank()) { "A destination name cannot be blank." }
         val db = writableDatabase
-        val existingName = db.query(
-            "operation_sources",
-            arrayOf("destination_name"),
-            "operation_id = ? AND source_uri = ?",
-            arrayOf(id, sourceUri),
-            null,
-            null,
-            null,
-        ).use { cursor ->
-            check(cursor.moveToFirst()) {
-                "Cannot reserve a destination name for a source missing from the operation journal."
-            }
-            cursor.getString(0)
-        }
-        if (existingName.isNullOrBlank()) {
-            val values = ContentValues().apply { put("destination_name", destinationName) }
-            val updated = db.update(
+        db.beginTransaction()
+        try {
+            val existingName = db.query(
                 "operation_sources",
-                values,
-                "operation_id = ? AND source_uri = ? AND (destination_name IS NULL OR destination_name = '')",
+                arrayOf("destination_name"),
+                "operation_id = ? AND source_uri = ?",
                 arrayOf(id, sourceUri),
-            )
-            check(updated == 1) {
-                "Could not reserve the destination name in the operation journal."
+                null,
+                null,
+                null,
+            ).use { cursor ->
+                check(cursor.moveToFirst()) {
+                    "Cannot reserve a destination name for a source missing from the operation journal."
+                }
+                cursor.getString(0)
             }
+            if (existingName.isNullOrBlank()) {
+                val values = ContentValues().apply { put("destination_name", destinationName) }
+                val updated = db.update(
+                    "operation_sources",
+                    values,
+                    "operation_id = ? AND source_uri = ? AND (destination_name IS NULL OR destination_name = '')",
+                    arrayOf(id, sourceUri),
+                )
+                check(updated == 1) {
+                    "Could not reserve the destination name in the operation journal."
+                }
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
         }
     }
 

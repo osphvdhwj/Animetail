@@ -178,13 +178,23 @@ internal class LocalFileOperationStore(context: Context) :
     @Synchronized
     fun updateState(id: String, state: String, error: String? = null) {
         val db = writableDatabase
-        val values = ContentValues().apply {
-            put("state", state)
-            put("error", error)
-            put("updated_at", System.currentTimeMillis())
+        db.beginTransaction()
+        try {
+            val values = ContentValues().apply {
+                put("state", state)
+                put("error", error)
+                put("updated_at", System.currentTimeMillis())
+            }
+            val updated = db.update("operations", values, "id = ?", arrayOf(id))
+            check(updated == 1) {
+                "Cannot update an operation that is missing from the file-operation journal."
+            }
+            // Keep the operation summary in sync with its source rows in the same commit.
+            refreshProgress(db, id)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
         }
-        db.update("operations", values, "id = ?", arrayOf(id))
-        refreshProgress(db, id)
     }
 
     @Synchronized

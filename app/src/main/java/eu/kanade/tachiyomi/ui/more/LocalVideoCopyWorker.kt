@@ -214,6 +214,7 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
             resolver.getType(sourceUri) ?: "application/octet-stream",
             partialName,
         ) ?: error("Destination provider refused temporary file creation.")
+        var finalizedUri: Uri? = null
         try {
             resolver.openInputStream(sourceUri)?.use { source ->
                 val output = resolver.openOutputStream(partial, "w")
@@ -242,6 +243,7 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
 
             val renamedUri = DocumentsContract.renameDocument(resolver, partial, uniqueName)
                 ?: error("Destination provider could not finalize the copied file.")
+            finalizedUri = renamedUri
             // Verify the document again through its final URI. Some document providers
             // transform or re-materialize content during rename/finalization.
             val finalizedDigest = sha256(resolver, renamedUri)
@@ -262,7 +264,20 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
             operationStore.updateDestinationName(operationId, sourceUri.toString(), actualName)
             return actualName
         } catch (error: Exception) {
-            runCatching { DocumentsContract.deleteDocument(resolver, partial) }
+            // If rename succeeded but final verification failed, the temporary URI no
+            // longer identifies the published document. Remove both possible artifacts.
+            listOfNotNull(finalizedUri, partial).distinct().forEach { artifact ->
+                try {
+                    val deleted = DocumentsContract.deleteDocument(resolver, artifact)
+                    if (!deleted) {
+                        error.addSuppressed(
+                            IllegalStateException("Could not remove an incomplete destination artifact: $artifact"),
+                        )
+                    }
+                } catch (cleanupError: Exception) {
+                    error.addSuppressed(cleanupError)
+                }
+            }
             throw error
         }
     }

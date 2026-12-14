@@ -199,9 +199,9 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
             partialName,
         ) ?: error("Destination provider refused temporary file creation.")
         try {
-            val input = resolver.openInputStream(sourceUri) ?: error("Cannot read source file.")
-            val output = resolver.openOutputStream(partial, "w") ?: error("Cannot write destination file.")
-            input.use { source ->
+            resolver.openInputStream(sourceUri)?.use { source ->
+                val output = resolver.openOutputStream(partial, "w")
+                    ?: error("Cannot write destination file.")
                 output.use { target ->
                     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                     while (true) {
@@ -212,7 +212,8 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
                     }
                     target.flush()
                 }
-            }
+            } ?: error("Cannot read source file.")
+            if (isStopped) throw java.io.InterruptedIOException("File operation cancelled")
             DocumentsContract.renameDocument(resolver, partial, uniqueName)
                 ?: error("Destination provider could not finalize the copied file.")
             return uniqueName

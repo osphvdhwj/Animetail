@@ -221,9 +221,21 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
                 }
             } ?: error("Cannot read source file.")
             if (isStopped) throw java.io.InterruptedIOException("File operation cancelled")
-            DocumentsContract.renameDocument(resolver, partial, uniqueName)
+            val renamedUri = DocumentsContract.renameDocument(resolver, partial, uniqueName)
                 ?: error("Destination provider could not finalize the copied file.")
-            return uniqueName
+            val actualName = resolver.query(
+                renamedUri,
+                arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME),
+                null,
+                null,
+                null,
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0)?.takeIf { it.isNotBlank() } else null
+            } ?: uniqueName
+            // SAF providers may silently choose a different name when a collision occurs.
+            // Persist the provider's actual name so a retry can verify, rather than duplicate, it.
+            operationStore.updateDestinationName(operationId, sourceUri.toString(), actualName)
+            return actualName
         } catch (error: Exception) {
             runCatching { DocumentsContract.deleteDocument(resolver, partial) }
             throw error

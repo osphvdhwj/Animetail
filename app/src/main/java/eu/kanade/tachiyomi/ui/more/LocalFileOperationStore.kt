@@ -153,17 +153,26 @@ internal class LocalFileOperationStore(context: Context) :
     @Synchronized
     fun markSourceCompleted(id: String, sourceUri: String, destinationName: String) {
         val db = writableDatabase
-        val source = ContentValues().apply {
-            put("completed", 1)
-            put("destination_name", destinationName)
+        db.beginTransaction()
+        try {
+            val source = ContentValues().apply {
+                put("completed", 1)
+                put("destination_name", destinationName)
+            }
+            val updated = db.update(
+                "operation_sources",
+                source,
+                "operation_id = ? AND source_uri = ?",
+                arrayOf(id, sourceUri),
+            )
+            check(updated == 1) {
+                "Cannot mark a source complete because it is missing from the operation journal."
+            }
+            refreshProgress(db, id)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
         }
-        db.update(
-            "operation_sources",
-            source,
-            "operation_id = ? AND source_uri = ?",
-            arrayOf(id, sourceUri),
-        )
-        refreshProgress(db, id)
     }
 
     @Synchronized

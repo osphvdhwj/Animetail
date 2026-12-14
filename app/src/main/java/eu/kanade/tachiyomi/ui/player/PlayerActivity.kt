@@ -1952,6 +1952,11 @@ class PlayerActivity : BaseActivity() {
     private fun endFile(eofReached: Boolean) {
         if (!eofReached) return
 
+        // A completed local file should restart from the beginning when opened again.
+        viewModel.currentVideo.value?.videoUrl
+            ?.takeIf { it.startsWith("content://", ignoreCase = true) || it.startsWith("file://", ignoreCase = true) }
+            ?.let(viewModel::clearLocalVideoResumePosition)
+
         // Local files use MPV's own playlist. Do not let the anime episode autoplay
         // preference redirect playback when the final local file reaches EOF.
         if (localPlaybackQueue.isNotEmpty()) {

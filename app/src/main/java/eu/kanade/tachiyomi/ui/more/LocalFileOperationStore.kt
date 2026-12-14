@@ -76,6 +76,8 @@ internal class LocalFileOperationStore(context: Context) :
         sourceUris: List<String>,
     ) {
         require(id.isNotBlank()) { "File operation ID cannot be blank." }
+        require(type.isNotBlank()) { "File operation type cannot be blank." }
+        require(treeUri.isNotBlank()) { "File operation destination cannot be blank." }
         require(sourceUris.isNotEmpty() && sourceUris.none { it.isBlank() }) {
             "A file operation must contain valid source URIs."
         }
@@ -164,6 +166,7 @@ internal class LocalFileOperationStore(context: Context) :
 
     @Synchronized
     fun updateDestination(id: String, treeUri: String) {
+        require(treeUri.isNotBlank()) { "File operation destination cannot be blank." }
         val values = ContentValues().apply {
             put("tree_uri", treeUri)
             put("updated_at", System.currentTimeMillis())
@@ -230,6 +233,7 @@ internal class LocalFileOperationStore(context: Context) :
 
     @Synchronized
     fun updateDestinationName(id: String, sourceUri: String, destinationName: String) {
+        require(destinationName.isNotBlank()) { "A destination name cannot be blank." }
         val values = ContentValues().apply { put("destination_name", destinationName) }
         val updated = writableDatabase.update(
             "operation_sources",
@@ -244,6 +248,7 @@ internal class LocalFileOperationStore(context: Context) :
 
     @Synchronized
     fun markSourceCompleted(id: String, sourceUri: String, destinationName: String) {
+        require(destinationName.isNotBlank()) { "A completed source must have a destination name." }
         val db = writableDatabase
         db.beginTransaction()
         try {
@@ -269,6 +274,7 @@ internal class LocalFileOperationStore(context: Context) :
 
     @Synchronized
     fun updateState(id: String, state: String, error: String? = null) {
+        require(state.isNotBlank()) { "File operation state cannot be blank." }
         val db = writableDatabase
         db.beginTransaction()
         try {

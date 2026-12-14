@@ -194,7 +194,10 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
 
         val partialName = ".animetail-partial-${operationId.take(8)}-${sourceUri.toString().hashCode().toUInt().toString(16)}"
         findChildDocument(resolver, treeUri, parentId, partialName)?.let { stalePartial ->
-            runCatching { DocumentsContract.deleteDocument(resolver, stalePartial) }
+            val deleted = DocumentsContract.deleteDocument(resolver, stalePartial)
+            check(deleted) {
+                "Cannot remove an interrupted temporary copy. No new temporary file was created."
+            }
         }
         val partial = DocumentsContract.createDocument(
             resolver,
@@ -278,24 +281,6 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
             while (cursor.moveToNext()) if (column >= 0) names += cursor.getString(column)
         }
         return names
-    }
-
-    private fun cleanupAbandonedPartials(resolver: ContentResolver, treeUri: Uri) {
-        val parentId = DocumentsContract.getTreeDocumentId(treeUri)
-        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentId)
-        resolver.query(childrenUri, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-            DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { cursor ->
-            val idColumn = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
-            val nameColumn = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-            while (cursor.moveToNext()) {
-                val name = cursor.getString(nameColumn) ?: continue
-                if (name.startsWith(".animetail-partial-")) {
-                    val documentId = cursor.getString(idColumn)
-                    val uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId)
-                    runCatching { DocumentsContract.deleteDocument(resolver, uri) }
-                }
-            }
-        }
     }
 
     companion object {

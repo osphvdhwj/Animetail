@@ -185,8 +185,19 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
             null,
         )?.use { cursor ->
             if (cursor.moveToFirst()) {
-                cursor.getString(0).orEmpty() to
-                    if (cursor.isNull(1)) null else cursor.getLong(1)
+                val nameColumn = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                val sizeColumn = cursor.getColumnIndex(OpenableColumns.SIZE)
+                val displayName = if (nameColumn >= 0 && !cursor.isNull(nameColumn)) {
+                    cursor.getString(nameColumn).orEmpty()
+                } else {
+                    ""
+                }
+                val size = if (sizeColumn >= 0 && !cursor.isNull(sizeColumn)) {
+                    cursor.getLong(sizeColumn)
+                } else {
+                    null
+                }
+                displayName to size
             } else null
         }
         val name = sourceMetadata?.first?.takeIf { it.isNotBlank() }
@@ -218,7 +229,12 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
                 null,
                 null,
             )?.use { cursor ->
-                if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else null
+                val sizeColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE)
+                if (cursor.moveToFirst() && sizeColumn >= 0 && !cursor.isNull(sizeColumn)) {
+                    cursor.getLong(sizeColumn)
+                } else {
+                    null
+                }
             }
             if (sourceSize == null || destinationSize == null || destinationSize == sourceSize) {
                 val sourceDigest = sha256(resolver, sourceUri)

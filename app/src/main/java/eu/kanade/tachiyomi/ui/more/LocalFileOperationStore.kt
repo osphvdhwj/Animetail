@@ -27,6 +27,11 @@ internal class LocalFileOperationStore(context: Context) :
         val updatedAt: Long,
     )
 
+    override fun onConfigure(db: SQLiteDatabase) {
+        super.onConfigure(db)
+        db.setForeignKeyConstraintsEnabled(true)
+    }
+
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """
@@ -155,8 +160,15 @@ internal class LocalFileOperationStore(context: Context) :
 
     @Synchronized
     fun deleteOperation(id: String) {
-        writableDatabase.delete("operations", "id = ?", arrayOf(id))
-        writableDatabase.delete("operation_sources", "operation_id = ?", arrayOf(id))
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            // operation_sources is removed by the declared ON DELETE CASCADE constraint.
+            db.delete("operations", "id = ?", arrayOf(id))
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
     }
 
     @Synchronized

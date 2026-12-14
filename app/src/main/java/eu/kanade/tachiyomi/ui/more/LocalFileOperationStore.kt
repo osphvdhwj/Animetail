@@ -140,6 +140,22 @@ internal class LocalFileOperationStore(context: Context) :
                 }
                 db.insertWithOnConflict("operation_sources", null, source, SQLiteDatabase.CONFLICT_IGNORE)
             }
+            val journaledSources = buildSet {
+                db.query(
+                    "operation_sources",
+                    arrayOf("source_uri"),
+                    "operation_id = ?",
+                    arrayOf(id),
+                    null,
+                    null,
+                    null,
+                ).use { cursor ->
+                    while (cursor.moveToNext()) add(cursor.getString(0))
+                }
+            }
+            check(journaledSources == normalizedSources.toSet()) {
+                "The operation journal source rows do not match the operation's source list."
+            }
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()

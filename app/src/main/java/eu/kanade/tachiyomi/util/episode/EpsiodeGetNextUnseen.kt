@@ -8,7 +8,7 @@ import tachiyomi.domain.items.episode.model.Episode
 
 /** Gets next unseen episode with filters and sorting applied. */
 fun List<Episode>.getNextUnseen(anime: Anime, downloadManager: AnimeDownloadManager): Episode? =
-    applyFilters(anime, downloadManager).let { episodes ->
+    applyFilters(anime, downloadManager).toList().let { episodes ->
         val index = eu.kanade.tachiyomi.rust.RustCoreEngine.findNextUnseenIndex(
             IntArray(episodes.size) { if (episodes[it].seen) 1 else 0 }, anime.sortDescending(),
         )
@@ -17,7 +17,7 @@ fun List<Episode>.getNextUnseen(anime: Anime, downloadManager: AnimeDownloadMana
 
 /** Gets next unseen episode with filters and sorting applied. */
 fun List<EpisodeList.Item>.getNextUnseen(anime: Anime): Episode? =
-    applyFilters(anime).let { episodes ->
+    applyFilters(anime).toList().let { episodes ->
         val index = eu.kanade.tachiyomi.rust.RustCoreEngine.findNextUnseenIndex(
             IntArray(episodes.size) { if (episodes[it].episode.seen) 1 else 0 }, anime.sortDescending(),
         )

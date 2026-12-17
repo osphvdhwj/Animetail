@@ -6,7 +6,6 @@ import androidx.core.app.NotificationManagerCompat.IMPORTANCE_DEFAULT
 import androidx.core.app.NotificationManagerCompat.IMPORTANCE_HIGH
 import androidx.core.app.NotificationManagerCompat.IMPORTANCE_LOW
 import eu.kanade.tachiyomi.R
-import eu.kanade.tachiyomi.data.connections.discord.RICH_PRESENCE_TAG
 import eu.kanade.tachiyomi.util.system.buildNotificationChannel
 import eu.kanade.tachiyomi.util.system.buildNotificationChannelGroup
 import tachiyomi.core.common.i18n.stringResource
@@ -84,14 +83,6 @@ object Notifications {
     const val CHANNEL_TORRENT_SERVER = "torrent_server_channel"
     const val ID_TORRENT_SERVER = -801
 
-    // AM (DISCORD) -->
-
-    /**
-     * Notification channel used for Discord RPC
-     */
-    const val CHANNEL_DISCORD_RPC = "${RICH_PRESENCE_TAG}_channel"
-    const val ID_DISCORD_RPC = -1701
-    // <-- AM (DISCORD)
 
     /**
      * Notification channel and ids used for http server

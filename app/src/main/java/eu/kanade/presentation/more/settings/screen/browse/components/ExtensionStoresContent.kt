@@ -41,8 +41,6 @@ import mihon.domain.extension.model.ExtensionStore.Companion.KEIYOUSHI_SIGNATURE
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.icons.CustomIcons
-import tachiyomi.presentation.core.icons.Discord
 
 @Composable
 fun ExtensionStoresContent(
@@ -147,16 +145,7 @@ private fun ExtensionStoresListItem(
                         )
                     }
 
-                    if (store.contact.discord != null) {
-                        IconButton(onClick = onOpenDiscord) {
-                            Icon(
-                                imageVector = CustomIcons.Discord,
-                                contentDescription = null,
-                            )
-                        }
-                    }
-
-                    IconButton(onClick = onCopy) {
+IconButton(onClick = onCopy) {
                         Icon(
                             imageVector = Icons.Outlined.ContentCopy,
                             contentDescription = stringResource(MR.strings.action_copy_to_clipboard),

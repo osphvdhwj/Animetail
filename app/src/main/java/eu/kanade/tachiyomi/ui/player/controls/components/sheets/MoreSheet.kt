@@ -524,7 +524,7 @@ fun TimePickerDialog(
                     .verticalScroll(rememberScrollState())
                     .padding(DS.Spacing.xxl),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(1DS.Spacing.compact),
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.compact),
             ) {
                 var currentLayoutType by rememberSaveable { mutableIntStateOf(0) }
                 Column(

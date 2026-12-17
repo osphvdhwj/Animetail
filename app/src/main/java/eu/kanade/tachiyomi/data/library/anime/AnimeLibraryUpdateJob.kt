@@ -191,7 +191,7 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                     includedCategoryIds = longArrayOf(),
                     excludedCategoryIds = longArrayOf(),
                 )
-                indices.mapNotNull(libraryAnime::getOrNull)
+                indices.map { libraryAnime.getOrNull(it) }.filterNotNull()
             }
         } else if (
             group == AnimeLibraryGroup.BY_DEFAULT ||
@@ -207,7 +207,7 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                 includedCategoryIds = libraryPreferences.animeUpdateCategories.get().map { it.toLong() }.toLongArray(),
                 excludedCategoryIds = libraryPreferences.animeUpdateCategoriesExclude.get().map { it.toLong() }.toLongArray(),
             )
-            indices.mapNotNull(libraryAnime::getOrNull)
+            indices.map { libraryAnime.getOrNull(it) }.filterNotNull()
         } else {
             when (group) {
                 AnimeLibraryGroup.BY_TRACK_STATUS -> {
@@ -234,20 +234,20 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                             values = libraryAnime.map { it.anime.source }.toLongArray(),
                             selectedValue = source,
                         )
-                        indices.mapNotNull(libraryAnime::getOrNull)
+                        indices.map { libraryAnime.getOrNull(it) }.filterNotNull()
                     } else emptyList()
                 }
 
                 AnimeLibraryGroup.BY_TAG -> {
                     val tagExtra = groupExtra?.nullIfBlank()?.toIntOrNull()
-                    val genres = libraryAnime.map { it.anime.genre }
+                    val genres = libraryAnime.map { it.anime.genre.orEmpty().joinToString(",") }
                     val tag = genres.distinct().getOrNull(tagExtra ?: -1)
                     if (tag != null) {
                         val indices = eu.kanade.tachiyomi.rust.RustCoreEngine.filterLibraryStringIndices(
                             values = genres,
                             selectedValue = tag,
                         )
-                        indices.mapNotNull(libraryAnime::getOrNull)
+                        indices.map { libraryAnime.getOrNull(it) }.filterNotNull()
                     } else emptyList()
                 }
 
@@ -257,7 +257,7 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                         values = libraryAnime.map { it.anime.status }.toLongArray(),
                         selectedValue = statusExtra,
                     )
-                    indices.mapNotNull(libraryAnime::getOrNull)
+                    indices.map { libraryAnime.getOrNull(it) }.filterNotNull()
                 }
 
                 AnimeLibraryGroup.UNGROUPED -> libraryAnime

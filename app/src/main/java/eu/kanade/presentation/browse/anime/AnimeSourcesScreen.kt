@@ -1,5 +1,6 @@
 ﻿package eu.kanade.presentation.browse.anime
 
+import androidx.compose.foundation.clickable
 import eu.kanade.presentation.design.bouncyClickable
 
 import androidx.compose.foundation.layout.Column

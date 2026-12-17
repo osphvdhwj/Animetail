@@ -81,7 +81,6 @@ import cafe.adriel.voyager.navigator.NavigatorDisposeBehavior
 import cafe.adriel.voyager.navigator.currentOrThrow
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.base.BasePreferences
-import eu.kanade.domain.connections.service.ConnectionsPreferences
 import eu.kanade.domain.source.anime.interactor.GetAnimeIncognitoState
 import eu.kanade.domain.source.manga.interactor.GetMangaIncognitoState
 import eu.kanade.presentation.components.AdaptiveSheet
@@ -99,9 +98,6 @@ import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.core.common.Constants
 import eu.kanade.tachiyomi.data.cache.ChapterCache
-import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
-import eu.kanade.tachiyomi.data.connections.discord.DiscordRpcManager
-import eu.kanade.tachiyomi.data.connections.discord.DiscordScreen
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadCache
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
@@ -195,10 +191,6 @@ class MainActivity : BaseActivity() {
     private var navigator: Navigator? = null
     private var pendingVideoUri by mutableStateOf<Uri?>(null)
 
-    // AM (CONNECTIONS) -->
-    @Inject lateinit var connectionsPreferences: ConnectionsPreferences
-    // <-- AM (CONNECTIONS)
-
     // AM -->
     @Inject lateinit var mpvConfig: MpvConfig
     // <-- AM
@@ -222,27 +214,12 @@ class MainActivity : BaseActivity() {
             window.isNavigationBarContrastEnforced = false
         }
 
-        // The optional Discord Social SDK should not initialize on the launch path
-        // when Discord RPC is disabled.
-        if (connectionsPreferences.enableDiscordRPC().get()) {
-            try {
-                com.discord.socialsdk.DiscordSocialSdkInit.setEngineActivity(this)
-            } catch (_: Exception) {}
-        }
-
         val didMigration = Migrator.awaitAndRelease()
 
         // Do not let the launcher create a new activity http://stackoverflow.com/questions/16283079
         if (!isTaskRoot) {
             finish()
             return
-        }
-
-        // Initialize Discord RPC native library asynchronously off main thread when enabled
-        lifecycleScope.launchIO {
-            if (connectionsPreferences.enableDiscordRPC().get()) {
-                DiscordRpcManager.init(applicationContext)
-            }
         }
 
         setComposeContent {
@@ -364,32 +341,6 @@ class MainActivity : BaseActivity() {
                         }
                         .launchIn(this)
 
-                    // AM (DISCORD) -->
-                    connectionsPreferences.enableDiscordRPC().changes()
-                        .drop(1)
-                        .onEach {
-                            if (it) {
-                                try {
-                                    com.discord.socialsdk.DiscordSocialSdkInit.setEngineActivity(this@MainActivity)
-                                } catch (_: Exception) {}
-                                DiscordRPCService.start(this@MainActivity.applicationContext)
-                            } else {
-                                try {
-                                    com.discord.socialsdk.DiscordSocialSdkInit.setEngineActivity(null)
-                                } catch (_: Exception) {}
-                                DiscordRPCService.stop(this@MainActivity.applicationContext, 0L)
-                            }
-                        }.launchIn(this)
-
-                    connectionsPreferences.discordRPCStatus().changes()
-                        .drop(1)
-                        .onEach {
-                            DiscordRPCService.stop(this@MainActivity.applicationContext, 0L)
-                            DiscordRPCService.start(this@MainActivity.applicationContext)
-                            DiscordRPCService.setAnimeScreen(this@MainActivity, DiscordScreen.MORE)
-                            DiscordRPCService.setMangaScreen(this@MainActivity, DiscordScreen.MORE)
-                        }.launchIn(this)
-                    // <-- AM (DISCORD)
                 }
 
                 HandleOnNewIntent(context = context, navigator = navigator)
@@ -809,14 +760,7 @@ class MainActivity : BaseActivity() {
         super.onResume()
         mpvConfig.copyFiles()
     }
-    override fun onDestroy() {
-        if (connectionsPreferences.enableDiscordRPC().get()) {
-            try {
-                com.discord.socialsdk.DiscordSocialSdkInit.setEngineActivity(null)
-            } catch (_: Exception) {}
-        }
-        super.onDestroy()
-    }
+
 
     // <-- AM
 

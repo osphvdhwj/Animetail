@@ -26,7 +26,6 @@ import eu.kanade.presentation.more.settings.widget.PrefsHorizontalPadding
 import eu.kanade.presentation.more.settings.widget.PrefsVerticalPadding
 import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
-import eu.kanade.presentation.more.settings.widget.TitleFontSize
 import eu.kanade.presentation.more.settings.widget.TrackingPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.preferenceCardContainer
 import kotlinx.coroutines.launch
@@ -105,7 +104,7 @@ internal fun PreferenceItem(
                         valueRange = item.valueRange,
                         valueText = item.subtitle.takeUnless { it.isNullOrEmpty() } ?: item.value.toString(),
                         steps = item.steps,
-                        labelStyle = MaterialTheme.typography.titleLarge.copy(fontSize = TitleFontSize),
+                        labelStyle = MaterialTheme.typography.titleLarge.copy(fontSize = DS.TypeScale.titleLarge),
                         onChange = {
                             scope.launch {
                                 item.onValueChanged(it)

@@ -21,7 +21,7 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
         val treeUri = inputData.getString(KEY_TREE_URI)?.let(Uri::parse) ?: return Result.failure()
         val sources = inputData.getStringArray(KEY_SOURCE_URIS)?.map(Uri::parse)?.distinct().orEmpty()
         val operation = inputData.getString(KEY_OPERATION) ?: OPERATION_COPY
-        val operationId = inputData.getString(KEY_OPERATION_ID) ?: params.id.toString()
+        val operationId = inputData.getString(KEY_OPERATION_ID) ?: id.toString()
         // Reject malformed work before creating a journal entry or touching destination storage.
         if (
             treeUri.scheme != "content" ||

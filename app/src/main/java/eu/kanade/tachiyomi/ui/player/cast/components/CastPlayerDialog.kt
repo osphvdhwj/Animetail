@@ -1,6 +1,7 @@
 ﻿package eu.kanade.tachiyomi.ui.player.cast.components
 
-import eu.kanade.presentation.design.DSimport android.R
+import eu.kanade.presentation.design.DS
+import eu.kanade.tachiyomi.R
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

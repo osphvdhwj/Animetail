@@ -286,7 +286,7 @@ private fun SearchResultItem(
             Row {
                 ItemCover.Book(
                     data = trackSearch.cover_url,
-                    modifier = Modifier.height(DS.Spacing.browseSearchCardWidth),
+                    modifier = Modifier.height(DS.Size.browseSearchCardWidth),
                 )
                 Spacer(modifier = Modifier.width(DS.Spacing.md))
                 Column {

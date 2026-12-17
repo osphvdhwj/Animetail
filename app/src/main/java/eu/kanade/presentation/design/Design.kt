@@ -243,6 +243,20 @@ object DS {
         val libraryContinueIconLarge get() = CoreDS.Size.libraryContinueIconLarge
         val updatesRowHeight get() = CoreDS.Size.updatesRowHeight
         val updatesUnreadIndicator get() = CoreDS.Size.updatesUnreadIndicator
+        val extensionIcon get() = CoreDS.Size.extensionIcon
+        val browseFeedRowHeight get() = CoreDS.Size.browseFeedRowHeight
+        val browseLoadingIndicatorStroke get() = CoreDS.Size.browseLoadingIndicatorStroke
+        val browseDividerHeight get() = CoreDS.Size.browseDividerHeight
+        val entryListRowHeight get() = CoreDS.Size.entryListRowHeight
+        val entrySwipeActionThreshold get() = CoreDS.Size.entrySwipeActionThreshold
+        val entryCoverTemplateBig get() = CoreDS.Size.entryCoverTemplateBig
+        val entryCoverTemplateMedium get() = CoreDS.Size.entryCoverTemplateMedium
+        val entryCoverTemplateNormal get() = CoreDS.Size.entryCoverTemplateNormal
+        val entryCoverProgressSize get() = CoreDS.Size.entryCoverProgressSize
+        val entryHeaderScrimHeight get() = CoreDS.Size.entryHeaderScrimHeight
+        val entryListVerticalInset get() = CoreDS.Size.entryListVerticalInset
+        val entryCoverNormalStroke get() = CoreDS.Size.entryCoverNormalStroke
+        val entryEpisodeMetadataGap get() = CoreDS.Size.entryEpisodeMetadataGap
         val skipPillLeadingIcon get() = CoreDS.Size.skipPillLeadingIcon
         val skipPillLeadingIconGlyph get() = CoreDS.Size.skipPillLeadingIconGlyph
         val skipPillTrailingIcon get() = CoreDS.Size.skipPillTrailingIcon
@@ -286,6 +300,7 @@ object DS {
         val displayMedium get() = CoreDS.TypeScale.displayMedium
         val displayLarge get() = CoreDS.TypeScale.displayLarge
         val badge get() = CoreDS.TypeScale.badge
+        val badgeLineHeight get() = CoreDS.TypeScale.badgeLineHeight
         val compactLabel get() = CoreDS.TypeScale.compactLabel
         val headerWeight get() = CoreDS.TypeScale.headerWeight
         val toolbarSearch get() = CoreDS.TypeScale.toolbarSearch
@@ -297,6 +312,7 @@ object DS {
     object SemanticColor {
         val activeLight get() = CoreDS.SemanticColor.activeLight
         val activeDark get() = CoreDS.SemanticColor.activeDark
+        val coverPlaceholder get() = CoreDS.SemanticColor.coverPlaceholder
     }
 
     val radiusSmall get() = CoreDS.radiusSmall

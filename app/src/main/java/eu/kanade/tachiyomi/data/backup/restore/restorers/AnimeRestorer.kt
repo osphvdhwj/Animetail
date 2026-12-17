@@ -56,7 +56,7 @@ class AnimeRestorer(
             localSourceIds = localEntries.map { it.source }.toLongArray(),
             localUrls = localEntries.map { it.url }.toTypedArray(),
         )
-        return indices.mapNotNull(backupAnimes::getOrNull)
+        return indices.map { backupAnimes.getOrNull(it) }.filterNotNull()
     }
     suspend fun restore(
         backupAnime: BackupAnime,

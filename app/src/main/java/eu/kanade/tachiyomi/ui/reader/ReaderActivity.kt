@@ -151,7 +151,6 @@ class ReaderActivity : BaseActivity() {
 
     @Inject private lateinit var preferences: BasePreferences
 
-    @Inject private lateinit var connectionsPreferences: ConnectionsPreferences
 
     lateinit var binding: ReaderActivityBinding
 

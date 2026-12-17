@@ -36,6 +36,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Search
@@ -841,7 +842,7 @@ object LocalVideoScreen : Screen() {
         if (pendingMoveDialogVisible) {
             val pendingUris = pendingMoveSources.lineSequence().mapNotNull { raw ->
                 runCatching { Uri.parse(raw) }.getOrNull()
-            }.filter { it.scheme == "content" && it.authority == MediaStore.AUTHORITY }
+            }.filter { it.scheme == "content" && it.authority == MediaStore.AUTHORITY }.toList()
             AlertDialog(
                 onDismissRequest = { },
                 title = { Text("Finish interrupted move?") },

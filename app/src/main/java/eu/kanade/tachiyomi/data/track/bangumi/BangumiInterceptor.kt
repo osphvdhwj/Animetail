@@ -24,7 +24,7 @@ class BangumiInterceptor(private val bangumi: Bangumi) : Interceptor {
             ?: throw java.io.IOException("Not authenticated with Bangumi")
 
         if (currAuth.isExpired()) {
-            val refreshToken = currAuth.refreshToken
+            val refreshToken = currAuth.refreshToken.orEmpty()
                 .takeIf { it.isNotBlank() }
                 ?: throw java.io.IOException("Bangumi refresh token is unavailable")
 

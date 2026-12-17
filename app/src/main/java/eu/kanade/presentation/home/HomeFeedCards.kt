@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.appearanceSurface
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -220,13 +221,7 @@ fun ContinueWatchingReadingCard(
             )
             .bouncyClickable(onClick = onClick),
         shape = DS.radiusCard,
-        colors = CardDefaults.cardColors(
-            containerColor = Color.Transparent,
-        accentTint = MaterialTheme.colorScheme.primary,
-        borderColor = DS.Surface.outline(),
-        borderWidth = 0.dp,
-        shadowElevation = DS.elevationNone,
-        ),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         elevation = CardDefaults.cardElevation(defaultElevation = DS.elevationSubtle),
     ) {
         Column {

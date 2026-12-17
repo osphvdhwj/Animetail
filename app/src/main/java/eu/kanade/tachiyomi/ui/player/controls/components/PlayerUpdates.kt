@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.math.BigDecimal
+import kotlin.math.abs
 
 @Composable
 fun PlayerUpdate(
@@ -97,7 +98,7 @@ fun SeekPlayerUpdate(
     val targetSec = (currentTime + delta).toInt().coerceIn(0, maxSec)
     val deltaInt = delta.toInt()
     val sign = if (deltaInt >= 0) "+" else "-"
-    val deltaText = "$sign${Utils.prettyTime(abs(deltaInt))}"
+    val deltaText = "$sign${prettyTime(abs(deltaInt))}"
     val fraction = if (duration > 1f) (targetSec / duration).coerceIn(0f, 1f) else null
 
     ControlsSurface(
@@ -116,7 +117,7 @@ fun SeekPlayerUpdate(
                 horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
             ) {
                 Text(
-                    text = Utils.prettyTime(targetSec),
+                    text = prettyTime(targetSec),
                     color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontFamily = FontFamily.Monospace,
@@ -191,4 +192,17 @@ fun SpeedPlayerUpdate(
             ),
         ),
     )
+}
+
+
+private fun prettyTime(totalSeconds: Int): String {
+    val seconds = totalSeconds.coerceAtLeast(0)
+    val hours = seconds / 3600
+    val minutes = (seconds % 3600) / 60
+    val remainder = seconds % 60
+    return if (hours > 0) {
+        "%d:%02d:%02d".format(hours, minutes, remainder)
+    } else {
+        "%d:%02d".format(minutes, remainder)
+    }
 }

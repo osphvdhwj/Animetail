@@ -54,7 +54,7 @@ class MangaRestorer(
             localSourceIds = localEntries.map { it.source }.toLongArray(),
             localUrls = localEntries.map { it.url }.toTypedArray(),
         )
-        return indices.mapNotNull(backupMangas::getOrNull)
+        return indices.map { backupMangas.getOrNull(it) }.filterNotNull()
     }
     suspend fun restore(
         backupManga: BackupManga,

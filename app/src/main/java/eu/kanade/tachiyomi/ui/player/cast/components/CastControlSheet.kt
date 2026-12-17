@@ -1,4 +1,7 @@
-﻿import android.annotation.SuppressLint
+package eu.kanade.tachiyomi.ui.player.cast.components
+
+import eu.kanade.presentation.design.DS
+import android.annotation.SuppressLint
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

@@ -107,7 +107,7 @@ private fun CategoryContent(
         state = lazyListState,
         contentPadding = paddingValues + PaddingValues(
             top = DS.Spacing.sm,
-            bottom = DS.Spacing.dialogMaxWidth,
+            bottom = DS.Size.dialogMaxWidth,
         ),
         verticalArrangement = Arrangement.spacedBy(DS.Spacing.none),
     ) {

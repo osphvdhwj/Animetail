@@ -282,7 +282,7 @@ internal fun GlobalSearchContent(
                                         text = LocaleHelper.getLocalizedDisplayName(source.lang),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(start = DS.Spacing.sm, top = DS.Spacing.xxs)),
+                                        modifier = Modifier.padding(start = DS.Spacing.sm, top = DS.Spacing.xxs),
                                     )
                                 }
                                 IconButton(onClick = { onClickSource(source) }) {

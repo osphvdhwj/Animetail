@@ -56,14 +56,14 @@ object RustCoreEngine {
     /** Parses Anime library query tokens in Rust; returns positive UTF-16 length and exclusions. */
     fun parseLibrarySearchTokens(query: String): Pair<Int, List<String>> {
         val encoded = nativeParseLibrarySearchTokens(query)
-        (encoded.firstOrNull()?.toIntOrNull() ?: 0) to encoded.drop(1)
+        return (encoded.firstOrNull()?.toIntOrNull() ?: 0) to encoded.drop(1)
     }
 
     @VisibleForTesting
     internal fun parseLibrarySearchTokensKotlin(query: String): Pair<Int, List<String>> {
         var positiveChars = 0
         val negativeTokens = ArrayList<String>()
-        for (raw in query.split(' ', '\\t', '\\n', ',')) {
+        for (raw in query.split(' ', '\t', '\n', ',')) {
             if (raw.isEmpty() || raw == "-") continue
             when {
                 raw.startsWith("\\-") -> positiveChars += (raw.length - 1).coerceAtLeast(1)
@@ -380,13 +380,7 @@ object RustCoreEngine {
         }
         return out
     }
-
     @VisibleForTesting
-
-
-    @VisibleForTesting
-
-
     /**
      * Batch-classifies embedded video chapter titles into ordinal codes:
      * `1` Opening, `2` Ending, `3` Recap, `4` MixedOp, `0` Other.
@@ -1184,6 +1178,33 @@ object RustCoreEngine {
         chapterIds, flagsBitmask, selectedChapterId, skipRead, skipFiltered,
         downloadedOnly, unreadMode, downloadedMode, bookmarkedMode,
     )
+
+    fun evaluateReaderPageTick(
+        pageIndex: Int,
+        pageNumber: Int,
+        totalPages: Int,
+        pageHasError: Boolean,
+        incognito: Boolean,
+        removeAfterReadSlots: Int,
+        downloadAheadAmount: Int,
+        currentChapIdx: Int,
+        totalChapters: Int,
+        isDownloadedLoader: Boolean,
+        markDupEnabled: Boolean,
+    ): ReaderPageTickDecision {
+        val result = nativeEvaluateReaderPageTick(
+            pageIndex, pageNumber, totalPages, pageHasError, incognito, removeAfterReadSlots,
+            downloadAheadAmount, currentChapIdx, totalChapters, isDownloadedLoader, markDupEnabled,
+        )
+        return ReaderPageTickDecision(
+            shouldSaveProgress = result.getOrElse(0) { 0 } != 0,
+            markComplete = result.getOrElse(1) { 0 } != 0,
+            shouldUpdateTrack = result.getOrElse(2) { 0 } != 0,
+            deleteTargetIndex = result.getOrElse(3) { -1 },
+            shouldMarkDuplicates = result.getOrElse(4) { 0 } != 0,
+            shouldDownloadAhead = result.getOrElse(5) { 0 } != 0,
+        )
+    }
 
     @VisibleForTesting
     internal fun evaluateReaderPageTickKotlin(
@@ -2068,15 +2089,7 @@ object RustCoreEngine {
             listOf(primary, nameV1, oldName, otherDir, otherHash, otherBoth)
         }
     }
-
-
-
     @VisibleForTesting
-
-
-    @VisibleForTesting
-
-
     fun resolveMainIntent(
         action: String,
         mimeType: String,
@@ -2985,7 +2998,7 @@ object RustCoreEngine {
 
     private fun isNumberOrRoman(token: String): Boolean {
         if (token.isNotEmpty() && token.all { it in '0'..'9' }) return true
-        return token in ROMAN_NUMERALS
+        return token in setOf("i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x")
     }
 
     private fun isOrdinalToken(token: String): Boolean {

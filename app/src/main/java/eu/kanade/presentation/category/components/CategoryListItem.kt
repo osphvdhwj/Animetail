@@ -1,5 +1,6 @@
 package eu.kanade.presentation.category.components
 
+import eu.kanade.presentation.design.appearanceSurface
 import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.background
 import eu.kanade.presentation.design.bouncyClickable

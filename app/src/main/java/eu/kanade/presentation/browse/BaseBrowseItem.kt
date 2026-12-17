@@ -1,5 +1,6 @@
 ﻿package eu.kanade.presentation.browse
 
+import eu.kanade.presentation.design.appearanceSurface
 import eu.kanade.presentation.design.bouncyCombinedClickable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Row

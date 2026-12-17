@@ -30,6 +30,7 @@ import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
@@ -123,7 +124,7 @@ private fun TransitionText(
                 )
             }
 
-            Spacer(Modifier.height(VerticalSpacerSize))
+            Spacer(Modifier.height(DS.Spacing.lg))
 
             ChapterText(
                 header = bottomLabel,

@@ -557,9 +557,7 @@ class PlayerActivity : BaseActivity() {
         }
         castManager.cleanup()
 
-        // AM (DISCORD) -->
-                // <-- AM (DISCORD)
-        super.onDestroy()
+            super.onDestroy()
     }
 
     override fun onPause() {

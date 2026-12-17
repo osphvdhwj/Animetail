@@ -1,5 +1,6 @@
 package eu.kanade.presentation.home
 
+import eu.kanade.presentation.design.appearanceSurface
 import androidx.compose.foundation.BorderStroke
 import tachiyomi.presentation.core.design.bouncyClickable
 import androidx.compose.foundation.background

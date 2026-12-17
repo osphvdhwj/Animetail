@@ -1950,59 +1950,7 @@ class PlayerActivity : BaseActivity() {
         }
     }
 
-    // AM (DISCORD) -->
-    private fun updateDiscordRPC(exitingPlayer: Boolean) {
-        if (!connectionsPreferences.enableDiscordRPC().get()) return
-
-        viewModel.viewModelScope.launchIO {
-            try {
-                if (!exitingPlayer) {
-                    val timePos = mpv.getPropertyInt("time-pos") ?: return@launchIO
-                    val duration = mpv.getPropertyInt("duration") ?: 1440
-
-                    val currentPosition = timePos.toLong() * 1000
-                    val startTimestamp = Calendar.getInstance().apply {
-                        timeInMillis = System.currentTimeMillis() - currentPosition
-                    }
-                    val endTimestamp = Calendar.getInstance().apply {
-                        timeInMillis = startTimestamp.timeInMillis
-                        add(Calendar.SECOND, duration)
-                    }
-
-                    val anime = viewModel.currentAnime.value ?: return@launchIO
-                    val episode = viewModel.currentEpisode.value ?: return@launchIO
-
-                    DiscordRPCService.setPlayerActivity(
-                        context = this@PlayerActivity,
-                        PlayerData(
-                            incognitoMode = viewModel.currentSource.value?.isNsfw() == true || viewModel.incognitoMode,
-                            animeId = anime.id,
-                            animeTitle = anime.ogTitle,
-                            thumbnailUrl = anime.thumbnailUrl ?: "",
-                            episodeNumber = if (connectionsPreferences.useChapterTitles().get()) {
-                                episode.name
-                            } else {
-                                episode.episode_number.toString()
-                            },
-                            episodeProgress = Pair(
-                                viewModel.getCurrentEpisodeIndex() + 1,
-                                viewModel.currentPlaylist.value.size,
-                            ),
-                            startTimestamp = startTimestamp.timeInMillis,
-                            endTimestamp = endTimestamp.timeInMillis,
-                        ),
-                    )
-                } else {
-                    val lastUsedScreen = DiscordRPCService.lastUsedScreen
-                    DiscordRPCService.setAnimeScreen(this@PlayerActivity, lastUsedScreen)
-                }
-            } catch (e: Exception) {
-                logcat(LogPriority.ERROR) { "Error updating Discord RPC: ${e.message}" }
-            }
-        }
-    }
-
-    override fun dispatchTouchEvent(event: android.view.MotionEvent?): Boolean {
+        override fun dispatchTouchEvent(event: android.view.MotionEvent?): Boolean {
         if (event == null) return super.dispatchTouchEvent(event)
 
         if (isInPictureInPictureMode) {

@@ -148,7 +148,7 @@ fun CastPlayerDialog(
             },
             confirmButton = {
                 TextButton(onClick = onDismiss) {
-                    Text(text = LocalContext.current.getString(R.string.ok))
+                    Text(text = LocalContext.current.getString(android.R.string.ok))
                 }
             },
             dismissButton = {

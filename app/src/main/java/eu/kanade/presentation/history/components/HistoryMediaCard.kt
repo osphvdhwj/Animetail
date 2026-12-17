@@ -1,5 +1,6 @@
 package eu.kanade.presentation.history.components
 
+import eu.kanade.presentation.design.appearanceSurface
 import androidx.compose.animation.core.animateFloatAsState
 import eu.kanade.presentation.design.bouncyClickable
 import androidx.compose.foundation.BorderStroke

@@ -1,5 +1,6 @@
+package eu.kanade.presentation.more.stats.components
+
 import eu.kanade.presentation.design.DS
-﻿package eu.kanade.presentation.more.stats.components
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState

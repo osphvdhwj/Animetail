@@ -6,7 +6,6 @@ import aniyomi.core.common.torrent.TorrentServerApi
 import aniyomi.core.common.torrent.TorrentServerUtils
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.base.BasePreferences
-import eu.kanade.domain.connections.service.ConnectionsPreferences
 import eu.kanade.domain.entries.anime.interactor.SetAnimeViewerFlags
 import eu.kanade.domain.entries.anime.interactor.SyncSeasonsWithSource
 import eu.kanade.domain.entries.anime.interactor.UpdateAnime
@@ -65,7 +64,6 @@ import eu.kanade.tachiyomi.data.cache.AnimeBackgroundCache
 import eu.kanade.tachiyomi.data.cache.AnimeCoverCache
 import eu.kanade.tachiyomi.data.cache.ChapterCache
 import eu.kanade.tachiyomi.data.cache.MangaCoverCache
-import eu.kanade.tachiyomi.data.connections.ConnectionsManager
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadCache
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadProvider
@@ -231,7 +229,6 @@ class MetroInteropModule(
     private val audioPreferences: AudioPreferences,
     private val subtitlePreferences: SubtitlePreferences,
     private val torrentPreferences: TorrentPreferences,
-    private val connectionsPreferences: ConnectionsPreferences,
     private val syncPreferences: SyncPreferences,
     private val networkPreferences: NetworkPreferences,
     private val libraryPreferences: LibraryPreferences,
@@ -247,7 +244,6 @@ class MetroInteropModule(
     private val torrentServerApi: TorrentServerApi,
     private val torrentServerUtils: TorrentServerUtils,
 
-    private val connectionsManager: ConnectionsManager,
 
     private val coroutineScope: CoroutineScope,
 
@@ -463,7 +459,6 @@ class MetroInteropModule(
         addSingleton(audioPreferences)
         addSingleton(subtitlePreferences)
         addSingleton(torrentPreferences)
-        addSingleton(connectionsPreferences)
         addSingleton(syncPreferences)
         addSingleton(networkPreferences)
         addSingleton(libraryPreferences)
@@ -479,7 +474,6 @@ class MetroInteropModule(
         addSingleton(torrentServerApi)
         addSingleton(torrentServerUtils)
 
-        addSingleton(connectionsManager)
 
         addSingleton(coroutineScope)
 

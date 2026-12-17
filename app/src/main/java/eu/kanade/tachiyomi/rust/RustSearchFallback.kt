@@ -31,7 +31,7 @@ internal object RustSearchFallback {
     @VisibleForTesting
     internal fun canonicalTitleKotlin(raw: String): String {
         if (raw.isBlank()) return ""
-        val stripped = stripBalancedBrackets(raw)
+        val stripped = RustTextNormalization.stripBalancedBrackets(raw)
         val normalized = StringBuilder(stripped.length)
         var prevSpace = true
 

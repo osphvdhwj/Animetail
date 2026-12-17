@@ -67,7 +67,6 @@ import aniyomi.core.common.torrent.TorrentServerApi
 import aniyomi.core.common.torrent.TorrentServerUtils
 import com.hippo.unifile.UniFile
 import dev.zacsweers.metro.Inject
-import eu.kanade.domain.connections.service.ConnectionsPreferences
 import eu.kanade.presentation.theme.TachiyomiTheme
 import eu.kanade.tachiyomi.animesource.model.ChapterType
 import eu.kanade.tachiyomi.animesource.model.Hoster
@@ -75,8 +74,6 @@ import eu.kanade.tachiyomi.animesource.model.HttpServer
 import eu.kanade.tachiyomi.animesource.model.SerializableHoster.Companion.serialize
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
-import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
-import eu.kanade.tachiyomi.data.connections.discord.PlayerData
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.torrent.service.TorrentServerService
@@ -272,10 +269,6 @@ class PlayerActivity : BaseActivity() {
         internal const val MPV_DIR = "mpv"
         private const val MPV_FONTS_DIR = "fonts"
     }
-
-    // AM (CONNECTIONS) -->
-    @Inject private lateinit var connectionsPreferences: ConnectionsPreferences
-    // <-- AM (CONNECTIONS)
 
     @SuppressLint("MissingSuperCall")
     override fun onNewIntent(intent: Intent) {
@@ -483,11 +476,7 @@ class PlayerActivity : BaseActivity() {
             .launchIn(lifecycleScope)
 
         viewModel.viewModelScope.launchIO {
-            // AM (DISCORD) -->
-            updateDiscordRPC(exitingPlayer = false)
-
-            // <-- AM (DISCORD)
-        }
+                }
         // Cast -->
         castManager
         // <-- Cast
@@ -569,8 +558,7 @@ class PlayerActivity : BaseActivity() {
         castManager.cleanup()
 
         // AM (DISCORD) -->
-        updateDiscordRPC(exitingPlayer = true)
-        // <-- AM (DISCORD)
+                // <-- AM (DISCORD)
         super.onDestroy()
     }
 
@@ -580,8 +568,7 @@ class PlayerActivity : BaseActivity() {
         viewModel.saveCurrentEpisodeWatchingProgress()
         viewModel.clearGestureStates()
 
-        updateDiscordRPC(exitingPlayer = false)
-
+        
         if (isInPictureInPictureMode) {
             super.onPause()
             return
@@ -686,8 +673,7 @@ class PlayerActivity : BaseActivity() {
                 if (it != -1f) viewModel.changeBrightnessTo(it)
             }
         }
-        updateDiscordRPC(exitingPlayer = false)
-
+        
         castManager.apply {
             registerSessionListener()
             if (castState.value == CastManager.CastState.CONNECTED) {
@@ -835,8 +821,7 @@ class PlayerActivity : BaseActivity() {
             registerSessionListener()
         }
 
-        updateDiscordRPC(exitingPlayer = false)
-
+        
         if (!player.isExiting) {
             super.onResume()
             return
@@ -935,8 +920,7 @@ class PlayerActivity : BaseActivity() {
                 runCatching {
                     setPictureInPictureParams(createPipParams())
                 }
-                updateDiscordRPC(exitingPlayer = false)
-            }
+                            }
 
             "paused-for-cache" -> {
                 viewModel.isLoading.update { value }
@@ -1488,8 +1472,7 @@ class PlayerActivity : BaseActivity() {
                 }
             }
         }
-        updateDiscordRPC(exitingPlayer = false)
-    }
+            }
 
     /**
      * Called from the presenter if the initial load couldn't load the videos of the episode. In

@@ -204,7 +204,7 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                     includedCategoryIds = longArrayOf(),
                     excludedCategoryIds = longArrayOf(),
                 )
-                indices.mapNotNull(libraryManga::getOrNull)
+                indices.map { libraryManga.getOrNull(it) }.filterNotNull()
             }
         } else if (
             group == MangaLibraryGroup.BY_DEFAULT ||
@@ -220,7 +220,7 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                 includedCategoryIds = libraryPreferences.updateCategories.get().map { it.toLong() }.toLongArray(),
                 excludedCategoryIds = libraryPreferences.updateCategoriesExclude.get().map { it.toLong() }.toLongArray(),
             )
-            indices.mapNotNull(libraryManga::getOrNull)
+            indices.map { libraryManga.getOrNull(it) }.filterNotNull()
         } else {
             when (group) {
                 MangaLibraryGroup.BY_TRACK_STATUS -> {
@@ -247,20 +247,20 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                             values = libraryManga.map { it.manga.source }.toLongArray(),
                             selectedValue = source,
                         )
-                        indices.mapNotNull(libraryManga::getOrNull)
+                        indices.map { libraryManga.getOrNull(it) }.filterNotNull()
                     } else emptyList()
                 }
 
                 MangaLibraryGroup.BY_TAG -> {
                     val tagExtra = groupExtra?.nullIfBlank()?.toIntOrNull()
-                    val genres = libraryManga.map { it.manga.genre }
+                    val genres = libraryManga.map { it.manga.genre.orEmpty().joinToString(",") }
                     val tag = genres.distinct().getOrNull(tagExtra ?: -1)
                     if (tag != null) {
                         val indices = eu.kanade.tachiyomi.rust.RustCoreEngine.filterLibraryStringIndices(
                             values = genres,
                             selectedValue = tag,
                         )
-                        indices.mapNotNull(libraryManga::getOrNull)
+                        indices.map { libraryManga.getOrNull(it) }.filterNotNull()
                     } else emptyList()
                 }
 
@@ -270,7 +270,7 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                         values = libraryManga.map { it.manga.status }.toLongArray(),
                         selectedValue = statusExtra,
                     )
-                    indices.mapNotNull(libraryManga::getOrNull)
+                    indices.map { libraryManga.getOrNull(it) }.filterNotNull()
                 }
 
                 MangaLibraryGroup.UNGROUPED -> libraryManga

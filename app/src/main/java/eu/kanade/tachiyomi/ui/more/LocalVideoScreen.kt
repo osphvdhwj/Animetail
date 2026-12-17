@@ -145,7 +145,7 @@ private fun copyLocalVideoToTree(resolver: ContentResolver, treeUri: Uri, source
 private fun readRecentLocalVideos(encoded: String): List<LocalVideoItem> =
     encoded.lineSequence().mapNotNull playlistLine@{ line ->
         val parts = line.split('|')
-        if (parts.size != 3) return@mapNotNull null
+        if (parts.size != 3) return@playlistLine null
         runCatching {
             LocalVideoItem(
                 uri = Uri.parse(Uri.decode(parts[1])),
@@ -1496,6 +1496,7 @@ object LocalVideoScreen : Screen() {
                             items(visibleVideos, key = { it.uri.toString() }) { video ->
                                 LocalVideoGridCard(
                                     video = video,
+                                    hasSelection = selectedVideoUris.isNotEmpty(),
                                     selected = video.uri.toString() in selectedVideoUris,
                                     onSelect = {
                                         val key = video.uri.toString()
@@ -1509,6 +1510,7 @@ object LocalVideoScreen : Screen() {
                             items(visibleVideos, key = { it.uri.toString() }) { video ->
                                 LocalVideoRow(
                                     video = video,
+                                    hasSelection = selectedVideoUris.isNotEmpty(),
                                     selected = video.uri.toString() in selectedVideoUris,
                                     onSelect = {
                                         val key = video.uri.toString()
@@ -1526,14 +1528,14 @@ object LocalVideoScreen : Screen() {
 
     @OptIn(ExperimentalFoundationApi::class)
     @Composable
-    private fun LocalVideoRow(video: LocalVideoItem, selected: Boolean, onSelect: () -> Unit) {
+    private fun LocalVideoRow(video: LocalVideoItem, hasSelection: Boolean, selected: Boolean, onSelect: () -> Unit) {
         val context = LocalContext.current
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .combinedClickable(
                     onClick = {
-                        if (selected || selectedVideoUris.isNotEmpty()) onSelect() else {
+                        if (selected || hasSelection) onSelect() else {
                             recordRecentLocalVideo(Injekt.get<PlayerPreferences>(), video)
                             context.startActivity(PlayerActivity.newFileIntent(context, video.uri, video.title))
                         }
@@ -1575,7 +1577,7 @@ object LocalVideoScreen : Screen() {
 
     @OptIn(ExperimentalFoundationApi::class)
     @Composable
-    private fun LocalVideoGridCard(video: LocalVideoItem, selected: Boolean, onSelect: () -> Unit) {
+    private fun LocalVideoGridCard(video: LocalVideoItem, hasSelection: Boolean, selected: Boolean, onSelect: () -> Unit) {
         val context = LocalContext.current
         androidx.compose.material3.ElevatedCard(
             modifier = Modifier.fillMaxWidth().combinedClickable(

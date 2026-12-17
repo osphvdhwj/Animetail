@@ -8,7 +8,7 @@ import tachiyomi.domain.items.chapter.model.Chapter
 
 /** Gets next unread chapter with filters and sorting applied. */
 fun List<Chapter>.getNextUnread(manga: Manga, downloadManager: MangaDownloadManager): Chapter? =
-    applyFilters(manga, downloadManager).let { chapters ->
+    applyFilters(manga, downloadManager).toList().let { chapters ->
         val index = eu.kanade.tachiyomi.rust.RustCoreEngine.findNextUnseenIndex(
             IntArray(chapters.size) { if (chapters[it].read) 1 else 0 }, manga.sortDescending(),
         )
@@ -17,7 +17,7 @@ fun List<Chapter>.getNextUnread(manga: Manga, downloadManager: MangaDownloadMana
 
 /** Gets next unread chapter with filters and sorting applied. */
 fun List<ChapterList.Item>.getNextUnread(manga: Manga): Chapter? =
-    applyFilters(manga).let { chapters ->
+    applyFilters(manga).toList().let { chapters ->
         val index = eu.kanade.tachiyomi.rust.RustCoreEngine.findNextUnseenIndex(
             IntArray(chapters.size) { if (chapters[it].chapter.read) 1 else 0 }, manga.sortDescending(),
         )

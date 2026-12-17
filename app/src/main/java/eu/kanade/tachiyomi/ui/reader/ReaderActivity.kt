@@ -52,7 +52,6 @@ import dev.chrisbanes.insetter.applyInsetter
 import dev.zacsweers.metro.Inject
 import eu.kanade.core.util.ifMangaSourcesLoaded
 import eu.kanade.domain.base.BasePreferences
-import eu.kanade.domain.connections.service.ConnectionsPreferences
 import eu.kanade.presentation.reader.DisplayRefreshHost
 import eu.kanade.presentation.reader.OrientationSelectDialog
 import eu.kanade.presentation.reader.PageIndicatorText
@@ -64,8 +63,6 @@ import eu.kanade.presentation.reader.components.ChapterNavigatorType
 import eu.kanade.presentation.reader.settings.ReaderSettingsDialog
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.common.Constants
-import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
-import eu.kanade.tachiyomi.data.connections.discord.ReaderData
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.databinding.ReaderActivityBinding
@@ -283,10 +280,7 @@ class ReaderActivity : BaseActivity() {
             .launchIn(lifecycleScope)
 
         lifecycleScope.launchUI {
-            // AM (DISCORD) -->
-            updateDiscordRPC(exitingReader = false)
-            // <-- AM (DISCORD)
-        }
+                    }
     }
 
     /**
@@ -298,10 +292,7 @@ class ReaderActivity : BaseActivity() {
         config = null
         menuToggleToast?.cancel()
         readingModeToast?.cancel()
-        // AM (DISCORD) -->
-        updateDiscordRPC(exitingReader = true)
-        // <-- AM (DISCORD)
-    }
+            }
 
     override fun onPause() {
         viewModel.flushReadTimer()
@@ -759,10 +750,7 @@ class ReaderActivity : BaseActivity() {
         viewModel.state.value.viewerChapters?.let {
             viewer.setChaptersDoubleShift(it)
         }
-        // AM (DISCORD) -->
-        updateDiscordRPC(exitingReader = false)
-        // <-- AM (DISCORD)
-    }
+            }
 
     private fun setDoublePageMode(viewer: PagerViewer) {
         val currentOrientation = resources.configuration.orientation
@@ -826,10 +814,7 @@ class ReaderActivity : BaseActivity() {
         binding.readerContainer.addView(loadingIndicator)
 
         startPostponedEnterTransition()
-        // AM (DISCORD) -->
-        updateDiscordRPC(exitingReader = false)
-        // <-- AM (DISCORD)
-    }
+            }
 
     private fun openMangaScreen() {
         viewModel.manga?.id?.let { id ->
@@ -911,10 +896,7 @@ class ReaderActivity : BaseActivity() {
                 assistUrl = url
             }
         }
-        // AM (DISCORD) -->
-        updateDiscordRPC(exitingReader = false)
-        // <-- AM (DISCORD)
-    }
+            }
 
     /**
      * Called from the presenter if the initial load couldn't load the pages of the chapter. In
@@ -938,10 +920,7 @@ class ReaderActivity : BaseActivity() {
         } else {
             viewModel.closeDialog()
         }
-        // AM (DISCORD) -->
-        updateDiscordRPC(exitingReader = false)
-        // <-- AM (DISCORD)
-    }
+            }
 
     /**
      * Moves the viewer to the given page [index]. It does nothing if the viewer is null or the
@@ -962,10 +941,7 @@ class ReaderActivity : BaseActivity() {
         lifecycleScope.launch {
             viewModel.loadNextChapter()
             moveToPageIndex(0)
-            // AM (DISCORD) -->
-            updateDiscordRPC(exitingReader = false)
-            // <-- AM (DISCORD)
-        }
+                    }
     }
 
     /**
@@ -976,10 +952,7 @@ class ReaderActivity : BaseActivity() {
         lifecycleScope.launch {
             viewModel.loadPreviousChapter()
             moveToPageIndex(0)
-            // AM (DISCORD) -->
-            updateDiscordRPC(exitingReader = false)
-            // <-- AM (DISCORD)
-        }
+                    }
     }
 
     /**
@@ -1002,10 +975,7 @@ class ReaderActivity : BaseActivity() {
         viewModel.onPageSelected(page, currentPageText, hasExtraPage)
         // SY <--
 
-        // AM (DISCORD) -->
-        updateDiscordRPC(exitingReader = false)
-        // <-- AM (DISCORD)
-    }
+            }
 
     /**
      * Called from the viewer whenever a [page] is long clicked. A bottom sheet with a list of
@@ -1306,34 +1276,4 @@ class ReaderActivity : BaseActivity() {
         }
     }
 
-    // AM (DISCORD) -->
-    private fun updateDiscordRPC(exitingReader: Boolean) {
-        if (connectionsPreferences.enableDiscordRPC().get()) {
-            viewModel.viewModelScope.launchIO {
-                if (!exitingReader) {
-                    DiscordRPCService.setReaderActivity(
-                        context = this@ReaderActivity,
-                        ReaderData(
-                            incognitoMode = viewModel.currentSource?.isNsfw() == true || viewModel.incognitoMode,
-                            mangaId = viewModel.manga?.id,
-                            // AM (CU)>
-                            mangaTitle = viewModel.manga?.ogTitle,
-                            thumbnailUrl = viewModel.manga?.thumbnailUrl,
-                            chapterProgress = Pair(viewModel.state.value.currentPage, viewModel.state.value.totalPages),
-                            chapterNumber =
-                            if (connectionsPreferences.useChapterTitles().get()) {
-                                viewModel.state.value.currentChapter?.chapter?.name
-                            } else {
-                                viewModel.state.value.currentChapter?.chapter?.chapter_number.toString()
-                            },
-                        ),
-                    )
-                } else {
-                    val lastUsedScreen = DiscordRPCService.lastUsedScreen
-                    DiscordRPCService.setMangaScreen(this@ReaderActivity, lastUsedScreen)
-                }
-            }
-        }
     }
-    // <-- AM (DISCORD)
-}

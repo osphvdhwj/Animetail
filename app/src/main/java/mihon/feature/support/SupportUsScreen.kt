@@ -33,7 +33,6 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.icons.CustomIcons
-import tachiyomi.presentation.core.icons.Discord
 import tachiyomi.presentation.core.icons.OpenCollective
 import tachiyomi.presentation.core.icons.Patreon
 
@@ -107,12 +106,6 @@ class SupportUsScreen : Screen() {
                     text = stringResource(MR.strings.supportUsScreen_contactForDetailsMessage),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(horizontal = MaterialTheme.padding.medium),
-                )
-
-                SupportItem(
-                    icon = CustomIcons.Discord,
-                    title = stringResource(MR.strings.supportUsScreen_contactPlatform),
-                    onClick = { uriHandler.openUri(Constants.URL_DISCORD) },
                 )
 
                 Spacer(modifier = Modifier.height(paddingValues.calculateBottomPadding()))

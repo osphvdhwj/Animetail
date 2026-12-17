@@ -136,9 +136,6 @@ fun Screen.animeUpdatesTab(
             }
 
             LaunchedEffect(Unit) {
-                // AM (DISCORD) -->
-                DiscordRPCService.setScreen(context, DiscordScreen.UPDATES)
-                // <-- AM (DISCORD)
                 viewModel.events.collectLatest { event ->
                     when (event) {
                         AnimeUpdatesViewModel.Event.InternalError -> viewModel.snackbarHostState.showSnackbar(

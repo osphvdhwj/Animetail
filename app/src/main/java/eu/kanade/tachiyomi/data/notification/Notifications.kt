@@ -189,11 +189,6 @@ object Notifications {
                     setName(context.stringResource(AYMR.strings.pref_category_torrentserver))
                     setShowBadge(false)
                 },
-                // AM (DISCORD) -->
-                buildNotificationChannel(CHANNEL_DISCORD_RPC, IMPORTANCE_LOW) {
-                    setName(context.getString(R.string.pref_discord_rpc))
-                },
-                // <-- AM (DISCORD)
                 buildNotificationChannel(CHANNEL_HTTP_SERVER, IMPORTANCE_LOW) {
                     setName(context.stringResource(AYMR.strings.pref_http_server_name))
                     setShowBadge(false)

@@ -25,6 +25,8 @@ import androidx.compose.material.icons.outlined.VideoSettings
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
@@ -43,7 +45,6 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.DSActions
 import eu.kanade.presentation.more.settings.screen.about.AboutScreen
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.util.LocalBackPress
@@ -92,15 +93,9 @@ object SettingsMainScreen : Screen() {
                     title = stringResource(MR.strings.label_settings),
                     navigateUp = backPress::invoke,
                     actions = {
-                        AppBarActions(
-                            listOf(
-                                AppBar.Action(
-                                    title = stringResource(MR.strings.action_search),
-                                    icon = Icons.Outlined.Search,
-                                    onClick = { navigator.navigate(SettingsSearchScreen(), twoPane) },
-                                ),
-                            ),
-                        )
+                        IconButton(onClick = { navigator.navigate(SettingsSearchScreen(), twoPane) }) {
+                            Icon(Icons.Outlined.Search, contentDescription = stringResource(MR.strings.action_search))
+                        }
                     },
                     scrollBehavior = scrollBehavior,
                 )

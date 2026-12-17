@@ -41,8 +41,7 @@ class BangumiInterceptor(private val bangumi: Bangumi) : Interceptor {
             }
 
             newAuth(refreshedAuth)
-            currAuth = oauth
-                ?: throw java.io.IOException("Bangumi refreshed token was not saved")
+            currAuth = oauth ?: throw java.io.IOException("Bangumi refreshed token was not saved")
         }
 
         return originalRequest.newBuilder()

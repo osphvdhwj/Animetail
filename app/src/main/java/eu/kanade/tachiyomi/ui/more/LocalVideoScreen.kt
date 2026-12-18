@@ -6,6 +6,7 @@ import android.app.Activity
 import androidx.activity.result.IntentSenderRequest
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.content.ContentResolver
@@ -122,6 +123,25 @@ import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.secondaryItemAlpha
 
 private const val RECENT_FOLDER_FILTER = "\u0000recent"
+
+private fun isInsideHiddenMediaDirectory(filePath: String?, relativePath: String?): Boolean {
+    val candidates = buildList {
+        filePath?.takeIf { it.isNotBlank() }?.let(::add)
+        relativePath?.takeIf { it.isNotBlank() }?.let {
+            add(java.io.File(Environment.getExternalStorageDirectory(), it).absolutePath)
+        }
+    }
+    for (candidate in candidates) {
+        val segments = candidate.replace('\\', '/').split('/')
+        if (segments.any { it.startsWith(".") && it != "." && it != ".." }) return true
+        var directory = java.io.File(candidate).let { if (it.isDirectory) it else it.parentFile }
+        while (directory != null) {
+            if (java.io.File(directory, ".nomedia").exists()) return true
+            directory = directory.parentFile
+        }
+    }
+    return false
+}
 
 private fun copyLocalVideoToTree(resolver: ContentResolver, treeUri: Uri, sourceUri: Uri, fallbackName: String): String {
     require(treeUri.scheme == "content" && sourceUri.scheme == "content") { "Only accessible content files can be copied." }
@@ -274,12 +294,9 @@ object LocalVideoScreen : Screen() {
             while (cursor.moveToNext()) {
                 val filePath = if (dataCol >= 0 && !cursor.isNull(dataCol)) cursor.getString(dataCol) else null
                 val relativePath = if (relativePathCol >= 0 && !cursor.isNull(relativePathCol)) cursor.getString(relativePathCol) else null
-                val pathSegments = sequenceOf(filePath, relativePath)
-                    .filterNotNull()
-                    .flatMap { it.replace('\\', '/').split('/').asSequence() }
-                // MediaStore can retain stale rows after files are moved into a hidden
-                // directory. Never expose dot-directories or .nomedia descendants.
-                if (pathSegments.any { it.startsWith(".") && it != "." && it != ".." }) continue
+                // MediaStore may retain stale rows after a file is moved into a hidden
+                // directory. Filter dot-directories and any ancestor containing .nomedia.
+                if (isInsideHiddenMediaDirectory(filePath, relativePath)) continue
                 val id = cursor.getLong(idCol)
                 val uri = android.content.ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id)
                 items += LocalVideoItem(
@@ -342,6 +359,10 @@ object LocalVideoScreen : Screen() {
         var editingPlaylistUris by rememberSaveable { mutableStateOf<Set<String>>(emptySet()) }
         var playlistName by rememberSaveable { mutableStateOf("") }
         var selectedVideoUris by rememberSaveable { mutableStateOf<Set<String>>(emptySet()) }
+        LaunchedEffect(videos) {
+            val availableUris = videos.orEmpty().mapTo(mutableSetOf()) { it.uri.toString() }
+            selectedVideoUris = selectedVideoUris.intersect(availableUris)
+        }
         var manageTreeUri by rememberSaveable { mutableStateOf(playerPreferences.localVideoManageTreeUri().get()) }
         var pendingDestinationOperationId by rememberSaveable { mutableStateOf<String?>(null) }
         var selectedPlaylist by rememberSaveable { mutableStateOf<String?>(null) }
@@ -1288,6 +1309,11 @@ object LocalVideoScreen : Screen() {
                     navigateUp = navigator::pop,
                     scrollBehavior = behavior,
                     actions = {
+                        if (selectedVideoUris.isNotEmpty()) {
+                            IconButton(onClick = { selectedVideoUris = emptySet() }) {
+                                Icon(Icons.Outlined.Close, contentDescription = "Exit selection mode")
+                            }
+                        }
                         IconButton(onClick = { searchVisible = !searchVisible; if (!searchVisible) searchQuery = "" }) {
                             Icon(Icons.Outlined.Search, contentDescription = stringResource(TLMR.strings.local_video_search))
                         }

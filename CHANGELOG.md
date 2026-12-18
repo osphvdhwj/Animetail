@@ -13,6 +13,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Fixed
+- **SAF size sorting**: Keep provider-reported zero-byte files in known-size ordering while placing files with unavailable size metadata after known values.
+
+### Fixed
 - **SAF unknown file sizes**: Preserve whether a document provider actually supplied a valid size, so unavailable sizes are not incorrectly reported as zero-byte files in aggregate or per-item details.
 
 ### Improved

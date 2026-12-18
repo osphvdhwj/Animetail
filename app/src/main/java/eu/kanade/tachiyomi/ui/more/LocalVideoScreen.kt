@@ -127,6 +127,9 @@ import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.yield
 import logcat.LogPriority
 import logcat.logcat
 import tachiyomi.i18n.tail.TLMR
@@ -138,24 +141,6 @@ import tachiyomi.presentation.core.util.secondaryItemAlpha
 
 private const val RECENT_FOLDER_FILTER = "\u0000recent"
 
-private fun isInsideHiddenMediaDirectory(filePath: String?, relativePath: String?): Boolean {
-    val candidates = buildList {
-        filePath?.takeIf { it.isNotBlank() }?.let(::add)
-        relativePath?.takeIf { it.isNotBlank() }?.let {
-            add(java.io.File(Environment.getExternalStorageDirectory(), it).absolutePath)
-        }
-    }
-    for (candidate in candidates) {
-        val segments = candidate.replace('\\', '/').split('/')
-        if (segments.any { it.startsWith(".") && it != "." && it != ".." }) return true
-        var directory = java.io.File(candidate).let { if (it.isDirectory) it else it.parentFile }
-        while (directory != null) {
-            if (java.io.File(directory, ".nomedia").exists()) return true
-            directory = directory.parentFile
-        }
-    }
-    return false
-}
 
 private fun copyLocalVideoToTree(resolver: ContentResolver, treeUri: Uri, sourceUri: Uri, fallbackName: String): String {
     require(treeUri.scheme == "content" && sourceUri.scheme == "content") { "Only accessible content files can be copied." }
@@ -354,8 +339,9 @@ object LocalVideoScreen : Screen() {
         MediaStore.Video.Media.HEIGHT,
     )
 
-    private fun queryLocalVideos(context: android.content.Context): List<LocalVideoItem> {
+    private suspend fun queryLocalVideos(context: android.content.Context): List<LocalVideoItem> {
         val items = mutableListOf<LocalVideoItem>()
+        val hiddenPathCache = LocalVideoHiddenPathCache(Environment.getExternalStorageDirectory())
         context.contentResolver.query(
             MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
             VIDEO_PROJECTION,
@@ -374,7 +360,13 @@ object LocalVideoScreen : Screen() {
             val widthCol = cursor.getColumnIndex(MediaStore.Video.Media.WIDTH)
             val heightCol = cursor.getColumnIndex(MediaStore.Video.Media.HEIGHT)
             check(idCol >= 0) { "MediaStore did not return video IDs." }
+            var scannedRows = 0
             while (cursor.moveToNext()) {
+                scannedRows++
+                if (LocalVideoScanPolicy.shouldYield(scannedRows)) {
+                    currentCoroutineContext().ensureActive()
+                    yield()
+                }
                 val filePath = if (dataCol >= 0 && !cursor.isNull(dataCol)) cursor.getString(dataCol) else null
                 val relativePath = if (relativePathCol >= 0 && !cursor.isNull(relativePathCol)) cursor.getString(relativePathCol) else null
                 // MediaStore can briefly retain the old row after a file is moved.
@@ -385,7 +377,7 @@ object LocalVideoScreen : Screen() {
                 }
                 // Never request a thumbnail for hidden directories, including folders marked
                 // with .nomedia. Filter before creating the MediaStore item.
-                if (isInsideHiddenMediaDirectory(filePath, relativePath)) continue
+                if (hiddenPathCache.isHidden(filePath, relativePath)) continue
                 val id = cursor.getLong(idCol)
                 val uri = android.content.ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id)
                 items += LocalVideoItem(

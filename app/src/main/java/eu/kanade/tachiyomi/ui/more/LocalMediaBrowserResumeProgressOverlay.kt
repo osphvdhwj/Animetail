@@ -3,7 +3,7 @@ package eu.kanade.tachiyomi.ui.more
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -26,7 +26,7 @@ internal fun LocalMediaBrowserResumeProgressOverlay(
             .background(Color.Black.copy(alpha = 0.58f)),
     ) {
         Box(
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxHeight()
                 .fillMaxWidth(progress)
                 .background(androidx.compose.material3.MaterialTheme.colorScheme.primary),
         )

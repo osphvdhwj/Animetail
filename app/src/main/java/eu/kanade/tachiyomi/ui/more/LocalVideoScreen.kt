@@ -1547,18 +1547,61 @@ object LocalVideoScreen : Screen() {
                         .toList()
                     if (selectedPage == LocalVideoPage.FOLDERS) {
                         val folders = videos.orEmpty().mapNotNull { it.folderName?.takeIf(String::isNotBlank) }.distinct().sorted()
-                        LazyColumn(modifier = Modifier.fillMaxSize()) {
-                            items(folders) { folder ->
-                                val count = videos.orEmpty().count { it.folderName == folder }
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().clickable { selectedFolder = folder; selectedPage = LocalVideoPage.LIBRARY }.padding(horizontal = MaterialTheme.padding.large, vertical = MaterialTheme.padding.medium),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
-                                ) {
-                                    Icon(Icons.Outlined.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(folder, style = MaterialTheme.typography.titleMedium)
-                                        Text("$count videos", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (gridView) {
+                            LazyVerticalGrid(
+                                columns = GridCells.Fixed(playerPreferences.localVideoGridColumns().get().coerceIn(1, 5)),
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(MaterialTheme.padding.medium),
+                                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
+                                verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
+                            ) {
+                                items(folders, key = { it }) { folder ->
+                                    val folderVideos = videos.orEmpty().filter { it.folderName == folder }
+                                    androidx.compose.material3.Card(
+                                        modifier = Modifier.fillMaxWidth().clickable { selectedFolder = folder; selectedPage = LocalVideoPage.LIBRARY },
+                                        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = Color.Transparent),
+                                    ) {
+                                        if (folderVideos.isNotEmpty() && playerPreferences.localVideoShowThumbnails().get()) {
+                                            VideoThumbnail(folderVideos.first(), Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+                                        } else {
+                                            Box(
+                                                modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+                                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, DS.radiusMedium),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                Icon(Icons.Outlined.FolderOpen, contentDescription = null, modifier = Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary)
+                                            }
+                                        }
+                                        Column(Modifier.padding(MaterialTheme.padding.medium)) {
+                                            Text(folder, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                            Text("${folderVideos.size} videos", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = MaterialTheme.padding.small),
+                            ) {
+                                items(folders, key = { it }) { folder ->
+                                    val folderVideos = videos.orEmpty().filter { it.folderName == folder }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().clickable { selectedFolder = folder; selectedPage = LocalVideoPage.LIBRARY }
+                                            .padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
+                                    ) {
+                                        if (folderVideos.isNotEmpty() && playerPreferences.localVideoShowThumbnails().get()) {
+                                            VideoThumbnail(folderVideos.first())
+                                        } else {
+                                            Icon(Icons.Outlined.FolderOpen, contentDescription = null, modifier = Modifier.size(52.dp), tint = MaterialTheme.colorScheme.primary)
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(folder, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text("${folderVideos.size} videos", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                        Icon(Icons.AutoMirrored.Outlined.ViewList, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
                             }

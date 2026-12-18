@@ -6,6 +6,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import androidx.core.app.NotificationCompat
@@ -258,6 +259,7 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
                     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                     var copiedBytes = 0L
                     var lastProgressBytes = 0L
+                    var lastProgressAt = SystemClock.elapsedRealtime()
                     setProgressAsync(workDataOf(KEY_CURRENT_BYTES to 0L, KEY_TOTAL_BYTES to (sourceSize ?: -1L), KEY_CURRENT_SOURCE to name))
                     while (true) {
                         if (isStopped) throw java.io.InterruptedIOException("File operation cancelled")
@@ -265,8 +267,10 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
                         if (count < 0) break
                         target.write(buffer, 0, count)
                         copiedBytes += count
-                        if (LocalFileOperationByteProgress.shouldReport(copiedBytes, lastProgressBytes)) {
+                        val progressNow = SystemClock.elapsedRealtime()
+                        if (LocalFileOperationByteProgress.shouldReport(copiedBytes, lastProgressBytes, progressNow, lastProgressAt)) {
                             lastProgressBytes = copiedBytes
+                            lastProgressAt = progressNow
                             setProgressAsync(workDataOf(KEY_CURRENT_BYTES to copiedBytes, KEY_TOTAL_BYTES to (sourceSize ?: -1L), KEY_CURRENT_SOURCE to name))
                             setForegroundAsync(foregroundInfo(operation, completedSources.size, sources.size, name, copiedBytes, sourceSize))
                         }

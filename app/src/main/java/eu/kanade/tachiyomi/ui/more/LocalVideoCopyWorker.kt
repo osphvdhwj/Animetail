@@ -15,7 +15,7 @@ import androidx.work.Worker
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 
-/** Durable copy worker. Source deletion is intentionally left to a user-approved UI flow. */
+/** Durable SAF copy/move worker. Source deletion is intentionally left to a user-approved UI flow. */
 class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Worker(appContext, params) {
     override fun doWork(): Result {
         val treeUri = inputData.getString(KEY_TREE_URI)?.let(Uri::parse) ?: return Result.failure()

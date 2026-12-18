@@ -2152,10 +2152,10 @@ object LocalVideoScreen : Screen() {
                                     val onEntryClick: (LocalTreeEntry) -> Unit = { entry ->
                                         if (!treeOperationInProgress && selectedTreeDocumentIds.isNotEmpty()) {
                                             selectedTreeDocumentIds = LocalMediaBrowserSelection.toggle(selectedTreeDocumentIds, entry.documentId)
-                                        } else if (entry.isDirectory) {
+                                        } else if (!treeOperationInProgress && entry.isDirectory) {
                                             treePathIds = LocalMediaBrowserNavigation.enter(treePathIds, entry.documentId)
                                             selectedTreeDocumentIds = emptySet()
-                                        } else if (entry.mimeType.startsWith("video/") || entry.mimeType.startsWith("audio/")) {
+                                        } else if (!treeOperationInProgress && (entry.mimeType.startsWith("video/") || entry.mimeType.startsWith("audio/"))) {
                                             recordRecentLocalVideo(playerPreferences, LocalVideoItem(entry.uri, entry.name, 0L, entry.sizeBytes, null, null, entry.modifiedSeconds))
                                             runCatching { context.startActivity(PlayerActivity.newFileIntent(context, entry.uri, entry.name)) }
                                                 .onFailure { context.toast("Could not open this media file") }

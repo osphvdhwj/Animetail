@@ -1778,3 +1778,99 @@ object LocalVideoScreen : Screen() {
         }
     }
 }
+
+
+/** Browser settings inspired by mpvExtended's dedicated preferences area. */
+object LocalVideoSettingsScreen : Screen() {
+    @Composable
+    override fun Content() {
+        val navigator = LocalNavigator.currentOrThrow
+        val preferences = remember { Injekt.get<PlayerPreferences>() }
+        var showThumbnails by remember { mutableStateOf(preferences.localVideoShowThumbnails().get()) }
+        var showFileSize by remember { mutableStateOf(preferences.localVideoShowFileSize().get()) }
+        var showDuration by remember { mutableStateOf(preferences.localVideoShowDuration().get()) }
+        var showProgress by remember { mutableStateOf(preferences.localVideoShowProgress().get()) }
+        var showFolderPath by remember { mutableStateOf(preferences.localVideoShowFolderPath().get()) }
+        var showResolution by remember { mutableStateOf(preferences.localVideoShowResolution().get()) }
+        var autoScroll by remember { mutableStateOf(preferences.localVideoAutoScrollLastPlayed().get()) }
+        var resumePlayback by remember { mutableStateOf(preferences.localVideoResumePlaybackEnabled().get()) }
+        var gridView by remember { mutableStateOf(preferences.localVideoGridView().get()) }
+        var gridColumns by remember { mutableStateOf(preferences.localVideoGridColumns().get().coerceIn(1, 5)) }
+        var sortOrder by remember { mutableStateOf(preferences.localVideoSortOrder().get()) }
+        Scaffold(
+            topBar = {
+                AppBar(
+                    title = "Browser settings",
+                    navigateUp = navigator::pop,
+                )
+            },
+        ) { contentPadding ->
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(contentPadding),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                    horizontal = MaterialTheme.padding.large,
+                    vertical = MaterialTheme.padding.medium,
+                ),
+                verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+            ) {
+                item { Text("Library appearance", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary) }
+                item { LocalVideoSettingSwitch("Show video thumbnails", "Use high-resolution preview images in the browser.", showThumbnails) { showThumbnails = it; preferences.localVideoShowThumbnails().set(it) } }
+                item { LocalVideoSettingSwitch("Show file size", "Display each video's storage size.", showFileSize) { showFileSize = it; preferences.localVideoShowFileSize().set(it) } }
+                item { LocalVideoSettingSwitch("Show duration", "Display the length of each video.", showDuration) { showDuration = it; preferences.localVideoShowDuration().set(it) } }
+                item { LocalVideoSettingSwitch("Show playback progress", "Show the saved position on video items.", showProgress) { showProgress = it; preferences.localVideoShowProgress().set(it) } }
+                item { LocalVideoSettingSwitch("Show folder path", "Show the parent folder for each file.", showFolderPath) { showFolderPath = it; preferences.localVideoShowFolderPath().set(it) } }
+                item { LocalVideoSettingSwitch("Show resolution", "Read and display video resolution metadata.", showResolution) { showResolution = it; preferences.localVideoShowResolution().set(it) } }
+                item { LocalVideoSettingSwitch("Use grid layout by default", "Use poster-style video cards instead of a compact list.", gridView) { gridView = it; preferences.localVideoGridView().set(it) } }
+                item {
+                    Column(modifier = Modifier.fillMaxWidth().padding(vertical = MaterialTheme.padding.small)) {
+                        Text("Grid columns: $gridColumns", style = MaterialTheme.typography.bodyLarge)
+                        Slider(
+                            value = gridColumns.toFloat(),
+                            onValueChange = { gridColumns = it.toInt().coerceIn(1, 5); preferences.localVideoGridColumns().set(gridColumns) },
+                            valueRange = 1f..5f,
+                            steps = 3,
+                        )
+                    }
+                }
+                item {
+                    Row(modifier = Modifier.fillMaxWidth().clickable {
+                        sortOrder = when (sortOrder) { "recent" -> "name"; "name" -> "duration"; "duration" -> "size"; else -> "recent" }
+                        preferences.localVideoSortOrder().set(sortOrder)
+                    }.padding(vertical = MaterialTheme.padding.medium), verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Default sort order", style = MaterialTheme.typography.bodyLarge)
+                            Text(sortOrder.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Icon(Icons.Outlined.Sort, contentDescription = "Change sort order")
+                    }
+                }
+                item { Text("Playback behavior", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = MaterialTheme.padding.medium)) }
+                item { LocalVideoSettingSwitch("Resume playback", "Continue from the last saved position.", resumePlayback) { resumePlayback = it; preferences.localVideoResumePlaybackEnabled().set(it) } }
+                item { LocalVideoSettingSwitch("Auto-scroll to last played", "Return to the last played item when opening the library.", autoScroll) { autoScroll = it; preferences.localVideoAutoScrollLastPlayed().set(it) } }
+                item { Text("Privacy", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = MaterialTheme.padding.medium)) }
+                item { LocalVideoSettingSwitch("Hide dot-folders", "Always exclude hidden folders and their thumbnails from the library.", true, enabled = false) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LocalVideoSettingSwitch(
+    title: String,
+    summary: String,
+    checked: Boolean,
+    enabled: Boolean = true,
+    onCheckedChange: (Boolean) -> Unit = {},
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = MaterialTheme.padding.small),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+    }
+}

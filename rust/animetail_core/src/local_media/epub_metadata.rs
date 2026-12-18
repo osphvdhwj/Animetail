@@ -267,6 +267,18 @@ mod tests {
     }
 
     #[test]
+    fn preserves_empty_metadata_text_like_jsoup_text() {
+        let xml = format!(r#"<package xmlns="{OPF}" xmlns:dc="{DC}"><metadata><dc:title>   </dc:title></metadata></package>"#);
+        assert_eq!(parse_epub_metadata(&xml).expect("valid fixture").title.as_deref(), Some(""));
+    }
+
+    #[test]
+    fn dc_date_takes_precedence_over_modified_fallback_even_when_invalid() {
+        let xml = format!(r#"<package xmlns="{OPF}" xmlns:dc="{DC}"><metadata><dc:date>invalid</dc:date><meta property="dcterms:modified">2023-01-02T03:04:05Z</meta></metadata></package>"#);
+        assert_eq!(parse_epub_metadata(&xml).expect("valid fixture").date_epoch_millis, None);
+    }
+
+    #[test]
     fn malformed_or_missing_date_does_not_fail_metadata() {
         let xml = format!(r#"<package xmlns="{OPF}" xmlns:dc="{DC}"><metadata><dc:title>Book</dc:title><dc:date>not a date</dc:date></metadata></package>"#);
         let metadata = parse_epub_metadata(&xml).expect("valid XML");

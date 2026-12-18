@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.ui.more
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -13,6 +14,7 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.PlaylistPlay
 import androidx.compose.material3.Icon
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -32,6 +34,9 @@ internal fun LocalMediaBrowserPlaylistRow(
     onOpen: () -> Unit,
     onPlay: () -> Unit,
     onMore: () -> Unit,
+    menuExpanded: Boolean,
+    onDismissMenu: () -> Unit,
+    menuContent: @Composable ColumnScope.() -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
@@ -69,8 +74,15 @@ internal fun LocalMediaBrowserPlaylistRow(
         IconButton(onClick = onPlay, enabled = canPlay) {
             Icon(Icons.Outlined.PlayArrow, contentDescription = "Play playlist")
         }
-        IconButton(onClick = onMore) {
-            Icon(Icons.Outlined.MoreVert, contentDescription = "Playlist options")
+        androidx.compose.foundation.layout.Box {
+            IconButton(onClick = onMore) {
+                Icon(Icons.Outlined.MoreVert, contentDescription = "Playlist options")
+            }
+            DropdownMenu(
+                expanded = menuExpanded,
+                onDismissRequest = onDismissMenu,
+                content = menuContent,
+            )
         }
     }
 }

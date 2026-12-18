@@ -119,7 +119,7 @@ fn strip_unwanted_season_noise(input: &str) -> String {
                 if !inner.is_empty() && inner.bytes().all(|b| b.is_ascii_digit()) { i = end + 1; continue; }
             }
         }
-        let ch = lower[i..].chars().next().expect("valid UTF-8 boundary");
+        let Some(ch) = lower.get(i..).and_then(|rest| rest.chars().next()) else { break; };
         out.push(ch);
         i += ch.len_utf8();
     }

@@ -506,6 +506,7 @@ object LocalVideoScreen : Screen() {
         var treeDetailsDialogVisible by remember { mutableStateOf(false) }
         var treeDeleteDialogVisible by remember { mutableStateOf(false) }
         var treePendingOperation by remember { mutableStateOf<String?>(null) }
+        var treeOperationInProgress by remember { mutableStateOf(false) }
         var treeClipboardUris by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
         var treeClipboardOperation by rememberSaveable { mutableStateOf<String?>(null) }
         var treeClipboardSourceParent by rememberSaveable { mutableStateOf<String?>(null) }
@@ -1994,6 +1995,7 @@ object LocalVideoScreen : Screen() {
                                     }
                                 }
                             }
+                            if (treeOperationInProgress) LinearProgressIndicator(Modifier.fillMaxWidth())
                             if (selectedTreeDocumentIds.isNotEmpty()) Text("${selectedTreeDocumentIds.size} selected", modifier = Modifier.padding(horizontal = MaterialTheme.padding.medium), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                             if (treePendingOperation == "paste") AlertDialog(
                                 onDismissRequest = { treePendingOperation = null },
@@ -2008,30 +2010,35 @@ object LocalVideoScreen : Screen() {
                                     if (destinationParent == null || sourceUris.isEmpty() || operation == null || (operation == "move" && sourceParent == null)) {
                                         context.toast("Invalid source or destination folder")
                                     } else {
-                                        var succeeded = 0
-                                        var failed = 0
-                                        sourceUris.forEach { sourceUri ->
-                                            val sourceId = runCatching { DocumentsContract.getDocumentId(sourceUri) }.getOrNull()
-                                            val destinationId = currentDocumentId
-                                            val invalidDestination = sourceId == destinationId || (destinationId != null && sourceId != null && destinationId.startsWith(sourceId + "/"))
-                                            val result = if (invalidDestination) Result.failure<Uri>(IllegalArgumentException("Cannot copy or move a folder into itself")) else runCatching {
-                                                if (operation == "move") {
-                                                    DocumentsContract.moveDocument(context.contentResolver, sourceUri, sourceParent!!, destinationParent)
-                                                        ?: error("Move is not supported by this provider")
-                                                } else {
-                                                    DocumentsContract.copyDocument(context.contentResolver, sourceUri, destinationParent)
-                                                        ?: error("Copy is not supported by this provider")
+                                        coroutineScope.launch {
+                                            treeOperationInProgress = true
+                                            try {
+                                                val result = withContext(Dispatchers.IO) {
+                                                    LocalMediaBrowserDocumentOperations.execute(
+                                                        resolver = context.contentResolver,
+                                                        sources = sourceUris,
+                                                        sourceParent = sourceParent,
+                                                        destinationParent = destinationParent,
+                                                        operation = operation,
+                                                        destinationDocumentId = currentDocumentId,
+                                                    )
                                                 }
+                                                if (operation == "move" && result.failed == 0) {
+                                                    treeClipboardUris = emptyList()
+                                                    treeClipboardOperation = null
+                                                    treeClipboardSourceParent = null
+                                                }
+                                                selectedTreeDocumentIds = emptySet()
+                                                refreshKey++
+                                                context.toast("${if (operation == "move") "Moved" else "Copied"} ${result.succeeded} of ${sourceUris.size} items" + if (result.failed > 0) " (${result.failed} failed; clipboard kept)" else "")
+                                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                                throw cancelled
+                                            } catch (error: Exception) {
+                                                context.toast("File operation failed: ${error.message ?: "unknown error"}")
+                                            } finally {
+                                                treeOperationInProgress = false
                                             }
-                                            if (result.isSuccess) succeeded++ else failed++
                                         }
-                                        if (operation == "move" && failed == 0) {
-                                            treeClipboardUris = emptyList()
-                                            treeClipboardOperation = null
-                                            treeClipboardSourceParent = null
-                                        }
-                                        refreshKey++
-                                        context.toast("${if (operation == "move") "Moved" else "Copied"} $succeeded of ${sourceUris.size} items" + if (failed > 0) " ($failed failed; clipboard kept)" else "")
                                     }
                                 }) { Text(if (treeClipboardOperation == "move") "Move here" else "Copy here") } },
                                 dismissButton = { TextButton(onClick = { treePendingOperation = null }) { Text("Cancel") } },
@@ -2048,23 +2055,30 @@ object LocalVideoScreen : Screen() {
                                     if (destination == null || currentTreeParent == null || operation == null) {
                                         context.toast("Choose exactly one destination folder and at least one file")
                                     } else {
-                                        var succeeded = 0
-                                        var failed = 0
-                                        sources.forEach { source ->
-                                            val result = runCatching {
-                                                if (operation == "move") {
-                                                    DocumentsContract.moveDocument(context.contentResolver, source.uri, currentTreeParent, destination.uri)
-                                                        ?: error("Move is not supported for ${source.name}")
-                                                } else {
-                                                    DocumentsContract.copyDocument(context.contentResolver, source.uri, destination.uri)
-                                                        ?: error("Copy is not supported for ${source.name}")
+                                        coroutineScope.launch {
+                                            treeOperationInProgress = true
+                                            try {
+                                                val result = withContext(Dispatchers.IO) {
+                                                    LocalMediaBrowserDocumentOperations.execute(
+                                                        resolver = context.contentResolver,
+                                                        sources = sources.map { it.uri },
+                                                        sourceParent = currentTreeParent,
+                                                        destinationParent = destination.uri,
+                                                        operation = operation,
+                                                        destinationDocumentId = destination.documentId,
+                                                    )
                                                 }
+                                                selectedTreeDocumentIds = emptySet()
+                                                refreshKey++
+                                                context.toast("${if (operation == "move") "Moved" else "Copied"} ${result.succeeded} of ${sources.size} files" + if (result.failed > 0) " (${result.failed} failed)" else "")
+                                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                                throw cancelled
+                                            } catch (error: Exception) {
+                                                context.toast("File operation failed: ${error.message ?: "unknown error"}")
+                                            } finally {
+                                                treeOperationInProgress = false
                                             }
-                                            if (result.isSuccess) succeeded++ else failed++
                                         }
-                                        selectedTreeDocumentIds = emptySet()
-                                        refreshKey++
-                                        context.toast("${if (operation == "move") "Moved" else "Copied"} $succeeded of ${sources.size} files" + if (failed > 0) " ($failed failed)" else "")
                                     }
                                 }) { Text(if (treePendingOperation == "move") "Move" else "Copy") } },
                                 dismissButton = { TextButton(onClick = { treePendingOperation = null }) { Text("Cancel") } },

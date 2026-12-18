@@ -65,9 +65,12 @@ import androidx.compose.material.icons.outlined.VideoFile
 import androidx.compose.material.icons.outlined.FolderSpecial
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Slider
 import androidx.compose.material.icons.outlined.PlaylistAdd
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -237,7 +240,7 @@ private fun writeLocalMediaPlaylists(preferences: PlayerPreferences, playlists: 
     preferences.localVideoPlaylists().set(RustCoreEngine.normalizeLocalMediaPlaylists(encoded))
 }
 
-private enum class LocalVideoPage { LIBRARY, FOLDERS, PLAYLISTS, RECENT }
+private enum class LocalVideoPage { LIBRARY, FOLDERS, PLAYLISTS, RECENT, FILES }
 
 private enum class LocalVideoSortOrder(val key: String, val label: StringResource) {
     RECENT("recent", TLMR.strings.local_video_sort_recent),
@@ -368,7 +371,7 @@ object LocalVideoScreen : Screen() {
             readLocalMediaPlaylists(playerPreferences.localVideoPlaylists().get())
         }
         var selectedFolder by rememberSaveable { mutableStateOf<String?>(null) }
-        var selectedPage by rememberSaveable { mutableStateOf(LocalVideoPage.LIBRARY) }
+        var selectedPage by rememberSaveable { mutableStateOf(LocalVideoPage.FOLDERS) }
         var sortOrder by rememberSaveable {
             mutableStateOf(
                 LocalVideoSortOrder.entries.firstOrNull { it.key == playerPreferences.localVideoSortOrder().get() }
@@ -1280,28 +1283,28 @@ object LocalVideoScreen : Screen() {
                 } else {
                     NavigationBar {
                         NavigationBarItem(
-                            selected = selectedPage == LocalVideoPage.LIBRARY,
-                            onClick = { selectedPage = LocalVideoPage.LIBRARY; selectedFolder = null; selectedPlaylist = null },
-                            icon = { Icon(Icons.Outlined.VideoLibrary, contentDescription = null) },
-                            label = { Text("Videos") },
-                        )
-                        NavigationBarItem(
-                            selected = selectedPage == LocalVideoPage.FOLDERS,
-                            onClick = { selectedPage = LocalVideoPage.FOLDERS; selectedPlaylist = null },
-                            icon = { Icon(Icons.Outlined.Folder, contentDescription = null) },
-                            label = { Text("Folders") },
-                        )
-                        NavigationBarItem(
-                            selected = selectedPage == LocalVideoPage.PLAYLISTS,
-                            onClick = { selectedPage = LocalVideoPage.PLAYLISTS; selectedFolder = null },
-                            icon = { Icon(Icons.Outlined.PlaylistAdd, contentDescription = null) },
-                            label = { Text("Playlists") },
+                            selected = selectedPage == LocalVideoPage.FOLDERS || selectedPage == LocalVideoPage.LIBRARY,
+                            onClick = { selectedPage = LocalVideoPage.FOLDERS; selectedFolder = null; selectedPlaylist = null },
+                            icon = { Icon(Icons.Outlined.FolderOpen, contentDescription = null) },
+                            label = { Text("Home") },
                         )
                         NavigationBarItem(
                             selected = selectedPage == LocalVideoPage.RECENT,
                             onClick = { selectedPage = LocalVideoPage.RECENT; selectedFolder = null; selectedPlaylist = null },
                             icon = { Icon(Icons.Outlined.History, contentDescription = null) },
-                            label = { Text("Recent") },
+                            label = { Text("Recents") },
+                        )
+                        NavigationBarItem(
+                            selected = selectedPage == LocalVideoPage.PLAYLISTS,
+                            onClick = { selectedPage = LocalVideoPage.PLAYLISTS; selectedFolder = null; selectedPlaylist = null },
+                            icon = { Icon(Icons.Outlined.PlaylistAdd, contentDescription = null) },
+                            label = { Text("Playlists") },
+                        )
+                        NavigationBarItem(
+                            selected = selectedPage == LocalVideoPage.FILES,
+                            onClick = { selectedPage = LocalVideoPage.FILES; selectedFolder = null; selectedPlaylist = null; filePicker.launch(arrayOf("video/*", "audio/*", "application/octet-stream")) },
+                            icon = { Icon(Icons.Outlined.VideoFile, contentDescription = null) },
+                            label = { Text("Files") },
                         )
                     }
                 }
@@ -1309,13 +1312,16 @@ object LocalVideoScreen : Screen() {
             topBar = { behavior ->
                 AppBar(
                     title = if (selectedVideoUris.isNotEmpty()) "${selectedVideoUris.size} selected" else stringResource(TLMR.strings.local_video_title),
-                    navigateUp = navigator::pop,
+                    navigateUp = { if (selectedPage == LocalVideoPage.LIBRARY && selectedFolder != null) { selectedFolder = null; selectedPage = LocalVideoPage.FOLDERS } else navigator.pop() },
                     scrollBehavior = behavior,
                     actions = {
                         if (selectedVideoUris.isNotEmpty()) {
                             IconButton(onClick = { selectedVideoUris = emptySet() }) {
                                 Icon(Icons.Outlined.Close, contentDescription = "Exit selection mode")
                             }
+                        }
+                        IconButton(onClick = { navigator.push(LocalVideoSettingsScreen) }) {
+                            Icon(Icons.Outlined.Settings, contentDescription = "Browser settings")
                         }
                         IconButton(onClick = { searchVisible = !searchVisible; if (!searchVisible) searchQuery = "" }) {
                             Icon(Icons.Outlined.Search, contentDescription = stringResource(TLMR.strings.local_video_search))

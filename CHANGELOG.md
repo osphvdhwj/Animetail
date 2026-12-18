@@ -13,6 +13,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Improved
+- **EPUB metadata extraction**: Move package XML metadata selection and ISO-8601 date normalization into the Rust core. Kotlin retains EPUB package discovery/XML serialization and applies the returned fields; absent optional metadata no longer interrupts import.
+
+### Improved
 - **SAF file browser rows**: Port MPV Extended's compact, wrapping metadata-chip treatment to document-tree list rows and extract a shared file-row component. Valid zero-byte files retain their size label; unavailable sizes remain omitted.
 
 ### Improved

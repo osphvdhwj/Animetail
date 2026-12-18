@@ -4,7 +4,7 @@ package eu.kanade.tachiyomi.ui.more
 internal object LocalMediaBrowserVisibleEntriesPolicy {
     fun <T> filterAndSort(
         entries: List<T>,
-        typeFilter: String,
+        matchesType: (T) -> Boolean,
         matchesSearch: (T) -> Boolean,
         sortOrder: String,
         isDirectory: (T) -> Boolean,
@@ -12,19 +12,7 @@ internal object LocalMediaBrowserVisibleEntriesPolicy {
         size: (T) -> Long,
         modifiedSeconds: (T) -> Long,
     ): List<T> {
-        val filtered = entries.filter { entry ->
-            LocalMediaBrowserFilter.matches(typeFilter, mimeType(entry), isDirectory(entry)) &&
-                matchesSearch(entry)
-        }
+        val filtered = entries.filter { matchesType(it) && matchesSearch(it) }
         return LocalMediaBrowserSort.sort(filtered, isDirectory, name, size, modifiedSeconds, sortOrder)
-    }
-
-    private fun <T> mimeType(entry: T): String = when (entry) {
-        is MimeTyped -> entry.mimeType
-        else -> "application/octet-stream"
-    }
-
-    internal interface MimeTyped {
-        val mimeType: String
     }
 }

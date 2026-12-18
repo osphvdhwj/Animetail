@@ -14,4 +14,9 @@ class LocalMediaBrowserQueryTest {
         assertTrue(LocalMediaBrowserQuery.matches("  ", "Folder", "", true))
         assertFalse(LocalMediaBrowserQuery.matches("video", "Folder", "video/directory", true))
     }
+
+    @Test fun allSearchTokensMustMatchAvailableDocumentMetadata() {
+        assertTrue(LocalMediaBrowserQuery.matches("anime mp4", "Anime clip", "video/mp4", false))
+        assertFalse(LocalMediaBrowserQuery.matches("anime mkv", "Anime clip", "video/mp4", false))
+    }
 }

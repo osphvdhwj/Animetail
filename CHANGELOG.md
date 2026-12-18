@@ -13,7 +13,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Improved
-- **MPV Extended-style SAF sorting**: Added explicit A–Z/Z–A name ordering and reverse date ordering for document-provider listings. Missing timestamps remain last, folders stay grouped ahead of files, and the selected order persists through the existing local-media sort preference.
+- **MPV Extended-style browser sorting**: Added A–Z/Z–A name ordering and both date directions to the MediaStore library and SAF document listings. Unknown timestamps remain last in reverse date modes, folders stay grouped ahead of files, and the selected order persists through the existing local-media sort preference.
 
 
 ### Fixed

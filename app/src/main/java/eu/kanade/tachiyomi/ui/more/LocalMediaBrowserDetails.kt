@@ -22,9 +22,9 @@ internal data class LocalMediaBrowserDetailItem(
     val mimeType: String,
     val isDirectory: Boolean,
     val sizeBytes: Long,
-    val sizeAvailable: Boolean = true,
     val modifiedSeconds: Long,
     val uri: String,
+    val sizeAvailable: Boolean = true,
 )
 
 internal data class LocalMediaBrowserDetailsSummary(

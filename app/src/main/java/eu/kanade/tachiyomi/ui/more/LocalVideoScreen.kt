@@ -2517,7 +2517,7 @@ object LocalVideoScreen : Screen() {
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick),
         ) {
             Box {
-                LocalTreeEntryThumbnail(entry)
+                LocalTreeEntryThumbnail(entry, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
                 if (selected) {
                     Icon(
                         imageVector = Icons.Outlined.CheckCircle,
@@ -2547,7 +2547,10 @@ object LocalVideoScreen : Screen() {
     }
 
     @Composable
-    private fun LocalTreeEntryThumbnail(entry: LocalTreeEntry) {
+    private fun LocalTreeEntryThumbnail(
+        entry: LocalTreeEntry,
+        modifier: Modifier = Modifier.size(width = 76.dp, height = 56.dp),
+    ) {
         val context = LocalContext.current
         val supportsPreview = !entry.isDirectory &&
             (entry.mimeType.startsWith("video/") || entry.mimeType.startsWith("image/"))
@@ -2567,8 +2570,7 @@ object LocalVideoScreen : Screen() {
             }
         }
         Box(
-            modifier = Modifier
-                .size(width = 76.dp, height = 56.dp)
+            modifier = modifier
                 .clip(DS.radiusSmall)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             contentAlignment = Alignment.Center,

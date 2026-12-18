@@ -654,7 +654,7 @@ object LocalVideoScreen : Screen() {
                 val store = LocalFileOperationStore(context)
                 val workManager = WorkManager.getInstance(context)
                 store.getOperations(500)
-                    .filter { it.state == "queued" || it.state == "running" }
+                    .filter { LocalFileOperationPolicy.isActive(it.state) }
                     .forEach { operation ->
                         val workInfos = runCatching {
                             workManager.getWorkInfosForUniqueWork("local-file-operation-${operation.id}").get()
@@ -670,16 +670,7 @@ object LocalVideoScreen : Screen() {
                             }
                             ?.state
                             ?: workInfos?.lastOrNull()?.state
-                        val recoveredState = when (workState) {
-                            androidx.work.WorkInfo.State.ENQUEUED,
-                            androidx.work.WorkInfo.State.BLOCKED -> "queued"
-                            androidx.work.WorkInfo.State.RUNNING -> "running"
-                            androidx.work.WorkInfo.State.SUCCEEDED ->
-                                if (operation.type == LocalVideoCopyWorker.OPERATION_MOVE) "awaiting_delete_consent" else "completed"
-                            androidx.work.WorkInfo.State.FAILED -> "failed"
-                            androidx.work.WorkInfo.State.CANCELLED -> "cancelled"
-                            null -> "interrupted"
-                        }
+                        val recoveredState = LocalFileOperationPolicy.stateAfterWorkObserved(workState?.name, operation.type)
                         if (recoveredState != operation.state) {
                             store.updateState(
                                 operation.id,

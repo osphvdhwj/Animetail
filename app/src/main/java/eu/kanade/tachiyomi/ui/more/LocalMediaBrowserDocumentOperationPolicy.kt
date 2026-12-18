@@ -12,6 +12,27 @@ internal object LocalMediaBrowserDocumentOperationPolicy {
         }
     }
 
+    /** Normalize and validate a single SAF display name before a provider mutation. */
+    fun validatedDisplayName(rawName: String): String {
+        val name = rawName.trim()
+        require(name.isNotEmpty()) { "Enter a name." }
+        require(name != "." && name != "..") { "This name is reserved." }
+        require(name.none { it == '/' || it == '\\\\' || it.isISOControl() }) {
+            "Names cannot contain path separators or control characters."
+        }
+        return name
+    }
+
+    fun validateCreateFolder(parent: Uri, rawName: String): String {
+        require(parent.scheme == "content") { "Invalid destination folder." }
+        return validatedDisplayName(rawName)
+    }
+
+    fun validateRename(target: Uri, rawName: String): String {
+        require(target.scheme == "content") { "Invalid item to rename." }
+        return validatedDisplayName(rawName)
+    }
+
     fun validateRequest(
         sources: List<Uri>,
         sourceParent: Uri?,

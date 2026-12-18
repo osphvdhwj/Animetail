@@ -89,6 +89,11 @@ object PlayerSettingsLocalMediaScreen : Screen(), SearchableSettings {
                         title = "Show folder path",
                     ),
                     Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.localVideoShowDate(),
+                        title = "Show date added",
+                        subtitle = "Display when each video was added to the device library.",
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
                         preference = preferences.localVideoShowResolution(),
                         title = "Show video resolution",
                         subtitle = "Reads extra media metadata and may take longer on large libraries.",

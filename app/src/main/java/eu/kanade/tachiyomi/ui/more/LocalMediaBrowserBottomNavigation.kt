@@ -25,29 +25,45 @@ fun LocalMediaBrowserBottomNavigation(
         NavigationBarItem(
             selected = selectedPage == LocalVideoPage.FOLDERS || selectedPage == LocalVideoPage.LIBRARY,
             onClick = { onNavigate(LocalVideoPage.FOLDERS) },
-            icon = { Icon(Icons.Outlined.FolderOpen, contentDescription = null) },
-            selectedIcon = { Icon(FilledFolderOpen, contentDescription = null) },
+            icon = {
+                Icon(
+                    if (selectedPage == LocalVideoPage.FOLDERS || selectedPage == LocalVideoPage.LIBRARY) FilledFolderOpen else Icons.Outlined.FolderOpen,
+                    contentDescription = null,
+                )
+            },
             label = { Text("Home") },
         )
         NavigationBarItem(
             selected = selectedPage == LocalVideoPage.RECENT,
             onClick = { onNavigate(LocalVideoPage.RECENT) },
-            icon = { Icon(Icons.Outlined.History, contentDescription = null) },
-            selectedIcon = { Icon(FilledHistory, contentDescription = null) },
+            icon = {
+                Icon(
+                    if (selectedPage == LocalVideoPage.RECENT) FilledHistory else Icons.Outlined.History,
+                    contentDescription = null,
+                )
+            },
             label = { Text("Recents") },
         )
         NavigationBarItem(
             selected = selectedPage == LocalVideoPage.PLAYLISTS,
             onClick = { onNavigate(LocalVideoPage.PLAYLISTS) },
-            icon = { Icon(Icons.Outlined.PlaylistPlay, contentDescription = null) },
-            selectedIcon = { Icon(FilledPlaylistPlay, contentDescription = null) },
+            icon = {
+                Icon(
+                    if (selectedPage == LocalVideoPage.PLAYLISTS) FilledPlaylistPlay else Icons.Outlined.PlaylistPlay,
+                    contentDescription = null,
+                )
+            },
             label = { Text("Playlists") },
         )
         NavigationBarItem(
             selected = selectedPage == LocalVideoPage.FILES,
             onClick = { onNavigate(LocalVideoPage.FILES) },
-            icon = { Icon(Icons.Outlined.VideoFile, contentDescription = null) },
-            selectedIcon = { Icon(FilledVideoFile, contentDescription = null) },
+            icon = {
+                Icon(
+                    if (selectedPage == LocalVideoPage.FILES) FilledVideoFile else Icons.Outlined.VideoFile,
+                    contentDescription = null,
+                )
+            },
             label = { Text("Files") },
         )
     }

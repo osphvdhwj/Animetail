@@ -15,6 +15,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ### Improved
 - **SAF file operations responsiveness**: Run document-provider copy and move batches on the IO dispatcher, check cancellation between items, reject self/descendant destinations, and show in-progress feedback without blocking browser navigation.
 - **SAF operation exclusivity**: Prevent overlapping copy/move batches and block file selection or playback while a batch is running, avoiding stale selections and competing document-provider mutations.
+- **SAF bulk deletion responsiveness**: Execute multi-item document-provider deletion on the IO dispatcher, check cancellation between items, and report partial success without blocking the browser.
 
 ### Improved
 - **SAF file sorting and metadata**: Keep folders alphabetically grouped before files, place entries with unavailable size/date metadata after known values, and show consistent file type and modified-date details in Grid and List views.

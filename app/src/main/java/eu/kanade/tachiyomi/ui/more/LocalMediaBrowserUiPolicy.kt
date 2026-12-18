@@ -27,6 +27,20 @@ internal object LocalMediaBrowserUiPolicy {
         )
     }
     /**
+     * Returns the MediaStore items in the active folder/search scope. Selection actions
+     * must operate on this same visible set rather than unexpectedly selecting the library.
+     */
+    fun visibleVideoUris(
+        videos: Iterable<LocalVideoItem>,
+        selectedFolder: String?,
+        searchQuery: String,
+    ): List<String> = videos.asSequence()
+        .filter { selectedFolder == null || selectedFolder == RECENT_FOLDER_FILTER || it.folderName == selectedFolder }
+        .filter { it.title.contains(searchQuery, ignoreCase = true) }
+        .map { it.uri.toString() }
+        .toList()
+
+    /**
      * Resolves the browser app-bar title in the same priority order as the visible
      * navigation state: selection, nested folder, playlist, destination, fallback.
      */

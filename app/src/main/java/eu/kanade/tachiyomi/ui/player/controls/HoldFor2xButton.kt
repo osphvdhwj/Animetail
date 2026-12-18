@@ -37,8 +37,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -62,6 +64,7 @@ fun HoldFor2xButton(
     var isHolding by remember { mutableStateOf(false) }
     var showIndicator by remember { mutableStateOf(false) }
     var activated by remember { mutableStateOf(false) }
+    var accessibilityHolding by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
     val clickEvent = LocalPlayerButtonsClickEvent.current
     val latestClickEvent = rememberUpdatedState(clickEvent)
@@ -139,6 +142,25 @@ fun HoldFor2xButton(
                             latestClickEvent.value.invoke()
                             true
                         }
+                        customActions = listOf(
+                            CustomAccessibilityAction(
+                                label = if (accessibilityHolding) "Release 2× speed" else "Start 2× speed",
+                            ) {
+                                if (accessibilityHolding) {
+                                    latestOnHoldEnd.value.invoke()
+                                    accessibilityHolding = false
+                                    isHolding = false
+                                    true
+                                } else if (latestOnHoldStart.value.invoke()) {
+                                    accessibilityHolding = true
+                                    isHolding = true
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    true
+                                } else {
+                                    false
+                                }
+                            },
+                        )
                     },
                 contentAlignment = Alignment.Center,
             ) {

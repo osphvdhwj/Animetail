@@ -16,6 +16,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 
 ### Improved
+- **Local media format detection**: Move deterministic directory, ZIP/CBZ, RAR/CBR, and EPUB classification into the Rust core. Kotlin retains filesystem probing and archive access; legacy 7z/CB7/TAR/CBT archive support remains intact, and unknown extensions gain ZIP/RAR signature detection.
 - **EPUB metadata extraction**: Move package XML metadata selection and ISO-8601 date normalization into the Rust core. Kotlin retains EPUB package discovery/XML serialization and applies the returned fields; absent optional metadata no longer interrupts import.
 
 ### Improved

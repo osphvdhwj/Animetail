@@ -68,7 +68,7 @@ fn modified_date(document: &Document<'_>) -> Option<String> {
                 && node.tag_name().name() == "meta"
                 && node.attribute("property") == Some("dcterms:modified")
         })
-        .and_then(normalized_text)
+        .map(normalized_text)
 }
 
 fn parse_date_epoch_millis(value: &str) -> Option<i64> {

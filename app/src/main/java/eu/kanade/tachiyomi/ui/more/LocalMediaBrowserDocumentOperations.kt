@@ -14,6 +14,30 @@ internal data class LocalMediaBrowserDocumentOperationResult(
 
 internal object LocalMediaBrowserDocumentOperations {
 
+    suspend fun createFolder(
+        resolver: ContentResolver,
+        parent: Uri,
+        rawName: String,
+    ): Uri {
+        val name = LocalMediaBrowserDocumentOperationPolicy.validateCreateFolder(parent, rawName)
+        return DocumentsContract.createDocument(
+            resolver,
+            parent,
+            DocumentsContract.Document.MIME_TYPE_DIR,
+            name,
+        ) ?: error("The storage provider refused folder creation.")
+    }
+
+    suspend fun rename(
+        resolver: ContentResolver,
+        target: Uri,
+        rawName: String,
+    ): Uri {
+        val name = LocalMediaBrowserDocumentOperationPolicy.validateRename(target, rawName)
+        return DocumentsContract.renameDocument(resolver, target, name)
+            ?: error("The storage provider does not support renaming this item.")
+    }
+
     suspend fun delete(
         resolver: ContentResolver,
         sources: List<Uri>,

@@ -2377,16 +2377,15 @@ object LocalVideoScreen : Screen() {
     @Composable
     private fun VideoThumbnail(video: LocalVideoItem, modifier: Modifier = Modifier.size(width = 96.dp, height = 54.dp)) {
         val context = LocalContext.current
-        val thumbnail by produceState<Bitmap?>(initialValue = null, video.uri) {
+        val thumbnail by produceState<Bitmap?>(initialValue = LocalVideoThumbnailCache.get(video.uri, 640, 360), video.uri) {
             value = withContext(Dispatchers.IO) {
-                runCatching {
+                LocalVideoThumbnailCache.get(video.uri, 640, 360) ?: runCatching {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        context.contentResolver.loadThumbnail(video.uri, Size(1280, 720), null)
+                        context.contentResolver.loadThumbnail(video.uri, Size(640, 360), null)
                     } else {
-                        // Thumbnail generation below Q needs direct file access; skip it
                         null
                     }
-                }.getOrNull()
+                }.getOrNull()?.also { LocalVideoThumbnailCache.put(video.uri, 640, 360, it) }
             }
         }
 

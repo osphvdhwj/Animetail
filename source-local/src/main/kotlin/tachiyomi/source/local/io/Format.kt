@@ -41,8 +41,7 @@ sealed interface Format {
                 LocalFormatClassifierBridge.DIRECTORY -> Directory(file)
                 LocalFormatClassifierBridge.ZIP,
                 LocalFormatClassifierBridge.RAR,
-                LocalFormatClassifierBridge.OTHER_ARCHIVE,
-                -> Archive(file)
+                LocalFormatClassifierBridge.OTHER_ARCHIVE -> Archive(file)
                 LocalFormatClassifierBridge.EPUB -> Epub(file)
                 else -> throw UnknownFormatException()
             }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DriveFileMove
@@ -33,6 +34,7 @@ internal fun LocalMediaBrowserSelectionBar(
     onMove: () -> Unit,
     onPlaylist: () -> Unit,
     onDelete: () -> Unit,
+    onClearSelection: () -> Unit,
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -57,6 +59,7 @@ internal fun LocalMediaBrowserSelectionBar(
             if (actions.canMove) Action(Icons.Outlined.DriveFileMove, "Move", onMove)
             if (actions.canEditPlaylist) Action(Icons.Outlined.PlaylistAdd, "Playlist", onPlaylist)
             if (actions.canDelete) Action(Icons.Outlined.Delete, "Delete", onDelete)
+            Action(Icons.Outlined.Close, "Clear", onClearSelection)
         }
     }
 }

@@ -13,6 +13,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Improved
+- **MPV Extended-style bulk selection**: Added select-all and invert-selection actions to the local media selection toolbar. Both operate on the currently visible folder/search scope while preserving selections outside that scope; select-all is disabled when the visible set is already selected.
+
+### Improved
 - **SAF breadcrumb navigation**: Replaced plain-text path links with compact selected chips and middle-path collapsing, keeping the storage root and current folder reachable on deep paths.
 
 ### Improved

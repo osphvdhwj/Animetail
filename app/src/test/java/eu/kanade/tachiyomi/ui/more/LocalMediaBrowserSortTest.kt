@@ -25,4 +25,9 @@ class LocalMediaBrowserSortTest {
         assertEquals(listOf("a-folder", "b-folder", "a-video", "z-video"), sorted("size"))
         assertEquals(listOf("a-folder", "b-folder", "a-video", "z-video"), sorted("recent"))
     }
+
+    @Test fun oldestAndSmallestSortAscendingWithoutMovingFoldersBelowFiles() {
+        assertEquals(listOf("a-folder", "b-folder", "z-video", "a-video"), sorted("oldest"))
+        assertEquals(listOf("a-folder", "b-folder", "z-video", "a-video"), sorted("smallest"))
+    }
 }

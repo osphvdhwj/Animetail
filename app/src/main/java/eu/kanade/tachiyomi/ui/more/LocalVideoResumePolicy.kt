@@ -26,6 +26,15 @@ internal object LocalVideoResumePolicy {
         return entries.lineSequence().filter { it.isNotBlank() && !it.startsWith(prefix) }.toList()
     }
 
+    fun lastUpdatedUri(entries: String): android.net.Uri? =
+        entries.lineSequence()
+            .firstNotNullOfOrNull { line ->
+                val encodedUri = line.substringBefore('|').takeIf { it.isNotBlank() } ?: return@firstNotNullOfOrNull null
+                val position = line.substringAfter('|', "").toLongOrNull() ?: return@firstNotNullOfOrNull null
+                if (position < 0L) return@firstNotNullOfOrNull null
+                runCatching { android.net.Uri.parse(android.net.Uri.decode(encodedUri)) }.getOrNull()
+            }
+
     fun normalize(entries: String): List<String> = entries.lineSequence().filter(String::isNotBlank).distinct().toList()
 
     fun safePosition(positionSeconds: Float, durationSeconds: Float): Long {

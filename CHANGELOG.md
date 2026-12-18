@@ -12,6 +12,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Improved
+- **SAF partial delete recovery**: Keep items that the storage provider failed to delete selected after refresh, making failed deletions easy to identify and retry without reselecting the entire batch.
+
 ### Fixed
 - **SAF partial move retry**: Remove successfully moved items from the move clipboard after a partial batch, leaving only failed items queued so retrying does not target items that already moved.
 

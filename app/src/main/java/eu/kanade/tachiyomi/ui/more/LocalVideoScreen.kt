@@ -1893,23 +1893,15 @@ object LocalVideoScreen : Screen() {
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
                             ) {
-                                Row(
-                                    modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
-                                ) {
-                                    treeBreadcrumbs.forEachIndexed { index, (documentId, name) ->
-                                        if (index > 0) Text("›", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        Text(
-                                            text = name,
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = if (index == treeBreadcrumbs.lastIndex) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
-                                            maxLines = 1,
-                                            modifier = Modifier.clickable(enabled = !treeOperationInProgress) { treePathIds = LocalMediaBrowserNavigation.toBreadcrumb(treePathIds, index); selectedTreeDocumentIds = emptySet() },
-                                        )
-                                    }
-                                }
-                                Spacer(Modifier.weight(1f))
+                                LocalMediaBrowserBreadcrumbs(
+                                    breadcrumbs = treeBreadcrumbs,
+                                    enabled = !treeOperationInProgress,
+                                    onNavigate = { index ->
+                                        treePathIds = LocalMediaBrowserNavigation.toBreadcrumb(treePathIds, index)
+                                        selectedTreeDocumentIds = emptySet()
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                )
                                 LocalMediaBrowserTypeFilterChips(
                                     selectedFilter = treeTypeFilter,
                                     enabled = !treeOperationInProgress,

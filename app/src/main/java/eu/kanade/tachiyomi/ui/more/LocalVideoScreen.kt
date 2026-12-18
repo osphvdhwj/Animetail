@@ -233,8 +233,8 @@ private suspend fun queryLocalTreeEntries(
                 documentId = documentId,
                 name = name,
                 mimeType = mimeType,
-                sizeBytes = if (sizeColumn >= 0 && !cursor.isNull(sizeColumn)) cursor.getLong(sizeColumn) else 0L,
-                modifiedSeconds = if (modifiedColumn >= 0 && !cursor.isNull(modifiedColumn)) cursor.getLong(modifiedColumn) / 1000L else 0L,
+                sizeBytes = LocalMediaBrowserMetadataPolicy.normalizeSize(if (sizeColumn >= 0 && !cursor.isNull(sizeColumn)) cursor.getLong(sizeColumn) else null),
+                modifiedSeconds = LocalMediaBrowserMetadataPolicy.normalizeModifiedTime(if (modifiedColumn >= 0 && !cursor.isNull(modifiedColumn)) cursor.getLong(modifiedColumn) else null),
             )
         }
     }

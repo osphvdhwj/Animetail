@@ -181,6 +181,58 @@ private fun copyLocalVideoToTree(resolver: ContentResolver, treeUri: Uri, source
     }
 }
 
+
+private data class LocalTreeEntry(
+    val uri: Uri,
+    val documentId: String,
+    val name: String,
+    val mimeType: String,
+    val sizeBytes: Long,
+    val modifiedSeconds: Long,
+) {
+    val isDirectory: Boolean get() = mimeType == DocumentsContract.Document.MIME_TYPE_DIR
+}
+
+private fun queryLocalTreeEntries(
+    resolver: ContentResolver,
+    treeUri: Uri,
+    parentDocumentId: String,
+    hideDotFiles: Boolean,
+): List<LocalTreeEntry> {
+    val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocumentId)
+    val projection = arrayOf(
+        DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+        DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+        DocumentsContract.Document.COLUMN_MIME_TYPE,
+        DocumentsContract.Document.COLUMN_SIZE,
+        DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+    )
+    val entries = mutableListOf<LocalTreeEntry>()
+    resolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
+        val idColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+        val nameColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+        val mimeColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
+        val sizeColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE)
+        val modifiedColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
+        while (cursor.moveToNext()) {
+            if (idColumn < 0 || nameColumn < 0 || mimeColumn < 0) continue
+            val name = cursor.getString(nameColumn)?.takeIf(String::isNotBlank) ?: continue
+            if (hideDotFiles && name.startsWith('.')) continue
+            val documentId = cursor.getString(idColumn) ?: continue
+            val mimeType = cursor.getString(mimeColumn) ?: "application/octet-stream"
+            entries += LocalTreeEntry(
+                uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId),
+                documentId = documentId,
+                name = name,
+                mimeType = mimeType,
+                sizeBytes = if (sizeColumn >= 0 && !cursor.isNull(sizeColumn)) cursor.getLong(sizeColumn) else 0L,
+                modifiedSeconds = if (modifiedColumn >= 0 && !cursor.isNull(modifiedColumn)) cursor.getLong(modifiedColumn) / 1000L else 0L,
+            )
+        }
+    }
+    return entries.sortedWith(compareBy<LocalTreeEntry> { !it.isDirectory }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+}
+
 private fun readRecentLocalVideos(encoded: String): List<LocalVideoItem> =
     encoded.lineSequence().mapNotNull playlistLine@{ line ->
         val parts = line.split('|')
@@ -246,7 +298,7 @@ private fun writeLocalMediaPlaylists(preferences: PlayerPreferences, playlists: 
     preferences.localVideoPlaylists().set(RustCoreEngine.normalizeLocalMediaPlaylists(encoded))
 }
 
-private enum class LocalVideoPage { LIBRARY, FOLDERS, PLAYLISTS, RECENT }
+private enum class LocalVideoPage { LIBRARY, FOLDERS, PLAYLISTS, RECENT, FILES }
 
 private enum class LocalVideoSortOrder(val key: String, val label: StringResource) {
     RECENT("recent", TLMR.strings.local_video_sort_recent),
@@ -385,6 +437,7 @@ object LocalVideoScreen : Screen() {
         // Selection is intentionally transient: every fresh visit starts in browse mode.
         var selectedVideoUris by remember { mutableStateOf<Set<String>>(emptySet()) }
         var manageTreeUri by rememberSaveable { mutableStateOf(playerPreferences.localVideoManageTreeUri().get()) }
+        var treePathIds by rememberSaveable { mutableStateOf(listOf(manageTreeUri.takeIf { it.isNotBlank() }?.let { runCatching { DocumentsContract.getTreeDocumentId(it.toUri()) }.getOrNull() }.orEmpty()).filter { it.isNotBlank() }) }
         var pendingDestinationOperationId by rememberSaveable { mutableStateOf<String?>(null) }
         var selectedPlaylist by rememberSaveable { mutableStateOf<String?>(null) }
         val savedPlaylists = remember(playerPreferences.localVideoPlaylists().get(), refreshKey) {
@@ -447,6 +500,14 @@ object LocalVideoScreen : Screen() {
                 }.onSuccess {
                     manageTreeUri = uri.toString()
                     playerPreferences.localVideoManageTreeUri().set(manageTreeUri)
+                    val rootDocumentId = DocumentsContract.getTreeDocumentId(uri)
+                    if (pendingDestinationOperationId == null) {
+                        treePathIds = listOf(rootDocumentId)
+                        selectedPage = LocalVideoPage.FILES
+                        selectedFolder = null
+                        selectedPlaylist = null
+                        refreshKey++
+                    }
                     val operationId = pendingDestinationOperationId
                     pendingDestinationOperationId = null
                     if (operationId != null) {
@@ -1333,10 +1394,15 @@ object LocalVideoScreen : Screen() {
                             label = { Text("Playlists") },
                         )
                         NavigationBarItem(
-                            selected = false,
-                            onClick = { selectedPage = LocalVideoPage.FOLDERS; selectedFolder = null; selectedPlaylist = null; filePicker.launch(arrayOf("video/*", "audio/*", "application/octet-stream")) },
+                            selected = selectedPage == LocalVideoPage.FILES,
+                            onClick = {
+                                selectedFolder = null
+                                selectedPlaylist = null
+                                selectedPage = LocalVideoPage.FILES
+                                if (manageTreeUri.isBlank()) manageFolderPicker.launch(null)
+                            },
                             icon = { Icon(Icons.Outlined.VideoFile, contentDescription = null) },
-                            label = { Text("Open") },
+                            label = { Text("Files") },
                         )
                     }
                 }
@@ -1350,6 +1416,7 @@ object LocalVideoScreen : Screen() {
                         selectedPage == LocalVideoPage.FOLDERS -> "Home"
                         selectedPage == LocalVideoPage.PLAYLISTS -> "Playlists"
                         selectedPage == LocalVideoPage.RECENT -> "Recents"
+                        selectedPage == LocalVideoPage.FILES -> "Files"
                         else -> stringResource(TLMR.strings.local_video_title)
                     },
                     navigateUp = {
@@ -1358,6 +1425,8 @@ object LocalVideoScreen : Screen() {
                                 selectedFolder = null
                                 selectedPage = LocalVideoPage.FOLDERS
                             }
+                            selectedPage == LocalVideoPage.FILES && treePathIds.size > 1 -> treePathIds = treePathIds.dropLast(1)
+                            selectedPage == LocalVideoPage.FILES -> { selectedPage = LocalVideoPage.FOLDERS; treePathIds = treePathIds.take(1) }
                             selectedPage == LocalVideoPage.LIBRARY && selectedPlaylist != null -> {
                                 selectedPlaylist = null
                                 selectedPage = LocalVideoPage.PLAYLISTS
@@ -1623,7 +1692,87 @@ object LocalVideoScreen : Screen() {
                             },
                         )
                         .toList()
-                    if (selectedPage == LocalVideoPage.FOLDERS) {
+                    if (selectedPage == LocalVideoPage.FILES) {
+                        val treeUri = manageTreeUri.takeIf { it.isNotBlank() }?.toUri()
+                        val currentDocumentId = treePathIds.lastOrNull()
+                        val treeEntries by produceState<List<LocalTreeEntry>?>(null, treeUri, currentDocumentId, refreshKey) {
+                            value = if (treeUri == null || currentDocumentId == null) emptyList() else withContext(Dispatchers.IO) {
+                                runCatching {
+                                    queryLocalTreeEntries(context.contentResolver, treeUri, currentDocumentId, playerPreferences.localVideoHideDotFolders().get())
+                                }.onFailure { logcat(LogPriority.ERROR) { "Failed to browse selected folder: ${it.message}" } }.getOrDefault(emptyList())
+                            }
+                        }
+                        Column(Modifier.fillMaxSize()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                            ) {
+                                Text("Storage", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                                Text("›", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(treePathIds.size.let { if (it <= 1) "Root" else "Folder level $it" }, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Spacer(Modifier.weight(1f))
+                                IconButton(onClick = { manageFolderPicker.launch(treeUri) }) { Icon(Icons.Outlined.FolderSpecial, contentDescription = "Change storage folder") }
+                                IconButton(onClick = { refreshKey++ }) { Icon(Icons.Outlined.Refresh, contentDescription = "Refresh files") }
+                            }
+                            when {
+                                treeUri == null -> Column(Modifier.fillMaxSize().padding(MaterialTheme.padding.large), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(Icons.Outlined.FolderOpen, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("Choose a folder to browse your device files.")
+                                    Button(onClick = { manageFolderPicker.launch(null) }) { Text("Choose folder") }
+                                }
+                                treeEntries == null -> LoadingScreen()
+                                treeEntries!!.isEmpty() -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(Icons.Outlined.FolderOpen, contentDescription = null, modifier = Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("This folder is empty")
+                                }
+                                else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = MaterialTheme.padding.small)) {
+                                    items(treeEntries!!, key = { it.documentId }) { entry ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth().combinedClickable(
+                                                onClick = {
+                                                    if (entry.isDirectory) treePathIds = treePathIds + entry.documentId
+                                                    else if (entry.mimeType.startsWith("video/") || entry.mimeType.startsWith("audio/")) {
+                                                        recordRecentLocalVideo(playerPreferences, LocalVideoItem(entry.uri, entry.name, 0L, entry.sizeBytes, null, null, entry.modifiedSeconds))
+                                                        runCatching { context.startActivity(PlayerActivity.newFileIntent(context, entry.uri, entry.name)) }
+                                                            .onFailure { context.toast("Could not open this media file") }
+                                                    } else context.toast("This file type cannot be played in Animetail")
+                                                },
+                                                onLongClick = {
+                                                    if (entry.mimeType.startsWith("video/") || entry.mimeType.startsWith("audio/")) {
+                                                        selectedVideoUris = setOf(entry.uri.toString())
+                                                        context.toast("File selected")
+                                                    }
+                                                },
+                                            ).padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
+                                        ) {
+                                            Icon(
+                                                imageVector = if (entry.isDirectory) Icons.Outlined.FolderOpen else Icons.Outlined.VideoFile,
+                                                contentDescription = null,
+                                                tint = if (entry.isDirectory) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(32.dp),
+                                            )
+                                            Column(Modifier.weight(1f)) {
+                                                Text(entry.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(
+                                                    when {
+                                                        entry.isDirectory -> "Folder"
+                                                        entry.sizeBytes > 0 -> Formatter.formatShortFileSize(context, entry.sizeBytes)
+                                                        else -> entry.mimeType
+                                                    },
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                            if (entry.isDirectory) Icon(Icons.AutoMirrored.Outlined.ViewList, contentDescription = "Open folder", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else if (selectedPage == LocalVideoPage.FOLDERS) {
                         val folders = videos.orEmpty().mapNotNull { it.folderName?.takeIf(String::isNotBlank) }.distinct().sorted()
                         if (gridView) {
                             LazyVerticalGrid(

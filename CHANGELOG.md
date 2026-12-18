@@ -13,6 +13,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Fixed
+- **SAF worker input validation**: Preserve source URI entries through WorkManager enqueue and reject null, blank, malformed, non-content, or duplicate sources before creating a journal or touching destination storage.
+
+### Fixed
 - **SAF destination-change recovery**: When a permission-blocked operation is redirected to a different folder, clear destination-specific completion markers and reserved names atomically so every source is copied into the new destination. Regranting access to the same folder retains completed work.
 
 ### Fixed

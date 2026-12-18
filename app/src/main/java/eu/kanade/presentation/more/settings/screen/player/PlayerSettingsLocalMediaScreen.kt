@@ -14,6 +14,10 @@ import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
+/**
+ * Local media browser preferences live in the same searchable settings system as
+ * the built-in player, so browser and playback behavior remain discoverable together.
+ */
 object PlayerSettingsLocalMediaScreen : Screen(), SearchableSettings {
 
     @ReadOnlyComposable
@@ -26,59 +30,12 @@ object PlayerSettingsLocalMediaScreen : Screen(), SearchableSettings {
 
         return listOf(
             Preference.PreferenceGroup(
-                title = stringResource(TLMR.strings.local_video_settings_title),
+                title = "Library layout",
                 preferenceItems = persistentListOf(
                     Preference.PreferenceItem.SwitchPreference(
                         preference = preferences.localVideoGridView(),
                         title = stringResource(TLMR.strings.local_video_default_grid),
-                    ),
-                    Preference.PreferenceItem.SwitchPreference(
-                        preference = preferences.localVideoResumePlaybackEnabled(),
-                        title = stringResource(TLMR.strings.local_video_resume_playback),
-                    ),
-                    Preference.PreferenceItem.SwitchPreference(
-                        preference = preferences.localVideoPlayVisibleQueue(),
-                        title = "Queue remaining visible videos",
-                        subtitle = "When opening a video, continue through the current playlist, folder, or filtered library order.",
-                    ),
-                    Preference.PreferenceItem.SwitchPreference(
-                        preference = preferences.localVideoShowThumbnails(),
-                        title = "Show video thumbnails",
-                        subtitle = "Display video preview images in the library and folder cards.",
-                    ),
-                    Preference.PreferenceItem.SwitchPreference(
-                        preference = preferences.localVideoShowFileSize(),
-                        title = "Show file size",
-                    ),
-                    Preference.PreferenceItem.SwitchPreference(
-                        preference = preferences.localVideoShowDuration(),
-                        title = "Show video duration",
-                    ),
-                    Preference.PreferenceItem.SwitchPreference(
-                        preference = preferences.localVideoShowProgress(),
-                        title = "Show playback progress",
-                    ),
-                    Preference.PreferenceItem.SwitchPreference(
-                        preference = preferences.localVideoShowFolderPath(),
-                        title = "Show folder path",
-                    ),
-                    Preference.PreferenceItem.SwitchPreference(
-                        preference = preferences.localVideoShowResolution(),
-                        title = "Show video resolution",
-                        subtitle = "Reads extra media metadata and may take longer on large libraries.",
-                    ),
-                    Preference.PreferenceItem.SwitchPreference(
-                        preference = preferences.localVideoAutoScrollLastPlayed(),
-                        title = "Scroll to last played video",
-                    ),
-                    Preference.PreferenceItem.SwitchPreference(
-                        preference = preferences.localVideoHideDotFolders(),
-                        title = "Hide hidden files and folders",
-                    ),
-                    Preference.PreferenceItem.SwitchPreference(
-                        preference = preferences.localVideoRememberLastFolder(),
-                        title = "Remember last Files folder",
-                        subtitle = "Restore the last SAF folder when you reopen the local media browser.",
+                        subtitle = "Use a poster grid instead of the compact list when the browser opens.",
                     ),
                     Preference.PreferenceItem.ListPreference(
                         preference = preferences.localVideoGridColumns(),
@@ -104,6 +61,71 @@ object PlayerSettingsLocalMediaScreen : Screen(), SearchableSettings {
                             "smallest" to "Smallest size",
                         ),
                         title = stringResource(TLMR.strings.local_video_default_sort),
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.localVideoShowThumbnails(),
+                        title = "Show video thumbnails",
+                        subtitle = "Display preview images in the library and folder lists.",
+                    ),
+                ),
+            ),
+            Preference.PreferenceGroup(
+                title = "File information",
+                preferenceItems = persistentListOf(
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.localVideoShowDuration(),
+                        title = "Show video duration",
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.localVideoShowFileSize(),
+                        title = "Show file size",
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.localVideoShowProgress(),
+                        title = "Show playback progress",
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.localVideoShowFolderPath(),
+                        title = "Show folder path",
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.localVideoShowResolution(),
+                        title = "Show video resolution",
+                        subtitle = "Reads extra media metadata and may take longer on large libraries.",
+                    ),
+                ),
+            ),
+            Preference.PreferenceGroup(
+                title = "Playback behavior",
+                preferenceItems = persistentListOf(
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.localVideoResumePlaybackEnabled(),
+                        title = stringResource(TLMR.strings.local_video_resume_playback),
+                        subtitle = "Continue from the last saved position when reopening a video.",
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.localVideoPlayVisibleQueue(),
+                        title = "Queue remaining visible videos",
+                        subtitle = "Continue through the current playlist, folder, or filtered library order.",
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.localVideoAutoScrollLastPlayed(),
+                        title = "Scroll to last played video",
+                    ),
+                ),
+            ),
+            Preference.PreferenceGroup(
+                title = "File browser",
+                preferenceItems = persistentListOf(
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.localVideoHideDotFolders(),
+                        title = "Hide hidden files and folders",
+                        subtitle = "Exclude dot-prefixed entries from the SAF Files browser.",
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.localVideoRememberLastFolder(),
+                        title = "Remember last Files folder",
+                        subtitle = "Restore the last SAF folder when you reopen the browser.",
                     ),
                 ),
             ),

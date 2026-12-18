@@ -331,6 +331,8 @@ data class LocalVideoItem(
     val filePath: String?,
     val folderName: String?,
     val dateAddedSeconds: Long,
+    val widthPx: Int = 0,
+    val heightPx: Int = 0,
 )
 
 /**
@@ -348,6 +350,8 @@ object LocalVideoScreen : Screen() {
         MediaStore.Video.Media.DATA,
         MediaStore.Video.Media.BUCKET_DISPLAY_NAME,
         MediaStore.MediaColumns.RELATIVE_PATH,
+        MediaStore.Video.Media.WIDTH,
+        MediaStore.Video.Media.HEIGHT,
     )
 
     private fun queryLocalVideos(context: android.content.Context): List<LocalVideoItem> {
@@ -367,6 +371,8 @@ object LocalVideoScreen : Screen() {
             val dataCol = cursor.getColumnIndex(MediaStore.Video.Media.DATA)
             val folderCol = cursor.getColumnIndex(MediaStore.Video.Media.BUCKET_DISPLAY_NAME)
             val relativePathCol = cursor.getColumnIndex(MediaStore.MediaColumns.RELATIVE_PATH)
+            val widthCol = cursor.getColumnIndex(MediaStore.Video.Media.WIDTH)
+            val heightCol = cursor.getColumnIndex(MediaStore.Video.Media.HEIGHT)
             check(idCol >= 0) { "MediaStore did not return video IDs." }
             while (cursor.moveToNext()) {
                 val filePath = if (dataCol >= 0 && !cursor.isNull(dataCol)) cursor.getString(dataCol) else null
@@ -390,6 +396,8 @@ object LocalVideoScreen : Screen() {
                     filePath = filePath,
                     folderName = if (folderCol >= 0 && !cursor.isNull(folderCol)) cursor.getString(folderCol) else null,
                     dateAddedSeconds = if (dateCol >= 0 && !cursor.isNull(dateCol)) cursor.getLong(dateCol) else 0L,
+                    widthPx = if (widthCol >= 0 && !cursor.isNull(widthCol)) cursor.getInt(widthCol).coerceAtLeast(0) else 0,
+                    heightPx = if (heightCol >= 0 && !cursor.isNull(heightCol)) cursor.getInt(heightCol).coerceAtLeast(0) else 0,
                 )
             }
         }
@@ -775,6 +783,7 @@ object LocalVideoScreen : Screen() {
                             "MIME type" to (mimeType ?: "Unknown"),
                             "Size" to detailsVideo.sizeBytes.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) }.orEmpty().ifBlank { "Unknown" },
                             "Duration" to detailsVideo.durationMs.takeIf { it > 0 }?.let { DateUtils.formatElapsedTime(it / 1000) }.orEmpty().ifBlank { "Unknown" },
+                            "Resolution" to LocalVideoMetadataPolicy.formatResolution(detailsVideo.widthPx, detailsVideo.heightPx),
                             "Date added" to dateAdded,
                             "Source" to detailsVideo.uri.scheme.orEmpty().ifBlank { "Unknown" },
                         )

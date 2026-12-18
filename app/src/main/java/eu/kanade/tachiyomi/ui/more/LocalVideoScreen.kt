@@ -1791,16 +1791,25 @@ object LocalVideoScreen : Screen() {
                 }
 
                 else -> {
+                    val libraryVideos = videos.orEmpty()
+                    val videoByUri = remember(videos, refreshKey) {
+                        libraryVideos.associateBy { it.uri }
+                    }
+                    val videosByFolder = remember(videos, refreshKey) {
+                        libraryVideos.mapNotNull { video ->
+                            video.folderName?.takeIf(String::isNotBlank)?.let { folder -> folder to video }
+                        }.groupBy({ it.first }, { it.second })
+                    }
                     val recentVideos = remember(playerPreferences.localVideoRecentHistory().get(), refreshKey) {
                         readRecentLocalVideos(playerPreferences.localVideoRecentHistory().get())
                     }
                     val selectedPlaylistItems = savedPlaylists.firstOrNull { it.name == selectedPlaylist }?.items
                     val sourceVideos = when {
                         selectedPage == LocalVideoPage.RECENT || selectedFolder == RECENT_FOLDER_FILTER ->
-                            recentVideos.mapNotNull { recent -> videos.orEmpty().firstOrNull { it.uri == recent.uri } }
+                            recentVideos.mapNotNull { recent -> videoByUri[recent.uri] }
                         selectedPlaylistItems != null ->
-                            selectedPlaylistItems.mapNotNull { saved -> videos.orEmpty().firstOrNull { it.uri == saved.uri } }
-                        else -> videos.orEmpty()
+                            selectedPlaylistItems.mapNotNull { saved -> videoByUri[saved.uri] }
+                        else -> libraryVideos
                     }
                     val preparedVideoSearch = remember(searchQuery) { LocalVideoLibraryQuery.prepare(searchQuery) }
                     val preparedFileSearch = remember(searchQuery) { LocalMediaBrowserQuery.prepare(searchQuery) }
@@ -2183,7 +2192,7 @@ object LocalVideoScreen : Screen() {
                             }
                         }
                     } else if (selectedPage == LocalVideoPage.FOLDERS) {
-                        val folders = videos.orEmpty().mapNotNull { it.folderName?.takeIf(String::isNotBlank) }.distinct().sorted()
+                        val folders = videosByFolder.keys.sorted()
                         if (gridView) {
                             LazyVerticalGrid(
                                 columns = GridCells.Fixed(playerPreferences.localVideoGridColumns().get().coerceIn(1, 5)),
@@ -2193,7 +2202,7 @@ object LocalVideoScreen : Screen() {
                                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
                             ) {
                                 items(folders, key = { it }) { folder ->
-                                    val folderVideos = videos.orEmpty().filter { it.folderName == folder }
+                                    val folderVideos = videosByFolder[folder].orEmpty()
                                     androidx.compose.material3.Card(
                                         modifier = Modifier.fillMaxWidth().clickable { selectedFolder = folder; selectedPage = LocalVideoPage.LIBRARY },
                                         colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = Color.Transparent),
@@ -2222,7 +2231,7 @@ object LocalVideoScreen : Screen() {
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = MaterialTheme.padding.small),
                             ) {
                                 items(folders, key = { it }) { folder ->
-                                    val folderVideos = videos.orEmpty().filter { it.folderName == folder }
+                                    val folderVideos = videosByFolder[folder].orEmpty()
                                     Row(
                                         modifier = Modifier.fillMaxWidth().clickable { selectedFolder = folder; selectedPage = LocalVideoPage.LIBRARY }
                                             .padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small),

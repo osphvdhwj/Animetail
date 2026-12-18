@@ -104,6 +104,15 @@ class PlayerPreferences(
     fun localVideoResumePlaybackEnabled() = preferenceStore.getBoolean("pref_local_video_resume_playback_enabled", true)
     fun localVideoPlaybackQueue() = preferenceStore.getString("pref_local_video_playback_queue", "")
     fun localVideoManageTreeUri() = preferenceStore.getString("pref_local_video_manage_tree_uri", "")
+    fun localVideoShowThumbnails() = preferenceStore.getBoolean("pref_local_video_show_thumbnails", true)
+    fun localVideoShowFileSize() = preferenceStore.getBoolean("pref_local_video_show_file_size", true)
+    fun localVideoShowDuration() = preferenceStore.getBoolean("pref_local_video_show_duration", true)
+    fun localVideoShowProgress() = preferenceStore.getBoolean("pref_local_video_show_progress", true)
+    fun localVideoShowFolderPath() = preferenceStore.getBoolean("pref_local_video_show_folder_path", true)
+    fun localVideoShowResolution() = preferenceStore.getBoolean("pref_local_video_show_resolution", false)
+    fun localVideoAutoScrollLastPlayed() = preferenceStore.getBoolean("pref_local_video_auto_scroll_last_played", false)
+    fun localVideoGridColumns() = preferenceStore.getInt("pref_local_video_grid_columns", 2)
+    fun localVideoHideDotFolders() = preferenceStore.getBoolean("pref_local_video_hide_dot_folders", true)
 
     // Non-preferences
 

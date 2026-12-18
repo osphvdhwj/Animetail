@@ -1941,6 +1941,7 @@ object LocalVideoScreen : Screen() {
                                 name = LocalTreeEntry::name,
                                 size = LocalTreeEntry::sizeBytes,
                                 modifiedSeconds = LocalTreeEntry::modifiedSeconds,
+                                sizeAvailable = LocalTreeEntry::sizeAvailable,
                             )
                         }
                         val currentTreeParent = currentDocumentId?.let { DocumentsContract.buildDocumentUriUsingTree(treeUri!!, it) }

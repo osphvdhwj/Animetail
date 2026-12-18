@@ -2083,20 +2083,35 @@ object LocalVideoScreen : Screen() {
                                 }) { Text(if (treePendingOperation == "move") "Move" else "Copy") } },
                                 dismissButton = { TextButton(onClick = { treePendingOperation = null }) { Text("Cancel") } },
                             )
-                            if (treeDeleteDialogVisible) AlertDialog(
+                            if (treeDeleteDialogVisible && !treeOperationInProgress) AlertDialog(
                                 onDismissRequest = { treeDeleteDialogVisible = false },
                                 title = { Text("Delete ${selectedTreeEntries.size} item(s)?") },
                                 text = { Text("This permanently deletes the selected files and folders. This action cannot be undone.") },
-                                confirmButton = { TextButton(onClick = {
+                                confirmButton = { TextButton(enabled = selectedTreeEntries.isNotEmpty(), onClick = {
+                                    val targets = selectedTreeEntries.toList()
                                     treeDeleteDialogVisible = false
-                                    var deleted = 0
-                                    var failed = 0
-                                    selectedTreeEntries.toList().forEach { entry ->
-                                        if (runCatching { DocumentsContract.deleteDocument(context.contentResolver, entry.uri) }.getOrDefault(false)) deleted++ else failed++
+                                    if (!treeOperationInProgress && targets.isNotEmpty()) {
+                                        treeOperationInProgress = true
+                                        coroutineScope.launch {
+                                            try {
+                                                val result = withContext(Dispatchers.IO) {
+                                                    LocalMediaBrowserDocumentOperations.delete(
+                                                        resolver = context.contentResolver,
+                                                        sources = targets.map { it.uri },
+                                                    )
+                                                }
+                                                selectedTreeDocumentIds = emptySet()
+                                                refreshKey++
+                                                context.toast("Deleted ${result.succeeded} of ${targets.size} items" + if (result.failed > 0) " (${result.failed} failed)" else "")
+                                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                                throw cancelled
+                                            } catch (error: Exception) {
+                                                context.toast("Delete failed: ${error.message ?: "unknown error"}")
+                                            } finally {
+                                                treeOperationInProgress = false
+                                            }
+                                        }
                                     }
-                                    selectedTreeDocumentIds = emptySet()
-                                    refreshKey++
-                                    context.toast("Deleted $deleted of ${selectedTreeEntries.size} items" + if (failed > 0) " ($failed failed)" else "")
                                 }) { Text("Delete") } },
                                 dismissButton = { TextButton(onClick = { treeDeleteDialogVisible = false }) { Text("Cancel") } },
                             )

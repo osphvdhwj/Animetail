@@ -52,6 +52,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.saveable.rememberSaveable
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsMainScreen
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Close
@@ -117,7 +118,6 @@ import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.rust.RustCoreEngine
 import eu.kanade.tachiyomi.ui.player.PlayerActivity
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
-import eu.kanade.tachiyomi.ui.setting.PlayerSettingsScreen
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import eu.kanade.tachiyomi.ui.player.PlayerPermissionHelper
@@ -2136,7 +2136,7 @@ object LocalVideoSettingsScreen : Screen() {
                 item { LocalVideoSettingSwitch("Resume playback", "Continue from the last saved position.", resumePlayback) { resumePlayback = it; preferences.localVideoResumePlaybackEnabled().set(it) } }
                 item {
                     Row(
-                        modifier = Modifier.fillMaxWidth().clickable { navigator.push(PlayerSettingsScreen(mainSettings = false)) }
+                        modifier = Modifier.fillMaxWidth().clickable { navigator.push(PlayerSettingsMainScreen(mainSettings = false)) }
                             .padding(vertical = MaterialTheme.padding.medium),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),

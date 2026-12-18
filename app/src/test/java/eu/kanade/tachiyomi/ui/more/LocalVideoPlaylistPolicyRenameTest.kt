@@ -10,4 +10,7 @@ class LocalVideoPlaylistPolicyRenameTest {
  @Test fun renameRejectsCaseInsensitiveCollision() {
   assertNull(LocalVideoPlaylistPolicy.rename(listOf(P("A"),P("b")),"A","B",{it.name}) { p,n -> p.copy(name=n) })
  }
+ @Test fun renameNormalizesWhitespace() {
+  assertEquals(listOf(P("New Name")), LocalVideoPlaylistPolicy.rename(listOf(P("Old")),"Old"," New   Name ",{it.name}) { p,n -> p.copy(name=n) })
+ }
 }

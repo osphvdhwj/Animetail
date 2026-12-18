@@ -48,7 +48,7 @@ fn read_value(input: &str, start: usize) -> (String, usize) {
     }
     let mut end = start;
     while end < bytes.len() {
-        let ch = input[end..].chars().next().unwrap();
+        let Some(ch) = input.get(end..).and_then(|rest| rest.chars().next()) else { break; };
         if is_separator(ch) || ch == '(' || ch == ')' { break; }
         end += ch.len_utf8();
     }
@@ -62,7 +62,7 @@ pub fn tokenize_library_search(query: &str) -> Vec<SearchToken> {
     let bytes = query.as_bytes();
 
     while i < bytes.len() {
-        let ch = query[i..].chars().next().unwrap();
+        let Some(ch) = query.get(i..).and_then(|rest| rest.chars().next()) else { break; };
         if is_separator(ch) { i += ch.len_utf8(); continue; }
         if query[i..].starts_with("&&") { tokens.push(SearchToken::And); i += 2; continue; }
         if query[i..].starts_with("||") { tokens.push(SearchToken::Or); i += 2; continue; }
@@ -79,7 +79,7 @@ pub fn tokenize_library_search(query: &str) -> Vec<SearchToken> {
 
         let start = i;
         while i < bytes.len() {
-            let c = query[i..].chars().next().unwrap();
+            let Some(c) = query.get(i..).and_then(|rest| rest.chars().next()) else { break; };
             if is_separator(c) || c == '(' || c == ')' || query[i..].starts_with("&&") || query[i..].starts_with("||") { break; }
             i += c.len_utf8();
         }

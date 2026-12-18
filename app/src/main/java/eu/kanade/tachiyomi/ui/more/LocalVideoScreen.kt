@@ -17,6 +17,7 @@ import dev.icerock.moko.resources.StringResource
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -1641,7 +1642,7 @@ object LocalVideoScreen : Screen() {
                         contentDescription = "Selected",
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(28.dp)
-                            .background(MaterialTheme.colorScheme.surface, DS.radiusFull),
+                            .background(MaterialTheme.colorScheme.surface, CircleShape),
                     )
                 }
             }

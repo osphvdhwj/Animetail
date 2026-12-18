@@ -2093,43 +2093,68 @@ object LocalVideoScreen : Screen() {
                                         key = { it.documentId },
                                         contentType = { if (it.isDirectory) "directory" else "file" },
                                     ) { entry ->
+                                        val isSelected = entry.documentId in selectedTreeDocumentIds
                                         Row(
-                                            modifier = Modifier.fillMaxWidth().combinedClickable(
-                                                onClick = {
-                                                    if (selectedTreeDocumentIds.isNotEmpty()) {
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(DS.radiusMedium)
+                                                .background(
+                                                    if (isSelected) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
+                                                    else Color.Transparent,
+                                                )
+                                                .combinedClickable(
+                                                    onClick = {
+                                                        if (selectedTreeDocumentIds.isNotEmpty()) {
+                                                            selectedTreeDocumentIds = LocalMediaBrowserSelection.toggle(selectedTreeDocumentIds, entry.documentId)
+                                                        } else if (entry.isDirectory) {
+                                                            treePathIds = LocalMediaBrowserNavigation.enter(treePathIds, entry.documentId)
+                                                            selectedTreeDocumentIds = emptySet()
+                                                        } else if (entry.mimeType.startsWith("video/") || entry.mimeType.startsWith("audio/")) {
+                                                            recordRecentLocalVideo(playerPreferences, LocalVideoItem(entry.uri, entry.name, 0L, entry.sizeBytes, null, null, entry.modifiedSeconds))
+                                                            runCatching { context.startActivity(PlayerActivity.newFileIntent(context, entry.uri, entry.name)) }
+                                                                .onFailure { context.toast("Could not open this media file") }
+                                                        } else {
+                                                            context.toast("This file type cannot be played in Animetail")
+                                                        }
+                                                    },
+                                                    onLongClick = {
                                                         selectedTreeDocumentIds = LocalMediaBrowserSelection.toggle(selectedTreeDocumentIds, entry.documentId)
-                                                    } else if (entry.isDirectory) { treePathIds = LocalMediaBrowserNavigation.enter(treePathIds, entry.documentId); selectedTreeDocumentIds = emptySet() }
-                                                    else if (entry.mimeType.startsWith("video/") || entry.mimeType.startsWith("audio/")) {
-                                                        recordRecentLocalVideo(playerPreferences, LocalVideoItem(entry.uri, entry.name, 0L, entry.sizeBytes, null, null, entry.modifiedSeconds))
-                                                        runCatching { context.startActivity(PlayerActivity.newFileIntent(context, entry.uri, entry.name)) }
-                                                            .onFailure { context.toast("Could not open this media file") }
-                                                    } else context.toast("This file type cannot be played in Animetail")
-                                                },
-                                                onLongClick = { selectedTreeDocumentIds = LocalMediaBrowserSelection.toggle(selectedTreeDocumentIds, entry.documentId) },
-                                            ).padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small),
+                                                    },
+                                                )
+                                                .padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
                                         ) {
-                                            Icon(
-                                                imageVector = if (entry.isDirectory) Icons.Outlined.FolderOpen else Icons.Outlined.VideoFile,
-                                                contentDescription = null,
-                                                tint = if (entry.isDirectory) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(32.dp),
-                                            )
+                                            LocalTreeEntryThumbnail(entry)
                                             Column(Modifier.weight(1f)) {
-                                                Text(entry.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                                 Text(
-                                                    when {
-                                                        entry.isDirectory -> "Folder"
-                                                        entry.sizeBytes > 0 -> Formatter.formatShortFileSize(context, entry.sizeBytes)
-                                                        else -> entry.mimeType
-                                                    },
+                                                    entry.name,
+                                                    style = MaterialTheme.typography.bodyLarge,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                                val modifiedLabel = entry.modifiedSeconds.takeIf { it > 0 }?.let {
+                                                    java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT).format(java.util.Date(it * 1000L))
+                                                }
+                                                val detail = buildList {
+                                                    add(if (entry.isDirectory) "Folder" else entry.mimeType.substringAfter('/').takeIf(String::isNotBlank)?.uppercase() ?: "File")
+                                                    if (!entry.isDirectory && entry.sizeBytes > 0) add(Formatter.formatShortFileSize(context, entry.sizeBytes))
+                                                    if (modifiedLabel != null) add(modifiedLabel)
+                                                }.joinToString("  •  ")
+                                                Text(
+                                                    detail,
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
                                                 )
                                             }
-                                            if (entry.documentId in selectedTreeDocumentIds) Icon(Icons.Outlined.CheckCircle, contentDescription = "Selected", tint = MaterialTheme.colorScheme.primary)
-                                            else if (entry.isDirectory) Icon(Icons.AutoMirrored.Outlined.ViewList, contentDescription = "Open folder", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            when {
+                                                isSelected -> Icon(Icons.Outlined.CheckCircle, contentDescription = "Selected", tint = MaterialTheme.colorScheme.primary)
+                                                entry.isDirectory -> Icon(Icons.AutoMirrored.Outlined.ViewList, contentDescription = "Open folder", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                entry.mimeType.startsWith("video/") || entry.mimeType.startsWith("audio/") ->
+                                                    Icon(Icons.Outlined.PlayArrow, contentDescription = "Play media", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
                                         }
                                     }
                                 }
@@ -2447,6 +2472,58 @@ object LocalVideoScreen : Screen() {
                 if (preferences.localVideoShowFolderPath().get() && !video.filePath.isNullOrBlank()) {
                     Text(java.io.File(video.filePath).parent.orEmpty(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+            }
+        }
+    }
+
+    @Composable
+    private fun LocalTreeEntryThumbnail(entry: LocalTreeEntry) {
+        val context = LocalContext.current
+        val supportsPreview = !entry.isDirectory &&
+            (entry.mimeType.startsWith("video/") || entry.mimeType.startsWith("image/"))
+        val thumbnail by produceState<Bitmap?>(
+            initialValue = if (supportsPreview) LocalVideoThumbnailCache.get(entry.uri, 320, 180) else null,
+            entry.uri,
+            supportsPreview,
+        ) {
+            value = if (!supportsPreview || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                null
+            } else {
+                withContext(Dispatchers.IO) {
+                    LocalVideoThumbnailCache.get(entry.uri, 320, 180) ?: runCatching {
+                        context.contentResolver.loadThumbnail(entry.uri, Size(320, 180), null)
+                    }.getOrNull()?.also { LocalVideoThumbnailCache.put(entry.uri, 320, 180, it) }
+                }
+            }
+        }
+        Box(
+            modifier = Modifier
+                .size(width = 76.dp, height = 56.dp)
+                .clip(DS.radiusSmall)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (thumbnail != null) {
+                androidx.compose.foundation.Image(
+                    bitmap = thumbnail!!.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                val icon = when {
+                    entry.isDirectory -> Icons.Outlined.FolderOpen
+                    entry.mimeType.startsWith("video/") -> Icons.Outlined.VideoFile
+                    entry.mimeType.startsWith("audio/") -> Icons.Outlined.AudioFile
+                    entry.mimeType.startsWith("image/") -> Icons.Outlined.Image
+                    else -> Icons.Outlined.InsertDriveFile
+                }
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (entry.isDirectory) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(30.dp),
+                )
             }
         }
     }

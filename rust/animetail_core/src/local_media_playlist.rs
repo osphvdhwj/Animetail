@@ -58,6 +58,7 @@ pub fn normalize(encoded: &str) -> String {
         }
         if items.is_empty() { continue; }
         if let Some(existing) = playlists.iter_mut().find(|(existing, _)| existing.eq_ignore_ascii_case(name)) {
+            existing.0 = name.to_owned();
             existing.1 = items;
         } else {
             playlists.push((name.to_owned(), items));

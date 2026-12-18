@@ -313,11 +313,15 @@ private fun writeLocalMediaPlaylists(preferences: PlayerPreferences, playlists: 
 
 private enum class LocalVideoPage { LIBRARY, FOLDERS, PLAYLISTS, RECENT, FILES }
 
-private enum class LocalVideoSortOrder(val key: String, val label: StringResource) {
-    RECENT("recent", TLMR.strings.local_video_sort_recent),
-    NAME("name", TLMR.strings.local_video_sort_name),
-    DURATION("duration", TLMR.strings.local_video_sort_duration),
-    SIZE("size", TLMR.strings.local_video_sort_size),
+private enum class LocalVideoSortOrder(val key: String, val label: String) {
+    RECENT("recent", "Recently added"),
+    OLDEST("oldest", "Oldest first"),
+    NAME("name", "Name"),
+    FOLDER("folder", "Folder"),
+    DURATION("duration", "Longest duration"),
+    SHORTEST("shortest", "Shortest duration"),
+    SIZE("size", "Largest size"),
+    SMALLEST("smallest", "Smallest size"),
 }
 
 /** A video (or audio file) indexed by MediaStore that can be opened in the player. */
@@ -1484,7 +1488,7 @@ object LocalVideoScreen : Screen() {
                             DropdownMenu(expanded = sortMenuExpanded, onDismissRequest = { sortMenuExpanded = false }) {
                                 LocalVideoSortOrder.entries.forEach { order ->
                                     DropdownMenuItem(
-                                        text = { Text(stringResource(order.label)) },
+                                        text = { Text(order.label) },
                                         onClick = {
                                             sortOrder = order
                                             playerPreferences.localVideoSortOrder().set(order.key)
@@ -1699,19 +1703,16 @@ object LocalVideoScreen : Screen() {
                             selectedPlaylistItems.mapNotNull { saved -> videos.orEmpty().firstOrNull { it.uri == saved.uri } }
                         else -> videos.orEmpty()
                     }
-                    val visibleVideos = sourceVideos
-                        .asSequence()
-                        .filter { selectedPlaylist != null || selectedFolder == null || selectedFolder == RECENT_FOLDER_FILTER || it.folderName == selectedFolder }
-                        .filter { it.title.contains(searchQuery.trim(), ignoreCase = true) }
-                        .sortedWith(
-                            when (sortOrder) {
-                                LocalVideoSortOrder.RECENT -> compareByDescending<LocalVideoItem> { it.dateAddedSeconds }
-                                LocalVideoSortOrder.NAME -> compareBy(String.CASE_INSENSITIVE_ORDER) { it.title }
-                                LocalVideoSortOrder.DURATION -> compareByDescending<LocalVideoItem> { it.durationMs }
-                                LocalVideoSortOrder.SIZE -> compareByDescending<LocalVideoItem> { it.sizeBytes }
-                            },
-                        )
-                        .toList()
+                    val visibleVideos = LocalVideoLibrarySort.sort(
+                        sourceVideos.filter { selectedPlaylist != null || selectedFolder == null || selectedFolder == RECENT_FOLDER_FILTER || it.folderName == selectedFolder }
+                            .filter { LocalVideoLibraryQuery.matches(searchQuery, it.title, it.folderName) },
+                        sortOrder.key,
+                        LocalVideoItem::title,
+                        LocalVideoItem::durationMs,
+                        LocalVideoItem::sizeBytes,
+                        LocalVideoItem::dateAddedSeconds,
+                        LocalVideoItem::folderName,
+                    )
                     if (selectedPage == LocalVideoPage.FILES) {
                         val treeUri = manageTreeUri.takeIf { it.isNotBlank() }?.toUri()
                         val currentDocumentId = treePathIds.lastOrNull()

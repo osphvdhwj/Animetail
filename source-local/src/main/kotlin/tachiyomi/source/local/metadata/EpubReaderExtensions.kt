@@ -1,6 +1,6 @@
 package tachiyomi.source.local.metadata
 
-import eu.kanade.tachiyomi.rust.RustCoreEngine
+import eu.kanade.tachiyomi.source.EpubMetadataParserBridge
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
 import mihon.core.archive.EpubReader
@@ -26,7 +26,7 @@ fun EpubReader.fillMetadata(manga: SManga, chapter: SChapter) {
     val ref = getPackageHref()
     val doc = getPackageDocument(ref)
     val packageDocumentXml = doc.outerHtml()
-    val encodedMetadata = RustCoreEngine.parseEpubMetadata(packageDocumentXml) ?: return
+    val encodedMetadata = EpubMetadataParserBridge.parse(packageDocumentXml) ?: return
     val json = JSONObject(encodedMetadata)
     val metadata = EpubMetadata(
         title = json.optNullableString("title"),

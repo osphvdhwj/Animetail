@@ -154,7 +154,7 @@ fn is_leap_year(year: u32) -> bool {
 // Howard Hinnant's proleptic Gregorian civil-date conversion; result is days
 // relative to 1970-01-01.
 fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
-    let adjusted_year = year - i64::from(month <= 2);
+    let adjusted_year = year - if month <= 2 { 1 } else { 0 };
     let era = adjusted_year.div_euclid(400);
     let year_of_era = adjusted_year - era * 400;
     let adjusted_month = month + if month > 2 { -3 } else { 9 };
@@ -195,7 +195,7 @@ mod tests {
         let metadata = parse_epub_metadata(&xml).expect("valid fixture");
         assert_eq!(metadata.title.as_deref(), Some("Book"));
         assert_eq!(metadata.author.as_deref(), Some("Ada"));
-        assert_eq!(metadata.date_epoch_millis, Some(1_672_630_645_000));
+        assert_eq!(metadata.date_epoch_millis, Some(1_672_628_645_000));
     }
 
     #[test]
@@ -237,8 +237,8 @@ mod tests {
 
     #[test]
     fn parses_positive_and_negative_offsets() {
-        assert_eq!(parse_date_epoch_millis("2023-01-02T03:04:05+05:30"), Some(1_672_610_845_000));
-        assert_eq!(parse_date_epoch_millis("2023-01-02T03:04:05-07:00"), Some(1_672_655_845_000));
+        assert_eq!(parse_date_epoch_millis("2023-01-02T03:04:05+05:30"), Some(1_672_608_845_000));
+        assert_eq!(parse_date_epoch_millis("2023-01-02T03:04:05-07:00"), Some(1_672_653_845_000));
     }
 
     #[test]

@@ -1318,15 +1318,35 @@ object LocalVideoScreen : Screen() {
                             selected = false,
                             onClick = { selectedPage = LocalVideoPage.FOLDERS; selectedFolder = null; selectedPlaylist = null; filePicker.launch(arrayOf("video/*", "audio/*", "application/octet-stream")) },
                             icon = { Icon(Icons.Outlined.VideoFile, contentDescription = null) },
-                            label = { Text("Files") },
+                            label = { Text("Open") },
                         )
                     }
                 }
             },
             topBar = { behavior ->
                 AppBar(
-                    title = if (selectedVideoUris.isNotEmpty()) "${selectedVideoUris.size} selected" else stringResource(TLMR.strings.local_video_title),
-                    navigateUp = { if (selectedPage == LocalVideoPage.LIBRARY && selectedFolder != null) { selectedFolder = null; selectedPage = LocalVideoPage.FOLDERS } else navigator.pop() },
+                    title = when {
+                        selectedVideoUris.isNotEmpty() -> "${selectedVideoUris.size} selected"
+                        selectedFolder != null -> selectedFolder!!
+                        selectedPlaylist != null -> selectedPlaylist!!
+                        selectedPage == LocalVideoPage.FOLDERS -> "Home"
+                        selectedPage == LocalVideoPage.PLAYLISTS -> "Playlists"
+                        selectedPage == LocalVideoPage.RECENT -> "Recents"
+                        else -> stringResource(TLMR.strings.local_video_title)
+                    },
+                    navigateUp = {
+                        when {
+                            selectedPage == LocalVideoPage.LIBRARY && selectedFolder != null -> {
+                                selectedFolder = null
+                                selectedPage = LocalVideoPage.FOLDERS
+                            }
+                            selectedPage == LocalVideoPage.LIBRARY && selectedPlaylist != null -> {
+                                selectedPlaylist = null
+                                selectedPage = LocalVideoPage.PLAYLISTS
+                            }
+                            else -> navigator.pop()
+                        }
+                    },
                     scrollBehavior = behavior,
                     actions = {
                         if (selectedVideoUris.isNotEmpty()) {

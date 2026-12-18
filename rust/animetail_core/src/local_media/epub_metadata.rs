@@ -33,7 +33,7 @@ impl std::fmt::Display for EpubMetadataError {
 
 impl std::error::Error for EpubMetadataError {}
 
-fn normalized_text(node: Node<'_, '_>) -> Option<String> {
+fn normalized_text(node: Node<'_, '_>) -> String {
     let mut raw = String::new();
     for descendant in node.descendants().filter(|candidate| candidate.is_text()) {
         if let Some(value) = descendant.text() {
@@ -44,7 +44,7 @@ fn normalized_text(node: Node<'_, '_>) -> Option<String> {
         }
     }
     let normalized = raw.split_whitespace().collect::<Vec<_>>().join(" ");
-    (!normalized.is_empty()).then_some(normalized)
+    normalized
 }
 
 fn first_dc_text(document: &Document<'_>, local_name: &str) -> Option<String> {
@@ -56,7 +56,7 @@ fn first_dc_text(document: &Document<'_>, local_name: &str) -> Option<String> {
                 && node.tag_name().namespace() == Some(DC_NS)
                 && node.tag_name().name() == local_name
         })
-        .and_then(normalized_text)
+        .map(normalized_text)
 }
 
 fn modified_date(document: &Document<'_>) -> Option<String> {

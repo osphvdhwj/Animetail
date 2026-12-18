@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import eu.kanade.presentation.design.DS
 import tachiyomi.presentation.core.components.material.padding
 
 /** Shared folder presentation for the local-media grid and compact list layouts. */
@@ -38,7 +37,7 @@ internal fun LocalMediaBrowserFolderItem(
     thumbnail: @Composable (Modifier) -> Unit,
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.radiusMedium)).clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).clickable(onClick = onClick),
         color = if (grid) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(DS.radiusMedium),
     ) {
@@ -63,7 +62,7 @@ internal fun LocalMediaBrowserFolderItem(
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
             ) {
                 Box(
-                    modifier = Modifier.size(56.dp).clip(RoundedCornerShape(DS.radiusSmall))
+                    modifier = Modifier.size(56.dp).clip(MaterialTheme.shapes.medium)
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                     contentAlignment = Alignment.Center,
                 ) {

@@ -2626,7 +2626,8 @@ object LocalVideoScreen : Screen() {
         modifier: Modifier = Modifier.size(width = 76.dp, height = 56.dp),
     ) {
         val context = LocalContext.current
-        val supportsPreview = !entry.isDirectory &&
+        val showThumbnails = remember { Injekt.get<PlayerPreferences>().localVideoShowThumbnails() }.get()
+        val supportsPreview = showThumbnails && !entry.isDirectory &&
             (entry.mimeType.startsWith("video/") || entry.mimeType.startsWith("image/"))
         val thumbnail by produceState<Bitmap?>(
             initialValue = if (supportsPreview) LocalVideoThumbnailCache.get(entry.uri, 320, 180) else null,

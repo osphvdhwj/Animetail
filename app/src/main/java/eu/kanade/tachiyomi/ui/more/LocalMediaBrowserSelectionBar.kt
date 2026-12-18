@@ -28,6 +28,10 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun LocalMediaBrowserSelectionBar(
     selectedCount: Int,
+    totalCount: Int,
+    allSelected: Boolean,
+    onSelectAll: () -> Unit,
+    onInvertSelection: () -> Unit,
     actions: LocalMediaBrowserUiPolicy.SelectionActions,
     onCopy: () -> Unit,
     onRename: () -> Unit,
@@ -54,6 +58,8 @@ internal fun LocalMediaBrowserSelectionBar(
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(horizontal = 8.dp),
             )
+            Action(Icons.Outlined.SelectAll, "All", onSelectAll, enabled = !allSelected && totalCount > 0)
+            Action(Icons.Outlined.SwapHoriz, "Invert", onInvertSelection, enabled = totalCount > 0)
             if (actions.canCopy) Action(Icons.Outlined.ContentCopy, "Copy", onCopy)
             if (actions.canRename) Action(Icons.Outlined.Edit, "Rename", onRename)
             if (actions.canMove) Action(Icons.Outlined.DriveFileMove, "Move", onMove)
@@ -69,8 +75,9 @@ private fun Action(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
     onClick: () -> Unit,
+    enabled: Boolean = true,
 ) {
-    TextButton(onClick = onClick) {
+    TextButton(onClick = onClick, enabled = enabled) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
             Text(label, style = MaterialTheme.typography.labelMedium)

@@ -22,6 +22,13 @@ class LocalFileOperationPolicyTest {
         assertTrue(LocalFileOperationPolicy.canRemoveHistory("completed"))
     }
 
+    @Test fun activeAndMissingWorkRecordsReconcileSafely() {
+        assertEquals("queued", LocalFileOperationPolicy.stateAfterWorkObserved("ENQUEUED", "copy"))
+        assertEquals("queued", LocalFileOperationPolicy.stateAfterWorkObserved("BLOCKED", "copy"))
+        assertEquals("running", LocalFileOperationPolicy.stateAfterWorkObserved("RUNNING", "move"))
+        assertEquals("interrupted", LocalFileOperationPolicy.stateAfterWorkObserved(null, "copy"))
+    }
+
     @Test fun finishedWorkMapsToRecoverableJournalStates() {
         assertEquals("cancelled", LocalFileOperationPolicy.stateAfterWorkFinished("CANCELLED", "copy"))
         assertEquals("completed", LocalFileOperationPolicy.stateAfterWorkFinished("SUCCEEDED", "copy"))

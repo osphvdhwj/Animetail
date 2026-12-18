@@ -2325,6 +2325,13 @@ object RustCoreEngine {
     @JvmStatic
     private external fun nativeMoveLocalMediaQueueItem(uris: Array<String>, from: Int, to: Int): Array<String>
 
+    fun parseEpubMetadata(packageDocumentXml: String): String? =
+        nativeParseEpubMetadata(packageDocumentXml)
+
+    @Keep
+    @JvmStatic
+    private external fun nativeParseEpubMetadata(packageDocumentXml: String): String?
+
     private external fun nativeEngineVersion(): String
 
     @Keep

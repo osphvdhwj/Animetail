@@ -12,6 +12,10 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Improved
+- **Local media browser SAF thumbnails**: Respect the existing thumbnail-display preference in SAF Grid/List, propagate coroutine cancellation during thumbnail decoding, and reject recycled bitmap cache entries to prevent stale previews.
+
+
 ### Added
 - **Anime4K shader foundation for the MPV player**: Added the Anime4K shader catalog and manager plus bundled Anime4K shader assets, including CNN restoration and common preprocessing/debanding/detail filters. Shader availability depends on renderer/device support.
 - **Live seek-frame previews**: Extract actual frames from the playing video around the seek position, scale and cache preview frames, serialize retriever access, and ignore stale requests; use the source thumbnail as a fallback for unsupported/protected streams.

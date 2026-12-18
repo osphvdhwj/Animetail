@@ -1643,7 +1643,7 @@ object LocalVideoScreen : Screen() {
                                 gridColumns = LocalMediaBrowserGridColumns.next(gridColumns)
                                 playerPreferences.localVideoGridColumns().set(gridColumns)
                             }) {
-                                Text("$" + "{gridColumns} columns")
+                                Text("$gridColumns columns")
                             }
                         }
                         Box {

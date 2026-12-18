@@ -2427,7 +2427,41 @@ object LocalVideoScreen : Screen() {
                                         val available = LocalVideoPlaylistPolicy.availableInStoredOrder(
                                             playlist.items,
                                             videos.orEmpty(),
-                                        ) { it.uri.toString() }
+                                            menuExpanded = playlistMenuExpanded && selectedPlaylist == playlist.name,
+                                    onDismissMenu = { playlistMenuExpanded = false },
+                                    menuContent = {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(TLMR.strings.local_video_edit_playlist)) },
+                                    onClick = {
+                                        selectedPlaylist = playlist.name
+                                        editingPlaylistUris = playlist.items.mapNotNull { saved ->
+                                            videos.orEmpty().firstOrNull { it.uri == saved.uri }?.uri?.toString()
+                                        }.toSet()
+                                        removeUnavailablePlaylistItems = false
+                                        playlistMenuExpanded = false
+                                        playlistEditDialogVisible = true
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(TLMR.strings.local_video_rename_playlist)) },
+                                    onClick = {
+                                        selectedPlaylist = playlist.name
+                                        playlistName = playlist.name
+                                        playlistMenuExpanded = false
+                                        playlistRenameDialogVisible = true
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(TLMR.strings.local_video_delete_playlist)) },
+                                    onClick = {
+                                        selectedPlaylist = playlist.name
+                                        playlistMenuExpanded = false
+                                        playlistDeleteDialogVisible = true
+                                    },
+                                )
+
+                                    },
+                                ) { it.uri.toString() }
                                         val first = available.firstOrNull() ?: return@LocalMediaBrowserPlaylistRow
                                         val queue = LocalVideoPlaybackQueue.build(
                                             first.uri.toString(),
@@ -2441,44 +2475,7 @@ object LocalVideoScreen : Screen() {
                                         selectedPlaylist = playlist.name
                                         playlistMenuExpanded = true
                                     },
-                                )
-                                Box {
-                                    DropdownMenu(
-                                        expanded = playlistMenuExpanded,
-                                        onDismissRequest = { playlistMenuExpanded = false },
-                                    ) {
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(TLMR.strings.local_video_edit_playlist)) },
-                                            onClick = {
-                                                selectedPlaylist = playlist.name
-                                                editingPlaylistUris = playlist.items.mapNotNull { saved ->
-                                                    videos.orEmpty().firstOrNull { it.uri == saved.uri }?.uri?.toString()
-                                                }.toSet()
-                                                removeUnavailablePlaylistItems = false
-                                                playlistMenuExpanded = false
-                                                playlistEditDialogVisible = true
-                                            },
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(TLMR.strings.local_video_rename_playlist)) },
-                                            onClick = {
-                                                selectedPlaylist = playlist.name
-                                                playlistName = playlist.name
-                                                playlistMenuExpanded = false
-                                                playlistRenameDialogVisible = true
-                                            },
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(TLMR.strings.local_video_delete_playlist)) },
-                                            onClick = {
-                                                selectedPlaylist = playlist.name
-                                                playlistMenuExpanded = false
-                                                playlistDeleteDialogVisible = true
-                                            },
-                                        )
-                                    }
-                                }
-                                }
+                                )                                }
                             }
                             }
                             item {

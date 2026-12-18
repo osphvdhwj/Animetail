@@ -10,8 +10,10 @@ internal object LocalMediaBrowserSort {
         modifiedSeconds: (T) -> Long,
         order: String,
     ): List<T> {
+        val descendingNames = order == "name_desc"
         val byName = compareBy<T>(String.CASE_INSENSITIVE_ORDER, name)
-        val folders = entries.filter(isDirectory).sortedWith(byName)
+        val folderComparator = if (descendingNames) byName.reversed() else byName
+        val folders = entries.filter(isDirectory).sortedWith(folderComparator)
         val files = entries.filterNot(isDirectory)
         val sortedFiles = when (order) {
             "size" -> files.sortedWith(
@@ -24,16 +26,23 @@ internal object LocalMediaBrowserSort {
                     .thenBy { size(it).takeIf { value -> value > 0L } ?: Long.MAX_VALUE }
                     .thenBy(String.CASE_INSENSITIVE_ORDER, name),
             )
-            "oldest" -> files.sortedWith(
-                compareBy<T> { modifiedSeconds(it) <= 0L }
+            "oldest", "oldest_desc" -> {
+                val comparator = compareBy<T> { modifiedSeconds(it) <= 0L }
                     .thenBy { modifiedSeconds(it).takeIf { value -> value > 0L } ?: Long.MAX_VALUE }
-                    .thenBy(String.CASE_INSENSITIVE_ORDER, name),
-            )
-            "recent" -> files.sortedWith(
-                compareBy<T> { modifiedSeconds(it) <= 0L }
+                    .thenBy(String.CASE_INSENSITIVE_ORDER, name)
+                files.sortedWith(if (order == "oldest_desc") compareBy<T> { modifiedSeconds(it) <= 0L }\n                    .thenByDescending { modifiedSeconds(it).takeIf { value -> value > 0L } ?: Long.MIN_VALUE }\n                    .thenBy(String.CASE_INSENSITIVE_ORDER, name) else comparator)
+            }
+            "recent", "recent_desc" -> {
+                val comparator = compareBy<T> { modifiedSeconds(it) <= 0L }
                     .thenByDescending(modifiedSeconds)
-                    .thenBy(String.CASE_INSENSITIVE_ORDER, name),
-            )
+                    .thenBy(String.CASE_INSENSITIVE_ORDER, name)
+                files.sortedWith(if (order == "recent_desc") {
+                    compareBy<T> { modifiedSeconds(it) <= 0L }
+                        .thenBy { modifiedSeconds(it).takeIf { value -> value > 0L } ?: Long.MAX_VALUE }
+                        .thenBy(String.CASE_INSENSITIVE_ORDER, name)
+                } else comparator)
+            }
+            "name_desc" -> files.sortedWith(byName.reversed())
             else -> files.sortedWith(byName)
         }
         return folders + sortedFiles

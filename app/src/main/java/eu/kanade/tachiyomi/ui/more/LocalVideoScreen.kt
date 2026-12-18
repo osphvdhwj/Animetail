@@ -1938,6 +1938,8 @@ object LocalVideoScreen : Screen() {
                         val selectedTreeEntries = remember(treeEntries, selectedTreeDocumentIds) {
                             treeEntries.orEmpty().filter { it.documentId in selectedTreeDocumentIds }
                         }
+                        val destinationFolders = selectedTreeEntries.filter { it.isDirectory }
+                        val operationSources = selectedTreeEntries.filterNot { it.documentId == destinationFolders.singleOrNull()?.documentId }
                         val visibleTreeEntries = remember(treeEntries, treeTypeFilter, preparedFileSearch, sortOrder.key) {
                             LocalMediaBrowserVisibleEntriesPolicy.filterAndSort(
                                 entries = treeEntries.orEmpty(),
@@ -2002,8 +2004,6 @@ object LocalVideoScreen : Screen() {
                                         },
                                     )
                                         DropdownMenuItem(text = { Text("Rename") }, leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) }, enabled = selectedTreeEntries.size == 1, onClick = { treeActionMenuExpanded = false; treeNameInput = selectedTreeEntries.firstOrNull()?.name.orEmpty(); treeRenameDialogVisible = true })
-                                        val destinationFolders = selectedTreeEntries.filter { it.isDirectory }
-                                        val operationSources = selectedTreeEntries.filterNot { it.documentId == destinationFolders.singleOrNull()?.documentId }
                                         val validDestination = destinationFolders.size == 1 &&
                                             operationSources.isNotEmpty() &&
                                             operationSources.none { it.documentId == destinationFolders.single().documentId } &&

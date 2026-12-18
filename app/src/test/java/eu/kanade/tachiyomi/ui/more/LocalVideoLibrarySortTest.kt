@@ -21,10 +21,10 @@ class LocalVideoLibrarySortTest {
         assertEquals(listOf("Beta", "Zeta", "Alpha", "Unknown"), sort("recent"))
         assertEquals(listOf("Alpha", "Zeta", "Beta", "Unknown"), sort("oldest"))
         assertEquals(listOf("Alpha", "Beta", "Unknown", "Zeta"), sort("name"))
-        assertEquals(listOf("Alpha", "Beta", "Zeta", "Unknown"), sort("duration"))
-        assertEquals(listOf("Alpha", "Beta", "Zeta", "Unknown"), sort("shortest"))
+        assertEquals(listOf("Beta", "Zeta", "Alpha", "Unknown"), sort("duration"))
+        assertEquals(listOf("Alpha", "Zeta", "Beta", "Unknown"), sort("shortest"))
         assertEquals(listOf("Beta", "Zeta", "Alpha", "Unknown"), sort("size"))
-        assertEquals(listOf("Alpha", "Beta", "Zeta", "Unknown"), sort("smallest"))
+        assertEquals(listOf("Alpha", "Zeta", "Beta", "Unknown"), sort("smallest"))
     }
 
     @Test fun folderSortGroupsByFolderThenName() {

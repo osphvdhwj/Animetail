@@ -2118,21 +2118,62 @@ object LocalVideoScreen : Screen() {
                             if (treeCreateFolderDialogVisible) AlertDialog(
                                 onDismissRequest = { treeCreateFolderDialogVisible = false }, title = { Text("Create folder") },
                                 text = { OutlinedTextField(value = treeNameInput, onValueChange = { treeNameInput = it }, singleLine = true, label = { Text("Folder name") }) },
-                                confirmButton = { TextButton(enabled = treeNameInput.isNotBlank() && currentTreeParent != null, onClick = {
-                                    runCatching { DocumentsContract.createDocument(context.contentResolver, currentTreeParent!!, DocumentsContract.Document.MIME_TYPE_DIR, treeNameInput.trim()) ?: error("Create failed") }
-                                        .onSuccess { treeCreateFolderDialogVisible = false; treeNameInput = ""; refreshKey++; context.toast("Folder created") }
-                                        .onFailure { context.toast("Could not create folder") }
-                                }) { Text("Create") } },
+                                confirmButton = { TextButton(enabled = treeNameInput.isNotBlank() && currentTreeParent != null && !treeOperationInProgress, onClick = {
+                                    val parent = currentTreeParent
+                                    val name = treeNameInput.trim()
+                                    if (parent != null && name.isNotBlank() && !treeOperationInProgress) {
+                                        treeOperationInProgress = true
+                                        coroutineScope.launch {
+                                            try {
+                                                val created = withContext(Dispatchers.IO) {
+                                                    DocumentsContract.createDocument(context.contentResolver, parent, DocumentsContract.Document.MIME_TYPE_DIR, name)
+                                                        ?: error("The storage provider refused folder creation.")
+                                                }
+                                                treeCreateFolderDialogVisible = false
+                                                treeNameInput = ""
+                                                refreshKey++
+                                                context.toast("Folder created")
+                                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                                throw cancelled
+                                            } catch (error: Exception) {
+                                                context.toast("Could not create folder: ${error.message ?: "unknown error"}")
+                                            } finally {
+                                                treeOperationInProgress = false
+                                            }
+                                        }
+                                    }
+                                }) { Text(if (treeOperationInProgress) "Creating…" else "Create") } },
                                 dismissButton = { TextButton(onClick = { treeCreateFolderDialogVisible = false }) { Text("Cancel") } },
                             )
                             if (treeRenameDialogVisible) AlertDialog(
                                 onDismissRequest = { treeRenameDialogVisible = false }, title = { Text("Rename item") },
                                 text = { OutlinedTextField(value = treeNameInput, onValueChange = { treeNameInput = it }, singleLine = true, label = { Text("New name") }) },
-                                confirmButton = { TextButton(enabled = treeNameInput.isNotBlank() && selectedTreeEntries.size == 1, onClick = {
-                                    runCatching { DocumentsContract.renameDocument(context.contentResolver, selectedTreeEntries.single().uri, treeNameInput.trim()) ?: error("Rename unsupported") }
-                                        .onSuccess { treeRenameDialogVisible = false; treeNameInput = ""; selectedTreeDocumentIds = emptySet(); refreshKey++; context.toast("Renamed") }
-                                        .onFailure { context.toast("Could not rename item") }
-                                }) { Text("Rename") } },
+                                confirmButton = { TextButton(enabled = treeNameInput.isNotBlank() && selectedTreeEntries.size == 1 && !treeOperationInProgress, onClick = {
+                                    val target = selectedTreeEntries.singleOrNull()?.uri
+                                    val name = treeNameInput.trim()
+                                    if (target != null && name.isNotBlank() && !treeOperationInProgress) {
+                                        treeOperationInProgress = true
+                                        coroutineScope.launch {
+                                            try {
+                                                withContext(Dispatchers.IO) {
+                                                    DocumentsContract.renameDocument(context.contentResolver, target, name)
+                                                        ?: error("The storage provider does not support renaming this item.")
+                                                }
+                                                treeRenameDialogVisible = false
+                                                treeNameInput = ""
+                                                selectedTreeDocumentIds = emptySet()
+                                                refreshKey++
+                                                context.toast("Renamed")
+                                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                                throw cancelled
+                                            } catch (error: Exception) {
+                                                context.toast("Could not rename item: ${error.message ?: "unknown error"}")
+                                            } finally {
+                                                treeOperationInProgress = false
+                                            }
+                                        }
+                                    }
+                                }) { Text(if (treeOperationInProgress) "Renaming…" else "Rename") } },
                                 dismissButton = { TextButton(onClick = { treeRenameDialogVisible = false }) { Text("Cancel") } },
                             )
                             if (treeDetailsDialogVisible) AlertDialog(

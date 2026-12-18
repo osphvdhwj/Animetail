@@ -209,6 +209,7 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
         val existing = childNames(resolver, treeUri, parentId)
         var uniqueName = operationStore.getDestinationName(operationId, sourceUri.toString())
         if (uniqueName.isNullOrBlank()) {
+            existing += operationStore.getReservedDestinationNames(operationId, sourceUri.toString())
             uniqueName = LocalFileOperationNamePolicy.uniqueName(name, existing)
             operationStore.reserveDestinationName(operationId, sourceUri.toString(), uniqueName)
             uniqueName = operationStore.getDestinationName(operationId, sourceUri.toString()) ?: uniqueName

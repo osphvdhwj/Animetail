@@ -1955,13 +1955,13 @@ object LocalVideoScreen : Screen() {
                                     DropdownMenu(expanded = treeActionMenuExpanded, onDismissRequest = { treeActionMenuExpanded = false }) {
                                         DropdownMenuItem(text = { Text("Rename") }, leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) }, enabled = selectedTreeEntries.size == 1, onClick = { treeActionMenuExpanded = false; treeNameInput = selectedTreeEntries.firstOrNull()?.name.orEmpty(); treeRenameDialogVisible = true })
                                         val destinationFolders = selectedTreeEntries.filter { it.isDirectory }
-                                        val operationSources = selectedTreeEntries.filterNot { it.isDirectory }
+                                        val operationSources = selectedTreeEntries.filterNot { it.documentId == destinationFolders.singleOrNull()?.documentId }
                                         val validDestination = destinationFolders.size == 1 &&
                                             operationSources.isNotEmpty() &&
                                             operationSources.none { it.documentId == destinationFolders.single().documentId } &&
                                             operationSources.none { it.documentId.startsWith(destinationFolders.single().documentId + "/") }
                                         DropdownMenuItem(
-                                            text = { Text("Copy files into selected folder") },
+                                            text = { Text("Copy items into selected folder") },
                                             leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) },
                                             enabled = validDestination,
                                             onClick = {
@@ -1974,7 +1974,7 @@ object LocalVideoScreen : Screen() {
                                             },
                                         )
                                         DropdownMenuItem(
-                                            text = { Text("Move files into selected folder") },
+                                            text = { Text("Move items into selected folder") },
                                             leadingIcon = { Icon(Icons.Outlined.DriveFileMove, contentDescription = null) },
                                             enabled = validDestination,
                                             onClick = {
@@ -2047,7 +2047,7 @@ object LocalVideoScreen : Screen() {
                             if (treePendingOperation != null && treePendingOperation != "paste" && !treeOperationInProgress) AlertDialog(
                                 onDismissRequest = { treePendingOperation = null },
                                 title = { Text(if (treePendingOperation == "move") "Move selected files?" else "Copy selected files?") },
-                                text = { Text("${operationSources.size} file(s) will be ${if (treePendingOperation == "move") "moved" else "copied"} into ${destinationFolders.firstOrNull()?.name.orEmpty()}. Folders are not included as sources.") },
+                                text = { Text("${operationSources.size} item(s), including folders when supported by the storage provider, will be ${if (treePendingOperation == "move") "moved" else "copied"} into ${destinationFolders.firstOrNull()?.name.orEmpty()}.") },
                                 confirmButton = { TextButton(onClick = {
                                     val destination = destinationFolders.singleOrNull()
                                     val sources = operationSources.toList()

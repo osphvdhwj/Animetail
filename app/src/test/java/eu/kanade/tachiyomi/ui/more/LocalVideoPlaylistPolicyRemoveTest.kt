@@ -8,4 +8,7 @@ class LocalVideoPlaylistPolicyRemoveTest {
  @Test fun emptyRemovalKeepsAllItems() {
   assertEquals(listOf("a","b"), LocalVideoPlaylistPolicy.remove(listOf("a","b"),emptySet()) { it })
  }
+ @Test fun mergeSelectionRetainsUnavailableItemsByDefault() {
+  assertEquals(listOf("missing","a"), LocalVideoPlaylistPolicy.mergeSelection(listOf("missing","a"),listOf("a"),setOf("a"),false) { it })
+ }
 }

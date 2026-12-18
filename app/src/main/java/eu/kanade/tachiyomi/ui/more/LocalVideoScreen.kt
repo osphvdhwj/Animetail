@@ -1670,20 +1670,19 @@ object LocalVideoScreen : Screen() {
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = buildString {
-                        if (showDuration && video.durationMs > 0) {
-                            append(DateUtils.formatElapsedTime(video.durationMs / 1000))
-                            if (showFileSize && video.sizeBytes > 0) append("  •  ")
-                        }
-                        if (showFileSize && video.sizeBytes > 0) {
-                            append(Formatter.formatShortFileSize(context, video.sizeBytes))
-                        }
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.secondaryItemAlpha(),
-                )
+                val metadata = buildString {
+                    if (showDuration && video.durationMs > 0) {
+                        append(DateUtils.formatElapsedTime(video.durationMs / 1000))
+                        if (showFileSize && video.sizeBytes > 0) append("  •  ")
+                    }
+                    if (showFileSize && video.sizeBytes > 0) append(Formatter.formatShortFileSize(context, video.sizeBytes))
+                }
+                if (metadata.isNotBlank()) {
+                    Text(metadata, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.secondaryItemAlpha())
+                }
+                if (preferences.localVideoShowFolderPath().get() && !video.filePath.isNullOrBlank()) {
+                    Text(java.io.File(video.filePath).parent.orEmpty(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
             if (selected) {
                 Icon(
@@ -1733,15 +1732,16 @@ object LocalVideoScreen : Screen() {
             Column(Modifier.padding(MaterialTheme.padding.medium)) {
                 Text(video.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(2.dp))
-                Text(
-                    listOfNotNull(
-                        video.durationMs.takeIf { showDuration && it > 0 }?.let { DateUtils.formatElapsedTime(it / 1000) },
-                        video.sizeBytes.takeIf { showFileSize && it > 0 }?.let { Formatter.formatShortFileSize(context, it) },
-                    ).joinToString(" • "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
+                val metadata = listOfNotNull(
+                    video.durationMs.takeIf { showDuration && it > 0 }?.let { DateUtils.formatElapsedTime(it / 1000) },
+                    video.sizeBytes.takeIf { showFileSize && it > 0 }?.let { Formatter.formatShortFileSize(context, it) },
+                ).joinToString(" • ")
+                if (metadata.isNotBlank()) {
+                    Text(metadata, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                }
+                if (preferences.localVideoShowFolderPath().get() && !video.filePath.isNullOrBlank()) {
+                    Text(java.io.File(video.filePath).parent.orEmpty(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
     }
@@ -1798,10 +1798,7 @@ object LocalVideoSettingsScreen : Screen() {
         var showThumbnails by remember { mutableStateOf(preferences.localVideoShowThumbnails().get()) }
         var showFileSize by remember { mutableStateOf(preferences.localVideoShowFileSize().get()) }
         var showDuration by remember { mutableStateOf(preferences.localVideoShowDuration().get()) }
-        var showProgress by remember { mutableStateOf(preferences.localVideoShowProgress().get()) }
         var showFolderPath by remember { mutableStateOf(preferences.localVideoShowFolderPath().get()) }
-        var showResolution by remember { mutableStateOf(preferences.localVideoShowResolution().get()) }
-        var autoScroll by remember { mutableStateOf(preferences.localVideoAutoScrollLastPlayed().get()) }
         var resumePlayback by remember { mutableStateOf(preferences.localVideoResumePlaybackEnabled().get()) }
         var gridView by remember { mutableStateOf(preferences.localVideoGridView().get()) }
         var gridColumns by remember { mutableStateOf(preferences.localVideoGridColumns().get().coerceIn(1, 5)) }
@@ -1826,9 +1823,7 @@ object LocalVideoSettingsScreen : Screen() {
                 item { LocalVideoSettingSwitch("Show video thumbnails", "Use high-resolution preview images in the browser.", showThumbnails) { showThumbnails = it; preferences.localVideoShowThumbnails().set(it) } }
                 item { LocalVideoSettingSwitch("Show file size", "Display each video's storage size.", showFileSize) { showFileSize = it; preferences.localVideoShowFileSize().set(it) } }
                 item { LocalVideoSettingSwitch("Show duration", "Display the length of each video.", showDuration) { showDuration = it; preferences.localVideoShowDuration().set(it) } }
-                item { LocalVideoSettingSwitch("Show playback progress", "Show the saved position on video items.", showProgress) { showProgress = it; preferences.localVideoShowProgress().set(it) } }
                 item { LocalVideoSettingSwitch("Show folder path", "Show the parent folder for each file.", showFolderPath) { showFolderPath = it; preferences.localVideoShowFolderPath().set(it) } }
-                item { LocalVideoSettingSwitch("Show resolution", "Read and display video resolution metadata.", showResolution) { showResolution = it; preferences.localVideoShowResolution().set(it) } }
                 item { LocalVideoSettingSwitch("Use grid layout by default", "Use poster-style video cards instead of a compact list.", gridView) { gridView = it; preferences.localVideoGridView().set(it) } }
                 item {
                     Column(modifier = Modifier.fillMaxWidth().padding(vertical = MaterialTheme.padding.small)) {
@@ -1855,7 +1850,6 @@ object LocalVideoSettingsScreen : Screen() {
                 }
                 item { Text("Playback behavior", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = MaterialTheme.padding.medium)) }
                 item { LocalVideoSettingSwitch("Resume playback", "Continue from the last saved position.", resumePlayback) { resumePlayback = it; preferences.localVideoResumePlaybackEnabled().set(it) } }
-                item { LocalVideoSettingSwitch("Auto-scroll to last played", "Return to the last played item when opening the library.", autoScroll) { autoScroll = it; preferences.localVideoAutoScrollLastPlayed().set(it) } }
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth().clickable { navigator.push(PlayerSettingsScreen(mainSettings = false)) }

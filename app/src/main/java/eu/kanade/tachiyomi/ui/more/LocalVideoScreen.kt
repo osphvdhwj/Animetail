@@ -275,6 +275,13 @@ private fun recordRecentLocalVideo(preferences: PlayerPreferences, video: LocalV
     preferences.localVideoRecentHistory().set(encoded)
 }
 
+private fun folderSummaryLabel(context: android.content.Context, summary: LocalMediaBrowserFolderSummaryPolicy.Summary): String {
+    val count = "${summary.videoCount} videos"
+    val size = Formatter.formatFileSize(context, summary.totalSizeBytes)
+    val duration = DateUtils.formatElapsedTime(summary.totalDurationMs / 1000L)
+    return listOf(count, size, duration).joinToString("  •  ")
+}
+
 private data class LocalMediaPlaylist(val name: String, val items: List<LocalVideoItem>)
 
 private fun readLocalMediaPlaylists(encoded: String): List<LocalMediaPlaylist> =
@@ -2355,26 +2362,15 @@ object LocalVideoScreen : Screen() {
                             ) {
                                 items(folders, key = { it }) { folder ->
                                     val folderVideos = videosByFolder[folder].orEmpty()
-                                    androidx.compose.material3.Card(
-                                        modifier = Modifier.fillMaxWidth().clickable { selectedFolder = folder; selectedPage = LocalVideoPage.LIBRARY },
-                                        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = Color.Transparent),
-                                    ) {
-                                        if (folderVideos.isNotEmpty() && playerPreferences.localVideoShowThumbnails().get()) {
-                                            VideoThumbnail(folderVideos.first(), Modifier.fillMaxWidth().aspectRatio(16f / 9f))
-                                        } else {
-                                            Box(
-                                                modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)
-                                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, DS.radiusMedium),
-                                                contentAlignment = Alignment.Center,
-                                            ) {
-                                                Icon(Icons.Outlined.FolderOpen, contentDescription = null, modifier = Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary)
-                                            }
-                                        }
-                                        Column(Modifier.padding(MaterialTheme.padding.medium)) {
-                                            Text(folder, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                            Text("${folderVideos.size} videos", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        }
-                                    }
+                                    val summary = LocalMediaBrowserFolderSummaryPolicy.summarize(folderVideos)
+                                    LocalMediaBrowserFolderItem(
+                                        title = folder,
+                                        subtitle = folderSummaryLabel(context, summary),
+                                        grid = true,
+                                        showThumbnail = playerPreferences.localVideoShowThumbnails().get() && folderVideos.isNotEmpty(),
+                                        onClick = { selectedFolder = folder; selectedPage = LocalVideoPage.LIBRARY },
+                                        thumbnail = { modifier -> VideoThumbnail(folderVideos.first(), modifier) },
+                                    )
                                 }
                             }
                         } else {
@@ -2384,23 +2380,15 @@ object LocalVideoScreen : Screen() {
                             ) {
                                 items(folders, key = { it }) { folder ->
                                     val folderVideos = videosByFolder[folder].orEmpty()
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().clickable { selectedFolder = folder; selectedPage = LocalVideoPage.LIBRARY }
-                                            .padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
-                                    ) {
-                                        if (folderVideos.isNotEmpty() && playerPreferences.localVideoShowThumbnails().get()) {
-                                            VideoThumbnail(folderVideos.first())
-                                        } else {
-                                            Icon(Icons.Outlined.FolderOpen, contentDescription = null, modifier = Modifier.size(52.dp), tint = MaterialTheme.colorScheme.primary)
-                                        }
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(folder, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text("${folderVideos.size} videos", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        }
-                                        Icon(Icons.AutoMirrored.Outlined.ViewList, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
+                                    val summary = LocalMediaBrowserFolderSummaryPolicy.summarize(folderVideos)
+                                    LocalMediaBrowserFolderItem(
+                                        title = folder,
+                                        subtitle = folderSummaryLabel(context, summary),
+                                        grid = false,
+                                        showThumbnail = playerPreferences.localVideoShowThumbnails().get() && folderVideos.isNotEmpty(),
+                                        onClick = { selectedFolder = folder; selectedPage = LocalVideoPage.LIBRARY },
+                                        thumbnail = { modifier -> VideoThumbnail(folderVideos.first(), modifier) },
+                                    )
                                 }
                             }
                         }

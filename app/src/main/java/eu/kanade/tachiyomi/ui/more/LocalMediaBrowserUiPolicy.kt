@@ -10,6 +10,12 @@ internal object LocalMediaBrowserUiPolicy {
         val canDelete: Boolean,
     )
 
+    fun selectionLabel(selectedCount: Int): String = when (selectedCount) {
+        0 -> ""
+        1 -> "1 selected"
+        else -> "$selectedCount selected"
+    }
+
     fun selectionActions(selectedCount: Int, renameSupported: Boolean): SelectionActions {
         val hasSelection = selectedCount > 0
         return SelectionActions(

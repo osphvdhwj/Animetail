@@ -13,6 +13,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Improved
+- **Video browser metadata**: Port MPV Extended-style optional date-added metadata into Animetail list and grid cards, controlled by a persisted local-media setting. Missing or invalid MediaStore timestamps are omitted.
+
+### Improved
 - **SAF grid density**: Add an in-browser column-count control for grid mode, cycling through one to five columns and persisting the choice through the existing local-media preference. Apply the same density to Files, Home folders, and the video library.
 
 ### Fixed

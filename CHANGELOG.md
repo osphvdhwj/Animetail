@@ -13,6 +13,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Improved
+- **Local media folder browsing**: Unified folder grid/list rows and added aggregate video count, total size, and combined duration metadata with overflow-safe totals.
+
+### Improved
 - **Local media frontend polish**: Added a one-tap clear-selection action, actionable search-empty state, filled selected navigation icons, clearer playlist availability, and compact playlist rows with dedicated play and overflow actions.
 
 ### Improved

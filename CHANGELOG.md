@@ -13,6 +13,10 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Fixed
+- **SAF delete and folder-cycle validation**: Validate the full delete batch before touching storage, reject duplicate or non-content source URIs consistently, and use path-segment-aware fallback checks when a document provider cannot determine folder ancestry.
+
+
+### Fixed
 - **SAF file-operation preflight**: Reject duplicate or invalid source URIs before starting a copy/move batch, centralize request validation, and use path-boundary checks for folder-cycle fallback detection so similarly prefixed sibling folders are not mistaken for descendants.
 
 

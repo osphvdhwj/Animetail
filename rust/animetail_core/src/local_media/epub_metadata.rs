@@ -61,6 +61,7 @@ fn first_dc_text(document: &Document<'_>, local_name: &str) -> Option<String> {
 
 fn modified_date(document: &Document<'_>) -> Option<String> {
     document
+        .root()
         .descendants()
         .find(|node| {
             node.is_element()

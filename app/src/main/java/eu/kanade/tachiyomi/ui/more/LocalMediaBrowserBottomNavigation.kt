@@ -1,10 +1,6 @@
 package eu.kanade.tachiyomi.ui.more
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FolderOpen as FilledFolderOpen
-import androidx.compose.material.icons.filled.History as FilledHistory
-import androidx.compose.material.icons.filled.PlaylistPlay as FilledPlaylistPlay
-import androidx.compose.material.icons.filled.VideoFile as FilledVideoFile
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.PlaylistPlay
@@ -33,7 +29,7 @@ internal fun LocalMediaBrowserBottomNavigation(
             onClick = { onNavigate(LocalVideoPage.FOLDERS) },
             icon = {
                 Icon(
-                    if (selectedPage == LocalVideoPage.FOLDERS || selectedPage == LocalVideoPage.LIBRARY) FilledFolderOpen else Icons.Outlined.FolderOpen,
+                    if (selectedPage == LocalVideoPage.FOLDERS || selectedPage == LocalVideoPage.LIBRARY) Icons.Filled.FolderOpen else Icons.Outlined.FolderOpen,
                     contentDescription = null,
                 )
             },
@@ -44,7 +40,7 @@ internal fun LocalMediaBrowserBottomNavigation(
             onClick = { onNavigate(LocalVideoPage.RECENT) },
             icon = {
                 Icon(
-                    if (selectedPage == LocalVideoPage.RECENT) FilledHistory else Icons.Outlined.History,
+                    if (selectedPage == LocalVideoPage.RECENT) Icons.Filled.History else Icons.Outlined.History,
                     contentDescription = null,
                 )
             },
@@ -55,7 +51,7 @@ internal fun LocalMediaBrowserBottomNavigation(
             onClick = { onNavigate(LocalVideoPage.PLAYLISTS) },
             icon = {
                 Icon(
-                    if (selectedPage == LocalVideoPage.PLAYLISTS) FilledPlaylistPlay else Icons.Outlined.PlaylistPlay,
+                    if (selectedPage == LocalVideoPage.PLAYLISTS) Icons.Filled.PlaylistPlay else Icons.Outlined.PlaylistPlay,
                     contentDescription = null,
                 )
             },
@@ -66,7 +62,7 @@ internal fun LocalMediaBrowserBottomNavigation(
             onClick = { onNavigate(LocalVideoPage.FILES) },
             icon = {
                 Icon(
-                    if (selectedPage == LocalVideoPage.FILES) FilledVideoFile else Icons.Outlined.VideoFile,
+                    if (selectedPage == LocalVideoPage.FILES) Icons.Filled.VideoFile else Icons.Outlined.VideoFile,
                     contentDescription = null,
                 )
             },

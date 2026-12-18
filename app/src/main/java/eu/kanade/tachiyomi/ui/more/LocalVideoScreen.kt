@@ -1778,11 +1778,13 @@ object LocalVideoScreen : Screen() {
                         val visibleTreeEntries = remember(treeEntries, treeTypeFilter, preparedFileSearch, sortOrder.key) {
                             LocalMediaBrowserVisibleEntriesPolicy.filterAndSort(
                                 entries = treeEntries.orEmpty(),
-                                typeFilter = treeTypeFilter,
-                                matchesSearch = { entry ->
-                                    preparedFileSearch.matches(entry.name, entry.mimeType, entry.isDirectory)
-                                },
+                                matchesType = { entry -> LocalMediaBrowserFilter.matches(treeTypeFilter, entry.mimeType, entry.isDirectory) },
+                                matchesSearch = { entry -> preparedFileSearch.matches(entry.name, entry.mimeType, entry.isDirectory) },
                                 sortOrder = sortOrder.key,
+                                isDirectory = LocalTreeEntry::isDirectory,
+                                name = LocalTreeEntry::name,
+                                size = LocalTreeEntry::sizeBytes,
+                                modifiedSeconds = LocalTreeEntry::modifiedSeconds,
                             )
                         }
                         val currentTreeParent = currentDocumentId?.let { DocumentsContract.buildDocumentUriUsingTree(treeUri!!, it) }

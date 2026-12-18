@@ -325,8 +325,11 @@ internal enum class LocalVideoPage { LIBRARY, FOLDERS, PLAYLISTS, RECENT, FILES 
 private enum class LocalVideoSortOrder(val key: String, val label: String) {
     RECENT("recent", "Recently added"),
     OLDEST("oldest", "Oldest first"),
-    NAME("name", "Name"),
+    NAME("name", "Name (A–Z)"),
+    NAME_DESC("name_desc", "Name (Z–A)"),
     FOLDER("folder", "Folder"),
+    RECENT_DESC("recent_desc", "Oldest recently added"),
+    OLDEST_DESC("oldest_desc", "Newest first"),
     DURATION("duration", "Longest duration"),
     SHORTEST("shortest", "Shortest duration"),
     SIZE("size", "Largest size"),

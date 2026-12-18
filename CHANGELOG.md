@@ -13,6 +13,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Improved
+- **Local video grid redesign**: Replaced oversized poster cards with compact, density-aware tiles; moved duration onto the preview, tightened metadata, and clarified selection feedback.
+
+### Improved
 - **SAF file-type filtering**: Replaced the hidden type dropdown with persistent, horizontally scrollable filter chips; changing a filter still clears stale selections and respects operation locking.
 
 ### Improved

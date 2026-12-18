@@ -1590,16 +1590,13 @@ object LocalVideoScreen : Screen() {
             },
             topBar = { behavior ->
                 AppBar(
-                    title = when {
-                        selectedVideoUris.isNotEmpty() -> LocalMediaBrowserUiPolicy.selectionLabel(selectedVideoUris.size)
-                        selectedFolder != null -> selectedFolder!!
-                        selectedPlaylist != null -> selectedPlaylist!!
-                        selectedPage == LocalVideoPage.FOLDERS -> "Home"
-                        selectedPage == LocalVideoPage.PLAYLISTS -> "Playlists"
-                        selectedPage == LocalVideoPage.RECENT -> "Recents"
-                        selectedPage == LocalVideoPage.FILES -> "Files"
-                        else -> stringResource(TLMR.strings.local_video_title)
-                    },
+                    title = LocalMediaBrowserUiPolicy.browserTitle(
+                        page = selectedPage,
+                        selectedCount = selectedVideoUris.size,
+                        selectedFolder = selectedFolder,
+                        selectedPlaylist = selectedPlaylist,
+                        defaultTitle = stringResource(TLMR.strings.local_video_title),
+                    ),
                     navigateUp = {
                         when {
                             selectedPage == LocalVideoPage.LIBRARY && selectedFolder != null -> {

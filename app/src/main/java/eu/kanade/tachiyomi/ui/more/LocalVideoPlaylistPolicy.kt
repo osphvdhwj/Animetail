@@ -11,6 +11,31 @@ internal object LocalVideoPlaylistPolicy {
     fun <T> remove(items: List<T>, keys: Set<String>, key: (T) -> String): List<T> =
         items.filterNot { key(it) in keys }
 
+    /**
+     * Applies an editor selection without unexpectedly reordering saved entries.
+     * Existing selected entries keep their stored positions; newly selected entries
+     * are appended in the order supplied by the visible library.
+     */
+    fun <T> mergeSelection(
+        existing: List<T>,
+        selectedAvailable: List<T>,
+        removeUnavailable: Boolean,
+        key: (T) -> String,
+    ): List<T> {
+        val selectedByKey = selectedAvailable
+            .filter { key(it).isNotBlank() }
+            .distinctBy(key)
+            .associateBy(key)
+        val existingKeys = existing.mapTo(mutableSetOf(), key)
+        val retained = existing.mapNotNull { old ->
+            val itemKey = key(old)
+            selectedByKey[itemKey] ?: old.takeIf { !removeUnavailable && itemKey !in selectedByKey.keys }
+        }
+        return deduplicateItems(retained + selectedAvailable.filter { key(it) !in existingKeys }, key)
+    }
+
+    private fun <T> availableKeys(items: Map<String, T>): Set<String> = items.keys
+
     fun <T> availableInStoredOrder(stored: List<T>, available: Iterable<T>, key: (T) -> String): List<T> {
         val byKey = available.filter { key(it).isNotBlank() }.associateBy(key)
         return stored.mapNotNull { byKey[key(it)] }.distinctBy(key)

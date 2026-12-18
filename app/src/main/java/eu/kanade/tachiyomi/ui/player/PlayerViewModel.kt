@@ -728,27 +728,14 @@ class PlayerViewModel(
     private var lastLocalResumeWriteAt = 0L
     private var lastLocalResumeUri: String? = null
 
-    fun getLocalVideoResumePosition(uri: String): Long {
-        val encodedUri = Uri.encode(uri)
-        return playerPreferences.localVideoResumePositions().get()
-            .lineSequence()
-            .firstNotNullOfOrNull { line ->
-                val separator = line.lastIndexOf('|')
-                if (separator <= 0 || line.substring(0, separator) != encodedUri) {
-                    null
-                } else {
-                    line.substring(separator + 1).toLongOrNull()
-                }
-            } ?: 0L
-    }
+    fun getLocalVideoResumePosition(uri: String): Long =
+        LocalVideoResumePolicy.read(playerPreferences.localVideoResumePositions().get(), Uri.encode(uri))
 
     fun clearLocalVideoResumePosition(uri: String) {
         val encodedUri = Uri.encode(uri)
-        val entries = playerPreferences.localVideoResumePositions().get()
-            .lineSequence()
-            .filter { it.isNotBlank() && !it.startsWith("$encodedUri|") }
-            .toList()
-        playerPreferences.localVideoResumePositions().set(entries.joinToString("\n"))
+        playerPreferences.localVideoResumePositions().set(
+            LocalVideoResumePolicy.remove(playerPreferences.localVideoResumePositions().get(), encodedUri).joinToString("\n"),
+        )
         if (lastLocalResumeUri == uri) {
             lastLocalResumeUri = null
             lastLocalResumeWriteAt = 0L
@@ -756,28 +743,22 @@ class PlayerViewModel(
     }
 
     private fun saveLocalVideoResumePosition(uri: String, positionSeconds: Long) {
-        val encodedUri = Uri.encode(uri)
-        val updated = "$encodedUri|${positionSeconds.coerceAtLeast(0)}"
-        val entries = playerPreferences.localVideoResumePositions().get()
-            .lineSequence()
-            .filter { it.isNotBlank() && !it.startsWith("$encodedUri|") }
-            .toMutableList()
-        entries.add(0, updated)
-        playerPreferences.localVideoResumePositions().set(entries.take(100).joinToString("\n"))
+        playerPreferences.localVideoResumePositions().set(
+            LocalVideoResumePolicy.upsert(playerPreferences.localVideoResumePositions().get(), Uri.encode(uri), positionSeconds).joinToString("\n"),
+        )
     }
 
     fun updatePlayBackPos(pos: Float) {
-        onSecondReached(pos.toInt(), duration.value.toInt())
-        _pos.update { pos }
+        val safePosition = LocalVideoResumePolicy.safePosition(pos, duration.value)
+        onSecondReached(safePosition.toInt(), duration.value.toInt())
+        _pos.update { safePosition.toFloat() }
         val uri = currentVideo.value?.videoUrl ?: return
-        if (!uri.startsWith("content://", ignoreCase = true) &&
-            !uri.startsWith("file://", ignoreCase = true)
-        ) return
+        if (!uri.startsWith("content://", ignoreCase = true) && !uri.startsWith("file://", ignoreCase = true)) return
         val now = System.currentTimeMillis()
         if (uri != lastLocalResumeUri || now - lastLocalResumeWriteAt >= 5_000L) {
             lastLocalResumeUri = uri
             lastLocalResumeWriteAt = now
-            saveLocalVideoResumePosition(uri, pos.toLong())
+            saveLocalVideoResumePosition(uri, safePosition)
         }
     }
 

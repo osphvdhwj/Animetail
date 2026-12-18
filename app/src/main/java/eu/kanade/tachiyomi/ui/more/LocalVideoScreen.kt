@@ -2662,15 +2662,11 @@ object LocalVideoScreen : Screen() {
                             DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
                         }
                     } else null,
-                    if (preferences.localVideoShowDate().get()) {
-                        LocalVideoMetadataPolicy.dateAddedMillis(video.dateAddedSeconds)?.let {
-                            DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
-                        }
-                    } else null,
-                ).distinct().joinToString("  •  ")
-                if (metadata.isNotBlank()) {
-                    Text(metadata, style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+
+                )
+                val visibleMetadata = LocalMediaBrowserCardMetadataPolicy.normalize(metadata)
+                if (visibleMetadata.isNotEmpty()) {
+                    LocalMediaBrowserMetadataChips(items = visibleMetadata, maxItems = 4)
                 }
                 if (preferences.localVideoShowFolderPath().get() && !video.filePath.isNullOrBlank()) {
                     Text(java.io.File(video.filePath).parent.orEmpty(), style = MaterialTheme.typography.labelSmall,
@@ -2833,8 +2829,11 @@ object LocalVideoScreen : Screen() {
                     entry.modifiedSeconds.takeIf { it > 0L }?.let {
                         add(java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT).format(java.util.Date(it * 1000L)))
                     }
-                }.joinToString(" • ")
-                Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                LocalMediaBrowserMetadataChips(
+                    items = LocalMediaBrowserCardMetadataPolicy.normalize(detail),
+                    maxItems = 3,
+                )
             }
         }
     }

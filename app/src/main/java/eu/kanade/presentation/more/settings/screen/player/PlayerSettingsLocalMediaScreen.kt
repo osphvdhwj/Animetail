@@ -36,6 +36,51 @@ object PlayerSettingsLocalMediaScreen : Screen(), SearchableSettings {
                         preference = preferences.localVideoResumePlaybackEnabled(),
                         title = stringResource(TLMR.strings.local_video_resume_playback),
                     ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.localVideoShowThumbnails(),
+                        title = "Show video thumbnails",
+                        subtitle = "Display video preview images in the library and folder cards.",
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.localVideoShowFileSize(),
+                        title = "Show file size",
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.localVideoShowDuration(),
+                        title = "Show video duration",
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.localVideoShowProgress(),
+                        title = "Show playback progress",
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.localVideoShowFolderPath(),
+                        title = "Show folder path",
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.localVideoShowResolution(),
+                        title = "Show video resolution",
+                        subtitle = "Reads extra media metadata and may take longer on large libraries.",
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.localVideoAutoScrollLastPlayed(),
+                        title = "Scroll to last played video",
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.localVideoHideDotFolders(),
+                        title = "Hide hidden files and folders",
+                    ),
+                    Preference.PreferenceItem.ListPreference(
+                        preference = preferences.localVideoGridColumns(),
+                        entries = persistentMapOf(
+                            1 to "1 column",
+                            2 to "2 columns",
+                            3 to "3 columns",
+                            4 to "4 columns",
+                            5 to "5 columns",
+                        ),
+                        title = "Grid columns",
+                    ),
                     Preference.PreferenceItem.ListPreference(
                         preference = preferences.localVideoSortOrder(),
                         entries = persistentMapOf(

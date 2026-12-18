@@ -13,6 +13,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Fixed
+- **SAF destination-change recovery**: When a permission-blocked operation is redirected to a different folder, clear destination-specific completion markers and reserved names atomically so every source is copied into the new destination. Regranting access to the same folder retains completed work.
+
+### Fixed
 - **SAF retry journal validation**: Reject retry records with blank/duplicate source rows, mismatched totals, invalid completed counts, or malformed URIs instead of silently filtering corrupt journal entries.
 
 ### Fixed

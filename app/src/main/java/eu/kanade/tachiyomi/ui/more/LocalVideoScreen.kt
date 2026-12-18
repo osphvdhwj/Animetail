@@ -1772,26 +1772,19 @@ object LocalVideoScreen : Screen() {
                                 }
                             }
                         }
-                        val selectedTreeEntries = treeEntries.orEmpty().filter { it.documentId in selectedTreeDocumentIds }
-                        val visibleTreeEntries = treeEntries.orEmpty()
-                            .asSequence()
-                            .filter { entry ->
-                                LocalMediaBrowserFilter.matches(treeTypeFilter, entry.mimeType, entry.isDirectory)
-                            }
-                            .filter { entry ->
-                                preparedFileSearch.matches(entry.name, entry.mimeType, entry.isDirectory)
-                            }
-                            .toList()
-                            .let { entries ->
-                                LocalMediaBrowserSort.sort(
-                                    entries,
-                                    LocalTreeEntry::isDirectory,
-                                    LocalTreeEntry::name,
-                                    LocalTreeEntry::sizeBytes,
-                                    LocalTreeEntry::modifiedSeconds,
-                                    sortOrder.key,
-                                )
-                            }
+                        val selectedTreeEntries = remember(treeEntries, selectedTreeDocumentIds) {
+                            treeEntries.orEmpty().filter { it.documentId in selectedTreeDocumentIds }
+                        }
+                        val visibleTreeEntries = remember(treeEntries, treeTypeFilter, preparedFileSearch, sortOrder.key) {
+                            LocalMediaBrowserVisibleEntriesPolicy.filterAndSort(
+                                entries = treeEntries.orEmpty(),
+                                typeFilter = treeTypeFilter,
+                                matchesSearch = { entry ->
+                                    preparedFileSearch.matches(entry.name, entry.mimeType, entry.isDirectory)
+                                },
+                                sortOrder = sortOrder.key,
+                            )
+                        }
                         val currentTreeParent = currentDocumentId?.let { DocumentsContract.buildDocumentUriUsingTree(treeUri!!, it) }
                         Column(Modifier.fillMaxSize()) {
                             Row(
@@ -2032,7 +2025,11 @@ object LocalVideoScreen : Screen() {
                                     Text(if (searchQuery.isBlank()) "This folder is empty" else "No matching files")
                                 }
                                 else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = MaterialTheme.padding.small)) {
-                                    items(visibleTreeEntries, key = { it.documentId }) { entry ->
+                                    items(
+                                        items = visibleTreeEntries,
+                                        key = { it.documentId },
+                                        contentType = { if (it.isDirectory) "directory" else "file" },
+                                    ) { entry ->
                                         Row(
                                             modifier = Modifier.fillMaxWidth().combinedClickable(
                                                 onClick = {

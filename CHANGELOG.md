@@ -12,6 +12,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Improved
+- **SAF grid density**: Add an in-browser column-count control for grid mode, cycling through one to five columns and persisting the choice through the existing local-media preference. Apply the same density to Files, Home folders, and the video library.
+
 ### Fixed
 - **SAF size sorting**: Keep provider-reported zero-byte files in known-size ordering while placing files with unavailable size metadata after known values.
 

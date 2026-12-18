@@ -14,7 +14,14 @@ pub extern "system" fn Java_eu_kanade_tachiyomi_rust_RustCoreEngine_nativeClassi
     const UNKNOWN: jint = 4;
 
     catch_unwind(AssertUnwindSafe(|| {
-        let extension = extract_jstring(&mut env, &extension);
+        let extension = if extension.is_null() {
+            None
+        } else {
+            let Some(value) = extract_jstring(&mut env, &extension) else {
+                return UNKNOWN;
+            };
+            Some(value)
+        };
 
         // The classifier needs at most eight bytes (the RAR v5 signature).
         // Cap the JNI copy even if a future caller supplies a larger array.

@@ -5,14 +5,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LocalVideoLibraryQueryTest {
-    @Test fun searchMatchesTitleAndFolderUsingAllTokens() {
-        assertTrue(LocalVideoLibraryQuery.matches("anime naruto", "Naruto episode 1", "Anime"))
-        assertTrue(LocalVideoLibraryQuery.matches("drama zeta", "Zeta", "Drama"))
-        assertFalse(LocalVideoLibraryQuery.matches("anime drama", "Naruto", "Anime"))
+    @Test fun preparedSearchMatchesTitleAndFolderUsingAllTokens() {
+        val search = LocalVideoLibraryQuery.prepare("anime naruto")
+        assertTrue(search.matches("Naruto episode 1", "Anime"))
+        assertTrue(search.matches("Naruto", "Anime"))
+        assertFalse(search.matches("Naruto", "Drama"))
     }
-
     @Test fun blankSearchMatchesAndSearchIgnoresCase() {
-        assertTrue(LocalVideoLibraryQuery.matches("  ", "Any title", null))
-        assertTrue(LocalVideoLibraryQuery.matches("NARUTO", "Naruto", null))
+        assertTrue(LocalVideoLibraryQuery.prepare("  ").matches("Any title", null))
+        assertTrue(LocalVideoLibraryQuery.prepare("NARUTO").matches("Naruto", null))
+    }
+    @Test fun legacyEntryPointRemainsCompatible() {
+        assertTrue(LocalVideoLibraryQuery.matches("anime", "Episode", "Anime"))
+        assertFalse(LocalVideoLibraryQuery.matches("anime drama", "Episode", "Anime"))
     }
 }

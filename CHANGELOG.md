@@ -12,6 +12,10 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Fixed
+- **SAF file-operation preflight**: Reject duplicate or invalid source URIs before starting a copy/move batch, centralize request validation, and use path-boundary checks for folder-cycle fallback detection so similarly prefixed sibling folders are not mistaken for descendants.
+
+
 ### Improved
 - **MPV Extended-style browser sorting**: Added A–Z/Z–A name ordering and both date directions to the MediaStore library and SAF document listings. Unknown timestamps remain last in reverse date modes, folders stay grouped ahead of files, and the selected order persists through the existing local-media sort preference.
 

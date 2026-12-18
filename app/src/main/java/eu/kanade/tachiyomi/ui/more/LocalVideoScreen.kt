@@ -1760,17 +1760,21 @@ object LocalVideoScreen : Screen() {
                                     IconButton(onClick = { treeActionMenuExpanded = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = "File actions") }
                                     DropdownMenu(expanded = treeActionMenuExpanded, onDismissRequest = { treeActionMenuExpanded = false }) {
                                         DropdownMenuItem(text = { Text("Rename") }, leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) }, enabled = selectedTreeEntries.size == 1, onClick = { treeActionMenuExpanded = false; treeNameInput = selectedTreeEntries.firstOrNull()?.name.orEmpty(); treeRenameDialogVisible = true })
-                                        DropdownMenuItem(text = { Text("Copy here") }, leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) }, onClick = {
+                                        DropdownMenuItem(text = { Text("Copy into selected folder") }, leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) }, enabled = selectedTreeEntries.any { it.isDirectory } && selectedTreeEntries.any { !it.isDirectory }, onClick = {
                                             treeActionMenuExpanded = false
-                                            runCatching { selectedTreeEntries.forEach { DocumentsContract.copyDocument(context.contentResolver, it.uri, currentTreeParent!!) } }
-                                                .onSuccess { context.toast("Copied selected items"); selectedTreeDocumentIds = emptySet(); refreshKey++ }
-                                                .onFailure { context.toast("Storage provider does not support copying") }
+                                            val destinationFolder = selectedTreeEntries.first { it.isDirectory }
+                                            val sources = selectedTreeEntries.filter { !it.isDirectory }
+                                            runCatching { sources.forEach { DocumentsContract.copyDocument(context.contentResolver, it.uri, destinationFolder.uri) } }
+                                                .onSuccess { context.toast("Copied into ${destinationFolder.name}"); selectedTreeDocumentIds = emptySet(); refreshKey++ }
+                                                .onFailure { context.toast("Storage provider does not support copying these items") }
                                         })
-                                        DropdownMenuItem(text = { Text("Move here") }, leadingIcon = { Icon(Icons.Outlined.DriveFileMove, contentDescription = null) }, onClick = {
+                                        DropdownMenuItem(text = { Text("Move into selected folder") }, leadingIcon = { Icon(Icons.Outlined.DriveFileMove, contentDescription = null) }, enabled = selectedTreeEntries.any { it.isDirectory } && selectedTreeEntries.any { !it.isDirectory }, onClick = {
                                             treeActionMenuExpanded = false
-                                            runCatching { selectedTreeEntries.forEach { DocumentsContract.moveDocument(context.contentResolver, it.uri, currentTreeParent!!, currentTreeParent) } }
-                                                .onSuccess { context.toast("Moved selected items"); selectedTreeDocumentIds = emptySet(); refreshKey++ }
-                                                .onFailure { context.toast("Storage provider does not support moving") }
+                                            val destinationFolder = selectedTreeEntries.first { it.isDirectory }
+                                            val sources = selectedTreeEntries.filter { !it.isDirectory }
+                                            runCatching { sources.forEach { DocumentsContract.moveDocument(context.contentResolver, it.uri, currentTreeParent!!, destinationFolder.uri) } }
+                                                .onSuccess { context.toast("Moved into ${destinationFolder.name}"); selectedTreeDocumentIds = emptySet(); refreshKey++ }
+                                                .onFailure { context.toast("Storage provider does not support moving these items") }
                                         })
                                         DropdownMenuItem(text = { Text("Details") }, leadingIcon = { Icon(Icons.Outlined.Info, contentDescription = null) }, onClick = { treeActionMenuExpanded = false; treeDetailsDialogVisible = true })
                                         DropdownMenuItem(text = { Text("Delete") }, leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) }, onClick = {

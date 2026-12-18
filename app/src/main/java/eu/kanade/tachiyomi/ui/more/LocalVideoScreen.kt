@@ -2194,7 +2194,11 @@ object LocalVideoScreen : Screen() {
                                                     verticalAlignment = Alignment.CenterVertically,
                                                     horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
                                                 ) {
-                                                    LocalTreeEntryThumbnail(entry)
+                                                    if (playerPreferences.localVideoShowThumbnails().get()) {
+                                                        LocalTreeEntryThumbnail(entry)
+                                                    } else {
+                                                        Icon(Icons.Outlined.VideoFile, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(56.dp))
+                                                    }
                                                     Column(Modifier.weight(1f)) {
                                                         Text(entry.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                                         val modifiedLabel = entry.modifiedSeconds.takeIf { it > 0 }?.let {
@@ -2202,7 +2206,9 @@ object LocalVideoScreen : Screen() {
                                                         }
                                                         val detail = buildList {
                                                             add(if (entry.isDirectory) "Folder" else entry.mimeType.substringAfter('/').takeIf(String::isNotBlank)?.uppercase() ?: "File")
-                                                            if (!entry.isDirectory && entry.sizeBytes > 0) add(Formatter.formatShortFileSize(context, entry.sizeBytes))
+                                                            if (playerPreferences.localVideoShowFileSize().get() && !entry.isDirectory && entry.sizeBytes > 0) {
+                                                                add(Formatter.formatShortFileSize(context, entry.sizeBytes))
+                                                            }
                                                             if (modifiedLabel != null) add(modifiedLabel)
                                                         }.joinToString("  •  ")
                                                         Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -2591,7 +2597,21 @@ object LocalVideoScreen : Screen() {
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick),
         ) {
             Box {
-                LocalTreeEntryThumbnail(entry, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+                if (Injekt.get<PlayerPreferences>().localVideoShowThumbnails().get()) {
+                    LocalTreeEntryThumbnail(entry, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+                } else {
+                    Box(
+                        Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = if (entry.isDirectory) Icons.Outlined.FolderOpen else if (entry.mimeType.startsWith("video/")) Icons.Outlined.VideoFile else Icons.Outlined.InsertDriveFile,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(36.dp),
+                        )
+                    }
+                }
                 if (selected) {
                     Icon(
                         imageVector = Icons.Outlined.CheckCircle,
@@ -2613,7 +2633,9 @@ object LocalVideoScreen : Screen() {
                 Text(entry.name, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val detail = buildList {
                     add(if (entry.isDirectory) "Folder" else entry.mimeType.substringAfter('/').takeIf(String::isNotBlank)?.uppercase() ?: "File")
-                    if (!entry.isDirectory && entry.sizeBytes > 0) add(Formatter.formatShortFileSize(LocalContext.current, entry.sizeBytes))
+                    if (Injekt.get<PlayerPreferences>().localVideoShowFileSize().get() && !entry.isDirectory && entry.sizeBytes > 0) {
+                        add(Formatter.formatShortFileSize(LocalContext.current, entry.sizeBytes))
+                    }
                 }.joinToString(" • ")
                 Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }

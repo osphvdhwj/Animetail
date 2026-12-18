@@ -555,7 +555,7 @@ object LocalVideoScreen : Screen() {
                     pendingDestinationOperationId = null
                     if (operationId != null) {
                         val store = LocalFileOperationStore(context)
-                        val operation = store.getOperations(500).firstOrNull { it.id == operationId }
+                        val operation = store.getOperation(operationId)
                         if (operation == null) {
                             context.toast("Operation history entry was not found")
                         } else {
@@ -866,17 +866,15 @@ object LocalVideoScreen : Screen() {
                         items(operations, key = { it.id }) { operation ->
                             Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                                 Text(
-                                    operation.type.replaceFirstChar { it.uppercase() } + " • " +
+                                    LocalFileOperationPolicy.title(operation.type) + " • " +
                                         operation.state.replace('_', ' '),
                                     style = MaterialTheme.typography.titleSmall,
                                 )
                                 Text(
-                                    "Progress: ${operation.completed} of ${operation.total} files",
+                                    LocalFileOperationProgress.summary(operation.completed, operation.total),
                                     style = MaterialTheme.typography.bodyMedium,
                                 )
-                                val operationProgress = if (operation.total > 0) {
-                                    operation.completed.toFloat() / operation.total.toFloat()
-                                } else 0f
+                                val operationProgress = LocalFileOperationProgress.fraction(operation.completed, operation.total)
                                 LinearProgressIndicator(
                                     progress = { operationProgress.coerceIn(0f, 1f) },
                                     modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
@@ -884,7 +882,7 @@ object LocalVideoScreen : Screen() {
                                 if (!operation.error.isNullOrBlank()) {
                                     Text(operation.error, color = MaterialTheme.colorScheme.error)
                                 }
-                                if (operation.state == "awaiting_delete_consent") {
+                                if (LocalFileOperationPolicy.awaitsDeleteApproval(operation.state)) {
                                     Text(
                                         "Copied successfully. Originals are still kept until you approve deletion.",
                                         color = MaterialTheme.colorScheme.primary,
@@ -896,13 +894,8 @@ object LocalVideoScreen : Screen() {
                                         pendingMoveDialogVisible = pendingMoveSources.isNotBlank()
                                     }) { Text("Review move") }
                                 }
-                                val activeOperation = operation.state in setOf("queued", "running")
-                                val retryableOperation = operation.state in setOf(
-                                    "interrupted",
-                                    "needs_permission",
-                                    "failed",
-                                    "cancelled",
-                                )
+                                val activeOperation = LocalFileOperationPolicy.isActive(operation.state)
+                                val retryableOperation = LocalFileOperationPolicy.canRetry(operation.state)
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -921,14 +914,7 @@ object LocalVideoScreen : Screen() {
                                                             val infos = workManager.getWorkInfosForUniqueWork(uniqueName).get()
                                                             if (infos.isNotEmpty() && infos.all { it.state.isFinished }) {
                                                                 val terminal = infos.last().state
-                                                                val recoveredState = when (terminal) {
-                                                                    androidx.work.WorkInfo.State.CANCELLED -> "cancelled"
-                                                                    androidx.work.WorkInfo.State.SUCCEEDED -> if (
-                                                                        operation.type == LocalVideoCopyWorker.OPERATION_MOVE
-                                                                    ) "awaiting_delete_consent" else "completed"
-                                                                    androidx.work.WorkInfo.State.FAILED -> "failed"
-                                                                    else -> null
-                                                                }
+                                                                val recoveredState = LocalFileOperationPolicy.stateAfterWorkFinished(terminal.name, operation.type)
                                                                 if (recoveredState != null) {
                                                                     LocalFileOperationStore(context).updateState(operation.id, recoveredState)
                                                                 }
@@ -949,7 +935,7 @@ object LocalVideoScreen : Screen() {
                                             }
                                         }) { Text("Cancel") }
                                     }
-                                    if (operation.state == "needs_permission") {
+                                    if (LocalFileOperationPolicy.needsDestination(operation.state)) {
                                         TextButton(onClick = {
                                             pendingDestinationOperationId = operation.id
                                             manageFolderPicker.launch(null)
@@ -987,7 +973,7 @@ object LocalVideoScreen : Screen() {
                                             operationsRefresh++
                                         }) { Text("Retry") }
                                     }
-                                    if (!activeOperation && operation.state != "awaiting_delete_consent") {
+                                    if (LocalFileOperationPolicy.canRemoveHistory(operation.state)) {
                                         TextButton(onClick = {
                                             LocalFileOperationStore(context).deleteOperation(operation.id)
                                             operationsRefresh++

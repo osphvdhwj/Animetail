@@ -182,6 +182,7 @@ private data class LocalTreeEntry(
     val name: String,
     val mimeType: String,
     val sizeBytes: Long,
+    val sizeAvailable: Boolean,
     val modifiedSeconds: Long,
 ) {
     val isDirectory: Boolean get() = mimeType == DocumentsContract.Document.MIME_TYPE_DIR
@@ -245,6 +246,7 @@ private suspend fun queryLocalTreeEntries(
                 name = name,
                 mimeType = mimeType,
                 sizeBytes = LocalMediaBrowserMetadataPolicy.normalizeSize(if (sizeColumn >= 0 && !cursor.isNull(sizeColumn)) cursor.getLong(sizeColumn) else null),
+                sizeAvailable = sizeColumn >= 0 && !cursor.isNull(sizeColumn) && cursor.getLong(sizeColumn) >= 0L,
                 modifiedSeconds = LocalMediaBrowserMetadataPolicy.normalizeModifiedTime(if (modifiedColumn >= 0 && !cursor.isNull(modifiedColumn)) cursor.getLong(modifiedColumn) else null),
             )
         }
@@ -2240,6 +2242,7 @@ object LocalVideoScreen : Screen() {
                                                 mimeType = entry.mimeType,
                                                 isDirectory = entry.isDirectory,
                                                 sizeBytes = entry.sizeBytes,
+                                                sizeAvailable = entry.sizeAvailable,
                                                 modifiedSeconds = entry.modifiedSeconds,
                                                 uri = entry.uri.toString(),
                                             )

@@ -2356,10 +2356,22 @@ object LocalVideoScreen : Screen() {
                                                     verticalAlignment = Alignment.CenterVertically,
                                                     horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
                                                 ) {
-                                                    if (playerPreferences.localVideoShowThumbnails().get()) {
-                                                        LocalTreeEntryThumbnail(entry)
-                                                    } else {
-                                                        Icon(Icons.Outlined.VideoFile, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(56.dp))
+                                                    Box(
+                                                        modifier = Modifier.size(width = 76.dp, height = 56.dp)
+                                                            .clip(MaterialTheme.shapes.small)
+                                                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                                                    ) {
+                                                        if (playerPreferences.localVideoShowThumbnails().get()) {
+                                                            LocalTreeEntryThumbnail(entry, Modifier.fillMaxSize())
+                                                        } else {
+                                                            Icon(
+                                                                if (entry.isDirectory) Icons.Outlined.FolderOpen else if (entry.mimeType.startsWith("video/")) Icons.Outlined.VideoFile else Icons.Outlined.InsertDriveFile,
+                                                                contentDescription = null,
+                                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                modifier = Modifier.align(Alignment.Center).size(25.dp),
+                                                            )
+                                                        }
+                                                        LocalMediaBrowserCardStatusOverlay(selected = isSelected, isFolder = entry.isDirectory)
                                                     }
                                                     Column(Modifier.weight(1f)) {
                                                         Text(entry.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -2581,27 +2593,6 @@ object LocalVideoScreen : Screen() {
         }
     }
 
-    @Composable
-    private fun LocalVideoResumeProgress(video: LocalVideoItem, preferences: PlayerPreferences) {
-        if (video.durationMs <= 0L) return
-        val encodedUri = Uri.encode(video.uri.toString())
-        val positionSeconds = LocalVideoResumePolicy.read(preferences.localVideoResumePositions().get(), encodedUri)
-        val durationSeconds = video.durationMs / 1000L
-        if (positionSeconds <= 0L || durationSeconds <= 0L) return
-        val progress = (positionSeconds.toFloat() / durationSeconds.toFloat()).coerceIn(0f, 1f)
-        Column(Modifier.fillMaxWidth()) {
-            Box(
-                modifier = Modifier.fillMaxWidth().height(3.dp).clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-            ) {
-                Box(
-                    modifier = Modifier.fillMaxWidth(progress).height(3.dp).clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
-                )
-            }
-            Text("Watched " + (progress * 100).toInt() + "%", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
     @OptIn(ExperimentalFoundationApi::class)
     @Composable
     private fun LocalVideoRow(video: LocalVideoItem, queueUris: List<Uri>, hasSelection: Boolean, selected: Boolean, onSelect: () -> Unit) {
@@ -2641,11 +2632,13 @@ object LocalVideoScreen : Screen() {
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.align(Alignment.Center).size(25.dp))
                 }
-                if (selected) {
-                    Icon(Icons.Outlined.CheckCircle, contentDescription = "Selected",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.align(Alignment.TopEnd).padding(3.dp).size(20.dp)
-                            .background(MaterialTheme.colorScheme.surface, CircleShape))
+                LocalMediaBrowserCardStatusOverlay(selected = selected, isFolder = false)
+                if (preferences.localVideoShowProgress().get()) {
+                    LocalMediaBrowserResumeProgressOverlay(
+                        video = video,
+                        preferences = preferences,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
                 }
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -2672,7 +2665,6 @@ object LocalVideoScreen : Screen() {
                     Text(java.io.File(video.filePath).parent.orEmpty(), style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                if (preferences.localVideoShowProgress().get()) LocalVideoResumeProgress(video, preferences)
             }
         }
     }
@@ -2724,13 +2716,20 @@ object LocalVideoScreen : Screen() {
                         DateUtils.formatElapsedTime(video.durationMs / 1000L),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.align(Alignment.BottomStart).padding(6.dp)
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp)
                             .clip(MaterialTheme.shapes.extraSmall)
                             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.88f))
                             .padding(horizontal = 6.dp, vertical = 3.dp),
                     )
                 }
                 LocalMediaBrowserCardStatusOverlay(selected = selected, isFolder = false)
+                if (preferences.localVideoShowProgress().get()) {
+                    LocalMediaBrowserResumeProgressOverlay(
+                        video = video,
+                        preferences = preferences,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
+                }
             }
             Column(
                 modifier = Modifier.padding(horizontal = MaterialTheme.padding.small, vertical = MaterialTheme.padding.small),

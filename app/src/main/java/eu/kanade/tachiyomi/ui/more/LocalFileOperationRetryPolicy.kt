@@ -10,7 +10,7 @@ internal object LocalFileOperationRetryPolicy {
     )
 
     fun prepareDestination(operation: LocalFileOperationStore.Operation, destinationTreeUri: String): Request? {
-        if (operation.state != "needs_permission") return null
+        if (!LocalFileOperationDestinationPolicy.canChangeDestination(operation.state)) return null
         val sources = parseSources(operation) ?: return null
         if (!LocalFileOperationRequest.isValid(destinationTreeUri, sources, operation.type, operation.id)) {
             return null

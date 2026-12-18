@@ -21,7 +21,7 @@ import androidx.compose.runtime.Composable
 
 /** Primary destinations for the local media area. */
 @Composable
-fun LocalMediaBrowserBottomNavigation(
+internal fun LocalMediaBrowserBottomNavigation(
     selectedPage: LocalVideoPage,
     onNavigate: (LocalVideoPage) -> Unit,
 ) {

@@ -144,7 +144,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.secondaryItemAlpha
 
-private const val RECENT_FOLDER_FILTER = "\u0000recent"
+internal const val RECENT_FOLDER_FILTER = "\u0000recent"
 
 
 private fun copyLocalVideoToTree(resolver: ContentResolver, treeUri: Uri, sourceUri: Uri, fallbackName: String): String {
@@ -325,7 +325,7 @@ private fun writeLocalMediaPlaylists(preferences: PlayerPreferences, playlists: 
 
 internal enum class LocalVideoPage { LIBRARY, FOLDERS, PLAYLISTS, RECENT, FILES }
 
-private enum class LocalVideoSortOrder(val key: String, val label: String) {
+internal enum class LocalVideoSortOrder(val key: String, val label: String) {
     RECENT("recent", "Recently added"),
     OLDEST("oldest", "Oldest first"),
     NAME("name", "Name (A–Z)"),

@@ -26,4 +26,25 @@ internal object LocalMediaBrowserUiPolicy {
             canDelete = hasSelection,
         )
     }
+    /**
+     * Resolves the browser app-bar title in the same priority order as the visible
+     * navigation state: selection, nested folder, playlist, destination, fallback.
+     */
+    fun browserTitle(
+        page: LocalVideoPage,
+        selectedCount: Int,
+        selectedFolder: String?,
+        selectedPlaylist: String?,
+        defaultTitle: String,
+    ): String = when {
+        selectedCount > 0 -> selectionLabel(selectedCount)
+        !selectedFolder.isNullOrBlank() -> selectedFolder
+        !selectedPlaylist.isNullOrBlank() -> selectedPlaylist
+        page == LocalVideoPage.FOLDERS -> "Home"
+        page == LocalVideoPage.PLAYLISTS -> "Playlists"
+        page == LocalVideoPage.RECENT -> "Recents"
+        page == LocalVideoPage.FILES -> "Files"
+        else -> defaultTitle
+    }
+
 }

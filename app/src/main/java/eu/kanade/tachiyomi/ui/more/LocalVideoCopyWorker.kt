@@ -125,7 +125,7 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
     private fun operationStoreCompletedCount(operationId: String): Int =
         LocalFileOperationStore(applicationContext).getCompletedSources(operationId).size
 
-    private fun foregroundInfo(operation: String, done: Int, total: Int, current: String): ForegroundInfo {
+    private fun foregroundInfo(operation: String, done: Int, total: Int, current: String, currentBytes: Long? = null, totalBytes: Long? = null): ForegroundInfo {
         val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, "File operations", NotificationManager.IMPORTANCE_LOW))
@@ -133,8 +133,8 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle(LocalFileOperationNotification.title(operation))
-            .setContentText(LocalFileOperationNotification.progress(done, total, current))
-            .setProgress(total, done, false)
+            .setContentText(LocalFileOperationNotification.progress(done, total, current, currentBytes, totalBytes))
+            .setProgress(LocalFileOperationNotification.progressMaximum(done, total, totalBytes), LocalFileOperationNotification.progressValue(done, total, currentBytes, totalBytes), LocalFileOperationNotification.isIndeterminate(totalBytes))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .build()
@@ -268,6 +268,7 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
                         if (LocalFileOperationByteProgress.shouldReport(copiedBytes, lastProgressBytes)) {
                             lastProgressBytes = copiedBytes
                             setProgressAsync(workDataOf(KEY_CURRENT_BYTES to copiedBytes, KEY_TOTAL_BYTES to (sourceSize ?: -1L), KEY_CURRENT_SOURCE to name))
+                            setForegroundAsync(foregroundInfo(operation, completedSources.size, sources.size, name, copiedBytes, sourceSize))
                         }
                     }
                     target.flush()

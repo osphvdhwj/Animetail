@@ -57,6 +57,10 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material.icons.outlined.VideoFile
+import androidx.compose.material.icons.outlined.FolderSpecial
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
@@ -1242,9 +1246,6 @@ object LocalVideoScreen : Screen() {
                     navigateUp = navigator::pop,
                     scrollBehavior = behavior,
                     actions = {
-                        IconButton(onClick = { operationsRefresh++; operationsDialogVisible = true }) {
-                            Icon(Icons.Outlined.History, contentDescription = "File operations")
-                        }
                         IconButton(onClick = { searchVisible = !searchVisible; if (!searchVisible) searchQuery = "" }) {
                             Icon(Icons.Outlined.Search, contentDescription = stringResource(TLMR.strings.local_video_search))
                         }
@@ -1274,118 +1275,80 @@ object LocalVideoScreen : Screen() {
                                 }
                             }
                         }
+                        var moreMenuExpanded by remember { mutableStateOf(false) }
                         Box {
-                            IconButton(onClick = { folderMenuExpanded = true }) {
-                                Icon(Icons.Outlined.Folder, contentDescription = stringResource(TLMR.strings.local_video_all_folders))
+                            IconButton(onClick = { moreMenuExpanded = true }) {
+                                Icon(Icons.Outlined.MoreVert, contentDescription = "More actions")
                             }
-                            DropdownMenu(expanded = folderMenuExpanded, onDismissRequest = { folderMenuExpanded = false }) {
+                            DropdownMenu(expanded = moreMenuExpanded, onDismissRequest = { moreMenuExpanded = false }) {
                                 DropdownMenuItem(
-                                    text = { Text(stringResource(TLMR.strings.local_video_all_folders)) },
-                                    onClick = { selectedFolder = null; selectedPlaylist = null; folderMenuExpanded = false },
+                                    text = { Text("Open media file") },
+                                    leadingIcon = { Icon(Icons.Outlined.VideoFile, contentDescription = null) },
+                                    onClick = { moreMenuExpanded = false; filePicker.launch(arrayOf("video/*", "audio/*", "application/octet-stream")) },
                                 )
                                 DropdownMenuItem(
-                                    text = { Text(stringResource(TLMR.strings.local_video_recently_played)) },
-                                    onClick = { selectedFolder = RECENT_FOLDER_FILTER; selectedPlaylist = null; folderMenuExpanded = false },
+                                    text = { Text("Choose managed folder") },
+                                    leadingIcon = { Icon(Icons.Outlined.FolderSpecial, contentDescription = null) },
+                                    onClick = { moreMenuExpanded = false; manageFolderPicker.launch(manageTreeUri.takeIf { it.isNotBlank() }?.toUri()) },
                                 )
-                                savedPlaylists.forEach { playlist ->
+                                DropdownMenuItem(
+                                    text = { Text("File operations") },
+                                    leadingIcon = { Icon(Icons.Outlined.History, contentDescription = null) },
+                                    onClick = { moreMenuExpanded = false; operationsRefresh++; operationsDialogVisible = true },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Save playlist") },
+                                    leadingIcon = { Icon(Icons.Outlined.PlaylistAdd, contentDescription = null) },
+                                    onClick = { moreMenuExpanded = false; playlistDialogVisible = true },
+                                )
+                                if (selectedVideoUris.size == 1) {
                                     DropdownMenuItem(
-                                        text = { Text(playlist.name) },
-                                        onClick = { selectedPlaylist = playlist.name; selectedFolder = null; folderMenuExpanded = false },
+                                        text = { Text("File details") },
+                                        leadingIcon = { Icon(Icons.Outlined.Info, contentDescription = null) },
+                                        onClick = { moreMenuExpanded = false; detailsDialogVisible = true },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Rename") },
+                                        leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+                                        onClick = {
+                                            moreMenuExpanded = false
+                                            val selected = videos.orEmpty().firstOrNull { it.uri.toString() in selectedVideoUris }
+                                            if (selected != null && selected.uri.authority == MediaStore.AUTHORITY) {
+                                                renameTargetUri = selected.uri.toString()
+                                                renameValue = selected.title
+                                                renameDialogVisible = true
+                                            } else context.toast("Select one MediaStore video to rename")
+                                        },
                                     )
                                 }
-                                selectedPlaylist?.let { activeName ->
-                                    savedPlaylists.firstOrNull { it.name == activeName }?.let { playlist ->
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(TLMR.strings.local_video_edit_playlist)) },
-                                            onClick = {
-                                                editingPlaylistUris = playlist.items.mapTo(mutableSetOf()) { it.uri.toString() }
-                                                playlistEditDialogVisible = true
-                                                folderMenuExpanded = false
-                                            },
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(TLMR.strings.local_video_rename_playlist)) },
-                                            onClick = {
-                                                playlistName = playlist.name
-                                                playlistRenameDialogVisible = true
-                                                folderMenuExpanded = false
-                                            },
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(TLMR.strings.local_video_delete_playlist)) },
-                                            onClick = {
-                                                playlistDeleteDialogVisible = true
-                                                folderMenuExpanded = false
-                                            },
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(TLMR.strings.local_video_play_playlist)) },
-                                            onClick = {
-                                                folderMenuExpanded = false
-                                                val queue = RustCoreEngine.orderLocalMediaPlaylistUris(playlist.items.map { it.uri.toString() }).map(Uri::parse)
-                                                queue.firstOrNull()?.let { first ->
-                                                    context.startActivity(PlayerActivity.newFileIntent(context, first, playlist.items.first().title, queue))
-                                                }
-                                            },
-                                        )
-                                    }
-                                }
-                                if (selectedPlaylist != null) {
+                                if (selectedVideoUris.isNotEmpty()) {
                                     DropdownMenuItem(
-                                        text = { Text(stringResource(TLMR.strings.local_video_all_folders)) },
-                                        onClick = { selectedPlaylist = null; folderMenuExpanded = false },
+                                        text = { Text("Copy selected") },
+                                        leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) },
+                                        onClick = { moreMenuExpanded = false; copyDialogVisible = true },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Move selected") },
+                                        leadingIcon = { Icon(Icons.Outlined.DriveFileMove, contentDescription = null) },
+                                        onClick = { moreMenuExpanded = false; moveDialogVisible = true },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Delete selected") },
+                                        leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
+                                        onClick = { moreMenuExpanded = false; deleteDialogVisible = true },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Clear selection") },
+                                        leadingIcon = { Icon(Icons.Outlined.Close, contentDescription = null) },
+                                        onClick = { moreMenuExpanded = false; selectedVideoUris = emptySet() },
                                     )
                                 }
-                                videos.orEmpty().mapNotNull { it.folderName }.distinct().sorted().forEach { folder ->
-                                    DropdownMenuItem(
-                                        text = { Text(folder) },
-                                        onClick = { selectedFolder = folder; selectedPlaylist = null; folderMenuExpanded = false },
-                                    )
-                                }
+                                DropdownMenuItem(
+                                    text = { Text("Refresh library") },
+                                    leadingIcon = { Icon(Icons.Outlined.Refresh, contentDescription = null) },
+                                    onClick = { moreMenuExpanded = false; refreshKey++ },
+                                )
                             }
-                        }
-                        IconButton(onClick = { filePicker.launch(arrayOf("video/*", "audio/*", "application/octet-stream")) }) {
-                            Icon(Icons.Outlined.FolderOpen, contentDescription = stringResource(TLMR.strings.local_video_pick_file))
-                        }
-                        IconButton(onClick = { manageFolderPicker.launch(manageTreeUri.takeIf { it.isNotBlank() }?.toUri()) }) {
-                            Icon(Icons.Outlined.Folder, contentDescription = "Grant folder management access")
-                        }
-                        if (selectedVideoUris.size == 1) {
-                            IconButton(onClick = { detailsDialogVisible = true }) {
-                                Icon(Icons.Outlined.Info, contentDescription = "Show selected video details")
-                            }
-                            IconButton(onClick = {
-                                val selected = videos.orEmpty().firstOrNull { it.uri.toString() in selectedVideoUris }
-                                if (selected != null && selected.uri.authority == MediaStore.AUTHORITY) {
-                                    renameTargetUri = selected.uri.toString()
-                                    renameValue = selected.title
-                                    renameDialogVisible = true
-                                } else {
-                                    context.toast("Select one MediaStore video to rename")
-                                }
-                            }) {
-                                Icon(Icons.Outlined.Edit, contentDescription = "Rename selected video")
-                            }
-                        }
-                        if (selectedVideoUris.isNotEmpty()) {
-                            IconButton(onClick = { copyDialogVisible = true }) {
-                                Icon(Icons.Outlined.FolderOpen, contentDescription = "Copy selected videos")
-                            }
-                            IconButton(onClick = { moveDialogVisible = true }) {
-                                Icon(Icons.Outlined.DriveFileMove, contentDescription = "Move selected videos")
-                            }
-                            IconButton(onClick = { deleteDialogVisible = true }) {
-                                Icon(Icons.Outlined.Delete, contentDescription = "Delete selected videos")
-                            }
-                            IconButton(onClick = { selectedVideoUris = emptySet() }) {
-                                Icon(Icons.Outlined.Close, contentDescription = "Clear selection")
-                            }
-                        }
-                        IconButton(onClick = { playlistDialogVisible = true }) {
-                            Icon(Icons.Outlined.PlaylistAdd, contentDescription = stringResource(TLMR.strings.local_video_save_playlist))
-                        }
-                        IconButton(onClick = { refreshKey++ }) {
-                            Icon(Icons.Outlined.Refresh, contentDescription = stringResource(TLMR.strings.local_video_refresh))
                         }
                     },
                 )

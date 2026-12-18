@@ -318,6 +318,9 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         eu.kanade.tachiyomi.source.EpubMetadataParserBridge.install { xml ->
             eu.kanade.tachiyomi.rust.RustCoreEngine.parseEpubMetadata(xml)
         }
+        eu.kanade.tachiyomi.source.LocalFormatClassifierBridge.install { isDirectory, extension, magicPrefix ->
+            eu.kanade.tachiyomi.rust.RustCoreEngine.classifyLocalFormat(isDirectory, extension, magicPrefix)
+        }
 
         // Must run before the graph is built, since injecting dependencies initializes WebView and the
         // suffix can't be set once a provider exists in the process. Secondary processes die otherwise.

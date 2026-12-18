@@ -1490,76 +1490,38 @@ object LocalVideoScreen : Screen() {
             topBarScrollBehavior = scrollBehavior,
             bottomBar = {
                 if (selectedVideoUris.isNotEmpty()) {
-                    androidx.compose.material3.Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        shape = CircleShape,
-                        tonalElevation = 3.dp,
-                        shadowElevation = 8.dp,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceEvenly,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            IconButton(onClick = { copyDialogVisible = true }) {
-                                Icon(Icons.Outlined.ContentCopy, contentDescription = "Copy")
+                    val selectedItem = videos.orEmpty().singleOrNull { it.uri.toString() in selectedVideoUris }
+                    val actions = LocalMediaBrowserUiPolicy.selectionActions(
+                        selectedCount = selectedVideoUris.size,
+                        renameSupported = selectedItem?.uri?.authority == MediaStore.AUTHORITY,
+                    )
+                    LocalMediaBrowserSelectionBar(
+                        selectedCount = selectedVideoUris.size,
+                        actions = actions,
+                        onCopy = { copyDialogVisible = true },
+                        onRename = {
+                            selectedItem?.let { selected ->
+                                renameTargetUri = selected.uri.toString()
+                                renameValue = selected.title
+                                renameDialogVisible = true
                             }
-                            if (selectedVideoUris.size == 1) {
-                                IconButton(onClick = {
-                                    val selected = videos.orEmpty().firstOrNull { it.uri.toString() in selectedVideoUris }
-                                    if (selected != null && selected.uri.authority == MediaStore.AUTHORITY) {
-                                        renameTargetUri = selected.uri.toString()
-                                        renameValue = selected.title
-                                        renameDialogVisible = true
-                                    } else context.toast("Select one MediaStore video to rename")
-                                }) {
-                                    Icon(Icons.Outlined.Edit, contentDescription = "Rename")
-                                }
-                            }
-                            IconButton(onClick = { moveDialogVisible = true }) {
-                                Icon(Icons.Outlined.DriveFileMove, contentDescription = "Move")
-                            }
-                            IconButton(onClick = { playlistDialogVisible = true }) {
-                                Icon(Icons.Outlined.PlaylistAdd, contentDescription = "Add to playlist")
-                            }
-                            IconButton(onClick = { deleteDialogVisible = true }) {
-                                Icon(Icons.Outlined.Delete, contentDescription = "Delete")
-                            }
-                        }
-                    }
+                        },
+                        onMove = { moveDialogVisible = true },
+                        onPlaylist = { playlistDialogVisible = true },
+                        onDelete = { deleteDialogVisible = true },
+                    )
                 } else {
-                    NavigationBar {
-                        NavigationBarItem(
-                            selected = selectedPage == LocalVideoPage.FOLDERS || selectedPage == LocalVideoPage.LIBRARY,
-                            onClick = { selectedPage = LocalVideoPage.FOLDERS; selectedFolder = null; selectedPlaylist = null },
-                            icon = { Icon(Icons.Outlined.FolderOpen, contentDescription = null) },
-                            label = { Text("Home") },
-                        )
-                        NavigationBarItem(
-                            selected = selectedPage == LocalVideoPage.RECENT,
-                            onClick = { selectedPage = LocalVideoPage.RECENT; selectedFolder = null; selectedPlaylist = null },
-                            icon = { Icon(Icons.Outlined.History, contentDescription = null) },
-                            label = { Text("Recents") },
-                        )
-                        NavigationBarItem(
-                            selected = selectedPage == LocalVideoPage.PLAYLISTS,
-                            onClick = { selectedPage = LocalVideoPage.PLAYLISTS; selectedFolder = null; selectedPlaylist = null },
-                            icon = { Icon(Icons.Outlined.PlaylistAdd, contentDescription = null) },
-                            label = { Text("Playlists") },
-                        )
-                        NavigationBarItem(
-                            selected = selectedPage == LocalVideoPage.FILES,
-                            onClick = {
-                                selectedFolder = null
-                                selectedPlaylist = null
-                                selectedPage = LocalVideoPage.FILES
-                                if (manageTreeUri.isBlank()) manageFolderPicker.launch(null)
-                            },
-                            icon = { Icon(Icons.Outlined.VideoFile, contentDescription = null) },
-                            label = { Text("Files") },
-                        )
-                    }
+                    LocalMediaBrowserBottomNavigation(
+                        selectedPage = selectedPage,
+                        onNavigate = { page ->
+                            selectedFolder = null
+                            selectedPlaylist = null
+                            selectedPage = page
+                            if (page == LocalVideoPage.FILES && manageTreeUri.isBlank()) {
+                                manageFolderPicker.launch(null)
+                            }
+                        },
+                    )
                 }
             },
             topBar = { behavior ->
@@ -2443,6 +2405,12 @@ object LocalVideoScreen : Screen() {
                         }
                     } else if (selectedPage == LocalVideoPage.PLAYLISTS) {
                         LazyColumn(modifier = Modifier.fillMaxSize()) {
+                            item(key = "playlist-section-header") {
+                                LocalMediaBrowserSectionHeader(
+                                    title = "Your playlists",
+                                    supportingText = "${savedPlaylists.size} total",
+                                )
+                            }
                             items(savedPlaylists, key = { it.name }) { playlist ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.padding.large, vertical = MaterialTheme.padding.medium),
@@ -2526,15 +2494,14 @@ object LocalVideoScreen : Screen() {
                             }
                         }
                     } else if (visibleVideos.isEmpty()) {
-                        Column(
-                            modifier = Modifier.fillMaxSize().padding(MaterialTheme.padding.large),
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Icon(Icons.Outlined.VideoLibrary, contentDescription = null, modifier = Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Spacer(Modifier.height(MaterialTheme.padding.medium))
-                            Text(if (searchQuery.isBlank()) stringResource(TLMR.strings.local_video_empty) else stringResource(TLMR.strings.local_video_no_matches))
-                        }
+                        LocalMediaBrowserEmptyState(
+                            icon = Icons.Outlined.VideoLibrary,
+                            title = if (searchQuery.isBlank()) {
+                                stringResource(TLMR.strings.local_video_empty)
+                            } else {
+                                stringResource(TLMR.strings.local_video_no_matches)
+                            },
+                        )
                     } else if (gridView) {
                         LazyVerticalGrid(
                             state = libraryGridState,

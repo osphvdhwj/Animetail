@@ -1868,6 +1868,9 @@ object LocalVideoScreen : Screen() {
                     val recentVideos = remember(playerPreferences.localVideoRecentHistory().get(), refreshKey) {
                         readRecentLocalVideos(playerPreferences.localVideoRecentHistory().get())
                     }
+                    val recentlyPlayedUris = remember(recentVideos) {
+                        recentVideos.mapTo(mutableSetOf()) { it.uri.toString() }
+                    }
                     val selectedPlaylistItems = savedPlaylists.firstOrNull { it.name == selectedPlaylist }?.items
                     val sourceVideos = when {
                         selectedPage == LocalVideoPage.RECENT || selectedFolder == RECENT_FOLDER_FILTER ->
@@ -2561,6 +2564,7 @@ object LocalVideoScreen : Screen() {
                                     ).map(Uri::parse),
                                     hasSelection = selectedVideoUris.isNotEmpty(),
                                     selected = video.uri.toString() in selectedVideoUris,
+                                    recentlyPlayed = LocalMediaBrowserRecentPlaybackPolicy.isRecentlyPlayed(video.uri.toString(), recentlyPlayedUris),
                                     onSelect = {
                                         val key = video.uri.toString()
                                         selectedVideoUris = if (key in selectedVideoUris) selectedVideoUris - key else selectedVideoUris + key
@@ -2580,6 +2584,7 @@ object LocalVideoScreen : Screen() {
                                     ).map(Uri::parse),
                                     hasSelection = selectedVideoUris.isNotEmpty(),
                                     selected = video.uri.toString() in selectedVideoUris,
+                                    recentlyPlayed = LocalMediaBrowserRecentPlaybackPolicy.isRecentlyPlayed(video.uri.toString(), recentlyPlayedUris),
                                     onSelect = {
                                         val key = video.uri.toString()
                                         selectedVideoUris = if (key in selectedVideoUris) selectedVideoUris - key else selectedVideoUris + key
@@ -2596,7 +2601,7 @@ object LocalVideoScreen : Screen() {
 
     @OptIn(ExperimentalFoundationApi::class)
     @Composable
-    private fun LocalVideoRow(video: LocalVideoItem, queueUris: List<Uri>, hasSelection: Boolean, selected: Boolean, onSelect: () -> Unit) {
+    private fun LocalVideoRow(video: LocalVideoItem, queueUris: List<Uri>, hasSelection: Boolean, selected: Boolean, recentlyPlayed: Boolean, onSelect: () -> Unit) {
         val context = LocalContext.current
         val preferences = remember { Injekt.get<PlayerPreferences>() }
         val showThumbnails = preferences.localVideoShowThumbnails().get()
@@ -2643,8 +2648,12 @@ object LocalVideoScreen : Screen() {
                 }
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(video.title, style = MaterialTheme.typography.bodyMedium,
-                    maxLines = style.titleMaxLines, overflow = TextOverflow.Ellipsis)
+                LocalMediaBrowserVideoTitle(
+                    title = video.title,
+                    recentlyPlayed = recentlyPlayed,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = style.titleMaxLines,
+                )
                 val metadata = listOfNotNull(
                     video.durationMs.takeIf { showDuration && it > 0L }?.let { DateUtils.formatElapsedTime(it / 1000L) },
                     video.sizeBytes.takeIf { showFileSize && it > 0L }?.let { Formatter.formatShortFileSize(context, it) },
@@ -2678,6 +2687,7 @@ object LocalVideoScreen : Screen() {
         queueUris: List<Uri>,
         hasSelection: Boolean,
         selected: Boolean,
+        recentlyPlayed: Boolean,
         onSelect: () -> Unit,
     ) {
         val context = LocalContext.current
@@ -2736,8 +2746,12 @@ object LocalVideoScreen : Screen() {
                 modifier = Modifier.padding(horizontal = MaterialTheme.padding.small, vertical = MaterialTheme.padding.small),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                Text(video.title, style = MaterialTheme.typography.bodyMedium,
-                    maxLines = style.titleMaxLines, overflow = TextOverflow.Ellipsis)
+                LocalMediaBrowserVideoTitle(
+                    title = video.title,
+                    recentlyPlayed = recentlyPlayed,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = style.titleMaxLines,
+                )
                 val metadata = listOfNotNull(
                     video.durationMs.takeIf { showDuration && it > 0L }?.let { DateUtils.formatElapsedTime(it / 1000L) },
                     video.sizeBytes.takeIf { showFileSize && it > 0L }?.let { Formatter.formatShortFileSize(context, it) },

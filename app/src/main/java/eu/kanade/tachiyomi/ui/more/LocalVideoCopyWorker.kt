@@ -20,7 +20,9 @@ import androidx.work.workDataOf
 class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Worker(appContext, params) {
     override fun doWork(): Result {
         val treeUri = inputData.getString(KEY_TREE_URI)?.let(Uri::parse) ?: return Result.failure()
-        val sources = inputData.getStringArray(KEY_SOURCE_URIS)?.map(Uri::parse)?.distinct().orEmpty()
+        val sourceStrings = LocalFileOperationRequest.parseSourceUris(inputData.getStringArray(KEY_SOURCE_URIS))
+            ?: return Result.failure()
+        val sources = sourceStrings.map(Uri::parse)
         val operation = inputData.getString(KEY_OPERATION) ?: OPERATION_COPY
         val operationId = inputData.getString(KEY_OPERATION_ID) ?: id.toString()
         // Reject malformed work before creating a journal entry or touching destination storage.
@@ -427,7 +429,7 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
             operationId: String = java.util.UUID.randomUUID().toString(),
         ): Data = Data.Builder()
             .putString(KEY_TREE_URI, treeUri)
-            .putStringArray(KEY_SOURCE_URIS, sourceUris.distinct().toTypedArray())
+            .putStringArray(KEY_SOURCE_URIS, sourceUris.toTypedArray())
             .putString(KEY_OPERATION, operation)
             .putString(KEY_OPERATION_ID, operationId)
             .build()

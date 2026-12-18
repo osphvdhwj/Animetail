@@ -5,6 +5,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-class ${name.replace(".kt","")} {
-    ${body}
+class LocalFileOperationLiveProgressMissingNameTest {
+    @Test fun validatesAndFormatsProgress() {
+        assertNull(LocalFileOperationLiveProgress.create(10, 100, null))
+    }
 }

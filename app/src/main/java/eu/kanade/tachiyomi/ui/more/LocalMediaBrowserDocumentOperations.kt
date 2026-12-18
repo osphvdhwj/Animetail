@@ -44,6 +44,7 @@ internal object LocalMediaBrowserDocumentOperations {
         sources: List<Uri>,
         sourceParent: Uri?,
         destinationParent: Uri,
+        destinationDocumentUri: Uri,
         operation: String,
         destinationDocumentId: String?,
     ): LocalMediaBrowserDocumentOperationResult {
@@ -59,9 +60,12 @@ internal object LocalMediaBrowserDocumentOperations {
             val result = runCatching {
                 require(source.scheme == "content") { "Invalid source item." }
                 val sourceId = DocumentsContract.getDocumentId(source)
-                require(sourceId != destinationDocumentId &&
-                    (destinationDocumentId == null || !destinationDocumentId.startsWith("$sourceId/"))
-                ) { "Cannot copy or move a folder into itself." }
+                val destinationIsDescendant = runCatching {
+                    DocumentsContract.isChildDocument(resolver, source, destinationDocumentUri)
+                }.getOrDefault(destinationDocumentId?.startsWith("$sourceId/") == true)
+                require(sourceId != destinationDocumentId && !destinationIsDescendant) {
+                    "Cannot copy or move a folder into itself or one of its subfolders."
+                }
 
                 val destination = if (operation == "move") {
                     DocumentsContract.moveDocument(resolver, source, sourceParent!!, destinationParent)

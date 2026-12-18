@@ -13,6 +13,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Fixed
+- **SAF destination filename bounds**: Keep collision-suffixed copy names within the 240-character provider limit, preserve extensions where possible, and avoid truncating UTF-16 surrogate pairs.
+
+### Fixed
 - **SAF clipboard URI validation**: Reject a paste when any saved clipboard URI cannot be parsed instead of silently omitting that source and potentially clearing a partially invalid move clipboard.
 
 ### Improved

@@ -1865,7 +1865,10 @@ object LocalVideoScreen : Screen() {
                     val visibleVideos = LocalVideoLibrarySort.sort(
                         sourceVideos.filter { selectedPlaylist != null || selectedFolder == null || selectedFolder == RECENT_FOLDER_FILTER || it.folderName == selectedFolder }
                             .filter { preparedVideoSearch.matches(it.title, it.folderName) },
-                        sortOrder.key,
+                        LocalMediaBrowserSortPolicy.effectiveOrder(
+                            requestedOrder = sortOrder.key,
+                            isRecentDestination = selectedPage == LocalVideoPage.RECENT || selectedFolder == RECENT_FOLDER_FILTER,
+                        ),
                         LocalVideoItem::title,
                         LocalVideoItem::durationMs,
                         LocalVideoItem::sizeBytes,

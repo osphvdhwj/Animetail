@@ -13,6 +13,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Improved
+- **Local media browser metadata presentation**: Replace dense inline metadata strings with compact, wrapping chips across MediaStore list/grid cards and SAF file cards. Remove a duplicated date-added label from list rows.
+
+### Improved
 - **Video browser metadata**: Port MPV Extended-style optional date-added metadata into Animetail list and grid cards, controlled by a persisted local-media setting. Missing or invalid MediaStore timestamps are omitted.
 
 ### Improved

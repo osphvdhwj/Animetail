@@ -13,6 +13,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Fixed
+- **SAF batch filename reservations**: Include other sources' journaled reservations when choosing names and reject case-insensitive reservation collisions or attempts to silently change an existing source reservation. Provider-assigned names are checked transactionally before being persisted.
+
+### Fixed
 - **SAF destination replacement state guard**: Permit destination changes only for operations blocked by a storage-permission failure, preventing active or terminal journal entries from being redirected.
 
 ### Fixed

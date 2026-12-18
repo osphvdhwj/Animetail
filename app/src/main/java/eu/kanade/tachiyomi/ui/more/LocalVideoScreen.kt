@@ -908,11 +908,16 @@ object LocalVideoScreen : Screen() {
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
-                                    LinearProgressIndicator(
-                                        progress = { liveProgress.fraction },
-                                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                                        // Unknown provider sizes cannot produce a meaningful byte fraction.
-                                    )
+                                    if (liveProgress.totalBytes == null) {
+                                        LinearProgressIndicator(
+                                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                                        )
+                                    } else {
+                                        LinearProgressIndicator(
+                                            progress = { liveProgress.fraction },
+                                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                                        )
+                                    }
                                 }
                                 Text(
                                     LocalFileOperationProgress.summary(operation.completed, operation.total),

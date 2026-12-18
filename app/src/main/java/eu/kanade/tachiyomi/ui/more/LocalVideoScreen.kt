@@ -578,6 +578,9 @@ object LocalVideoScreen : Screen() {
                 LocalMediaBrowserNavigationPolicy.BackAction.EXIT_SCREEN -> navigator.pop()
             }
         }
+        var gridColumns by rememberSaveable {
+            mutableStateOf(LocalMediaBrowserGridColumns.normalize(playerPreferences.localVideoGridColumns().get()))
+        }
         var sortOrder by rememberSaveable {
             mutableStateOf(
                 LocalVideoSortOrder.entries.firstOrNull { it.key == playerPreferences.localVideoSortOrder().get() }
@@ -1635,6 +1638,14 @@ object LocalVideoScreen : Screen() {
                                 contentDescription = stringResource(if (gridView) TLMR.strings.local_video_list_view else TLMR.strings.local_video_grid_view),
                             )
                         }
+                        if (gridView) {
+                            TextButton(onClick = {
+                                gridColumns = LocalMediaBrowserGridColumns.next(gridColumns)
+                                playerPreferences.localVideoGridColumns().set(gridColumns)
+                            }) {
+                                Text("$" + "{gridColumns} columns")
+                            }
+                        }
                         Box {
                             IconButton(onClick = { sortMenuExpanded = true }) {
                                 Icon(Icons.Outlined.Sort, contentDescription = stringResource(TLMR.strings.local_video_sort))
@@ -2299,7 +2310,7 @@ object LocalVideoScreen : Screen() {
                                             selectedTreeDocumentIds = LocalMediaBrowserSelection.toggle(selectedTreeDocumentIds, entry.documentId)
                                         }
                                         LazyVerticalGrid(
-                                            columns = GridCells.Fixed(playerPreferences.localVideoGridColumns().get().coerceIn(1, 5)),
+                                            columns = GridCells.Fixed(gridColumns),
                                             modifier = Modifier.fillMaxSize(),
                                             contentPadding = androidx.compose.foundation.layout.PaddingValues(MaterialTheme.padding.medium),
                                             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
@@ -2381,7 +2392,7 @@ object LocalVideoScreen : Screen() {
                         val folders = videosByFolder.keys.sorted()
                         if (gridView) {
                             LazyVerticalGrid(
-                                columns = GridCells.Fixed(playerPreferences.localVideoGridColumns().get().coerceIn(1, 5)),
+                                columns = GridCells.Fixed(gridColumns),
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(MaterialTheme.padding.medium),
                                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
@@ -2520,7 +2531,7 @@ object LocalVideoScreen : Screen() {
                     } else if (gridView) {
                         LazyVerticalGrid(
                             state = libraryGridState,
-                            columns = GridCells.Fixed(playerPreferences.localVideoGridColumns().get().coerceIn(1, 5)),
+                            columns = GridCells.Fixed(gridColumns),
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(MaterialTheme.padding.medium),
                             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
@@ -2528,7 +2539,7 @@ object LocalVideoScreen : Screen() {
                         ) {
                             items(visibleVideos, key = { it.uri.toString() }) { video ->
                                 LocalVideoGridCard(
-                                    columns = playerPreferences.localVideoGridColumns().get(),
+                                    columns = gridColumns,
                                     video = video,
                                     queueUris = LocalVideoPlaybackQueue.build(
                                         video.uri.toString(),

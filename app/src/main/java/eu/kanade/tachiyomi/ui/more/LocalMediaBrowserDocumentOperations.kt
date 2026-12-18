@@ -51,10 +51,12 @@ internal object LocalMediaBrowserDocumentOperations {
         operation: String,
         destinationDocumentId: String?,
     ): LocalMediaBrowserDocumentOperationResult {
-        require(operation == "copy" || operation == "move") { "Unsupported file operation." }
-        require(sources.isNotEmpty()) { "Select at least one item." }
-        require(destinationParent.scheme == "content") { "Invalid destination folder." }
-        if (operation == "move") require(sourceParent?.scheme == "content") { "Invalid source folder." }
+        LocalMediaBrowserDocumentOperationPolicy.validateRequest(
+            sources = sources,
+            sourceParent = sourceParent,
+            destinationParent = destinationParent,
+            operation = operation,
+        )
 
         var succeeded = 0
         var failed = 0
@@ -62,12 +64,14 @@ internal object LocalMediaBrowserDocumentOperations {
         sources.forEach { source ->
             currentCoroutineContext().ensureActive()
             val result = runCatching {
-                require(source.scheme == "content") { "Invalid source item." }
                 val sourceId = DocumentsContract.getDocumentId(source)
                 val destinationIsDescendant = runCatching {
                     DocumentsContract.isChildDocument(resolver, source, destinationDocumentUri)
                 }.getOrDefault(destinationDocumentId?.startsWith("$sourceId/") == true)
-                require(sourceId != destinationDocumentId && !destinationIsDescendant) {
+                require(
+                    !LocalMediaBrowserDocumentOperationPolicy.isSameOrDescendant(sourceId, destinationDocumentId) &&
+                        !destinationIsDescendant,
+                ) {
                     "Cannot copy or move a folder into itself or one of its subfolders."
                 }
 

@@ -706,17 +706,31 @@ object LocalVideoScreen : Screen() {
             if (legacyJournal.getString("state", "") == "awaiting_delete_consent") {
                 val legacyId = legacyJournal.getString("operation_id", null)
                     ?: "legacy-move-${legacyJournal.getLong("updated_at", 0L)}"
-                val legacySources = legacyJournal.getString("source_uris", "").orEmpty()
-                    .lineSequence().filter { it.isNotBlank() }.toList()
+                val legacySourceJournal = legacyJournal.getString("source_uris", "").orEmpty()
+                val legacyCompletedJournal = legacyJournal.getString("completed_sources", "").orEmpty()
+                val legacySources = LocalFileOperationLegacyMigrationPolicy.completedSources(
+                    legacySourceJournal,
+                    legacyCompletedJournal,
+                )
                 val legacyTree = legacyJournal.getString("tree_uri", "").orEmpty()
-                if (legacySources.isNotEmpty() && legacyTree.isNotBlank()) {
+                if (legacySources != null && legacyTree.isNotBlank()) {
                     val store = LocalFileOperationStore(context)
                     store.ensureOperation(legacyId, LocalVideoCopyWorker.OPERATION_MOVE, legacyTree, legacySources)
-                    legacyJournal.getString("completed_sources", "").orEmpty()
-                        .lineSequence().filter { it.isNotBlank() }.forEach { source ->
-                            store.markSourceCompleted(legacyId, source, "Recovered copy")
-                        }
+                    legacySources.forEach { source ->
+                        // The legacy format did not persist destination names. This marker is
+                        // only used for an already-copied move awaiting source-delete approval.
+                        store.reserveDestinationName(legacyId, source, "Recovered copy")
+                        store.markSourceCompleted(legacyId, source, "Recovered copy")
+                    }
                     store.updateState(legacyId, "awaiting_delete_consent")
+                } else {
+                    // Never offer deletion when the old journal cannot prove every source
+                    // has a completed copy. Keep originals untouched and require a fresh copy.
+                    legacyJournal.edit()
+                        .putString("state", "interrupted")
+                        .putString("error", "Legacy move progress was incomplete or invalid; originals were kept.")
+                        .putLong("updated_at", System.currentTimeMillis())
+                        .apply()
                 }
             }
             // Reconcile journal entries with WorkManager after process death or a force-stop.

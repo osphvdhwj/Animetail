@@ -76,21 +76,10 @@ internal class LocalFileOperationStore(context: Context) :
         treeUri: String,
         sourceUris: List<String>,
     ) {
-        require(id.isNotBlank()) { "File operation ID cannot be blank." }
-        require(type in setOf(
-            LocalVideoCopyWorker.OPERATION_COPY,
-            LocalVideoCopyWorker.OPERATION_MOVE,
-        )) { "Unsupported local file operation type: $type" }
-        require(Uri.parse(treeUri).scheme == "content") {
-            "File operation destination must be a content URI."
+        require(LocalFileOperationRequest.isValid(treeUri, sourceUris, type, id)) {
+            "A file operation requires a valid ID, a content destination, a supported type, and unique content source URIs."
         }
-        require(sourceUris.isNotEmpty() && sourceUris.all { Uri.parse(it).scheme == "content" }) {
-            "A file operation must contain valid content source URIs."
-        }
-        val normalizedSources = sourceUris.distinct()
-        require(normalizedSources.size == sourceUris.size) {
-            "A file operation cannot contain duplicate source URIs."
-        }
+        val normalizedSources = sourceUris
         val serializedSources = normalizedSources.joinToString("\n")
         val now = System.currentTimeMillis()
         val db = writableDatabase

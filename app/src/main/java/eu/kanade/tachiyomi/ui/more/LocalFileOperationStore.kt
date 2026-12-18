@@ -390,7 +390,6 @@ internal class LocalFileOperationStore(context: Context) :
             }
             check(
                 journaled != null && LocalFileOperationCompletionPolicy.canMarkCompleted(
-                    alreadyCompleted = journaled.first == 1,
                     reservedName = journaled.second,
                     completedName = destinationName,
                 ),

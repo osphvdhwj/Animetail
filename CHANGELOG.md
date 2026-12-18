@@ -13,6 +13,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Improved
+- **SAF operation state consistency**: Disable folder navigation, type-filter changes, storage-root switching, and refresh while a document-provider mutation is active; keep active rename/create dialogs from being dismissed mid-operation.
 - **SAF single-item operations responsiveness**: Run folder creation and item renaming through the IO dispatcher, prevent overlapping document-provider mutations, and keep playback/navigation blocked only while the operation is active.
 - **SAF file operations responsiveness**: Run document-provider copy and move batches on the IO dispatcher, check cancellation between items, reject self/descendant destinations, and show in-progress feedback without blocking browser navigation.
 - **SAF operation exclusivity**: Prevent overlapping copy/move batches and block file selection or playback while a batch is running, avoiding stale selections and competing document-provider mutations.

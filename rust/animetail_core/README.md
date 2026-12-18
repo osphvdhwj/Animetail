@@ -103,3 +103,15 @@ Library filtering, sorting, and update-filter JNI exports are grouped in `src/jn
 ### Remaining JNI domain boundaries
 
 Reader operations, selection and download helpers, feed catalog filtering, sync and restore, startup and lifecycle decisions, storage naming, and deep-search/history helpers are isolated in focused modules under `src/jni_bridge/`. The modules preserve the existing `RustCoreEngine` JNI symbols; `rust/scripts/check_jni_parity.py` validates the complete recursive bridge tree.
+
+### EPUB package metadata
+
+EPUB ZIP/package discovery and XML serialization stay in Kotlin. The package XML
+string crosses JNI once; `local_media::epub_metadata` parses Dublin Core fields
+by namespace URI, applies the EPUB 3 `dcterms:modified` fallback, and normalizes
+explicit-offset ISO-8601 timestamps to epoch milliseconds. Text follows Jsoup
+`Element.text()` behavior by collapsing whitespace and trimming while retaining
+empty selected elements as empty strings. Malformed XML returns the JNI null
+sentinel; an absent or invalid date only produces a null date field. The source
+module reaches the Rust method through a source-api bridge so it does not depend
+on the app module.

@@ -256,13 +256,22 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
                     ?: error("Cannot write destination file.")
                 output.use { target ->
                     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                    var copiedBytes = 0L
+                    var lastProgressBytes = 0L
+                    setProgressAsync(workDataOf(KEY_CURRENT_BYTES to 0L, KEY_TOTAL_BYTES to (sourceSize ?: -1L), KEY_CURRENT_SOURCE to name))
                     while (true) {
                         if (isStopped) throw java.io.InterruptedIOException("File operation cancelled")
                         val count = source.read(buffer)
                         if (count < 0) break
                         target.write(buffer, 0, count)
+                        copiedBytes += count
+                        if (LocalFileOperationByteProgress.shouldReport(copiedBytes, lastProgressBytes)) {
+                            lastProgressBytes = copiedBytes
+                            setProgressAsync(workDataOf(KEY_CURRENT_BYTES to copiedBytes, KEY_TOTAL_BYTES to (sourceSize ?: -1L), KEY_CURRENT_SOURCE to name))
+                        }
                     }
                     target.flush()
+                    setProgressAsync(workDataOf(KEY_CURRENT_BYTES to copiedBytes, KEY_TOTAL_BYTES to (sourceSize ?: copiedBytes), KEY_CURRENT_SOURCE to name))
                 }
             } ?: error("Cannot read source file.")
             if (isStopped) throw java.io.InterruptedIOException("File operation cancelled")
@@ -394,6 +403,9 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
         const val KEY_SOURCE_URIS = "source_uris"
         const val KEY_COMPLETED = "completed"
         const val KEY_TOTAL = "total"
+        const val KEY_CURRENT_BYTES = "current_bytes"
+        const val KEY_TOTAL_BYTES = "total_bytes"
+        const val KEY_CURRENT_SOURCE = "current_source"
         const val KEY_ERROR = "error"
         const val KEY_OPERATION = "operation"
         const val KEY_OPERATION_ID = "operation_id"

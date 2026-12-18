@@ -4,6 +4,12 @@ package eu.kanade.tachiyomi.ui.more
 internal object LocalVideoMetadataPolicy {
     fun normalizeDimension(value: Int): Int = value.coerceAtLeast(0)
 
+    /** Converts MediaStore epoch seconds to milliseconds without accepting missing or overflowing values. */
+    fun dateAddedMillis(timestampSeconds: Long): Long? {
+        if (timestampSeconds <= 0L || timestampSeconds > Long.MAX_VALUE / 1000L) return null
+        return timestampSeconds * 1000L
+    }
+
     fun formatResolution(width: Int, height: Int): String {
         val safeWidth = normalizeDimension(width)
         val safeHeight = normalizeDimension(height)

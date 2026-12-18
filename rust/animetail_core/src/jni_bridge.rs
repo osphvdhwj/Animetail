@@ -9,6 +9,7 @@ mod sync_restore;
 mod feed_catalog;
 mod selection_ops;
 mod reader_ops;
+mod local_metadata;
 mod recognition;
 mod player_session;
 mod playback_controls;

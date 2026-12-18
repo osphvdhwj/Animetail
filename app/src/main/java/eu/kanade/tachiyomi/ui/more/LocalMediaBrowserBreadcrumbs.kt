@@ -37,7 +37,7 @@ internal fun LocalMediaBrowserBreadcrumbs(
                 val current = LocalMediaBrowserBreadcrumbPolicy.isCurrent(index, lastIndex)
                 InputChip(
                     selected = current,
-                    enabled = current || LocalMediaBrowserBreadcrumbPolicy.canNavigate(index, lastIndex, enabled),
+                    enabled = LocalMediaBrowserBreadcrumbPolicy.canNavigate(index, lastIndex, enabled),
                     onClick = { onNavigate(index) },
                     label = {
                         Text(

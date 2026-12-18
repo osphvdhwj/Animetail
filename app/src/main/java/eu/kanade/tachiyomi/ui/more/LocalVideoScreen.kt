@@ -1915,13 +1915,13 @@ object LocalVideoScreen : Screen() {
                                             style = MaterialTheme.typography.labelLarge,
                                             color = if (index == treeBreadcrumbs.lastIndex) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
                                             maxLines = 1,
-                                            modifier = Modifier.clickable { treePathIds = LocalMediaBrowserNavigation.toBreadcrumb(treePathIds, index); selectedTreeDocumentIds = emptySet() },
+                                            modifier = Modifier.clickable(enabled = !treeOperationInProgress) { treePathIds = LocalMediaBrowserNavigation.toBreadcrumb(treePathIds, index); selectedTreeDocumentIds = emptySet() },
                                         )
                                     }
                                 }
                                 Spacer(Modifier.weight(1f))
                                 Box {
-                                    TextButton(onClick = { treeTypeMenuExpanded = true }) {
+                                    TextButton(enabled = !treeOperationInProgress, onClick = { treeTypeMenuExpanded = true }) {
                                         Text(
                                             when (treeTypeFilter) {
                                                 "video" -> "Videos"
@@ -1937,13 +1937,14 @@ object LocalVideoScreen : Screen() {
                                         listOf("all" to "All types", "video" to "Videos", "audio" to "Audio", "image" to "Images", "documents" to "Documents", "other" to "Other").forEach { (key, label) ->
                                             DropdownMenuItem(
                                                 text = { Text(label) },
+                                                enabled = !treeOperationInProgress,
                                                 onClick = { treeTypeFilter = key; treeTypeMenuExpanded = false; selectedTreeDocumentIds = emptySet() },
                                             )
                                         }
                                     }
                                 }
-                                IconButton(onClick = { manageFolderPicker.launch(treeUri) }) { Icon(Icons.Outlined.FolderSpecial, contentDescription = "Change storage folder") }
-                                IconButton(onClick = { refreshKey++; selectedTreeDocumentIds = emptySet() }) { Icon(Icons.Outlined.Refresh, contentDescription = "Refresh files") }
+                                IconButton(enabled = !treeOperationInProgress, onClick = { manageFolderPicker.launch(treeUri) }) { Icon(Icons.Outlined.FolderSpecial, contentDescription = "Change storage folder") }
+                                IconButton(enabled = !treeOperationInProgress, onClick = { refreshKey++; selectedTreeDocumentIds = emptySet() }) { Icon(Icons.Outlined.Refresh, contentDescription = "Refresh files") }
                                 if (treeClipboardUris.isNotEmpty()) {
                                     TextButton(enabled = !treeOperationInProgress, onClick = { treePendingOperation = "paste" }) { Text("Paste ${treeClipboardUris.size}") }
                                     IconButton(enabled = !treeOperationInProgress, onClick = { treeClipboardUris = emptyList(); treeClipboardOperation = null; treeClipboardSourceParent = null; context.toast("Clipboard cleared") }) { Icon(Icons.Outlined.Close, contentDescription = "Clear clipboard") }
@@ -2116,7 +2117,7 @@ object LocalVideoScreen : Screen() {
                                 dismissButton = { TextButton(onClick = { treeDeleteDialogVisible = false }) { Text("Cancel") } },
                             )
                             if (treeCreateFolderDialogVisible) AlertDialog(
-                                onDismissRequest = { treeCreateFolderDialogVisible = false }, title = { Text("Create folder") },
+                                onDismissRequest = { if (!treeOperationInProgress) treeCreateFolderDialogVisible = false }, title = { Text("Create folder") },
                                 text = { OutlinedTextField(value = treeNameInput, onValueChange = { treeNameInput = it }, singleLine = true, label = { Text("Folder name") }) },
                                 confirmButton = { TextButton(enabled = treeNameInput.isNotBlank() && currentTreeParent != null && !treeOperationInProgress, onClick = {
                                     val parent = currentTreeParent
@@ -2143,10 +2144,10 @@ object LocalVideoScreen : Screen() {
                                         }
                                     }
                                 }) { Text(if (treeOperationInProgress) "Creating…" else "Create") } },
-                                dismissButton = { TextButton(onClick = { treeCreateFolderDialogVisible = false }) { Text("Cancel") } },
+                                dismissButton = { TextButton(enabled = !treeOperationInProgress, onClick = { treeCreateFolderDialogVisible = false }) { Text("Cancel") } },
                             )
                             if (treeRenameDialogVisible) AlertDialog(
-                                onDismissRequest = { treeRenameDialogVisible = false }, title = { Text("Rename item") },
+                                onDismissRequest = { if (!treeOperationInProgress) treeRenameDialogVisible = false }, title = { Text("Rename item") },
                                 text = { OutlinedTextField(value = treeNameInput, onValueChange = { treeNameInput = it }, singleLine = true, label = { Text("New name") }) },
                                 confirmButton = { TextButton(enabled = treeNameInput.isNotBlank() && selectedTreeEntries.size == 1 && !treeOperationInProgress, onClick = {
                                     val target = selectedTreeEntries.singleOrNull()?.uri
@@ -2174,7 +2175,7 @@ object LocalVideoScreen : Screen() {
                                         }
                                     }
                                 }) { Text(if (treeOperationInProgress) "Renaming…" else "Rename") } },
-                                dismissButton = { TextButton(onClick = { treeRenameDialogVisible = false }) { Text("Cancel") } },
+                                dismissButton = { TextButton(enabled = !treeOperationInProgress, onClick = { treeRenameDialogVisible = false }) { Text("Cancel") } },
                             )
                             if (treeDetailsDialogVisible) AlertDialog(
                                 onDismissRequest = { treeDetailsDialogVisible = false }, title = { Text("File details") },

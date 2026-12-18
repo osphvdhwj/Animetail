@@ -1509,6 +1509,7 @@ object LocalVideoScreen : Screen() {
                         onMove = { moveDialogVisible = true },
                         onPlaylist = { playlistDialogVisible = true },
                         onDelete = { deleteDialogVisible = true },
+                        onClearSelection = { selectedVideoUris = emptySet() },
                     )
                 } else {
                     LocalMediaBrowserBottomNavigation(
@@ -1527,7 +1528,7 @@ object LocalVideoScreen : Screen() {
             topBar = { behavior ->
                 AppBar(
                     title = when {
-                        selectedVideoUris.isNotEmpty() -> "${selectedVideoUris.size} selected"
+                        selectedVideoUris.isNotEmpty() -> LocalMediaBrowserUiPolicy.selectionLabel(selectedVideoUris.size)
                         selectedFolder != null -> selectedFolder!!
                         selectedPlaylist != null -> selectedPlaylist!!
                         selectedPage == LocalVideoPage.FOLDERS -> "Home"
@@ -2412,79 +2413,79 @@ object LocalVideoScreen : Screen() {
                                 )
                             }
                             items(savedPlaylists, key = { it.name }) { playlist ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.padding.large, vertical = MaterialTheme.padding.medium),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
-                                ) {
-                                    Column(
-                                        modifier = Modifier.weight(1f).clickable { selectedPlaylist = playlist.name; selectedPage = LocalVideoPage.LIBRARY },
-                                    ) {
-                                        Text(playlist.name, style = MaterialTheme.typography.titleMedium)
-                                        Text("${playlist.items.size} items", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                val availableCount = LocalVideoPlaylistPolicy.availableInStoredOrder(
+                                    playlist.items,
+                                    videos.orEmpty(),
+                                ) { it.uri.toString() }.size
+                                LocalMediaBrowserPlaylistRow(
+                                    name = playlist.name,
+                                    itemCount = playlist.items.size,
+                                    availableItemCount = availableCount,
+                                    canPlay = availableCount > 0,
+                                    onOpen = { selectedPlaylist = playlist.name; selectedPage = LocalVideoPage.LIBRARY },
+                                    onPlay = {
+                                        val available = LocalVideoPlaylistPolicy.availableInStoredOrder(
+                                            playlist.items,
+                                            videos.orEmpty(),
+                                        ) { it.uri.toString() }
+                                        val first = available.firstOrNull() ?: return@LocalMediaBrowserPlaylistRow
+                                        val queue = LocalVideoPlaybackQueue.build(
+                                            first.uri.toString(),
+                                            available.map { it.uri.toString() },
+                                            playerPreferences.localVideoPlayVisibleQueue().get(),
+                                        ).map(Uri::parse)
+                                        recordRecentLocalVideo(playerPreferences, first)
+                                        context.startActivity(PlayerActivity.newFileIntent(context, first.uri, first.title, queue))
+                                    },
+                                    onMore = {
+                                        selectedPlaylist = playlist.name
+                                        playlistMenuExpanded = true
+                                    },
+                                )
+                                Box {
+                                    IconButton(onClick = {
+                                        selectedPlaylist = playlist.name
+                                        playlistMenuExpanded = true
+                                    }) {
+                                        Icon(Icons.Outlined.MoreVert, contentDescription = "Playlist options")
                                     }
-                                    IconButton(
-                                        enabled = playlist.items.isNotEmpty(),
-                                        onClick = {
-                                            val available = LocalVideoPlaylistPolicy.availableInStoredOrder(
-                                                playlist.items,
-                                                videos.orEmpty(),
-                                            ) { it.uri.toString() }
-                                            val first = available.firstOrNull() ?: return@IconButton
-                                            val queue = LocalVideoPlaybackQueue.build(
-                                                first.uri.toString(),
-                                                available.map { it.uri.toString() },
-                                                playerPreferences.localVideoPlayVisibleQueue().get(),
-                                            ).map(Uri::parse)
-                                            recordRecentLocalVideo(playerPreferences, first)
-                                            context.startActivity(PlayerActivity.newFileIntent(context, first.uri, first.title, queue))
-                                        },
+                                    DropdownMenu(
+                                        expanded = playlistMenuExpanded,
+                                        onDismissRequest = { playlistMenuExpanded = false },
                                     ) {
-                                        Icon(Icons.Outlined.PlayArrow, contentDescription = "Play playlist")
-                                    }
-                                    Box {
-                                        IconButton(onClick = {
-                                            selectedPlaylist = playlist.name
-                                            playlistMenuExpanded = true
-                                        }) {
-                                            Icon(Icons.Outlined.MoreVert, contentDescription = "Playlist options")
-                                        }
-                                        DropdownMenu(
-                                            expanded = playlistMenuExpanded,
-                                            onDismissRequest = { playlistMenuExpanded = false },
-                                        ) {
-                                            DropdownMenuItem(
-                                                text = { Text(stringResource(TLMR.strings.local_video_edit_playlist)) },
-                                                onClick = {
-                                                    selectedPlaylist = playlist.name
-                                                    editingPlaylistUris = playlist.items.mapNotNull { saved ->
-                                                        videos.orEmpty().firstOrNull { it.uri == saved.uri }?.uri?.toString()
-                                                    }.toSet()
-                                                    removeUnavailablePlaylistItems = false
-                                                    playlistMenuExpanded = false
-                                                    playlistEditDialogVisible = true
-                                                },
-                                            )
-                                            DropdownMenuItem(
-                                                text = { Text(stringResource(TLMR.strings.local_video_rename_playlist)) },
-                                                onClick = {
-                                                    selectedPlaylist = playlist.name
-                                                    playlistName = playlist.name
-                                                    playlistMenuExpanded = false
-                                                    playlistRenameDialogVisible = true
-                                                },
-                                            )
-                                            DropdownMenuItem(
-                                                text = { Text(stringResource(TLMR.strings.local_video_delete_playlist)) },
-                                                onClick = {
-                                                    selectedPlaylist = playlist.name
-                                                    playlistMenuExpanded = false
-                                                    playlistDeleteDialogVisible = true
-                                                },
-                                            )
-                                        }
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(TLMR.strings.local_video_edit_playlist)) },
+                                            onClick = {
+                                                selectedPlaylist = playlist.name
+                                                editingPlaylistUris = playlist.items.mapNotNull { saved ->
+                                                    videos.orEmpty().firstOrNull { it.uri == saved.uri }?.uri?.toString()
+                                                }.toSet()
+                                                removeUnavailablePlaylistItems = false
+                                                playlistMenuExpanded = false
+                                                playlistEditDialogVisible = true
+                                            },
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(TLMR.strings.local_video_rename_playlist)) },
+                                            onClick = {
+                                                selectedPlaylist = playlist.name
+                                                playlistName = playlist.name
+                                                playlistMenuExpanded = false
+                                                playlistRenameDialogVisible = true
+                                            },
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(TLMR.strings.local_video_delete_playlist)) },
+                                            onClick = {
+                                                selectedPlaylist = playlist.name
+                                                playlistMenuExpanded = false
+                                                playlistDeleteDialogVisible = true
+                                            },
+                                        )
                                     }
                                 }
+                                }
+                            }
                             }
                             item {
                                 TextButton(onClick = { playlistName = ""; playlistDialogVisible = true }, modifier = Modifier.fillMaxWidth()) {
@@ -2501,6 +2502,15 @@ object LocalVideoScreen : Screen() {
                             } else {
                                 stringResource(TLMR.strings.local_video_no_matches)
                             },
+                            description = if (searchQuery.isBlank()) {
+                                "Videos on this device will appear here when they are available."
+                            } else {
+                                "Try another title or clear your search to see the full library."
+                            },
+                            actionLabel = if (searchQuery.isNotBlank()) "Clear search" else null,
+                            onAction = if (searchQuery.isNotBlank()) {
+                                { searchQuery = ""; searchVisible = false }
+                            } else null,
                         )
                     } else if (gridView) {
                         LazyVerticalGrid(

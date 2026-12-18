@@ -9,6 +9,7 @@ import kotlinx.coroutines.ensureActive
 internal data class LocalMediaBrowserDocumentOperationResult(
     val succeeded: Int,
     val failed: Int,
+    val failedSources: List<Uri> = emptyList(),
 )
 
 internal object LocalMediaBrowserDocumentOperations {
@@ -20,6 +21,7 @@ internal object LocalMediaBrowserDocumentOperations {
         require(sources.isNotEmpty()) { "Select at least one item." }
         var succeeded = 0
         var failed = 0
+        val failedSources = mutableListOf<Uri>()
         sources.forEach { source ->
             currentCoroutineContext().ensureActive()
             val result = runCatching {
@@ -34,9 +36,10 @@ internal object LocalMediaBrowserDocumentOperations {
                 val error = result.exceptionOrNull()
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 failed++
+                failedSources += source
             }
         }
-        return LocalMediaBrowserDocumentOperationResult(succeeded, failed)
+        return LocalMediaBrowserDocumentOperationResult(succeeded, failed, failedSources)
     }
 
     suspend fun execute(
@@ -55,6 +58,7 @@ internal object LocalMediaBrowserDocumentOperations {
 
         var succeeded = 0
         var failed = 0
+        val failedSources = mutableListOf<Uri>()
         sources.forEach { source ->
             currentCoroutineContext().ensureActive()
             val result = runCatching {
@@ -80,8 +84,9 @@ internal object LocalMediaBrowserDocumentOperations {
                 val error = result.exceptionOrNull()
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 failed++
+                failedSources += source
             }
         }
-        return LocalMediaBrowserDocumentOperationResult(succeeded, failed)
+        return LocalMediaBrowserDocumentOperationResult(succeeded, failed, failedSources)
     }
 }

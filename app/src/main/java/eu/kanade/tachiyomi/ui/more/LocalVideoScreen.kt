@@ -1539,10 +1539,7 @@ object LocalVideoScreen : Screen() {
                         selectedCount = selectedVideoUris.size,
                         renameSupported = selectedItem?.uri?.authority == MediaStore.AUTHORITY,
                     )
-                    val selectableVideoUris = videos.orEmpty()
-                        .filter { selectedFolder == null || selectedFolder == RECENT_FOLDER_FILTER || it.folderName == selectedFolder }
-                        .filter { it.title.contains(searchQuery, ignoreCase = true) }
-                        .map { it.uri.toString() }
+                    val selectableVideoUris = LocalMediaBrowserUiPolicy.visibleVideoUris(videos.orEmpty(), selectedFolder, searchQuery)
                     val allVisibleSelected = LocalMediaBrowserSelection.isAllSelected(
                         selectedVideoUris,
                         selectableVideoUris,
@@ -1729,25 +1726,30 @@ object LocalVideoScreen : Screen() {
                                         onClick = { moreMenuExpanded = false; selectedVideoUris = emptySet() },
                                     )
                                 }
-                                if (selectedVideoUris.isEmpty()) {
-                                    DropdownMenuItem(
-                                        text = { Text("Select all videos") },
-                                        leadingIcon = { Icon(Icons.Outlined.CheckCircle, contentDescription = null) },
-                                        onClick = {
-                                            moreMenuExpanded = false
-                                            selectedVideoUris = videos.orEmpty().mapTo(mutableSetOf()) { it.uri.toString() }
-                                        },
-                                    )
-                                } else {
-                                    DropdownMenuItem(
-                                        text = { Text("Invert selection") },
-                                        leadingIcon = { Icon(Icons.Outlined.SwapHoriz, contentDescription = null) },
-                                        onClick = {
-                                            moreMenuExpanded = false
-                                            val all = videos.orEmpty().map { it.uri.toString() }.toSet()
-                                            selectedVideoUris = all - selectedVideoUris
-                                        },
-                                    )
+                                val visibleVideoUris = LocalMediaBrowserUiPolicy.visibleVideoUris(
+                                    videos = videos.orEmpty(),
+                                    selectedFolder = selectedFolder,
+                                    searchQuery = searchQuery,
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Select all visible") },
+                                    leadingIcon = { Icon(Icons.Outlined.CheckCircle, contentDescription = null) },
+                                    enabled = visibleVideoUris.isNotEmpty() && !LocalMediaBrowserSelection.isAllSelected(selectedVideoUris, visibleVideoUris),
+                                    onClick = {
+                                        moreMenuExpanded = false
+                                        selectedVideoUris = selectedVideoUris + LocalMediaBrowserSelection.selectAll(visibleVideoUris)
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Invert visible selection") },
+                                    leadingIcon = { Icon(Icons.Outlined.SwapHoriz, contentDescription = null) },
+                                    enabled = visibleVideoUris.isNotEmpty(),
+                                    onClick = {
+                                        moreMenuExpanded = false
+                                        selectedVideoUris = LocalMediaBrowserSelection.invertSelection(selectedVideoUris, visibleVideoUris)
+                                    },
+                                )
+                                if (selectedVideoUris.isNotEmpty()) {
                                     DropdownMenuItem(
                                         text = { Text("Deselect all") },
                                         leadingIcon = { Icon(Icons.Outlined.Close, contentDescription = null) },

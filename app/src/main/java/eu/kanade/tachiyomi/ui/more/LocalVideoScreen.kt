@@ -1319,12 +1319,12 @@ object LocalVideoScreen : Screen() {
                 },
                 confirmButton = {
                     TextButton(
-                        enabled = editingPlaylistUris.isNotEmpty(),
                         onClick = {
                             val selectedItems = availableVideos.filter { it.uri.toString() in editingPlaylistUris }
                             val updatedItems = LocalVideoPlaylistPolicy.mergeSelection(
                                 activePlaylist.items,
                                 selectedItems,
+                                availableUris,
                                 removeUnavailablePlaylistItems,
                             ) { it.uri.toString() }
                             writeLocalMediaPlaylists(playerPreferences, savedPlaylists.map { if (it.name == activePlaylist.name) it.copy(items = updatedItems) else it })

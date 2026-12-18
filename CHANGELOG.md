@@ -12,6 +12,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Removed
+- Remove the unused Conscrypt Android dependency and its native debug-symbol packaging entry; rely on the platform TLS provider.
+
 - T1 (EPUB metadata → Rust) is complete; all CI gates pass except the source-already-formatted check, which is not enforceable until [Issue #10](https://github.com/osphvdhwj/Animetail/issues/10) lands.
 
 

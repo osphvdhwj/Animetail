@@ -102,7 +102,6 @@ android {
                 "libavfilter",
                 "libavformat",
                 "libavutil",
-                "libconscrypt_jni",
                 "libc++_shared",
                 "libffmpegkit_abidetect",
                 "libffmpegkit",
@@ -309,7 +308,6 @@ dependencies {
     // Networking
     implementation(libs.bundles.okhttp)
     implementation(libs.okio)
-    implementation(libs.conscrypt) // TLS 1.3 support for Android < 10
 
     // Data serialization (JSON, protobuf, xml)
     implementation(libs.bundles.serialization)

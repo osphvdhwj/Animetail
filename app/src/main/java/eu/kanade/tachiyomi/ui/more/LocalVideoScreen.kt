@@ -991,30 +991,35 @@ object LocalVideoScreen : Screen() {
                                     if (retryableOperation && operation.state != "needs_permission") {
                                         TextButton(onClick = {
                                             runCatching {
+                                                val retry = LocalFileOperationRetryPolicy.prepare(operation)
+                                                    ?: error("This operation record is invalid or cannot be retried.")
                                                 val request = OneTimeWorkRequestBuilder<LocalVideoCopyWorker>()
                                                     .setInputData(
                                                         LocalVideoCopyWorker.input(
-                                                            operation.treeUri,
-                                                            operation.sourceUris.lineSequence()
-                                                                .filter { it.isNotBlank() }.toList(),
-                                                            operation.type,
-                                                            operation.id,
+                                                            retry.treeUri,
+                                                            retry.sourceUris,
+                                                            retry.operation,
+                                                            retry.operationId,
                                                         ),
                                                     )
-                                                    .addTag("local-file-operation-${operation.id}")
+                                                    .addTag("local-file-operation-${retry.operationId}")
                                                     .build()
+                                                // Commit the queued state before enqueueing: a fast worker must
+                                                // never have its newer "running" state overwritten by this UI.
+                                                LocalFileOperationStore(context).updateState(retry.operationId, "queued")
                                                 WorkManager.getInstance(context).enqueueUniqueWork(
-                                                    "local-file-operation-${operation.id}",
+                                                    "local-file-operation-${retry.operationId}",
                                                     ExistingWorkPolicy.REPLACE,
                                                     request,
                                                 )
-                                                LocalFileOperationStore(context).updateState(operation.id, "queued")
                                             }.onFailure { error ->
-                                                LocalFileOperationStore(context).updateState(
-                                                    operation.id,
-                                                    "failed",
-                                                    error.message ?: "Could not retry operation",
-                                                )
+                                                runCatching {
+                                                    LocalFileOperationStore(context).updateState(
+                                                        operation.id,
+                                                        "failed",
+                                                        error.message ?: "Could not retry operation",
+                                                    )
+                                                }
                                                 context.toast("Could not retry: ${error.message ?: "unknown error"}")
                                             }
                                             operationsRefresh++

@@ -4,6 +4,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class ${name.replace(".kt","")} {
-    ${body}
+class LocalFileOperationLiveProgressZeroSizeTest {
+    @Test fun validatesAndFormatsProgress() {
+        val p = LocalFileOperationLiveProgress.create(12, 0, "a.bin")!!
+        assertTrue(p.summary.endsWith("12 B copied"))
+    }
 }

@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.more
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -23,23 +24,23 @@ internal fun LocalMediaBrowserCardStatusOverlay(
     modifier: Modifier = Modifier,
 ) {
     when (LocalMediaBrowserCardStatusPolicy.marker(selected, isFolder)) {
-        LocalMediaBrowserCardStatusPolicy.Marker.SELECTED -> Icon(
-            imageVector = Icons.Outlined.CheckCircle,
-            contentDescription = "Selected",
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = modifier.alignTopEnd().padding(8.dp).size(26.dp)
-                .background(MaterialTheme.colorScheme.surface, CircleShape),
-        )
-        LocalMediaBrowserCardStatusPolicy.Marker.FOLDER -> Icon(
-            imageVector = Icons.Outlined.FolderOpen,
-            contentDescription = "Folder",
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = modifier.alignTopEnd().padding(8.dp),
-        )
+        LocalMediaBrowserCardStatusPolicy.Marker.SELECTED -> Box(modifier.fillMaxSize()) {
+            Icon(
+                imageVector = Icons.Outlined.CheckCircle,
+                contentDescription = "Selected",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(26.dp)
+                    .background(MaterialTheme.colorScheme.surface, CircleShape),
+            )
+        }
+        LocalMediaBrowserCardStatusPolicy.Marker.FOLDER -> Box(modifier.fillMaxSize()) {
+            Icon(
+                imageVector = Icons.Outlined.FolderOpen,
+                contentDescription = "Folder",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+            )
+        }
         LocalMediaBrowserCardStatusPolicy.Marker.NONE -> Unit
     }
 }
-
-private fun Modifier.alignTopEnd(): Modifier = this.then(
-    Modifier,
-)

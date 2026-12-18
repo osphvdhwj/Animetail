@@ -315,9 +315,9 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         // The Android application is Rust-first: fail immediately rather than silently
         // executing Kotlin parity implementations when the native engine is unavailable.
         eu.kanade.tachiyomi.rust.RustCoreEngine.requireNative()
-        eu.kanade.tachiyomi.source.EpubMetadataParserBridge.install(
-            eu.kanade.tachiyomi.rust.RustCoreEngine::parseEpubMetadata,
-        )
+        eu.kanade.tachiyomi.source.EpubMetadataParserBridge.install { xml ->
+            eu.kanade.tachiyomi.rust.RustCoreEngine.parseEpubMetadata(xml)
+        }
 
         // Must run before the graph is built, since injecting dependencies initializes WebView and the
         // suffix can't be set once a provider exists in the process. Secondary processes die otherwise.

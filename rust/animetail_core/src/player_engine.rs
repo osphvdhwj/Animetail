@@ -528,7 +528,7 @@ pub fn evaluate_post_complete_decisions(
         -1
     };
     let should_dup = mark_dup_enabled as i32;
-    let can_dl_ahead = (download_ahead_amount > 0 && current_ep_idx + 1 < playlist_len) as i32;
+    let can_dl_ahead = (download_ahead_amount > 0 && current_ep_idx.saturating_add(1) < playlist_len) as i32;
     [should_track, delete_target, should_dup, can_dl_ahead]
 }
 
@@ -757,5 +757,21 @@ mod tests {
         assert_eq!(session_step_sleep_timer(sid, -1), 9);
         assert_eq!(session_toggle_ab_loop(sid, 5.0)[0], 1.0);
         assert!(destroy_session(sid));
+    }
+}
+
+#[cfg(test)]
+mod episode_index_overflow_tests {
+    use super::evaluate_post_complete_decisions;
+
+    #[test]
+    fn download_ahead_index_is_safe_at_maximum_valid_episode_index() {
+        // The largest valid index is i32::MAX - 1 because playlist_len is i32::MAX.
+        assert_eq!(
+            evaluate_post_complete_decisions(
+                i32::MAX - 1, i32::MAX, -1, 1, false, false, false, false, false,
+            ),
+            [0, -1, 0, 0]
+        );
     }
 }

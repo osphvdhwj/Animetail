@@ -12,6 +12,10 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Fixed
+- **Recents ordering**: The Recents destination and its Home shortcut now always sort by last-played time, independent of the library's selected sort mode. Library and playlist sorting continue to honor the user's chosen order.
+
+
 ### Improved
 - **MPV Extended-style browser navigation**: Rounded the primary Home/Recents/Playlists/Files navigation surface and added hierarchical system-back handling. Back now clears active selection first, then unwinds folder, playlist, or SAF directory navigation before leaving the browser.
 

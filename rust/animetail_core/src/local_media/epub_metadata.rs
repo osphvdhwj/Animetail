@@ -43,8 +43,7 @@ fn normalized_text(node: Node<'_, '_>) -> String {
             raw.push_str(value);
         }
     }
-    let normalized = raw.split_whitespace().collect::<Vec<_>>().join(" ");
-    normalized
+    raw.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 fn first_dc_text(document: &Document<'_>, local_name: &str) -> Option<String> {

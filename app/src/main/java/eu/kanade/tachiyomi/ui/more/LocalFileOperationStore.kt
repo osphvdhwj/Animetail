@@ -340,6 +340,34 @@ internal class LocalFileOperationStore(context: Context) :
     }
 
     @Synchronized
+    fun getOperation(id: String): Operation? {
+        if (id.isBlank()) return null
+        return readableDatabase.query(
+            "operations",
+            arrayOf("id", "type", "state", "tree_uri", "source_uris", "completed", "total", "error", "created_at", "updated_at"),
+            "id = ?",
+            arrayOf(id),
+            null,
+            null,
+            null,
+            "1",
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) null else Operation(
+                id = cursor.getString(0),
+                type = cursor.getString(1),
+                state = cursor.getString(2),
+                treeUri = cursor.getString(3),
+                sourceUris = cursor.getString(4),
+                completed = cursor.getInt(5),
+                total = cursor.getInt(6),
+                error = cursor.getString(7),
+                createdAt = cursor.getLong(8),
+                updatedAt = cursor.getLong(9),
+            )
+        }
+    }
+
+    @Synchronized
     fun getOperations(limit: Int = 100): List<Operation> {
         val result = mutableListOf<Operation>()
         readableDatabase.query(

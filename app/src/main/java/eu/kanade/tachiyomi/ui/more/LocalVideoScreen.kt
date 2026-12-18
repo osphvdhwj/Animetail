@@ -2443,12 +2443,6 @@ object LocalVideoScreen : Screen() {
                                     },
                                 )
                                 Box {
-                                    IconButton(onClick = {
-                                        selectedPlaylist = playlist.name
-                                        playlistMenuExpanded = true
-                                    }) {
-                                        Icon(Icons.Outlined.MoreVert, contentDescription = "Playlist options")
-                                    }
                                     DropdownMenu(
                                         expanded = playlistMenuExpanded,
                                         onDismissRequest = { playlistMenuExpanded = false },

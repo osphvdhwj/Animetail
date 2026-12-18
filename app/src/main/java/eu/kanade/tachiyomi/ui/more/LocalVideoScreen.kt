@@ -15,6 +15,7 @@ import android.text.format.DateUtils
 import android.text.format.Formatter
 import android.util.Size
 import dev.icerock.moko.resources.StringResource
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -319,7 +320,7 @@ private fun writeLocalMediaPlaylists(preferences: PlayerPreferences, playlists: 
     preferences.localVideoPlaylists().set(RustCoreEngine.normalizeLocalMediaPlaylists(encoded))
 }
 
-private enum class LocalVideoPage { LIBRARY, FOLDERS, PLAYLISTS, RECENT, FILES }
+internal enum class LocalVideoPage { LIBRARY, FOLDERS, PLAYLISTS, RECENT, FILES }
 
 private enum class LocalVideoSortOrder(val key: String, val label: String) {
     RECENT("recent", "Recently added"),
@@ -543,6 +544,34 @@ object LocalVideoScreen : Screen() {
         }
         var selectedFolder by rememberSaveable { mutableStateOf<String?>(null) }
         var selectedPage by rememberSaveable { mutableStateOf(LocalVideoPage.FOLDERS) }
+        val backAction = LocalMediaBrowserNavigationPolicy.backAction(
+            hasVideoSelection = selectedVideoUris.isNotEmpty(),
+            hasFileSelection = selectedTreeDocumentIds.isNotEmpty(),
+            page = selectedPage,
+            hasFolder = selectedFolder != null,
+            hasPlaylist = selectedPlaylist != null,
+            fileDepth = treePathIds.size,
+        )
+        BackHandler(enabled = backAction != LocalMediaBrowserNavigationPolicy.BackAction.EXIT_SCREEN) {
+            when (backAction) {
+                LocalMediaBrowserNavigationPolicy.BackAction.CLEAR_VIDEO_SELECTION -> selectedVideoUris = emptySet()
+                LocalMediaBrowserNavigationPolicy.BackAction.CLEAR_FILE_SELECTION -> selectedTreeDocumentIds = emptySet()
+                LocalMediaBrowserNavigationPolicy.BackAction.UP_FOLDER -> {
+                    selectedFolder = null
+                    selectedPage = LocalVideoPage.FOLDERS
+                }
+                LocalMediaBrowserNavigationPolicy.BackAction.UP_FILE_PATH -> treePathIds = LocalMediaBrowserNavigation.up(treePathIds)
+                LocalMediaBrowserNavigationPolicy.BackAction.RETURN_TO_FOLDERS -> {
+                    selectedPage = LocalVideoPage.FOLDERS
+                    treePathIds = treePathIds.take(1)
+                }
+                LocalMediaBrowserNavigationPolicy.BackAction.RETURN_TO_PLAYLISTS -> {
+                    selectedPlaylist = null
+                    selectedPage = LocalVideoPage.PLAYLISTS
+                }
+                LocalMediaBrowserNavigationPolicy.BackAction.EXIT_SCREEN -> navigator.pop()
+            }
+        }
         var sortOrder by rememberSaveable {
             mutableStateOf(
                 LocalVideoSortOrder.entries.firstOrNull { it.key == playerPreferences.localVideoSortOrder().get() }

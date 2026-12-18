@@ -23,12 +23,12 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
         val operation = inputData.getString(KEY_OPERATION) ?: OPERATION_COPY
         val operationId = inputData.getString(KEY_OPERATION_ID) ?: id.toString()
         // Reject malformed work before creating a journal entry or touching destination storage.
-        if (
-            treeUri.scheme != "content" ||
-            sources.isEmpty() ||
-            sources.any { it.scheme != "content" } ||
-            operation !in setOf(OPERATION_COPY, OPERATION_MOVE) ||
-            operationId.isBlank()
+        if (!LocalFileOperationRequest.isValid(
+                treeUri.toString(),
+                sources.map(Uri::toString),
+                operation,
+                operationId,
+            )
         ) return Result.failure()
         return try {
             val preferences = applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -42,7 +42,7 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
             val completedSources = operationStore.getCompletedSources(operationId)
             journal("running", completedSources.size, sources.size, null, treeUri.toString(), sources.joinToString("\n") { it.toString() }, operation)
             preferences.edit().putString("operation_id", operationId).commit()
-            setForegroundAsync(foregroundInfo(0, sources.size, "Preparing copy")).get()
+            setForegroundAsync(foregroundInfo(operation, 0, sources.size, LocalFileOperationNotification.preparing(operation))).get()
             val completed = mutableListOf<String>()
             for (source in sources) {
                 if (isStopped) return Result.retry()
@@ -70,7 +70,7 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
                         .commit(),
                 ) { "Could not persist local file operation progress." }
                 setProgressAsync(workDataOf(KEY_COMPLETED to completedSources.size, KEY_TOTAL to sources.size))
-                setForegroundAsync(foregroundInfo(completedSources.size, sources.size, destinationName)).get()
+                setForegroundAsync(foregroundInfo(operation, completedSources.size, sources.size, destinationName)).get()
             }
             journal(
                 if (operation == OPERATION_MOVE) "awaiting_delete_consent" else "completed",
@@ -125,15 +125,15 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
     private fun operationStoreCompletedCount(operationId: String): Int =
         LocalFileOperationStore(applicationContext).getCompletedSources(operationId).size
 
-    private fun foregroundInfo(done: Int, total: Int, current: String): ForegroundInfo {
+    private fun foregroundInfo(operation: String, done: Int, total: Int, current: String): ForegroundInfo {
         val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, "File operations", NotificationManager.IMPORTANCE_LOW))
         }
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle("Copying local videos")
-            .setContentText("$done of $total • $current")
+            .setContentTitle(LocalFileOperationNotification.title(operation))
+            .setContentText(LocalFileOperationNotification.progress(done, total, current))
             .setProgress(total, done, false)
             .setOngoing(true)
             .setOnlyAlertOnce(true)

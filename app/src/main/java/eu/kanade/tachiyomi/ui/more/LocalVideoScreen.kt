@@ -183,6 +183,12 @@ private data class LocalTreeEntry(
     val modifiedSeconds: Long,
 ) {
     val isDirectory: Boolean get() = mimeType == DocumentsContract.Document.MIME_TYPE_DIR
+    val displayType: String
+        get() = when {
+            isDirectory -> "Folder"
+            mimeType != "application/octet-stream" -> mimeType.substringAfter('/').substringBefore(';').uppercase().ifBlank { "File" }
+            else -> name.substringAfterLast('.', "").takeIf(String::isNotBlank)?.uppercase() ?: "File"
+        }
 }
 
 private fun queryLocalTreeDocumentName(resolver: ContentResolver, treeUri: Uri, documentId: String): String? =
@@ -2205,7 +2211,7 @@ object LocalVideoScreen : Screen() {
                                                             java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT).format(java.util.Date(it * 1000L))
                                                         }
                                                         val detail = buildList {
-                                                            add(if (entry.isDirectory) "Folder" else entry.mimeType.substringAfter('/').takeIf(String::isNotBlank)?.uppercase() ?: "File")
+                                                            add(entry.displayType)
                                                             if (playerPreferences.localVideoShowFileSize().get() && !entry.isDirectory && entry.sizeBytes > 0) {
                                                                 add(Formatter.formatShortFileSize(context, entry.sizeBytes))
                                                             }
@@ -2632,9 +2638,12 @@ object LocalVideoScreen : Screen() {
             Column(Modifier.padding(MaterialTheme.padding.small)) {
                 Text(entry.name, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val detail = buildList {
-                    add(if (entry.isDirectory) "Folder" else entry.mimeType.substringAfter('/').takeIf(String::isNotBlank)?.uppercase() ?: "File")
+                    add(entry.displayType)
                     if (Injekt.get<PlayerPreferences>().localVideoShowFileSize().get() && !entry.isDirectory && entry.sizeBytes > 0) {
                         add(Formatter.formatShortFileSize(LocalContext.current, entry.sizeBytes))
+                    }
+                    entry.modifiedSeconds.takeIf { it > 0L }?.let {
+                        add(java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT).format(java.util.Date(it * 1000L)))
                     }
                 }.joinToString(" • ")
                 Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

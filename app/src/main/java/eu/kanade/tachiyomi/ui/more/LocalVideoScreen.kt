@@ -2025,10 +2025,12 @@ object LocalVideoScreen : Screen() {
                                                         destinationDocumentId = currentDocumentId,
                                                     )
                                                 }
-                                                if (operation == "move" && result.failed == 0) {
-                                                    treeClipboardUris = emptyList()
-                                                    treeClipboardOperation = null
-                                                    treeClipboardSourceParent = null
+                                                if (operation == "move") {
+                                                    treeClipboardUris = result.failedSources.map(Uri::toString)
+                                                    if (treeClipboardUris.isEmpty()) {
+                                                        treeClipboardOperation = null
+                                                        treeClipboardSourceParent = null
+                                                    }
                                                 }
                                                 selectedTreeDocumentIds = emptySet()
                                                 refreshKey++

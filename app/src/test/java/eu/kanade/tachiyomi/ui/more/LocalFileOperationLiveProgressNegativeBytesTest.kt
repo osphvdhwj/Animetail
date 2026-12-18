@@ -5,6 +5,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-class ${name.replace(".kt","")} {
-    ${body}
+class LocalFileOperationLiveProgressNegativeBytesTest {
+    @Test fun validatesAndFormatsProgress() {
+        assertNull(LocalFileOperationLiveProgress.create(-1, 100, "a.bin"))
+    }
 }

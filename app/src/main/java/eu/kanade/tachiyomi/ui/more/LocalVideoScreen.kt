@@ -1640,23 +1640,17 @@ object LocalVideoScreen : Screen() {
                                 Text("$gridColumns columns")
                             }
                         }
-                        Box {
-                            IconButton(onClick = { sortMenuExpanded = true }) {
-                                Icon(Icons.Outlined.Sort, contentDescription = stringResource(TLMR.strings.local_video_sort))
-                            }
-                            DropdownMenu(expanded = sortMenuExpanded, onDismissRequest = { sortMenuExpanded = false }) {
-                                LocalVideoSortOrder.entries.forEach { order ->
-                                    DropdownMenuItem(
-                                        text = { Text(order.label) },
-                                        onClick = {
-                                            sortOrder = order
-                                            playerPreferences.localVideoSortOrder().set(order.key)
-                                            sortMenuExpanded = false
-                                        },
-                                    )
-                                }
-                            }
-                        }
+                        LocalMediaBrowserSortMenu(
+                            expanded = sortMenuExpanded,
+                            selectedOrder = sortOrder,
+                            onOpen = { sortMenuExpanded = true },
+                            onDismiss = { sortMenuExpanded = false },
+                            onSelect = { order ->
+                                sortOrder = order
+                                playerPreferences.localVideoSortOrder().set(order.key)
+                                sortMenuExpanded = false
+                            },
+                        )
                         }
                         var moreMenuExpanded by remember { mutableStateOf(false) }
                         Box {

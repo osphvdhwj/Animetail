@@ -304,8 +304,12 @@ private fun readLocalMediaPlaylists(encoded: String): List<LocalMediaPlaylist> =
     }.filter { it.name.isNotBlank() && it.items.isNotEmpty() }.toList()
 
 private fun writeLocalMediaPlaylists(preferences: PlayerPreferences, playlists: List<LocalMediaPlaylist>) {
-    val encoded = playlists.joinToString("\n") { playlist ->
-        "${Uri.encode(playlist.name)}|" + playlist.items.distinctBy { it.uri }.joinToString(";") {
+    val normalized = playlists
+        .filter { it.name.isNotBlank() }
+        .distinctBy { it.name.lowercase() }
+        .map { it.copy(items = LocalVideoPlaylistPolicy.deduplicateItems(it.items) { item -> item.uri.toString() }) }
+    val encoded = normalized.joinToString("\n") { playlist ->
+        "${Uri.encode(playlist.name)}|" + playlist.items.joinToString(";") {
             "${Uri.encode(it.uri.toString())},${Uri.encode(it.title)}"
         }
     }
@@ -1207,10 +1211,13 @@ object LocalVideoScreen : Screen() {
                             },
                         onClick = {
                             val newName = RustCoreEngine.normalizeLocalMediaPlaylistName(playlistName)
-                            writeLocalMediaPlaylists(
-                                playerPreferences,
-                                savedPlaylists.map { if (it.name == activePlaylist.name) it.copy(name = newName) else it },
-                            )
+                            val renamed = LocalVideoPlaylistPolicy.rename(
+                                savedPlaylists,
+                                activePlaylist.name,
+                                newName,
+                                { it.name },
+                            ) { playlist, name -> playlist.copy(name = name) } ?: return@TextButton
+                            writeLocalMediaPlaylists(playerPreferences, renamed)
                             selectedPlaylist = newName
                             playlistName = ""
                             playlistRenameDialogVisible = false
@@ -1234,7 +1241,7 @@ object LocalVideoScreen : Screen() {
                 confirmButton = {
                     TextButton(
                         onClick = {
-                            writeLocalMediaPlaylists(playerPreferences, savedPlaylists.filterNot { it.name == activePlaylist.name })
+                            writeLocalMediaPlaylists(playerPreferences, LocalVideoPlaylistPolicy.delete(savedPlaylists, activePlaylist.name) { it.name })
                             selectedPlaylist = null
                             playlistDeleteDialogVisible = false
                             refreshKey++
@@ -1337,8 +1344,10 @@ object LocalVideoScreen : Screen() {
                             val name = RustCoreEngine.normalizeLocalMediaPlaylistName(playlistName)
                             val selectedItems = if (selectedVideoUris.isEmpty()) videos.orEmpty() else
                                 videos.orEmpty().filter { it.uri.toString() in selectedVideoUris }
-                            val updated = savedPlaylists.filterNot { it.name.equals(name, ignoreCase = true) } +
-                                LocalMediaPlaylist(name, selectedItems)
+                            val updated = LocalVideoPlaylistPolicy.replace(
+                                savedPlaylists,
+                                LocalMediaPlaylist(name, selectedItems),
+                            ) { it.name }
                             writeLocalMediaPlaylists(playerPreferences, updated)
                             selectedPlaylist = name
                             selectedVideoUris = emptySet()
@@ -2112,9 +2121,10 @@ object LocalVideoScreen : Screen() {
                                     IconButton(
                                         enabled = playlist.items.isNotEmpty(),
                                         onClick = {
-                                            val available = playlist.items.mapNotNull { saved ->
-                                                videos.orEmpty().firstOrNull { it.uri == saved.uri }
-                                            }.distinctBy { it.uri }
+                                            val available = LocalVideoPlaylistPolicy.availableInStoredOrder(
+                                                playlist.items,
+                                                videos.orEmpty(),
+                                            ) { it.uri.toString() }
                                             val first = available.firstOrNull() ?: return@IconButton
                                             val queue = LocalVideoPlaybackQueue.build(
                                                 first.uri.toString(),

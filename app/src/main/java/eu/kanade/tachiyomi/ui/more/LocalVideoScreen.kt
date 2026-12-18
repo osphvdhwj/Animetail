@@ -631,6 +631,7 @@ object LocalVideoScreen : Screen() {
                                     ExistingWorkPolicy.REPLACE,
                                     request,
                                 )
+                                destinationChanged
                             }.onSuccess { destinationChanged ->
                                 context.toast(
                                     if (destinationChanged) {

@@ -446,7 +446,6 @@ object LocalVideoScreen : Screen() {
         var searchVisible by rememberSaveable { mutableStateOf(false) }
         var searchQuery by rememberSaveable { mutableStateOf("") }
         var treeTypeFilter by rememberSaveable { mutableStateOf("all") }
-        var treeTypeMenuExpanded by remember { mutableStateOf(false) }
         var gridView by rememberSaveable { mutableStateOf(playerPreferences.localVideoGridView().get()) }
         val libraryGridState = rememberLazyGridState()
         val libraryListState = rememberLazyListState()
@@ -1911,29 +1910,14 @@ object LocalVideoScreen : Screen() {
                                     }
                                 }
                                 Spacer(Modifier.weight(1f))
-                                Box {
-                                    TextButton(enabled = !treeOperationInProgress, onClick = { treeTypeMenuExpanded = true }) {
-                                        Text(
-                                            when (treeTypeFilter) {
-                                                "video" -> "Videos"
-                                                "audio" -> "Audio"
-                                                "image" -> "Images"
-                                                "documents" -> "Documents"
-                                                "other" -> "Other"
-                                                else -> "All types"
-                                            },
-                                        )
-                                    }
-                                    DropdownMenu(expanded = treeTypeMenuExpanded, onDismissRequest = { treeTypeMenuExpanded = false }) {
-                                        listOf("all" to "All types", "video" to "Videos", "audio" to "Audio", "image" to "Images", "documents" to "Documents", "other" to "Other").forEach { (key, label) ->
-                                            DropdownMenuItem(
-                                                text = { Text(label) },
-                                                enabled = !treeOperationInProgress,
-                                                onClick = { treeTypeFilter = key; treeTypeMenuExpanded = false; selectedTreeDocumentIds = emptySet() },
-                                            )
-                                        }
-                                    }
-                                }
+                                LocalMediaBrowserTypeFilterChips(
+                                    selectedFilter = treeTypeFilter,
+                                    enabled = !treeOperationInProgress,
+                                    onSelect = { filter ->
+                                        treeTypeFilter = filter
+                                        selectedTreeDocumentIds = emptySet()
+                                    },
+                                )
                                 IconButton(enabled = !treeOperationInProgress, onClick = { manageFolderPicker.launch(treeUri) }) { Icon(Icons.Outlined.FolderSpecial, contentDescription = "Change storage folder") }
                                 IconButton(enabled = !treeOperationInProgress, onClick = { refreshKey++; selectedTreeDocumentIds = emptySet() }) { Icon(Icons.Outlined.Refresh, contentDescription = "Refresh files") }
                                 if (treeClipboardUris.isNotEmpty()) {

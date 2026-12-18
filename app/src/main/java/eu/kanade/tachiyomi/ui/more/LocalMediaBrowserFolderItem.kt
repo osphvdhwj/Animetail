@@ -30,6 +30,7 @@ import tachiyomi.presentation.core.components.material.padding
 internal fun LocalMediaBrowserFolderItem(
     title: String,
     subtitle: String,
+    thumbnailBadge: String? = null,
     grid: Boolean,
     showThumbnail: Boolean,
     onClick: () -> Unit,
@@ -48,6 +49,12 @@ internal fun LocalMediaBrowserFolderItem(
                     contentAlignment = Alignment.Center,
                 ) {
                     if (showThumbnail) thumbnail(Modifier.fillMaxWidth()) else FolderIcon()
+                    if (thumbnailBadge != null) {
+                        FolderThumbnailBadge(
+                            label = thumbnailBadge,
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp),
+                        )
+                    }
                 }
                 Column(Modifier.padding(MaterialTheme.padding.medium), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -66,6 +73,12 @@ internal fun LocalMediaBrowserFolderItem(
                     contentAlignment = Alignment.Center,
                 ) {
                     if (showThumbnail) thumbnail(Modifier.size(56.dp)) else FolderIcon()
+                    if (thumbnailBadge != null) {
+                        FolderThumbnailBadge(
+                            label = thumbnailBadge,
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(3.dp),
+                        )
+                    }
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -84,5 +97,19 @@ private fun FolderIcon() {
         contentDescription = null,
         modifier = Modifier.size(36.dp),
         tint = MaterialTheme.colorScheme.primary,
+    )
+}
+
+@Composable
+private fun FolderThumbnailBadge(label: String, modifier: Modifier = Modifier) {
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 1,
+        modifier = modifier
+            .clip(MaterialTheme.shapes.extraSmall)
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f))
+            .padding(horizontal = 5.dp, vertical = 2.dp),
     )
 }

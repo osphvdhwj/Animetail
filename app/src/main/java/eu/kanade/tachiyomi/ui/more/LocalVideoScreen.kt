@@ -2427,14 +2427,16 @@ object LocalVideoScreen : Screen() {
                                         selectedPage = LocalVideoPage.LIBRARY
                                     },
                                     onPlay = {
-                                        val first = available.firstOrNull() ?: return@LocalMediaBrowserPlaylistRow
-                                        val queue = LocalVideoPlaybackQueue.build(
-                                            first.uri.toString(),
-                                            available.map { it.uri.toString() },
-                                            playerPreferences.localVideoPlayVisibleQueue().get(),
-                                        ).map(Uri::parse)
-                                        recordRecentLocalVideo(playerPreferences, first)
-                                        context.startActivity(PlayerActivity.newFileIntent(context, first.uri, first.title, queue))
+                                        val first = available.firstOrNull()
+                                        if (first != null) {
+                                            val queue = LocalVideoPlaybackQueue.build(
+                                                first.uri.toString(),
+                                                available.map { it.uri.toString() },
+                                                playerPreferences.localVideoPlayVisibleQueue().get(),
+                                            ).map(Uri::parse)
+                                            recordRecentLocalVideo(playerPreferences, first)
+                                            context.startActivity(PlayerActivity.newFileIntent(context, first.uri, first.title, queue))
+                                        }
                                     },
                                     onMore = {
                                         selectedPlaylist = playlist.name

@@ -454,6 +454,8 @@ object LocalVideoScreen : Screen() {
         var treeRenameDialogVisible by remember { mutableStateOf(false) }
         var treeCreateFolderDialogVisible by remember { mutableStateOf(false) }
         var treeDetailsDialogVisible by remember { mutableStateOf(false) }
+        var treeDeleteDialogVisible by remember { mutableStateOf(false) }
+        var treePendingOperation by remember { mutableStateOf<String?>(null) }
         var treeNameInput by rememberSaveable { mutableStateOf("") }
         var manageTreeUri by rememberSaveable { mutableStateOf(playerPreferences.localVideoManageTreeUri().get()) }
         var treePathIds by rememberSaveable { mutableStateOf(listOf(manageTreeUri.takeIf { it.isNotBlank() }?.let { runCatching { DocumentsContract.getTreeDocumentId(it.toUri()) }.getOrNull() }.orEmpty()).filter { it.isNotBlank() }) }
@@ -1760,28 +1762,28 @@ object LocalVideoScreen : Screen() {
                                     IconButton(onClick = { treeActionMenuExpanded = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = "File actions") }
                                     DropdownMenu(expanded = treeActionMenuExpanded, onDismissRequest = { treeActionMenuExpanded = false }) {
                                         DropdownMenuItem(text = { Text("Rename") }, leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) }, enabled = selectedTreeEntries.size == 1, onClick = { treeActionMenuExpanded = false; treeNameInput = selectedTreeEntries.firstOrNull()?.name.orEmpty(); treeRenameDialogVisible = true })
-                                        DropdownMenuItem(text = { Text("Copy into selected folder") }, leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) }, enabled = selectedTreeEntries.any { it.isDirectory } && selectedTreeEntries.any { !it.isDirectory }, onClick = {
-                                            treeActionMenuExpanded = false
-                                            val destinationFolder = selectedTreeEntries.first { it.isDirectory }
-                                            val sources = selectedTreeEntries.filter { !it.isDirectory }
-                                            runCatching { sources.forEach { DocumentsContract.copyDocument(context.contentResolver, it.uri, destinationFolder.uri) } }
-                                                .onSuccess { context.toast("Copied into ${destinationFolder.name}"); selectedTreeDocumentIds = emptySet(); refreshKey++ }
-                                                .onFailure { context.toast("Storage provider does not support copying these items") }
-                                        })
-                                        DropdownMenuItem(text = { Text("Move into selected folder") }, leadingIcon = { Icon(Icons.Outlined.DriveFileMove, contentDescription = null) }, enabled = selectedTreeEntries.any { it.isDirectory } && selectedTreeEntries.any { !it.isDirectory }, onClick = {
-                                            treeActionMenuExpanded = false
-                                            val destinationFolder = selectedTreeEntries.first { it.isDirectory }
-                                            val sources = selectedTreeEntries.filter { !it.isDirectory }
-                                            runCatching { sources.forEach { DocumentsContract.moveDocument(context.contentResolver, it.uri, currentTreeParent!!, destinationFolder.uri) } }
-                                                .onSuccess { context.toast("Moved into ${destinationFolder.name}"); selectedTreeDocumentIds = emptySet(); refreshKey++ }
-                                                .onFailure { context.toast("Storage provider does not support moving these items") }
-                                        })
+                                        val destinationFolders = selectedTreeEntries.filter { it.isDirectory }
+                                        val operationSources = selectedTreeEntries.filterNot { it.isDirectory }
+                                        val validDestination = destinationFolders.size == 1 &&
+                                            operationSources.isNotEmpty() &&
+                                            operationSources.none { it.documentId == destinationFolders.single().documentId } &&
+                                            operationSources.none { it.documentId.startsWith(destinationFolders.single().documentId + "/") }
+                                        DropdownMenuItem(
+                                            text = { Text("Copy files into selected folder") },
+                                            leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) },
+                                            enabled = validDestination,
+                                            onClick = { treeActionMenuExpanded = false; treePendingOperation = "copy" },
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("Move files into selected folder") },
+                                            leadingIcon = { Icon(Icons.Outlined.DriveFileMove, contentDescription = null) },
+                                            enabled = validDestination,
+                                            onClick = { treeActionMenuExpanded = false; treePendingOperation = "move" },
+                                        )
                                         DropdownMenuItem(text = { Text("Details") }, leadingIcon = { Icon(Icons.Outlined.Info, contentDescription = null) }, onClick = { treeActionMenuExpanded = false; treeDetailsDialogVisible = true })
                                         DropdownMenuItem(text = { Text("Delete") }, leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) }, onClick = {
                                             treeActionMenuExpanded = false
-                                            runCatching { selectedTreeEntries.forEach { DocumentsContract.deleteDocument(context.contentResolver, it.uri) } }
-                                                .onSuccess { context.toast("Deleted selected items"); selectedTreeDocumentIds = emptySet(); refreshKey++ }
-                                                .onFailure { context.toast("Could not delete selected items") }
+                                            treeDeleteDialogVisible = true
                                         })
                                         DropdownMenuItem(text = { Text("Select all") }, leadingIcon = { Icon(Icons.Outlined.CheckCircle, contentDescription = null) }, onClick = { treeActionMenuExpanded = false; selectedTreeDocumentIds = treeEntries.orEmpty().mapTo(mutableSetOf()) { it.documentId } })
                                         DropdownMenuItem(text = { Text("Clear selection") }, leadingIcon = { Icon(Icons.Outlined.Close, contentDescription = null) }, onClick = { treeActionMenuExpanded = false; selectedTreeDocumentIds = emptySet() })
@@ -1789,6 +1791,56 @@ object LocalVideoScreen : Screen() {
                                 }
                             }
                             if (selectedTreeDocumentIds.isNotEmpty()) Text("${selectedTreeDocumentIds.size} selected", modifier = Modifier.padding(horizontal = MaterialTheme.padding.medium), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            if (treePendingOperation != null) AlertDialog(
+                                onDismissRequest = { treePendingOperation = null },
+                                title = { Text(if (treePendingOperation == "move") "Move selected files?" else "Copy selected files?") },
+                                text = { Text("${operationSources.size} file(s) will be ${if (treePendingOperation == "move") "moved" else "copied"} into ${destinationFolders.firstOrNull()?.name.orEmpty()}. Folders are not included as sources.") },
+                                confirmButton = { TextButton(onClick = {
+                                    val destination = destinationFolders.singleOrNull()
+                                    val sources = operationSources.toList()
+                                    val operation = treePendingOperation
+                                    treePendingOperation = null
+                                    if (destination == null || currentTreeParent == null || operation == null) {
+                                        context.toast("Choose exactly one destination folder and at least one file")
+                                    } else {
+                                        var succeeded = 0
+                                        var failed = 0
+                                        sources.forEach { source ->
+                                            val result = runCatching {
+                                                if (operation == "move") {
+                                                    DocumentsContract.moveDocument(context.contentResolver, source.uri, currentTreeParent, destination.uri)
+                                                        ?: error("Move is not supported for ${source.name}")
+                                                } else {
+                                                    DocumentsContract.copyDocument(context.contentResolver, source.uri, destination.uri)
+                                                        ?: error("Copy is not supported for ${source.name}")
+                                                }
+                                            }
+                                            if (result.isSuccess) succeeded++ else failed++
+                                        }
+                                        selectedTreeDocumentIds = emptySet()
+                                        refreshKey++
+                                        context.toast("${if (operation == "move") "Moved" else "Copied"} $succeeded of ${sources.size} files" + if (failed > 0) " ($failed failed)" else "")
+                                    }
+                                }) { Text(if (treePendingOperation == "move") "Move" else "Copy") } },
+                                dismissButton = { TextButton(onClick = { treePendingOperation = null }) { Text("Cancel") } },
+                            )
+                            if (treeDeleteDialogVisible) AlertDialog(
+                                onDismissRequest = { treeDeleteDialogVisible = false },
+                                title = { Text("Delete ${selectedTreeEntries.size} item(s)?") },
+                                text = { Text("This permanently deletes the selected files and folders. This action cannot be undone.") },
+                                confirmButton = { TextButton(onClick = {
+                                    treeDeleteDialogVisible = false
+                                    var deleted = 0
+                                    var failed = 0
+                                    selectedTreeEntries.toList().forEach { entry ->
+                                        if (runCatching { DocumentsContract.deleteDocument(context.contentResolver, entry.uri) }.getOrDefault(false)) deleted++ else failed++
+                                    }
+                                    selectedTreeDocumentIds = emptySet()
+                                    refreshKey++
+                                    context.toast("Deleted $deleted of ${selectedTreeEntries.size} items" + if (failed > 0) " ($failed failed)" else "")
+                                }) { Text("Delete") } },
+                                dismissButton = { TextButton(onClick = { treeDeleteDialogVisible = false }) { Text("Cancel") } },
+                            )
                             if (treeCreateFolderDialogVisible) AlertDialog(
                                 onDismissRequest = { treeCreateFolderDialogVisible = false }, title = { Text("Create folder") },
                                 text = { OutlinedTextField(value = treeNameInput, onValueChange = { treeNameInput = it }, singleLine = true, label = { Text("Folder name") }) },

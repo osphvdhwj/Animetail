@@ -2660,9 +2660,24 @@ object LocalVideoScreen : Screen() {
                 null
             } else {
                 withContext(Dispatchers.IO) {
-                    LocalVideoThumbnailCache.get(entry.uri, 320, 180) ?: runCatching {
-                        context.contentResolver.loadThumbnail(entry.uri, Size(320, 180), null)
-                    }.getOrNull()?.also { LocalVideoThumbnailCache.put(entry.uri, 320, 180, it) }
+                    LocalVideoThumbnailCache.get(entry.uri, 320, 180) ?: try {
+                        context.contentResolver.loadThumbnail(
+                            entry.uri,
+                            Size(
+                                LocalVideoThumbnailPolicy.normalizeDimension(320),
+                                LocalVideoThumbnailPolicy.normalizeDimension(180),
+                            ),
+                            null,
+                        ).also { bitmap ->
+                            if (!bitmap.isRecycled) {
+                                LocalVideoThumbnailCache.put(entry.uri, 320, 180, bitmap)
+                            }
+                        }
+                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        null
+                    }
                 }
             }
         }

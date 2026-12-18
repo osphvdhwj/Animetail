@@ -49,6 +49,7 @@ fn normalized_text(node: Node<'_, '_>) -> Option<String> {
 
 fn first_dc_text(document: &Document<'_>, local_name: &str) -> Option<String> {
     document
+        .root()
         .descendants()
         .find(|node| {
             node.is_element()

@@ -202,7 +202,7 @@ mod tests {
     #[test]
     fn parses_epub3_modified_fallback() {
         let xml = format!(r#"<package xmlns="{OPF}" xmlns:dc="{DC}"><metadata><dc:title>Book</dc:title><meta property="dcterms:modified">2023-01-02T03:04:05Z</meta></metadata></package>"#);
-        assert_eq!(parse_epub_metadata(&xml).expect("valid fixture").date_epoch_millis, Some(1_672_630_645_000));
+        assert_eq!(parse_epub_metadata(&xml).expect("valid fixture").date_epoch_millis, Some(1_672_628_645_000));
     }
 
     #[test]
@@ -233,7 +233,7 @@ mod tests {
 
     #[test]
     fn parses_z_date() {
-        assert_eq!(parse_date_epoch_millis("2023-01-02T03:04:05Z"), Some(1_672_630_645_000));
+        assert_eq!(parse_date_epoch_millis("2023-01-02T03:04:05Z"), Some(1_672_628_645_000));
     }
 
     #[test]
@@ -263,7 +263,7 @@ mod tests {
 
     #[test]
     fn parses_fractional_seconds() {
-        assert_eq!(parse_date_epoch_millis("2023-01-02T03:04:05.123Z"), Some(1_672_630_645_123));
+        assert_eq!(parse_date_epoch_millis("2023-01-02T03:04:05.123Z"), Some(1_672_628_645_123));
     }
 
     #[test]

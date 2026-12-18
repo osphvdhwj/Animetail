@@ -5,10 +5,10 @@ import org.junit.Test
 
 class LocalFileOperationProgressTest {
     @Test fun fractionIsClampedAndSafeForEmptyOperations() {
-        assertEquals(0f, LocalFileOperationProgress.fraction(0, 0))
-        assertEquals(0f, LocalFileOperationProgress.fraction(-3, 10))
-        assertEquals(1f, LocalFileOperationProgress.fraction(12, 10))
-        assertEquals(0.5f, LocalFileOperationProgress.fraction(2, 4))
+        assertEquals(0f, LocalFileOperationProgress.fraction(0, 0), 0.0001f)
+        assertEquals(0f, LocalFileOperationProgress.fraction(-3, 10), 0.0001f)
+        assertEquals(1f, LocalFileOperationProgress.fraction(12, 10), 0.0001f)
+        assertEquals(0.5f, LocalFileOperationProgress.fraction(2, 4), 0.0001f)
     }
 
     @Test fun summaryNeverDisplaysNegativeOrOverTotalCompletion() {

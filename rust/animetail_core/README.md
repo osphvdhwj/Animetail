@@ -100,6 +100,10 @@ Stateless playback configuration, gesture calculations, playlist selection, and 
 Library filtering, sorting, and update-filter JNI exports are grouped in `src/jni_bridge/library.rs`. This keeps library-specific JNI conversion and dispatch code separate from the bridge entry point while preserving the Kotlin native method names and Rust library-domain implementation.
 
 
+### JNI parity verification
+
+Canonical JNI parity command (used by CI): `python3 rust/scripts/check_jni_parity.py`.
+
 ### Remaining JNI domain boundaries
 
 Reader operations, selection and download helpers, feed catalog filtering, sync and restore, startup and lifecycle decisions, storage naming, and deep-search/history helpers are isolated in focused modules under `src/jni_bridge/`. The modules preserve the existing `RustCoreEngine` JNI symbols; `rust/scripts/check_jni_parity.py` validates the complete recursive bridge tree.

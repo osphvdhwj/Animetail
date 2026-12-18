@@ -182,15 +182,18 @@ private data class LocalTreeEntry(
     val isDirectory: Boolean get() = mimeType == DocumentsContract.Document.MIME_TYPE_DIR
 }
 
-private fun queryLocalTreeDocumentName(resolver: ContentResolver, treeUri: Uri, documentId: String): String? {
-    val documentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId)
-    return runCatching {
-        resolver.query(documentUri, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { cursor ->
-            val nameColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-            if (cursor.moveToFirst() && nameColumn >= 0 && !cursor.isNull(nameColumn)) cursor.getString(nameColumn) else null
-        }
-    }.getOrNull()
-}
+private fun queryLocalTreeDocumentName(resolver: ContentResolver, treeUri: Uri, documentId: String): String? =
+    LocalMediaBrowserBreadcrumbCache.getOrLoad(treeUri.toString(), documentId) {
+        val documentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId)
+        runCatching {
+            resolver.query(documentUri, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { cursor ->
+                val nameColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                if (cursor.moveToFirst() && nameColumn >= 0 && !cursor.isNull(nameColumn)) {
+                    cursor.getString(nameColumn)?.takeIf(String::isNotBlank)
+                } else null
+            }
+        }.getOrNull()
+    }
 
 private suspend fun queryLocalTreeEntries(
     resolver: ContentResolver,

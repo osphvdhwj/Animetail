@@ -37,6 +37,11 @@ object PlayerSettingsLocalMediaScreen : Screen(), SearchableSettings {
                         title = stringResource(TLMR.strings.local_video_resume_playback),
                     ),
                     Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.localVideoPlayVisibleQueue(),
+                        title = "Queue remaining visible videos",
+                        subtitle = "When opening a video, continue through the current playlist, folder, or filtered library order.",
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
                         preference = preferences.localVideoShowThumbnails(),
                         title = "Show video thumbnails",
                         subtitle = "Display video preview images in the library and folder cards.",

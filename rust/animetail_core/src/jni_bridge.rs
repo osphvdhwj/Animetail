@@ -10,6 +10,7 @@ mod feed_catalog;
 mod selection_ops;
 mod reader_ops;
 mod local_metadata;
+mod local_format;
 mod recognition;
 mod player_session;
 mod playback_controls;

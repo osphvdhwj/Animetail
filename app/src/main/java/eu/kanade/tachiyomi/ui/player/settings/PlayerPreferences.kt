@@ -103,6 +103,7 @@ class PlayerPreferences(
     fun localVideoResumePositions() = preferenceStore.getString("pref_local_video_resume_positions", "")
     fun localVideoResumePlaybackEnabled() = preferenceStore.getBoolean("pref_local_video_resume_playback_enabled", true)
     fun localVideoPlaybackQueue() = preferenceStore.getString("pref_local_video_playback_queue", "")
+    fun localVideoPlayVisibleQueue() = preferenceStore.getBoolean("pref_local_video_play_visible_queue", true)
     fun localVideoManageTreeUri() = preferenceStore.getString("pref_local_video_manage_tree_uri", "")
     fun localVideoShowThumbnails() = preferenceStore.getBoolean("pref_local_video_show_thumbnails", true)
     fun localVideoShowFileSize() = preferenceStore.getBoolean("pref_local_video_show_file_size", true)

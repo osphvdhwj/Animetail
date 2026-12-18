@@ -1729,9 +1729,11 @@ object LocalVideoScreen : Screen() {
                             selectedPlaylistItems.mapNotNull { saved -> videos.orEmpty().firstOrNull { it.uri == saved.uri } }
                         else -> videos.orEmpty()
                     }
+                    val preparedVideoSearch = remember(searchQuery) { LocalVideoLibraryQuery.prepare(searchQuery) }
+                    val preparedFileSearch = remember(searchQuery) { LocalMediaBrowserQuery.prepare(searchQuery) }
                     val visibleVideos = LocalVideoLibrarySort.sort(
                         sourceVideos.filter { selectedPlaylist != null || selectedFolder == null || selectedFolder == RECENT_FOLDER_FILTER || it.folderName == selectedFolder }
-                            .filter { LocalVideoLibraryQuery.matches(searchQuery, it.title, it.folderName) },
+                            .filter { preparedVideoSearch.matches(it.title, it.folderName) },
                         sortOrder.key,
                         LocalVideoItem::title,
                         LocalVideoItem::durationMs,
@@ -1763,7 +1765,7 @@ object LocalVideoScreen : Screen() {
                                 LocalMediaBrowserFilter.matches(treeTypeFilter, entry.mimeType, entry.isDirectory)
                             }
                             .filter { entry ->
-                                LocalMediaBrowserQuery.matches(searchQuery, entry.name, entry.mimeType, entry.isDirectory)
+                                preparedFileSearch.matches(entry.name, entry.mimeType, entry.isDirectory)
                             }
                             .toList()
                             .let { entries ->

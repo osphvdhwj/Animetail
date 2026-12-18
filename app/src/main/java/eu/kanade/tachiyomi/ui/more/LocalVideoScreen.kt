@@ -21,6 +21,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -49,6 +50,7 @@ import eu.kanade.presentation.design.DS
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DriveFileMove
 import androidx.compose.material.icons.outlined.Edit
@@ -1605,7 +1607,14 @@ object LocalVideoScreen : Screen() {
                     modifier = Modifier.secondaryItemAlpha(),
                 )
             }
-            Checkbox(checked = selected, onCheckedChange = { onSelect() })
+            if (selected) {
+                Icon(
+                    imageVector = Icons.Outlined.CheckCircle,
+                    contentDescription = "Selected",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(26.dp),
+                )
+            }
         }
     }
 
@@ -1624,12 +1633,20 @@ object LocalVideoScreen : Screen() {
                 onLongClick = onSelect,
             ),
         ) {
-            VideoThumbnail(video = video, modifier = Modifier.fillMaxWidth().height(112.dp))
-            Column(Modifier.padding(MaterialTheme.padding.small)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(video.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Checkbox(checked = selected, onCheckedChange = { onSelect() })
+            Box {
+                VideoThumbnail(video = video, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+                if (selected) {
+                    Icon(
+                        imageVector = Icons.Outlined.CheckCircle,
+                        contentDescription = "Selected",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(28.dp)
+                            .background(MaterialTheme.colorScheme.surface, DS.radiusFull),
+                    )
                 }
+            }
+            Column(Modifier.padding(MaterialTheme.padding.medium)) {
+                Text(video.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(2.dp))
                 Text(
                     listOfNotNull(

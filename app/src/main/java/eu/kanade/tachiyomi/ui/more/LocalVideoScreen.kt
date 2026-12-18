@@ -35,6 +35,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -191,6 +193,16 @@ private data class LocalTreeEntry(
     val modifiedSeconds: Long,
 ) {
     val isDirectory: Boolean get() = mimeType == DocumentsContract.Document.MIME_TYPE_DIR
+}
+
+private fun queryLocalTreeDocumentName(resolver: ContentResolver, treeUri: Uri, documentId: String): String? {
+    val documentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId)
+    return runCatching {
+        resolver.query(documentUri, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { cursor ->
+            val nameColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+            if (cursor.moveToFirst() && nameColumn >= 0 && !cursor.isNull(nameColumn)) cursor.getString(nameColumn) else null
+        }
+    }.getOrNull()
 }
 
 private fun queryLocalTreeEntries(
@@ -1695,6 +1707,13 @@ object LocalVideoScreen : Screen() {
                     if (selectedPage == LocalVideoPage.FILES) {
                         val treeUri = manageTreeUri.takeIf { it.isNotBlank() }?.toUri()
                         val currentDocumentId = treePathIds.lastOrNull()
+                        val treeBreadcrumbs by produceState<List<Pair<String, String>>>(emptyList(), treeUri, treePathIds) {
+                            value = if (treeUri == null) emptyList() else withContext(Dispatchers.IO) {
+                                treePathIds.mapIndexed { index, documentId ->
+                                    documentId to (queryLocalTreeDocumentName(context.contentResolver, treeUri, documentId) ?: if (index == 0) "Storage" else "Folder")
+                                }
+                            }
+                        }
                         val treeEntries by produceState<List<LocalTreeEntry>?>(null, treeUri, currentDocumentId, refreshKey) {
                             value = if (treeUri == null || currentDocumentId == null) emptyList() else withContext(Dispatchers.IO) {
                                 runCatching {
@@ -1708,9 +1727,22 @@ object LocalVideoScreen : Screen() {
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
                             ) {
-                                Text("Storage", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                                Text("›", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(treePathIds.size.let { if (it <= 1) "Root" else "Folder level $it" }, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Row(
+                                    modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+                                ) {
+                                    treeBreadcrumbs.forEachIndexed { index, (documentId, name) ->
+                                        if (index > 0) Text("›", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(
+                                            text = name,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = if (index == treeBreadcrumbs.lastIndex) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
+                                            maxLines = 1,
+                                            modifier = Modifier.clickable { treePathIds = treePathIds.take(index + 1) },
+                                        )
+                                    }
+                                }
                                 Spacer(Modifier.weight(1f))
                                 IconButton(onClick = { manageFolderPicker.launch(treeUri) }) { Icon(Icons.Outlined.FolderSpecial, contentDescription = "Change storage folder") }
                                 IconButton(onClick = { refreshKey++ }) { Icon(Icons.Outlined.Refresh, contentDescription = "Refresh files") }

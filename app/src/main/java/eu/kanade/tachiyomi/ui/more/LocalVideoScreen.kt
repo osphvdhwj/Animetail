@@ -1615,7 +1615,7 @@ object LocalVideoScreen : Screen() {
                 )
             }
             when {
-                !hasPermission -> {
+                !hasPermission && selectedPage != LocalVideoPage.FILES -> {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -1646,7 +1646,7 @@ object LocalVideoScreen : Screen() {
                     LoadingScreen()
                 }
 
-                videos!!.isEmpty() && selectedFolder != RECENT_FOLDER_FILTER -> {
+                videos!!.isEmpty() && selectedFolder != RECENT_FOLDER_FILTER && selectedPage != LocalVideoPage.FILES -> {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -1737,12 +1737,6 @@ object LocalVideoScreen : Screen() {
                                                         runCatching { context.startActivity(PlayerActivity.newFileIntent(context, entry.uri, entry.name)) }
                                                             .onFailure { context.toast("Could not open this media file") }
                                                     } else context.toast("This file type cannot be played in Animetail")
-                                                },
-                                                onLongClick = {
-                                                    if (entry.mimeType.startsWith("video/") || entry.mimeType.startsWith("audio/")) {
-                                                        selectedVideoUris = setOf(entry.uri.toString())
-                                                        context.toast("File selected")
-                                                    }
                                                 },
                                             ).padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small),
                                             verticalAlignment = Alignment.CenterVertically,
@@ -2069,6 +2063,7 @@ object LocalVideoSettingsScreen : Screen() {
         var showFileSize by remember { mutableStateOf(preferences.localVideoShowFileSize().get()) }
         var showDuration by remember { mutableStateOf(preferences.localVideoShowDuration().get()) }
         var showFolderPath by remember { mutableStateOf(preferences.localVideoShowFolderPath().get()) }
+        var hideDotFolders by remember { mutableStateOf(preferences.localVideoHideDotFolders().get()) }
         var resumePlayback by remember { mutableStateOf(preferences.localVideoResumePlaybackEnabled().get()) }
         var gridView by remember { mutableStateOf(preferences.localVideoGridView().get()) }
         var gridColumns by remember { mutableStateOf(preferences.localVideoGridColumns().get().coerceIn(1, 5)) }
@@ -2122,7 +2117,7 @@ object LocalVideoSettingsScreen : Screen() {
                     }
                 }
                 item { Text("Privacy", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = MaterialTheme.padding.medium)) }
-                item { LocalVideoSettingSwitch("Hide dot-folders", "Always exclude hidden folders and their thumbnails from the library.", true, enabled = false) }
+                item { LocalVideoSettingSwitch("Hide hidden files and folders", "Exclude dot-prefixed entries from the Files browser.", hideDotFolders) { hideDotFolders = it; preferences.localVideoHideDotFolders().set(it) } }
             }
         }
     }

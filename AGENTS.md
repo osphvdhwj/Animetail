@@ -54,3 +54,16 @@ For substantial work, finish with:
 - known limitations and the next logical migration boundary.
 
 When uncertain, inspect more of the repository rather than inventing APIs or conventions.
+
+## Mandatory changelog maintenance
+
+Every AI agent or automated coding assistant making a repository update MUST update the root `CHANGELOG.md` in the same change set.
+
+- Add a concise entry under `## [Unreleased]` using the existing categories (`Added`, `Changed`, `Improved`, `Fixed`, or `Other`). Create a category heading only when it does not already exist in the Unreleased section.
+- Describe user-visible behavior and meaningful technical changes accurately; group related work instead of listing trivial edits.
+- Mention important compatibility, persistence, migration, or configuration implications when applicable.
+- Do not claim tests, builds, APKs, or runtime checks passed unless they were actually run.
+- Do not duplicate an existing Unreleased entry. If a change has no meaningful changelog impact (for example, whitespace-only formatting), do not manufacture an entry; explain the exception in the handoff.
+- Update the changelog in the same commit/change batch as the implementation, not as a later cleanup task.
+- Before finishing, verify that the changelog entry is present alongside the code changes.
+

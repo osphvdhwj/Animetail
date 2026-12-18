@@ -66,6 +66,8 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -207,6 +209,8 @@ private fun writeLocalMediaPlaylists(preferences: PlayerPreferences, playlists: 
     preferences.localVideoPlaylists().set(RustCoreEngine.normalizeLocalMediaPlaylists(encoded))
 }
 
+private enum class LocalVideoPage { LIBRARY, FOLDERS, PLAYLISTS, RECENT }
+
 private enum class LocalVideoSortOrder(val key: String, val label: StringResource) {
     RECENT("recent", TLMR.strings.local_video_sort_recent),
     NAME("name", TLMR.strings.local_video_sort_name),
@@ -328,6 +332,7 @@ object LocalVideoScreen : Screen() {
             readLocalMediaPlaylists(playerPreferences.localVideoPlaylists().get())
         }
         var selectedFolder by rememberSaveable { mutableStateOf<String?>(null) }
+        var selectedPage by rememberSaveable { mutableStateOf(LocalVideoPage.LIBRARY) }
         var sortOrder by rememberSaveable {
             mutableStateOf(
                 LocalVideoSortOrder.entries.firstOrNull { it.key == playerPreferences.localVideoSortOrder().get() }
@@ -1203,6 +1208,34 @@ object LocalVideoScreen : Screen() {
 
         Scaffold(
             topBarScrollBehavior = scrollBehavior,
+            bottomBar = {
+                NavigationBar {
+                    NavigationBarItem(
+                        selected = selectedPage == LocalVideoPage.LIBRARY,
+                        onClick = { selectedPage = LocalVideoPage.LIBRARY; selectedFolder = null; selectedPlaylist = null },
+                        icon = { Icon(Icons.Outlined.VideoLibrary, contentDescription = null) },
+                        label = { Text("Videos") },
+                    )
+                    NavigationBarItem(
+                        selected = selectedPage == LocalVideoPage.FOLDERS,
+                        onClick = { selectedPage = LocalVideoPage.FOLDERS; selectedPlaylist = null },
+                        icon = { Icon(Icons.Outlined.Folder, contentDescription = null) },
+                        label = { Text("Folders") },
+                    )
+                    NavigationBarItem(
+                        selected = selectedPage == LocalVideoPage.PLAYLISTS,
+                        onClick = { selectedPage = LocalVideoPage.PLAYLISTS; selectedFolder = null },
+                        icon = { Icon(Icons.Outlined.PlaylistAdd, contentDescription = null) },
+                        label = { Text("Playlists") },
+                    )
+                    NavigationBarItem(
+                        selected = selectedPage == LocalVideoPage.RECENT,
+                        onClick = { selectedPage = LocalVideoPage.RECENT; selectedFolder = null; selectedPlaylist = null },
+                        icon = { Icon(Icons.Outlined.History, contentDescription = null) },
+                        label = { Text("Recent") },
+                    )
+                }
+            },
             topBar = { behavior ->
                 AppBar(
                     title = stringResource(TLMR.strings.local_video_title),
@@ -1451,16 +1484,14 @@ object LocalVideoScreen : Screen() {
                         readRecentLocalVideos(playerPreferences.localVideoRecentHistory().get())
                     }
                     val selectedPlaylistItems = savedPlaylists.firstOrNull { it.name == selectedPlaylist }?.items
-                    val sourceVideos = if (selectedPlaylistItems != null) {
-                        selectedPlaylistItems.map { saved ->
-                            videos.orEmpty().firstOrNull { it.uri == saved.uri } ?: saved
-                        }
-                    } else if (selectedFolder == RECENT_FOLDER_FILTER) {
-                        recentVideos.map { recent ->
+                    val sourceVideos = when {
+                        selectedPage == LocalVideoPage.RECENT || selectedFolder == RECENT_FOLDER_FILTER -> recentVideos.map { recent ->
                             videos.orEmpty().firstOrNull { it.uri == recent.uri } ?: recent
                         }
-                    } else {
-                        videos.orEmpty()
+                        selectedPlaylistItems != null -> selectedPlaylistItems.map { saved ->
+                            videos.orEmpty().firstOrNull { it.uri == saved.uri } ?: saved
+                        }
+                        else -> videos.orEmpty()
                     }
                     val visibleVideos = sourceVideos
                         .asSequence()
@@ -1475,7 +1506,47 @@ object LocalVideoScreen : Screen() {
                             },
                         )
                         .toList()
-                    if (visibleVideos.isEmpty()) {
+                    if (selectedPage == LocalVideoPage.FOLDERS) {
+                        val folders = videos.orEmpty().mapNotNull { it.folderName?.takeIf(String::isNotBlank) }.distinct().sorted()
+                        LazyColumn(modifier = Modifier.fillMaxSize()) {
+                            items(folders) { folder ->
+                                val count = videos.orEmpty().count { it.folderName == folder }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().clickable { selectedFolder = folder; selectedPage = LocalVideoPage.LIBRARY }.padding(horizontal = MaterialTheme.padding.large, vertical = MaterialTheme.padding.medium),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
+                                ) {
+                                    Icon(Icons.Outlined.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(folder, style = MaterialTheme.typography.titleMedium)
+                                        Text("$count videos", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                        }
+                    } else if (selectedPage == LocalVideoPage.PLAYLISTS) {
+                        LazyColumn(modifier = Modifier.fillMaxSize()) {
+                            items(savedPlaylists, key = { it.name }) { playlist ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().clickable { selectedPlaylist = playlist.name; selectedPage = LocalVideoPage.LIBRARY }.padding(horizontal = MaterialTheme.padding.large, vertical = MaterialTheme.padding.medium),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
+                                ) {
+                                    Icon(Icons.Outlined.PlaylistAdd, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(playlist.name, style = MaterialTheme.typography.titleMedium)
+                                        Text("${playlist.items.size} items", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                            item {
+                                TextButton(onClick = { playlistName = ""; playlistDialogVisible = true }, modifier = Modifier.fillMaxWidth()) {
+                                    Icon(Icons.Outlined.PlaylistAdd, contentDescription = null)
+                                    Text("Create playlist")
+                                }
+                            }
+                        }
+                    } else if (visibleVideos.isEmpty()) {
                         Column(
                             modifier = Modifier.fillMaxSize().padding(MaterialTheme.padding.large),
                             verticalArrangement = Arrangement.Center,

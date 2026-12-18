@@ -8,4 +8,7 @@ class LocalVideoPlaylistPolicyNameTest {
  @Test fun blankNamesStayBlank() {
   assertEquals("", LocalVideoPlaylistPolicy.normalizeName("   "))
  }
+ @Test fun normalizeNameKeepsSingleSeparatingSpaces() {
+  assertEquals("A B C",LocalVideoPlaylistPolicy.normalizeName("A B C"))
+ }
 }

@@ -192,7 +192,7 @@ private fun queryLocalTreeDocumentName(resolver: ContentResolver, treeUri: Uri, 
     }.getOrNull()
 }
 
-private fun queryLocalTreeEntries(
+private suspend fun queryLocalTreeEntries(
     resolver: ContentResolver,
     treeUri: Uri,
     parentDocumentId: String,
@@ -207,6 +207,7 @@ private fun queryLocalTreeEntries(
         DocumentsContract.Document.COLUMN_LAST_MODIFIED,
     )
     val entries = mutableListOf<LocalTreeEntry>()
+    var processedRows = 0
     resolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
         val idColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
         val nameColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
@@ -214,6 +215,11 @@ private fun queryLocalTreeEntries(
         val sizeColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE)
         val modifiedColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
         while (cursor.moveToNext()) {
+            processedRows++
+            if (LocalMediaBrowserScanPolicy.shouldYield(processedRows)) {
+                currentCoroutineContext().ensureActive()
+                yield()
+            }
             if (idColumn < 0 || nameColumn < 0 || mimeColumn < 0) continue
             val name = cursor.getString(nameColumn)?.takeIf(String::isNotBlank) ?: continue
             if (hideDotFiles && name.startsWith('.')) continue
@@ -1753,9 +1759,14 @@ object LocalVideoScreen : Screen() {
                         }
                         val treeEntries by produceState<List<LocalTreeEntry>?>(null, treeUri, currentDocumentId, refreshKey) {
                             value = if (treeUri == null || currentDocumentId == null) emptyList() else withContext(Dispatchers.IO) {
-                                runCatching {
+                                try {
                                     queryLocalTreeEntries(context.contentResolver, treeUri, currentDocumentId, playerPreferences.localVideoHideDotFolders().get())
-                                }.onFailure { logcat(LogPriority.ERROR) { "Failed to browse selected folder: ${it.message}" } }.getOrDefault(emptyList())
+                                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                    throw cancelled
+                                } catch (error: Exception) {
+                                    logcat(LogPriority.ERROR) { "Failed to browse selected folder: ${error.message}" }
+                                    emptyList()
+                                }
                             }
                         }
                         val selectedTreeEntries = treeEntries.orEmpty().filter { it.documentId in selectedTreeDocumentIds }

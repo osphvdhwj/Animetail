@@ -361,10 +361,6 @@ object LocalVideoScreen : Screen() {
         var playlistName by rememberSaveable { mutableStateOf("") }
         // Selection is intentionally transient: every fresh visit starts in browse mode.
         var selectedVideoUris by remember { mutableStateOf<Set<String>>(emptySet()) }
-        LaunchedEffect(videos) {
-            val availableUris = videos.orEmpty().mapTo(mutableSetOf()) { it.uri.toString() }
-            selectedVideoUris = selectedVideoUris.intersect(availableUris)
-        }
         var manageTreeUri by rememberSaveable { mutableStateOf(playerPreferences.localVideoManageTreeUri().get()) }
         var pendingDestinationOperationId by rememberSaveable { mutableStateOf<String?>(null) }
         var selectedPlaylist by rememberSaveable { mutableStateOf<String?>(null) }
@@ -628,6 +624,11 @@ object LocalVideoScreen : Screen() {
                         .getOrDefault(emptyList())
                 }
             }
+        }
+
+        LaunchedEffect(videos) {
+            val availableUris = videos.orEmpty().mapTo(mutableSetOf()) { it.uri.toString() }
+            selectedVideoUris = selectedVideoUris.intersect(availableUris)
         }
 
         val activePlaylist = savedPlaylists.firstOrNull { it.name == selectedPlaylist }

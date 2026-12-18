@@ -2336,29 +2336,21 @@ object LocalVideoScreen : Screen() {
                                                 contentType = { if (it.isDirectory) "directory" else "file" },
                                             ) { entry ->
                                                 val isSelected = entry.documentId in selectedTreeDocumentIds
-                                                Row(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .clip(DS.radiusMedium)
-                                                        .background(
-                                                            if (isSelected) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
-                                                            else Color.Transparent,
-                                                        )
-                                                        .combinedClickable(
-                                                            onClick = { onEntryClick(entry) },
-                                                            onLongClick = { onEntryLongClick(entry) },
-                                                        )
-                                                        .padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
-                                                ) {
-                                                    Box(
-                                                        modifier = Modifier.size(width = 76.dp, height = 56.dp)
-                                                            .clip(MaterialTheme.shapes.small)
-                                                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                                                    ) {
+                                                val modifiedLabel = entry.modifiedSeconds.takeIf { it > 0 }?.let {
+                                                    java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT).format(java.util.Date(it * 1000L))
+                                                }
+                                                val sizeLabel = if (playerPreferences.localVideoShowFileSize().get() && !entry.isDirectory && entry.sizeAvailable) {
+                                                    Formatter.formatShortFileSize(context, entry.sizeBytes)
+                                                } else null
+                                                LocalMediaBrowserFileRow(
+                                                    title = entry.name,
+                                                    metadata = LocalMediaBrowserFileMetadataPolicy.labels(entry.displayType, sizeLabel, modifiedLabel),
+                                                    selected = isSelected,
+                                                    onClick = { onEntryClick(entry) },
+                                                    onLongClick = { onEntryLongClick(entry) },
+                                                    thumbnail = { modifier ->
                                                         if (playerPreferences.localVideoShowThumbnails().get()) {
-                                                            LocalTreeEntryThumbnail(entry, Modifier.fillMaxSize())
+                                                            LocalTreeEntryThumbnail(entry, modifier)
                                                         } else {
                                                             Icon(
                                                                 if (entry.isDirectory) Icons.Outlined.FolderOpen else if (entry.mimeType.startsWith("video/")) Icons.Outlined.VideoFile else Icons.Outlined.InsertDriveFile,
@@ -2367,29 +2359,16 @@ object LocalVideoScreen : Screen() {
                                                                 modifier = Modifier.align(Alignment.Center).size(25.dp),
                                                             )
                                                         }
-                                                        LocalMediaBrowserCardStatusOverlay(selected = isSelected, isFolder = entry.isDirectory)
-                                                    }
-                                                    Column(Modifier.weight(1f)) {
-                                                        Text(entry.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                        val modifiedLabel = entry.modifiedSeconds.takeIf { it > 0 }?.let {
-                                                            java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT).format(java.util.Date(it * 1000L))
+                                                    },
+                                                    trailingContent = {
+                                                        when {
+                                                            isSelected -> Icon(Icons.Outlined.CheckCircle, contentDescription = "Selected", tint = MaterialTheme.colorScheme.primary)
+                                                            entry.isDirectory -> Icon(Icons.AutoMirrored.Outlined.ViewList, contentDescription = "Open folder", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                            entry.mimeType.startsWith("video/") || entry.mimeType.startsWith("audio/") ->
+                                                                Icon(Icons.Outlined.PlayArrow, contentDescription = "Play media", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                                         }
-                                                        val detail = buildList {
-                                                            add(entry.displayType)
-                                                            if (playerPreferences.localVideoShowFileSize().get() && !entry.isDirectory && entry.sizeBytes > 0) {
-                                                                add(Formatter.formatShortFileSize(context, entry.sizeBytes))
-                                                            }
-                                                            if (modifiedLabel != null) add(modifiedLabel)
-                                                        }.joinToString("  •  ")
-                                                        Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                    }
-                                                    when {
-                                                        isSelected -> Icon(Icons.Outlined.CheckCircle, contentDescription = "Selected", tint = MaterialTheme.colorScheme.primary)
-                                                        entry.isDirectory -> Icon(Icons.AutoMirrored.Outlined.ViewList, contentDescription = "Open folder", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                                        entry.mimeType.startsWith("video/") || entry.mimeType.startsWith("audio/") ->
-                                                            Icon(Icons.Outlined.PlayArrow, contentDescription = "Play media", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                                    }
-                                                }
+                                                    },
+                                                )
                                             }
                                         }
                                     }

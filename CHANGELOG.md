@@ -12,6 +12,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+- T1 (EPUB metadata → Rust) is complete; all CI gates pass except the source-already-formatted check, which is not enforceable until [Issue #10](https://github.com/osphvdhwj/Animetail/issues/10) lands.
+
+
 ### Improved
 - **EPUB metadata extraction**: Move package XML metadata selection and ISO-8601 date normalization into the Rust core. Kotlin retains EPUB package discovery/XML serialization and applies the returned fields; absent optional metadata no longer interrupts import.
 

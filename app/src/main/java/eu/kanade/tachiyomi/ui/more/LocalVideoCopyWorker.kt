@@ -61,6 +61,9 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
                     source,
                     operationStore,
                     operationId,
+                    operation,
+                    completedSources,
+                    sources,
                 )
                 // SQLite is the source of truth for recovery. Commit it before mirroring
                 // progress into preferences so a crash cannot leave a false "completed" entry.
@@ -176,6 +179,9 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
         sourceUri: Uri,
         operationStore: LocalFileOperationStore,
         operationId: String,
+        operation: String,
+        completedSources: MutableSet<String>,
+        sources: List<Uri>,
     ): String {
         require(sourceUri.scheme == "content") { "Only content URIs can be copied in background." }
         val parentId = DocumentsContract.getTreeDocumentId(treeUri)

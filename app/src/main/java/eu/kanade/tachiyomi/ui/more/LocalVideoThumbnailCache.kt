@@ -10,8 +10,13 @@ internal object LocalVideoThumbnailCache {
     private val cache = object : LruCache<String, Bitmap>(MAX_CACHE_BYTES) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount.coerceAtLeast(1)
     }
-    fun get(uri: Uri, width: Int, height: Int): Bitmap? =
-        synchronized(cache) { cache.get(LocalVideoThumbnailPolicy.cacheKey(uri.toString(), width, height)) }
+    fun get(uri: Uri, width: Int, height: Int): Bitmap? = synchronized(cache) {
+        val key = LocalVideoThumbnailPolicy.cacheKey(uri.toString(), width, height)
+        cache.get(key)?.takeUnless(Bitmap::isRecycled) ?: run {
+            cache.remove(key)
+            null
+        }
+    }
     fun put(uri: Uri, width: Int, height: Int, bitmap: Bitmap) {
         if (bitmap.isRecycled) return
         synchronized(cache) { cache.put(LocalVideoThumbnailPolicy.cacheKey(uri.toString(), width, height), bitmap) }

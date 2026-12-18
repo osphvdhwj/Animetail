@@ -19,6 +19,7 @@ internal object LocalVideoPlaylistPolicy {
     fun <T> mergeSelection(
         existing: List<T>,
         selectedAvailable: List<T>,
+        availableKeys: Set<String>,
         removeUnavailable: Boolean,
         key: (T) -> String,
     ): List<T> {
@@ -29,12 +30,10 @@ internal object LocalVideoPlaylistPolicy {
         val existingKeys = existing.mapTo(mutableSetOf(), key)
         val retained = existing.mapNotNull { old ->
             val itemKey = key(old)
-            selectedByKey[itemKey] ?: old.takeIf { !removeUnavailable && itemKey !in selectedByKey.keys }
+            if (itemKey in availableKeys) selectedByKey[itemKey] else old.takeIf { !removeUnavailable }
         }
         return deduplicateItems(retained + selectedAvailable.filter { key(it) !in existingKeys }, key)
     }
-
-    private fun <T> availableKeys(items: Map<String, T>): Set<String> = items.keys
 
     fun <T> availableInStoredOrder(stored: List<T>, available: Iterable<T>, key: (T) -> String): List<T> {
         val byKey = available.filter { key(it).isNotBlank() }.associateBy(key)

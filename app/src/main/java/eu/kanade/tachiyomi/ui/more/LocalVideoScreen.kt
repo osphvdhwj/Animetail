@@ -250,6 +250,7 @@ object LocalVideoScreen : Screen() {
         MediaStore.Video.Media.DATE_ADDED,
         MediaStore.Video.Media.DATA,
         MediaStore.Video.Media.BUCKET_DISPLAY_NAME,
+        MediaStore.MediaColumns.RELATIVE_PATH,
     )
 
     private fun queryLocalVideos(context: android.content.Context): List<LocalVideoItem> {
@@ -268,8 +269,17 @@ object LocalVideoScreen : Screen() {
             val dateCol = cursor.getColumnIndex(MediaStore.Video.Media.DATE_ADDED)
             val dataCol = cursor.getColumnIndex(MediaStore.Video.Media.DATA)
             val folderCol = cursor.getColumnIndex(MediaStore.Video.Media.BUCKET_DISPLAY_NAME)
+            val relativePathCol = cursor.getColumnIndex(MediaStore.MediaColumns.RELATIVE_PATH)
             check(idCol >= 0) { "MediaStore did not return video IDs." }
             while (cursor.moveToNext()) {
+                val filePath = if (dataCol >= 0 && !cursor.isNull(dataCol)) cursor.getString(dataCol) else null
+                val relativePath = if (relativePathCol >= 0 && !cursor.isNull(relativePathCol)) cursor.getString(relativePathCol) else null
+                val pathSegments = sequenceOf(filePath, relativePath)
+                    .filterNotNull()
+                    .flatMap { it.replace('\\', '/').split('/').asSequence() }
+                // MediaStore can retain stale rows after files are moved into a hidden
+                // directory. Never expose dot-directories or .nomedia descendants.
+                if (pathSegments.any { it.startsWith(".") && it != "." && it != ".." }) continue
                 val id = cursor.getLong(idCol)
                 val uri = android.content.ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id)
                 items += LocalVideoItem(
@@ -277,7 +287,7 @@ object LocalVideoScreen : Screen() {
                     title = if (nameCol >= 0 && !cursor.isNull(nameCol)) cursor.getString(nameCol) else "Video $id",
                     durationMs = if (durationCol >= 0 && !cursor.isNull(durationCol)) cursor.getLong(durationCol) else 0L,
                     sizeBytes = if (sizeCol >= 0 && !cursor.isNull(sizeCol)) cursor.getLong(sizeCol) else 0L,
-                    filePath = if (dataCol >= 0 && !cursor.isNull(dataCol)) cursor.getString(dataCol) else null,
+                    filePath = filePath,
                     folderName = if (folderCol >= 0 && !cursor.isNull(folderCol)) cursor.getString(folderCol) else null,
                     dateAddedSeconds = if (dateCol >= 0 && !cursor.isNull(dateCol)) cursor.getLong(dateCol) else 0L,
                 )
@@ -1669,7 +1679,7 @@ object LocalVideoScreen : Screen() {
             value = withContext(Dispatchers.IO) {
                 runCatching {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        context.contentResolver.loadThumbnail(video.uri, Size(320, 180), null)
+                        context.contentResolver.loadThumbnail(video.uri, Size(960, 540), null)
                     } else {
                         // Thumbnail generation below Q needs direct file access; skip it
                         null

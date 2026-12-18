@@ -43,7 +43,7 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
             val completedSources = operationStore.getCompletedSources(operationId)
             journal("running", completedSources.size, sources.size, null, treeUri.toString(), sources.joinToString("\n") { it.toString() }, operation)
             preferences.edit().putString("operation_id", operationId).commit()
-            setForegroundAsync(foregroundInfo(operation, 0, sources.size, LocalFileOperationNotification.preparing(operation))).get()
+            setForegroundAsync(foregroundInfo(operation, completedSources.size, sources.size, LocalFileOperationNotification.preparing(operation))).get()
             val completed = mutableListOf<String>()
             for (source in sources) {
                 if (isStopped) return Result.retry()

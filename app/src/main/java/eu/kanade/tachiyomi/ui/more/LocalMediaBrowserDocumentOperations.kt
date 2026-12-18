@@ -13,6 +13,32 @@ internal data class LocalMediaBrowserDocumentOperationResult(
 
 internal object LocalMediaBrowserDocumentOperations {
 
+    suspend fun delete(
+        resolver: ContentResolver,
+        sources: List<Uri>,
+    ): LocalMediaBrowserDocumentOperationResult {
+        require(sources.isNotEmpty()) { "Select at least one item." }
+        var succeeded = 0
+        var failed = 0
+        sources.forEach { source ->
+            currentCoroutineContext().ensureActive()
+            val result = runCatching {
+                require(source.scheme == "content") { "Invalid source item." }
+                check(DocumentsContract.deleteDocument(resolver, source)) {
+                    "The storage provider refused to delete this item."
+                }
+            }
+            if (result.isSuccess) {
+                succeeded++
+            } else {
+                val error = result.exceptionOrNull()
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                failed++
+            }
+        }
+        return LocalMediaBrowserDocumentOperationResult(succeeded, failed)
+    }
+
     suspend fun execute(
         resolver: ContentResolver,
         sources: List<Uri>,

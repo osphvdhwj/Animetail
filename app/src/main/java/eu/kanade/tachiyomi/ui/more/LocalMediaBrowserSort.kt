@@ -9,6 +9,7 @@ internal object LocalMediaBrowserSort {
         size: (T) -> Long,
         modifiedSeconds: (T) -> Long,
         order: String,
+        sizeAvailable: (T) -> Boolean = { size(it) > 0L },
     ): List<T> {
         val descendingNames = order == "name_desc"
         val byName = compareBy<T>(String.CASE_INSENSITIVE_ORDER, name)
@@ -17,13 +18,13 @@ internal object LocalMediaBrowserSort {
         val files = entries.filterNot(isDirectory)
         val sortedFiles = when (order) {
             "size" -> files.sortedWith(
-                compareBy<T> { size(it) <= 0L }
+                compareBy<T> { !sizeAvailable(it) }
                     .thenByDescending(size)
                     .thenBy(String.CASE_INSENSITIVE_ORDER, name),
             )
             "smallest" -> files.sortedWith(
-                compareBy<T> { size(it) <= 0L }
-                    .thenBy { size(it).takeIf { value -> value > 0L } ?: Long.MAX_VALUE }
+                compareBy<T> { !sizeAvailable(it) }
+                    .thenBy(size)
                     .thenBy(String.CASE_INSENSITIVE_ORDER, name),
             )
             "oldest" -> files.sortedWith(

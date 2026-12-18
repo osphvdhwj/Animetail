@@ -1628,7 +1628,7 @@ object LocalVideoScreen : Screen() {
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
-            if (searchVisible && hasPermission) {
+            if (searchVisible && (hasPermission || selectedPage == LocalVideoPage.FILES)) {
                 TextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
@@ -1734,6 +1734,22 @@ object LocalVideoScreen : Screen() {
                             }
                         }
                         val selectedTreeEntries = treeEntries.orEmpty().filter { it.documentId in selectedTreeDocumentIds }
+                        val visibleTreeEntries = treeEntries.orEmpty()
+                            .asSequence()
+                            .filter { entry ->
+                                val query = searchQuery.trim()
+                                query.isBlank() || entry.name.contains(query, ignoreCase = true) ||
+                                    (!entry.isDirectory && entry.mimeType.contains(query, ignoreCase = true))
+                            }
+                            .sortedWith(
+                                when (sortOrder) {
+                                    LocalVideoSortOrder.NAME -> compareBy<LocalTreeEntry> { !it.isDirectory }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
+                                    LocalVideoSortOrder.SIZE -> compareBy<LocalTreeEntry> { !it.isDirectory }.thenByDescending { it.sizeBytes }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
+                                    LocalVideoSortOrder.RECENT -> compareBy<LocalTreeEntry> { !it.isDirectory }.thenByDescending { it.modifiedSeconds }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
+                                    LocalVideoSortOrder.DURATION -> compareBy<LocalTreeEntry> { !it.isDirectory }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
+                                },
+                            )
+                            .toList()
                         val currentTreeParent = currentDocumentId?.let { DocumentsContract.buildDocumentUriUsingTree(treeUri!!, it) }
                         Column(Modifier.fillMaxSize()) {
                             Row(
@@ -1947,8 +1963,12 @@ object LocalVideoScreen : Screen() {
                                     Icon(Icons.Outlined.FolderOpen, contentDescription = null, modifier = Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                     Text("This folder is empty")
                                 }
+                                visibleTreeEntries.isEmpty() -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(36.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(if (searchQuery.isBlank()) "This folder is empty" else "No matching files")
+                                }
                                 else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = MaterialTheme.padding.small)) {
-                                    items(treeEntries!!, key = { it.documentId }) { entry ->
+                                    items(visibleTreeEntries, key = { it.documentId }) { entry ->
                                         Row(
                                             modifier = Modifier.fillMaxWidth().combinedClickable(
                                                 onClick = {

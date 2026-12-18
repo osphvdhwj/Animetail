@@ -13,6 +13,10 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Fixed
+- **SAF operation state transitions**: Validate journal state changes against the operation lifecycle, allowing retries and move approval outcomes while preventing completed or declined operations from regressing to active states.
+
+
+### Fixed
 - **SAF worker input validation**: Preserve source URI entries through WorkManager enqueue and reject null, blank, malformed, non-content, or duplicate sources before creating a journal or touching destination storage.
 
 ### Fixed

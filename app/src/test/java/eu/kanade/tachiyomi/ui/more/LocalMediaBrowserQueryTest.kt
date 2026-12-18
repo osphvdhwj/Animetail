@@ -5,18 +5,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LocalMediaBrowserQueryTest {
-    @Test fun matchesNamesAndMimeTypesWithoutCaseSensitivity() {
-        assertTrue(LocalMediaBrowserQuery.matches("ANIME", "Anime Folder", "", true))
-        assertTrue(LocalMediaBrowserQuery.matches("VIDEO", "clip", "video/mp4", false))
+    @Test fun preparedSearchMatchesNamesAndMimeTypes() {
+        assertTrue(LocalMediaBrowserQuery.prepare("VIDEO").matches("clip", "video/mp4", false))
+        assertTrue(LocalMediaBrowserQuery.prepare("ANIME").matches("Anime Folder", "", true))
     }
-
-    @Test fun blankQueryMatchesEverythingButMimeDoesNotMatchFolders() {
-        assertTrue(LocalMediaBrowserQuery.matches("  ", "Folder", "", true))
-        assertFalse(LocalMediaBrowserQuery.matches("video", "Folder", "video/directory", true))
+    @Test fun blankQueryMatchesAndMimeDoesNotLeakIntoFolderSearch() {
+        assertTrue(LocalMediaBrowserQuery.prepare("  ").matches("Folder", "", true))
+        assertFalse(LocalMediaBrowserQuery.prepare("video").matches("Folder", "video/directory", true))
     }
-
-    @Test fun allSearchTokensMustMatchAvailableDocumentMetadata() {
-        assertTrue(LocalMediaBrowserQuery.matches("anime mp4", "Anime clip", "video/mp4", false))
-        assertFalse(LocalMediaBrowserQuery.matches("anime mkv", "Anime clip", "video/mp4", false))
+    @Test fun everyTokenMustMatch() {
+        assertTrue(LocalMediaBrowserQuery.prepare("anime mp4").matches("Anime clip", "video/mp4", false))
+        assertFalse(LocalMediaBrowserQuery.prepare("anime mkv").matches("Anime clip", "video/mp4", false))
     }
 }

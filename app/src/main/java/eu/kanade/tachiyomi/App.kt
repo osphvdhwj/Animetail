@@ -147,7 +147,6 @@ import mihon.domain.extension.anime.interactor.GetAnimeExtensionStores
 import mihon.domain.extension.manga.interactor.GetMangaExtensionStoreCountAsFlow
 import mihon.domain.extension.manga.interactor.GetMangaExtensionStores
 import mihon.domain.source.interactor.UpdateAnimeFromRemote
-import org.conscrypt.Conscrypt
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
@@ -264,7 +263,6 @@ import tachiyomi.source.local.image.anime.LocalEpisodeThumbnailManager
 import tachiyomi.source.local.image.manga.LocalMangaCoverManager
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.addSingleton
-import java.security.Security
 import eu.kanade.domain.extension.manga.interactor.GetExtensionSources as GetMangaExtensionSources
 
 class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factory, GraphProvider<AppGraph> {
@@ -354,11 +352,6 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         )
 
         GlobalExceptionHandler.initialize(applicationContext, CrashActivity::class.java)
-
-        // TLS 1.3 support for Android < 10
-        if (startupPlan.installConscrypt) {
-            Security.insertProviderAt(Conscrypt.newProvider(), 1)
-        }
 
         setupNotificationChannels()
 

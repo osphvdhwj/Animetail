@@ -77,6 +77,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Slider
 import androidx.compose.material.icons.outlined.PlaylistAdd
+import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
@@ -2098,14 +2099,33 @@ object LocalVideoScreen : Screen() {
                         LazyColumn(modifier = Modifier.fillMaxSize()) {
                             items(savedPlaylists, key = { it.name }) { playlist ->
                                 Row(
-                                    modifier = Modifier.fillMaxWidth().clickable { selectedPlaylist = playlist.name; selectedPage = LocalVideoPage.LIBRARY }.padding(horizontal = MaterialTheme.padding.large, vertical = MaterialTheme.padding.medium),
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.padding.large, vertical = MaterialTheme.padding.medium),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
                                 ) {
-                                    Icon(Icons.Outlined.PlaylistAdd, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                    Column(modifier = Modifier.weight(1f)) {
+                                    Column(
+                                        modifier = Modifier.weight(1f).clickable { selectedPlaylist = playlist.name; selectedPage = LocalVideoPage.LIBRARY },
+                                    ) {
                                         Text(playlist.name, style = MaterialTheme.typography.titleMedium)
                                         Text("${playlist.items.size} items", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    IconButton(
+                                        enabled = playlist.items.isNotEmpty(),
+                                        onClick = {
+                                            val available = playlist.items.mapNotNull { saved ->
+                                                videos.orEmpty().firstOrNull { it.uri == saved.uri }
+                                            }.distinctBy { it.uri }
+                                            val first = available.firstOrNull() ?: return@IconButton
+                                            val queue = LocalVideoPlaybackQueue.build(
+                                                first.uri.toString(),
+                                                available.map { it.uri.toString() },
+                                                playerPreferences.localVideoPlayVisibleQueue().get(),
+                                            ).map(Uri::parse)
+                                            recordRecentLocalVideo(playerPreferences, first)
+                                            context.startActivity(PlayerActivity.newFileIntent(context, first.uri, first.title, queue))
+                                        },
+                                    ) {
+                                        Icon(Icons.Outlined.PlayArrow, contentDescription = "Play playlist")
                                     }
                                 }
                             }
@@ -2137,6 +2157,11 @@ object LocalVideoScreen : Screen() {
                             items(visibleVideos, key = { it.uri.toString() }) { video ->
                                 LocalVideoGridCard(
                                     video = video,
+                                    queueUris = LocalVideoPlaybackQueue.build(
+                                        video.uri.toString(),
+                                        visibleVideos.map { it.uri.toString() },
+                                        playerPreferences.localVideoPlayVisibleQueue().get(),
+                                    ).map(Uri::parse),
                                     hasSelection = selectedVideoUris.isNotEmpty(),
                                     selected = video.uri.toString() in selectedVideoUris,
                                     onSelect = {
@@ -2151,6 +2176,11 @@ object LocalVideoScreen : Screen() {
                             items(visibleVideos, key = { it.uri.toString() }) { video ->
                                 LocalVideoRow(
                                     video = video,
+                                    queueUris = LocalVideoPlaybackQueue.build(
+                                        video.uri.toString(),
+                                        visibleVideos.map { it.uri.toString() },
+                                        playerPreferences.localVideoPlayVisibleQueue().get(),
+                                    ).map(Uri::parse),
                                     hasSelection = selectedVideoUris.isNotEmpty(),
                                     selected = video.uri.toString() in selectedVideoUris,
                                     onSelect = {
@@ -2169,7 +2199,7 @@ object LocalVideoScreen : Screen() {
 
     @OptIn(ExperimentalFoundationApi::class)
     @Composable
-    private fun LocalVideoRow(video: LocalVideoItem, hasSelection: Boolean, selected: Boolean, onSelect: () -> Unit) {
+    private fun LocalVideoRow(video: LocalVideoItem, queueUris: List<Uri>, hasSelection: Boolean, selected: Boolean, onSelect: () -> Unit) {
         val context = LocalContext.current
         val preferences = remember { Injekt.get<PlayerPreferences>() }
         val showThumbnails = preferences.localVideoShowThumbnails().get()
@@ -2182,7 +2212,7 @@ object LocalVideoScreen : Screen() {
                     onClick = {
                         if (selected || hasSelection) onSelect() else {
                             recordRecentLocalVideo(Injekt.get<PlayerPreferences>(), video)
-                            context.startActivity(PlayerActivity.newFileIntent(context, video.uri, video.title))
+                            context.startActivity(PlayerActivity.newFileIntent(context, video.uri, video.title, queueUris))
                         }
                     },
                     onLongClick = onSelect,
@@ -2228,7 +2258,7 @@ object LocalVideoScreen : Screen() {
 
     @OptIn(ExperimentalFoundationApi::class)
     @Composable
-    private fun LocalVideoGridCard(video: LocalVideoItem, hasSelection: Boolean, selected: Boolean, onSelect: () -> Unit) {
+    private fun LocalVideoGridCard(video: LocalVideoItem, queueUris: List<Uri>, hasSelection: Boolean, selected: Boolean, onSelect: () -> Unit) {
         val context = LocalContext.current
         val preferences = remember { Injekt.get<PlayerPreferences>() }
         val showThumbnails = preferences.localVideoShowThumbnails().get()
@@ -2239,7 +2269,7 @@ object LocalVideoScreen : Screen() {
                 onClick = {
                     if (selected || hasSelection) onSelect() else {
                         recordRecentLocalVideo(Injekt.get<PlayerPreferences>(), video)
-                        context.startActivity(PlayerActivity.newFileIntent(context, video.uri, video.title))
+                        context.startActivity(PlayerActivity.newFileIntent(context, video.uri, video.title, queueUris))
                     }
                 },
                 onLongClick = onSelect,

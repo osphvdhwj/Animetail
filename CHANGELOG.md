@@ -13,6 +13,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Fixed
+- **SAF retry journal validation**: Reject retry records with blank/duplicate source rows, mismatched totals, invalid completed counts, or malformed URIs instead of silently filtering corrupt journal entries.
+
+### Fixed
 - **SAF destination filename bounds**: Keep collision-suffixed copy names within the 240-character provider limit, preserve extensions where possible, and avoid truncating UTF-16 surrogate pairs.
 
 ### Fixed

@@ -28,7 +28,7 @@ internal object LocalFileOperationPolicy {
         "ENQUEUED", "BLOCKED" -> "queued"
         "RUNNING" -> "running"
         "SUCCEEDED", "FAILED", "CANCELLED" ->
-            stateAfterWorkFinished(workState, operation) ?: "interrupted"
+            workState?.let { stateAfterWorkFinished(it, operation) } ?: "interrupted"
         else -> "interrupted"
     }
 

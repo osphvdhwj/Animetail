@@ -1974,6 +1974,22 @@ object LocalVideoScreen : Screen() {
                                 if (selectedTreeDocumentIds.isNotEmpty()) {
                                     IconButton(enabled = !treeOperationInProgress, onClick = { treeActionMenuExpanded = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = "File actions") }
                                     DropdownMenu(expanded = treeActionMenuExpanded, onDismissRequest = { treeActionMenuExpanded = false }) {
+                                    DropdownMenuItem(
+                                        text = { Text("Share files") },
+                                        leadingIcon = { Icon(Icons.Outlined.Share, contentDescription = null) },
+                                        enabled = selectedTreeEntries.any { !it.isDirectory } && !treeOperationInProgress,
+                                        onClick = {
+                                            treeActionMenuExpanded = false
+                                            val shareUris = selectedTreeEntries.filterNot { it.isDirectory }.map { it.uri }
+                                            runCatching {
+                                                context.startActivity(
+                                                    LocalMediaBrowserSharing.createChooserIntent(context.contentResolver, shareUris),
+                                                )
+                                            }.onFailure { error ->
+                                                context.toast("Could not share selected files: ${error.message ?: "no compatible app"}")
+                                            }
+                                        },
+                                    )
                                         DropdownMenuItem(text = { Text("Rename") }, leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) }, enabled = selectedTreeEntries.size == 1, onClick = { treeActionMenuExpanded = false; treeNameInput = selectedTreeEntries.firstOrNull()?.name.orEmpty(); treeRenameDialogVisible = true })
                                         val destinationFolders = selectedTreeEntries.filter { it.isDirectory }
                                         val operationSources = selectedTreeEntries.filterNot { it.documentId == destinationFolders.singleOrNull()?.documentId }

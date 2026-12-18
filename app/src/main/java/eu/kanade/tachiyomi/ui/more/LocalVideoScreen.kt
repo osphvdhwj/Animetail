@@ -2747,7 +2747,6 @@ object LocalVideoScreen : Screen() {
                     Text(java.io.File(video.filePath).parent.orEmpty(), style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                if (preferences.localVideoShowProgress().get()) LocalVideoResumeProgress(video, preferences)
             }
         }
     }

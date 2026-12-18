@@ -13,6 +13,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Improved
+- **Local media playback progress**: Move resume progress from card footers onto thumbnail edges, matching MPV Extended's compact preview treatment. Apply the shared selection marker to MediaStore and SAF list thumbnails as well as grid cards.
+
+### Improved
 - **Local media card selection feedback**: Add a subtle primary-color preview scrim and outline when a video or SAF item is selected, with shared sizing and spacing tokens for status markers.
 
 ### Improved

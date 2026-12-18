@@ -6,4 +6,8 @@ internal object LocalMediaBrowserSortPolicy {
         requestedOrder: String,
         isRecentDestination: Boolean,
     ): String = if (isRecentDestination) "recent" else requestedOrder
+
+    /** True only for the exact persisted order represented by the active sort selection. */
+    fun isSelectedOrder(optionKey: String, selectedKey: String): Boolean =
+        optionKey.isNotBlank() && optionKey == selectedKey
 }

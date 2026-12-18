@@ -699,14 +699,12 @@ object LocalVideoScreen : Screen() {
                         // A unique-work name can retain prior terminal entries after REPLACE.
                         // Prefer a currently active request so an older terminal entry cannot
                         // incorrectly mark a newly queued/running operation as finished.
-                        val workState = workInfos
-                            ?.firstOrNull {
-                                it.state == androidx.work.WorkInfo.State.RUNNING ||
-                                    it.state == androidx.work.WorkInfo.State.ENQUEUED ||
-                                    it.state == androidx.work.WorkInfo.State.BLOCKED
-                            }
-                            ?.state
-                            ?: workInfos?.lastOrNull()?.state
+                        val workStateName = LocalFileOperationPolicy.latestRelevantWorkState(
+                            workInfos.orEmpty().map { it.state.name },
+                        )
+                        val workState = workStateName?.let { name ->
+                            runCatching { androidx.work.WorkInfo.State.valueOf(name) }.getOrNull()
+                        }
                         val recoveredState = LocalFileOperationPolicy.stateAfterWorkObserved(workState?.name, operation.type)
                         if (recoveredState != operation.state) {
                             store.updateState(

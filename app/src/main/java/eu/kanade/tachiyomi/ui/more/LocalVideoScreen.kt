@@ -1226,36 +1226,65 @@ object LocalVideoScreen : Screen() {
         Scaffold(
             topBarScrollBehavior = scrollBehavior,
             bottomBar = {
-                NavigationBar {
-                    NavigationBarItem(
-                        selected = selectedPage == LocalVideoPage.LIBRARY,
-                        onClick = { selectedPage = LocalVideoPage.LIBRARY; selectedFolder = null; selectedPlaylist = null },
-                        icon = { Icon(Icons.Outlined.VideoLibrary, contentDescription = null) },
-                        label = { Text("Videos") },
-                    )
-                    NavigationBarItem(
-                        selected = selectedPage == LocalVideoPage.FOLDERS,
-                        onClick = { selectedPage = LocalVideoPage.FOLDERS; selectedPlaylist = null },
-                        icon = { Icon(Icons.Outlined.Folder, contentDescription = null) },
-                        label = { Text("Folders") },
-                    )
-                    NavigationBarItem(
-                        selected = selectedPage == LocalVideoPage.PLAYLISTS,
-                        onClick = { selectedPage = LocalVideoPage.PLAYLISTS; selectedFolder = null },
-                        icon = { Icon(Icons.Outlined.PlaylistAdd, contentDescription = null) },
-                        label = { Text("Playlists") },
-                    )
-                    NavigationBarItem(
-                        selected = selectedPage == LocalVideoPage.RECENT,
-                        onClick = { selectedPage = LocalVideoPage.RECENT; selectedFolder = null; selectedPlaylist = null },
-                        icon = { Icon(Icons.Outlined.History, contentDescription = null) },
-                        label = { Text("Recent") },
-                    )
+                if (selectedVideoUris.isNotEmpty()) {
+                    androidx.compose.material3.Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shape = CircleShape,
+                        tonalElevation = 3.dp,
+                        shadowElevation = 8.dp,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            IconButton(onClick = { copyDialogVisible = true }) {
+                                Icon(Icons.Outlined.ContentCopy, contentDescription = "Copy")
+                            }
+                            IconButton(onClick = { moveDialogVisible = true }) {
+                                Icon(Icons.Outlined.DriveFileMove, contentDescription = "Move")
+                            }
+                            IconButton(onClick = { playlistDialogVisible = true }) {
+                                Icon(Icons.Outlined.PlaylistAdd, contentDescription = "Add to playlist")
+                            }
+                            IconButton(onClick = { deleteDialogVisible = true }) {
+                                Icon(Icons.Outlined.Delete, contentDescription = "Delete")
+                            }
+                        }
+                    }
+                } else {
+                    NavigationBar {
+                        NavigationBarItem(
+                            selected = selectedPage == LocalVideoPage.LIBRARY,
+                            onClick = { selectedPage = LocalVideoPage.LIBRARY; selectedFolder = null; selectedPlaylist = null },
+                            icon = { Icon(Icons.Outlined.VideoLibrary, contentDescription = null) },
+                            label = { Text("Videos") },
+                        )
+                        NavigationBarItem(
+                            selected = selectedPage == LocalVideoPage.FOLDERS,
+                            onClick = { selectedPage = LocalVideoPage.FOLDERS; selectedPlaylist = null },
+                            icon = { Icon(Icons.Outlined.Folder, contentDescription = null) },
+                            label = { Text("Folders") },
+                        )
+                        NavigationBarItem(
+                            selected = selectedPage == LocalVideoPage.PLAYLISTS,
+                            onClick = { selectedPage = LocalVideoPage.PLAYLISTS; selectedFolder = null },
+                            icon = { Icon(Icons.Outlined.PlaylistAdd, contentDescription = null) },
+                            label = { Text("Playlists") },
+                        )
+                        NavigationBarItem(
+                            selected = selectedPage == LocalVideoPage.RECENT,
+                            onClick = { selectedPage = LocalVideoPage.RECENT; selectedFolder = null; selectedPlaylist = null },
+                            icon = { Icon(Icons.Outlined.History, contentDescription = null) },
+                            label = { Text("Recent") },
+                        )
+                    }
                 }
             },
             topBar = { behavior ->
                 AppBar(
-                    title = stringResource(TLMR.strings.local_video_title),
+                    title = if (selectedVideoUris.isNotEmpty()) "${selectedVideoUris.size} selected" else stringResource(TLMR.strings.local_video_title),
                     navigateUp = navigator::pop,
                     scrollBehavior = behavior,
                     actions = {
@@ -1461,12 +1490,10 @@ object LocalVideoScreen : Screen() {
                     }
                     val selectedPlaylistItems = savedPlaylists.firstOrNull { it.name == selectedPlaylist }?.items
                     val sourceVideos = when {
-                        selectedPage == LocalVideoPage.RECENT || selectedFolder == RECENT_FOLDER_FILTER -> recentVideos.map { recent ->
-                            videos.orEmpty().firstOrNull { it.uri == recent.uri } ?: recent
-                        }
-                        selectedPlaylistItems != null -> selectedPlaylistItems.map { saved ->
-                            videos.orEmpty().firstOrNull { it.uri == saved.uri } ?: saved
-                        }
+                        selectedPage == LocalVideoPage.RECENT || selectedFolder == RECENT_FOLDER_FILTER ->
+                            recentVideos.mapNotNull { recent -> videos.orEmpty().firstOrNull { it.uri == recent.uri } }
+                        selectedPlaylistItems != null ->
+                            selectedPlaylistItems.mapNotNull { saved -> videos.orEmpty().firstOrNull { it.uri == saved.uri } }
                         else -> videos.orEmpty()
                     }
                     val visibleVideos = sourceVideos

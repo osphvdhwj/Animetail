@@ -2416,6 +2416,7 @@ object LocalVideoScreen : Screen() {
                                     LocalMediaBrowserFolderItem(
                                         title = folder,
                                         subtitle = folderSummaryLabel(context, summary),
+                                        thumbnailBadge = LocalMediaBrowserFolderBadgePolicy.durationLabel(summary.totalDurationMs),
                                         grid = true,
                                         showThumbnail = playerPreferences.localVideoShowThumbnails().get() && folderVideos.isNotEmpty(),
                                         onClick = { selectedFolder = folder; selectedPage = LocalVideoPage.LIBRARY },
@@ -2434,6 +2435,7 @@ object LocalVideoScreen : Screen() {
                                     LocalMediaBrowserFolderItem(
                                         title = folder,
                                         subtitle = folderSummaryLabel(context, summary),
+                                        thumbnailBadge = LocalMediaBrowserFolderBadgePolicy.durationLabel(summary.totalDurationMs),
                                         grid = false,
                                         showThumbnail = playerPreferences.localVideoShowThumbnails().get() && folderVideos.isNotEmpty(),
                                         onClick = { selectedFolder = folder; selectedPage = LocalVideoPage.LIBRARY },

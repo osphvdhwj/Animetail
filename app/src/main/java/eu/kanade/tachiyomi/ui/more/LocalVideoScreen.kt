@@ -2305,6 +2305,8 @@ object LocalVideoScreen : Screen() {
                                         if (!treeOperationInProgress) {
                                             selectedTreeDocumentIds = LocalMediaBrowserSelection.toggle(selectedTreeDocumentIds, entry.documentId)
                                         }
+                                    }
+                                    if (gridView) {
                                         LazyVerticalGrid(
                                             columns = GridCells.Fixed(gridColumns),
                                             modifier = Modifier.fillMaxSize(),

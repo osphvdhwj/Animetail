@@ -13,6 +13,10 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Improved
+- **MPV Extended-style browser navigation**: Rounded the primary Home/Recents/Playlists/Files navigation surface and added hierarchical system-back handling. Back now clears active selection first, then unwinds folder, playlist, or SAF directory navigation before leaving the browser.
+
+
+### Improved
 - **MPV Extended-style bulk selection**: Added select-all and invert-selection actions to the local media selection toolbar. Both operate on the currently visible folder/search scope while preserving selections outside that scope; select-all is disabled when the visible set is already selected.
 
 ### Improved

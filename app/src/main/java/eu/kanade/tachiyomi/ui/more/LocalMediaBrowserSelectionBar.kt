@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 
 /** Compact, labelled selection actions that remain reachable on narrow phone screens. */
 @Composable
-fun LocalMediaBrowserSelectionBar(
+internal fun LocalMediaBrowserSelectionBar(
     selectedCount: Int,
     actions: LocalMediaBrowserUiPolicy.SelectionActions,
     onCopy: () -> Unit,

@@ -18,14 +18,13 @@ internal object LocalMediaBrowserDocumentOperations {
         resolver: ContentResolver,
         sources: List<Uri>,
     ): LocalMediaBrowserDocumentOperationResult {
-        require(sources.isNotEmpty()) { "Select at least one item." }
+        LocalMediaBrowserDocumentOperationPolicy.validateDeleteRequest(sources)
         var succeeded = 0
         var failed = 0
         val failedSources = mutableListOf<Uri>()
         sources.forEach { source ->
             currentCoroutineContext().ensureActive()
             val result = runCatching {
-                require(source.scheme == "content") { "Invalid source item." }
                 check(DocumentsContract.deleteDocument(resolver, source)) {
                     "The storage provider refused to delete this item."
                 }
@@ -67,7 +66,9 @@ internal object LocalMediaBrowserDocumentOperations {
                 val sourceId = DocumentsContract.getDocumentId(source)
                 val destinationIsDescendant = runCatching {
                     DocumentsContract.isChildDocument(resolver, source, destinationDocumentUri)
-                }.getOrDefault(destinationDocumentId?.startsWith("$sourceId/") == true)
+                }.getOrDefault(
+                    LocalMediaBrowserDocumentOperationPolicy.isSameOrDescendant(sourceId, destinationDocumentId),
+                )
                 require(
                     !LocalMediaBrowserDocumentOperationPolicy.isSameOrDescendant(sourceId, destinationDocumentId) &&
                         !destinationIsDescendant,

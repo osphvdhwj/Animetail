@@ -110,6 +110,7 @@ import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.rust.RustCoreEngine
 import eu.kanade.tachiyomi.ui.player.PlayerActivity
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
+import eu.kanade.tachiyomi.ui.setting.PlayerSettingsScreen
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import eu.kanade.tachiyomi.ui.player.PlayerPermissionHelper
@@ -240,7 +241,7 @@ private fun writeLocalMediaPlaylists(preferences: PlayerPreferences, playlists: 
     preferences.localVideoPlaylists().set(RustCoreEngine.normalizeLocalMediaPlaylists(encoded))
 }
 
-private enum class LocalVideoPage { LIBRARY, FOLDERS, PLAYLISTS, RECENT, FILES }
+private enum class LocalVideoPage { LIBRARY, FOLDERS, PLAYLISTS, RECENT }
 
 private enum class LocalVideoSortOrder(val key: String, val label: StringResource) {
     RECENT("recent", TLMR.strings.local_video_sort_recent),
@@ -1301,8 +1302,8 @@ object LocalVideoScreen : Screen() {
                             label = { Text("Playlists") },
                         )
                         NavigationBarItem(
-                            selected = selectedPage == LocalVideoPage.FILES,
-                            onClick = { selectedPage = LocalVideoPage.FILES; selectedFolder = null; selectedPlaylist = null; filePicker.launch(arrayOf("video/*", "audio/*", "application/octet-stream")) },
+                            selected = false,
+                            onClick = { selectedPage = LocalVideoPage.FOLDERS; selectedFolder = null; selectedPlaylist = null; filePicker.launch(arrayOf("video/*", "audio/*", "application/octet-stream")) },
                             icon = { Icon(Icons.Outlined.VideoFile, contentDescription = null) },
                             label = { Text("Files") },
                         )
@@ -1596,7 +1597,7 @@ object LocalVideoScreen : Screen() {
                         }
                     } else if (gridView) {
                         LazyVerticalGrid(
-                            columns = GridCells.Adaptive(minSize = 156.dp),
+                            columns = GridCells.Fixed(playerPreferences.localVideoGridColumns().get().coerceIn(1, 5)),
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(MaterialTheme.padding.medium),
                             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
@@ -1639,6 +1640,10 @@ object LocalVideoScreen : Screen() {
     @Composable
     private fun LocalVideoRow(video: LocalVideoItem, hasSelection: Boolean, selected: Boolean, onSelect: () -> Unit) {
         val context = LocalContext.current
+        val preferences = remember { Injekt.get<PlayerPreferences>() }
+        val showThumbnails = preferences.localVideoShowThumbnails().get()
+        val showDuration = preferences.localVideoShowDuration().get()
+        val showFileSize = preferences.localVideoShowFileSize().get()
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1655,7 +1660,7 @@ object LocalVideoScreen : Screen() {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
         ) {
-            VideoThumbnail(video = video)
+            if (showThumbnails) VideoThumbnail(video = video)
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -1667,11 +1672,11 @@ object LocalVideoScreen : Screen() {
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = buildString {
-                        if (video.durationMs > 0) {
+                        if (showDuration && video.durationMs > 0) {
                             append(DateUtils.formatElapsedTime(video.durationMs / 1000))
-                            if (video.sizeBytes > 0) append("  •  ")
+                            if (showFileSize && video.sizeBytes > 0) append("  •  ")
                         }
-                        if (video.sizeBytes > 0) {
+                        if (showFileSize && video.sizeBytes > 0) {
                             append(Formatter.formatShortFileSize(context, video.sizeBytes))
                         }
                     },
@@ -1695,6 +1700,10 @@ object LocalVideoScreen : Screen() {
     @Composable
     private fun LocalVideoGridCard(video: LocalVideoItem, hasSelection: Boolean, selected: Boolean, onSelect: () -> Unit) {
         val context = LocalContext.current
+        val preferences = remember { Injekt.get<PlayerPreferences>() }
+        val showThumbnails = preferences.localVideoShowThumbnails().get()
+        val showDuration = preferences.localVideoShowDuration().get()
+        val showFileSize = preferences.localVideoShowFileSize().get()
         androidx.compose.material3.Card(
             modifier = Modifier.fillMaxWidth().combinedClickable(
                 onClick = {
@@ -1710,7 +1719,7 @@ object LocalVideoScreen : Screen() {
             ),
         ) {
             Box {
-                VideoThumbnail(video = video, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+                if (showThumbnails) VideoThumbnail(video = video, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f))
                 if (selected) {
                     Icon(
                         imageVector = Icons.Outlined.CheckCircle,
@@ -1726,8 +1735,8 @@ object LocalVideoScreen : Screen() {
                 Spacer(Modifier.height(2.dp))
                 Text(
                     listOfNotNull(
-                        video.durationMs.takeIf { it > 0 }?.let { DateUtils.formatElapsedTime(it / 1000) },
-                        video.sizeBytes.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) },
+                        video.durationMs.takeIf { showDuration && it > 0 }?.let { DateUtils.formatElapsedTime(it / 1000) },
+                        video.sizeBytes.takeIf { showFileSize && it > 0 }?.let { Formatter.formatShortFileSize(context, it) },
                     ).joinToString(" • "),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1847,6 +1856,20 @@ object LocalVideoSettingsScreen : Screen() {
                 item { Text("Playback behavior", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = MaterialTheme.padding.medium)) }
                 item { LocalVideoSettingSwitch("Resume playback", "Continue from the last saved position.", resumePlayback) { resumePlayback = it; preferences.localVideoResumePlaybackEnabled().set(it) } }
                 item { LocalVideoSettingSwitch("Auto-scroll to last played", "Return to the last played item when opening the library.", autoScroll) { autoScroll = it; preferences.localVideoAutoScrollLastPlayed().set(it) } }
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clickable { navigator.push(PlayerSettingsScreen(mainSettings = false)) }
+                            .padding(vertical = MaterialTheme.padding.medium),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
+                    ) {
+                        Icon(Icons.Outlined.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Player settings", style = MaterialTheme.typography.bodyLarge)
+                            Text("Controls, gestures, audio, subtitles, decoder and advanced options.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
                 item { Text("Privacy", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = MaterialTheme.padding.medium)) }
                 item { LocalVideoSettingSwitch("Hide dot-folders", "Always exclude hidden folders and their thumbnails from the library.", true, enabled = false) }
             }

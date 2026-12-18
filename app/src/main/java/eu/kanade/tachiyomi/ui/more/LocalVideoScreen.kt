@@ -41,6 +41,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.GridView
@@ -433,6 +435,8 @@ object LocalVideoScreen : Screen() {
         var treeTypeFilter by rememberSaveable { mutableStateOf("all") }
         var treeTypeMenuExpanded by remember { mutableStateOf(false) }
         var gridView by rememberSaveable { mutableStateOf(playerPreferences.localVideoGridView().get()) }
+        val libraryGridState = rememberLazyGridState()
+        val libraryListState = rememberLazyListState()
         var sortMenuExpanded by remember { mutableStateOf(false) }
         var folderMenuExpanded by remember { mutableStateOf(false) }
         var playlistDialogVisible by remember { mutableStateOf(false) }
@@ -1823,6 +1827,31 @@ object LocalVideoScreen : Screen() {
                         LocalVideoItem::dateAddedSeconds,
                         LocalVideoItem::folderName,
                     )
+                    LaunchedEffect(
+                        selectedPage,
+                        selectedFolder,
+                        selectedPlaylist,
+                        visibleVideos,
+                        gridView,
+                        playerPreferences.localVideoAutoScrollLastPlayed().get(),
+                        playerPreferences.localVideoResumePositions().get(),
+                    ) {
+                        if (
+                            playerPreferences.localVideoAutoScrollLastPlayed().get() &&
+                            selectedPage == LocalVideoPage.LIBRARY &&
+                            selectedPlaylist == null &&
+                            selectedFolder != RECENT_FOLDER_FILTER
+                        ) {
+                            val lastPlayedUri = LocalVideoResumePolicy.lastUpdatedUri(
+                                playerPreferences.localVideoResumePositions().get(),
+                            )
+                            val targetIndex = visibleVideos.indexOfFirst { it.uri == lastPlayedUri }
+                            if (targetIndex >= 0) {
+                                if (gridView) libraryGridState.animateScrollToItem(targetIndex)
+                                else libraryListState.animateScrollToItem(targetIndex)
+                            }
+                        }
+                    }
                     if (selectedPage == LocalVideoPage.FILES) {
                         val treeUri = manageTreeUri.takeIf { it.isNotBlank() }?.toUri()
                         val currentDocumentId = treePathIds.lastOrNull()
@@ -2348,6 +2377,7 @@ object LocalVideoScreen : Screen() {
                         }
                     } else if (gridView) {
                         LazyVerticalGrid(
+                            state = libraryGridState,
                             columns = GridCells.Fixed(playerPreferences.localVideoGridColumns().get().coerceIn(1, 5)),
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(MaterialTheme.padding.medium),
@@ -2372,7 +2402,7 @@ object LocalVideoScreen : Screen() {
                             }
                         }
                     } else {
-                        LazyColumn(modifier = Modifier.fillMaxSize()) {
+                        LazyColumn(state = libraryListState, modifier = Modifier.fillMaxSize()) {
                             items(visibleVideos, key = { it.uri.toString() }) { video ->
                                 LocalVideoRow(
                                     video = video,

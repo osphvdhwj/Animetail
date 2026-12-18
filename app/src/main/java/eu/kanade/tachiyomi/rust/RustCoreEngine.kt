@@ -2328,9 +2328,20 @@ object RustCoreEngine {
     fun parseEpubMetadata(packageDocumentXml: String): String? =
         nativeParseEpubMetadata(packageDocumentXml)
 
+    fun classifyLocalFormat(isDirectory: Boolean, extension: String?, magicPrefix: ByteArray?): Int =
+        nativeClassifyLocalFormat(isDirectory, extension, magicPrefix)
+
     @Keep
     @JvmStatic
     private external fun nativeParseEpubMetadata(packageDocumentXml: String): String?
+
+    @Keep
+    @JvmStatic
+    private external fun nativeClassifyLocalFormat(
+        isDirectory: Boolean,
+        extension: String?,
+        magicPrefix: ByteArray?,
+    ): Int
 
     private external fun nativeEngineVersion(): String
 

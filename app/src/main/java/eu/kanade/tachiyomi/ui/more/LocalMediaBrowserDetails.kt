@@ -22,6 +22,7 @@ internal data class LocalMediaBrowserDetailItem(
     val mimeType: String,
     val isDirectory: Boolean,
     val sizeBytes: Long,
+    val sizeAvailable: Boolean = true,
     val modifiedSeconds: Long,
     val uri: String,
 )
@@ -41,8 +42,10 @@ internal object LocalMediaBrowserDetailsPolicy {
         var totalSize = 0L
         var unknownSizeCount = 0
         items.forEach { item ->
-            if (item.isDirectory || item.sizeBytes < 0L) {
-                if (!item.isDirectory) unknownSizeCount++
+            if (item.isDirectory) {
+                // Folder sizes are not reported as aggregate file sizes.
+            } else if (!item.sizeAvailable || item.sizeBytes < 0L) {
+                unknownSizeCount++
             } else if (Long.MAX_VALUE - totalSize < item.sizeBytes) {
                 totalSize = Long.MAX_VALUE
             } else {
@@ -106,7 +109,7 @@ internal fun LocalMediaBrowserDetails(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                "Size: ${if (!item.isDirectory && item.sizeBytes >= 0L) Formatter.formatShortFileSize(context, item.sizeBytes) else "Unavailable"}",
+                "Size: ${if (!item.isDirectory && item.sizeAvailable && item.sizeBytes >= 0L) Formatter.formatShortFileSize(context, item.sizeBytes) else "Unavailable"}",
                 style = MaterialTheme.typography.bodySmall,
             )
             Text(

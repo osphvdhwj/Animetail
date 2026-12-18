@@ -456,6 +456,9 @@ object LocalVideoScreen : Screen() {
         var treeDetailsDialogVisible by remember { mutableStateOf(false) }
         var treeDeleteDialogVisible by remember { mutableStateOf(false) }
         var treePendingOperation by remember { mutableStateOf<String?>(null) }
+        var treeClipboardUris by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
+        var treeClipboardOperation by rememberSaveable { mutableStateOf<String?>(null) }
+        var treeClipboardSourceParent by rememberSaveable { mutableStateOf<String?>(null) }
         var treeNameInput by rememberSaveable { mutableStateOf("") }
         var manageTreeUri by rememberSaveable { mutableStateOf(playerPreferences.localVideoManageTreeUri().get()) }
         var treePathIds by rememberSaveable { mutableStateOf(listOf(manageTreeUri.takeIf { it.isNotBlank() }?.let { runCatching { DocumentsContract.getTreeDocumentId(it.toUri()) }.getOrNull() }.orEmpty()).filter { it.isNotBlank() }) }
@@ -1757,6 +1760,10 @@ object LocalVideoScreen : Screen() {
                                 Spacer(Modifier.weight(1f))
                                 IconButton(onClick = { manageFolderPicker.launch(treeUri) }) { Icon(Icons.Outlined.FolderSpecial, contentDescription = "Change storage folder") }
                                 IconButton(onClick = { refreshKey++; selectedTreeDocumentIds = emptySet() }) { Icon(Icons.Outlined.Refresh, contentDescription = "Refresh files") }
+                                if (treeClipboardUris.isNotEmpty()) {
+                                    TextButton(onClick = { treePendingOperation = "paste" }) { Text("Paste ${treeClipboardUris.size}") }
+                                    IconButton(onClick = { treeClipboardUris = emptyList(); treeClipboardOperation = null; treeClipboardSourceParent = null; context.toast("Clipboard cleared") }) { Icon(Icons.Outlined.Close, contentDescription = "Clear clipboard") }
+                                }
                                 IconButton(onClick = { treeNameInput = ""; treeCreateFolderDialogVisible = true }) { Icon(Icons.Outlined.CreateNewFolder, contentDescription = "Create folder") }
                                 if (selectedTreeDocumentIds.isNotEmpty()) {
                                     IconButton(onClick = { treeActionMenuExpanded = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = "File actions") }
@@ -1772,13 +1779,27 @@ object LocalVideoScreen : Screen() {
                                             text = { Text("Copy files into selected folder") },
                                             leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) },
                                             enabled = validDestination,
-                                            onClick = { treeActionMenuExpanded = false; treePendingOperation = "copy" },
+                                            onClick = {
+                                                treeActionMenuExpanded = false
+                                                treeClipboardUris = operationSources.map { it.uri.toString() }
+                                                treeClipboardOperation = "copy"
+                                                treeClipboardSourceParent = currentTreeParent?.toString()
+                                                selectedTreeDocumentIds = emptySet()
+                                                context.toast("Choose a destination folder, then tap Paste")
+                                            },
                                         )
                                         DropdownMenuItem(
                                             text = { Text("Move files into selected folder") },
                                             leadingIcon = { Icon(Icons.Outlined.DriveFileMove, contentDescription = null) },
                                             enabled = validDestination,
-                                            onClick = { treeActionMenuExpanded = false; treePendingOperation = "move" },
+                                            onClick = {
+                                                treeActionMenuExpanded = false
+                                                treeClipboardUris = operationSources.map { it.uri.toString() }
+                                                treeClipboardOperation = "move"
+                                                treeClipboardSourceParent = currentTreeParent?.toString()
+                                                selectedTreeDocumentIds = emptySet()
+                                                context.toast("Choose a destination folder, then tap Paste")
+                                            },
                                         )
                                         DropdownMenuItem(text = { Text("Details") }, leadingIcon = { Icon(Icons.Outlined.Info, contentDescription = null) }, onClick = { treeActionMenuExpanded = false; treeDetailsDialogVisible = true })
                                         DropdownMenuItem(text = { Text("Delete") }, leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) }, onClick = {
@@ -1791,7 +1812,48 @@ object LocalVideoScreen : Screen() {
                                 }
                             }
                             if (selectedTreeDocumentIds.isNotEmpty()) Text("${selectedTreeDocumentIds.size} selected", modifier = Modifier.padding(horizontal = MaterialTheme.padding.medium), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                            if (treePendingOperation != null) AlertDialog(
+                            if (treePendingOperation == "paste") AlertDialog(
+                                onDismissRequest = { treePendingOperation = null },
+                                title = { Text(if (treeClipboardOperation == "move") "Move items here?" else "Copy items here?") },
+                                text = { Text("${treeClipboardUris.size} item(s) will be ${if (treeClipboardOperation == "move") "moved" else "copied"} into this folder.") },
+                                confirmButton = { TextButton(onClick = {
+                                    treePendingOperation = null
+                                    val destinationParent = currentTreeParent
+                                    val sourceParent = treeClipboardSourceParent?.toUri()
+                                    val sourceUris = treeClipboardUris.toList().mapNotNull { runCatching { it.toUri() }.getOrNull() }
+                                    val operation = treeClipboardOperation
+                                    if (destinationParent == null || sourceUris.isEmpty() || operation == null || (operation == "move" && sourceParent == null)) {
+                                        context.toast("Invalid source or destination folder")
+                                    } else {
+                                        var succeeded = 0
+                                        var failed = 0
+                                        sourceUris.forEach { sourceUri ->
+                                            val sourceId = runCatching { DocumentsContract.getDocumentId(sourceUri) }.getOrNull()
+                                            val destinationId = currentDocumentId
+                                            val invalidDestination = sourceId == destinationId || (destinationId != null && sourceId != null && destinationId.startsWith(sourceId + "/"))
+                                            val result = if (invalidDestination) Result.failure<Uri>(IllegalArgumentException("Cannot copy or move a folder into itself")) else runCatching {
+                                                if (operation == "move") {
+                                                    DocumentsContract.moveDocument(context.contentResolver, sourceUri, sourceParent!!, destinationParent)
+                                                        ?: error("Move is not supported by this provider")
+                                                } else {
+                                                    DocumentsContract.copyDocument(context.contentResolver, sourceUri, destinationParent)
+                                                        ?: error("Copy is not supported by this provider")
+                                                }
+                                            }
+                                            if (result.isSuccess) succeeded++ else failed++
+                                        }
+                                        if (operation == "move" && failed == 0) {
+                                            treeClipboardUris = emptyList()
+                                            treeClipboardOperation = null
+                                            treeClipboardSourceParent = null
+                                        }
+                                        refreshKey++
+                                        context.toast("${if (operation == "move") "Moved" else "Copied"} $succeeded of ${sourceUris.size} items" + if (failed > 0) " ($failed failed; clipboard kept)" else "")
+                                    }
+                                }) { Text(if (treeClipboardOperation == "move") "Move here" else "Copy here") } },
+                                dismissButton = { TextButton(onClick = { treePendingOperation = null }) { Text("Cancel") } },
+                            )
+                            if (treePendingOperation != null && treePendingOperation != "paste") AlertDialog(
                                 onDismissRequest = { treePendingOperation = null },
                                 title = { Text(if (treePendingOperation == "move") "Move selected files?" else "Copy selected files?") },
                                 text = { Text("${operationSources.size} file(s) will be ${if (treePendingOperation == "move") "moved" else "copied"} into ${destinationFolders.firstOrNull()?.name.orEmpty()}. Folders are not included as sources.") },

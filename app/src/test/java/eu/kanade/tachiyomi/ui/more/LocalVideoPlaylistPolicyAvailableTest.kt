@@ -8,4 +8,10 @@ class LocalVideoPlaylistPolicyAvailableTest {
  @Test fun unavailableAndDuplicateItemsAreIgnored() {
   assertEquals(listOf("a"), LocalVideoPlaylistPolicy.availableInStoredOrder(listOf("a","a","gone"),listOf("a")) { it })
  }
+ @Test fun selectionMergePreservesStoredOrderAndAppendsNewItems() {
+  assertEquals(listOf("c","a","b"), LocalVideoPlaylistPolicy.mergeSelection(listOf("c","a"),listOf("a","b"),setOf("a","b"),false) { it })
+ }
+ @Test fun selectionMergeCanPruneUnavailableEntries() {
+  assertEquals(listOf("a","b"), LocalVideoPlaylistPolicy.mergeSelection(listOf("gone","a"),listOf("a","b"),setOf("a","b"),true) { it })
+ }
 }

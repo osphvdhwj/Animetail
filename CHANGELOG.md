@@ -13,6 +13,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Improved
+- **Local media grid cards**: Use wrapping metadata chips in video tiles and a shared status-marker component across video and SAF cards; selection consistently takes priority over folder decoration.
+
+### Improved
 - **Local media browser metadata presentation**: Replace dense inline metadata strings with compact, wrapping chips across MediaStore list/grid cards and SAF file cards. Remove a duplicated date-added label from list rows.
 
 ### Improved

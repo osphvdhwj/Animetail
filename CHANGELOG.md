@@ -13,6 +13,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Fixed
+- **SAF completion journal integrity**: A source can be marked complete only when its final destination name matches the name already reserved in the operation journal; repeated completion remains idempotent without allowing the recorded name to drift.
+
+### Fixed
 - **SAF batch filename reservations**: Include other sources' journaled reservations when choosing names and reject case-insensitive reservation collisions or attempts to silently change an existing source reservation. Provider-assigned names are checked transactionally before being persisted.
 
 ### Fixed

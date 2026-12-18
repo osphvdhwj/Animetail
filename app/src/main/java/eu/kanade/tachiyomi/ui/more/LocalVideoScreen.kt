@@ -2102,7 +2102,7 @@ object LocalVideoSettingsScreen : Screen() {
         Scaffold(
             topBar = {
                 AppBar(
-                    title = "Browser settings",
+                    title = "Files & Library",
                     navigateUp = navigator::pop,
                 )
             },

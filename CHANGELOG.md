@@ -13,6 +13,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Improved
+- **SAF breadcrumb navigation**: Replaced plain-text path links with compact selected chips and middle-path collapsing, keeping the storage root and current folder reachable on deep paths.
+
+### Improved
 - **Local video list redesign**: Reworked list entries into compact, landscape-thumbnail rows with clearer selection feedback and consolidated duration, size, resolution, folder, and resume metadata.
 
 ### Improved

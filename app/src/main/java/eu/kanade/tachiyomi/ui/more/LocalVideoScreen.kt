@@ -2076,7 +2076,7 @@ object LocalVideoScreen : Screen() {
                                                         sourceParent = sourceParent,
                                                         destinationParent = destinationParent,
                                                         destinationDocumentUri = destinationParent,
-                                                        operation = operation,
+                                                        operation = operation.orEmpty(),
                                                         destinationDocumentId = currentDocumentId,
                                                     )
                                                 }

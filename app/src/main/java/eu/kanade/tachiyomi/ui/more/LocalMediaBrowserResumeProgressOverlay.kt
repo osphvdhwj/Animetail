@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 
 /** MPV Extended-style playback progress strip anchored to a video thumbnail's lower edge. */
 @Composable

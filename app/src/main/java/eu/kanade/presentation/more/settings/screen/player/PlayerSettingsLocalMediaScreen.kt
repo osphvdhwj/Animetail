@@ -89,10 +89,14 @@ object PlayerSettingsLocalMediaScreen : Screen(), SearchableSettings {
                     Preference.PreferenceItem.ListPreference(
                         preference = preferences.localVideoSortOrder(),
                         entries = persistentMapOf(
-                            "recent" to stringResource(TLMR.strings.local_video_sort_recent),
-                            "name" to stringResource(TLMR.strings.local_video_sort_name),
-                            "duration" to stringResource(TLMR.strings.local_video_sort_duration),
-                            "size" to stringResource(TLMR.strings.local_video_sort_size),
+                            "recent" to "Recently added",
+                            "oldest" to "Oldest first",
+                            "name" to "Name",
+                            "folder" to "Folder",
+                            "duration" to "Longest duration",
+                            "shortest" to "Shortest duration",
+                            "size" to "Largest size",
+                            "smallest" to "Smallest size",
                         ),
                         title = stringResource(TLMR.strings.local_video_default_sort),
                     ),

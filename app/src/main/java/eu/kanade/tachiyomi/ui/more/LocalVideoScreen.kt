@@ -418,6 +418,8 @@ object LocalVideoScreen : Screen() {
         var pendingPickAfterPermission by remember { mutableStateOf(false) }
         var searchVisible by rememberSaveable { mutableStateOf(false) }
         var searchQuery by rememberSaveable { mutableStateOf("") }
+        var treeTypeFilter by rememberSaveable { mutableStateOf("all") }
+        var treeTypeMenuExpanded by remember { mutableStateOf(false) }
         var gridView by rememberSaveable { mutableStateOf(playerPreferences.localVideoGridView().get()) }
         var sortMenuExpanded by remember { mutableStateOf(false) }
         var folderMenuExpanded by remember { mutableStateOf(false) }
@@ -1737,6 +1739,40 @@ object LocalVideoScreen : Screen() {
                         val visibleTreeEntries = treeEntries.orEmpty()
                             .asSequence()
                             .filter { entry ->
+                                if (entry.isDirectory) return@filter true
+                                when (treeTypeFilter) {
+                                    "video" -> entry.mimeType.startsWith("video/")
+                                    "audio" -> entry.mimeType.startsWith("audio/")
+                                    "image" -> entry.mimeType.startsWith("image/")
+                                    "documents" -> entry.mimeType in setOf(
+                                        "application/pdf",
+                                        "application/msword",
+                                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                                        "application/vnd.ms-excel",
+                                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                        "application/vnd.ms-powerpoint",
+                                        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                                        "text/plain",
+                                        "text/markdown",
+                                    )
+                                    "other" -> !entry.mimeType.startsWith("video/") &&
+                                        !entry.mimeType.startsWith("audio/") &&
+                                        !entry.mimeType.startsWith("image/") &&
+                                        entry.mimeType !in setOf(
+                                            "application/pdf",
+                                            "application/msword",
+                                            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                                            "application/vnd.ms-excel",
+                                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                            "application/vnd.ms-powerpoint",
+                                            "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                                            "text/plain",
+                                            "text/markdown",
+                                        )
+                                    else -> true
+                                }
+                            }
+                            .filter { entry ->
                                 val query = searchQuery.trim()
                                 query.isBlank() || entry.name.contains(query, ignoreCase = true) ||
                                     (!entry.isDirectory && entry.mimeType.contains(query, ignoreCase = true))
@@ -1774,6 +1810,28 @@ object LocalVideoScreen : Screen() {
                                     }
                                 }
                                 Spacer(Modifier.weight(1f))
+                                Box {
+                                    TextButton(onClick = { treeTypeMenuExpanded = true }) {
+                                        Text(
+                                            when (treeTypeFilter) {
+                                                "video" -> "Videos"
+                                                "audio" -> "Audio"
+                                                "image" -> "Images"
+                                                "documents" -> "Documents"
+                                                "other" -> "Other"
+                                                else -> "All types"
+                                            },
+                                        )
+                                    }
+                                    DropdownMenu(expanded = treeTypeMenuExpanded, onDismissRequest = { treeTypeMenuExpanded = false }) {
+                                        listOf("all" to "All types", "video" to "Videos", "audio" to "Audio", "image" to "Images", "documents" to "Documents", "other" to "Other").forEach { (key, label) ->
+                                            DropdownMenuItem(
+                                                text = { Text(label) },
+                                                onClick = { treeTypeFilter = key; treeTypeMenuExpanded = false; selectedTreeDocumentIds = emptySet() },
+                                            )
+                                        }
+                                    }
+                                }
                                 IconButton(onClick = { manageFolderPicker.launch(treeUri) }) { Icon(Icons.Outlined.FolderSpecial, contentDescription = "Change storage folder") }
                                 IconButton(onClick = { refreshKey++; selectedTreeDocumentIds = emptySet() }) { Icon(Icons.Outlined.Refresh, contentDescription = "Refresh files") }
                                 if (treeClipboardUris.isNotEmpty()) {

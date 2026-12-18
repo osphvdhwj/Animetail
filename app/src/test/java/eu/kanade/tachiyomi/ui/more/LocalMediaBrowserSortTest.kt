@@ -26,6 +26,23 @@ class LocalMediaBrowserSortTest {
         assertEquals(listOf("a-folder", "b-folder", "a-video", "z-video"), sorted("recent"))
     }
 
+    @Test fun foldersStayAlphabeticalRegardlessOfFileSort() {
+        assertEquals(listOf("a-folder", "b-folder", "a-video", "z-video"), sorted("oldest"))
+        assertEquals(listOf("a-folder", "b-folder", "a-video", "z-video"), sorted("size"))
+    }
+
+    @Test fun unknownMetadataSortsAfterKnownValues() {
+        val withUnknown = entries + Entry("unknown-date", false, 0, 0)
+        val recent = LocalMediaBrowserSort.sort(
+            withUnknown, Entry::folder, Entry::name, Entry::size, Entry::modified, "recent",
+        ).map(Entry::name)
+        val oldest = LocalMediaBrowserSort.sort(
+            withUnknown, Entry::folder, Entry::name, Entry::size, Entry::modified, "oldest",
+        ).map(Entry::name)
+        assertEquals("unknown-date", recent.last())
+        assertEquals("unknown-date", oldest.last())
+    }
+
     @Test fun oldestAndSmallestSortAscendingWithoutMovingFoldersBelowFiles() {
         assertEquals(listOf("a-folder", "b-folder", "z-video", "a-video"), sorted("oldest"))
         assertEquals(listOf("a-folder", "b-folder", "z-video", "a-video"), sorted("smallest"))

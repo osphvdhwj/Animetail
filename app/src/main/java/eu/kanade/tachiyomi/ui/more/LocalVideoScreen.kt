@@ -2485,6 +2485,7 @@ object LocalVideoScreen : Screen() {
                         ) {
                             items(visibleVideos, key = { it.uri.toString() }) { video ->
                                 LocalVideoGridCard(
+                                    columns = playerPreferences.localVideoGridColumns().get(),
                                     video = video,
                                     queueUris = LocalVideoPlaybackQueue.build(
                                         video.uri.toString(),
@@ -2615,56 +2616,84 @@ object LocalVideoScreen : Screen() {
 
     @OptIn(ExperimentalFoundationApi::class)
     @Composable
-    private fun LocalVideoGridCard(video: LocalVideoItem, queueUris: List<Uri>, hasSelection: Boolean, selected: Boolean, onSelect: () -> Unit) {
+    private fun LocalVideoGridCard(
+        columns: Int,
+        video: LocalVideoItem,
+        queueUris: List<Uri>,
+        hasSelection: Boolean,
+        selected: Boolean,
+        onSelect: () -> Unit,
+    ) {
         val context = LocalContext.current
         val preferences = remember { Injekt.get<PlayerPreferences>() }
         val showThumbnails = preferences.localVideoShowThumbnails().get()
         val showDuration = preferences.localVideoShowDuration().get()
         val showFileSize = preferences.localVideoShowFileSize().get()
-        androidx.compose.material3.Card(
-            modifier = Modifier.fillMaxWidth().combinedClickable(
-                onClick = {
-                    if (selected || hasSelection) onSelect() else {
-                        recordRecentLocalVideo(Injekt.get<PlayerPreferences>(), video)
-                        context.startActivity(PlayerActivity.newFileIntent(context, video.uri, video.title, queueUris))
-                    }
-                },
-                onLongClick = onSelect,
-            ),
-            colors = androidx.compose.material3.CardDefaults.cardColors(
-                containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.30f) else Color.Transparent,
-            ),
+        val style = LocalMediaBrowserGridTilePolicy.forColumns(columns)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.large)
+                .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow)
+                .combinedClickable(
+                    onClick = {
+                        if (selected || hasSelection) onSelect() else {
+                            recordRecentLocalVideo(preferences, video)
+                            context.startActivity(PlayerActivity.newFileIntent(context, video.uri, video.title, queueUris))
+                        }
+                    },
+                    onLongClick = onSelect,
+                ),
         ) {
-            Box {
-                if (showThumbnails) VideoThumbnail(video = video, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f))
-                if (selected) {
-                    Icon(
-                        imageVector = Icons.Outlined.CheckCircle,
-                        contentDescription = "Selected",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(28.dp)
-                            .background(MaterialTheme.colorScheme.surface, CircleShape),
+            Box(
+                modifier = Modifier.fillMaxWidth().aspectRatio(style.thumbnailAspectRatio)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            ) {
+                if (showThumbnails) {
+                    VideoThumbnail(video = video, modifier = Modifier.fillMaxSize())
+                } else {
+                    Icon(Icons.Outlined.VideoLibrary, contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.Center).size(32.dp))
+                }
+                if (showDuration && video.durationMs > 0L) {
+                    Text(
+                        DateUtils.formatElapsedTime(video.durationMs / 1000L),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.align(Alignment.BottomStart).padding(6.dp)
+                            .clip(MaterialTheme.shapes.extraSmall)
+                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.88f))
+                            .padding(horizontal = 6.dp, vertical = 3.dp),
                     )
                 }
-            }
-            Column(Modifier.padding(MaterialTheme.padding.medium)) {
-                Text(video.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(2.dp))
-                val metadata = listOfNotNull(
-                    video.durationMs.takeIf { showDuration && it > 0 }?.let { DateUtils.formatElapsedTime(it / 1000) },
-                    video.sizeBytes.takeIf { showFileSize && it > 0 }?.let { Formatter.formatShortFileSize(context, it) },
-                ).joinToString(" • ")
-                if (metadata.isNotBlank()) {
-                    Text(metadata, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                if (selected) {
+                    Icon(Icons.Outlined.CheckCircle, contentDescription = "Selected",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(26.dp)
+                            .background(MaterialTheme.colorScheme.surface, CircleShape))
                 }
-                if (preferences.localVideoShowResolution().get()) {
-                    val resolution = LocalVideoMetadataPolicy.formatResolution(video.widthPx, video.heightPx)
-                    if (resolution != "Unknown") {
-                        Text(resolution, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+            }
+            Column(
+                modifier = Modifier.padding(horizontal = MaterialTheme.padding.small, vertical = MaterialTheme.padding.small),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Text(video.title, style = MaterialTheme.typography.bodyMedium,
+                    maxLines = style.titleMaxLines, overflow = TextOverflow.Ellipsis)
+                val metadata = listOfNotNull(
+                    video.durationMs.takeIf { showDuration && it > 0L }?.let { DateUtils.formatElapsedTime(it / 1000L) },
+                    video.sizeBytes.takeIf { showFileSize && it > 0L }?.let { Formatter.formatShortFileSize(context, it) },
+                    if (preferences.localVideoShowResolution().get()) {
+                        LocalVideoMetadataPolicy.formatResolution(video.widthPx, video.heightPx).takeIf { it != "Unknown" }
+                    } else null,
+                ).distinct().joinToString("  •  ")
+                if (metadata.isNotBlank()) {
+                    Text(metadata, style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (preferences.localVideoShowFolderPath().get() && !video.filePath.isNullOrBlank()) {
-                    Text(java.io.File(video.filePath).parent.orEmpty(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(java.io.File(video.filePath).parent.orEmpty(), style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (preferences.localVideoShowProgress().get()) LocalVideoResumeProgress(video, preferences)
             }

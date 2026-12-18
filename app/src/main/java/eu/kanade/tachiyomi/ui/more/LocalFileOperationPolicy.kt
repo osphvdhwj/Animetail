@@ -23,6 +23,14 @@ internal object LocalFileOperationPolicy {
         else -> "Copying files"
     }
 
+    /**
+     * WorkManager can return historical terminal records alongside a retried request.
+     * Choose the newest active record when one exists; otherwise use the newest record.
+     */
+    fun latestRelevantWorkState(states: List<String>): String? =
+        states.lastOrNull { it == "RUNNING" || it == "ENQUEUED" || it == "BLOCKED" }
+            ?: states.lastOrNull()
+
     /** Maps active, missing, and finished WorkManager records into durable journal states. */
     fun stateAfterWorkObserved(workState: String?, operation: String): String = when (workState) {
         "ENQUEUED", "BLOCKED" -> "queued"

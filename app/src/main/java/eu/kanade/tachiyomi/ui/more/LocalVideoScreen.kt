@@ -2230,45 +2230,23 @@ object LocalVideoScreen : Screen() {
                                 dismissButton = { TextButton(enabled = !treeOperationInProgress, onClick = { treeRenameDialogVisible = false }) { Text("Cancel") } },
                             )
                             if (treeDetailsDialogVisible) AlertDialog(
-                                onDismissRequest = { treeDetailsDialogVisible = false }, title = { Text("File details") },
-                                text = { Column(
-                                    Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
-                                ) {
-                                    Text("${selectedTreeEntries.size} selected item(s)")
-                                    Text(
-                                        "Location: ${treeBreadcrumbs.joinToString(" / ") { it.second }}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                onDismissRequest = { treeDetailsDialogVisible = false },
+                                title = { Text("File details") },
+                                text = {
+                                    LocalMediaBrowserDetails(
+                                        items = selectedTreeEntries.map { entry ->
+                                            LocalMediaBrowserDetailItem(
+                                                name = entry.name,
+                                                mimeType = entry.mimeType,
+                                                isDirectory = entry.isDirectory,
+                                                sizeBytes = entry.sizeBytes,
+                                                modifiedSeconds = entry.modifiedSeconds,
+                                                uri = entry.uri.toString(),
+                                            )
+                                        },
+                                        location = treeBreadcrumbs.joinToString(" / ") { it.second },
                                     )
-                                    selectedTreeEntries.take(20).forEach { entry ->
-                                        Spacer(Modifier.height(8.dp))
-                                        Text(entry.name, style = MaterialTheme.typography.titleSmall)
-                                        Text(
-                                            if (entry.isDirectory) "Folder" else "Type: ${entry.mimeType}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                        Text(
-                                            "Size: ${if (entry.sizeBytes > 0) Formatter.formatShortFileSize(context, entry.sizeBytes) else "Unavailable"}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                        )
-                                        Text(
-                                            "Modified: ${if (entry.modifiedSeconds > 0) java.text.DateFormat.getDateTimeInstance().format(java.util.Date(entry.modifiedSeconds * 1000L)) else "Unavailable"}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                        )
-                                        Text(
-                                            "URI: ${entry.uri}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                    if (selectedTreeEntries.size > 20) {
-                                        Text(
-                                            "Showing first 20 of ${selectedTreeEntries.size} selected items",
-                                            style = MaterialTheme.typography.bodySmall,
-                                        )
-                                    }
-                                } },
+                                },
                                 confirmButton = { TextButton(onClick = { treeDetailsDialogVisible = false }) { Text("Close") } },
                             )
                             when {

@@ -44,6 +44,7 @@ import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Sort
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.TextField
@@ -1270,6 +1271,18 @@ object LocalVideoScreen : Screen() {
                             IconButton(onClick = { copyDialogVisible = true }) {
                                 Icon(Icons.Outlined.ContentCopy, contentDescription = "Copy")
                             }
+                            if (selectedVideoUris.size == 1) {
+                                IconButton(onClick = {
+                                    val selected = videos.orEmpty().firstOrNull { it.uri.toString() in selectedVideoUris }
+                                    if (selected != null && selected.uri.authority == MediaStore.AUTHORITY) {
+                                        renameTargetUri = selected.uri.toString()
+                                        renameValue = selected.title
+                                        renameDialogVisible = true
+                                    } else context.toast("Select one MediaStore video to rename")
+                                }) {
+                                    Icon(Icons.Outlined.Edit, contentDescription = "Rename")
+                                }
+                            }
                             IconButton(onClick = { moveDialogVisible = true }) {
                                 Icon(Icons.Outlined.DriveFileMove, contentDescription = "Move")
                             }
@@ -1417,6 +1430,31 @@ object LocalVideoScreen : Screen() {
                                     )
                                     DropdownMenuItem(
                                         text = { Text("Clear selection") },
+                                        leadingIcon = { Icon(Icons.Outlined.Close, contentDescription = null) },
+                                        onClick = { moreMenuExpanded = false; selectedVideoUris = emptySet() },
+                                    )
+                                }
+                                if (selectedVideoUris.isEmpty()) {
+                                    DropdownMenuItem(
+                                        text = { Text("Select all videos") },
+                                        leadingIcon = { Icon(Icons.Outlined.CheckCircle, contentDescription = null) },
+                                        onClick = {
+                                            moreMenuExpanded = false
+                                            selectedVideoUris = videos.orEmpty().mapTo(mutableSetOf()) { it.uri.toString() }
+                                        },
+                                    )
+                                } else {
+                                    DropdownMenuItem(
+                                        text = { Text("Invert selection") },
+                                        leadingIcon = { Icon(Icons.Outlined.SwapHoriz, contentDescription = null) },
+                                        onClick = {
+                                            moreMenuExpanded = false
+                                            val all = videos.orEmpty().map { it.uri.toString() }.toSet()
+                                            selectedVideoUris = all - selectedVideoUris
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Deselect all") },
                                         leadingIcon = { Icon(Icons.Outlined.Close, contentDescription = null) },
                                         onClick = { moreMenuExpanded = false; selectedVideoUris = emptySet() },
                                     )

@@ -1945,12 +1945,12 @@ object LocalVideoScreen : Screen() {
                                 IconButton(onClick = { manageFolderPicker.launch(treeUri) }) { Icon(Icons.Outlined.FolderSpecial, contentDescription = "Change storage folder") }
                                 IconButton(onClick = { refreshKey++; selectedTreeDocumentIds = emptySet() }) { Icon(Icons.Outlined.Refresh, contentDescription = "Refresh files") }
                                 if (treeClipboardUris.isNotEmpty()) {
-                                    TextButton(onClick = { treePendingOperation = "paste" }) { Text("Paste ${treeClipboardUris.size}") }
-                                    IconButton(onClick = { treeClipboardUris = emptyList(); treeClipboardOperation = null; treeClipboardSourceParent = null; context.toast("Clipboard cleared") }) { Icon(Icons.Outlined.Close, contentDescription = "Clear clipboard") }
+                                    TextButton(enabled = !treeOperationInProgress, onClick = { treePendingOperation = "paste" }) { Text("Paste ${treeClipboardUris.size}") }
+                                    IconButton(enabled = !treeOperationInProgress, onClick = { treeClipboardUris = emptyList(); treeClipboardOperation = null; treeClipboardSourceParent = null; context.toast("Clipboard cleared") }) { Icon(Icons.Outlined.Close, contentDescription = "Clear clipboard") }
                                 }
-                                IconButton(onClick = { treeNameInput = ""; treeCreateFolderDialogVisible = true }) { Icon(Icons.Outlined.CreateNewFolder, contentDescription = "Create folder") }
+                                IconButton(enabled = !treeOperationInProgress, onClick = { treeNameInput = ""; treeCreateFolderDialogVisible = true }) { Icon(Icons.Outlined.CreateNewFolder, contentDescription = "Create folder") }
                                 if (selectedTreeDocumentIds.isNotEmpty()) {
-                                    IconButton(onClick = { treeActionMenuExpanded = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = "File actions") }
+                                    IconButton(enabled = !treeOperationInProgress, onClick = { treeActionMenuExpanded = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = "File actions") }
                                     DropdownMenu(expanded = treeActionMenuExpanded, onDismissRequest = { treeActionMenuExpanded = false }) {
                                         DropdownMenuItem(text = { Text("Rename") }, leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) }, enabled = selectedTreeEntries.size == 1, onClick = { treeActionMenuExpanded = false; treeNameInput = selectedTreeEntries.firstOrNull()?.name.orEmpty(); treeRenameDialogVisible = true })
                                         val destinationFolders = selectedTreeEntries.filter { it.isDirectory }
@@ -1997,7 +1997,7 @@ object LocalVideoScreen : Screen() {
                             }
                             if (treeOperationInProgress) LinearProgressIndicator(Modifier.fillMaxWidth())
                             if (selectedTreeDocumentIds.isNotEmpty()) Text("${selectedTreeDocumentIds.size} selected", modifier = Modifier.padding(horizontal = MaterialTheme.padding.medium), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                            if (treePendingOperation == "paste") AlertDialog(
+                            if (treePendingOperation == "paste" && !treeOperationInProgress) AlertDialog(
                                 onDismissRequest = { treePendingOperation = null },
                                 title = { Text(if (treeClipboardOperation == "move") "Move items here?" else "Copy items here?") },
                                 text = { Text("${treeClipboardUris.size} item(s) will be ${if (treeClipboardOperation == "move") "moved" else "copied"} into this folder.") },
@@ -2010,8 +2010,8 @@ object LocalVideoScreen : Screen() {
                                     if (destinationParent == null || sourceUris.isEmpty() || operation == null || (operation == "move" && sourceParent == null)) {
                                         context.toast("Invalid source or destination folder")
                                     } else {
+                                        treeOperationInProgress = true
                                         coroutineScope.launch {
-                                            treeOperationInProgress = true
                                             try {
                                                 val result = withContext(Dispatchers.IO) {
                                                     LocalMediaBrowserDocumentOperations.execute(
@@ -2043,7 +2043,7 @@ object LocalVideoScreen : Screen() {
                                 }) { Text(if (treeClipboardOperation == "move") "Move here" else "Copy here") } },
                                 dismissButton = { TextButton(onClick = { treePendingOperation = null }) { Text("Cancel") } },
                             )
-                            if (treePendingOperation != null && treePendingOperation != "paste") AlertDialog(
+                            if (treePendingOperation != null && treePendingOperation != "paste" && !treeOperationInProgress) AlertDialog(
                                 onDismissRequest = { treePendingOperation = null },
                                 title = { Text(if (treePendingOperation == "move") "Move selected files?" else "Copy selected files?") },
                                 text = { Text("${operationSources.size} file(s) will be ${if (treePendingOperation == "move") "moved" else "copied"} into ${destinationFolders.firstOrNull()?.name.orEmpty()}. Folders are not included as sources.") },
@@ -2055,8 +2055,8 @@ object LocalVideoScreen : Screen() {
                                     if (destination == null || currentTreeParent == null || operation == null) {
                                         context.toast("Choose exactly one destination folder and at least one file")
                                     } else {
+                                        treeOperationInProgress = true
                                         coroutineScope.launch {
-                                            treeOperationInProgress = true
                                             try {
                                                 val result = withContext(Dispatchers.IO) {
                                                     LocalMediaBrowserDocumentOperations.execute(
@@ -2150,7 +2150,7 @@ object LocalVideoScreen : Screen() {
                                 }
                                 else -> {
                                     val onEntryClick: (LocalTreeEntry) -> Unit = { entry ->
-                                        if (selectedTreeDocumentIds.isNotEmpty()) {
+                                        if (!treeOperationInProgress && selectedTreeDocumentIds.isNotEmpty()) {
                                             selectedTreeDocumentIds = LocalMediaBrowserSelection.toggle(selectedTreeDocumentIds, entry.documentId)
                                         } else if (entry.isDirectory) {
                                             treePathIds = LocalMediaBrowserNavigation.enter(treePathIds, entry.documentId)
@@ -2164,9 +2164,9 @@ object LocalVideoScreen : Screen() {
                                         }
                                     }
                                     val onEntryLongClick: (LocalTreeEntry) -> Unit = { entry ->
-                                        selectedTreeDocumentIds = LocalMediaBrowserSelection.toggle(selectedTreeDocumentIds, entry.documentId)
-                                    }
-                                    if (gridView) {
+                                        if (!treeOperationInProgress) {
+                                            selectedTreeDocumentIds = LocalMediaBrowserSelection.toggle(selectedTreeDocumentIds, entry.documentId)
+                                        }
                                         LazyVerticalGrid(
                                             columns = GridCells.Fixed(playerPreferences.localVideoGridColumns().get().coerceIn(1, 5)),
                                             modifier = Modifier.fillMaxSize(),

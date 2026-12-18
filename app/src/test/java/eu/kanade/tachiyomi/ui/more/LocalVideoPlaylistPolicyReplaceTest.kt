@@ -9,4 +9,7 @@ class LocalVideoPlaylistPolicyReplaceTest {
  @Test fun replaceAddsNewPlaylistAtEnd() {
   assertEquals(listOf(P("A",emptyList()),P("B",emptyList())), LocalVideoPlaylistPolicy.replace(listOf(P("A",emptyList())),P("B",emptyList()),{it.name}))
  }
+ @Test fun mergeSelectionPreservesStoredOrderInsteadOfLibraryOrder() {
+  assertEquals(listOf("b","a"), LocalVideoPlaylistPolicy.mergeSelection(listOf("b","a"),listOf("a","b"),setOf("a","b"),false) { it })
+ }
 }

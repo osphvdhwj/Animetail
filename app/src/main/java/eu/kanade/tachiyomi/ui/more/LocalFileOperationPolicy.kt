@@ -23,6 +23,15 @@ internal object LocalFileOperationPolicy {
         else -> "Copying files"
     }
 
+    /** Maps active, missing, and finished WorkManager records into durable journal states. */
+    fun stateAfterWorkObserved(workState: String?, operation: String): String = when (workState) {
+        "ENQUEUED", "BLOCKED" -> "queued"
+        "RUNNING" -> "running"
+        "SUCCEEDED", "FAILED", "CANCELLED" ->
+            stateAfterWorkFinished(workState, operation) ?: "interrupted"
+        else -> "interrupted"
+    }
+
     /** Maps a finished WorkManager state back into the durable operation state. */
     fun stateAfterWorkFinished(workState: String, operation: String): String? = when (workState) {
         "CANCELLED" -> "cancelled"

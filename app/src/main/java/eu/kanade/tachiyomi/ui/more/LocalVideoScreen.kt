@@ -2164,8 +2164,7 @@ object LocalVideoScreen : Screen() {
                                         coroutineScope.launch {
                                             try {
                                                 val created = withContext(Dispatchers.IO) {
-                                                    DocumentsContract.createDocument(context.contentResolver, parent, DocumentsContract.Document.MIME_TYPE_DIR, name)
-                                                        ?: error("The storage provider refused folder creation.")
+                                                    LocalMediaBrowserDocumentOperations.createFolder(context.contentResolver, parent, name)
                                                 }
                                                 treeCreateFolderDialogVisible = false
                                                 treeNameInput = ""
@@ -2194,8 +2193,7 @@ object LocalVideoScreen : Screen() {
                                         coroutineScope.launch {
                                             try {
                                                 withContext(Dispatchers.IO) {
-                                                    DocumentsContract.renameDocument(context.contentResolver, target, name)
-                                                        ?: error("The storage provider does not support renaming this item.")
+                                                    LocalMediaBrowserDocumentOperations.rename(context.contentResolver, target, name)
                                                 }
                                                 treeRenameDialogVisible = false
                                                 treeNameInput = ""

@@ -611,7 +611,7 @@ object LocalVideoScreen : Screen() {
                             runCatching {
                                 val retry = LocalFileOperationRetryPolicy.prepareDestination(operation, uri.toString())
                                     ?: error("This permission-blocked operation cannot be resumed with the selected folder.")
-                                store.updateDestination(operationId, retry.treeUri)
+                                val destinationChanged = store.updateDestination(operationId, retry.treeUri)
                                 val request = OneTimeWorkRequestBuilder<LocalVideoCopyWorker>()
                                     .setInputData(
                                         LocalVideoCopyWorker.input(
@@ -631,8 +631,14 @@ object LocalVideoScreen : Screen() {
                                     ExistingWorkPolicy.REPLACE,
                                     request,
                                 )
-                            }.onSuccess {
-                                context.toast("Destination updated. Operation queued.")
+                            }.onSuccess { destinationChanged ->
+                                context.toast(
+                                    if (destinationChanged) {
+                                        "New destination selected. All files will be copied into this folder."
+                                    } else {
+                                        "Destination access restored. Remaining files queued."
+                                    },
+                                )
                             }.onFailure { error ->
                                 runCatching {
                                     store.updateState(

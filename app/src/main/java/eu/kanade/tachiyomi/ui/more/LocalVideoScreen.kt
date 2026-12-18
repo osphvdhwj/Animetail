@@ -456,6 +456,8 @@ object LocalVideoScreen : Screen() {
         var playlistRenameDialogVisible by remember { mutableStateOf(false) }
         var playlistDeleteDialogVisible by remember { mutableStateOf(false) }
         var playlistEditDialogVisible by remember { mutableStateOf(false) }
+        var playlistMenuExpanded by remember { mutableStateOf(false) }
+        var removeUnavailablePlaylistItems by rememberSaveable { mutableStateOf(false) }
         var editingPlaylistUris by rememberSaveable { mutableStateOf<Set<String>>(emptySet()) }
         var playlistName by rememberSaveable { mutableStateOf("") }
         // Selection is intentionally transient: every fresh visit starts in browse mode.
@@ -1261,7 +1263,11 @@ object LocalVideoScreen : Screen() {
             val availableUris = availableVideos.mapTo(mutableSetOf()) { it.uri.toString() }
             val unavailableItems = activePlaylist.items.filter { it.uri.toString() !in availableUris }
             AlertDialog(
-                onDismissRequest = { playlistEditDialogVisible = false },
+                onDismissRequest = {
+                    playlistEditDialogVisible = false
+                    editingPlaylistUris = emptySet()
+                    removeUnavailablePlaylistItems = false
+                },
                 title = { Text(stringResource(TLMR.strings.local_video_edit_playlist) + ": " + activePlaylist.name) },
                 text = {
                     Column {
@@ -1293,11 +1299,21 @@ object LocalVideoScreen : Screen() {
                             }
                         }
                         if (unavailableItems.isNotEmpty()) {
-                            Text(
-                                text = "${unavailableItems.size} unavailable playlist item(s) will be kept.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth().clickable {
+                                    removeUnavailablePlaylistItems = !removeUnavailablePlaylistItems
+                                }.padding(vertical = MaterialTheme.padding.small),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Checkbox(
+                                    checked = removeUnavailablePlaylistItems,
+                                    onCheckedChange = { removeUnavailablePlaylistItems = it },
+                                )
+                                Text(
+                                    text = "Remove ${unavailableItems.size} unavailable item(s)",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
                         }
                     }
                 },
@@ -1306,19 +1322,25 @@ object LocalVideoScreen : Screen() {
                         enabled = editingPlaylistUris.isNotEmpty(),
                         onClick = {
                             val selectedItems = availableVideos.filter { it.uri.toString() in editingPlaylistUris }
-                            val retainedItems = unavailableItems + selectedItems
-                            val orderedUris = RustCoreEngine.orderLocalMediaPlaylistUris(retainedItems.map { it.uri.toString() })
-                            val itemsByUri = retainedItems.associateBy { it.uri.toString() }
-                            val updatedItems = orderedUris.mapNotNull(itemsByUri::get)
+                            val updatedItems = LocalVideoPlaylistPolicy.mergeSelection(
+                                activePlaylist.items,
+                                selectedItems,
+                                removeUnavailablePlaylistItems,
+                            ) { it.uri.toString() }
                             writeLocalMediaPlaylists(playerPreferences, savedPlaylists.map { if (it.name == activePlaylist.name) it.copy(items = updatedItems) else it })
                             playlistEditDialogVisible = false
                             editingPlaylistUris = emptySet()
+                            removeUnavailablePlaylistItems = false
                             refreshKey++
                         },
                     ) { Text(stringResource(TLMR.strings.local_video_save_changes)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { playlistEditDialogVisible = false; editingPlaylistUris = emptySet() }) {
+                    TextButton(onClick = {
+                        playlistEditDialogVisible = false
+                        editingPlaylistUris = emptySet()
+                        removeUnavailablePlaylistItems = false
+                    }) {
                         Text(stringResource(TLMR.strings.local_video_cancel))
                     }
                 },
@@ -2136,6 +2158,48 @@ object LocalVideoScreen : Screen() {
                                         },
                                     ) {
                                         Icon(Icons.Outlined.PlayArrow, contentDescription = "Play playlist")
+                                    }
+                                    Box {
+                                        IconButton(onClick = {
+                                            selectedPlaylist = playlist.name
+                                            playlistMenuExpanded = true
+                                        }) {
+                                            Icon(Icons.Outlined.MoreVert, contentDescription = "Playlist options")
+                                        }
+                                        DropdownMenu(
+                                            expanded = playlistMenuExpanded,
+                                            onDismissRequest = { playlistMenuExpanded = false },
+                                        ) {
+                                            DropdownMenuItem(
+                                                text = { Text(stringResource(TLMR.strings.local_video_edit_playlist)) },
+                                                onClick = {
+                                                    selectedPlaylist = playlist.name
+                                                    editingPlaylistUris = playlist.items.mapNotNull { saved ->
+                                                        videos.orEmpty().firstOrNull { it.uri == saved.uri }?.uri?.toString()
+                                                    }.toSet()
+                                                    removeUnavailablePlaylistItems = false
+                                                    playlistMenuExpanded = false
+                                                    playlistEditDialogVisible = true
+                                                },
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text(stringResource(TLMR.strings.local_video_rename_playlist)) },
+                                                onClick = {
+                                                    selectedPlaylist = playlist.name
+                                                    playlistName = playlist.name
+                                                    playlistMenuExpanded = false
+                                                    playlistRenameDialogVisible = true
+                                                },
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text(stringResource(TLMR.strings.local_video_delete_playlist)) },
+                                                onClick = {
+                                                    selectedPlaylist = playlist.name
+                                                    playlistMenuExpanded = false
+                                                    playlistDeleteDialogVisible = true
+                                                },
+                                            )
+                                        }
                                     }
                                 }
                             }

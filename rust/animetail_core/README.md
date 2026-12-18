@@ -115,3 +115,10 @@ empty selected elements as empty strings. Malformed XML returns the JNI null
 sentinel; an absent or invalid date only produces a null date field. The source
 module reaches the Rust method through a source-api bridge so it does not depend
 on the app module.
+
+
+### Local media format classification
+
+The local_media::format::classify_local_format function is a pure decision function. Kotlin probes the entry (directory status, extension, and at most eight leading bytes) and passes primitive values through nativeClassifyLocalFormat; Rust returns stable discriminators: 0 Directory, 1 ZIP/CBZ, 2 RAR/CBR, 3 EPUB, 4 Unknown, and 5 OtherArchive. Kotlin continues to construct the existing Format.Directory, Format.Archive, Format.Epub, or Format.UnknownFormatException result and retains all filesystem and archive access.
+
+The 5 = OtherArchive discriminator preserves the existing .7z, .cb7, .tar, and .cbt ArchiveManga allowlist; ZIP and RAR both map to the existing public Format.Archive subtype. Unknown or absent extensions now fall back to ZIP/RAR signatures (a new capability compared with the previous extension-only archive allowlist). EPUB remains extension-only: deep mimetype validation is out of scope because it requires ZIP access. No archive-reading behavior or Archive.kt code is changed.

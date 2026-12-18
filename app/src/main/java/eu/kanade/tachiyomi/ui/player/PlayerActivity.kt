@@ -253,7 +253,10 @@ class PlayerActivity : BaseActivity() {
             title: String? = null,
             queue: List<Uri> = listOf(videoUri),
         ): Intent {
-            val orderedQueue = (listOf(videoUri) + queue).distinct()
+            val orderedQueue = LocalVideoPlaybackQueue.build(
+                videoUri.toString(),
+                queue.map(Uri::toString),
+            ).map(Uri::parse)
             return Intent(context, PlayerActivity::class.java).apply {
                 action = Intent.ACTION_VIEW
                 data = videoUri
@@ -1649,8 +1652,9 @@ class PlayerActivity : BaseActivity() {
         val queueToRestore = savedQueue.takeIf { saved ->
             saved.firstOrNull() == uri && saved.all(::canRestoreLocalQueueUri)
         }?.map(Uri::toString) ?: incomingQueue.map(Uri::toString)
-        localPlaybackQueue = RustCoreEngine.orderLocalMediaPlaylistUris(queueToRestore)
-            .map(Uri::parse)
+        localPlaybackQueue = RustCoreEngine.orderLocalMediaPlaylistUris(
+            LocalVideoPlaybackQueue.build(uri.toString(), queueToRestore),
+        ).map(Uri::parse)
             .ifEmpty { listOf(uri) }
         if (localPlaybackQueue.firstOrNull() != uri) {
             localPlaybackQueue = listOf(uri) + localPlaybackQueue.filterNot { it == uri }

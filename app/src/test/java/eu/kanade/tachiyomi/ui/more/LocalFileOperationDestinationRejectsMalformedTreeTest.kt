@@ -10,7 +10,7 @@ class LocalFileOperationDestinationRejectsMalformedTreeTest {
     private fun operation(
         state: String = "needs_permission",
         treeUri: String = validTree,
-        sources: String = "content://media/1\\ncontent://media/2",
+        sources: String = "content://media/1\ncontent://media/2",
         type: String = "copy",
         id: String = "destination-retry",
     ) = LocalFileOperationStore.Operation(

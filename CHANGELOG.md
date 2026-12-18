@@ -13,6 +13,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Improved
+- **Local media sort menu**: Extract the browser sort control and visibly mark the currently active ordering, following MPV Extended's explicit active-choice treatment while retaining Animetail's persisted sort preference.
+
+### Improved
 - **Recently played video cards**: Port MPV Extended's italic, tertiary-colored title treatment to local video list and grid cards, driven by Animetail's existing playback history without introducing a second tracking store.
 
 ### Fixed

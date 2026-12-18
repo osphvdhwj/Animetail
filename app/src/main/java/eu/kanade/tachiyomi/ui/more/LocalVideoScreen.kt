@@ -1778,7 +1778,7 @@ object LocalVideoScreen : Screen() {
                         val visibleTreeEntries = remember(treeEntries, treeTypeFilter, preparedFileSearch, sortOrder.key) {
                             LocalMediaBrowserVisibleEntriesPolicy.filterAndSort(
                                 entries = treeEntries.orEmpty(),
-                                matchesType = { entry -> LocalMediaBrowserFilter.matches(treeTypeFilter, entry.mimeType, entry.isDirectory) },
+                                matchesType = { entry -> LocalMediaBrowserFilter.matches(treeTypeFilter, entry.mimeType, entry.isDirectory, entry.name) },
                                 matchesSearch = { entry -> preparedFileSearch.matches(entry.name, entry.mimeType, entry.isDirectory) },
                                 sortOrder = sortOrder.key,
                                 isDirectory = LocalTreeEntry::isDirectory,

@@ -12,6 +12,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Fixed
+- **SAF partial move retry**: Remove successfully moved items from the move clipboard after a partial batch, leaving only failed items queued so retrying does not target items that already moved.
+
 ### Improved
 - **SAF folder destination validation**: Use the document provider's child-document relationship check to block copying or moving a folder into its own descendant, retaining a document-ID fallback for providers that do not implement the check.
 - **SAF folder copy/move selection**: Folder entries can now be selected as operation sources alongside files when a separate destination folder is selected; provider support determines whether folder copying is available.

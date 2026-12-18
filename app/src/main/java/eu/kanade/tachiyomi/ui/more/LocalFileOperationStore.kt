@@ -232,6 +232,24 @@ internal class LocalFileOperationStore(context: Context) :
         }
     }
 
+    /** Names reserved by other sources in this operation, used before selecting a new name. */
+    @Synchronized
+    fun getReservedDestinationNames(id: String, excludingSourceUri: String): Set<String> {
+        val names = linkedSetOf<String>()
+        readableDatabase.query(
+            "operation_sources",
+            arrayOf("destination_name"),
+            "operation_id = ? AND source_uri != ? AND destination_name IS NOT NULL AND destination_name != ''",
+            arrayOf(id, excludingSourceUri),
+            null,
+            null,
+            null,
+        ).use { cursor ->
+            while (cursor.moveToNext()) names += cursor.getString(0)
+        }
+        return names
+    }
+
     @Synchronized
     fun getDestinationName(id: String, sourceUri: String): String? {
         readableDatabase.query(
@@ -268,6 +286,24 @@ internal class LocalFileOperationStore(context: Context) :
                 }
                 cursor.getString(0)
             }
+            check(LocalFileOperationReservationPolicy.canKeepReservation(existingName, destinationName)) {
+                "A source cannot change its reserved destination name during an operation."
+            }
+            val reservations = linkedMapOf<String, String>()
+            db.query(
+                "operation_sources",
+                arrayOf("source_uri", "destination_name"),
+                "operation_id = ? AND destination_name IS NOT NULL AND destination_name != ''",
+                arrayOf(id),
+                null,
+                null,
+                null,
+            ).use { cursor ->
+                while (cursor.moveToNext()) reservations[cursor.getString(0)] = cursor.getString(1)
+            }
+            check(LocalFileOperationReservationPolicy.isAvailable(sourceUri, destinationName, reservations)) {
+                "The destination name is already reserved by another source in this operation."
+            }
             if (existingName.isNullOrBlank()) {
                 val values = ContentValues().apply { put("destination_name", destinationName) }
                 val updated = db.update(
@@ -289,15 +325,49 @@ internal class LocalFileOperationStore(context: Context) :
     @Synchronized
     fun updateDestinationName(id: String, sourceUri: String, destinationName: String) {
         require(destinationName.isNotBlank()) { "A destination name cannot be blank." }
-        val values = ContentValues().apply { put("destination_name", destinationName) }
-        val updated = writableDatabase.update(
-            "operation_sources",
-            values,
-            "operation_id = ? AND source_uri = ?",
-            arrayOf(id, sourceUri),
-        )
-        check(updated == 1) {
-            "Cannot update the destination name for a source missing from the operation journal."
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val exists = db.query(
+                "operation_sources",
+                arrayOf("source_uri"),
+                "operation_id = ? AND source_uri = ?",
+                arrayOf(id, sourceUri),
+                null,
+                null,
+                null,
+            ).use { it.moveToFirst() }
+            check(exists) {
+                "Cannot update the destination name for a source missing from the operation journal."
+            }
+            val reservations = linkedMapOf<String, String>()
+            db.query(
+                "operation_sources",
+                arrayOf("source_uri", "destination_name"),
+                "operation_id = ? AND destination_name IS NOT NULL AND destination_name != ''",
+                arrayOf(id),
+                null,
+                null,
+                null,
+            ).use { cursor ->
+                while (cursor.moveToNext()) reservations[cursor.getString(0)] = cursor.getString(1)
+            }
+            check(LocalFileOperationReservationPolicy.isAvailable(sourceUri, destinationName, reservations)) {
+                "The provider-assigned destination name conflicts with another source in this operation."
+            }
+            val values = ContentValues().apply { put("destination_name", destinationName) }
+            val updated = db.update(
+                "operation_sources",
+                values,
+                "operation_id = ? AND source_uri = ?",
+                arrayOf(id, sourceUri),
+            )
+            check(updated == 1) {
+                "Cannot update the destination name for a source missing from the operation journal."
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
         }
     }
 

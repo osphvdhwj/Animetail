@@ -17,7 +17,7 @@ internal object LocalMediaBrowserDocumentOperationPolicy {
         val name = rawName.trim()
         require(name.isNotEmpty()) { "Enter a name." }
         require(name != "." && name != "..") { "This name is reserved." }
-        require(name.none { it == '/' || it == '\\\\' || it.isISOControl() }) {
+        require(name.none { it == '/' || it == '\\' || it.isISOControl() }) {
             "Names cannot contain path separators or control characters."
         }
         return name

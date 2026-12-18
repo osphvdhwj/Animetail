@@ -7,6 +7,9 @@ internal object LocalFileOperationNotification {
     fun preparing(operation: String): String =
         if (operation == LocalVideoCopyWorker.OPERATION_MOVE) "Preparing move" else "Preparing copy"
 
-    fun progress(done: Int, total: Int, current: String): String =
-        "${done.coerceAtLeast(0)} of ${total.coerceAtLeast(0)} • $current"
+    fun progress(done: Int, total: Int, current: String): String {
+        val safeTotal = total.coerceAtLeast(0)
+        val safeDone = done.coerceIn(0, safeTotal)
+        return "$safeDone of $safeTotal • $current"
+    }
 }

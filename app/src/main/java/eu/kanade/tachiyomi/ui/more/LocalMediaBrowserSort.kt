@@ -14,7 +14,9 @@ internal object LocalMediaBrowserSort {
             when (order) {
                 "name" -> foldersFirst.thenBy(String.CASE_INSENSITIVE_ORDER, name)
                 "size" -> foldersFirst.thenByDescending(size).thenBy(String.CASE_INSENSITIVE_ORDER, name)
-                "duration" -> foldersFirst.thenBy(String.CASE_INSENSITIVE_ORDER, name)
+                "smallest" -> foldersFirst.thenBy(size).thenBy(String.CASE_INSENSITIVE_ORDER, name)
+                "oldest" -> foldersFirst.thenBy(modifiedSeconds).thenBy(String.CASE_INSENSITIVE_ORDER, name)
+                "duration", "shortest", "folder" -> foldersFirst.thenBy(String.CASE_INSENSITIVE_ORDER, name)
                 else -> foldersFirst.thenByDescending(modifiedSeconds).thenBy(String.CASE_INSENSITIVE_ORDER, name)
             }
         },

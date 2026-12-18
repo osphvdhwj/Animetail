@@ -2020,6 +2020,7 @@ object LocalVideoScreen : Screen() {
                                                         sources = sourceUris,
                                                         sourceParent = sourceParent,
                                                         destinationParent = destinationParent,
+                                                        destinationDocumentUri = destinationParent,
                                                         operation = operation,
                                                         destinationDocumentId = currentDocumentId,
                                                     )
@@ -2065,6 +2066,7 @@ object LocalVideoScreen : Screen() {
                                                         sources = sources.map { it.uri },
                                                         sourceParent = currentTreeParent,
                                                         destinationParent = destination.uri,
+                                                        destinationDocumentUri = destination.uri,
                                                         operation = operation,
                                                         destinationDocumentId = destination.documentId,
                                                     )

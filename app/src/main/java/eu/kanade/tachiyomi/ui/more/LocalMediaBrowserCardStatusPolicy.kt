@@ -1,8 +1,13 @@
 package eu.kanade.tachiyomi.ui.more
 
-/** Selects the single status marker shown in the top-right of a browser card. */
+/** Central visual tokens and marker choice for local-media browser card status. */
 internal object LocalMediaBrowserCardStatusPolicy {
     enum class Marker { SELECTED, FOLDER, NONE }
+
+    const val selectionScrimAlpha = 0.12f
+    const val selectionBorderWidthDp = 2f
+    const val markerSizeDp = 26f
+    const val markerInsetDp = 8f
 
     fun marker(selected: Boolean, isFolder: Boolean): Marker = when {
         selected -> Marker.SELECTED

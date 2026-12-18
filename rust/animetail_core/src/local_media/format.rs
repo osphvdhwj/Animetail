@@ -82,7 +82,7 @@ mod tests {
         FormatProbe {
             is_directory: false,
             extension: extension.map(str::to_owned),
-            magic_prefix: magic_prefix.map(<[u8]>::to_vec),
+            magic_prefix: magic_prefix.map(|bytes| bytes.to_vec()),
         }
     }
 

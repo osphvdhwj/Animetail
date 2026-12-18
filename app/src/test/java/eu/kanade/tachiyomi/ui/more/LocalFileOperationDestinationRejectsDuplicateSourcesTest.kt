@@ -26,6 +26,6 @@ class LocalFileOperationDestinationRejectsDuplicateSourcesTest {
     )
 
     @Test fun validatesDestinationRecovery() {
-        assertNull(LocalFileOperationRetryPolicy.prepareDestination(operation(sources = "content://media/1\\ncontent://media/1"), validTree))
+        assertNull(LocalFileOperationRetryPolicy.prepareDestination(operation(sources = "content://media/1\ncontent://media/1"), validTree))
     }
 }

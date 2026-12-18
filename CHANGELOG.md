@@ -12,6 +12,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Improved
+- **SAF file details**: Show aggregate file/folder counts, known total size, unavailable size count, combined MIME types, and latest modification time alongside the selected item details.
+
 ### Added
 - **SAF file sharing**: Add selected-file sharing through Android Sharesheet, including multi-file streams, provider MIME resolution, and temporary read grants. Folders are excluded from file sharing.
 

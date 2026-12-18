@@ -23,7 +23,7 @@ class LocalFileOperationRetryRejectsPermissionTest {
             "content://com.android.externalstorage.documents/tree/primary%3AMovies",
         )
         assertNotNull(request)
-        assertEquals(1, request?.sourceUris?.size)
+        assertEquals(2, request?.sourceUris?.size)
     }
 
     @Test fun rejectsPermissionRetryWithMalformedSourceList() {

@@ -447,10 +447,34 @@ object LocalVideoScreen : Screen() {
         var pendingMoveDialogVisible by remember { mutableStateOf(false) }
         var operationsDialogVisible by remember { mutableStateOf(false) }
         var operationsRefresh by remember { mutableStateOf(0) }
+        var liveOperationProgress by remember { mutableStateOf<Map<String, LocalFileOperationLiveProgress>>(emptyMap()) }
         LaunchedEffect(operationsDialogVisible) {
-            while (operationsDialogVisible) {
-                kotlinx.coroutines.delay(1_000)
-                operationsRefresh++
+            if (!operationsDialogVisible) {
+                liveOperationProgress = emptyMap()
+            } else {
+                val workManager = WorkManager.getInstance(context)
+                while (operationsDialogVisible) {
+                    val snapshot = withContext(Dispatchers.IO) {
+                        LocalFileOperationStore(context).getOperations(100)
+                            .filter { LocalFileOperationPolicy.isActive(it.state) }
+                            .mapNotNull { operation ->
+                                val info = runCatching {
+                                    workManager.getWorkInfosForUniqueWork("local-file-operation-${operation.id}").get()
+                                        .firstOrNull { it.state == androidx.work.WorkInfo.State.RUNNING }
+                                }.getOrNull() ?: return@mapNotNull null
+                                val data = info.progress
+                                val progress = LocalFileOperationLiveProgress.create(
+                                    currentBytes = data.getLong(LocalVideoCopyWorker.KEY_CURRENT_BYTES, -1L),
+                                    totalBytes = data.getLong(LocalVideoCopyWorker.KEY_TOTAL_BYTES, -1L),
+                                    currentSource = data.getString(LocalVideoCopyWorker.KEY_CURRENT_SOURCE),
+                                ) ?: return@mapNotNull null
+                                operation.id to progress
+                            }.toMap()
+                    }
+                    liveOperationProgress = snapshot
+                    operationsRefresh++
+                    kotlinx.coroutines.delay(750)
+                }
             }
         }
         var renameTargetUri by rememberSaveable { mutableStateOf<String?>(null) }
@@ -875,6 +899,21 @@ object LocalVideoScreen : Screen() {
                                         operation.state.replace('_', ' '),
                                     style = MaterialTheme.typography.titleSmall,
                                 )
+                                val liveProgress = liveOperationProgress[operation.id]
+                                if (liveProgress != null) {
+                                    Text(
+                                        liveProgress.summary,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    LinearProgressIndicator(
+                                        progress = { liveProgress.fraction },
+                                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                                        // Unknown provider sizes cannot produce a meaningful byte fraction.
+                                    )
+                                }
                                 Text(
                                     LocalFileOperationProgress.summary(operation.completed, operation.total),
                                     style = MaterialTheme.typography.bodyMedium,

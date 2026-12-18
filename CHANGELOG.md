@@ -13,6 +13,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Improved
+- **Local media frontend polish**: Added a one-tap clear-selection action, actionable search-empty state, filled selected navigation icons, clearer playlist availability, and compact playlist rows with dedicated play and overflow actions.
+
+### Improved
 - **Local media browser frontend foundation**: Replaced the icon-only bulk toolbar with labelled, horizontally scrollable actions; centralized the Home/Recents/Playlists/Files navigation; standardized the library empty state and added a playlist section header. Rename is shown only for a single MediaStore item.
 
 ### Fixed

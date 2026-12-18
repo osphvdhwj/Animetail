@@ -12,6 +12,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Fixed
+- **Local media selection scope**: Make app-bar Select all and Invert actions respect the active folder and search query, matching the selection bar and preserving selections outside the visible scope.
+
 ### Improved
 - **Local media browser app bar**: Centralize title resolution for selection, nested folders, playlists, and primary destinations so the header always reflects the active browser context.
 

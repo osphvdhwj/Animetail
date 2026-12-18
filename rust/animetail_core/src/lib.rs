@@ -15,6 +15,8 @@ pub mod episode;
 #[allow(unsafe_code)]
 pub mod jni_bridge;
 #[deny(unsafe_code)]
+pub mod local_media;
+#[deny(unsafe_code)]
 pub mod library;
 #[deny(unsafe_code)]
 pub mod library_search;

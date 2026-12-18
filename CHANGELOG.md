@@ -13,6 +13,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Fixed
+- **Legacy SAF move recovery safety**: Migrate an old pending move only when its completed-copy journal exactly matches every source; incomplete or malformed records are downgraded to interrupted so originals are never offered for deletion without verified copies.
+
+### Fixed
 - **SAF completion journal integrity**: A source can be marked complete only when its final destination name matches the name already reserved in the operation journal; repeated completion remains idempotent without allowing the recorded name to drift.
 
 ### Fixed

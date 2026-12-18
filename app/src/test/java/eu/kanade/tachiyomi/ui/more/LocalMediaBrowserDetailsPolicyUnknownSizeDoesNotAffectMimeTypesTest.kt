@@ -5,7 +5,7 @@ import org.junit.Test
 
 class LocalMediaBrowserDetailsPolicyUnknownSizeDoesNotAffectMimeTypesTest {
     @Test fun verifiesSummary() {
-        val item = LocalMediaBrowserDetailItem("unknown", "video/webm", false, 0L, false, 0L, "content://unknown")
+        val item = LocalMediaBrowserDetailItem("unknown", "video/webm", false, 0L, 0L, "content://unknown", sizeAvailable = false)
         assertEquals(listOf("video/webm"), LocalMediaBrowserDetailsPolicy.summarize(listOf(item)).mimeTypes)
     }
 }

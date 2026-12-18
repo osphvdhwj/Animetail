@@ -358,7 +358,8 @@ object LocalVideoScreen : Screen() {
         var playlistEditDialogVisible by remember { mutableStateOf(false) }
         var editingPlaylistUris by rememberSaveable { mutableStateOf<Set<String>>(emptySet()) }
         var playlistName by rememberSaveable { mutableStateOf("") }
-        var selectedVideoUris by rememberSaveable { mutableStateOf<Set<String>>(emptySet()) }
+        // Selection is intentionally transient: every fresh visit starts in browse mode.
+        var selectedVideoUris by remember { mutableStateOf<Set<String>>(emptySet()) }
         LaunchedEffect(videos) {
             val availableUris = videos.orEmpty().mapTo(mutableSetOf()) { it.uri.toString() }
             selectedVideoUris = selectedVideoUris.intersect(availableUris)
@@ -1686,7 +1687,7 @@ object LocalVideoScreen : Screen() {
     @Composable
     private fun LocalVideoGridCard(video: LocalVideoItem, hasSelection: Boolean, selected: Boolean, onSelect: () -> Unit) {
         val context = LocalContext.current
-        androidx.compose.material3.ElevatedCard(
+        androidx.compose.material3.Card(
             modifier = Modifier.fillMaxWidth().combinedClickable(
                 onClick = {
                     if (selected || hasSelection) onSelect() else {
@@ -1695,6 +1696,9 @@ object LocalVideoScreen : Screen() {
                     }
                 },
                 onLongClick = onSelect,
+            ),
+            colors = androidx.compose.material3.CardDefaults.cardColors(
+                containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f) else MaterialTheme.colorScheme.surface,
             ),
         ) {
             Box {

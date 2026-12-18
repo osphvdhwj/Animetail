@@ -2006,10 +2006,17 @@ object LocalVideoScreen : Screen() {
                                     treePendingOperation = null
                                     val destinationParent = currentTreeParent
                                     val sourceParent = treeClipboardSourceParent?.toUri()
-                                    val sourceUris = treeClipboardUris.toList().mapNotNull { runCatching { it.toUri() }.getOrNull() }
+                                    val clipboardUris = treeClipboardUris.toList()
+                                    val sourceUris = clipboardUris.mapNotNull { runCatching { it.toUri() }.getOrNull() }
                                     val operation = treeClipboardOperation
-                                    if (destinationParent == null || sourceUris.isEmpty() || operation == null || (operation == "move" && sourceParent == null)) {
-                                        context.toast("Invalid source or destination folder")
+                                    if (
+                                        destinationParent == null ||
+                                        sourceUris.isEmpty() ||
+                                        sourceUris.size != clipboardUris.size ||
+                                        operation !in setOf("copy", "move") ||
+                                        (operation == "move" && sourceParent == null)
+                                    ) {
+                                        context.toast("Clipboard contains an invalid source or destination. Clear it and select the items again.")
                                     } else {
                                         treeOperationInProgress = true
                                         coroutineScope.launch {

@@ -2397,6 +2397,27 @@ object LocalVideoScreen : Screen() {
         }
     }
 
+    @Composable
+    private fun LocalVideoResumeProgress(video: LocalVideoItem, preferences: PlayerPreferences) {
+        if (video.durationMs <= 0L) return
+        val encodedUri = Uri.encode(video.uri.toString())
+        val positionSeconds = LocalVideoResumePolicy.read(preferences.localVideoResumePositions().get(), encodedUri)
+        val durationSeconds = video.durationMs / 1000L
+        if (positionSeconds <= 0L || durationSeconds <= 0L) return
+        val progress = (positionSeconds.toFloat() / durationSeconds.toFloat()).coerceIn(0f, 1f)
+        Column(Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier.fillMaxWidth().height(3.dp).clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxWidth(progress).height(3.dp).clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary),
+                )
+            }
+            Text("Watched " + (progress * 100).toInt() + "%", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
     @OptIn(ExperimentalFoundationApi::class)
     @Composable
     private fun LocalVideoRow(video: LocalVideoItem, queueUris: List<Uri>, hasSelection: Boolean, selected: Boolean, onSelect: () -> Unit) {
@@ -2441,9 +2462,16 @@ object LocalVideoScreen : Screen() {
                 if (metadata.isNotBlank()) {
                     Text(metadata, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.secondaryItemAlpha())
                 }
+                if (preferences.localVideoShowResolution().get()) {
+                    val resolution = LocalVideoMetadataPolicy.formatResolution(video.widthPx, video.heightPx)
+                    if (resolution != "Unknown") {
+                        Text(resolution, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
                 if (preferences.localVideoShowFolderPath().get() && !video.filePath.isNullOrBlank()) {
                     Text(java.io.File(video.filePath).parent.orEmpty(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+                if (preferences.localVideoShowProgress().get()) LocalVideoResumeProgress(video, preferences)
             }
             if (selected) {
                 Icon(
@@ -2500,9 +2528,16 @@ object LocalVideoScreen : Screen() {
                 if (metadata.isNotBlank()) {
                     Text(metadata, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
+                if (preferences.localVideoShowResolution().get()) {
+                    val resolution = LocalVideoMetadataPolicy.formatResolution(video.widthPx, video.heightPx)
+                    if (resolution != "Unknown") {
+                        Text(resolution, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
                 if (preferences.localVideoShowFolderPath().get() && !video.filePath.isNullOrBlank()) {
                     Text(java.io.File(video.filePath).parent.orEmpty(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+                if (preferences.localVideoShowProgress().get()) LocalVideoResumeProgress(video, preferences)
             }
         }
     }

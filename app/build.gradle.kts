@@ -31,6 +31,10 @@ android {
         buildConfigField("boolean", "UPDATER_ENABLED", "${Config.enableUpdater}")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
     }
 
     buildTypes {
@@ -86,15 +90,6 @@ android {
     sourceSets.getByName("main").jniLibs.directories.add(
         layout.buildDirectory.dir("generated/rustJniLibs").get().asFile.absolutePath,
     )
-
-    splits {
-        abi {
-            isEnable = true
-            isUniversalApk = false
-            reset()
-            include("arm64-v8a")
-        }
-    }
 
     packaging {
         jniLibs {

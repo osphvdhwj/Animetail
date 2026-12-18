@@ -6,8 +6,8 @@ import org.junit.Test
 class LocalMediaBrowserDetailsPolicyUnknownSizeDoesNotAffectLatestModifiedTest {
     @Test fun verifiesSummary() {
         val items = listOf(
-            LocalMediaBrowserDetailItem("a", "video/mp4", false, 0L, false, 25L, "content://a"),
-            LocalMediaBrowserDetailItem("b", "video/mp4", false, 5L, true, 10L, "content://b"),
+            LocalMediaBrowserDetailItem("a", "video/mp4", false, 0L, 25L, "content://a", sizeAvailable = false),
+            LocalMediaBrowserDetailItem("b", "video/mp4", false, 5L, 10L, "content://b", sizeAvailable = true),
         )
         assertEquals(25L, LocalMediaBrowserDetailsPolicy.summarize(items).latestModifiedSeconds)
     }

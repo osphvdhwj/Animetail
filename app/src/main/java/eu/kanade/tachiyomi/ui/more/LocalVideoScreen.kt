@@ -2105,9 +2105,14 @@ object LocalVideoScreen : Screen() {
                                                         sources = targets.map { it.uri },
                                                     )
                                                 }
-                                                selectedTreeDocumentIds = emptySet()
+                                                selectedTreeDocumentIds = result.failedSources.mapNotNull { failedUri ->
+                                                    runCatching { DocumentsContract.getDocumentId(failedUri) }.getOrNull()
+                                                }.toSet()
                                                 refreshKey++
-                                                context.toast("Deleted ${result.succeeded} of ${targets.size} items" + if (result.failed > 0) " (${result.failed} failed)" else "")
+                                                context.toast(
+                                                    "Deleted ${result.succeeded} of ${targets.size} items" +
+                                                        if (result.failed > 0) " (${result.failed} failed; failed items remain selected)" else "",
+                                                )
                                             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                                                 throw cancelled
                                             } catch (error: Exception) {

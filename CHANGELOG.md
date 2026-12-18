@@ -13,6 +13,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Improved
+- **Local media folder cards**: Add compact duration badges over folder preview thumbnails in grid and list modes, following MPV Extended's folder-card information hierarchy.
+
+### Improved
 - **Local media playback progress**: Move resume progress from card footers onto thumbnail edges, matching MPV Extended's compact preview treatment. Apply the shared selection marker to MediaStore and SAF list thumbnails as well as grid cards.
 
 ### Improved

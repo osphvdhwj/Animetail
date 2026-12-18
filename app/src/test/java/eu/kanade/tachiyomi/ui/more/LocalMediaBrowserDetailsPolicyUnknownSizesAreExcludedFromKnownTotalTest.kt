@@ -10,5 +10,5 @@ class LocalMediaBrowserDetailsPolicyUnknownSizesAreExcludedFromKnownTotalTest {
         assertEquals(1, summary.unknownSizeCount)
     }
     private fun item(size: Long, known: Boolean) =
-        LocalMediaBrowserDetailItem("video", "video/mp4", false, size, known, 10L, "content://video")
+        LocalMediaBrowserDetailItem("video", "video/mp4", false, size, 10L, "content://video", sizeAvailable = known)
 }

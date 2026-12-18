@@ -1,48 +1,54 @@
 package tachiyomi.source.local.metadata
 
+import eu.kanade.tachiyomi.rust.RustCoreEngine
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
 import mihon.core.archive.EpubReader
-import java.text.ParseException
-import java.text.SimpleDateFormat
-import java.util.Locale
+import org.json.JSONObject
+
+private data class EpubMetadata(
+    val title: String?,
+    val author: String?,
+    val description: String?,
+    val publisher: String?,
+    val creator: String?,
+    val dateEpochMillis: Long?,
+)
 
 /**
  * Fills manga and chapter metadata using this epub file's metadata.
+ *
+ * Package discovery and XML serialization remain in Kotlin; deterministic XML
+ * interpretation and date normalization are handled by the required Rust core.
+ * Missing optional elements (including title) leave existing model values unchanged.
  */
 fun EpubReader.fillMetadata(manga: SManga, chapter: SChapter) {
     val ref = getPackageHref()
     val doc = getPackageDocument(ref)
+    val packageDocumentXml = doc.outerHtml()
+    val encodedMetadata = RustCoreEngine.parseEpubMetadata(packageDocumentXml) ?: return
+    val json = JSONObject(encodedMetadata)
+    val metadata = EpubMetadata(
+        title = json.optNullableString("title"),
+        author = json.optNullableString("author"),
+        description = json.optNullableString("description"),
+        publisher = json.optNullableString("publisher"),
+        creator = json.optNullableString("creator"),
+        dateEpochMillis = if (json.isNull("dateEpochMillis")) null else json.optLong("dateEpochMillis"),
+    )
 
-    val title = doc.getElementsByTag("dc:title").first()
-    val publisher = doc.getElementsByTag("dc:publisher").first()
-    val creator = doc.getElementsByTag("dc:creator").first()
-    val description = doc.getElementsByTag("dc:description").first()
-    var date = doc.getElementsByTag("dc:date").first()
-    if (date == null) {
-        date = doc.select("meta[property=dcterms:modified]").first()
+    metadata.author?.let { manga.author = it }
+    metadata.description?.let { manga.description = it }
+    metadata.title?.let { chapter.name = it }
+
+    if (metadata.publisher != null) {
+        chapter.scanlator = metadata.publisher
+    } else if (metadata.creator != null) {
+        chapter.scanlator = metadata.creator
     }
 
-    creator?.text()?.let { manga.author = it }
-    description?.text()?.let { manga.description = it }
-
-    title?.text()?.let { chapter.name = it }
-
-    if (publisher != null) {
-        chapter.scanlator = publisher.text()
-    } else if (creator != null) {
-        chapter.scanlator = creator.text()
-    }
-
-    if (date != null) {
-        val dateFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.getDefault())
-        try {
-            val parsedDate = dateFormat.parse(date.text())
-            if (parsedDate != null) {
-                chapter.date_upload = parsedDate.time
-            }
-        } catch (e: ParseException) {
-            // Empty
-        }
-    }
+    metadata.dateEpochMillis?.let { chapter.date_upload = it }
 }
+
+private fun JSONObject.optNullableString(name: String): String? =
+    if (isNull(name)) null else optString(name).takeIf { has(name) }

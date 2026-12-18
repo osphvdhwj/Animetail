@@ -5,13 +5,13 @@ on:
     paths:
       - 'rust/animetail_core/**'
       - 'app/src/main/java/eu/kanade/tachiyomi/rust/RustCoreEngine.kt'
-      - 'tools/migrations/animetail_rust_parity_audit.py'
+      - 'rust/scripts/check_jni_parity.py'
       - '.github/workflows/rust.yml'
   pull_request:
     paths:
       - 'rust/animetail_core/**'
       - 'app/src/main/java/eu/kanade/tachiyomi/rust/RustCoreEngine.kt'
-      - 'tools/migrations/animetail_rust_parity_audit.py'
+      - 'rust/scripts/check_jni_parity.py'
       - '.github/workflows/rust.yml'
   workflow_dispatch:
 
@@ -41,8 +41,9 @@ jobs:
         with:
           workspaces: rust/animetail_core
 
+      # Canonical JNI parity command: python3 rust/scripts/check_jni_parity.py
       - name: Verify Kotlin and Rust JNI parity
-        run: python3 tools/migrations/animetail_rust_parity_audit.py
+        run: python3 rust/scripts/check_jni_parity.py
 
       - name: Test Rust core
         working-directory: rust/animetail_core

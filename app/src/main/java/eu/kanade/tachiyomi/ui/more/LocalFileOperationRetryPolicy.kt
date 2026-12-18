@@ -9,6 +9,17 @@ internal object LocalFileOperationRetryPolicy {
         val operationId: String,
     )
 
+    fun prepareDestination(operation: LocalFileOperationStore.Operation, destinationTreeUri: String): Request? {
+        if (operation.state != "needs_permission") return null
+        val sources = operation.sourceUris.lineSequence()
+            .filter { it.isNotBlank() }
+            .toList()
+        if (!LocalFileOperationRequest.isValid(destinationTreeUri, sources, operation.type, operation.id)) {
+            return null
+        }
+        return Request(destinationTreeUri, sources, operation.type, operation.id)
+    }
+
     fun prepare(operation: LocalFileOperationStore.Operation): Request? {
         if (!LocalFileOperationPolicy.canRetry(operation.state)) return null
         if (operation.state == "needs_permission") return null

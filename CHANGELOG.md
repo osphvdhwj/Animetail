@@ -13,6 +13,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Improved
+- **SAF file details**: The details dialog now scrolls for large selections and shows the containing folder, URI, unavailable metadata states, and an explicit notice when a selection exceeds the 20-item display limit.
 - **SAF browser filtered empty states**: Explain whether search, type filtering, or both removed all visible results, and provide a one-tap clear-filters action.
 - **SAF operation state consistency**: Disable folder navigation, type-filter changes, storage-root switching, and refresh while a document-provider mutation is active; keep active rename/create dialogs from being dismissed mid-operation.
 - **SAF single-item operations responsiveness**: Run folder creation and item renaming through the IO dispatcher, prevent overlapping document-provider mutations, and keep playback/navigation blocked only while the operation is active.

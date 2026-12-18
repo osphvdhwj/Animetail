@@ -330,6 +330,24 @@ internal class LocalFileOperationStore(context: Context) :
         val db = writableDatabase
         db.beginTransaction()
         try {
+            val currentState = db.query(
+                "operations",
+                arrayOf("state"),
+                "id = ?",
+                arrayOf(id),
+                null,
+                null,
+                null,
+                "1",
+            ).use { cursor ->
+                check(cursor.moveToFirst()) {
+                    "Cannot update an operation that is missing from the file-operation journal."
+                }
+                cursor.getString(0)
+            }
+            check(LocalFileOperationStateTransitionPolicy.canTransition(currentState, state)) {
+                "Invalid local file operation state transition: $currentState -> $state"
+            }
             val values = ContentValues().apply {
                 put("state", state)
                 put("error", error)

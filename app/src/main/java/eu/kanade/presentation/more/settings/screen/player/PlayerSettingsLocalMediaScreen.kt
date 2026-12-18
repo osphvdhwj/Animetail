@@ -70,6 +70,11 @@ object PlayerSettingsLocalMediaScreen : Screen(), SearchableSettings {
                         preference = preferences.localVideoHideDotFolders(),
                         title = "Hide hidden files and folders",
                     ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.localVideoRememberLastFolder(),
+                        title = "Remember last Files folder",
+                        subtitle = "Restore the last SAF folder when you reopen the local media browser.",
+                    ),
                     Preference.PreferenceItem.ListPreference(
                         preference = preferences.localVideoGridColumns(),
                         entries = persistentMapOf(

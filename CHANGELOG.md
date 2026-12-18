@@ -12,6 +12,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Added
+- Player: accessible hold-to-2× control; existing surface gestures unchanged.
+
 ### Removed
 - Remove the unused Diegopyl `torrentserver-aniyomi` dependency; retain the Secozzi TorrServer implementation.
 - Remove the unused Conscrypt Android dependency and its native debug-symbol packaging entry; rely on the platform TLS provider.

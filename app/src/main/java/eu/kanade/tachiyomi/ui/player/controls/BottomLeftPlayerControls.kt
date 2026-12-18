@@ -65,6 +65,7 @@ fun BottomLeftPlayerControls(
     abLoopState: ABLoopState = ABLoopState(),
     onToggleABLoop: () -> Unit = {},
     onClearABLoop: () -> Unit = {},
+    holdFor2xButton: @Composable () -> Unit = {},
 ) {
     val playerPreferences = remember { Injekt.get<PlayerPreferences>() }
     val showCurrentChapter by playerPreferences.showCurrentChapter().collectAsState()
@@ -120,6 +121,7 @@ fun BottomLeftPlayerControls(
                 )
             }
         }
+        holdFor2xButton()
         if (showRepeatButton) {
             ControlsButton(
                 icon = Icons.Default.Repeat,

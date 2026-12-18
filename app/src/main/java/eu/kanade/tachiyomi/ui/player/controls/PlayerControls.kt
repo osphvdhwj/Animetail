@@ -892,6 +892,20 @@ fun PlayerControls(
                         abLoopState = abLoopState,
                         onToggleABLoop = viewModel::toggleABLoop,
                         onClearABLoop = viewModel::clearABLoop,
+                        holdFor2xButton = {
+                            HoldFor2xButton(
+                                reduceMotion = reduceMotion,
+                                onHoldStart = {
+                                    if (viewModel.playbackSpeed.value < 2f && !viewModel.isHoldingSpeed.value) {
+                                        viewModel.startHoldSpeed(2f)
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                },
+                                onHoldEnd = { viewModel.stopHoldSpeed() },
+                            )
+                        },
                     )
                 }
 

@@ -2662,6 +2662,11 @@ object LocalVideoScreen : Screen() {
                             DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
                         }
                     } else null,
+                    if (preferences.localVideoShowDate().get()) {
+                        LocalVideoMetadataPolicy.dateAddedMillis(video.dateAddedSeconds)?.let {
+                            DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
+                        }
+                    } else null,
                 ).distinct().joinToString("  •  ")
                 if (metadata.isNotBlank()) {
                     Text(metadata, style = MaterialTheme.typography.labelSmall,
@@ -2747,6 +2752,11 @@ object LocalVideoScreen : Screen() {
                     video.sizeBytes.takeIf { showFileSize && it > 0L }?.let { Formatter.formatShortFileSize(context, it) },
                     if (preferences.localVideoShowResolution().get()) {
                         LocalVideoMetadataPolicy.formatResolution(video.widthPx, video.heightPx).takeIf { it != "Unknown" }
+                    } else null,
+                    if (preferences.localVideoShowDate().get()) {
+                        LocalVideoMetadataPolicy.dateAddedMillis(video.dateAddedSeconds)?.let {
+                            DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
+                        }
                     } else null,
                 ).distinct().joinToString("  •  ")
                 if (metadata.isNotBlank()) {

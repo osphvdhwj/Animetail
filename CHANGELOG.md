@@ -12,6 +12,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Improved
+- **SAF folder creation and rename**: Route document-tree mutations through the dedicated operations layer and validate trimmed display names, reserved dot names, path separators, control characters, and content-provider URIs before requesting provider changes.
+
 ### Fixed
 - **SAF delete and folder-cycle validation**: Validate the full delete batch before touching storage, reject duplicate or non-content source URIs consistently, and use path-segment-aware fallback checks when a document provider cannot determine folder ancestry.
 

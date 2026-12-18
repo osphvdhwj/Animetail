@@ -13,6 +13,10 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Improved
+- **SAF file sorting and metadata**: Keep folders alphabetically grouped before files, place entries with unavailable size/date metadata after known values, and show consistent file type and modified-date details in Grid and List views.
+
+
+### Improved
 - **Local media browser SAF thumbnails**: Respect the existing thumbnail-display preference in SAF Grid/List, propagate coroutine cancellation during thumbnail decoding, and reject recycled bitmap cache entries to prevent stale previews.
 
 

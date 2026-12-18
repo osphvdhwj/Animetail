@@ -1,6 +1,10 @@
 package eu.kanade.tachiyomi.ui.more
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.PlaylistPlay
+import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.PlaylistPlay

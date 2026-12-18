@@ -549,7 +549,7 @@ object LocalVideoScreen : Screen() {
                     playerPreferences.localVideoManageTreeUri().set(manageTreeUri)
                     val rootDocumentId = DocumentsContract.getTreeDocumentId(uri)
                     if (pendingDestinationOperationId == null) {
-                        treePathIds = listOf(rootDocumentId)
+                        treePathIds = LocalMediaBrowserNavigation.normalize(rootDocumentId, listOf(rootDocumentId))
                         selectedPage = LocalVideoPage.FILES
                         selectedFolder = null
                         selectedPlaylist = null
@@ -1475,7 +1475,7 @@ object LocalVideoScreen : Screen() {
                                 selectedFolder = null
                                 selectedPage = LocalVideoPage.FOLDERS
                             }
-                            selectedPage == LocalVideoPage.FILES && treePathIds.size > 1 -> treePathIds = treePathIds.dropLast(1)
+                            selectedPage == LocalVideoPage.FILES && treePathIds.size > 1 -> treePathIds = LocalMediaBrowserNavigation.up(treePathIds)
                             selectedPage == LocalVideoPage.FILES -> { selectedPage = LocalVideoPage.FOLDERS; treePathIds = treePathIds.take(1) }
                             selectedPage == LocalVideoPage.LIBRARY && selectedPlaylist != null -> {
                                 selectedPlaylist = null
@@ -1797,7 +1797,7 @@ object LocalVideoScreen : Screen() {
                                             style = MaterialTheme.typography.labelLarge,
                                             color = if (index == treeBreadcrumbs.lastIndex) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
                                             maxLines = 1,
-                                            modifier = Modifier.clickable { treePathIds = treePathIds.take(index + 1) },
+                                            modifier = Modifier.clickable { treePathIds = LocalMediaBrowserNavigation.toBreadcrumb(treePathIds, index); selectedTreeDocumentIds = emptySet() },
                                         )
                                     }
                                 }
@@ -1872,7 +1872,7 @@ object LocalVideoScreen : Screen() {
                                             treeActionMenuExpanded = false
                                             treeDeleteDialogVisible = true
                                         })
-                                        DropdownMenuItem(text = { Text("Select all") }, leadingIcon = { Icon(Icons.Outlined.CheckCircle, contentDescription = null) }, onClick = { treeActionMenuExpanded = false; selectedTreeDocumentIds = treeEntries.orEmpty().mapTo(mutableSetOf()) { it.documentId } })
+                                        DropdownMenuItem(text = { Text("Select all") }, leadingIcon = { Icon(Icons.Outlined.CheckCircle, contentDescription = null) }, onClick = { treeActionMenuExpanded = false; selectedTreeDocumentIds = LocalMediaBrowserSelection.selectAll(treeEntries.orEmpty().map { it.documentId }) })
                                         DropdownMenuItem(text = { Text("Clear selection") }, leadingIcon = { Icon(Icons.Outlined.Close, contentDescription = null) }, onClick = { treeActionMenuExpanded = false; selectedTreeDocumentIds = emptySet() })
                                     }
                                 }
@@ -2023,15 +2023,15 @@ object LocalVideoScreen : Screen() {
                                             modifier = Modifier.fillMaxWidth().combinedClickable(
                                                 onClick = {
                                                     if (selectedTreeDocumentIds.isNotEmpty()) {
-                                                        selectedTreeDocumentIds = if (entry.documentId in selectedTreeDocumentIds) selectedTreeDocumentIds - entry.documentId else selectedTreeDocumentIds + entry.documentId
-                                                    } else if (entry.isDirectory) treePathIds = treePathIds + entry.documentId
+                                                        selectedTreeDocumentIds = LocalMediaBrowserSelection.toggle(selectedTreeDocumentIds, entry.documentId)
+                                                    } else if (entry.isDirectory) { treePathIds = LocalMediaBrowserNavigation.enter(treePathIds, entry.documentId); selectedTreeDocumentIds = emptySet() }
                                                     else if (entry.mimeType.startsWith("video/") || entry.mimeType.startsWith("audio/")) {
                                                         recordRecentLocalVideo(playerPreferences, LocalVideoItem(entry.uri, entry.name, 0L, entry.sizeBytes, null, null, entry.modifiedSeconds))
                                                         runCatching { context.startActivity(PlayerActivity.newFileIntent(context, entry.uri, entry.name)) }
                                                             .onFailure { context.toast("Could not open this media file") }
                                                     } else context.toast("This file type cannot be played in Animetail")
                                                 },
-                                                onLongClick = { selectedTreeDocumentIds = selectedTreeDocumentIds + entry.documentId },
+                                                onLongClick = { selectedTreeDocumentIds = LocalMediaBrowserSelection.toggle(selectedTreeDocumentIds, entry.documentId) },
                                             ).padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),

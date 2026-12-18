@@ -178,7 +178,7 @@ internal class LocalFileOperationStore(context: Context) :
         try {
             val current = db.query(
                 "operations",
-                arrayOf("tree_uri", "total"),
+                arrayOf("tree_uri", "total", "state"),
                 "id = ?",
                 arrayOf(id),
                 null,
@@ -189,7 +189,10 @@ internal class LocalFileOperationStore(context: Context) :
                 check(cursor.moveToFirst()) {
                     "Cannot update the destination for a missing file operation."
                 }
-                cursor.getString(0) to cursor.getInt(1)
+                Triple(cursor.getString(0), cursor.getInt(1), cursor.getString(2))
+            }
+            check(LocalFileOperationDestinationPolicy.canChangeDestination(current.third)) {
+                "Only a permission-blocked file operation can change its destination."
             }
             val resetProgress = LocalFileOperationDestinationPolicy.requiresProgressReset(current.first, treeUri)
             val now = System.currentTimeMillis()

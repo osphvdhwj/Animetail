@@ -12,7 +12,7 @@ internal object LocalMediaBrowserSort {
         sizeAvailable: (T) -> Boolean = { size(it) > 0L },
     ): List<T> {
         val descendingNames = order == "name_desc"
-        val byName = compareBy<T>(String.CASE_INSENSITIVE_ORDER, name)
+        val byName = compareBy<T, String>(String.CASE_INSENSITIVE_ORDER) { name(it) }
         val folderComparator = if (descendingNames) byName.reversed() else byName
         val folders = entries.filter(isDirectory).sortedWith(folderComparator)
         val files = entries.filterNot(isDirectory)

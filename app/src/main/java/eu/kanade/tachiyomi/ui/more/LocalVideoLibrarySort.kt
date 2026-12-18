@@ -11,7 +11,7 @@ internal object LocalVideoLibrarySort {
         dateAddedSeconds: (T) -> Long,
         folderName: (T) -> String?,
     ): List<T> {
-        val byName = compareBy<T>(String.CASE_INSENSITIVE_ORDER, title)
+        val byName = compareBy<T, String>(String.CASE_INSENSITIVE_ORDER) { title(it) }
         val comparator = when (order) {
             "oldest" -> compareBy<T> { dateAddedSeconds(it).takeIf { value -> value > 0 } ?: Long.MAX_VALUE }.then(byName)
             "oldest_desc" -> compareBy<T> { dateAddedSeconds(it) <= 0L }

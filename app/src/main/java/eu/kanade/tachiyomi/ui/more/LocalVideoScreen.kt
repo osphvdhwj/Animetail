@@ -90,6 +90,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -1698,7 +1699,7 @@ object LocalVideoScreen : Screen() {
                 onLongClick = onSelect,
             ),
             colors = androidx.compose.material3.CardDefaults.cardColors(
-                containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f) else MaterialTheme.colorScheme.surface,
+                containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.30f) else Color.Transparent,
             ),
         ) {
             Box {

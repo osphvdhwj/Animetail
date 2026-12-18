@@ -2203,7 +2203,18 @@ object LocalVideoScreen : Screen() {
                                 }
                                 visibleTreeEntries.isEmpty() -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                                     Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(36.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Text(if (searchQuery.isBlank()) "This folder is empty" else "No matching files")
+                                    Text(
+                                        when {
+                                            searchQuery.isNotBlank() && treeTypeFilter != "all" -> "No files match your search and type filter"
+                                            searchQuery.isNotBlank() -> "No files match your search"
+                                            else -> "No files match this type filter"
+                                        },
+                                    )
+                                    TextButton(onClick = {
+                                        searchQuery = ""
+                                        treeTypeFilter = "all"
+                                        selectedTreeDocumentIds = emptySet()
+                                    }) { Text("Clear filters") }
                                 }
                                 else -> {
                                     val onEntryClick: (LocalTreeEntry) -> Unit = { entry ->

@@ -14,7 +14,13 @@ internal object LocalVideoLibrarySort {
         val byName = compareBy<T>(String.CASE_INSENSITIVE_ORDER, title)
         val comparator = when (order) {
             "oldest" -> compareBy<T> { dateAddedSeconds(it).takeIf { value -> value > 0 } ?: Long.MAX_VALUE }.then(byName)
+            "oldest_desc" -> compareBy<T> { dateAddedSeconds(it) <= 0L }
+                .thenByDescending { dateAddedSeconds(it).takeIf { value -> value > 0 } ?: Long.MIN_VALUE }
+                .then(byName)
+            "recent_desc" -> compareBy<T> { dateAddedSeconds(it).takeIf { value -> value > 0 } ?: Long.MAX_VALUE }
+                .then(byName)
             "name" -> byName
+            "name_desc" -> byName.reversed()
             "folder" -> compareBy<T> { folderName(it).isNullOrBlank() }
                 .thenBy(String.CASE_INSENSITIVE_ORDER) { folderName(it).orEmpty() }
                 .then(byName)

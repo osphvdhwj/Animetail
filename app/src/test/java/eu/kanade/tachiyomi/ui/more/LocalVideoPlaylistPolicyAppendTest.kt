@@ -8,4 +8,7 @@ class LocalVideoPlaylistPolicyAppendTest {
  @Test fun appendIgnoresBlankKeys() {
   assertEquals(listOf("a"), LocalVideoPlaylistPolicy.append(listOf("a"),listOf(""," ")) { it })
  }
+ @Test fun selectionMergeRemovesUncheckedAvailableItems() {
+  assertEquals(listOf("a"), LocalVideoPlaylistPolicy.mergeSelection(listOf("a","b"),listOf("a"),setOf("a","b"),false) { it })
+ }
 }

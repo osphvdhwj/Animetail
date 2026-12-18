@@ -9,4 +9,9 @@ class LocalVideoPlaylistPolicyDeleteTest {
  @Test fun deleteUnknownNameDoesNotChangeList() {
   assertEquals(listOf(P("A")), LocalVideoPlaylistPolicy.delete(listOf(P("A")),"missing") { it.name })
  }
+ @Test fun deleteDoesNotMutateOriginalList() {
+  val original = listOf(P("A"),P("B"))
+  LocalVideoPlaylistPolicy.delete(original,"A") { it.name }
+  assertEquals(listOf(P("A"),P("B")),original)
+ }
 }

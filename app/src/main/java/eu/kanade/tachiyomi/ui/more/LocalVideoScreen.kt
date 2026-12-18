@@ -463,7 +463,24 @@ object LocalVideoScreen : Screen() {
         var treeClipboardSourceParent by rememberSaveable { mutableStateOf<String?>(null) }
         var treeNameInput by rememberSaveable { mutableStateOf("") }
         var manageTreeUri by rememberSaveable { mutableStateOf(playerPreferences.localVideoManageTreeUri().get()) }
-        var treePathIds by rememberSaveable { mutableStateOf(listOf(manageTreeUri.takeIf { it.isNotBlank() }?.let { runCatching { DocumentsContract.getTreeDocumentId(it.toUri()) }.getOrNull() }.orEmpty()).filter { it.isNotBlank() }) }
+        val initialTreeRootId = manageTreeUri.takeIf { it.isNotBlank() }
+            ?.let { runCatching { DocumentsContract.getTreeDocumentId(it.toUri()) }.getOrNull() }.orEmpty()
+        val initialTreePath = remember(manageTreeUri, playerPreferences.localVideoRememberLastFolder().get(), playerPreferences.localVideoLastFolderPath().get()) {
+            if (initialTreeRootId.isBlank()) emptyList()
+            else if (playerPreferences.localVideoRememberLastFolder().get()) {
+                LocalMediaBrowserPath.decode(initialTreeRootId, playerPreferences.localVideoLastFolderPath().get())
+            } else listOf(initialTreeRootId)
+        }
+        var treePathIds by rememberSaveable { mutableStateOf(initialTreePath) }
+        LaunchedEffect(treePathIds, manageTreeUri, playerPreferences.localVideoRememberLastFolder().get()) {
+            if (playerPreferences.localVideoRememberLastFolder().get()) {
+                val rootId = manageTreeUri.takeIf { it.isNotBlank() }
+                    ?.let { runCatching { DocumentsContract.getTreeDocumentId(it.toUri()) }.getOrNull() }.orEmpty()
+                playerPreferences.localVideoLastFolderPath().set(LocalMediaBrowserPath.encode(LocalMediaBrowserPath.normalize(rootId, treePathIds)))
+            } else {
+                playerPreferences.localVideoLastFolderPath().set("")
+            }
+        }
         var pendingDestinationOperationId by rememberSaveable { mutableStateOf<String?>(null) }
         var selectedPlaylist by rememberSaveable { mutableStateOf<String?>(null) }
         val savedPlaylists = remember(playerPreferences.localVideoPlaylists().get(), refreshKey) {
@@ -1739,53 +1756,22 @@ object LocalVideoScreen : Screen() {
                         val visibleTreeEntries = treeEntries.orEmpty()
                             .asSequence()
                             .filter { entry ->
-                                if (entry.isDirectory) return@filter true
-                                when (treeTypeFilter) {
-                                    "video" -> entry.mimeType.startsWith("video/")
-                                    "audio" -> entry.mimeType.startsWith("audio/")
-                                    "image" -> entry.mimeType.startsWith("image/")
-                                    "documents" -> entry.mimeType in setOf(
-                                        "application/pdf",
-                                        "application/msword",
-                                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                                        "application/vnd.ms-excel",
-                                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                                        "application/vnd.ms-powerpoint",
-                                        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-                                        "text/plain",
-                                        "text/markdown",
-                                    )
-                                    "other" -> !entry.mimeType.startsWith("video/") &&
-                                        !entry.mimeType.startsWith("audio/") &&
-                                        !entry.mimeType.startsWith("image/") &&
-                                        entry.mimeType !in setOf(
-                                            "application/pdf",
-                                            "application/msword",
-                                            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                                            "application/vnd.ms-excel",
-                                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                                            "application/vnd.ms-powerpoint",
-                                            "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-                                            "text/plain",
-                                            "text/markdown",
-                                        )
-                                    else -> true
-                                }
+                                LocalMediaBrowserFilter.matches(treeTypeFilter, entry.mimeType, entry.isDirectory)
                             }
                             .filter { entry ->
-                                val query = searchQuery.trim()
-                                query.isBlank() || entry.name.contains(query, ignoreCase = true) ||
-                                    (!entry.isDirectory && entry.mimeType.contains(query, ignoreCase = true))
+                                LocalMediaBrowserQuery.matches(searchQuery, entry.name, entry.mimeType, entry.isDirectory)
                             }
-                            .sortedWith(
-                                when (sortOrder) {
-                                    LocalVideoSortOrder.NAME -> compareBy<LocalTreeEntry> { !it.isDirectory }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
-                                    LocalVideoSortOrder.SIZE -> compareBy<LocalTreeEntry> { !it.isDirectory }.thenByDescending { it.sizeBytes }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
-                                    LocalVideoSortOrder.RECENT -> compareBy<LocalTreeEntry> { !it.isDirectory }.thenByDescending { it.modifiedSeconds }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
-                                    LocalVideoSortOrder.DURATION -> compareBy<LocalTreeEntry> { !it.isDirectory }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
-                                },
-                            )
                             .toList()
+                            .let { entries ->
+                                LocalMediaBrowserSort.sort(
+                                    entries,
+                                    LocalTreeEntry::isDirectory,
+                                    LocalTreeEntry::name,
+                                    LocalTreeEntry::sizeBytes,
+                                    LocalTreeEntry::modifiedSeconds,
+                                    sortOrder.key,
+                                )
+                            }
                         val currentTreeParent = currentDocumentId?.let { DocumentsContract.buildDocumentUriUsingTree(treeUri!!, it) }
                         Column(Modifier.fillMaxSize()) {
                             Row(

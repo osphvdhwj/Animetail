@@ -1501,8 +1501,27 @@ object LocalVideoScreen : Screen() {
                         selectedCount = selectedVideoUris.size,
                         renameSupported = selectedItem?.uri?.authority == MediaStore.AUTHORITY,
                     )
+                    val selectableVideoUris = videos.orEmpty()
+                        .filter { selectedFolder == null || selectedFolder == RECENT_FOLDER_FILTER || it.folderName == selectedFolder }
+                        .filter { it.title.contains(searchQuery, ignoreCase = true) }
+                        .map { it.uri.toString() }
+                    val allVisibleSelected = LocalMediaBrowserSelection.isAllSelected(
+                        selectedVideoUris,
+                        selectableVideoUris,
+                    )
                     LocalMediaBrowserSelectionBar(
                         selectedCount = selectedVideoUris.size,
+                        totalCount = selectableVideoUris.size,
+                        allSelected = allVisibleSelected,
+                        onSelectAll = {
+                            selectedVideoUris = selectedVideoUris + LocalMediaBrowserSelection.selectAll(selectableVideoUris)
+                        },
+                        onInvertSelection = {
+                            selectedVideoUris = LocalMediaBrowserSelection.invertSelection(
+                                selectedVideoUris,
+                                selectableVideoUris,
+                            )
+                        },
                         actions = actions,
                         onCopy = { copyDialogVisible = true },
                         onRename = {

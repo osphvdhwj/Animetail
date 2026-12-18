@@ -12,6 +12,10 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Improved
+- **MPV Extended-style SAF sorting**: Added explicit A–Z/Z–A name ordering and reverse date ordering for document-provider listings. Missing timestamps remain last, folders stay grouped ahead of files, and the selected order persists through the existing local-media sort preference.
+
+
 ### Fixed
 - **Recents ordering**: The Recents destination and its Home shortcut now always sort by last-played time, independent of the library's selected sort mode. Library and playlist sorting continue to honor the user's chosen order.
 

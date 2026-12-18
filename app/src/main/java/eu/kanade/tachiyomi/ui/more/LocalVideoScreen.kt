@@ -448,6 +448,12 @@ object LocalVideoScreen : Screen() {
         var playlistName by rememberSaveable { mutableStateOf("") }
         // Selection is intentionally transient: every fresh visit starts in browse mode.
         var selectedVideoUris by remember { mutableStateOf<Set<String>>(emptySet()) }
+        var selectedTreeDocumentIds by rememberSaveable { mutableStateOf<Set<String>>(emptySet()) }
+        var treeActionMenuExpanded by remember { mutableStateOf(false) }
+        var treeRenameDialogVisible by remember { mutableStateOf(false) }
+        var treeCreateFolderDialogVisible by remember { mutableStateOf(false) }
+        var treeDetailsDialogVisible by remember { mutableStateOf(false) }
+        var treeNameInput by rememberSaveable { mutableStateOf("") }
         var manageTreeUri by rememberSaveable { mutableStateOf(playerPreferences.localVideoManageTreeUri().get()) }
         var treePathIds by rememberSaveable { mutableStateOf(listOf(manageTreeUri.takeIf { it.isNotBlank() }?.let { runCatching { DocumentsContract.getTreeDocumentId(it.toUri()) }.getOrNull() }.orEmpty()).filter { it.isNotBlank() }) }
         var pendingDestinationOperationId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -1721,6 +1727,8 @@ object LocalVideoScreen : Screen() {
                                 }.onFailure { logcat(LogPriority.ERROR) { "Failed to browse selected folder: ${it.message}" } }.getOrDefault(emptyList())
                             }
                         }
+                        val selectedTreeEntries = treeEntries.orEmpty().filter { it.documentId in selectedTreeDocumentIds }
+                        val currentTreeParent = currentDocumentId?.let { DocumentsContract.buildDocumentUriUsingTree(treeUri!!, it) }
                         Column(Modifier.fillMaxSize()) {
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small),
@@ -1745,8 +1753,70 @@ object LocalVideoScreen : Screen() {
                                 }
                                 Spacer(Modifier.weight(1f))
                                 IconButton(onClick = { manageFolderPicker.launch(treeUri) }) { Icon(Icons.Outlined.FolderSpecial, contentDescription = "Change storage folder") }
-                                IconButton(onClick = { refreshKey++ }) { Icon(Icons.Outlined.Refresh, contentDescription = "Refresh files") }
+                                IconButton(onClick = { refreshKey++; selectedTreeDocumentIds = emptySet() }) { Icon(Icons.Outlined.Refresh, contentDescription = "Refresh files") }
+                                IconButton(onClick = { treeNameInput = ""; treeCreateFolderDialogVisible = true }) { Icon(Icons.Outlined.CreateNewFolder, contentDescription = "Create folder") }
+                                if (selectedTreeDocumentIds.isNotEmpty()) {
+                                    IconButton(onClick = { treeActionMenuExpanded = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = "File actions") }
+                                    DropdownMenu(expanded = treeActionMenuExpanded, onDismissRequest = { treeActionMenuExpanded = false }) {
+                                        DropdownMenuItem(text = { Text("Rename") }, leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) }, enabled = selectedTreeEntries.size == 1, onClick = { treeActionMenuExpanded = false; treeNameInput = selectedTreeEntries.firstOrNull()?.name.orEmpty(); treeRenameDialogVisible = true })
+                                        DropdownMenuItem(text = { Text("Copy here") }, leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) }, onClick = {
+                                            treeActionMenuExpanded = false
+                                            runCatching { selectedTreeEntries.forEach { DocumentsContract.copyDocument(context.contentResolver, it.uri, currentTreeParent!!) } }
+                                                .onSuccess { context.toast("Copied selected items"); selectedTreeDocumentIds = emptySet(); refreshKey++ }
+                                                .onFailure { context.toast("Storage provider does not support copying") }
+                                        })
+                                        DropdownMenuItem(text = { Text("Move here") }, leadingIcon = { Icon(Icons.Outlined.DriveFileMove, contentDescription = null) }, onClick = {
+                                            treeActionMenuExpanded = false
+                                            runCatching { selectedTreeEntries.forEach { DocumentsContract.moveDocument(context.contentResolver, it.uri, currentTreeParent!!, currentTreeParent) } }
+                                                .onSuccess { context.toast("Moved selected items"); selectedTreeDocumentIds = emptySet(); refreshKey++ }
+                                                .onFailure { context.toast("Storage provider does not support moving") }
+                                        })
+                                        DropdownMenuItem(text = { Text("Details") }, leadingIcon = { Icon(Icons.Outlined.Info, contentDescription = null) }, onClick = { treeActionMenuExpanded = false; treeDetailsDialogVisible = true })
+                                        DropdownMenuItem(text = { Text("Delete") }, leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) }, onClick = {
+                                            treeActionMenuExpanded = false
+                                            runCatching { selectedTreeEntries.forEach { DocumentsContract.deleteDocument(context.contentResolver, it.uri) } }
+                                                .onSuccess { context.toast("Deleted selected items"); selectedTreeDocumentIds = emptySet(); refreshKey++ }
+                                                .onFailure { context.toast("Could not delete selected items") }
+                                        })
+                                        DropdownMenuItem(text = { Text("Select all") }, leadingIcon = { Icon(Icons.Outlined.CheckCircle, contentDescription = null) }, onClick = { treeActionMenuExpanded = false; selectedTreeDocumentIds = treeEntries.orEmpty().mapTo(mutableSetOf()) { it.documentId } })
+                                        DropdownMenuItem(text = { Text("Clear selection") }, leadingIcon = { Icon(Icons.Outlined.Close, contentDescription = null) }, onClick = { treeActionMenuExpanded = false; selectedTreeDocumentIds = emptySet() })
+                                    }
+                                }
                             }
+                            if (selectedTreeDocumentIds.isNotEmpty()) Text("${selectedTreeDocumentIds.size} selected", modifier = Modifier.padding(horizontal = MaterialTheme.padding.medium), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            if (treeCreateFolderDialogVisible) AlertDialog(
+                                onDismissRequest = { treeCreateFolderDialogVisible = false }, title = { Text("Create folder") },
+                                text = { OutlinedTextField(value = treeNameInput, onValueChange = { treeNameInput = it }, singleLine = true, label = { Text("Folder name") }) },
+                                confirmButton = { TextButton(enabled = treeNameInput.isNotBlank() && currentTreeParent != null, onClick = {
+                                    runCatching { DocumentsContract.createDocument(context.contentResolver, currentTreeParent!!, DocumentsContract.Document.MIME_TYPE_DIR, treeNameInput.trim()) ?: error("Create failed") }
+                                        .onSuccess { treeCreateFolderDialogVisible = false; treeNameInput = ""; refreshKey++; context.toast("Folder created") }
+                                        .onFailure { context.toast("Could not create folder") }
+                                }) { Text("Create") } },
+                                dismissButton = { TextButton(onClick = { treeCreateFolderDialogVisible = false }) { Text("Cancel") } },
+                            )
+                            if (treeRenameDialogVisible) AlertDialog(
+                                onDismissRequest = { treeRenameDialogVisible = false }, title = { Text("Rename item") },
+                                text = { OutlinedTextField(value = treeNameInput, onValueChange = { treeNameInput = it }, singleLine = true, label = { Text("New name") }) },
+                                confirmButton = { TextButton(enabled = treeNameInput.isNotBlank() && selectedTreeEntries.size == 1, onClick = {
+                                    runCatching { DocumentsContract.renameDocument(context.contentResolver, selectedTreeEntries.single().uri, treeNameInput.trim()) ?: error("Rename unsupported") }
+                                        .onSuccess { treeRenameDialogVisible = false; treeNameInput = ""; selectedTreeDocumentIds = emptySet(); refreshKey++; context.toast("Renamed") }
+                                        .onFailure { context.toast("Could not rename item") }
+                                }) { Text("Rename") } },
+                                dismissButton = { TextButton(onClick = { treeRenameDialogVisible = false }) { Text("Cancel") } },
+                            )
+                            if (treeDetailsDialogVisible) AlertDialog(
+                                onDismissRequest = { treeDetailsDialogVisible = false }, title = { Text("File details") },
+                                text = { Column(Modifier.heightIn(max = 420.dp)) {
+                                    Text("${selectedTreeEntries.size} selected item(s)")
+                                    selectedTreeEntries.take(20).forEach { entry ->
+                                        Text(entry.name, style = MaterialTheme.typography.titleSmall)
+                                        Text(if (entry.isDirectory) "Folder" else entry.mimeType, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(if (entry.sizeBytes > 0) Formatter.formatShortFileSize(context, entry.sizeBytes) else "Size unavailable", style = MaterialTheme.typography.bodySmall)
+                                        if (entry.modifiedSeconds > 0) Text(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(entry.modifiedSeconds * 1000L)), style = MaterialTheme.typography.bodySmall)
+                                    }
+                                } },
+                                confirmButton = { TextButton(onClick = { treeDetailsDialogVisible = false }) { Text("Close") } },
+                            )
                             when {
                                 treeUri == null -> Column(Modifier.fillMaxSize().padding(MaterialTheme.padding.large), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                                     Icon(Icons.Outlined.FolderOpen, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1763,13 +1833,16 @@ object LocalVideoScreen : Screen() {
                                         Row(
                                             modifier = Modifier.fillMaxWidth().combinedClickable(
                                                 onClick = {
-                                                    if (entry.isDirectory) treePathIds = treePathIds + entry.documentId
+                                                    if (selectedTreeDocumentIds.isNotEmpty()) {
+                                                        selectedTreeDocumentIds = if (entry.documentId in selectedTreeDocumentIds) selectedTreeDocumentIds - entry.documentId else selectedTreeDocumentIds + entry.documentId
+                                                    } else if (entry.isDirectory) treePathIds = treePathIds + entry.documentId
                                                     else if (entry.mimeType.startsWith("video/") || entry.mimeType.startsWith("audio/")) {
                                                         recordRecentLocalVideo(playerPreferences, LocalVideoItem(entry.uri, entry.name, 0L, entry.sizeBytes, null, null, entry.modifiedSeconds))
                                                         runCatching { context.startActivity(PlayerActivity.newFileIntent(context, entry.uri, entry.name)) }
                                                             .onFailure { context.toast("Could not open this media file") }
                                                     } else context.toast("This file type cannot be played in Animetail")
                                                 },
+                                                onLongClick = { selectedTreeDocumentIds = selectedTreeDocumentIds + entry.documentId },
                                             ).padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
@@ -1792,7 +1865,8 @@ object LocalVideoScreen : Screen() {
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 )
                                             }
-                                            if (entry.isDirectory) Icon(Icons.AutoMirrored.Outlined.ViewList, contentDescription = "Open folder", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            if (entry.documentId in selectedTreeDocumentIds) Icon(Icons.Outlined.CheckCircle, contentDescription = "Selected", tint = MaterialTheme.colorScheme.primary)
+                                            else if (entry.isDirectory) Icon(Icons.AutoMirrored.Outlined.ViewList, contentDescription = "Open folder", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
                                     }
                                 }

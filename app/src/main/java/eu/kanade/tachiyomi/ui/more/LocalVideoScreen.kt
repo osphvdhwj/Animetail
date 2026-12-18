@@ -2730,12 +2730,7 @@ object LocalVideoScreen : Screen() {
                             .padding(horizontal = 6.dp, vertical = 3.dp),
                     )
                 }
-                if (selected) {
-                    Icon(Icons.Outlined.CheckCircle, contentDescription = "Selected",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(26.dp)
-                            .background(MaterialTheme.colorScheme.surface, CircleShape))
-                }
+                LocalMediaBrowserCardStatusOverlay(selected = selected, isFolder = false)
             }
             Column(
                 modifier = Modifier.padding(horizontal = MaterialTheme.padding.small, vertical = MaterialTheme.padding.small),
@@ -2754,11 +2749,11 @@ object LocalVideoScreen : Screen() {
                             DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
                         }
                     } else null,
-                ).distinct().joinToString("  •  ")
-                if (metadata.isNotBlank()) {
-                    Text(metadata, style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+                )
+                LocalMediaBrowserMetadataChips(
+                    items = LocalMediaBrowserCardMetadataPolicy.normalize(metadata),
+                    maxItems = 4,
+                )
                 if (preferences.localVideoShowFolderPath().get() && !video.filePath.isNullOrBlank()) {
                     Text(java.io.File(video.filePath).parent.orEmpty(), style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -2802,22 +2797,7 @@ object LocalVideoScreen : Screen() {
                         )
                     }
                 }
-                if (selected) {
-                    Icon(
-                        imageVector = Icons.Outlined.CheckCircle,
-                        contentDescription = "Selected",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
-                            .background(MaterialTheme.colorScheme.surface, CircleShape),
-                    )
-                } else if (entry.isDirectory) {
-                    Icon(
-                        imageVector = Icons.Outlined.FolderOpen,
-                        contentDescription = "Folder",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
-                    )
-                }
+                LocalMediaBrowserCardStatusOverlay(selected = selected, isFolder = entry.isDirectory)
             }
             Column(Modifier.padding(MaterialTheme.padding.small)) {
                 Text(entry.name, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)

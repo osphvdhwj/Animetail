@@ -1,0 +1,16 @@
+package eu.kanade.tachiyomi.ui.more
+
+import android.net.Uri
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+class LocalMediaBrowserDocumentOperationPolicyMoveRequiresSourceParentTest {
+    private val source = Uri.parse("content://provider/document/1")
+    private val dest = Uri.parse("content://provider/tree/root")
+    private fun validate(operation: String) =
+        LocalMediaBrowserDocumentOperationPolicy.validateRequest(listOf(source), null, dest, operation)
+    
+    @Test fun verifiesPolicy() {
+        assertThrows(IllegalArgumentException::class.java) { validate("move") }
+    }
+}

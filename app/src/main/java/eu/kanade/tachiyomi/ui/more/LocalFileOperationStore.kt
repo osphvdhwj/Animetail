@@ -377,6 +377,26 @@ internal class LocalFileOperationStore(context: Context) :
         val db = writableDatabase
         db.beginTransaction()
         try {
+            val journaled = db.query(
+                "operation_sources",
+                arrayOf("completed", "destination_name"),
+                "operation_id = ? AND source_uri = ?",
+                arrayOf(id, sourceUri),
+                null,
+                null,
+                null,
+            ).use { cursor ->
+                if (!cursor.moveToFirst()) null else cursor.getInt(0) to cursor.getString(1)
+            }
+            check(
+                journaled != null && LocalFileOperationCompletionPolicy.canMarkCompleted(
+                    alreadyCompleted = journaled.first == 1,
+                    reservedName = journaled.second,
+                    completedName = destinationName,
+                ),
+            ) {
+                "Cannot complete a source unless its destination name matches its journaled reservation."
+            }
             val source = ContentValues().apply {
                 put("completed", 1)
                 put("destination_name", destinationName)

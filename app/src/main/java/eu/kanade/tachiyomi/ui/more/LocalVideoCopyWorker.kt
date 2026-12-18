@@ -200,21 +200,13 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
                 displayName to size
             } else null
         }
-        val name = sourceMetadata?.first?.takeIf { it.isNotBlank() }
-            ?: "video-${sourceUri.toString().hashCode().toUInt().toString(16)}"
+        val fallbackName = "video-${sourceUri.toString().hashCode().toUInt().toString(16)}"
+        val name = LocalFileOperationNamePolicy.sanitize(sourceMetadata?.first, fallbackName)
         val sourceSize = sourceMetadata?.second
         val existing = childNames(resolver, treeUri, parentId)
-        val dot = name.lastIndexOf('.').takeIf { it > 0 } ?: name.length
-        val stem = name.substring(0, dot)
-        val extension = name.substring(dot)
         var uniqueName = operationStore.getDestinationName(operationId, sourceUri.toString())
         if (uniqueName.isNullOrBlank()) {
-            uniqueName = name
-            var suffix = 1
-            while (uniqueName in existing) {
-                uniqueName = "$stem ($suffix)$extension"
-                suffix++
-            }
+            uniqueName = LocalFileOperationNamePolicy.uniqueName(name, existing)
             operationStore.reserveDestinationName(operationId, sourceUri.toString(), uniqueName)
             uniqueName = operationStore.getDestinationName(operationId, sourceUri.toString()) ?: uniqueName
         }

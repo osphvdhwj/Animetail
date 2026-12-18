@@ -248,35 +248,28 @@ private fun queryLocalTreeEntries(
 }
 
 private fun readRecentLocalVideos(encoded: String): List<LocalVideoItem> =
-    encoded.lineSequence().mapNotNull playlistLine@{ line ->
-        val parts = line.split('|')
-        if (parts.size != 3) return@playlistLine null
+    LocalVideoRecentHistoryPolicy.parse(encoded).mapNotNull { entry ->
         runCatching {
             LocalVideoItem(
-                uri = Uri.parse(Uri.decode(parts[1])),
-                title = Uri.decode(parts[2]),
+                uri = Uri.parse(Uri.decode(entry.encodedUri)),
+                title = Uri.decode(entry.encodedTitle),
                 durationMs = 0L,
                 sizeBytes = 0L,
                 filePath = null,
                 folderName = null,
-                dateAddedSeconds = parts[0].toLong(),
+                dateAddedSeconds = entry.timestampSeconds,
             )
         }.getOrNull()
-    }.toList()
+    }
 
 private fun recordRecentLocalVideo(preferences: PlayerPreferences, video: LocalVideoItem) {
-    val encodedUri = Uri.encode(video.uri.toString())
-    val encodedTitle = Uri.encode(video.title)
-    val entry = "${System.currentTimeMillis() / 1000}|$encodedUri|$encodedTitle"
-    val history = readRecentLocalVideos(preferences.localVideoRecentHistory().get())
-        .filterNot { it.uri == video.uri }
-        .toMutableList()
-    history.add(0, video)
-    preferences.localVideoRecentHistory().set(
-        (listOf(entry) + history.drop(1).take(29).map {
-            "${it.dateAddedSeconds}|${Uri.encode(it.uri.toString())}|${Uri.encode(it.title)}"
-        }).joinToString("\n"),
+    val encoded = LocalVideoRecentHistoryPolicy.record(
+        existing = preferences.localVideoRecentHistory().get(),
+        encodedUri = Uri.encode(video.uri.toString()),
+        encodedTitle = Uri.encode(video.title),
+        timestampSeconds = System.currentTimeMillis() / 1000,
     )
+    preferences.localVideoRecentHistory().set(encoded)
 }
 
 private data class LocalMediaPlaylist(val name: String, val items: List<LocalVideoItem>)

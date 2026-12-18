@@ -328,7 +328,7 @@ private enum class LocalVideoSortOrder(val key: String, val label: String) {
     NAME("name", "Name (A–Z)"),
     NAME_DESC("name_desc", "Name (Z–A)"),
     FOLDER("folder", "Folder"),
-    RECENT_DESC("recent_desc", "Oldest recently added"),
+    RECENT_DESC("recent_desc", "Oldest added"),
     OLDEST_DESC("oldest_desc", "Newest first"),
     DURATION("duration", "Longest duration"),
     SHORTEST("shortest", "Shortest duration"),

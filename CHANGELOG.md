@@ -13,6 +13,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Fixed
+- **SAF destination replacement state guard**: Permit destination changes only for operations blocked by a storage-permission failure, preventing active or terminal journal entries from being redirected.
+
+### Fixed
 - **SAF operation state transitions**: Validate journal state changes against the operation lifecycle, allowing retries and move approval outcomes while preventing completed or declined operations from regressing to active states.
 
 

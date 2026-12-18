@@ -85,6 +85,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -300,8 +304,14 @@ object LocalVideoScreen : Screen() {
             while (cursor.moveToNext()) {
                 val filePath = if (dataCol >= 0 && !cursor.isNull(dataCol)) cursor.getString(dataCol) else null
                 val relativePath = if (relativePathCol >= 0 && !cursor.isNull(relativePathCol)) cursor.getString(relativePathCol) else null
-                // MediaStore may retain stale rows after a file is moved into a hidden
-                // directory. Filter dot-directories and any ancestor containing .nomedia.
+                // MediaStore can briefly retain the old row after a file is moved.
+                // Ignore it when its former parent is still accessible but the file is gone.
+                if (filePath != null) {
+                    val indexedFile = java.io.File(filePath)
+                    if (indexedFile.parentFile?.isDirectory == true && !indexedFile.isFile) continue
+                }
+                // Never request a thumbnail for hidden directories, including folders marked
+                // with .nomedia. Filter before creating the MediaStore item.
                 if (isInsideHiddenMediaDirectory(filePath, relativePath)) continue
                 val id = cursor.getLong(idCol)
                 val uri = android.content.ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id)
@@ -332,6 +342,14 @@ object LocalVideoScreen : Screen() {
             mutableStateOf(PlayerPermissionHelper.hasVideoPlaybackPermission(context))
         }
         var refreshKey by remember { mutableStateOf(0) }
+        val lifecycleOwner = LocalLifecycleOwner.current
+        DisposableEffect(lifecycleOwner) {
+            val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) refreshKey++
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        }
         var pendingPickAfterPermission by remember { mutableStateOf(false) }
         var searchVisible by rememberSaveable { mutableStateOf(false) }
         var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -1856,7 +1874,7 @@ object LocalVideoScreen : Screen() {
             value = withContext(Dispatchers.IO) {
                 runCatching {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        context.contentResolver.loadThumbnail(video.uri, Size(960, 540), null)
+                        context.contentResolver.loadThumbnail(video.uri, Size(1280, 720), null)
                     } else {
                         // Thumbnail generation below Q needs direct file access; skip it
                         null

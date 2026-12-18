@@ -159,18 +159,73 @@ internal class LocalFileOperationStore(context: Context) :
         }
     }
 
+    /**
+     * Changes the destination for a permission-blocked operation.
+     *
+     * Completion markers and reserved names belong to a particular destination. If the
+     * user chooses a different folder, reset both in the same transaction so the worker
+     * cannot skip files copied only into the old folder or reuse old collision names.
+     *
+     * @return true when the destination changed and progress was reset.
+     */
     @Synchronized
-    fun updateDestination(id: String, treeUri: String) {
+    fun updateDestination(id: String, treeUri: String): Boolean {
         require(Uri.parse(treeUri).scheme == "content") {
             "File operation destination must be a content URI."
         }
-        val values = ContentValues().apply {
-            put("tree_uri", treeUri)
-            put("updated_at", System.currentTimeMillis())
-        }
-        val updated = writableDatabase.update("operations", values, "id = ?", arrayOf(id))
-        check(updated == 1) {
-            "Cannot update the destination for a missing file operation."
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val current = db.query(
+                "operations",
+                arrayOf("tree_uri", "total"),
+                "id = ?",
+                arrayOf(id),
+                null,
+                null,
+                null,
+                "1",
+            ).use { cursor ->
+                check(cursor.moveToFirst()) {
+                    "Cannot update the destination for a missing file operation."
+                }
+                cursor.getString(0) to cursor.getInt(1)
+            }
+            val resetProgress = LocalFileOperationDestinationPolicy.requiresProgressReset(current.first, treeUri)
+            val now = System.currentTimeMillis()
+            val values = ContentValues().apply {
+                put("tree_uri", treeUri)
+                put("updated_at", now)
+                if (resetProgress) put("completed", 0)
+            }
+            val updated = db.update("operations", values, "id = ?", arrayOf(id))
+            check(updated == 1) {
+                "Cannot update the destination for a missing file operation."
+            }
+            if (resetProgress) {
+                val sourceCount = db.compileStatement(
+                    "SELECT COUNT(*) FROM operation_sources WHERE operation_id = ?",
+                ).use { statement ->
+                    statement.bindString(1, id)
+                    statement.simpleQueryForLong().toInt()
+                }
+                check(sourceCount == current.second) {
+                    "Cannot reset progress because the operation source journal is incomplete."
+                }
+                db.update(
+                    "operation_sources",
+                    ContentValues().apply {
+                        put("completed", 0)
+                        putNull("destination_name")
+                    },
+                    "operation_id = ?",
+                    arrayOf(id),
+                )
+            }
+            db.setTransactionSuccessful()
+            return resetProgress
+        } finally {
+            db.endTransaction()
         }
     }
 

@@ -596,26 +596,42 @@ object LocalVideoScreen : Screen() {
                         if (operation == null) {
                             context.toast("Operation history entry was not found")
                         } else {
-                            store.updateDestination(operationId, uri.toString())
-                            val request = OneTimeWorkRequestBuilder<LocalVideoCopyWorker>()
-                                .setInputData(
-                                    LocalVideoCopyWorker.input(
-                                        uri.toString(),
-                                        operation.sourceUris.lineSequence().filter { it.isNotBlank() }.toList(),
-                                        operation.type,
-                                        operation.id,
-                                    ),
+                            runCatching {
+                                val retry = LocalFileOperationRetryPolicy.prepareDestination(operation, uri.toString())
+                                    ?: error("This permission-blocked operation cannot be resumed with the selected folder.")
+                                store.updateDestination(operationId, retry.treeUri)
+                                val request = OneTimeWorkRequestBuilder<LocalVideoCopyWorker>()
+                                    .setInputData(
+                                        LocalVideoCopyWorker.input(
+                                            retry.treeUri,
+                                            retry.sourceUris,
+                                            retry.operation,
+                                            retry.operationId,
+                                        ),
+                                    )
+                                    .addTag("local-file-operation-$operationId")
+                                    .build()
+                                // Persist queued before WorkManager can start the worker. This
+                                // prevents a fast worker's running state from being overwritten.
+                                store.updateState(operationId, "queued")
+                                WorkManager.getInstance(context).enqueueUniqueWork(
+                                    "local-file-operation-$operationId",
+                                    ExistingWorkPolicy.REPLACE,
+                                    request,
                                 )
-                                .addTag("local-file-operation-$operationId")
-                                .build()
-                            WorkManager.getInstance(context).enqueueUniqueWork(
-                                "local-file-operation-$operationId",
-                                ExistingWorkPolicy.REPLACE,
-                                request,
-                            )
-                            store.updateState(operationId, "queued")
+                            }.onSuccess {
+                                context.toast("Destination updated. Operation queued.")
+                            }.onFailure { error ->
+                                runCatching {
+                                    store.updateState(
+                                        operationId,
+                                        "failed",
+                                        error.message ?: "Could not resume operation",
+                                    )
+                                }
+                                context.toast("Could not resume operation: ${error.message ?: "unknown error"}")
+                            }
                             operationsRefresh++
-                            context.toast("Destination updated. Operation queued.")
                         }
                     } else {
                         context.toast("Folder access granted")

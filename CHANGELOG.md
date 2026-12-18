@@ -12,6 +12,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Improved
+- **Recently played video cards**: Port MPV Extended's italic, tertiary-colored title treatment to local video list and grid cards, driven by Animetail's existing playback history without introducing a second tracking store.
+
 ### Fixed
 - **Local media selection scope**: Make app-bar Select all and Invert actions respect the active folder and search query, matching the selection bar and preserving selections outside the visible scope.
 

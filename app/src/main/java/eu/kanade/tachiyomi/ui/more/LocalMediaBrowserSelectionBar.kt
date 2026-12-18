@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun LocalMediaBrowserSelectionBar(
     selectedCount: Int,
-    canRename: Boolean,
+    actions: LocalMediaBrowserUiPolicy.SelectionActions,
     onCopy: () -> Unit,
     onRename: () -> Unit,
     onMove: () -> Unit,
@@ -52,11 +52,11 @@ fun LocalMediaBrowserSelectionBar(
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(horizontal = 8.dp),
             )
-            Action(Icons.Outlined.ContentCopy, "Copy", onCopy)
-            if (canRename) Action(Icons.Outlined.Edit, "Rename", onRename)
-            Action(Icons.Outlined.DriveFileMove, "Move", onMove)
-            Action(Icons.Outlined.PlaylistAdd, "Playlist", onPlaylist)
-            Action(Icons.Outlined.Delete, "Delete", onDelete)
+            if (actions.canCopy) Action(Icons.Outlined.ContentCopy, "Copy", onCopy)
+            if (actions.canRename) Action(Icons.Outlined.Edit, "Rename", onRename)
+            if (actions.canMove) Action(Icons.Outlined.DriveFileMove, "Move", onMove)
+            if (actions.canEditPlaylist) Action(Icons.Outlined.PlaylistAdd, "Playlist", onPlaylist)
+            if (actions.canDelete) Action(Icons.Outlined.Delete, "Delete", onDelete)
         }
     }
 }

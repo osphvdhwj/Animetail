@@ -1334,6 +1334,7 @@ object LocalVideoScreen : Screen() {
                                 Icon(Icons.Outlined.Close, contentDescription = "Exit selection mode")
                             }
                         }
+                        if (selectedVideoUris.isEmpty()) {
                         IconButton(onClick = { navigator.push(LocalVideoSettingsScreen) }) {
                             Icon(Icons.Outlined.Settings, contentDescription = "Browser settings")
                         }
@@ -1365,6 +1366,7 @@ object LocalVideoScreen : Screen() {
                                     )
                                 }
                             }
+                        }
                         }
                         var moreMenuExpanded by remember { mutableStateOf(false) }
                         Box {
@@ -1883,7 +1885,6 @@ object LocalVideoSettingsScreen : Screen() {
         var resumePlayback by remember { mutableStateOf(preferences.localVideoResumePlaybackEnabled().get()) }
         var gridView by remember { mutableStateOf(preferences.localVideoGridView().get()) }
         var gridColumns by remember { mutableStateOf(preferences.localVideoGridColumns().get().coerceIn(1, 5)) }
-        var sortOrder by remember { mutableStateOf(preferences.localVideoSortOrder().get()) }
         Scaffold(
             topBar = {
                 AppBar(
@@ -1915,18 +1916,6 @@ object LocalVideoSettingsScreen : Screen() {
                             valueRange = 1f..5f,
                             steps = 3,
                         )
-                    }
-                }
-                item {
-                    Row(modifier = Modifier.fillMaxWidth().clickable {
-                        sortOrder = when (sortOrder) { "recent" -> "name"; "name" -> "duration"; "duration" -> "size"; else -> "recent" }
-                        preferences.localVideoSortOrder().set(sortOrder)
-                    }.padding(vertical = MaterialTheme.padding.medium), verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Default sort order", style = MaterialTheme.typography.bodyLarge)
-                            Text(sortOrder.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Icon(Icons.Outlined.Sort, contentDescription = "Change sort order")
                     }
                 }
                 item { Text("Playback behavior", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = MaterialTheme.padding.medium)) }

@@ -1168,4 +1168,10 @@
     <string name="download_sort_title">Title</string>
     <string name="download_sort_size">Size</string>
     <string name="download_sort_progress">Progress</string>
+    <string name="browse_source_search">Search sources</string>
+    <string name="browse_source_sort">Sort by</string>
+    <string name="browse_source_sort_name">Name A–Z</string>
+    <string name="browse_source_sort_language">Language</string>
+    <string name="browse_source_sort_pinned_first">Pinned first</string>
+    <string name="browse_source_no_match">No sources match</string>
 </resources>

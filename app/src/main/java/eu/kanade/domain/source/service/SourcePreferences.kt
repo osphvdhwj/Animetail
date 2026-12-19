@@ -20,6 +20,15 @@ class SourcePreferences(
 
     // Common options
 
+    enum class BrowseSourceSort { NAME, LANGUAGE, PINNED_FIRST }
+
+    val browseSourceSort = preferenceStore.getEnum("pref_browse_source_sort", BrowseSourceSort.NAME)
+
+    val browseSourceCollapsedSections: Preference<Set<String>> = preferenceStore.getStringSet(
+        "pref_browse_source_collapsed_sections",
+        emptySet(),
+    )
+
     val sourceDisplayMode: Preference<LibraryDisplayMode> = preferenceStore.getObjectFromString(
         "pref_display_mode_catalogue",
         LibraryDisplayMode.default,

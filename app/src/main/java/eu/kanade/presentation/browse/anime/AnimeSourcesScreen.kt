@@ -4,10 +4,15 @@ import androidx.compose.foundation.clickable
 import eu.kanade.presentation.design.bouncyClickable
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -22,6 +27,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberSaveable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -45,6 +54,7 @@ import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.material.topSmallPaddingValues
 import tachiyomi.presentation.core.i18n.stringResource
+import eu.kanade.presentation.browse.components.BrowseSourcesControls
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.theme.header
@@ -65,7 +75,11 @@ fun AnimeSourcesScreen(
     onFeedClick: (() -> Unit)? = null,
     onMigrateClick: (() -> Unit)? = null,
     onFilterClick: (() -> Unit)? = null,
+    onSortChange: (eu.kanade.domain.source.service.SourcePreferences.BrowseSourceSort) -> Unit = {},
+    onToggleCollapsedSection: (String) -> Unit = {},
 ) {
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    val context = LocalContext.current
     when {
         state.isLoading -> LoadingScreen(Modifier.padding(contentPadding))
 
@@ -76,47 +90,88 @@ fun AnimeSourcesScreen(
         )
 
         else -> {
+            val filtered = androidx.compose.runtime.remember(state.items, searchQuery, state.collapsedSections, context) {
+                val result = mutableListOf<AnimeSourceUiModel>()
+                val counts = mutableMapOf<String, Int>()
+                var currentHeader: AnimeSourceUiModel.Header? = null
+                val matchingItems = mutableListOf<AnimeSourceUiModel.Item>()
+                fun flushSection() {
+                    val section = currentHeader ?: return
+                    if (matchingItems.isNotEmpty()) {
+                        val key = sourceSectionKey(section)
+                        counts[key] = matchingItems.size
+                        result += section
+                        if (key !in state.collapsedSections) result += matchingItems
+                    }
+                    matchingItems.clear()
+                }
+                state.items.forEach { entry ->
+                    when (entry) {
+                        is AnimeSourceUiModel.Header -> {
+                            flushSection()
+                            currentHeader = entry
+                        }
+                        is AnimeSourceUiModel.Item -> {
+                            val displayLanguage = LocaleHelper.getSourceDisplayName(entry.source.lang, context)
+                            if (searchQuery.isBlank() ||
+                                entry.source.name.contains(searchQuery, ignoreCase = true) ||
+                                entry.source.lang.contains(searchQuery, ignoreCase = true) ||
+                                displayLanguage.contains(searchQuery, ignoreCase = true)
+                            ) matchingItems += entry
+                        }
+                    }
+                }
+                flushSection()
+                result to counts
+            }
             ScrollbarLazyColumn(
                 contentPadding = contentPadding + topSmallPaddingValues + PaddingValues(bottom = DS.navIslandBottomClearance),
             ) {
-                items(
-                    items = state.items,
-                    contentType = {
-                        when (it) {
-                            is AnimeSourceUiModel.Header -> "header"
-                            is AnimeSourceUiModel.Item -> "item"
-                        }
-                    },
-                    key = {
-                        when (it) {
-                            is AnimeSourceUiModel.Header -> "header-${it.hashCode()}"
-                            is AnimeSourceUiModel.Item -> "source-${it.source.key()}"
-                        }
-                    },
-                ) { model ->
-                    when (model) {
-                        is AnimeSourceUiModel.Header -> {
-                            AnimeSourceHeader(
+                item(key = "browse-source-controls") {
+                    BrowseSourcesControls(
+                        query = searchQuery,
+                        onQueryChange = { searchQuery = it },
+                        onSortChange = onSortChange,
+                    )
+                }
+                if (filtered.first.isEmpty()) {
+                    item(key = "browse-source-no-match") {
+                        Text(
+                            text = stringResource(MR.strings.browse_source_no_match),
+                            modifier = Modifier.padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.xl),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                } else {
+                    items(
+                        items = filtered.first,
+                        contentType = { if (it is AnimeSourceUiModel.Header) "header" else "item" },
+                        key = {
+                            when (it) {
+                                is AnimeSourceUiModel.Header -> "header-${it.hashCode()}"
+                                is AnimeSourceUiModel.Item -> "source-${it.source.key()}"
+                            }
+                        },
+                    ) { entry ->
+                        when (entry) {
+                            is AnimeSourceUiModel.Header -> AnimeSourceHeader(
                                 modifier = Modifier.animateItem(),
-                                language = model.language,
-                                // SY -->
-                                isCategory = model.isCategory,
-                                // SY <--
-
+                                language = entry.language,
+                                count = filtered.second[sourceSectionKey(entry)] ?: 0,
+                                expanded = sourceSectionKey(entry) !in state.collapsedSections,
+                                onClick = { onToggleCollapsedSection(sourceSectionKey(entry)) },
+                                isCategory = entry.isCategory,
+                            )
+                            is AnimeSourceUiModel.Item -> AnimeSourceItem(
+                                modifier = Modifier.animateItem(),
+                                source = entry.source,
+                                showLatest = state.showLatest,
+                                showPin = state.showPin,
+                                onClickItem = onClickItem,
+                                onLongClickItem = onLongClickItem,
+                                onClickPin = onClickPin,
                             )
                         }
-
-                        is AnimeSourceUiModel.Item -> AnimeSourceItem(
-                            modifier = Modifier.animateItem(),
-                            source = model.source,
-                            // SY -->
-                            showLatest = state.showLatest,
-                            showPin = state.showPin,
-                            // SY <--
-                            onClickItem = onClickItem,
-                            onLongClickItem = onLongClickItem,
-                            onClickPin = onClickPin,
-                        )
                     }
                 }
             }
@@ -130,29 +185,34 @@ private fun AnimeSourceHeader(
     // SY -->
     isCategory: Boolean,
     // SY <--
+    count: Int,
+    expanded: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    Text(
-        // SY -->
-        text = if (!isCategory) {
-            LocaleHelper.getSourceDisplayName(language, context)
-        } else {
-            language
-        },
-        // SY <--
-        modifier = modifier
-            .padding(
-                start = DS.Spacing.lg,
-                end = DS.Spacing.lg,
-                top = DS.Spacing.md,
-                bottom = DS.Spacing.xs,
-            ),
-        style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp),
-        fontWeight = FontWeight.Medium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    Row(
+        modifier = modifier.fillMaxWidth().clickable(onClick = onClick)
+            .padding(start = DS.Spacing.lg, end = DS.Spacing.lg, top = DS.Spacing.md, bottom = DS.Spacing.xs),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "${if (!isCategory) LocaleHelper.getSourceDisplayName(language, context) else language} ($count)",
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp),
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Icon(
+            imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
+
+private fun sourceSectionKey(header: AnimeSourceUiModel.Header): String =
+    "anime:${if (header.isCategory) "category" else "language"}:${header.language}"
 
 @Composable
 private fun AnimeSourceItem(

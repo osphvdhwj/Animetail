@@ -62,6 +62,8 @@ fun Screen.animeSourcesTab(): TabContent {
                     // SY <--
                 },
                 onClickPin = viewModel::togglePin,
+                onSortChange = viewModel::setSort,
+                onToggleCollapsedSection = viewModel::toggleCollapsedSection,
                 onLongClickItem = viewModel::showSourceDialog,
                 onGlobalSearchClick = { navigator.push(GlobalAnimeSearchScreen()) },
                 onExtensionsClick = { eu.kanade.tachiyomi.ui.browse.BrowseTab.showAnimeExtension() },

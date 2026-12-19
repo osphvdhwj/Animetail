@@ -62,24 +62,28 @@ class MangaSourcesViewModel(
             logcat(LogPriority.ERROR, it)
             _events.send(Event.FailedFetchingSources)
         }
-        .map(::toSourceUiModels)
+        
 
     val state: StateFlow<State> = combine(
         enabledSources,
         dialog,
         sourcePreferences.dataSaver.changes(),
-    ) { items, dialog, dataSaver ->
+        sourcePreferences.browseSourceSort.changes(),
+        sourcePreferences.browseSourceCollapsedSections.changes(),
+    ) { sources, dialog, dataSaver, sort, collapsedSections ->
         State(
             dialog = dialog,
             isLoading = false,
-            items = items,
+            items = toSourceUiModels(sources, sort),
+            collapsedSections = collapsedSections,
+            sort = sort,
             dataSaverEnabled = dataSaver != DataSaver.NONE,
         )
     }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
 
-    private fun toSourceUiModels(sources: List<Source>): List<MangaSourceUiModel> {
+    private fun toSourceUiModels(sources: List<Source>, sort: SourcePreferences.BrowseSourceSort): List<MangaSourceUiModel> {
         val map = TreeMap<String, MutableList<Source>> { d1, d2 ->
             // Sources without a lang defined will be placed at the end
             when {
@@ -103,11 +107,24 @@ class MangaSourcesViewModel(
         return byLang.flatMap {
             listOf(
                 MangaSourceUiModel.Header(it.key),
-                *it.value.map { source ->
+                *when (sort) {
+                    SourcePreferences.BrowseSourceSort.NAME -> it.value.sortedBy { source -> source.name.lowercase() }
+                    SourcePreferences.BrowseSourceSort.LANGUAGE -> it.value.sortedWith(compareBy({ source -> source.lang }, { source -> source.name.lowercase() }))
+                    SourcePreferences.BrowseSourceSort.PINNED_FIRST -> it.value.sortedWith(compareByDescending<Source> { source -> Pin.Actual in source.pin }.thenBy { source -> source.name.lowercase() })
+                }.map { source ->
                     MangaSourceUiModel.Item(source)
                 }.toTypedArray(),
             )
         }
+    }
+
+    fun setSort(sort: SourcePreferences.BrowseSourceSort) {
+        sourcePreferences.browseSourceSort.set(sort)
+    }
+
+    fun toggleCollapsedSection(key: String) {
+        val collapsed = sourcePreferences.browseSourceCollapsedSections.get()
+        sourcePreferences.browseSourceCollapsedSections.set(if (key in collapsed) collapsed - key else collapsed + key)
     }
 
     fun toggleSource(source: Source) {
@@ -143,6 +160,8 @@ class MangaSourcesViewModel(
         val dialog: Dialog? = null,
         val isLoading: Boolean = true,
         val items: List<MangaSourceUiModel> = listOf(),
+        val collapsedSections: Set<String> = emptySet(),
+        val sort: SourcePreferences.BrowseSourceSort = SourcePreferences.BrowseSourceSort.NAME,
         // SY -->
         val dataSaverEnabled: Boolean = false,
         // SY <--

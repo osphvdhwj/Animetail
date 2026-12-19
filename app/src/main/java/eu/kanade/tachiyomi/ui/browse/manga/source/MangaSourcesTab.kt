@@ -52,6 +52,8 @@ fun Screen.mangaSourcesTab(): TabContent {
                     navigator.push(BrowseMangaSourceScreen(source.id, listing.query))
                 },
                 onClickPin = viewModel::togglePin,
+                onSortChange = viewModel::setSort,
+                onToggleCollapsedSection = viewModel::toggleCollapsedSection,
                 onLongClickItem = viewModel::showSourceDialog,
                 onGlobalSearchClick = { navigator.push(eu.kanade.tachiyomi.ui.browse.manga.source.globalsearch.GlobalMangaSearchScreen()) },
                 onExtensionsClick = { eu.kanade.tachiyomi.ui.browse.BrowseTab.showExtension() },

@@ -25,9 +25,9 @@ For draggable, swipeable, or physically responsive surfaces:
 - Avoid custom physics engines unless Compose primitives cannot satisfy a measured requirement.
 - Keep state ownership explicit and avoid storing transient gesture state in persistent preferences.
 
-## Frosted and liquid-glass effects
+## Frosted-glass effects
 
-The shared design source already contains glass-related APIs such as `glassSurface`, `frostLiquidGlass`, and `liquidGlassSurface`. Treat these as implementation primitives, not proof that every screen already supports a complete global Liquid Glass mode.
+The shared design source already contains glass-related APIs such as `appearanceSurface`, `glassSurface`, and `playerFrostedGlass`. Treat these as implementation primitives, not proof that every screen already supports a complete global frosted-glass mode.
 
 When expanding them:
 

@@ -20,7 +20,7 @@ A future app-wide visual mode should resolve into one semantic configuration rat
 The configuration should describe independent but coordinated concerns:
 
 - **Palette:** light/dark/system behavior, dynamic color, custom colors, AMOLED.
-- **Surface material:** flat, tonal, frosted, or liquid-glass treatment.
+- **Surface material:** flat, tonal, or frosted-glass treatment.
 - **Shape and depth:** semantic corner roles, borders, elevation, layering.
 - **Effects:** blur, tint, translucency, highlights, reflections, refraction-like treatment where supported.
 - **Motion:** transition and interaction profiles.

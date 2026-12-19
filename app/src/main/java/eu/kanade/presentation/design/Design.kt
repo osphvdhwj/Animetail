@@ -32,12 +32,10 @@ import tachiyomi.presentation.core.design.appearanceSurface as coreAppearanceSur
 import tachiyomi.presentation.core.design.bouncyClickable as coreBouncyClickable
 import tachiyomi.presentation.core.design.bouncyCombinedClickable as coreBouncyCombinedClickable
 import tachiyomi.presentation.core.design.bouncyPress as coreBouncyPress
-import tachiyomi.presentation.core.design.frostLiquidGlass as coreFrostLiquidGlass
 import tachiyomi.presentation.core.design.glassBento as coreGlassBento
 import tachiyomi.presentation.core.design.glassIsland as coreGlassIsland
 import tachiyomi.presentation.core.design.glassPill as coreGlassPill
 import tachiyomi.presentation.core.design.glassSurface as coreGlassSurface
-import tachiyomi.presentation.core.design.liquidGlassSurface as coreLiquidGlassSurface
 import tachiyomi.presentation.core.design.playerFrostedGlass as corePlayerFrostedGlass
 
 /**
@@ -396,36 +394,6 @@ fun Modifier.playerFrostedGlass(
 ): Modifier = corePlayerFrostedGlass(
     shape = shape,
     alpha = alpha,
-)
-
-@Composable
-fun Modifier.frostLiquidGlass(
-    shape: Shape = DS.radiusCard,
-    containerColor: Color = DS.Glass.containerColorHigh(0.74f),
-    accentTint: Color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
-    borderWidth: Dp = DS.strokeHairline,
-    shadowElevation: Dp = DS.elevationLow,
-): Modifier = coreFrostLiquidGlass(
-    shape = shape,
-    containerColor = containerColor,
-    accentTint = accentTint,
-    borderWidth = borderWidth,
-    shadowElevation = shadowElevation,
-)
-
-@Composable
-fun Modifier.liquidGlassSurface(
-    shape: Shape = DS.radiusCard,
-    containerColor: Color = DS.Glass.containerColorHigh(0.74f),
-    accentTint: Color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
-    borderWidth: Dp = DS.strokeHairline,
-    shadowElevation: Dp = DS.elevationLow,
-): Modifier = coreLiquidGlassSurface(
-    shape = shape,
-    containerColor = containerColor,
-    accentTint = accentTint,
-    borderWidth = borderWidth,
-    shadowElevation = shadowElevation,
 )
 
 fun Modifier.bouncyPress(

@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
@@ -48,7 +47,6 @@ import androidx.compose.ui.unit.sp
 enum class AppearanceStyle(val label: String) {
     STANDARD("Standard"),
     FROSTED_GLASS("Frosted glass"),
-    LIQUID_GLASS("Liquid glass"),
 }
 
 /** Composition-scoped appearance contract consumed by shared presentation components. */
@@ -519,6 +517,7 @@ object DS {
  * This is the canonical surface entry point for shared components. The legacy glass-named
  * modifiers below remain as compatibility wrappers for existing call sites.
  */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun Modifier.appearanceSurface(
     shape: Shape,
@@ -531,7 +530,7 @@ fun Modifier.appearanceSurface(
     val style = LocalAppearanceStyle.current
     val blurIntensity = LocalAppearanceBlurIntensity.current
     val hazeState = LocalHazeState.current
-    val blurModifier = if (style != AppearanceStyle.STANDARD && blurIntensity > 0 && hazeState != null) {
+    val blurModifier = if (style == AppearanceStyle.FROSTED_GLASS && blurIntensity > 0 && hazeState != null) {
         Modifier.hazeEffect(state = hazeState) {
             blurRadius = blurIntensity.dp
             noiseFactor = 0f
@@ -539,26 +538,12 @@ fun Modifier.appearanceSurface(
     } else {
         Modifier
     }
-    val surfaceColor = when (style) {
-        AppearanceStyle.STANDARD -> containerColor
-        AppearanceStyle.FROSTED_GLASS -> containerColor.copy(alpha = minOf(containerColor.alpha, 0.88f))
-        AppearanceStyle.LIQUID_GLASS -> containerColor.copy(alpha = minOf(containerColor.alpha, 0.76f))
+    val surfaceColor = if (style == AppearanceStyle.FROSTED_GLASS) {
+        containerColor.copy(alpha = minOf(containerColor.alpha, 0.88f))
+    } else {
+        containerColor
     }
-    val surface = when (style) {
-        AppearanceStyle.STANDARD,
-        AppearanceStyle.FROSTED_GLASS,
-        -> background(surfaceColor, shape)
-        AppearanceStyle.LIQUID_GLASS -> background(
-            Brush.linearGradient(
-                colors = listOf(
-                    surfaceColor,
-                    accentTint.copy(alpha = 0.12f),
-                    surfaceColor.copy(alpha = 0.92f),
-                ),
-            ),
-            shape,
-        )
-    }
+    val surface = background(surfaceColor, shape)
     return this
         .then(if (shadowElevation > 0.dp) Modifier.shadow(shadowElevation, shape) else Modifier)
         .clip(shape)
@@ -608,38 +593,6 @@ fun Modifier.playerFrostedGlass(
 ): Modifier = this
     .clip(shape)
     .background(Color(0xFF14121A).copy(alpha = alpha), shape)
-
-@Composable
-fun Modifier.frostLiquidGlass(
-    shape: Shape = DS.radiusCard,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
-    accentTint: Color = MaterialTheme.colorScheme.primary,
-    borderWidth: Dp = 0.dp,
-    shadowElevation: Dp = 0.dp,
-): Modifier = appearanceSurface(
-    shape = shape,
-    containerColor = containerColor,
-    accentTint = accentTint,
-    borderColor = accentTint.copy(alpha = 0.22f),
-    borderWidth = borderWidth,
-    shadowElevation = shadowElevation,
-)
-
-@Composable
-fun Modifier.liquidGlassSurface(
-    shape: Shape = DS.radiusCard,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
-    accentTint: Color = MaterialTheme.colorScheme.primary,
-    borderWidth: Dp = 0.dp,
-    shadowElevation: Dp = 0.dp,
-): Modifier = appearanceSurface(
-    shape = shape,
-    containerColor = containerColor,
-    accentTint = accentTint,
-    borderColor = accentTint.copy(alpha = 0.30f),
-    borderWidth = borderWidth,
-    shadowElevation = shadowElevation,
-)
 
 /**
  * Bouncy spring press scale feedback matching the nav bar spring feel across interactive surfaces.

@@ -1,40 +1,17 @@
 ﻿package eu.kanade.presentation.more.settings.screen
 
 import android.app.Activity
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CollectionsBookmark
-import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.core.app.ActivityCompat
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
@@ -49,12 +26,12 @@ import eu.kanade.domain.ui.model.StartScreen
 import eu.kanade.domain.ui.model.TabletUiMode
 import eu.kanade.domain.ui.model.ThemeMode
 import eu.kanade.domain.ui.model.setAppCompatDelegateThemeMode
-import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.appearance.AppCustomThemeColorPickerScreen
 import eu.kanade.presentation.more.settings.screen.appearance.AppLanguageScreen
 import eu.kanade.presentation.more.settings.widget.AppThemeModePreferenceWidget
 import eu.kanade.presentation.more.settings.widget.AppThemePreferenceWidget
+import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toJavaLocalDateTime
@@ -107,12 +84,11 @@ object SettingsAppearanceScreen : SearchableSettings {
 
         val amoledPref = uiPreferences.themeDarkAmoled
         val amoled by amoledPref.collectAsState()
-        val appearanceStyle by uiPreferences.appearanceStyle.collectAsState()
+        val appearanceStylePref = uiPreferences.appearanceStyle
+        val appearanceStyle by appearanceStylePref.collectAsState()
         val blurIntensity by uiPreferences.appearanceBlurIntensity.collectAsState()
 
-        val blurPreferenceItem = if (
-            appearanceStyle == AppearanceStyle.FROSTED_GLASS || appearanceStyle == AppearanceStyle.LIQUID_GLASS
-        ) {
+        val blurPreferenceItem = if (appearanceStyle == AppearanceStyle.FROSTED_GLASS) {
             listOf(
                 Preference.PreferenceItem.SliderPreference(
                     value = blurIntensity,
@@ -154,19 +130,24 @@ object SettingsAppearanceScreen : SearchableSettings {
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_theme),
             preferenceItems = listOf(
-                Preference.PreferenceItem.ListPreference(
-                    preference = uiPreferences.appearanceStyle,
-                    entries = AppearanceStyle.entries.associateWith { it.label },
-                    title = "Global material style",
-                    subtitle = "Applies to shared glass surfaces across the app.",
-                ),
+                Preference.PreferenceItem.CustomPreference(
+                    title = stringResource(MR.strings.pref_frost_glass),
+                ) {
+                    SwitchPreferenceWidget(
+                        title = stringResource(MR.strings.pref_frost_glass),
+                        checked = appearanceStyle == AppearanceStyle.FROSTED_GLASS,
+                        onCheckedChanged = { enabled ->
+                            appearanceStylePref.set(
+                                if (enabled) AppearanceStyle.FROSTED_GLASS else AppearanceStyle.STANDARD,
+                            )
+                        },
+                    )
+                },
                 *blurPreferenceItem.toTypedArray(),
                 Preference.PreferenceItem.CustomPreference(
                     title = stringResource(MR.strings.pref_app_theme),
                 ) {
                     Column {
-                        LiveThemePreviewCard(amoled = amoled)
-
                         AppThemeModePreferenceWidget(
                             value = themeMode,
                             onItemClick = {
@@ -194,149 +175,6 @@ object SettingsAppearanceScreen : SearchableSettings {
                 ),
             ),
         )
-    }
-
-    // KMK -->
-    @Composable
-    private fun LiveThemePreviewCard(amoled: Boolean) {
-        val primary = MaterialTheme.colorScheme.primary
-        val surfaceBg = if (amoled) Color.Black else MaterialTheme.colorScheme.surfaceContainerLow
-        Surface(
-            shape = DS.radiusBento,
-            color = surfaceBg,
-            tonalElevation = if (amoled) DS.elevationNone else DS.elevationSubtle,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.sm),
-        ) {
-            Column(
-                modifier = Modifier.padding(DS.Spacing.md),
-                verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
-            ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(DS.Spacing.md),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(width = DS.Size.controlStandard, height = DS.Size.toolbar)
-                        .clip(DS.radiusMedium)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.BottomStart,
-                ) {
-                    Surface(
-                        shape = DS.radiusPill,
-                        color = primary,
-                        modifier = Modifier.padding(DS.Spacing.xs),
-                    ) {
-                        Text(
-                            text = "EP 12",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = DS.Spacing.xs, vertical = DS.Spacing.xxs),
-                        )
-                    }
-                }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(DS.Spacing.compact),
-                ) {
-                    Text(
-                        text = "Live Theme Preview",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    LinearProgressIndicator(
-                        progress = { 0.68f },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(DS.strokeThick)
-                            .clip(DS.radiusPill),
-                        color = primary,
-                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                        strokeCap = StrokeCap.Round,
-                        gapSize = DS.Spacing.none,
-                        drawStopIndicator = {},
-                    )
-                }
-                Surface(
-                    shape = DS.radiusPill,
-                    color = primary,
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = DS.Spacing.md, vertical = DS.Spacing.xs),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.PlayArrow,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(DS.Size.iconSmall),
-                        )
-                        Text(
-                            text = "Resume",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                        )
-                    }
-                }
-            }
-
-            Surface(
-                shape = DS.radiusPill,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = DS.Spacing.md, vertical = DS.Spacing.xs),
-                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                Surface(
-                    shape = DS.radiusPill,
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f),
-                    border = BorderStroke(DS.strokeHairline, primary.copy(alpha = 0.3f)),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = DS.Spacing.sm, vertical = DS.Spacing.xs),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Home,
-                            contentDescription = null,
-                            tint = primary,
-                            modifier = Modifier.size(DS.Size.iconSmall),
-                        )
-                        Text(
-                            text = "Home",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = primary,
-                        )
-                    }
-                }
-                Icon(
-                    imageVector = Icons.Outlined.CollectionsBookmark,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(DS.Size.iconSmall),
-                )
-                Icon(
-                    imageVector = Icons.Outlined.Explore,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(DS.Size.iconSmall),
-                )
-                }
-            }
-        }
-    }
     }
 
     @Composable

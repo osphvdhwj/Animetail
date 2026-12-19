@@ -28,8 +28,17 @@ class UiPreferences(
 
     val themeMode: Preference<ThemeMode> = preferenceStore.getEnum("pref_theme_mode_key", ThemeMode.SYSTEM)
 
-    /** Global shared-component material treatment; Standard preserves the existing appearance. */
-    val appearanceStyle: Preference<AppearanceStyle> = preferenceStore.getEnum("appearance_style", AppearanceStyle.STANDARD)
+    private val appearanceStyleStorage = preferenceStore.getString("appearance_style", AppearanceStyle.STANDARD.name)
+
+    init {
+        if (appearanceStyleStorage.get() == "LIQUID_GLASS") {
+            appearanceStyleStorage.set(AppearanceStyle.FROSTED_GLASS.name)
+        }
+    }
+
+    /** Global shared-component surface treatment. */
+    val appearanceStyle: Preference<AppearanceStyle> =
+        preferenceStore.getEnum("appearance_style", AppearanceStyle.STANDARD)
 
     val appearanceBlurIntensity: Preference<Int> = preferenceStore.getInt("appearance_blur_intensity", 16)
 

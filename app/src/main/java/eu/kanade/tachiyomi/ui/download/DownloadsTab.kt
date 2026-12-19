@@ -564,6 +564,8 @@ data object DownloadsTab : Tab {
                     ),
                 ),
             )
+        } else {
+            AppBarActions(persistentListOf(AppBar.OverflowAction(title = stringResource(MR.strings.download_settings), onClick = onSettingsClick)))
         }
     }
 
@@ -693,6 +695,8 @@ data object DownloadsTab : Tab {
                     ),
                 ),
             )
+        } else {
+            AppBarActions(persistentListOf(AppBar.OverflowAction(title = stringResource(MR.strings.download_settings), onClick = onSettingsClick)))
         }
     }
 

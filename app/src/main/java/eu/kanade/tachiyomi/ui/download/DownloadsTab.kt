@@ -349,8 +349,13 @@ data object DownloadsTab : Tab {
                 ) {
                     androidx.compose.material3.OutlinedButton(
                         onClick = {
-                            if (animeIsRunning) animeScreenModel.pauseDownloads() else animeScreenModel.startDownloads()
-                            if (mangaIsRunning) mangaScreenModel.pauseDownloads() else mangaScreenModel.startDownloads()
+                            if (animeIsRunning || mangaIsRunning) {
+                                animeScreenModel.pauseDownloads()
+                                mangaScreenModel.pauseDownloads()
+                            } else {
+                                animeScreenModel.startDownloads()
+                                mangaScreenModel.startDownloads()
+                            }
                         },
                         modifier = Modifier.weight(1f),
                     ) {

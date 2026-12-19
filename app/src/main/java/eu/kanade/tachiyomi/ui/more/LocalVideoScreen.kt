@@ -116,6 +116,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -1810,19 +1811,31 @@ object LocalVideoScreen : Screen() {
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.VideoLibrary,
-                            contentDescription = null,
-                            modifier = Modifier.size(48.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
+                        Box(
+                            modifier = Modifier
+                                .size(96.dp)
+                                .appearanceSurface(
+                                    shape = DS.radiusMedium,
+                                    containerColor = DS.Surface.raised(),
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.VideoLibrary,
+                                contentDescription = null,
+                                modifier = Modifier.size(48.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(24.dp))
                         Text(
                             text = stringResource(TLMR.strings.local_video_permission_required),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center,
                         )
-                        Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
+                        Spacer(modifier = Modifier.height(24.dp))
                         Button(onClick = { requestPermissions(false) }) {
                             Text(stringResource(TLMR.strings.local_video_grant_permission))
                         }
@@ -1842,12 +1855,31 @@ object LocalVideoScreen : Screen() {
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .size(96.dp)
+                                .appearanceSurface(
+                                    shape = DS.radiusMedium,
+                                    containerColor = DS.Surface.raised(),
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.VideoLibrary,
+                                contentDescription = null,
+                                modifier = Modifier.size(48.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(24.dp))
                         Text(
                             text = stringResource(TLMR.strings.local_video_empty),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center,
                         )
-                        Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
+                        Spacer(modifier = Modifier.height(24.dp))
                         Button(onClick = { filePicker.launch(arrayOf("video/*", "audio/*", "application/octet-stream")) }) {
                             Text(stringResource(TLMR.strings.local_video_pick_file))
                         }

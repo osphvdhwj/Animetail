@@ -13,6 +13,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Changed
+- More → Play Video File: selection action bar moved from bottom to top app bar (mpvEx style).
 - More → Play Video File: sort control now opens a dedicated dialog instead of a dropdown menu.
 - More → Play Video File: metadata chips in grid card show only in single-column mode, matching mpvEx behavior.
 - Appearance: Frosted Glass and Liquid Glass modes now use real backdrop blur (Haze). Standard mode unchanged. API < 31 falls back to translucent surfaces.

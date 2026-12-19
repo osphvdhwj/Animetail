@@ -89,6 +89,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material.icons.outlined.PlaylistAdd
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material3.Button
@@ -474,6 +475,7 @@ object LocalVideoScreen : Screen() {
         val libraryGridState = rememberLazyGridState()
         val libraryListState = rememberLazyListState()
         var sortDialogVisible by remember { mutableStateOf(false) }
+        var selectionActionsExpanded by remember { mutableStateOf(false) }
         var folderMenuExpanded by remember { mutableStateOf(false) }
         var playlistDialogVisible by remember { mutableStateOf(false) }
         var deleteDialogVisible by remember { mutableStateOf(false) }
@@ -1615,83 +1617,7 @@ object LocalVideoScreen : Screen() {
         Scaffold(
             topBarScrollBehavior = scrollBehavior,
             bottomBar = {
-                if (selectedVideoUris.isNotEmpty()) {
-                    val selectedItem = videos.orEmpty().singleOrNull { it.uri.toString() in selectedVideoUris }
-                    val actions = LocalMediaBrowserUiPolicy.selectionActions(
-                        selectedCount = selectedVideoUris.size,
-                        renameSupported = selectedItem?.uri?.authority == MediaStore.AUTHORITY,
-                    )
-                    val selectableVideoUris = LocalMediaBrowserUiPolicy.visibleVideoUris(videos.orEmpty(), selectedFolder, searchQuery)
-                    val allVisibleSelected = LocalMediaBrowserSelection.isAllSelected(
-                        selectedVideoUris,
-                        selectableVideoUris,
-                    )
-                    LocalMediaBrowserSelectionBar(
-                        selectedCount = selectedVideoUris.size,
-                        totalCount = selectableVideoUris.size,
-                        allSelected = allVisibleSelected,
-                        onSelectAll = {
-                            selectedVideoUris = selectedVideoUris + LocalMediaBrowserSelection.selectAll(selectableVideoUris)
-                        },
-                        onInvertSelection = {
-                            selectedVideoUris = LocalMediaBrowserSelection.invertSelection(
-                                selectedVideoUris,
-                                selectableVideoUris,
-                            )
-                        },
-                        actions = actions,
-                        onPlay = {
-                            val orderedSelectedVideos = visibleVideos.filter { it.uri.toString() in selectedVideoUris }
-                            val first = orderedSelectedVideos.firstOrNull()
-                            if (first != null) {
-                                val queue = orderedSelectedVideos.map { it.uri }
-                                recordRecentLocalVideo(playerPreferences, first)
-                                context.startActivity(PlayerActivity.newFileIntent(context, first.uri, first.title, queue))
-                            }
-                        },
-                        onCopy = { copyDialogVisible = true },
-                        onRename = {
-                            selectedItem?.let { selected ->
-                                renameTargetUri = selected.uri.toString()
-                                renameValue = selected.title
-                                renameDialogVisible = true
-                            }
-                        },
-                        onMove = { moveDialogVisible = true },
-                        onPlaylist = { playlistDialogVisible = true },
-                        onInfo = { detailsDialogVisible = true },
-                        onShare = {
-                            val shareUris = selectedVideoUris.mapNotNull { encodedUri ->
-                                runCatching { Uri.parse(encodedUri) }
-                                    .getOrNull()
-                                    ?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
-                            }
-                            if (shareUris.isNotEmpty()) {
-                                val shareIntent = if (shareUris.size == 1) {
-                                    Intent(Intent.ACTION_SEND).apply {
-                                        type = "video/*"
-                                        putExtra(Intent.EXTRA_STREAM, shareUris.single())
-                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                    }
-                                } else {
-                                    Intent(Intent.ACTION_SEND_MULTIPLE).apply {
-                                        type = "video/*"
-                                        putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(shareUris))
-                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                    }
-                                }
-                                context.startActivity(Intent.createChooser(shareIntent, shareTitle))
-                            }
-                        },
-                        onBlacklist = {
-                            val preference = playerPreferences.blacklistedVideoUris()
-                            preference.set(preference.get() + selectedVideoUris)
-                            selectedVideoUris = emptySet()
-                        },
-                        onDelete = { deleteDialogVisible = true },
-                        onClearSelection = { selectedVideoUris = emptySet() },
-                    )
-                } else {
+                if (selectedVideoUris.isEmpty()) {
                     LocalMediaBrowserBottomNavigation(
                         selectedPage = selectedPage,
                         onNavigate = { page ->
@@ -1706,6 +1632,125 @@ object LocalVideoScreen : Screen() {
                 }
             },
             topBar = { behavior ->
+                if (selectedVideoUris.isNotEmpty()) {
+                    val selectedItem = videos.orEmpty().singleOrNull { it.uri.toString() in selectedVideoUris }
+                    val actions = LocalMediaBrowserUiPolicy.selectionActions(
+                        selectedCount = selectedVideoUris.size,
+                        renameSupported = selectedItem?.uri?.authority == MediaStore.AUTHORITY,
+                    )
+                    val visibleUris = LocalMediaBrowserUiPolicy.visibleVideoUris(videos.orEmpty(), selectedFolder, searchQuery)
+                    val allVisibleSelected = LocalMediaBrowserSelection.isAllSelected(selectedVideoUris, visibleUris)
+                    TopAppBar(
+                        title = { Text("${selectedVideoUris.size} selected") },
+                        navigationIcon = {
+                            IconButton(onClick = { selectedVideoUris = emptySet() }) {
+                                Icon(Icons.Outlined.Close, contentDescription = "Clear selection")
+                            }
+                        },
+                        actions = {
+                            IconButton(onClick = {
+                                val ordered = visibleVideos.filter { it.uri.toString() in selectedVideoUris }
+                                val first = ordered.firstOrNull()
+                                if (first != null) {
+                                    val queue = ordered.map { it.uri }
+                                    recordRecentLocalVideo(playerPreferences, first)
+                                    context.startActivity(PlayerActivity.newFileIntent(context, first.uri, first.title, queue))
+                                }
+                            }) { Icon(Icons.Outlined.PlayArrow, contentDescription = "Play") }
+                            IconButton(onClick = { detailsDialogVisible = true }) {
+                                Icon(Icons.Outlined.Info, contentDescription = stringResource(MR.strings.action_info))
+                            }
+                            IconButton(onClick = {
+                                val shareUris = selectedVideoUris.mapNotNull { encodedUri ->
+                                    runCatching { Uri.parse(encodedUri) }.getOrNull()
+                                        ?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
+                                }
+                                if (shareUris.isNotEmpty()) {
+                                    val shareIntent = if (shareUris.size == 1) {
+                                        Intent(Intent.ACTION_SEND).apply {
+                                            type = "video/*"
+                                            putExtra(Intent.EXTRA_STREAM, shareUris.single())
+                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                        }
+                                    } else {
+                                        Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                                            type = "video/*"
+                                            putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(shareUris))
+                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                        }
+                                    }
+                                    context.startActivity(Intent.createChooser(shareIntent, shareTitle))
+                                }
+                            }) { Icon(Icons.Outlined.Share, contentDescription = stringResource(MR.strings.action_share)) }
+                            IconButton(onClick = {
+                                val preference = playerPreferences.blacklistedVideoUris()
+                                preference.set(preference.get() + selectedVideoUris)
+                                selectedVideoUris = emptySet()
+                            }) { Icon(Icons.Outlined.Block, contentDescription = stringResource(MR.strings.action_blacklist)) }
+                            if (actions.canDelete) {
+                                IconButton(onClick = { deleteDialogVisible = true }) {
+                                    Icon(Icons.Outlined.Delete, contentDescription = "Delete")
+                                }
+                            }
+                            Box {
+                                IconButton(onClick = { selectionActionsExpanded = true }) {
+                                    Icon(Icons.Outlined.MoreVert, contentDescription = "More selection actions")
+                                }
+                                DropdownMenu(
+                                    expanded = selectionActionsExpanded,
+                                    onDismissRequest = { selectionActionsExpanded = false },
+                                ) {
+                                    if (actions.canCopy) DropdownMenuItem(
+                                        text = { Text("Copy") },
+                                        leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) },
+                                        onClick = { selectionActionsExpanded = false; copyDialogVisible = true },
+                                    )
+                                    if (actions.canRename) DropdownMenuItem(
+                                        text = { Text("Rename") },
+                                        leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+                                        onClick = {
+                                            selectionActionsExpanded = false
+                                            selectedItem?.let { selected ->
+                                                renameTargetUri = selected.uri.toString()
+                                                renameValue = selected.title
+                                                renameDialogVisible = true
+                                            }
+                                        },
+                                    )
+                                    if (actions.canMove) DropdownMenuItem(
+                                        text = { Text("Move") },
+                                        leadingIcon = { Icon(Icons.Outlined.DriveFileMove, contentDescription = null) },
+                                        onClick = { selectionActionsExpanded = false; moveDialogVisible = true },
+                                    )
+                                    if (actions.canEditPlaylist) DropdownMenuItem(
+                                        text = { Text("Playlist") },
+                                        leadingIcon = { Icon(Icons.Outlined.PlaylistAdd, contentDescription = null) },
+                                        onClick = { selectionActionsExpanded = false; playlistDialogVisible = true },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("All") },
+                                        leadingIcon = { Icon(Icons.Outlined.CheckCircle, contentDescription = null) },
+                                        enabled = !allVisibleSelected && visibleUris.isNotEmpty(),
+                                        onClick = {
+                                            selectionActionsExpanded = false
+                                            selectedVideoUris = selectedVideoUris + LocalMediaBrowserSelection.selectAll(visibleUris)
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Invert") },
+                                        leadingIcon = { Icon(Icons.Outlined.SwapHoriz, contentDescription = null) },
+                                        enabled = visibleUris.isNotEmpty(),
+                                        onClick = {
+                                            selectionActionsExpanded = false
+                                            selectedVideoUris = LocalMediaBrowserSelection.invertSelection(selectedVideoUris, visibleUris)
+                                        },
+                                    )
+                                }
+                            }
+                        },
+                        scrollBehavior = behavior,
+                    )
+                } else {
                 AppBar(
                     title = LocalMediaBrowserUiPolicy.browserTitle(
                         page = selectedPage,
@@ -1887,6 +1932,7 @@ object LocalVideoScreen : Screen() {
                         }
                     },
                 )
+                }
             },
         ) { contentPadding ->
             Column(modifier = Modifier.fillMaxSize().padding(contentPadding)) {

@@ -27,6 +27,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Player: accessible hold-to-2× control; existing surface gestures unchanged.
 - Player: add an explicit local-file intent and initialize local playback independently of network-stream sessions.
 
+### Known limitations
+- Appearance blur: backdrop blur (Haze) does not apply to dialogs, which open in separate Android windows and cannot sample the underlying activity content. Dialogs retain their existing translucent appearance. Revisit with a different dialog-composition strategy in a future release.
+
 ### Removed
 - Remove the unused Diegopyl `torrentserver-aniyomi` dependency; retain the Secozzi TorrServer implementation.
 - Remove the unused Conscrypt Android dependency and its native debug-symbol packaging entry; rely on the platform TLS provider.

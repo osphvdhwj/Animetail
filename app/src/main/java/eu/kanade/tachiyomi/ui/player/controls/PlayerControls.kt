@@ -133,6 +133,7 @@ import `is`.xyz.mpv.MPV
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
+import kotlin.math.roundToInt
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -383,6 +384,7 @@ fun PlayerControls(
                         brightness = brightness,
                         positiveRange = 0f..1f,
                         negativeRange = 0f..0.75f,
+                        onValueChange = { viewModel.changeBrightnessTo(it) },
                     )
                 }
 
@@ -428,6 +430,15 @@ fun PlayerControls(
                         range = 0..viewModel.maxVolume,
                         boostRange = if (boostCap > 0) 0..audioPreferences.volumeBoostCap().get() else null,
                         displayAsPercentage = displayVolumeAsPercentage,
+                        onValueChange = { target ->
+                            if (target <= 100f) {
+                                viewModel.changeVolumeTo((target.coerceIn(0f, 100f) / 100f * viewModel.maxVolume).roundToInt())
+                                viewModel.changeMPVVolumeTo(100)
+                            } else {
+                                viewModel.changeVolumeTo(viewModel.maxVolume)
+                                viewModel.changeMPVVolumeTo(target.roundToInt())
+                            }
+                        },
                     )
                 }
 

@@ -47,6 +47,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -76,6 +80,9 @@ fun VerticalSlider(
     modifier: Modifier = Modifier,
     overflowValue: Float? = null,
     overflowRange: ClosedFloatingPointRange<Float>? = null,
+    onValueChange: (Float) -> Unit = {},
+    accessibilityValue: Float = value,
+    accessibilityRange: ClosedFloatingPointRange<Float> = range,
 ) {
     val clamped = value.coerceIn(range.start, range.endInclusive)
     VerticalSliderInternal(
@@ -86,6 +93,9 @@ fun VerticalSlider(
             }
         },
         modifier = modifier,
+        progressValue = accessibilityValue.coerceIn(accessibilityRange.start, accessibilityRange.endInclusive),
+        progressRange = accessibilityRange,
+        onValueChange = onValueChange,
     )
 }
 
@@ -96,6 +106,9 @@ fun VerticalSlider(
     modifier: Modifier = Modifier,
     overflowValue: Int? = null,
     overflowRange: ClosedRange<Int>? = null,
+    onValueChange: (Float) -> Unit = {},
+    accessibilityValue: Float = value.toFloat(),
+    accessibilityRange: ClosedFloatingPointRange<Float> = range.start.toFloat()..range.endInclusive.toFloat(),
 ) {
     val safeStart = range.start
     val safeEnd = range.endInclusive.coerceAtLeast(safeStart)
@@ -109,6 +122,9 @@ fun VerticalSlider(
             }
         },
         modifier = modifier,
+        progressValue = accessibilityValue.coerceIn(accessibilityRange.start, accessibilityRange.endInclusive),
+        progressRange = accessibilityRange,
+        onValueChange = onValueChange,
     )
 }
 
@@ -117,11 +133,24 @@ private fun VerticalSliderInternal(
     percentage: Float,
     modifier: Modifier = Modifier,
     overflowPercentage: Float? = null,
+    progressValue: Float,
+    progressRange: ClosedFloatingPointRange<Float>,
+    onValueChange: (Float) -> Unit,
 ) {
     Box(
         modifier = modifier
             .height(DS.Size.playerSliderHeight)
             .width(DS.Size.playerSliderWidth)
+            .semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo(
+                    current = progressValue,
+                    range = progressRange,
+                )
+                setProgress { target ->
+                    onValueChange(target.coerceIn(progressRange.start, progressRange.endInclusive))
+                    true
+                }
+            }
             .glassSurface(
                 shape = DS.radiusPill,
                 containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f),
@@ -164,6 +193,7 @@ fun BrightnessSlider(
     positiveRange: ClosedFloatingPointRange<Float>,
     negativeRange: ClosedFloatingPointRange<Float>,
     modifier: Modifier = Modifier,
+    onValueChange: (Float) -> Unit = {},
 ) {
     val overflowMax = negativeRange.endInclusive
     val brightnessPercent = (brightness * 100f).roundToInt()
@@ -191,6 +221,9 @@ fun BrightnessSlider(
                 range = positiveRange,
                 overflowRange = negativeRange,
                 overflowValue = if (brightness < 0f) (-brightness).coerceIn(0f, overflowMax) else 0f,
+                onValueChange = onValueChange,
+                accessibilityValue = brightness,
+                accessibilityRange = -negativeRange.endInclusive..positiveRange.endInclusive,
             )
             Icon(
                 imageVector = when {
@@ -215,6 +248,7 @@ fun VolumeSlider(
     boostRange: ClosedRange<Int>?,
     modifier: Modifier = Modifier,
     displayAsPercentage: Boolean = true,
+    onValueChange: (Float) -> Unit = {},
 ) {
     val pctFloat = percentage(volume, range)
     val percentageInt = (pctFloat * 100f).roundToInt()
@@ -244,6 +278,9 @@ fun VolumeSlider(
                 range = 0..100,
                 overflowValue = boostVolume,
                 overflowRange = boostRange,
+                onValueChange = onValueChange,
+                accessibilityValue = totalPercent.toFloat(),
+                accessibilityRange = 0f..(100 + (boostRange?.endInclusive ?: 0)).toFloat(),
             )
             Icon(
                 imageVector = when {

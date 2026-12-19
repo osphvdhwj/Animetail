@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,52 +52,53 @@ internal fun BasePreferenceWidget(
 ) {
     val highlighted = LocalPreferenceHighlighted.current
     val minHeight = LocalPreferenceMinHeight.current
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .highlightBackground(highlighted)
-            .sizeIn(minHeight = minHeight)
-            .then(
-                if (onClick != null) {
-                    Modifier.bouncyClickable(
-                        pressedScale = 0.97f,
-                        shape = DS.radiusSmall,
-                        onClick = onClick,
-                    )
-                } else {
-                    Modifier
-                },
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) {
-            Box(
-                modifier = Modifier.padding(start = PrefsHorizontalPadding, end = DS.Spacing.sm),
-                content = { icon() },
-            )
-        }
-        Column(
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
             modifier = Modifier
-                .weight(1f)
-                .padding(vertical = PrefsVerticalPadding),
+                .fillMaxWidth()
+                .highlightBackground(highlighted)
+                .sizeIn(minHeight = minHeight)
+                .then(
+                    if (onClick != null) {
+                        Modifier.bouncyClickable(
+                            pressedScale = 0.97f,
+                            shape = DS.radiusSmall,
+                            onClick = onClick,
+                        )
+                    } else {
+                        Modifier
+                    },
+                ),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (!title.isNullOrBlank()) {
-                Text(
-                    modifier = Modifier.padding(horizontal = PrefsHorizontalPadding),
-                    text = title,
-                    overflow = TextOverflow.Ellipsis,
-                    maxLines = 2,
-                    style = MaterialTheme.typography.titleLarge,
+            if (icon != null) {
+                Box(
+                    modifier = Modifier.padding(start = PrefsHorizontalPadding, end = DS.Spacing.sm),
+                    content = { icon() },
                 )
             }
-            subcomponent?.invoke(this)
+            Column(
+                modifier = Modifier.weight(1f).padding(vertical = PrefsVerticalPadding),
+            ) {
+                if (!title.isNullOrBlank()) {
+                    Text(
+                        modifier = Modifier.padding(horizontal = PrefsHorizontalPadding),
+                        text = title,
+                        overflow = TextOverflow.Ellipsis,
+                        maxLines = 2,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+                subcomponent?.invoke(this)
+            }
+            if (widget != null) {
+                Box(modifier = Modifier.padding(end = PrefsHorizontalPadding), content = { widget() })
+            }
         }
-        if (widget != null) {
-            Box(
-                modifier = Modifier.padding(end = PrefsHorizontalPadding),
-                content = { widget() },
-            )
-        }
+        HorizontalDivider(
+            thickness = DS.strokeHairline,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+        )
     }
 }
 

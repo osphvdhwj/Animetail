@@ -24,7 +24,7 @@ fun TextPreferenceWidget(
     title: String? = null,
     subtitle: String? = null,
     icon: ImageVector? = null,
-    iconTint: Color = MaterialTheme.colorScheme.primary,
+    iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     widget: @Composable (() -> Unit)? = null,
     onPreferenceClick: (() -> Unit)? = null,
 ) {
@@ -38,7 +38,7 @@ fun TextPreferenceWidget(
                     modifier = Modifier
                         .padding(horizontal = PrefsHorizontalPadding)
                         .secondaryItemAlpha(),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = DS.TypeScale.supporting, color = MaterialTheme.colorScheme.onSurfaceVariant),
                     maxLines = 10,
                 )
             }
@@ -51,7 +51,7 @@ fun TextPreferenceWidget(
                     imageVector = icon,
                     tint = iconTint,
                     contentDescription = null,
-                    modifier = Modifier.size(DS.Size.iconMedium),
+                    modifier = Modifier.size(DS.Size.iconLarge),
                 )
             }
         } else {

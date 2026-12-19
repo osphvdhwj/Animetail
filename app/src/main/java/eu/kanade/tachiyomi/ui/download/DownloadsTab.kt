@@ -31,6 +31,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Pause
@@ -317,105 +320,86 @@ data object DownloadsTab : Tab {
                     end = contentPadding.calculateEndPadding(LocalLayoutDirection.current),
                 ),
             ) {
-                // Compact queue overview: counts and storage are kept separate from queue controls.
-                Card(
+                val freeSpace = remember { getFreeStorageSpace() }
+                val totalCount = animeDownloadCount + mangaDownloadCount
+                val runningCount = listOf(animeIsRunning, mangaIsRunning).count { it }
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    ),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val freeSpace = remember { getFreeStorageSpace() }
-                    val totalCount = animeDownloadCount + mangaDownloadCount
-                    val runningCount = listOf(animeIsRunning, mangaIsRunning).count { it }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "DOWNLOAD QUEUE",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            Text(
-                                text = "$totalCount items",
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = "$runningCount of 2 queues running",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .width(1.dp)
-                                .height(42.dp)
-                                .background(MaterialTheme.colorScheme.outlineVariant),
-                        )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            horizontalAlignment = Alignment.End,
-                        ) {
-                            Text(
-                                text = "DEVICE SPACE",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            Text(
-                                text = freeSpace ?: "Unavailable",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = "Free storage",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("DOWNLOAD QUEUE", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("$totalCount items", fontSize = 21.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
+                        Text("$runningCount of 2 queues running", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                        Text("DEVICE SPACE", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(freeSpace ?: "Unavailable", fontSize = 21.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
+                        Text("Free storage", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
 
-                PrimaryTabRow(
-                    selectedTabIndex = state.currentPage,
-                    modifier = Modifier.zIndex(1f),
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    listOf(
-                        Tab(
-                            selected = state.currentPage == 0,
-                            onClick = { scope.launch { state.animateScrollToPage(0) } },
-                            text = {
-                                TabText(
-                                    text = stringResource(AYMR.strings.label_anime),
-                                    badgeCount = animeDownloadCount,
-                                )
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = {
+                            if (animeIsRunning) animeScreenModel.pauseDownloads() else animeScreenModel.startDownloads()
+                            if (mangaIsRunning) mangaScreenModel.pauseDownloads() else mangaScreenModel.startDownloads()
+                        },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(if (animeIsRunning || mangaIsRunning) Icons.Outlined.Pause else Icons.Filled.PlayArrow, contentDescription = null)
+                        Text(if (animeIsRunning || mangaIsRunning) "Pause all" else "Resume all", modifier = Modifier.padding(start = 6.dp))
+                    }
+                    var showClearQueueDialog by remember { mutableStateOf(false) }
+                    androidx.compose.material3.OutlinedButton(onClick = { showClearQueueDialog = true }) {
+                        Icon(Icons.Outlined.Delete, contentDescription = null)
+                        Text("Clear queue", modifier = Modifier.padding(start = 6.dp))
+                    }
+                    if (showClearQueueDialog) {
+                        androidx.compose.material3.AlertDialog(
+                            onDismissRequest = { showClearQueueDialog = false },
+                            title = { Text("Clear download queue?") },
+                            text = { Text("All queued anime and manga downloads will be removed.") },
+                            confirmButton = {
+                                androidx.compose.material3.TextButton(onClick = {
+                                    animeScreenModel.clearQueue()
+                                    mangaScreenModel.clearQueue()
+                                    showClearQueueDialog = false
+                                }) { Text("Clear") }
                             },
-                            unselectedContentColor = MaterialTheme.colorScheme.onSurface,
-                        ),
-                        Tab(
-                            selected = state.currentPage == 1,
-                            onClick = { scope.launch { state.animateScrollToPage(1) } },
-                            text = {
-                                TabText(
-                                    text = stringResource(AYMR.strings.manga),
-                                    badgeCount = mangaDownloadCount,
-                                )
+                            dismissButton = {
+                                androidx.compose.material3.TextButton(onClick = { showClearQueueDialog = false }) { Text("Cancel") }
                             },
-                            unselectedContentColor = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    eu.kanade.presentation.components.SegmentedPillSwitcher(
+                        selectedIndex = state.currentPage,
+                        options = listOf(
+                            eu.kanade.presentation.components.SegmentedPillOption(
+                                label = stringResource(AYMR.strings.label_anime),
+                                icon = androidx.compose.material.icons.Icons.Outlined.Tv,
+                                count = animeDownloadCount,
+                            ),
+                            eu.kanade.presentation.components.SegmentedPillOption(
+                                label = stringResource(AYMR.strings.manga),
+                                icon = androidx.compose.material.icons.Icons.Outlined.MenuBook,
+                                count = mangaDownloadCount,
+                            ),
                         ),
+                        onSelect = { page -> scope.launch { state.animateScrollToPage(page) } },
                     )
                 }
 

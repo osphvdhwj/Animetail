@@ -6,6 +6,7 @@ import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.ui.player.PlayerOrientation
 import eu.kanade.tachiyomi.ui.player.SeekbarStyle
 import eu.kanade.tachiyomi.ui.player.VideoAspect
+import eu.kanade.tachiyomi.ui.more.LocalVideoViewMode
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.getEnum
 
@@ -98,6 +99,19 @@ class PlayerPreferences(
     // Local video browser
     fun localVideoGridView() = preferenceStore.getBoolean("pref_local_video_grid_view", false)
     fun localVideoSortOrder() = preferenceStore.getString("pref_local_video_sort_order", "recent")
+    fun localVideoFolderSortOrder() = preferenceStore.getString("pref_local_video_folder_sort_order", "")
+    fun localVideoVideoSortOrder() = preferenceStore.getString("pref_local_video_video_sort_order", "")
+    fun localVideoViewMode() = preferenceStore.getEnum("pref_local_video_view_mode", LocalVideoViewMode.ALBUM)
+    fun localVideoFolderGridColumns() = preferenceStore.getInt("pref_local_video_folder_grid_columns", localVideoGridColumns().get().coerceIn(1, 10))
+    fun localVideoVideoGridColumns() = preferenceStore.getInt("pref_local_video_video_grid_columns", localVideoGridColumns().get().coerceIn(1, 10))
+    fun localVideoFolderFields() = preferenceStore.getStringSet(
+        "pref_local_video_folder_fields",
+        setOf("full_name", "total_videos", "total_duration", "folder_size"),
+    )
+    fun localVideoVideoFields() = preferenceStore.getStringSet(
+        "pref_local_video_video_fields",
+        setOf("full_name", "path", "size", "duration"),
+    )
     fun localVideoRecentHistory() = preferenceStore.getString("pref_local_video_recent_history", "")
     fun localVideoPlaylists() = preferenceStore.getString("pref_local_video_playlists", "")
     fun localVideoResumePositions() = preferenceStore.getString("pref_local_video_resume_positions", "")

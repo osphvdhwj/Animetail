@@ -5,7 +5,7 @@ import org.junit.Test
 
 class LocalMediaBrowserGridColumnsWrapsAtMaximumTest {
     @Test
-    fun nextWrapsFiveToOne() {
-        assertEquals(1, LocalMediaBrowserGridColumns.next(5))
+    fun nextWrapsTenToOne() {
+        assertEquals(1, LocalMediaBrowserGridColumns.next(10))
     }
 }

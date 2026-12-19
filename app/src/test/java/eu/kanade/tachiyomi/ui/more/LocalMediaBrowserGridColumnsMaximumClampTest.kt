@@ -5,7 +5,7 @@ import org.junit.Test
 
 class LocalMediaBrowserGridColumnsMaximumClampTest {
     @Test
-    fun valuesAboveMaximumClampToFive() {
-        assertEquals(5, LocalMediaBrowserGridColumns.normalize(9))
+    fun valuesAboveMaximumClampToTen() {
+        assertEquals(10, LocalMediaBrowserGridColumns.normalize(11))
     }
 }

@@ -602,7 +602,9 @@ object LocalVideoScreen : Screen() {
             readLocalMediaPlaylists(localVideoPlaylistsEncoded)
         }
         var selectedFolder by rememberSaveable { mutableStateOf<String?>(null) }
-        var selectedPage by rememberSaveable { mutableStateOf(LocalVideoPage.FOLDERS) }
+        var selectedPage by rememberSaveable {
+            mutableStateOf(if (playerPreferences.localVideoViewMode().get() == LocalVideoViewMode.TREE) LocalVideoPage.FILES else LocalVideoPage.FOLDERS)
+        }
         val backAction = LocalMediaBrowserNavigationPolicy.backAction(
             hasVideoSelection = selectedVideoUris.isNotEmpty(),
             hasFileSelection = selectedTreeDocumentIds.isNotEmpty(),
@@ -631,8 +633,11 @@ object LocalVideoScreen : Screen() {
                 LocalMediaBrowserNavigationPolicy.BackAction.EXIT_SCREEN -> navigator.pop()
             }
         }
-        var gridColumns by rememberSaveable {
-            mutableStateOf(LocalMediaBrowserGridColumns.normalize(playerPreferences.localVideoGridColumns().get()))
+        var folderGridColumns by rememberSaveable {
+            mutableStateOf(LocalMediaBrowserGridColumns.normalize(playerPreferences.localVideoFolderGridColumns().get()))
+        }
+        var videoGridColumns by rememberSaveable {
+            mutableStateOf(LocalMediaBrowserGridColumns.normalize(playerPreferences.localVideoVideoGridColumns().get()))
         }
         var sortOrder by rememberSaveable {
             mutableStateOf(
@@ -640,6 +645,26 @@ object LocalVideoScreen : Screen() {
                     ?: LocalVideoSortOrder.RECENT,
             )
         }
+        var folderSort by rememberSaveable {
+            mutableStateOf(
+                LocalVideoSortSelection.fromPreference(
+                    playerPreferences.localVideoFolderSortOrder().get(),
+                    sortOrder.key,
+                ),
+            )
+        }
+        var videoSort by rememberSaveable {
+            mutableStateOf(
+                LocalVideoSortSelection.fromPreference(
+                    playerPreferences.localVideoVideoSortOrder().get(),
+                    sortOrder.key,
+                ),
+            )
+        }
+        var sortAscending by rememberSaveable { mutableStateOf(folderSort.ascending) }
+        var viewMode by rememberSaveable { mutableStateOf(playerPreferences.localVideoViewMode().get()) }
+        var folderFields by rememberSaveable { mutableStateOf(playerPreferences.localVideoFolderFields().get()) }
+        var videoFields by rememberSaveable { mutableStateOf(playerPreferences.localVideoVideoFields().get()) }
 
         val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) {
@@ -945,18 +970,19 @@ object LocalVideoScreen : Screen() {
                 title = { Text("File details") },
                 text = {
                     Column(modifier = Modifier.heightIn(max = 420.dp)) {
-                        val details = listOf(
-                            "Name" to detailsVideo.title,
-                            "Location" to (detailsVideo.filePath ?: detailsVideo.folderName ?: "Unavailable for this file"),
-                            "Folder" to (detailsVideo.folderName ?: "Unknown"),
-                            "Format" to (extension?.uppercase() ?: mimeType ?: "Unknown"),
-                            "MIME type" to (mimeType ?: "Unknown"),
-                            "Size" to detailsVideo.sizeBytes.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) }.orEmpty().ifBlank { "Unknown" },
-                            "Duration" to detailsVideo.durationMs.takeIf { it > 0 }?.let { DateUtils.formatElapsedTime(it / 1000) }.orEmpty().ifBlank { "Unknown" },
-                            "Resolution" to LocalVideoMetadataPolicy.formatResolution(detailsVideo.widthPx, detailsVideo.heightPx),
-                            "Date added" to dateAdded,
-                            "Source" to detailsVideo.uri.scheme.orEmpty().ifBlank { "Unknown" },
-                        )
+                        val details = buildList {
+                            add("Name" to detailsVideo.title)
+                            detailsVideo.filePath?.takeIf(String::isNotBlank)?.let { add("Location" to it) }
+                            detailsVideo.folderName?.takeIf(String::isNotBlank)?.let { add("Folder" to it) }
+                            add("Format" to (extension?.uppercase() ?: mimeType ?: "Unknown"))
+                            mimeType?.let { add("MIME type" to it) }
+                            detailsVideo.sizeBytes.takeIf { it > 0 }?.let { add("Size" to Formatter.formatShortFileSize(context, it)) }
+                            detailsVideo.durationMs.takeIf { it > 0 }?.let { add("Duration" to DateUtils.formatElapsedTime(it / 1000)) }
+                            LocalVideoMetadataPolicy.formatResolution(detailsVideo.widthPx, detailsVideo.heightPx)
+                                .takeIf { it != "Unknown" }?.let { add("Resolution" to it) }
+                            if (dateAdded != "Unknown") add("Date added" to dateAdded)
+                            detailsVideo.uri.scheme?.takeIf(String::isNotBlank)?.let { add("Source" to it) }
+                        }
                         if (selectedVideoUris.size > 1) {
                             Text(
                                 text = "1 of ${selectedVideoUris.size}",
@@ -1832,23 +1858,75 @@ object LocalVideoScreen : Screen() {
                             )
                         }
                         if (gridView) {
+                            val folderDestination = selectedPage == LocalVideoPage.FOLDERS || selectedPage == LocalVideoPage.FILES
+                            val columns = if (folderDestination) folderGridColumns else videoGridColumns
                             TextButton(onClick = {
-                                gridColumns = LocalMediaBrowserGridColumns.next(gridColumns)
-                                playerPreferences.localVideoGridColumns().set(gridColumns)
+                                if (folderDestination) {
+                                    folderGridColumns = LocalMediaBrowserGridColumns.next(folderGridColumns)
+                                    playerPreferences.localVideoFolderGridColumns().set(folderGridColumns)
+                                } else {
+                                    videoGridColumns = LocalMediaBrowserGridColumns.next(videoGridColumns)
+                                    playerPreferences.localVideoVideoGridColumns().set(videoGridColumns)
+                                }
                             }) {
-                                Text("$gridColumns columns")
+                                Text("$columns columns")
                             }
                         }
                         IconButton(onClick = { sortDialogVisible = true }) {
-                            Icon(Icons.Outlined.Sort, contentDescription = stringResource(MR.strings.action_sort))
+                            Icon(Icons.Outlined.Sort, contentDescription = stringResource(TLMR.strings.local_video_sort_view_options))
                         }
                         if (sortDialogVisible) {
                             LocalVideoSortDialog(
-                                selectedOrder = sortOrder,
-                                onSelect = { order ->
-                                    sortOrder = order
-                                    playerPreferences.localVideoSortOrder().set(order.key)
-                                    sortDialogVisible = false
+                                folderSort = folderSort,
+                                videoSort = videoSort,
+                                ascending = sortAscending,
+                                viewMode = viewMode,
+                                gridView = gridView,
+                                folderGridColumns = folderGridColumns,
+                                videoGridColumns = videoGridColumns,
+                                folderFields = folderFields,
+                                videoFields = videoFields,
+                                onFolderSortChange = { field ->
+                                    folderSort = LocalVideoSortSelection(field, sortAscending)
+                                    playerPreferences.localVideoFolderSortOrder().set(folderSort.toPreferenceValue())
+                                },
+                                onVideoSortChange = { field ->
+                                    videoSort = LocalVideoSortSelection(field, sortAscending)
+                                    playerPreferences.localVideoVideoSortOrder().set(videoSort.toPreferenceValue())
+                                },
+                                onDirectionChange = { ascending ->
+                                    sortAscending = ascending
+                                    folderSort = folderSort.copy(ascending = ascending)
+                                    videoSort = videoSort.copy(ascending = ascending)
+                                    playerPreferences.localVideoFolderSortOrder().set(folderSort.toPreferenceValue())
+                                    playerPreferences.localVideoVideoSortOrder().set(videoSort.toPreferenceValue())
+                                },
+                                onViewModeChange = { mode ->
+                                    viewMode = mode
+                                    playerPreferences.localVideoViewMode().set(mode)
+                                    selectedFolder = null
+                                    selectedPlaylist = null
+                                    selectedPage = if (mode == LocalVideoViewMode.ALBUM) LocalVideoPage.FOLDERS else LocalVideoPage.FILES
+                                },
+                                onLayoutChange = { grid ->
+                                    gridView = grid
+                                    playerPreferences.localVideoGridView().set(grid)
+                                },
+                                onFolderGridColumnsChange = {
+                                    folderGridColumns = LocalMediaBrowserGridColumns.normalize(it)
+                                    playerPreferences.localVideoFolderGridColumns().set(folderGridColumns)
+                                },
+                                onVideoGridColumnsChange = {
+                                    videoGridColumns = LocalMediaBrowserGridColumns.normalize(it)
+                                    playerPreferences.localVideoVideoGridColumns().set(videoGridColumns)
+                                },
+                                onFolderFieldsChange = {
+                                    folderFields = it
+                                    playerPreferences.localVideoFolderFields().set(it)
+                                },
+                                onVideoFieldsChange = {
+                                    videoFields = it
+                                    playerPreferences.localVideoVideoFields().set(it)
                                 },
                                 onDismiss = { sortDialogVisible = false },
                             )
@@ -2126,19 +2204,26 @@ object LocalVideoScreen : Screen() {
                     }
                     val preparedVideoSearch = remember(searchQuery) { LocalVideoLibraryQuery.prepare(searchQuery) }
                     val preparedFileSearch = remember(searchQuery) { LocalMediaBrowserQuery.prepare(searchQuery) }
-                    val visibleVideos = LocalVideoLibrarySort.sort(
-                        sourceVideos.filter { selectedPlaylist != null || selectedFolder == null || selectedFolder == RECENT_FOLDER_FILTER || it.folderName == selectedFolder }
-                            .filter { preparedVideoSearch.matches(it.title, it.folderName) },
-                        LocalMediaBrowserSortPolicy.effectiveOrder(
-                            requestedOrder = sortOrder.key,
-                            isRecentDestination = selectedPage == LocalVideoPage.RECENT || selectedFolder == RECENT_FOLDER_FILTER,
-                        ),
-                        LocalVideoItem::title,
-                        LocalVideoItem::durationMs,
-                        LocalVideoItem::sizeBytes,
-                        LocalVideoItem::dateAddedSeconds,
-                        LocalVideoItem::folderName,
-                    ).filterNot { it.uri.toString() in blacklistedVideoUris }
+                    val filteredVideos = sourceVideos
+                        .filter { selectedPlaylist != null || selectedFolder == null || selectedFolder == RECENT_FOLDER_FILTER || it.folderName == selectedFolder }
+                        .filter { preparedVideoSearch.matches(it.title, it.folderName) }
+                    val visibleVideos = (if (selectedPlaylist != null) {
+                        // Playlist order is user-authored and must never be re-sorted.
+                        filteredVideos
+                    } else {
+                        LocalVideoLibrarySort.sort(
+                            filteredVideos,
+                            LocalMediaBrowserSortPolicy.effectiveOrder(
+                                requestedOrder = videoSort.toLibraryOrderKey(),
+                                isRecentDestination = selectedPage == LocalVideoPage.RECENT || selectedFolder == RECENT_FOLDER_FILTER,
+                            ),
+                            LocalVideoItem::title,
+                            LocalVideoItem::durationMs,
+                            LocalVideoItem::sizeBytes,
+                            LocalVideoItem::dateAddedSeconds,
+                            LocalVideoItem::folderName,
+                        )
+                    }).filterNot { it.uri.toString() in blacklistedVideoUris }
                     LaunchedEffect(
                         selectedPage,
                         selectedFolder,
@@ -2191,18 +2276,26 @@ object LocalVideoScreen : Screen() {
                         }
                         val destinationFolders = selectedTreeEntries.filter { it.isDirectory }
                         val operationSources = selectedTreeEntries.filterNot { it.documentId == destinationFolders.singleOrNull()?.documentId }
-                        val visibleTreeEntries = remember(treeEntries, treeTypeFilter, preparedFileSearch, sortOrder.key) {
-                            LocalMediaBrowserVisibleEntriesPolicy.filterAndSort(
-                                entries = treeEntries.orEmpty(),
-                                matchesType = { entry -> LocalMediaBrowserFilter.matches(treeTypeFilter, entry.mimeType, entry.isDirectory, entry.name) },
-                                matchesSearch = { entry -> preparedFileSearch.matches(entry.name, entry.mimeType, entry.isDirectory) },
-                                sortOrder = sortOrder.key,
-                                isDirectory = LocalTreeEntry::isDirectory,
-                                name = LocalTreeEntry::name,
-                                size = LocalTreeEntry::sizeBytes,
-                                modifiedSeconds = LocalTreeEntry::modifiedSeconds,
-                                sizeAvailable = LocalTreeEntry::sizeAvailable,
-                            )
+                        val visibleTreeEntries = remember(treeEntries, treeTypeFilter, preparedFileSearch, folderSort, videoSort) {
+                            treeEntries.orEmpty()
+                                .filter { entry ->
+                                    LocalMediaBrowserFilter.matches(treeTypeFilter, entry.mimeType, entry.isDirectory, entry.name) &&
+                                        preparedFileSearch.matches(entry.name, entry.mimeType, entry.isDirectory)
+                                }
+                                .sortedWith { left, right ->
+                                    val directoryOrder = (!left.isDirectory).compareTo(!right.isDirectory)
+                                    if (directoryOrder != 0) {
+                                        directoryOrder
+                                    } else {
+                                        val selection = if (left.isDirectory) folderSort else videoSort
+                                        val comparison = when (selection.field) {
+                                            LocalVideoSortField.TITLE -> left.name.compareTo(right.name, ignoreCase = true)
+                                            LocalVideoSortField.DATE -> left.modifiedSeconds.compareTo(right.modifiedSeconds)
+                                            LocalVideoSortField.SIZE -> left.sizeBytes.compareTo(right.sizeBytes)
+                                        }
+                                        if (selection.ascending) comparison else -comparison
+                                    }
+                                }
                         }
                         val currentTreeParent = currentDocumentId?.let { DocumentsContract.buildDocumentUriUsingTree(treeUri!!, it) }
                         Column(Modifier.fillMaxSize()) {
@@ -2559,7 +2652,7 @@ object LocalVideoScreen : Screen() {
                                     }
                                     if (gridView) {
                                         LazyVerticalGrid(
-                                            columns = GridCells.Fixed(gridColumns),
+                                            columns = GridCells.Fixed(folderGridColumns),
                                             modifier = Modifier.fillMaxSize(),
                                             contentPadding = androidx.compose.foundation.layout.PaddingValues(MaterialTheme.padding.medium),
                                             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
@@ -2629,10 +2722,25 @@ object LocalVideoScreen : Screen() {
                             }
                         }
                     } else if (selectedPage == LocalVideoPage.FOLDERS) {
-                        val folders = videosByFolder.keys.sorted()
+                        val folders = videosByFolder.keys.sortedWith { left, right ->
+                            val leftVideos = videosByFolder[left].orEmpty()
+                            val rightVideos = videosByFolder[right].orEmpty()
+                            val comparison = when (folderSort.field) {
+                                LocalVideoSortField.TITLE -> left.compareTo(right, ignoreCase = true)
+                                LocalVideoSortField.DATE -> {
+                                    val leftDate = leftVideos.maxOfOrNull { it.dateAddedSeconds } ?: 0L
+                                    val rightDate = rightVideos.maxOfOrNull { it.dateAddedSeconds } ?: 0L
+                                    leftDate.compareTo(rightDate)
+                                }
+                                LocalVideoSortField.SIZE -> {
+                                    leftVideos.sumOf { it.sizeBytes }.compareTo(rightVideos.sumOf { it.sizeBytes })
+                                }
+                            }
+                            if (folderSort.ascending) comparison else -comparison
+                        }
                         if (gridView) {
                             LazyVerticalGrid(
-                                columns = GridCells.Fixed(gridColumns),
+                                columns = GridCells.Fixed(folderGridColumns),
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(MaterialTheme.padding.medium),
                                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
@@ -2641,10 +2749,22 @@ object LocalVideoScreen : Screen() {
                                 items(folders, key = { it }) { folder ->
                                     val folderVideos = videosByFolder[folder].orEmpty()
                                     val summary = LocalMediaBrowserFolderSummaryPolicy.summarize(folderVideos)
+                                    val selectedFolderFields = folderFields
+                                    val folderPath = folderVideos.firstOrNull()?.filePath?.let { java.io.File(it).parent }.orEmpty()
+                                    val folderDate = folderVideos.maxOfOrNull { it.dateAddedSeconds }?.takeIf { it > 0L }?.let {
+                                        DateUtils.getRelativeTimeSpanString(it * 1000L, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
+                                    }
+                                    val folderMetadata = buildList {
+                                        if ("path" in selectedFolderFields && folderPath.isNotBlank()) add(folderPath)
+                                        if ("total_videos" in selectedFolderFields) add("${summary.videoCount} videos")
+                                        if ("total_duration" in selectedFolderFields && summary.totalDurationMs > 0L) add(DateUtils.formatElapsedTime(summary.totalDurationMs / 1000L))
+                                        if ("folder_size" in selectedFolderFields && summary.totalSizeBytes > 0L) add(Formatter.formatShortFileSize(context, summary.totalSizeBytes))
+                                        if ("date" in selectedFolderFields && folderDate != null) add(folderDate)
+                                    }.joinToString("  •  ")
                                     LocalMediaBrowserFolderItem(
-                                        title = folder,
-                                        subtitle = folderSummaryLabel(context, summary),
-                                        thumbnailBadge = LocalMediaBrowserFolderBadgePolicy.durationLabel(summary.totalDurationMs),
+                                        title = folder.takeIf { "full_name" in selectedFolderFields } ?: "",
+                                        subtitle = folderMetadata,
+                                        thumbnailBadge = LocalMediaBrowserFolderBadgePolicy.durationLabel(summary.totalDurationMs).takeIf { "total_duration" in selectedFolderFields },
                                         grid = true,
                                         showThumbnail = playerPreferences.localVideoShowThumbnails().get() && folderVideos.isNotEmpty(),
                                         onClick = { selectedFolder = folder; selectedPage = LocalVideoPage.LIBRARY },
@@ -2660,10 +2780,22 @@ object LocalVideoScreen : Screen() {
                                 items(folders, key = { it }) { folder ->
                                     val folderVideos = videosByFolder[folder].orEmpty()
                                     val summary = LocalMediaBrowserFolderSummaryPolicy.summarize(folderVideos)
+                                    val selectedFolderFields = folderFields
+                                    val folderPath = folderVideos.firstOrNull()?.filePath?.let { java.io.File(it).parent }.orEmpty()
+                                    val folderDate = folderVideos.maxOfOrNull { it.dateAddedSeconds }?.takeIf { it > 0L }?.let {
+                                        DateUtils.getRelativeTimeSpanString(it * 1000L, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
+                                    }
+                                    val folderMetadata = buildList {
+                                        if ("path" in selectedFolderFields && folderPath.isNotBlank()) add(folderPath)
+                                        if ("total_videos" in selectedFolderFields) add("${summary.videoCount} videos")
+                                        if ("total_duration" in selectedFolderFields && summary.totalDurationMs > 0L) add(DateUtils.formatElapsedTime(summary.totalDurationMs / 1000L))
+                                        if ("folder_size" in selectedFolderFields && summary.totalSizeBytes > 0L) add(Formatter.formatShortFileSize(context, summary.totalSizeBytes))
+                                        if ("date" in selectedFolderFields && folderDate != null) add(folderDate)
+                                    }.joinToString("  •  ")
                                     LocalMediaBrowserFolderItem(
-                                        title = folder,
-                                        subtitle = folderSummaryLabel(context, summary),
-                                        thumbnailBadge = LocalMediaBrowserFolderBadgePolicy.durationLabel(summary.totalDurationMs),
+                                        title = folder.takeIf { "full_name" in selectedFolderFields } ?: "",
+                                        subtitle = folderMetadata,
+                                        thumbnailBadge = LocalMediaBrowserFolderBadgePolicy.durationLabel(summary.totalDurationMs).takeIf { "total_duration" in selectedFolderFields },
                                         grid = false,
                                         showThumbnail = playerPreferences.localVideoShowThumbnails().get() && folderVideos.isNotEmpty(),
                                         onClick = { selectedFolder = folder; selectedPage = LocalVideoPage.LIBRARY },
@@ -2773,7 +2905,7 @@ object LocalVideoScreen : Screen() {
                     } else if (gridView) {
                         LazyVerticalGrid(
                             state = libraryGridState,
-                            columns = GridCells.Fixed(gridColumns),
+                            columns = GridCells.Fixed(videoGridColumns),
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(MaterialTheme.padding.medium),
                             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
@@ -2781,7 +2913,7 @@ object LocalVideoScreen : Screen() {
                         ) {
                             items(visibleVideos, key = { it.uri.toString() }) { video ->
                                 LocalVideoGridCard(
-                                    columns = gridColumns,
+                                    columns = videoGridColumns,
                                     video = video,
                                     queueUris = LocalVideoPlaybackQueue.build(
                                         video.uri.toString(),
@@ -2831,8 +2963,9 @@ object LocalVideoScreen : Screen() {
         val context = LocalContext.current
         val preferences = remember { Injekt.get<PlayerPreferences>() }
         val showThumbnails = preferences.localVideoShowThumbnails().get()
-        val showDuration = preferences.localVideoShowDuration().get()
-        val showFileSize = preferences.localVideoShowFileSize().get()
+        val selectedVideoFields = preferences.localVideoVideoFields().get()
+        val showDuration = "duration" in selectedVideoFields
+        val showFileSize = "size" in selectedVideoFields
         val style = LocalMediaBrowserListRowPolicy.style()
         val resumeProgress = if (preferences.localVideoShowProgress().get()) {
             val encodedUri = Uri.encode(video.uri.toString())
@@ -2895,7 +3028,7 @@ object LocalVideoScreen : Screen() {
                 }
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
+                if ("full_name" in selectedVideoFields) Text(
                     text = video.title,
                     style = if (recentlyPlayed) MaterialTheme.typography.titleSmall.copy(fontStyle = FontStyle.Italic)
                         else MaterialTheme.typography.titleSmall,
@@ -2905,7 +3038,7 @@ object LocalVideoScreen : Screen() {
                 )
                 val metadata = listOfNotNull(
                     video.sizeBytes.takeIf { showFileSize && it > 0L }?.let { Formatter.formatShortFileSize(context, it) },
-                    if (preferences.localVideoShowResolution().get()) {
+                    if ("resolution" in selectedVideoFields) {
                         LocalVideoMetadataPolicy.formatResolution(video.widthPx, video.heightPx).takeIf { it != "Unknown" }
                     } else null,
                     if (preferences.localVideoShowDate().get()) {
@@ -2932,7 +3065,7 @@ object LocalVideoScreen : Screen() {
                         }
                     }
                 }
-                if (preferences.localVideoShowFolderPath().get() && !video.filePath.isNullOrBlank()) {
+                if ("path" in selectedVideoFields && !video.filePath.isNullOrBlank()) {
                     Text(java.io.File(video.filePath).parent.orEmpty(), style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -2954,8 +3087,9 @@ object LocalVideoScreen : Screen() {
         val context = LocalContext.current
         val preferences = remember { Injekt.get<PlayerPreferences>() }
         val showThumbnails = preferences.localVideoShowThumbnails().get()
-        val showDuration = preferences.localVideoShowDuration().get()
-        val showFileSize = preferences.localVideoShowFileSize().get()
+        val selectedVideoFields = preferences.localVideoVideoFields().get()
+        val showDuration = "duration" in selectedVideoFields
+        val showFileSize = "size" in selectedVideoFields
         val resumeProgress = if (preferences.localVideoShowProgress().get()) {
             val encodedUri = Uri.encode(video.uri.toString())
             val position = LocalVideoResumePolicy.read(preferences.localVideoResumePositions().get(), encodedUri)
@@ -3017,7 +3151,7 @@ object LocalVideoScreen : Screen() {
                 modifier = Modifier.padding(horizontal = MaterialTheme.padding.small, vertical = MaterialTheme.padding.small),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                Text(
+                if ("full_name" in selectedVideoFields) Text(
                     text = video.title,
                     style = if (recentlyPlayed) MaterialTheme.typography.titleSmall.copy(fontStyle = FontStyle.Italic)
                         else MaterialTheme.typography.titleSmall,
@@ -3030,7 +3164,7 @@ object LocalVideoScreen : Screen() {
                 val metadata = listOfNotNull(
                     video.durationMs.takeIf { showDuration && it > 0L }?.let { DateUtils.formatElapsedTime(it / 1000L) },
                     video.sizeBytes.takeIf { showFileSize && it > 0L }?.let { Formatter.formatShortFileSize(context, it) },
-                    if (preferences.localVideoShowResolution().get()) {
+                    if ("resolution" in selectedVideoFields) {
                         LocalVideoMetadataPolicy.formatResolution(video.widthPx, video.heightPx).takeIf { it != "Unknown" }
                     } else null,
                     if (preferences.localVideoShowDate().get()) {
@@ -3057,7 +3191,7 @@ object LocalVideoScreen : Screen() {
                         }
                     }
                 }
-                if (preferences.localVideoShowFolderPath().get() && !video.filePath.isNullOrBlank()) {
+                if ("path" in selectedVideoFields && !video.filePath.isNullOrBlank()) {
                     Text(java.io.File(video.filePath).parent.orEmpty(), style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -3188,51 +3322,6 @@ object LocalVideoScreen : Screen() {
                 )
             }
         }
-    }
-
-    @Composable
-    private fun LocalVideoSortDialog(
-        selectedOrder: LocalVideoSortOrder,
-        onSelect: (LocalVideoSortOrder) -> Unit,
-        onDismiss: () -> Unit,
-    ) {
-        AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text(stringResource(MR.strings.sort_dialog_title)) },
-            text = {
-                LazyColumn(modifier = Modifier.heightIn(max = 480.dp)) {
-                    items(LocalVideoSortOrder.entries, key = { it.key }) { order ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onSelect(order) }
-                                .padding(horizontal = 8.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = order.label,
-                                style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier.weight(1f),
-                            )
-                            if (order == selectedOrder) {
-                                Icon(
-                                    imageVector = Icons.Outlined.CheckCircle,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            } else {
-                                Spacer(Modifier.size(24.dp))
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(MR.strings.action_close))
-                }
-            },
-        )
     }
 
     @Composable

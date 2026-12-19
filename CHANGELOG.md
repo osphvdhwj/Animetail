@@ -13,6 +13,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Changed
+- Local Video Browser: expanded Sort & View Options dialog with separate folder/video sorting, asc/desc, Album/Tree view mode, List/Grid layout, independent 1–10 grid columns for folders and videos, and per-mode selectable metadata fields; Details dialog shows codec/resolution/size/duration when available.
 - Navigation: standard bottom nav bar restyled to match the Play Video File nav bar with 28.dp curved top corners.
 - History: flat cardless rows, single-line ellipsized titles, always-visible Favorite and Delete actions, and progress bars along thumbnail bottoms (shared by Anime and Manga).
 - Settings → Library: category settings (Default category, global update categories) moved into the Categories screen; entry renamed to "Categories".

@@ -15,6 +15,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
@@ -36,8 +38,9 @@ import tachiyomi.domain.source.manga.model.Source
 import tachiyomi.source.local.entries.manga.LocalMangaSource
 
 private val defaultModifier = Modifier
-    .height(DS.Size.controlStandard)
+    .height(40.dp)
     .aspectRatio(1f)
+    .clip(RoundedCornerShape(10.dp))
 
 @Composable
 fun MangaSourceIcon(

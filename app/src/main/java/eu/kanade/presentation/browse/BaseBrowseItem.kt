@@ -1,14 +1,16 @@
 ﻿package eu.kanade.presentation.browse
 
-import eu.kanade.presentation.design.appearanceSurface
 import eu.kanade.presentation.design.bouncyCombinedClickable
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import eu.kanade.presentation.design.DS
 
@@ -21,26 +23,25 @@ fun BaseBrowseItem(
     action: @Composable RowScope.() -> Unit = {},
     content: @Composable RowScope.() -> Unit = {},
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .appearanceSurface(
-                shape = DS.radiusCard,
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            accentTint = MaterialTheme.colorScheme.primary,
-            borderColor = DS.Surface.outline(),
-            borderWidth = DS.Spacing.none,
-            shadowElevation = DS.elevationNone,
-            )
-            .bouncyCombinedClickable(
-                onClick = onClickItem,
-                onLongClick = onLongClickItem,
-            )
-            .padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.listItemVertical),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        icon()
-        content()
-        action()
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .bouncyCombinedClickable(
+                    onClick = onClickItem,
+                    onLongClick = onLongClickItem,
+                )
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            icon()
+            content()
+            action()
+        }
+        HorizontalDivider(
+            modifier = Modifier.padding(start = 72.dp),
+            thickness = 0.5.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+        )
     }
 }

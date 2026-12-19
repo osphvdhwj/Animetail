@@ -16,6 +16,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - History: record Anime playback and local video recents only after MPV confirms playback has started; opening a file or a failed launch no longer counts as played.
 
 ### Changed
+- Browse/Sources: neutral flat source rows, neutral group headers, removed card gaps, neutral tab/pill styling.
 - Download queue: compact flat neutral header, removed divider, SegmentedPillSwitcher tabs, standard empty state.
 - Local Video Browser: expanded Sort & View Options dialog with separate folder/video sorting, asc/desc, Album/Tree view mode, List/Grid layout, independent 1–10 grid columns for folders and videos, and per-mode selectable metadata fields; Details dialog shows codec/resolution/size/duration when available.
 - Navigation: standard bottom nav bar restyled to match the Play Video File nav bar with 28.dp curved top corners.

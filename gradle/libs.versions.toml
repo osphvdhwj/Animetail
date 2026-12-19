@@ -5,6 +5,7 @@ android-gradle = "9.3.1"
 androidx-activity-compose = "1.13.0"
 androidx-annotation = "1.10.0"
 androidx-appCompat = "1.8.0"
+androidx-security-crypto = "1.1.0"
 androidx-baselineProfile = "1.5.0-rc01"
 androidx-benchmark = "1.4.1"
 androidx-biometric = "1.2.0-alpha05"
@@ -28,6 +29,7 @@ androidx-viewPager = "1.1.0"
 androidx-webkit = "1.17.0"
 androidx-work = "2.11.2"
 archive = "1.1.6"
+commons-net = "3.13.0"
 coil = "3.5.0"
 composeGrid = "1.2.2"
 composeMaterialMotion = "2.0.1"
@@ -38,6 +40,7 @@ diskLruCache = "2.0.2"
 firebase-bom = "34.18.0"
 firebase-crashlytics = "3.0.8"
 flexibleAdapter = "5.1.0"
+smbj = "0.15.0"
 google-services = "4.5.0"
 haze = "1.7.3"
 image-decoder = "9"
@@ -91,6 +94,7 @@ android-gradle = { module = "com.android.tools.build:gradle", version.ref = "and
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity-compose" }
 androidx-annotation = { module = "androidx.annotation:annotation", version.ref = "androidx-annotation" }
 androidx-appCompat = { module = "androidx.appcompat:appcompat", version.ref = "androidx-appCompat" }
+androidx-security-crypto = { module = "androidx.security:security-crypto", version.ref = "androidx-security-crypto" }
 androidx-benchmark-macroJunit4 = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "androidx-benchmark" }
 androidx-biometric = { module = "androidx.biometric:biometric-ktx", version.ref = "androidx-biometric" }
 androidx-compose-animation = { module = "androidx.compose.animation:animation" }
@@ -129,6 +133,7 @@ androidx-webkit = { module = "androidx.webkit:webkit", version.ref = "androidx-w
 androidx-work = { module = "androidx.work:work-runtime", version.ref = "androidx-work" }
 archive = { module = "me.zhanghai.android.libarchive:library", version.ref = "archive" }
 cast-play-services = { module = "com.google.android.gms:play-services-cast-framework", version = "22.0.0" }
+commons-net = { module = "commons-net:commons-net", version.ref = "commons-net" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-core = { module = "io.coil-kt.coil3:coil", version.ref = "coil" }
 coil-gif = { module = "io.coil-kt.coil3:coil-gif", version.ref = "coil" }
@@ -208,6 +213,7 @@ sqldelight-async = { module = "app.cash.sqldelight:async-extensions", version.re
 sqldelight-coroutines = { module = "app.cash.sqldelight:coroutines-extensions", version.ref = "sqldelight" }
 sqldelight-sqliteDialect338 = { module = "app.cash.sqldelight:sqlite-3-38-dialect", version.ref = "sqldelight" }
 stringSimilarity = { module = "com.aallam.similarity:string-similarity-kotlin", version.ref = "stringSimilarity" }
+smbj = { module = "com.hierynomus:smbj", version.ref = "smbj" }
 subsamplingScaleImageView = { module = "com.github.mihonapp:subsampling-scale-image-view", version.ref = "subsamplingScaleImageView" }
 swipe = { module = "me.saket.swipe:swipe", version.ref = "swipe" }
 tapmoc-gradle = { module = "com.gradleup.tapmoc:tapmoc-gradle-plugin", version.ref = "tapmoc" }

@@ -288,6 +288,7 @@ dependencies {
     implementation(libs.androidx.annotation)
     implementation(libs.androidx.appCompat)
     implementation(libs.androidx.biometric)
+    implementation(libs.androidx.security.crypto)
     implementation(libs.androidx.constraintLayout)
     implementation(aniyomilibs.compose.constraintlayout)
     implementation(libs.androidx.core)
@@ -308,6 +309,8 @@ dependencies {
     // Networking
     implementation(libs.bundles.okhttp)
     implementation(libs.okio)
+    implementation(libs.smbj)
+    implementation(libs.commons.net)
 
     // Data serialization (JSON, protobuf, xml)
     implementation(libs.bundles.serialization)

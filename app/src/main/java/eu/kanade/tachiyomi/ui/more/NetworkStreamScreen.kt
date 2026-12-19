@@ -333,6 +333,9 @@ object NetworkStreamScreen : Screen() {
                         Text(text = stringResource(TLMR.strings.network_stream_reset))
                     }
                 }
+
+                Spacer(modifier = Modifier.height(MaterialTheme.padding.large))
+                LocalNetworkConnectionsSection()
             }
         }
     }

@@ -317,6 +317,27 @@
   <string name="pref_show_episode_timestamp_summary">Show the release date/time on the episode list. Disable this when an extension reports unreliable data</string>
   <string name="pref_show_chapter_timestamp">Show chapter timestamps</string>
   <string name="pref_show_chapter_timestamp_summary">Show the release date/time on the chapter list. Disable this when an extension reports unreliable data</string>
+  <string name="local_video_network_connections">Local Network</string>
+  <string name="local_video_network_empty">No network connections. Add SMB, FTP, or WebDAV connections to browse network files</string>
+  <string name="local_video_network_add">Add Connection</string>
+  <string name="local_video_network_edit">Edit Connection</string>
+  <string name="local_video_network_delete">Delete</string>
+  <string name="local_video_network_delete_confirm">Delete this saved network connection?</string>
+  <string name="local_video_network_name">Name</string>
+  <string name="local_video_network_protocol">Protocol</string>
+  <string name="local_video_network_host">Host</string>
+  <string name="local_video_network_port">Port</string>
+  <string name="local_video_network_path">Path</string>
+  <string name="local_video_network_username">Username</string>
+  <string name="local_video_network_password">Password</string>
+  <string name="local_video_network_anonymous">Anonymous</string>
+  <string name="local_video_network_save">Save</string>
+  <string name="local_video_network_cancel">Cancel</string>
+  <string name="local_video_network_error_connect">Unable to connect to this server</string>
+  <string name="local_video_network_loading">Loading…</string>
+  <string name="protocol_smb">SMB</string>
+  <string name="protocol_ftp">FTP</string>
+  <string name="protocol_webdav">WebDAV</string>
   <string name="network_stream" comment="network_stream Network Stream">Network stream</string>
   <string name="network_stream_summary">Play a direct link inside the built-in player</string>
   <string name="network_stream_url_label">Stream URL</string>

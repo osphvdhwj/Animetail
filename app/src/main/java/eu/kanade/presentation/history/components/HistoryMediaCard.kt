@@ -1,11 +1,9 @@
 package eu.kanade.presentation.history.components
 
-import eu.kanade.presentation.design.appearanceSurface
 import androidx.compose.animation.core.animateFloatAsState
 import eu.kanade.presentation.design.bouncyClickable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -44,7 +43,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -63,13 +61,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.domain.ui.model.HistorySwipeAction
 import eu.kanade.presentation.design.DS
@@ -364,12 +362,7 @@ internal fun HistoryMediaCard(
         }
     }
 
-    val isInProgress = progressFraction != null && progressFraction in 0.01f..0.98f
-    val rowBackground = when {
-        selected -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
-        isInProgress -> accentColor.copy(alpha = 0.08f)
-        else -> Color.Transparent
-    }
+    val rowBackground = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
     val statusDetail = progressDetailText ?: if (coverBadgeCompleted) "Completed" else null
     val metaLine = listOfNotNull(
         timestampText.takeIf { it.isNotBlank() },
@@ -459,17 +452,7 @@ internal fun HistoryMediaCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(ROW_SHAPE)
-                    .then(
-                        if (selected) Modifier.background(rowBackground, ROW_SHAPE)
-                        else Modifier.appearanceSurface(
-                            shape = ROW_SHAPE,
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                            accentTint = MaterialTheme.colorScheme.primary,
-                            borderColor = DS.Surface.outline(),
-                            borderWidth = DS.strokeHairline,
-                        ),
-                    )
+                    .then(if (selected) Modifier.background(rowBackground, ROW_SHAPE) else Modifier)
                     .combinedClickable(
                         onClick = {
                             if (selectionMode) {
@@ -507,6 +490,22 @@ internal fun HistoryMediaCard(
                             }
                         },
                     )
+                    if (progressFraction != null && progressFraction > 0f) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .height(3.dp)
+                                .background(Color.Black.copy(alpha = 0.58f)),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(progressFraction.coerceIn(0f, 1f))
+                                    .fillMaxHeight()
+                                    .background(accentColor),
+                            )
+                        }
+                    }
                 }
 
                 Spacer(modifier = Modifier.width(if (compact) DS.Spacing.md else DS.Spacing.playerHudHorizontal))
@@ -520,8 +519,7 @@ internal fun HistoryMediaCard(
                         text = title,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
-                        overflow = TextOverflow.Clip,
-                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+                        overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontSize = if (compact) DS.TypeScale.bodyMedium else DS.TypeScale.bodyMedium,
                             lineHeight = if (compact) DS.TypeScale.titleSmall else DS.TypeScale.titleMedium,
@@ -562,23 +560,6 @@ internal fun HistoryMediaCard(
                         }
                     }
 
-                    // Sleek progress bar outside artwork, directly beneath metadata
-                    if (progressFraction != null && progressFraction > 0f) {
-                        LinearProgressIndicator(
-                            progress = { progressFraction.coerceIn(0f, 1f) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = DS.Spacing.xxs)
-                                .height(DS.Size.historyProgressHeight)
-                                .clip(DS.radiusPill),
-                            color = accentColor,
-                            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f),
-                            strokeCap = StrokeCap.Round,
-                            gapSize = DS.Spacing.none,
-                            drawStopIndicator = {},
-                        )
-                    }
-
                     // Line 3: Relative time + status / remaining time in muted text
                     if (metaLine.isNotBlank()) {
                         Text(
@@ -612,18 +593,36 @@ internal fun HistoryMediaCard(
                             .size(DS.Size.historyActionIconSize),
                     )
                 } else {
-                    IconButton(
-                        onClick = onClickDelete,
-                        modifier = Modifier
-                            .size(DS.Size.historyActionButtonSize)
-                            .clip(CircleShape),
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xxs),
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.DeleteOutline,
-                            contentDescription = stringResource(MR.strings.action_delete),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(DS.Spacing.xl),
-                        )
+                        IconButton(
+                            onClick = onToggleFavorite ?: onClickFavorite,
+                            modifier = Modifier
+                                .size(DS.Size.historyActionButtonSize)
+                                .clip(CircleShape),
+                        ) {
+                            Icon(
+                                imageVector = if (isFavorite) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
+                                contentDescription = if (isFavorite) "Remove from library" else "Add to library",
+                                tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(DS.Spacing.xl),
+                            )
+                        }
+                        IconButton(
+                            onClick = onClickDelete,
+                            modifier = Modifier
+                                .size(DS.Size.historyActionButtonSize)
+                                .clip(CircleShape),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.DeleteOutline,
+                                contentDescription = stringResource(MR.strings.action_delete),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(DS.Spacing.xl),
+                            )
+                        }
                     }
                 }
             }

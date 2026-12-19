@@ -13,6 +13,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Changed
+- History: flat cardless rows, single-line ellipsized titles, always-visible Favorite and Delete actions, and progress bars along thumbnail bottoms (shared by Anime and Manga).
 - Settings → Library: category settings (Default category, global update categories) moved into the Categories screen; entry renamed to "Categories".
 - Library: category tabs can be long-pressed and dragged to reorder; order persists via the same reorder path as Edit Categories; pager stays synced to the viewed category; pinned first category cannot be moved.
 - Categories: added multi-select mode with action bar (rename single, bulk delete with bulk confirm, select all) inside category tabs; Default and uncategorized categories pinned; fixed reorder overscroll bounds.

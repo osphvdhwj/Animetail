@@ -169,6 +169,7 @@ private fun CategoryContent(
                     onLongClick = { if (!pinned && selectedIds.isEmpty()) onLongPressSelection(category) },
                     selected = category.id in selectedIds,
                     draggable = !pinned,
+                    protected = pinned,
                 )
             }
         }

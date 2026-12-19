@@ -44,6 +44,7 @@ fun ReorderableCollectionItemScope.CategoryListItem(
     onLongClick: () -> Unit,
     selected: Boolean,
     draggable: Boolean,
+    protected: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -52,7 +53,7 @@ fun ReorderableCollectionItemScope.CategoryListItem(
                 .fillMaxWidth()
                 .padding(vertical = DS.Spacing.sm)
                 .padding(start = DS.Spacing.lg, end = DS.Spacing.sm)
-                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                .then(if (protected) Modifier else Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick))
                 .semantics { this.selected = selected },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(DS.Spacing.fabLabelGap),
@@ -88,7 +89,13 @@ fun ReorderableCollectionItemScope.CategoryListItem(
                         MaterialTheme.colorScheme.onSurface
                     },
                 )
-                if (category.hidden) {
+                if (protected) {
+                    Text(
+                        text = stringResource(MR.strings.default_category),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else if (category.hidden) {
                     Text(
                         text = "Hidden in Library",
                         style = MaterialTheme.typography.labelSmall,
@@ -96,21 +103,21 @@ fun ReorderableCollectionItemScope.CategoryListItem(
                     )
                 }
             }
-            if (!selected) IconButton(onClick = onRename) {
+            if (!selected && !protected) IconButton(onClick = onRename) {
                 Icon(
                     imageVector = Icons.Outlined.Edit,
                     contentDescription = stringResource(MR.strings.action_rename_category),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (!selected) IconButton(onClick = onHide) {
+            if (!selected && !protected) IconButton(onClick = onHide) {
                 Icon(
                     imageVector = if (category.hidden) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
                     contentDescription = stringResource(AYMR.strings.action_hide),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (!selected) IconButton(onClick = onDelete) {
+            if (!selected && !protected) IconButton(onClick = onDelete) {
                 Icon(
                     imageVector = Icons.Outlined.Delete,
                     contentDescription = stringResource(MR.strings.action_delete),

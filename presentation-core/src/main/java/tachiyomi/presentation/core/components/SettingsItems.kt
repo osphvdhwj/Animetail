@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.RemoveCircle
 import androidx.compose.material.icons.rounded.CheckBox
 import androidx.compose.material.icons.rounded.CheckBoxOutlineBlank
 import androidx.compose.material.icons.rounded.DisabledByDefault
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -120,7 +121,7 @@ fun IconItem(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },
         onClick = onClick,
@@ -647,23 +648,20 @@ private fun BaseSettingsItem(
     onClick: () -> Unit,
     rowSemantics: Modifier = Modifier,
 ) {
-    Row(
-        modifier = Modifier
-            .bouncyClickable(shape = DS.radiusCard, onClick = onClick)
-            .fillMaxWidth()
-            .padding(
-                horizontal = SettingsItemsPaddings.Horizontal,
-                vertical = SettingsItemsPaddings.Vertical,
-            )
-            .then(rowSemantics),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xxl),
-    ) {
-        widget(this)
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-        )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .bouncyClickable(shape = DS.radiusSmall, onClick = onClick)
+                .fillMaxWidth()
+                .padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = SettingsItemsPaddings.Vertical)
+                .then(rowSemantics),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.lg),
+        ) {
+            widget(this)
+            Text(text = label, style = MaterialTheme.typography.bodyLarge)
+        }
+        HorizontalDivider(thickness = DS.strokeHairline, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
     }
 }
 

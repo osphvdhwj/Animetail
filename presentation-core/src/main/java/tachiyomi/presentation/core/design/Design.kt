@@ -80,7 +80,7 @@ object DS {
         val section = 24.dp
         val screenHorizontal = 16.dp
         val screenVertical = 16.dp
-        val listItemVertical = 12.dp
+        val listItemVertical = 10.dp
         val compactItemVertical = 8.dp
         val tight = 2.dp
         val compact = 6.dp
@@ -88,7 +88,7 @@ object DS {
         val pillHorizontal = 8.dp
         val pillVertical = 2.dp
         val settingsItemHorizontal = 16.dp
-        val settingsItemVertical = 16.dp
+        val settingsItemVertical = 10.dp
         val segmentedInset = 3.dp
         val segmentedHorizontal = 10.dp
         val segmentedVertical = 6.dp

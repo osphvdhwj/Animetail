@@ -10,5 +10,6 @@ val Typography.header: TextStyle
     @Composable
     get() = bodyMedium.copy(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        fontWeight = DS.TypeScale.headerWeight,
+        fontSize = DS.TypeScale.body,
+        fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
     )

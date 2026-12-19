@@ -2,8 +2,8 @@ package eu.kanade.presentation.more.settings
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -85,7 +85,10 @@ fun PreferenceScreen(
                         contentType = "group_spacer",
                     ) {
                         if (i < items.lastIndex) {
-                            Spacer(modifier = Modifier.height(DS.Spacing.md))
+                            HorizontalDivider(
+                                thickness = DS.strokeHairline,
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                            )
                         }
                     }
                 }

@@ -86,6 +86,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.ToggleableState
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
@@ -127,6 +134,7 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.source.local.entries.anime.LocalAnimeSource
@@ -1124,6 +1132,36 @@ fun PlayerControls(
                                     } else {
                                         selectedLocalQueueUris + uri
                                     }
+                                }
+                                .semantics {
+                                    role = Role.Checkbox
+                                    toggleableState = ToggleableState(uri in selectedLocalQueueUris)
+                                    customActions = listOf(
+                                        CustomAccessibilityAction(
+                                            label = stringResource(MR.strings.action_move_up),
+                                            action = {
+                                                val currentIndex = localQueueItems.indexOf(uri)
+                                                if (currentIndex <= 0) {
+                                                    false
+                                                } else {
+                                                    localQueueItems = playerActivity.moveLocalPlaybackQueueItem(currentIndex, currentIndex - 1)
+                                                    true
+                                                }
+                                            },
+                                        ),
+                                        CustomAccessibilityAction(
+                                            label = stringResource(MR.strings.action_move_down),
+                                            action = {
+                                                val currentIndex = localQueueItems.indexOf(uri)
+                                                if (currentIndex < 0 || currentIndex >= localQueueItems.lastIndex) {
+                                                    false
+                                                } else {
+                                                    localQueueItems = playerActivity.moveLocalPlaybackQueueItem(currentIndex, currentIndex + 1)
+                                                    true
+                                                }
+                                            },
+                                        ),
+                                    )
                                 }
                                 .background(
                                     color = if (isDragging) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,

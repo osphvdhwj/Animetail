@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
@@ -121,8 +120,10 @@ private class NetworkConnectionStorage(context: Context) {
 
     fun load(): List<NetworkConnection> {
         val raw = runCatching { encryptedPreferences.getString(preferenceKey, null) }.getOrNull()
-            ?: appContext.getSharedPreferences("local_network_connections_fallback", Context.MODE_PRIVATE)
-                .getString(preferenceKey, null)?.let(::decryptBlob)
+            ?: runCatching {
+                appContext.getSharedPreferences("local_network_connections_fallback", Context.MODE_PRIVATE)
+                    .getString(preferenceKey, null)?.let(::decryptBlob)
+            }.getOrNull()
             ?: return emptyList()
         return runCatching {
             val array = JSONArray(raw)
@@ -463,8 +464,15 @@ internal fun LocalNetworkConnectionsSection() {
                 }
             }
             when {
-                loading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally).padding(16.dp))
-                error != null -> Text(error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                loading -> Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                    CircularProgressIndicator()
+                    Text(stringResource(TLMR.strings.local_video_network_loading), style = MaterialTheme.typography.bodySmall)
+                }
+                error != null -> Text(
+                    "${stringResource(TLMR.strings.local_video_network_error_connect)}: $error",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                )
                 entries.isEmpty() -> Text("No files or folders found.", style = MaterialTheme.typography.bodySmall)
             }
             entries.chunked(if (gridMode) 2 else 1).forEach { rowEntries ->
@@ -592,7 +600,7 @@ private fun NetworkConnectionDialog(
                                 protocol = item
                                 port = item.defaultPort.toString()
                             },
-                            label = { Text(item.label) },
+                            label = { Text(stringResource(when (item) { NetworkProtocol.SMB -> TLMR.strings.protocol_smb; NetworkProtocol.FTP -> TLMR.strings.protocol_ftp; NetworkProtocol.WEBDAV -> TLMR.strings.protocol_webdav })) },
                         )
                     }
                 }

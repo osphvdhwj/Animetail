@@ -22,7 +22,7 @@ import androidx.core.content.PermissionChecker
  */
 object PlayerPermissionHelper {
 
-    private val REMOTE_STREAM_SCHEMES = setOf("http", "https", "rtsp", "rtmp", "mms", "udp")
+    private val REMOTE_STREAM_SCHEMES = setOf("http", "https", "rtsp", "rtmp", "mms", "udp", "ftp", "smb")
 
     private val VIDEO_EXTENSIONS = setOf(
         "mp4", "mkv", "webm", "avi", "mov", "flv", "ts", "m2ts", "m3u8",
@@ -33,7 +33,7 @@ object PlayerPermissionHelper {
      * Checks if the app has the necessary permissions to read and play local media files.
      */
     fun hasVideoPlaybackPermission(context: Context, uri: Uri? = null): Boolean {
-        // Remote streaming URLs (http, https, rtsp, rtmp) don't require local storage permissions
+        // Remote streaming URLs (including SMB and FTP shares) do not require local storage permissions
         if (uri != null) {
             val scheme = uri.scheme?.lowercase()
             if (scheme in REMOTE_STREAM_SCHEMES) {

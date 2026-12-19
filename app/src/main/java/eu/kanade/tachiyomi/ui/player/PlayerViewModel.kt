@@ -1931,13 +1931,48 @@ class PlayerViewModel(
         eventChannel.trySend(Event.SetVideo(video))
     }
 
-    suspend fun prepareLocalVideo(uri: android.net.Uri, title: String) {
-        val request = NetworkStreamRequest(
-            url = uri.toString(),
-            title = title,
-            headers = emptyList(),
+    /**
+     * Initializes a local-file session without creating synthetic anime/episode records or
+     * entering the network-stream session path. PlayerActivity handles the resulting SetVideo
+     * event through the existing MPV instance and local URI resolver.
+     */
+    suspend fun prepareLocalVideo(uri: Uri, title: String) {
+        cancelHosterVideoLinksJob()
+        isNetworkStreamSession = false
+        clearABLoop()
+
+        currentHosterList = null
+        qualityIndex = Pair(-1, -1)
+        episodeId = -1L
+        episodePosition = 0L
+
+        isLoading.update { false }
+        updateIsLoadingEpisode(false)
+        updateIsLoadingHosters(false)
+
+        animeTitle.update { "" }
+        mediaTitle.update { title }
+        _currentAnime.update { null }
+        _currentEpisode.update { null }
+        _currentPlaylist.update { emptyList() }
+        _currentSource.update { null }
+        _isEpisodeOnline.update { false }
+        updateHasNextEpisode(false)
+        updateHasPreviousEpisode(false)
+
+        _hosterList.update { emptyList() }
+        _hosterExpandedList.update { emptyList() }
+        _hosterState.update { emptyList() }
+        _selectedHosterVideoIndex.update { Pair(-1, -1) }
+
+        val video = Video(
+            videoUrl = uri.toString(),
+            videoTitle = title,
+            preferred = true,
+            initialized = true,
         )
-        prepareNetworkStream(request)
+        _currentVideo.update { video }
+        eventChannel.trySend(Event.SetVideo(video))
     }
 
     private fun updateEpisode(episode: Episode) {

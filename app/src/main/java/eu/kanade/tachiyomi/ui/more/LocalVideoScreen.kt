@@ -23,6 +23,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
@@ -119,6 +120,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -1498,17 +1500,19 @@ object LocalVideoScreen : Screen() {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable {
-                                            editingPlaylistUris = if (uri in editingPlaylistUris) editingPlaylistUris - uri else editingPlaylistUris + uri
-                                        }
+                                        .toggleable(
+                                            value = uri in editingPlaylistUris,
+                                            role = Role.Checkbox,
+                                            onValueChange = { checked ->
+                                                editingPlaylistUris = if (checked) editingPlaylistUris + uri else editingPlaylistUris - uri
+                                            },
+                                        )
                                         .padding(vertical = MaterialTheme.padding.small),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Checkbox(
                                         checked = uri in editingPlaylistUris,
-                                        onCheckedChange = { checked ->
-                                            editingPlaylistUris = if (checked) editingPlaylistUris + uri else editingPlaylistUris - uri
-                                        },
+                                        onCheckedChange = null,
                                     )
                                     Text(text = video.title, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 }
@@ -1516,14 +1520,19 @@ object LocalVideoScreen : Screen() {
                         }
                         if (unavailableItems.isNotEmpty()) {
                             Row(
-                                modifier = Modifier.fillMaxWidth().clickable {
-                                    removeUnavailablePlaylistItems = !removeUnavailablePlaylistItems
-                                }.padding(vertical = MaterialTheme.padding.small),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .toggleable(
+                                        value = removeUnavailablePlaylistItems,
+                                        role = Role.Checkbox,
+                                        onValueChange = { removeUnavailablePlaylistItems = it },
+                                    )
+                                    .padding(vertical = MaterialTheme.padding.small),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Checkbox(
                                     checked = removeUnavailablePlaylistItems,
-                                    onCheckedChange = { removeUnavailablePlaylistItems = it },
+                                    onCheckedChange = null,
                                 )
                                 Text(
                                     text = "Remove ${unavailableItems.size} unavailable item(s)",

@@ -473,7 +473,7 @@ object LocalVideoScreen : Screen() {
         var gridView by rememberSaveable { mutableStateOf(playerPreferences.localVideoGridView().get()) }
         val libraryGridState = rememberLazyGridState()
         val libraryListState = rememberLazyListState()
-        var sortMenuExpanded by remember { mutableStateOf(false) }
+        var sortDialogVisible by remember { mutableStateOf(false) }
         var folderMenuExpanded by remember { mutableStateOf(false) }
         var playlistDialogVisible by remember { mutableStateOf(false) }
         var deleteDialogVisible by remember { mutableStateOf(false) }
@@ -1760,17 +1760,20 @@ object LocalVideoScreen : Screen() {
                                 Text("$gridColumns columns")
                             }
                         }
-                        LocalMediaBrowserSortMenu(
-                            expanded = sortMenuExpanded,
-                            selectedOrder = sortOrder,
-                            onOpen = { sortMenuExpanded = true },
-                            onDismiss = { sortMenuExpanded = false },
-                            onSelect = { order ->
-                                sortOrder = order
-                                playerPreferences.localVideoSortOrder().set(order.key)
-                                sortMenuExpanded = false
-                            },
-                        )
+                        IconButton(onClick = { sortDialogVisible = true }) {
+                            Icon(Icons.Outlined.Sort, contentDescription = stringResource(MR.strings.action_sort))
+                        }
+                        if (sortDialogVisible) {
+                            LocalVideoSortDialog(
+                                selectedOrder = sortOrder,
+                                onSelect = { order ->
+                                    sortOrder = order
+                                    playerPreferences.localVideoSortOrder().set(order.key)
+                                    sortDialogVisible = false
+                                },
+                                onDismiss = { sortDialogVisible = false },
+                            )
+                        }
                         }
                         var moreMenuExpanded by remember { mutableStateOf(false) }
                         Box {
@@ -3093,6 +3096,51 @@ object LocalVideoScreen : Screen() {
                 )
             }
         }
+    }
+
+    @Composable
+    private fun LocalVideoSortDialog(
+        selectedOrder: LocalVideoSortOrder,
+        onSelect: (LocalVideoSortOrder) -> Unit,
+        onDismiss: () -> Unit,
+    ) {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(stringResource(MR.strings.sort_dialog_title)) },
+            text = {
+                LazyColumn(modifier = Modifier.heightIn(max = 480.dp)) {
+                    items(LocalVideoSortOrder.entries, key = { it.key }) { order ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onSelect(order) }
+                                .padding(horizontal = 8.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = order.label,
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (order == selectedOrder) {
+                                Icon(
+                                    imageVector = Icons.Outlined.CheckCircle,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            } else {
+                                Spacer(Modifier.size(24.dp))
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(MR.strings.action_close))
+                }
+            },
+        )
     }
 
     @Composable

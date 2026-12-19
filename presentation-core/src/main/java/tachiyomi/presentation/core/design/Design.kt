@@ -44,9 +44,9 @@ import androidx.compose.ui.unit.sp
  * App-wide material treatment. Kept in presentation-core so shared components can
  * react without depending on the application module.
  */
-enum class AppearanceStyle(val label: String) {
-    STANDARD("Standard"),
-    FROSTED_GLASS("Frosted glass"),
+enum class AppearanceStyle {
+    STANDARD,
+    FROSTED_GLASS,
 }
 
 /** Composition-scoped appearance contract consumed by shared presentation components. */
@@ -55,7 +55,7 @@ val LocalAppearanceStyle = staticCompositionLocalOf { AppearanceStyle.STANDARD }
 /** Shared Haze source used by glass surfaces throughout the main Compose window. */
 val LocalHazeState = staticCompositionLocalOf<HazeState?> { null }
 
-/** Backdrop blur radius in dp; zero preserves the existing alpha/gradient-only treatment. */
+/** Backdrop blur radius in dp; zero disables blur while retaining frosted surface translucency. */
 val LocalAppearanceBlurIntensity = staticCompositionLocalOf { 16 }
 
 /**

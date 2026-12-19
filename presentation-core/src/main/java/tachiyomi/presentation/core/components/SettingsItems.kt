@@ -60,12 +60,14 @@ import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.ToggleableState
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.icerock.moko.resources.StringResource
 import kotlinx.coroutines.delay
+import tachiyomi.i18n.MR
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.core.common.preference.toggle
@@ -488,6 +490,7 @@ fun <T> SelectItem(
 
 @Composable
 fun RepeatingIconButton(
+    contentDescription: String,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
     enabled: Boolean = true,
@@ -501,14 +504,16 @@ fun RepeatingIconButton(
     var pressed by remember { mutableStateOf(false) }
 
     IconButton(
-        modifier = modifier.pointerInteropFilter {
-            pressed = when (it.action) {
-                MotionEvent.ACTION_DOWN -> true
-                else -> false
-            }
+        modifier = modifier
+            .semantics { this.contentDescription = contentDescription }
+            .pointerInteropFilter {
+                pressed = when (it.action) {
+                    MotionEvent.ACTION_DOWN -> true
+                    else -> false
+                }
 
-            true
-        },
+                true
+            },
         onClick = {},
         enabled = enabled,
         interactionSource = interactionSource,
@@ -550,6 +555,7 @@ fun OutlinedNumericChooser(
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         RepeatingIconButton(
+            contentDescription = stringResource(MR.strings.action_decrease_value),
             onClick = { updateValue(false) },
         ) { Icon(imageVector = Icons.Outlined.RemoveCircle, contentDescription = null) }
 
@@ -573,6 +579,7 @@ fun OutlinedNumericChooser(
         )
 
         RepeatingIconButton(
+            contentDescription = stringResource(MR.strings.action_increase_value),
             onClick = { updateValue(true) },
         ) { Icon(imageVector = Icons.Outlined.AddCircle, contentDescription = null) }
     }

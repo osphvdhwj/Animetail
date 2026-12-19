@@ -20,6 +20,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - More → Play Video File: video list row container, shape, selection tint, thumbnail sizing, overlays, and title/metadata hierarchy aligned with mpvEx list row; playback and click handlers preserved.
 
 ### Fixed
+- Accessibility: plus/minus RepeatingIconButton controls expose increase/decrease labels to screen readers.
+- Accessibility: collapsed FloatingIslandNavigationBar items retain their content description.
 - Accessibility: shared checkbox and radio settings rows expose proper semantics and state.
 - Player: accessible labels on previous/next episode and play/pause controls.
 

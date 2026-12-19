@@ -206,6 +206,10 @@
     <string name="action_share">Share</string>
     <string name="action_info">Info</string>
     <string name="action_play">Play</string>
+    <string name="action_pan_right">Pan right</string>
+    <string name="action_pan_left">Pan left</string>
+    <string name="action_zoom_out">Zoom out</string>
+    <string name="action_zoom_in">Zoom in</string>
     <string name="action_blacklist">Blacklist</string>
     <string name="action_manage_blacklist">Manage blacklist</string>
     <string name="action_unblacklist">Unblacklist</string>

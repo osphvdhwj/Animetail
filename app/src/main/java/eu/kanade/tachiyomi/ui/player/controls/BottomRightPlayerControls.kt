@@ -18,6 +18,8 @@
 package eu.kanade.tachiyomi.ui.player.controls
 
 import eu.kanade.presentation.design.DS
+import dev.icerock.moko.resources.compose.stringResource
+import tachiyomi.i18n.MR
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -167,7 +169,7 @@ fun BottomRightPlayerControls(
                 if (onZoomIn != null) {
                     ControlsButton(
                         icon = Icons.Outlined.ZoomIn,
-                        title = null,
+                        title = stringResource(MR.strings.action_zoom_in),
                         onClick = { onZoomIn?.invoke() },
                         buttonSize = buttonSize,
                     )
@@ -175,7 +177,7 @@ fun BottomRightPlayerControls(
                 if (onZoomOut != null) {
                     ControlsButton(
                         icon = Icons.Outlined.ZoomOut,
-                        title = null,
+                        title = stringResource(MR.strings.action_zoom_out),
                         onClick = { onZoomOut?.invoke() },
                         buttonSize = buttonSize,
                     )
@@ -183,7 +185,7 @@ fun BottomRightPlayerControls(
                 if (onPanLeft != null) {
                     ControlsButton(
                         icon = Icons.Outlined.ChevronLeft,
-                        title = null,
+                        title = stringResource(MR.strings.action_pan_left),
                         onClick = { onPanLeft?.invoke() },
                         buttonSize = buttonSize,
                     )
@@ -191,7 +193,7 @@ fun BottomRightPlayerControls(
                 if (onPanRight != null) {
                     ControlsButton(
                         icon = Icons.Outlined.ChevronRight,
-                        title = null,
+                        title = stringResource(MR.strings.action_pan_right),
                         onClick = { onPanRight?.invoke() },
                         buttonSize = buttonSize,
                     )

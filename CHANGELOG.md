@@ -20,6 +20,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - More → Play Video File: video list row container, shape, selection tint, thumbnail sizing, overlays, and title/metadata hierarchy aligned with mpvEx list row; playback and click handlers preserved.
 
 ### Fixed
+- Accessibility: player zoom/pan buttons now expose screen-reader labels.
 - Accessibility: player zoom/pan now has accessible controls alongside the gesture-only path.
 - Accessibility: brightness and volume sliders expose adjustable progress semantics to screen readers.
 - Accessibility: player seekbar now exposes adjustable progress semantics to screen readers.

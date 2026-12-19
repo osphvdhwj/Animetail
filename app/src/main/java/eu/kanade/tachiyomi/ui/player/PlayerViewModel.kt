@@ -21,6 +21,7 @@
  */
 package eu.kanade.tachiyomi.ui.player
 
+import android.app.ActivityManager
 import android.app.Application
 import android.content.Context
 import android.content.pm.ActivityInfo
@@ -227,7 +228,7 @@ class PlayerViewModel(
         it.setOptionString("keep-open", "yes")
     }
 
-    private val eventChannel = Channel<Event>(Channel.UNLIMITED)
+    private val eventChannel = Channel<Event>(capacity = 64)
     val eventFlow = eventChannel.receiveAsFlow()
 
     private val audioManager by lazy { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
@@ -330,12 +331,15 @@ class PlayerViewModel(
     val thumbnailImage = _thumbnailImage.asStateFlow()
 
     private val thumbnailInfo = MutableStateFlow<ThumbnailInfo?>(null)
-    // Thread-safe byte-bounded cache (~24 MiB) to prevent OOM & ConcurrentModificationException.
-    private val thumbnailTileCache = object : LruCache<Int, Bitmap>(24 * 1024 * 1024) {
+    private val memoryClassMb = (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).memoryClass
+    private val thumbnailTileCacheSizeBytes = minOf(24, memoryClassMb / 8).coerceAtLeast(4) * 1024 * 1024
+    private val liveFrameCacheSizeBytes = minOf(16, memoryClassMb / 16).coerceAtLeast(4) * 1024 * 1024
+    // Thread-safe byte-bounded cache sized to the app's device memory class.
+    private val thumbnailTileCache = object : LruCache<Int, Bitmap>(thumbnailTileCacheSizeBytes) {
         override fun sizeOf(key: Int, value: Bitmap): Int = value.allocationByteCount.coerceAtLeast(1)
     }
     // Real frames are cached separately from source-provided trickplay sprite sheets.
-    private val liveFrameCache = object : LruCache<Long, Bitmap>(16 * 1024 * 1024) {
+    private val liveFrameCache = object : LruCache<Long, Bitmap>(liveFrameCacheSizeBytes) {
         override fun sizeOf(key: Long, value: Bitmap): Int = value.allocationByteCount.coerceAtLeast(1)
     }
     private var liveFrameFetchJob: Job? = null
@@ -730,6 +734,7 @@ class PlayerViewModel(
 
     private var lastLocalResumeWriteAt = 0L
     private var lastLocalResumeUri: String? = null
+    private var lastLocalResumePosition = Long.MIN_VALUE
 
     fun getLocalVideoResumePosition(uri: String): Long =
         LocalVideoResumePolicy.read(playerPreferences.localVideoResumePositions().get(), Uri.encode(uri))
@@ -742,6 +747,7 @@ class PlayerViewModel(
         if (lastLocalResumeUri == uri) {
             lastLocalResumeUri = null
             lastLocalResumeWriteAt = 0L
+            lastLocalResumePosition = Long.MIN_VALUE
         }
     }
 
@@ -749,6 +755,25 @@ class PlayerViewModel(
         playerPreferences.localVideoResumePositions().set(
             LocalVideoResumePolicy.upsert(playerPreferences.localVideoResumePositions().get(), Uri.encode(uri), positionSeconds).joinToString("\n"),
         )
+    }
+
+    private fun persistLocalVideoResumePosition(uri: String, positionSeconds: Long, now: Long = System.currentTimeMillis()) {
+        if (uri == lastLocalResumeUri && positionSeconds == lastLocalResumePosition) return
+        saveLocalVideoResumePosition(uri, positionSeconds)
+        lastLocalResumeUri = uri
+        lastLocalResumeWriteAt = now
+        lastLocalResumePosition = positionSeconds
+    }
+
+    /**
+     * Persists the current local video's position immediately for pause/stop/exit events.
+     */
+    fun persistCurrentLocalVideoResumePosition() {
+        val uri = currentVideo.value?.videoUrl ?: return
+        if (!uri.startsWith("content://", ignoreCase = true) && !uri.startsWith("file://", ignoreCase = true)) return
+        val position = runCatching { mpv.getPropertyDouble("time-pos")?.toFloat() }.getOrNull() ?: _pos.value
+        val safePosition = LocalVideoResumePolicy.safePosition(position, duration.value)
+        persistLocalVideoResumePosition(uri, safePosition)
     }
 
     fun updatePlayBackPos(pos: Float) {
@@ -762,10 +787,12 @@ class PlayerViewModel(
         }
         val uri = currentVideo.value?.videoUrl ?: return
         if (!uri.startsWith("content://", ignoreCase = true) && !uri.startsWith("file://", ignoreCase = true)) return
-        if (uri != lastLocalResumeUri || now - lastLocalResumeWriteAt >= 5_000L) {
-            lastLocalResumeUri = uri
-            lastLocalResumeWriteAt = now
-            saveLocalVideoResumePosition(uri, safePosition)
+        val changedByAtLeastFiveSeconds =
+            lastLocalResumePosition == Long.MIN_VALUE || abs(safePosition - lastLocalResumePosition) >= 5L
+        val isNewUri = uri != lastLocalResumeUri
+        val minimumIntervalElapsed = now - lastLocalResumeWriteAt >= 30_000L
+        if (isNewUri || (changedByAtLeastFiveSeconds && minimumIntervalElapsed)) {
+            persistLocalVideoResumePosition(uri, safePosition, now)
         }
     }
 
@@ -952,6 +979,7 @@ class PlayerViewModel(
     }
 
     fun pause() {
+        persistCurrentLocalVideoResumePosition()
         mpv.setPropertyBoolean("pause", true)
         _paused.update { true }
     }

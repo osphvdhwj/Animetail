@@ -527,6 +527,7 @@ class PlayerActivity : BaseActivity() {
     }
 
     override fun onDestroy() {
+        viewModel.persistCurrentLocalVideoResumePosition()
         player.isExiting = true
         setVideoJob?.cancel()
         setVideoJob = null
@@ -572,6 +573,7 @@ class PlayerActivity : BaseActivity() {
     }
 
     override fun onPause() {
+        viewModel.persistCurrentLocalVideoResumePosition()
         // Mantener sesión Cast activa
         castManager.maintainCastSessionBackground()
         viewModel.saveCurrentEpisodeWatchingProgress()
@@ -595,6 +597,7 @@ class PlayerActivity : BaseActivity() {
     }
 
     override fun onStop() {
+        viewModel.persistCurrentLocalVideoResumePosition()
         window.attributes.screenBrightness.let {
             if (playerPreferences.rememberPlayerBrightness().get() && it != -1f) {
                 playerPreferences.playerBrightnessValue().set(it)

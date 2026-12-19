@@ -45,4 +45,3 @@ internal abstract class BaseColorScheme {
         )
     }
 }
-}

@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.more
 
 import android.graphics.Bitmap
 import android.content.ContentValues
+import android.content.Intent
 import android.app.Activity
 import androidx.activity.result.IntentSenderRequest
 import android.net.Uri
@@ -144,6 +145,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.yield
 import logcat.LogPriority
 import logcat.logcat
+import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
@@ -439,6 +441,7 @@ object LocalVideoScreen : Screen() {
     override fun Content() {
         val navigator = LocalNavigator.currentOrThrow
         val context = LocalContext.current
+        val shareTitle = stringResource(MR.strings.action_share)
         val playerPreferences = remember { Injekt.get<PlayerPreferences>() }
         val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
         val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
@@ -1575,6 +1578,29 @@ object LocalVideoScreen : Screen() {
                         },
                         onMove = { moveDialogVisible = true },
                         onPlaylist = { playlistDialogVisible = true },
+                        onShare = {
+                            val shareUris = selectedVideoUris.mapNotNull { encodedUri ->
+                                runCatching { Uri.parse(encodedUri) }
+                                    .getOrNull()
+                                    ?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
+                            }
+                            if (shareUris.isNotEmpty()) {
+                                val shareIntent = if (shareUris.size == 1) {
+                                    Intent(Intent.ACTION_SEND).apply {
+                                        type = "video/*"
+                                        putExtra(Intent.EXTRA_STREAM, shareUris.single())
+                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    }
+                                } else {
+                                    Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                                        type = "video/*"
+                                        putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(shareUris))
+                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    }
+                                }
+                                context.startActivity(Intent.createChooser(shareIntent, shareTitle))
+                            }
+                        },
                         onDelete = { deleteDialogVisible = true },
                         onClearSelection = { selectedVideoUris = emptySet() },
                     )

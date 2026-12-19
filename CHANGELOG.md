@@ -26,6 +26,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Player: accessible labels on previous/next episode and play/pause controls.
 
 ### Added
+- More → Play Video File: Share selection action — share one or more selected local videos via Android's share sheet.
 - Appearance settings: new Blur intensity slider controlling backdrop blur strength in Frosted Glass and Liquid Glass modes (0–32 dp, default 16).
 - Player: accessible hold-to-2× control; existing surface gestures unchanged.
 - Player: add an explicit local-file intent and initialize local playback independently of network-stream sessions.

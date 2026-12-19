@@ -15,6 +15,7 @@ import androidx.compose.material.icons.outlined.DriveFileMove
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.PlaylistAdd
 import androidx.compose.material.icons.outlined.SelectAll
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +26,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.i18n.stringResource
 
 /** Compact, labelled selection actions that remain reachable on narrow phone screens. */
 @Composable
@@ -39,6 +42,7 @@ internal fun LocalMediaBrowserSelectionBar(
     onRename: () -> Unit,
     onMove: () -> Unit,
     onPlaylist: () -> Unit,
+    onShare: (() -> Unit)? = null,
     onDelete: () -> Unit,
     onClearSelection: () -> Unit,
 ) {
@@ -66,6 +70,7 @@ internal fun LocalMediaBrowserSelectionBar(
             if (actions.canRename) Action(Icons.Outlined.Edit, "Rename", onRename)
             if (actions.canMove) Action(Icons.Outlined.DriveFileMove, "Move", onMove)
             if (actions.canEditPlaylist) Action(Icons.Outlined.PlaylistAdd, "Playlist", onPlaylist)
+            if (onShare != null) Action(Icons.Outlined.Share, stringResource(MR.strings.action_share), onShare)
             if (actions.canDelete) Action(Icons.Outlined.Delete, "Delete", onDelete)
             Action(Icons.Outlined.Close, "Clear", onClearSelection)
         }

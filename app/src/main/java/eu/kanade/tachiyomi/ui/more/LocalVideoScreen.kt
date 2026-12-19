@@ -81,6 +81,7 @@ import androidx.compose.material.icons.outlined.AudioFile
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.InsertDriveFile
 import androidx.compose.material.icons.outlined.FolderSpecial
+import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.MoreVert
@@ -1863,6 +1864,14 @@ object LocalVideoScreen : Screen() {
                                     text = { Text("Open media file") },
                                     leadingIcon = { Icon(Icons.Outlined.VideoFile, contentDescription = null) },
                                     onClick = { moreMenuExpanded = false; filePicker.launch(arrayOf("video/*", "audio/*", "application/octet-stream")) },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(TLMR.strings.network_stream)) },
+                                    leadingIcon = { Icon(Icons.Outlined.Link, contentDescription = null) },
+                                    onClick = {
+                                        moreMenuExpanded = false
+                                        navigator.push(NetworkStreamScreen)
+                                    },
                                 )
                                 DropdownMenuItem(
                                     text = { Text("Choose managed folder") },

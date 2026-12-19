@@ -13,6 +13,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Changed
+- More: Network Stream entry moved from the More tab into the Play Video File overflow menu (mpvEx-style grouping). Network Stream functionality itself is unchanged.
 - Performance: player caches sized by device memory class, event channel bounded, resume-position persistence throttled and event-driven.
 - Performance: throttled player position UI updates, gated seekbar wave animation on control visibility, debounced LocalVideo ON_RESUME rescan, and moved playlist preference reads off the composition path.
 - Motion: reader app bars and player bottom-right controls now use shared DS.Motion specs.

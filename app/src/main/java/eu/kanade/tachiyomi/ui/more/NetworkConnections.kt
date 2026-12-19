@@ -178,7 +178,7 @@ private class NetworkConnectionStorage(context: Context) {
     }
 
     fun encryptPassword(password: String): String = encryptBlob(password)
-    fun decryptPassword(password: String): String = decryptBlob(password)
+    fun decryptPassword(password: String): String = if (password.isBlank()) "" else decryptBlob(password)
 
     private fun secretKey(): SecretKey {
         val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
@@ -246,7 +246,7 @@ private object NetworkRemoteBrowser {
                         return entries
                             .filterNot { it.fileName == "." || it.fileName == ".." }
                             .map { item ->
-                                val folder = item.fileAttributes.contains(FileAttributes.FILE_ATTRIBUTE_DIRECTORY)
+                                val folder = (item.fileAttributes and FileAttributes.FILE_ATTRIBUTE_DIRECTORY.value) != 0L
                                 NetworkRemoteEntry(
                                     name = item.fileName,
                                     path = (path.trimEnd('/') + "/" + item.fileName).trimStart('/'),
@@ -321,8 +321,8 @@ private object NetworkRemoteBrowser {
             return (0 until responses.length).mapNotNull { index ->
                 val responseElement = responses.item(index) as? Element ?: return@mapNotNull null
                 val href = responseElement.getElementsByTagNameNS("*", "href").item(0)?.textContent ?: return@mapNotNull null
-                val absolute = runCatching { Uri.parse(base).buildUpon().encodedPath(href).build() }.getOrNull()
-                val decodedPath = Uri.decode(absolute?.encodedPath ?: href).trimEnd('/')
+                val hrefPath = Uri.parse(href).encodedPath ?: href
+                val decodedPath = Uri.decode(hrefPath).trimEnd('/')
                 val current = Uri.decode(Uri.parse(base).encodedPath ?: "/").trimEnd('/')
                 if (decodedPath == current || decodedPath.isBlank()) return@mapNotNull null
                 val prop = responseElement.getElementsByTagNameNS("*", "prop").item(0) as? Element

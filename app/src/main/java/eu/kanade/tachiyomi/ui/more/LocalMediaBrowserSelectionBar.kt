@@ -14,6 +14,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DriveFileMove
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.PlaylistAdd
 import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.Share
@@ -36,6 +37,7 @@ internal fun LocalMediaBrowserSelectionBar(
     selectedCount: Int,
     totalCount: Int,
     allSelected: Boolean,
+    onPlay: (() -> Unit)? = null,
     onSelectAll: () -> Unit,
     onInvertSelection: () -> Unit,
     actions: LocalMediaBrowserUiPolicy.SelectionActions,
@@ -66,6 +68,7 @@ internal fun LocalMediaBrowserSelectionBar(
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(horizontal = 8.dp),
             )
+            if (onPlay != null) Action(Icons.Outlined.PlayArrow, stringResource(MR.strings.action_play), onPlay)
             Action(Icons.Outlined.SelectAll, "All", onSelectAll, enabled = !allSelected && totalCount > 0)
             Action(Icons.Outlined.SwapHoriz, "Invert", onInvertSelection, enabled = totalCount > 0)
             if (actions.canCopy) Action(Icons.Outlined.ContentCopy, "Copy", onCopy)

@@ -1576,6 +1576,15 @@ object LocalVideoScreen : Screen() {
                             )
                         },
                         actions = actions,
+                        onPlay = {
+                            val orderedSelectedVideos = visibleVideos.filter { it.uri.toString() in selectedVideoUris }
+                            val first = orderedSelectedVideos.firstOrNull()
+                            if (first != null) {
+                                val queue = orderedSelectedVideos.map { it.uri }
+                                recordRecentLocalVideo(playerPreferences, first)
+                                context.startActivity(PlayerActivity.newFileIntent(context, first.uri, first.title, queue))
+                            }
+                        },
                         onCopy = { copyDialogVisible = true },
                         onRename = {
                             selectedItem?.let { selected ->

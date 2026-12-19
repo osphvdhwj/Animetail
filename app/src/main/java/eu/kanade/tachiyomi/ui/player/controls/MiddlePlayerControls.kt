@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
@@ -61,6 +62,7 @@ fun MiddlePlayerControls(
     exit: ExitTransition,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
@@ -73,7 +75,7 @@ fun MiddlePlayerControls(
         ) {
             ControlsButton(
                 icon = Icons.Filled.SkipPrevious,
-                title = stringResource(AYMR.strings.action_previous_episode),
+                title = context.stringResource(AYMR.strings.action_previous_episode),
                 onClick = onSkipPrevious,
                 buttonSize = 56.dp,
                 iconSize = 28.dp,
@@ -122,7 +124,7 @@ fun MiddlePlayerControls(
                                 .clickable(
                                     interactionSource = interaction,
                                     indication = ripple(bounded = true),
-                                    onClickLabel = stringResource(if (paused) AYMR.strings.action_play else MR.strings.action_pause),
+                                    onClickLabel = context.stringResource(if (paused) AYMR.strings.action_play else MR.strings.action_pause),
                                     onClick = {
                                         clickEvent()
                                         onPlayPauseClick()
@@ -149,7 +151,7 @@ fun MiddlePlayerControls(
         ) {
             ControlsButton(
                 icon = Icons.Filled.SkipNext,
-                title = stringResource(AYMR.strings.action_next_episode),
+                title = context.stringResource(AYMR.strings.action_next_episode),
                 onClick = onSkipNext,
                 buttonSize = 56.dp,
                 iconSize = 28.dp,

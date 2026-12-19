@@ -13,6 +13,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Changed
+- Motion: reader app bars and player bottom-right controls now use shared DS.Motion specs.
 - More → Play Video File: selection action bar moved from bottom to top app bar (mpvEx style).
 - More → Play Video File: sort control now opens a dedicated dialog instead of a dropdown menu.
 - More → Play Video File: metadata chips in grid card show only in single-column mode, matching mpvEx behavior.

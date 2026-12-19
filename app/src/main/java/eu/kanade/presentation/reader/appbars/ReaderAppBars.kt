@@ -1,7 +1,6 @@
 package eu.kanade.presentation.reader.appbars
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -50,8 +49,8 @@ import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
-private val readerBarsSlideAnimationSpec = tween<IntOffset>(DS.Motion.durationNormal, easing = DS.Motion.easing)
-private val readerBarsFadeAnimationSpec = tween<Float>(DS.Motion.durationFast)
+private val readerBarsSlideAnimationSpec = DS.Motion.slide<IntOffset>()
+private val readerBarsFadeAnimationSpec = DS.Motion.fast<Float>()
 
 @Composable
 @Suppress("LongMethod")

@@ -114,8 +114,10 @@ fun BottomRightPlayerControls(
                 if (showSnapshotButton) {
                     AnimatedVisibility(
                         visible = showFramePill,
-                        enter = expandHorizontally() + fadeIn(),
-                        exit = shrinkHorizontally() + fadeOut(),
+                        enter = expandHorizontally(animationSpec = DS.Motion.fold()) +
+                            fadeIn(animationSpec = DS.Motion.fast()),
+                        exit = shrinkHorizontally(animationSpec = DS.Motion.fold()) +
+                            fadeOut(animationSpec = DS.Motion.fast()),
                     ) {
                         ControlsSurface(
                             modifier = Modifier.height(buttonSize),

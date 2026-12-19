@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.SearchToolbar
@@ -47,6 +48,7 @@ fun LibraryToolbar(
     scrollBehavior: TopAppBarScrollBehavior?,
     navigateUp: (() -> Unit)? = null,
     mediaSwitcher: (@Composable () -> Unit)? = null,
+    isUngrouped: Boolean = false,
 ) = when {
     selectedCount > 0 -> LibrarySelectionToolbar(
         selectedCount = selectedCount,
@@ -68,6 +70,7 @@ fun LibraryToolbar(
         scrollBehavior = scrollBehavior,
         navigateUp = navigateUp,
         mediaSwitcher = mediaSwitcher,
+        isUngrouped = isUngrouped,
     )
 }
 
@@ -85,9 +88,11 @@ private fun LibraryRegularToolbar(
     scrollBehavior: TopAppBarScrollBehavior?,
     navigateUp: (() -> Unit)?,
     mediaSwitcher: (@Composable () -> Unit)? = null,
+    isUngrouped: Boolean = false,
 ) {
     val pillAlpha = if (isSystemInDarkTheme()) 0.12f else 0.08f
     SearchToolbar(
+        modifier = if (isUngrouped) Modifier.padding(horizontal = 16.dp) else Modifier,
         titleContent = {
             if (mediaSwitcher != null) {
                 mediaSwitcher()

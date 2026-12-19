@@ -12,8 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -271,11 +270,15 @@ data object MangaLibraryTab : Tab {
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(
-                            MaterialTheme.colorScheme.surfaceColorAtElevation(
-                                elevation = if (state.selectionMode || isOverlapped) 3.dp else 0.dp,
-                            ),
+                            if (state.groupType == MangaLibraryGroup.UNGROUPED && !state.selectionMode) {
+                                MaterialTheme.colorScheme.background
+                            } else {
+                                MaterialTheme.colorScheme.surfaceColorAtElevation(
+                                    elevation = if (state.selectionMode || isOverlapped) 3.dp else 0.dp,
+                                )
+                            },
                         )
-                        .windowInsetsPadding(WindowInsets.statusBars)
+                        .statusBarsPadding()
                         .clipToBounds(),
                 ) {
                     val title = state.getToolbarTitle(
@@ -328,6 +331,7 @@ data object MangaLibraryTab : Tab {
                         scrollBehavior = scrollBehavior.takeIf { !tabVisible }, // For scroll overlay when no tab
                         navigateUp = navigateUp,
                         mediaSwitcher = mediaSwitcher,
+                        isUngrouped = state.groupType == MangaLibraryGroup.UNGROUPED,
                     )
                 }
             },

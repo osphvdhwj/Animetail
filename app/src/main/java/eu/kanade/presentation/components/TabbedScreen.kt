@@ -123,6 +123,7 @@ fun TabbedScreen(
                                     badgeCount = tab.badgeNumber,
                                 )
                             },
+                            selectedContentColor = MaterialTheme.colorScheme.onSurface,
                             unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }

@@ -29,6 +29,7 @@ dependencies {
     // TAIL -->
     api(projects.i18nTail)
     // TAIL <--
+    api(libs.haze)
 
     // Compose
     implementation(libs.androidx.activity.compose)

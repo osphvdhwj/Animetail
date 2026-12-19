@@ -6,6 +6,8 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -51,6 +53,12 @@ enum class AppearanceStyle(val label: String) {
 
 /** Composition-scoped appearance contract consumed by shared presentation components. */
 val LocalAppearanceStyle = staticCompositionLocalOf { AppearanceStyle.STANDARD }
+
+/** Shared Haze source used by glass surfaces throughout the main Compose window. */
+val LocalHazeState = staticCompositionLocalOf<HazeState?> { null }
+
+/** Backdrop blur radius in dp; zero preserves the existing alpha/gradient-only treatment. */
+val LocalAppearanceBlurIntensity = staticCompositionLocalOf { 16 }
 
 /**
  * Core Animetail design language, shared across `presentation-core` and `:app`.
@@ -521,6 +529,16 @@ fun Modifier.appearanceSurface(
     shadowElevation: Dp,
 ): Modifier {
     val style = LocalAppearanceStyle.current
+    val blurIntensity = LocalAppearanceBlurIntensity.current
+    val hazeState = LocalHazeState.current
+    val blurModifier = if (style != AppearanceStyle.STANDARD && blurIntensity > 0 && hazeState != null) {
+        Modifier.hazeEffect(state = hazeState) {
+            blurRadius = blurIntensity.dp
+            noiseFactor = 0f
+        }
+    } else {
+        Modifier
+    }
     val surfaceColor = when (style) {
         AppearanceStyle.STANDARD -> containerColor
         AppearanceStyle.FROSTED_GLASS -> containerColor.copy(alpha = minOf(containerColor.alpha, 0.88f))
@@ -544,6 +562,7 @@ fun Modifier.appearanceSurface(
     return this
         .then(if (shadowElevation > 0.dp) Modifier.shadow(shadowElevation, shape) else Modifier)
         .clip(shape)
+        .then(blurModifier)
         .then(surface)
         .then(if (borderWidth > 0.dp) Modifier.border(borderWidth, borderColor, shape) else Modifier)
 }

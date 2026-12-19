@@ -31,6 +31,8 @@ class UiPreferences(
     /** Global shared-component material treatment; Standard preserves the existing appearance. */
     val appearanceStyle: Preference<AppearanceStyle> = preferenceStore.getEnum("appearance_style", AppearanceStyle.STANDARD)
 
+    val appearanceBlurIntensity: Preference<Int> = preferenceStore.getInt("appearance_blur_intensity", 16)
+
     val appTheme: Preference<AppTheme> = preferenceStore.getEnum(
         "pref_app_theme",
         if (DeviceUtil.isDynamicColorAvailable) {

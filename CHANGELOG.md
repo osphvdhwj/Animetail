@@ -13,6 +13,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Changed
+- Appearance: Frosted Glass and Liquid Glass modes now use real backdrop blur (Haze). Standard mode unchanged. API < 31 falls back to translucent surfaces.
 - More → Play Video File: empty, loading, and permission-required states aligned with mpvEx layout; state actions and behavior preserved.
 - More → Play Video File: video thumbnail container and shape aligned with the shared design system (appearance-aware surface, 12dp radius).
 - More → Play Video File: video grid card container, shape, selection tint, duration/progress overlays, and title/metadata hierarchy aligned with mpvEx grid card; playback and click handlers preserved.
@@ -22,6 +23,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Player: accessible labels on previous/next episode and play/pause controls.
 
 ### Added
+- Appearance settings: new Blur intensity slider controlling backdrop blur strength in Frosted Glass and Liquid Glass modes (0–32 dp, default 16).
 - Player: accessible hold-to-2× control; existing surface gestures unchanged.
 - Player: add an explicit local-file intent and initialize local playback independently of network-stream sessions.
 

@@ -107,6 +107,28 @@ object SettingsAppearanceScreen : SearchableSettings {
 
         val amoledPref = uiPreferences.themeDarkAmoled
         val amoled by amoledPref.collectAsState()
+        val appearanceStyle by uiPreferences.appearanceStyle.collectAsState()
+        val blurIntensity by uiPreferences.appearanceBlurIntensity.collectAsState()
+
+        val blurPreferenceItem = if (
+            appearanceStyle == AppearanceStyle.FROSTED_GLASS || appearanceStyle == AppearanceStyle.LIQUID_GLASS
+        ) {
+            listOf(
+                Preference.PreferenceItem.SliderPreference(
+                    value = blurIntensity,
+                    title = "Blur intensity",
+                    valueRange = 0..32,
+                    steps = 31,
+                    subtitle = "$blurIntensity dp",
+                    onValueChanged = {
+                        uiPreferences.appearanceBlurIntensity.set(it)
+                        true
+                    },
+                ),
+            )
+        } else {
+            emptyList()
+        }
 
         val customPreferenceItem = if (appTheme == AppTheme.CUSTOM) {
             listOf(
@@ -138,6 +160,7 @@ object SettingsAppearanceScreen : SearchableSettings {
                     title = "Global material style",
                     subtitle = "Applies to shared glass surfaces across the app.",
                 ),
+                *blurPreferenceItem.toTypedArray(),
                 Preference.PreferenceItem.CustomPreference(
                     title = stringResource(MR.strings.pref_app_theme),
                 ) {

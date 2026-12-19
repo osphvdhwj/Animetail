@@ -12,9 +12,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import dev.chrisbanes.haze.rememberHazeState
 import eu.kanade.domain.ui.model.AppTheme
 import tachiyomi.presentation.core.design.AppearanceStyle
 import tachiyomi.presentation.core.design.LocalAppearanceStyle
+import tachiyomi.presentation.core.design.LocalAppearanceBlurIntensity
+import tachiyomi.presentation.core.design.LocalHazeState
 import eu.kanade.presentation.theme.colorscheme.BaseColorScheme
 import eu.kanade.presentation.theme.colorscheme.CloudflareColorScheme
 import eu.kanade.presentation.theme.colorscheme.CottoncandyColorScheme
@@ -50,10 +53,12 @@ fun TachiyomiTheme(
     val context = LocalContext.current
     val uiPreferences = remember { context.appGraph.uiPreferences }
     val appearanceStyle by uiPreferences.appearanceStyle.collectAsState()
+    val appearanceBlurIntensity by uiPreferences.appearanceBlurIntensity.collectAsState()
     BaseTachiyomiTheme(
         appTheme = appTheme ?: uiPreferences.appTheme.get(),
         isAmoled = amoled ?: uiPreferences.themeDarkAmoled.get(),
         appearanceStyle = appearanceStyle,
+        appearanceBlurIntensity = appearanceBlurIntensity,
         content = content,
     )
 }
@@ -63,16 +68,23 @@ fun TachiyomiPreviewTheme(
     appTheme: AppTheme = AppTheme.DEFAULT,
     isAmoled: Boolean = false,
     content: @Composable () -> Unit,
-) = BaseTachiyomiTheme(appTheme, isAmoled, AppearanceStyle.STANDARD, content)
+) = BaseTachiyomiTheme(
+    appTheme = appTheme,
+    isAmoled = isAmoled,
+    appearanceStyle = AppearanceStyle.STANDARD,
+    content = content,
+)
 
 @Composable
 private fun BaseTachiyomiTheme(
     appTheme: AppTheme,
     isAmoled: Boolean,
     appearanceStyle: AppearanceStyle,
+    appearanceBlurIntensity: Int = 16,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
+    val hazeState = rememberHazeState()
     val isDark = isSystemInDarkTheme()
     MaterialExpressiveTheme(
         colorScheme = remember(appTheme, isDark, isAmoled) {
@@ -84,7 +96,11 @@ private fun BaseTachiyomiTheme(
             )
         },
         content = {
-            CompositionLocalProvider(LocalAppearanceStyle provides appearanceStyle) {
+            CompositionLocalProvider(
+                LocalAppearanceStyle provides appearanceStyle,
+                LocalAppearanceBlurIntensity provides appearanceBlurIntensity,
+                LocalHazeState provides hazeState,
+            ) {
                 content()
             }
         },

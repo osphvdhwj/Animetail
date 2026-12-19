@@ -14,6 +14,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ### Added
 - Player: accessible hold-to-2× control; existing surface gestures unchanged.
+- Player: add an explicit local-file intent and initialize local playback independently of network-stream sessions.
 
 ### Removed
 - Remove the unused Diegopyl `torrentserver-aniyomi` dependency; retain the Secozzi TorrServer implementation.

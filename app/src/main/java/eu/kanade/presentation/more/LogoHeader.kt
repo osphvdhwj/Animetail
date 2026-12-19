@@ -32,7 +32,7 @@ fun LogoHeader(
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier
-                .padding(vertical = DS.Size.touchTarget)
+                .padding(vertical = DS.Spacing.lg)
                 .size(DS.Size.toolbar),
         )
 

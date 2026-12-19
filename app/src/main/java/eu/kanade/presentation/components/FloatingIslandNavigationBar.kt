@@ -61,8 +61,8 @@ import tachiyomi.presentation.core.design.appearanceSurface
 @Composable
 fun FloatingIslandGlassPill(
     modifier: Modifier = Modifier,
-    containerColor: Color = DS.Surface.container(),
-    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    containerColor: Color = DS.Surface.raised(),
+    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     elevation: Dp = DS.elevationNavigation,
     content: @Composable () -> Unit,
 ) {
@@ -87,7 +87,7 @@ fun FloatingIslandGlassPill(
 @Composable
 fun FloatingIslandNavigationBar(
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    containerColor: Color = DS.Surface.raised(),
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     elevation: Dp = DS.elevationNavigation,
     density: NavPillDensity = NavPillDensity.STANDARD,

@@ -55,7 +55,10 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import mihon.domain.library.model.search.AndNode
 import mihon.domain.library.model.search.EmptyQueryNode
 import mihon.domain.library.model.search.GeneralQueryNode
@@ -67,7 +70,9 @@ import tachiyomi.core.common.util.lang.compareToWithCollator
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.launchNonCancellable
 import tachiyomi.core.common.util.lang.withIOContext
+import tachiyomi.domain.category.manga.interactor.GetMangaCategories
 import tachiyomi.domain.category.manga.interactor.GetVisibleMangaCategories
+import tachiyomi.domain.category.manga.interactor.ReorderMangaCategory
 import tachiyomi.domain.category.manga.interactor.SetMangaCategories
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.entries.applyFilter
@@ -106,7 +111,9 @@ typealias MangaLibraryMap = Map<Category, List<MangaLibraryItem>>
 @Suppress("LargeClass")
 class MangaLibraryViewModel(
     private val getLibraryManga: GetLibraryManga,
+    private val getAllCategories: GetMangaCategories,
     private val getCategories: GetVisibleMangaCategories,
+    private val reorderCategory: ReorderMangaCategory,
     private val getTracksPerManga: GetTracksPerManga,
     private val getNextChapters: GetNextChapters,
     private val getChaptersByMangaId: GetChaptersByMangaId,
@@ -127,6 +134,8 @@ class MangaLibraryViewModel(
 
     val state: StateFlow<MangaLibraryViewModel.State>
         field = MutableStateFlow<MangaLibraryViewModel.State>(State())
+
+    private val categoryReorderMutex = Mutex()
 
     var activeCategoryIndex: Int by libraryPreferences.lastUsedCategory.asState(
         viewModelScope,
@@ -931,6 +940,37 @@ class MangaLibraryViewModel(
                 list.addAll(toAdd)
             }
             state.copy(selection = newSelection)
+        }
+    }
+
+    fun reorderCategories(from: Int, to: Int) {
+        if (state.value.groupType != MangaLibraryGroup.BY_DEFAULT) return
+        viewModelScope.launch {
+            categoryReorderMutex.withLock {
+                val categories = getCategories.await()
+                val libraryItems = getLibraryManga.await()
+                val hasUncategorized = libraryItems.isEmpty() ||
+                    libraryItems.any { it.category == Category.UNCATEGORIZED_ID }
+                val tabCategories = if (hasUncategorized) {
+                    categories
+                } else {
+                    categories.filterNot(Category::isSystemCategory)
+                }
+                if (from !in 1..tabCategories.lastIndex) return@withLock
+                val target = to.coerceIn(1, tabCategories.lastIndex)
+                if (from == target) return@withLock
+
+                val movedCategory = tabCategories[from]
+                val targetCategory = tabCategories[target]
+                val persistedCategories = getAllCategories.await()
+                    .filterNot(Category::isSystemCategory)
+                    .toMutableList()
+                persistedCategories.removeAll { it.id == movedCategory.id }
+                val targetIndex = persistedCategories.indexOfFirst { it.id == targetCategory.id }
+                if (targetIndex == -1) return@withLock
+                val persistedIndex = if (target > from) targetIndex + 1 else targetIndex
+                reorderCategory.await(movedCategory, persistedIndex)
+            }
         }
     }
 

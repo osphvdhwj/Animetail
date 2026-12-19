@@ -58,7 +58,10 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.core.common.preference.TriState
@@ -66,7 +69,9 @@ import tachiyomi.core.common.util.lang.compareToWithCollator
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.launchNonCancellable
 import tachiyomi.core.common.util.lang.withIOContext
+import tachiyomi.domain.category.anime.interactor.GetAnimeCategories
 import tachiyomi.domain.category.anime.interactor.GetVisibleAnimeCategories
+import tachiyomi.domain.category.anime.interactor.ReorderAnimeCategory
 import tachiyomi.domain.category.anime.interactor.SetAnimeCategories
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.entries.anime.interactor.GetLibraryAnime
@@ -106,7 +111,9 @@ typealias AnimeLibraryMap = Map<Category, List<AnimeLibraryItem>>
 @Suppress("LargeClass")
 class AnimeLibraryViewModel(
     private val getLibraryAnime: GetLibraryAnime,
+    private val getAllCategories: GetAnimeCategories,
     private val getCategories: GetVisibleAnimeCategories,
+    private val reorderCategory: ReorderAnimeCategory,
     private val getTracksPerAnime: GetTracksPerAnime,
     private val getNextEpisodes: GetNextEpisodes,
     private val getEpisodesByAnimeId: GetEpisodesByAnimeId,
@@ -128,6 +135,8 @@ class AnimeLibraryViewModel(
 
     val state: StateFlow<AnimeLibraryViewModel.State>
         field = MutableStateFlow<AnimeLibraryViewModel.State>(State())
+
+    private val categoryReorderMutex = Mutex()
 
     var activeCategoryIndex: Int by libraryPreferences.lastUsedAnimeCategory.asState(
         viewModelScope,
@@ -941,6 +950,37 @@ class AnimeLibraryViewModel(
                 list.addAll(toAdd)
             }
             state.copy(selection = newSelection)
+        }
+    }
+
+    fun reorderCategories(from: Int, to: Int) {
+        if (state.value.groupType != AnimeLibraryGroup.BY_DEFAULT) return
+        viewModelScope.launch {
+            categoryReorderMutex.withLock {
+                val categories = getCategories.await()
+                val libraryItems = getLibraryAnime.await()
+                val hasUncategorized = libraryItems.isEmpty() ||
+                    libraryItems.any { it.category == Category.UNCATEGORIZED_ID }
+                val tabCategories = if (hasUncategorized) {
+                    categories
+                } else {
+                    categories.filterNot(Category::isSystemCategory)
+                }
+                if (from !in 1..tabCategories.lastIndex) return@withLock
+                val target = to.coerceIn(1, tabCategories.lastIndex)
+                if (from == target) return@withLock
+
+                val movedCategory = tabCategories[from]
+                val targetCategory = tabCategories[target]
+                val persistedCategories = getAllCategories.await()
+                    .filterNot(Category::isSystemCategory)
+                    .toMutableList()
+                persistedCategories.removeAll { it.id == movedCategory.id }
+                val targetIndex = persistedCategories.indexOfFirst { it.id == targetCategory.id }
+                if (targetIndex == -1) return@withLock
+                val persistedIndex = if (target > from) targetIndex + 1 else targetIndex
+                reorderCategory.await(movedCategory, persistedIndex)
+            }
         }
     }
 

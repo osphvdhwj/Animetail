@@ -47,6 +47,8 @@ fun AnimeLibraryContent(
     hasActiveFilters: Boolean,
     showPageTabs: Boolean,
     onChangeCurrentPage: (Int) -> Unit,
+    onReorderCategory: (Int, Int) -> Unit,
+    canReorderCategories: Boolean,
     onAnimeClicked: (Long) -> Unit,
     onContinueWatchingClicked: ((LibraryAnime) -> Unit)?,
     onToggleSelection: (LibraryAnime) -> Unit,
@@ -91,7 +93,10 @@ fun AnimeLibraryContent(
                     categories = categories,
                     pagerState = pagerState,
                     getNumberOfItemsForCategory = getNumberOfAnimeForCategory,
-                ) { scope.launch { pagerState.animateScrollToPage(it) } }
+                    onTabItemClick = { scope.launch { pagerState.animateScrollToPage(it) } },
+                    onReorderCategory = onReorderCategory,
+                    canReorderCategories = canReorderCategories,
+                )
             }
         }
 

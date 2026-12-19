@@ -47,6 +47,8 @@ fun MangaLibraryContent(
     hasActiveFilters: Boolean,
     showPageTabs: Boolean,
     onChangeCurrentPage: (Int) -> Unit,
+    onReorderCategory: (Int, Int) -> Unit,
+    canReorderCategories: Boolean,
     onMangaClicked: (Long) -> Unit,
     onContinueReadingClicked: ((LibraryManga) -> Unit)?,
     onToggleSelection: (LibraryManga) -> Unit,
@@ -91,7 +93,10 @@ fun MangaLibraryContent(
                     categories = categories,
                     pagerState = pagerState,
                     getNumberOfItemsForCategory = getNumberOfMangaForCategory,
-                ) { scope.launch { pagerState.animateScrollToPage(it) } }
+                    onTabItemClick = { scope.launch { pagerState.animateScrollToPage(it) } },
+                    onReorderCategory = onReorderCategory,
+                    canReorderCategories = canReorderCategories,
+                )
             }
         }
 

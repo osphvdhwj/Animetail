@@ -382,6 +382,8 @@ data object AnimeLibraryTab : Tab {
                         hasActiveFilters = state.hasActiveFilters,
                         showPageTabs = state.showCategoryTabs || !state.searchQuery.isNullOrEmpty(),
                         onChangeCurrentPage = { viewModel.activeCategoryIndex = it },
+                        onReorderCategory = viewModel::reorderCategories,
+                        canReorderCategories = state.groupType == AnimeLibraryGroup.BY_DEFAULT,
                         onAnimeClicked = { navigator.push(AnimeScreen(it)) },
                         onContinueWatchingClicked = { it: LibraryAnime ->
                             scope.launchIO {

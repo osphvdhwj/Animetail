@@ -62,6 +62,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -228,6 +232,16 @@ private fun MpvExSeekbar(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxHeight()
+            .semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo(
+                    current = position,
+                    range = 0f..duration,
+                )
+                setProgress { target ->
+                    onSeekChange(target.coerceIn(0f, duration))
+                    true
+                }
+            }
             .pointerInput(duration) {
                 detectTapGestures { offset ->
                     val width = size.width.toFloat().coerceAtLeast(1f)

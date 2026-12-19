@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +48,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.domain.ui.model.NavPillDensity
 import eu.kanade.presentation.design.DS
@@ -98,10 +100,12 @@ fun FloatingIslandNavigationBar(
     }
     Box(
         modifier = modifier
+            .wrapContentSize()
             .navigationBarsPadding()
             .padding(
                 horizontal = DS.Spacing.navigationBarHorizontal,
-                vertical = DS.Spacing.navigationBarVertical,
+                top = DS.Spacing.navigationBarVertical,
+                bottom = DS.Spacing.navigationBarVertical + 8.dp,
             ),
         contentAlignment = Alignment.Center,
     ) {

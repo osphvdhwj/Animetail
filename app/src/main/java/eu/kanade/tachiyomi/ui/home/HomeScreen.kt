@@ -180,7 +180,7 @@ object HomeScreen : Screen() {
                     },
                     bottomBar = {
                         if (!isTabletUi()) {
-                            Column {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 if (castManager != null) {
                                     val isConnected =
                                         castManager.castState.collectAsState().value == CastManager.CastState.CONNECTED
@@ -211,11 +211,7 @@ object HomeScreen : Screen() {
                                 ) {
                                     val visibleTabs = navStyle.tabs.filter { it.isEnabled() }
                                     if (navBarStyle == NavBarStyle.FLOATING_PILL) {
-                                        Box(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            FloatingIslandNavigationBar(density = navPillDensity) {
+                                        FloatingIslandNavigationBar(density = navPillDensity) {
                                                 visibleTabs.forEach { tab ->
                                                     val tabNavigator = LocalTabNavigator.current
                                                     val selected = tabNavigator.current::class == tab::class
@@ -249,7 +245,6 @@ object HomeScreen : Screen() {
                                                     )
                                                 }
                                             }
-                                        }
                                     } else {
                                         NavigationBar {
                                             visibleTabs.forEach {

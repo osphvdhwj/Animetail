@@ -37,7 +37,11 @@ import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -50,15 +54,19 @@ import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
@@ -93,6 +101,10 @@ import tachiyomi.presentation.core.components.Pill
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.TabText
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
+import mihon.app.di.appGraph
+import tachiyomi.domain.download.service.DownloadPreferences
+import tachiyomi.domain.download.service.DownloadQueueSort
 
 data object DownloadsTab : Tab {
 
@@ -111,6 +123,12 @@ data object DownloadsTab : Tab {
     @Composable
     override fun Content() {
         val navigator = LocalNavigator.currentOrThrow
+        val context = LocalContext.current
+        val downloadPreferences = remember { context.appGraph.downloadPreferences }
+        var showDownloadSettings by rememberSaveable { mutableStateOf(false) }
+        if (showDownloadSettings) {
+            DownloadQueueSettingsDialog(downloadPreferences) { showDownloadSettings = false }
+        }
         val scope = rememberCoroutineScope()
         val animeScreenModel = metroViewModel<AnimeDownloadQueueViewModel>()
         val mangaScreenModel = metroViewModel<MangaDownloadQueueViewModel>()
@@ -235,8 +253,8 @@ data object DownloadsTab : Tab {
                             }
                         } else {
                             when (state.currentPage) {
-                                0 -> AnimeActions(animeScreenModel, animeDownloadList)
-                                1 -> MangaActions(mangaScreenModel, mangaDownloadList)
+                                0 -> AnimeActions(animeScreenModel, animeDownloadList, downloadPreferences) { showDownloadSettings = true }
+                                1 -> MangaActions(mangaScreenModel, mangaDownloadList, downloadPreferences) { showDownloadSettings = true }
                             }
                         }
                     },
@@ -438,7 +456,18 @@ data object DownloadsTab : Tab {
     private fun AnimeActions(
         animeScreenModel: AnimeDownloadQueueViewModel,
         animeDownloadList: List<AnimeDownloadHeaderItem>,
+        downloadPreferences: DownloadPreferences,
+        onSettingsClick: () -> Unit,
     ) {
+        val sort by downloadPreferences.downloadQueueSort.collectAsState()
+        LaunchedEffect(sort, animeDownloadList.size) {
+            if (animeDownloadList.isNotEmpty()) when (sort) {
+                DownloadQueueSort.ADDED_TIME.name -> animeScreenModel.reorderQueue({ it.download.episode.dateFetch })
+                DownloadQueueSort.TITLE.name -> animeScreenModel.reorderQueue({ it.download.episode.name.lowercase() })
+                DownloadQueueSort.PROGRESS.name -> animeScreenModel.reorderQueue({ it.download.progress })
+                else -> Unit
+            }
+        }
         if (animeDownloadList.isNotEmpty()) {
             var sortExpanded by remember { mutableStateOf(false) }
             val onDismissRequest = { sortExpanded = false }
@@ -446,6 +475,14 @@ data object DownloadsTab : Tab {
                 expanded = sortExpanded,
                 onDismissRequest = onDismissRequest,
             ) {
+                NestedMenuItem(
+                    text = { Text(text = stringResource(MR.strings.download_sort_queue)) },
+                    children = { closeMenu ->
+                        DropdownMenuItem(text = { Text(stringResource(MR.strings.download_sort_added_time)) }, onClick = { downloadPreferences.downloadQueueSort.set(DownloadQueueSort.ADDED_TIME.name); animeScreenModel.reorderQueue({ it.download.episode.dateFetch }); closeMenu() })
+                        DropdownMenuItem(text = { Text(stringResource(MR.strings.download_sort_title)) }, onClick = { downloadPreferences.downloadQueueSort.set(DownloadQueueSort.TITLE.name); animeScreenModel.reorderQueue({ it.download.episode.name.lowercase() }); closeMenu() })
+                        DropdownMenuItem(text = { Text(stringResource(MR.strings.download_sort_progress)) }, onClick = { downloadPreferences.downloadQueueSort.set(DownloadQueueSort.PROGRESS.name); animeScreenModel.reorderQueue({ it.download.progress }); closeMenu() })
+                    },
+                )
                 NestedMenuItem(
                     text = { Text(text = stringResource(MR.strings.action_order_by_upload_date)) },
                     children = { closeMenu ->
@@ -506,6 +543,14 @@ data object DownloadsTab : Tab {
                         onClick = { sortExpanded = true },
                     ),
                     AppBar.OverflowAction(
+                        title = stringResource(MR.strings.download_sort_queue),
+                        onClick = { sortExpanded = true },
+                    ),
+                    AppBar.OverflowAction(
+                        title = stringResource(MR.strings.download_settings),
+                        onClick = onSettingsClick,
+                    ),
+                    AppBar.OverflowAction(
                         title = stringResource(MR.strings.action_cancel_all),
                         onClick = { animeScreenModel.clearQueue() },
                     ),
@@ -526,7 +571,18 @@ data object DownloadsTab : Tab {
     private fun MangaActions(
         mangaScreenModel: MangaDownloadQueueViewModel,
         mangaDownloadList: List<MangaDownloadHeaderItem>,
+        downloadPreferences: DownloadPreferences,
+        onSettingsClick: () -> Unit,
     ) {
+        val sort by downloadPreferences.downloadQueueSort.collectAsState()
+        LaunchedEffect(sort, mangaDownloadList.size) {
+            if (mangaDownloadList.isNotEmpty()) when (sort) {
+                DownloadQueueSort.ADDED_TIME.name -> mangaScreenModel.reorderQueue({ it.download.chapter.dateFetch })
+                DownloadQueueSort.TITLE.name -> mangaScreenModel.reorderQueue({ it.download.chapter.name.lowercase() })
+                DownloadQueueSort.PROGRESS.name -> mangaScreenModel.reorderQueue({ it.download.progress })
+                else -> Unit
+            }
+        }
         if (mangaDownloadList.isNotEmpty()) {
             var sortExpanded by remember { mutableStateOf(false) }
             val onDismissRequest = { sortExpanded = false }
@@ -534,6 +590,14 @@ data object DownloadsTab : Tab {
                 expanded = sortExpanded,
                 onDismissRequest = onDismissRequest,
             ) {
+                NestedMenuItem(
+                    text = { Text(text = stringResource(MR.strings.download_sort_queue)) },
+                    children = { closeMenu ->
+                        DropdownMenuItem(text = { Text(stringResource(MR.strings.download_sort_added_time)) }, onClick = { downloadPreferences.downloadQueueSort.set(DownloadQueueSort.ADDED_TIME.name); mangaScreenModel.reorderQueue({ it.download.chapter.dateFetch }); closeMenu() })
+                        DropdownMenuItem(text = { Text(stringResource(MR.strings.download_sort_title)) }, onClick = { downloadPreferences.downloadQueueSort.set(DownloadQueueSort.TITLE.name); mangaScreenModel.reorderQueue({ it.download.chapter.name.lowercase() }); closeMenu() })
+                        DropdownMenuItem(text = { Text(stringResource(MR.strings.download_sort_progress)) }, onClick = { downloadPreferences.downloadQueueSort.set(DownloadQueueSort.PROGRESS.name); mangaScreenModel.reorderQueue({ it.download.progress }); closeMenu() })
+                    },
+                )
                 NestedMenuItem(
                     text = { Text(text = stringResource(MR.strings.action_order_by_upload_date)) },
                     children = { closeMenu ->
@@ -608,6 +672,14 @@ data object DownloadsTab : Tab {
                         onClick = { sortExpanded = true },
                     ),
                     AppBar.OverflowAction(
+                        title = stringResource(MR.strings.download_sort_queue),
+                        onClick = { sortExpanded = true },
+                    ),
+                    AppBar.OverflowAction(
+                        title = stringResource(MR.strings.download_settings),
+                        onClick = onSettingsClick,
+                    ),
+                    AppBar.OverflowAction(
                         title = stringResource(MR.strings.action_cancel_all),
                         onClick = { mangaScreenModel.clearQueue() },
                     ),
@@ -635,3 +707,65 @@ data object DownloadsTab : Tab {
     }
 }
 
+
+
+@Composable
+private fun DownloadQueueSettingsDialog(preferences: DownloadPreferences, onDismissRequest: () -> Unit) {
+    var concurrent by remember { mutableIntStateOf(preferences.numberOfDownloads.get().coerceIn(1, 5)) }
+    var speedLimit by remember { mutableIntStateOf(preferences.downloadSpeedLimit.get().coerceIn(0, 2048)) }
+    var wifiOnly by remember { mutableStateOf(preferences.downloadOnlyOverWifi.get()) }
+    var autoDelete by remember { mutableStateOf(preferences.removeAfterMarkedAsRead.get()) }
+    var retryCount by remember { mutableIntStateOf(preferences.downloadRetryCount.get().coerceIn(0, 5)) }
+    var notifications by remember { mutableStateOf(preferences.downloadNotificationsEnabled.get()) }
+    var multiThreadMp4 by remember { mutableStateOf(preferences.multiThreadMp4Download.get()) }
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        title = { Text(stringResource(MR.strings.download_settings)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                QueueStepperRow(stringResource(AYMR.strings.pref_download_slots), concurrent, "1–5", { concurrent = (concurrent - 1).coerceAtLeast(1) }, { concurrent = (concurrent + 1).coerceAtMost(5) })
+                Text(stringResource(AYMR.strings.download_speed_limit) + if (speedLimit == 0) " · " + stringResource(MR.strings.off) else " · $speedLimit KiB/s")
+                Slider(value = speedLimit.toFloat(), onValueChange = { speedLimit = it.toInt() }, valueRange = 0f..2048f, steps = 31)
+                QueueSwitchRow(stringResource(MR.strings.connected_to_wifi), wifiOnly) { wifiOnly = it }
+                QueueSwitchRow(stringResource(AYMR.strings.pref_remove_after_marked_as_read), autoDelete) { autoDelete = it }
+                QueueStepperRow(stringResource(MR.strings.pref_download_retry_count), retryCount, "0–5", { retryCount = (retryCount - 1).coerceAtLeast(0) }, { retryCount = (retryCount + 1).coerceAtMost(5) })
+                QueueSwitchRow(stringResource(MR.strings.pref_download_notifications_enabled), notifications) { notifications = it }
+                QueueSwitchRow(stringResource(MR.strings.pref_download_multi_thread_mp4), multiThreadMp4) { multiThreadMp4 = it }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                preferences.numberOfDownloads.set(concurrent)
+                preferences.downloadSpeedLimit.set(speedLimit)
+                preferences.downloadOnlyOverWifi.set(wifiOnly)
+                preferences.removeAfterMarkedAsRead.set(autoDelete)
+                preferences.downloadRetryCount.set(retryCount)
+                preferences.downloadNotificationsEnabled.set(notifications)
+                preferences.multiThreadMp4Download.set(multiThreadMp4)
+                onDismissRequest()
+            }) { Text(stringResource(MR.strings.action_save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismissRequest) { Text(stringResource(MR.strings.action_cancel)) } },
+    )
+}
+
+@Composable
+private fun QueueStepperRow(title: String, value: Int, range: String, onDecrease: () -> Unit, onIncrease: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium)
+            Text(range, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        androidx.compose.material3.IconButton(onClick = onDecrease) { Text("−") }
+        Text(value.toString())
+        androidx.compose.material3.IconButton(onClick = onIncrease) { Text("+") }
+    }
+}
+
+@Composable
+private fun QueueSwitchRow(title: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+        Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}

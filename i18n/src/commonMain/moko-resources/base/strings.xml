@@ -1158,4 +1158,14 @@
     <string name="migrationListScreen.migrateDialog.cancelLabel">Cancel</string>
     <string name="migrationListScreen.progressDialog.cancelLabel">Cancel</string>
     <string name="migrationListScreen.matchWithoutChapterToast">No updates found, this entry cannot be used for migration</string>
+    <string name="download_settings">Download settings</string>
+    <string name="pref_download_retry_count">Retry failed downloads</string>
+    <string name="pref_download_notifications_enabled">Download notifications</string>
+    <string name="pref_download_multi_thread_mp4">Multi-thread MP4 downloads</string>
+    <string name="pref_download_queue_sort">Queue sorting</string>
+    <string name="download_sort_queue">Sort queue</string>
+    <string name="download_sort_added_time">Added time</string>
+    <string name="download_sort_title">Title</string>
+    <string name="download_sort_size">Size</string>
+    <string name="download_sort_progress">Progress</string>
 </resources>

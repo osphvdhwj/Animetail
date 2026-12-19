@@ -56,6 +56,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Player: accessible labels on previous/next episode and play/pause controls.
 
 ### Added
+- Download queue: settings dialog (concurrent, speed limit, Wi-Fi only, auto-delete, retry, notifications, multi-thread MP4), per-item pause/resume, retry execution, notification gating, persistent queue sorting.
 - Download queue: global pause/resume and confirmed clear queue controls.
 - Network Stream: Local Network connections (SMB/FTP/WebDAV) with encrypted credentials, connection manager, remote folder browsing, and direct playback via mpv URL schemes.
 - More → Play Video File: Blacklist selection action — exclude selected videos from the library; manage the blacklist from the More menu.

@@ -3,6 +3,9 @@
 import eu.kanade.presentation.design.bouncyPress
 
 import eu.kanade.presentation.design.DS
+import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.i18n.MR
+import tachiyomi.i18n.aniyomi.AYMR
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -70,6 +73,7 @@ fun MiddlePlayerControls(
         ) {
             ControlsButton(
                 icon = Icons.Filled.SkipPrevious,
+                title = stringResource(AYMR.strings.action_previous_episode),
                 onClick = onSkipPrevious,
                 buttonSize = 56.dp,
                 iconSize = 28.dp,
@@ -118,6 +122,7 @@ fun MiddlePlayerControls(
                                 .clickable(
                                     interactionSource = interaction,
                                     indication = ripple(bounded = true),
+                                    onClickLabel = stringResource(if (paused) AYMR.strings.action_play else MR.strings.action_pause),
                                     onClick = {
                                         clickEvent()
                                         onPlayPauseClick()
@@ -144,6 +149,7 @@ fun MiddlePlayerControls(
         ) {
             ControlsButton(
                 icon = Icons.Filled.SkipNext,
+                title = stringResource(AYMR.strings.action_next_episode),
                 onClick = onSkipNext,
                 buttonSize = 56.dp,
                 iconSize = 28.dp,

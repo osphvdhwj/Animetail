@@ -24,6 +24,8 @@ internal abstract class BaseColorScheme {
 
         val neutralDarkScheme = if (overrideDarkSurfaceContainers) {
             darkScheme.copy(
+                background = Color(0xFF171717),
+                surface = Color(0xFF171717),
                 surfaceVariant = surfaceContainer,
                 surfaceContainerLowest = surfaceContainerLowest,
                 surfaceContainerLow = surfaceContainerLow,

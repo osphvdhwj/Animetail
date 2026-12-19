@@ -193,7 +193,7 @@ fun RowScope.FloatingIslandNavItem(
         targetValue = if (selected) {
             MaterialTheme.colorScheme.primary
         } else {
-            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.76f)
+            MaterialTheme.colorScheme.onSurfaceVariant
         },
         animationSpec = DS.Motion.emphasized(),
         label = "island_item_content",

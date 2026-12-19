@@ -654,12 +654,13 @@ private fun BaseSettingsItem(
                 .bouncyClickable(shape = DS.radiusSmall, onClick = onClick)
                 .fillMaxWidth()
                 .padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = SettingsItemsPaddings.Vertical)
+                .heightIn(min = DS.Size.touchTarget)
                 .then(rowSemantics),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(DS.Spacing.lg),
         ) {
             widget(this)
-            Text(text = label, style = MaterialTheme.typography.bodyLarge)
+            Text(text = label, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium))
         }
         HorizontalDivider(thickness = DS.strokeHairline, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
     }
@@ -682,7 +683,7 @@ fun IconItem(
                 tint = if (selected) {
                     MaterialTheme.colorScheme.primary
                 } else {
-                    MaterialTheme.colorScheme.onSurface
+                    MaterialTheme.colorScheme.onSurfaceVariant
                 },
             )
         },

@@ -52,6 +52,7 @@ internal fun BasePreferenceWidget(
 ) {
     val highlighted = LocalPreferenceHighlighted.current
     val minHeight = LocalPreferenceMinHeight.current
+    val groupPosition = LocalPreferenceGroupPosition.current
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -86,7 +87,7 @@ internal fun BasePreferenceWidget(
                         text = title,
                         overflow = TextOverflow.Ellipsis,
                         maxLines = 2,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
                     )
                 }
                 subcomponent?.invoke(this)
@@ -95,10 +96,12 @@ internal fun BasePreferenceWidget(
                 Box(modifier = Modifier.padding(end = PrefsHorizontalPadding), content = { widget() })
             }
         }
-        HorizontalDivider(
-            thickness = DS.strokeHairline,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-        )
+        if (groupPosition != PreferencePosition.Last && groupPosition != PreferencePosition.Single) {
+            HorizontalDivider(
+                thickness = DS.strokeHairline,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+            )
+        }
     }
 }
 

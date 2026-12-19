@@ -13,6 +13,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Changed
+- More → Settings → Player: main Player settings list now uses the standard shared settings UI (PreferenceScreen, PreferenceGroup headers, standard app bar) matching other settings pages.
 - More: Network Stream entry moved from the More tab into the Play Video File overflow menu (mpvEx-style grouping). Network Stream functionality itself is unchanged.
 - Performance: player caches sized by device memory class, event channel bounded, resume-position persistence throttled and event-driven.
 - Performance: throttled player position UI updates, gated seekbar wave animation on control visibility, debounced LocalVideo ON_RESUME rescan, and moved playlist preference reads off the composition path.

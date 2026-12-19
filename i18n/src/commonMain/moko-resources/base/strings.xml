@@ -20,6 +20,12 @@
     <string name="history">History</string>
     <string name="scanlator">Scanlator</string>
 
+    <!-- Player settings groups -->
+    <string name="player_settings_group_playback_controls">Playback &amp; Controls</string>
+    <string name="player_settings_group_local_media">Local Media</string>
+    <string name="player_settings_group_media_streams">Media &amp; Streams</string>
+    <string name="player_settings_group_customization_advanced">Customization &amp; Advanced</string>
+
     <!-- Screen titles -->
     <string name="label_home">Home</string>
     <string name="label_more">More</string>

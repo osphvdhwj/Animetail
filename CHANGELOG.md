@@ -12,6 +12,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Changed
+- More → Play Video File: video thumbnail container and shape aligned with the shared design system (appearance-aware surface, 12dp radius).
+
 ### Added
 - Player: accessible hold-to-2× control; existing surface gestures unchanged.
 - Player: add an explicit local-file intent and initialize local playback independently of network-stream sessions.

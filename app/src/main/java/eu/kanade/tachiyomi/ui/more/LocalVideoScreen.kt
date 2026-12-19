@@ -55,6 +55,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.saveable.rememberSaveable
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.appearanceSurface
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsLocalMediaScreen
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FolderOpen
@@ -2892,9 +2893,10 @@ object LocalVideoScreen : Screen() {
         }
 
         Box(
-            modifier = modifier
-                .clip(DS.radiusSmall)
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+            modifier = modifier.appearanceSurface(
+                shape = DS.radiusMedium,
+                containerColor = DS.Surface.raised(),
+            ),
             contentAlignment = Alignment.Center,
         ) {
             val bitmap = thumbnail
@@ -2907,10 +2909,10 @@ object LocalVideoScreen : Screen() {
                 )
             } else {
                 Icon(
-                    imageVector = Icons.Outlined.VideoLibrary,
+                    imageVector = Icons.Outlined.PlayArrow,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(48.dp),
                 )
             }
         }

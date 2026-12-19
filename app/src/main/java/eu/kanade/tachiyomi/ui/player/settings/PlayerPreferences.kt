@@ -117,6 +117,7 @@ class PlayerPreferences(
     fun localVideoHideDotFolders() = preferenceStore.getBoolean("pref_local_video_hide_dot_folders", true)
     fun localVideoRememberLastFolder() = preferenceStore.getBoolean("pref_local_video_remember_last_folder", true)
     fun localVideoLastFolderPath() = preferenceStore.getString("pref_local_video_last_folder_path", "")
+    fun blacklistedVideoUris() = preferenceStore.getStringSet("blacklisted_video_uris", emptySet())
 
     // Non-preferences
 

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
@@ -47,6 +48,7 @@ internal fun LocalMediaBrowserSelectionBar(
     onPlaylist: () -> Unit,
     onInfo: (() -> Unit)? = null,
     onShare: (() -> Unit)? = null,
+    onBlacklist: (() -> Unit)? = null,
     onDelete: () -> Unit,
     onClearSelection: () -> Unit,
 ) {
@@ -77,6 +79,7 @@ internal fun LocalMediaBrowserSelectionBar(
             if (actions.canEditPlaylist) Action(Icons.Outlined.PlaylistAdd, "Playlist", onPlaylist)
             if (onInfo != null) Action(Icons.Outlined.Info, stringResource(MR.strings.action_info), onInfo)
             if (onShare != null) Action(Icons.Outlined.Share, stringResource(MR.strings.action_share), onShare)
+            if (onBlacklist != null) Action(Icons.Outlined.Block, stringResource(MR.strings.action_blacklist), onBlacklist)
             if (actions.canDelete) Action(Icons.Outlined.Delete, "Delete", onDelete)
             Action(Icons.Outlined.Close, "Clear", onClearSelection)
         }

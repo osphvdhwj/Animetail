@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
@@ -63,6 +64,7 @@ import eu.kanade.presentation.design.appearanceSurface
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsLocalMediaScreen
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Delete
@@ -443,6 +445,9 @@ object LocalVideoScreen : Screen() {
         val context = LocalContext.current
         val shareTitle = stringResource(MR.strings.action_share)
         val playerPreferences = remember { Injekt.get<PlayerPreferences>() }
+        val blacklistedVideoUris by produceState(initialValue = playerPreferences.blacklistedVideoUris().get()) {
+            playerPreferences.blacklistedVideoUris().changes().collect { value = it }
+        }
         val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
         val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
         val permissionRequiredText = stringResource(TLMR.strings.local_video_permission_required)
@@ -472,6 +477,7 @@ object LocalVideoScreen : Screen() {
         var deleteDialogVisible by remember { mutableStateOf(false) }
         var renameDialogVisible by remember { mutableStateOf(false) }
         var detailsDialogVisible by remember { mutableStateOf(false) }
+        var blacklistDialogVisible by remember { mutableStateOf(false) }
         var copyDialogVisible by remember { mutableStateOf(false) }
         var copyInProgress by remember { mutableStateOf(false) }
         var moveDialogVisible by remember { mutableStateOf(false) }
@@ -931,6 +937,55 @@ object LocalVideoScreen : Screen() {
                 },
                 confirmButton = {
                     TextButton(onClick = { detailsDialogVisible = false }) { Text("Close") }
+                },
+            )
+        }
+
+        if (blacklistDialogVisible) {
+            AlertDialog(
+                onDismissRequest = { blacklistDialogVisible = false },
+                title = { Text(stringResource(MR.strings.action_manage_blacklist)) },
+                text = {
+                    if (blacklistedVideoUris.isEmpty()) {
+                        Text("No blacklisted videos")
+                    } else {
+                        LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
+                            items(blacklistedVideoUris.sorted(), key = { it }) { uri ->
+                                val displayTitle = videos.orEmpty().firstOrNull { it.uri.toString() == uri }?.title ?: uri
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = displayTitle,
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                    TextButton(
+                                        onClick = {
+                                            val preference = playerPreferences.blacklistedVideoUris()
+                                            preference.set(preference.get() - uri)
+                                        },
+                                    ) {
+                                        Text(stringResource(MR.strings.action_unblacklist))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = blacklistedVideoUris.isNotEmpty(),
+                        onClick = { playerPreferences.blacklistedVideoUris().set(emptySet()) },
+                    ) {
+                        Text(stringResource(MR.strings.action_clear_blacklist))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { blacklistDialogVisible = false }) { Text("Close") }
                 },
             )
         }
@@ -1619,6 +1674,11 @@ object LocalVideoScreen : Screen() {
                                 context.startActivity(Intent.createChooser(shareIntent, shareTitle))
                             }
                         },
+                        onBlacklist = {
+                            val preference = playerPreferences.blacklistedVideoUris()
+                            preference.set(preference.get() + selectedVideoUris)
+                            selectedVideoUris = emptySet()
+                        },
                         onDelete = { deleteDialogVisible = true },
                         onClearSelection = { selectedVideoUris = emptySet() },
                     )
@@ -1728,6 +1788,11 @@ object LocalVideoScreen : Screen() {
                                     text = { Text("Save playlist") },
                                     leadingIcon = { Icon(Icons.Outlined.PlaylistAdd, contentDescription = null) },
                                     onClick = { moreMenuExpanded = false; playlistDialogVisible = true },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(MR.strings.action_manage_blacklist)) },
+                                    leadingIcon = { Icon(Icons.Outlined.Block, contentDescription = null) },
+                                    onClick = { moreMenuExpanded = false; blacklistDialogVisible = true },
                                 )
                                 if (selectedVideoUris.size == 1) {
                                     DropdownMenuItem(
@@ -1969,7 +2034,7 @@ object LocalVideoScreen : Screen() {
                         LocalVideoItem::sizeBytes,
                         LocalVideoItem::dateAddedSeconds,
                         LocalVideoItem::folderName,
-                    )
+                    ).filterNot { it.uri.toString() in blacklistedVideoUris }
                     LaunchedEffect(
                         selectedPage,
                         selectedFolder,

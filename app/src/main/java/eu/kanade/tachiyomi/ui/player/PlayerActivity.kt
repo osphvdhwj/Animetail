@@ -248,6 +248,13 @@ class PlayerActivity : BaseActivity() {
             }
         }
 
+        /**
+         * Creates an explicit local-file playback intent. The existing onNewIntent URI branch
+         * owns permission handling, queue restoration, and MPV loading.
+         */
+        fun newLocalFileIntent(context: Context, uri: Uri): Intent =
+            newFileIntent(context, uri)
+
         fun newFileIntent(
             context: Context,
             videoUri: Uri,

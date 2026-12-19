@@ -16,6 +16,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - History: record Anime playback and local video recents only after MPV confirms playback has started; opening a file or a failed launch no longer counts as played.
 
 ### Changed
+- Download queue: compact flat neutral header, removed divider, SegmentedPillSwitcher tabs, standard empty state.
 - Local Video Browser: expanded Sort & View Options dialog with separate folder/video sorting, asc/desc, Album/Tree view mode, List/Grid layout, independent 1–10 grid columns for folders and videos, and per-mode selectable metadata fields; Details dialog shows codec/resolution/size/duration when available.
 - Navigation: standard bottom nav bar restyled to match the Play Video File nav bar with 28.dp curved top corners.
 - History: flat cardless rows, single-line ellipsized titles, always-visible Favorite and Delete actions, and progress bars along thumbnail bottoms (shared by Anime and Manga).
@@ -55,6 +56,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Player: accessible labels on previous/next episode and play/pause controls.
 
 ### Added
+- Download queue: global pause/resume and confirmed clear queue controls.
 - Network Stream: Local Network connections (SMB/FTP/WebDAV) with encrypted credentials, connection manager, remote folder browsing, and direct playback via mpv URL schemes.
 - More → Play Video File: Blacklist selection action — exclude selected videos from the library; manage the blacklist from the More menu.
 - More → Play Video File: Play selection action — play one or more selected local videos as a queue in library order.

@@ -37,6 +37,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -47,6 +48,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeGestures
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -83,6 +85,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -95,6 +98,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
@@ -172,6 +176,11 @@ fun PlayerControls(
     val audioPreferences = remember { Injekt.get<AudioPreferences>() }
     val subtitlePreferences = remember { Injekt.get<SubtitlePreferences>() }
     val interactionSource = remember { MutableInteractionSource() }
+    var gestureViewportSize by remember { mutableStateOf(IntSize.Zero) }
+    val viewportWidthPx = gestureViewportSize.width.toFloat()
+    val viewportHeightPx = gestureViewportSize.height.toFloat()
+    val panStep = viewportWidthPx * 0.1f
+    val hasGestureViewport = viewportWidthPx > 1f && viewportHeightPx > 1f
     val controlsShown by viewModel.controlsShown.collectAsState()
     val areControlsLocked by viewModel.areControlsLocked.collectAsState()
     val seekBarShown by viewModel.seekBarShown.collectAsState()
@@ -265,6 +274,13 @@ fun PlayerControls(
         nightMode = nightModeEnabled,
     )
 
+    // Match GestureHandler's safe-gesture-inset viewport so button pans use the same pixel basis.
+    Spacer(
+        modifier = Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeGestures)
+            .onSizeChanged { gestureViewportSize = it },
+    )
     GestureHandler(
         viewModel = viewModel,
         interactionSource = interactionSource,
@@ -839,6 +855,50 @@ fun PlayerControls(
                             viewModel.resetVideoTransform()
                             viewModel.playerUpdate.update { PlayerUpdates.ShowText("Reset zoom & pan") }
                         },
+                        onZoomIn = if (hasGestureViewport) {
+                            {
+                                viewModel.updateVideoPinchTransform(
+                                    zoomFactor = 1.25f,
+                                    panDeltaX = 0f,
+                                    panDeltaY = 0f,
+                                    viewportWidthPx = viewportWidthPx,
+                                    viewportHeightPx = viewportHeightPx,
+                                )
+                            }
+                        } else null,
+                        onZoomOut = if (hasGestureViewport) {
+                            {
+                                viewModel.updateVideoPinchTransform(
+                                    zoomFactor = 0.8f,
+                                    panDeltaX = 0f,
+                                    panDeltaY = 0f,
+                                    viewportWidthPx = viewportWidthPx,
+                                    viewportHeightPx = viewportHeightPx,
+                                )
+                            }
+                        } else null,
+                        onPanLeft = if (hasGestureViewport) {
+                            {
+                                viewModel.updateVideoPinchTransform(
+                                    zoomFactor = 1f,
+                                    panDeltaX = -panStep,
+                                    panDeltaY = 0f,
+                                    viewportWidthPx = viewportWidthPx,
+                                    viewportHeightPx = viewportHeightPx,
+                                )
+                            }
+                        } else null,
+                        onPanRight = if (hasGestureViewport) {
+                            {
+                                viewModel.updateVideoPinchTransform(
+                                    zoomFactor = 1f,
+                                    panDeltaX = panStep,
+                                    panDeltaY = 0f,
+                                    viewportWidthPx = viewportWidthPx,
+                                    viewportHeightPx = viewportHeightPx,
+                                )
+                            }
+                        } else null,
                     )
                 }
 

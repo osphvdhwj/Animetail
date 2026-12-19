@@ -2820,7 +2820,7 @@ object LocalVideoScreen : Screen() {
                     } else null,
                 )
                 val visibleMetadata = LocalMediaBrowserCardMetadataPolicy.normalize(metadata, maxItems = 4)
-                if (visibleMetadata.isNotEmpty()) {
+                if (columns == 1 && visibleMetadata.isNotEmpty()) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),

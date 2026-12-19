@@ -12,10 +12,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
@@ -32,17 +32,16 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.i18n.stringResource
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,7 +52,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
-import com.hierynomus.msdtyp.AccessMask
 import com.hierynomus.msfscc.FileAttributes
 import com.hierynomus.smbj.SMBClient
 import com.hierynomus.smbj.auth.AuthenticationContext
@@ -70,7 +68,6 @@ import org.apache.commons.net.ftp.FTPClient
 import org.json.JSONArray
 import org.json.JSONObject
 import org.w3c.dom.Element
-import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.security.KeyStore
 import javax.crypto.Cipher
@@ -248,7 +245,7 @@ private object NetworkRemoteBrowser {
                         return entries
                             .filterNot { it.fileName == "." || it.fileName == ".." }
                             .map { item ->
-                                val folder = (item.fileAttributes and FileAttributes.FILE_ATTRIBUTE_DIRECTORY.toLong()) != 0L
+                                val folder = item.fileAttributes.contains(FileAttributes.FILE_ATTRIBUTE_DIRECTORY)
                                 NetworkRemoteEntry(
                                     name = item.fileName,
                                     path = (path.trimEnd('/') + "/" + item.fileName).trimStart('/'),
@@ -364,6 +361,7 @@ internal fun LocalNetworkConnectionsSection() {
     var currentPath by remember { mutableStateOf("") }
     var entries by remember { mutableStateOf<List<NetworkRemoteEntry>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
+    var gridMode by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
     fun refresh(connection: NetworkConnection, path: String) {
@@ -439,6 +437,14 @@ internal fun LocalNetworkConnectionsSection() {
                 Text(" / ", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(connection.name, style = MaterialTheme.typography.titleSmall)
             }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                FilterChip(selected = !gridMode, onClick = { gridMode = false }, label = { Text("List") })
+                Spacer(Modifier.width(6.dp))
+                FilterChip(selected = gridMode, onClick = { gridMode = true }, label = { Text("Grid") })
+            }
             val crumbs = currentPath.trim('/').split('/').filter(String::isNotBlank)
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -461,46 +467,54 @@ internal fun LocalNetworkConnectionsSection() {
                 error != null -> Text(error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 entries.isEmpty() -> Text("No files or folders found.", style = MaterialTheme.typography.bodySmall)
             }
-            entries.forEach { entry ->
+            entries.chunked(if (gridMode) 2 else 1).forEach { rowEntries ->
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Icon(
-                        if (entry.isDirectory) Icons.Outlined.Folder else Icons.Outlined.Movie,
-                        contentDescription = null,
-                        modifier = Modifier.size(22.dp),
-                    )
-                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                        Text(entry.name, style = MaterialTheme.typography.bodyMedium)
-                        entry.size?.let {
-                            Text(
-                                android.text.format.Formatter.formatShortFileSize(context, it),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    rowEntries.forEach { entry ->
+                        Row(
+                            modifier = Modifier.weight(1f).padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                if (entry.isDirectory) Icons.Outlined.Folder else Icons.Outlined.Movie,
+                                contentDescription = null,
+                                modifier = Modifier.size(22.dp),
                             )
+                            Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+                                Text(entry.name, style = MaterialTheme.typography.bodyMedium, maxLines = 2)
+                                entry.size?.let {
+                                    Text(
+                                        android.text.format.Formatter.formatShortFileSize(context, it),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            TextButton(onClick = {
+                                if (entry.isDirectory) {
+                                    currentPath = entry.path
+                                    refresh(connection, currentPath)
+                                } else {
+                                    runCatching {
+                                        val password = storage.decryptPassword(connection.passwordEncrypted)
+                                        context.startActivity(
+                                            eu.kanade.tachiyomi.ui.player.PlayerActivity.newLocalFileIntent(
+                                                context,
+                                                NetworkRemoteBrowser.playbackUri(connection, password, entry.path),
+                                            ),
+                                        )
+                                    }.onFailure { error = it.message ?: "Unable to play remote file" }
+                                }
+                            }) {
+                                Text(if (entry.isDirectory) "Open" else "Play")
+                            }
                         }
                     }
-                    TextButton(onClick = {
-                        if (entry.isDirectory) {
-                            currentPath = entry.path
-                            refresh(connection, currentPath)
-                        } else {
-                            runCatching {
-                                val password = storage.decryptPassword(connection.passwordEncrypted)
-                                context.startActivity(
-                                    eu.kanade.tachiyomi.ui.player.PlayerActivity.newLocalFileIntent(
-                                        context,
-                                        NetworkRemoteBrowser.playbackUri(connection, password, entry.path),
-                                    ),
-                                )
-                            }.onFailure { error = it.message ?: "Unable to play remote file" }
-                        }
-                    }) {
-                        Text(if (entry.isDirectory) "Open" else "Play")
-                    }
+                    if (gridMode && rowEntries.size == 1) Spacer(Modifier.weight(1f))
                 }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                if (!gridMode) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
             OutlinedButton(
                 onClick = { selected = null; error = null },

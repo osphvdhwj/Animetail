@@ -1,4 +1,4 @@
-﻿package eu.kanade.presentation.category
+package eu.kanade.presentation.category
 
 import eu.kanade.presentation.design.DS
 
@@ -41,6 +41,7 @@ import tachiyomi.presentation.core.util.plus
 @Composable
 fun AnimeCategoryScreen(
     state: AnimeCategoryScreenState.Success,
+    settingsContent: @Composable () -> Unit = {},
     onClickCreate: () -> Unit,
     onClickRename: (Category) -> Unit,
     onClickHide: (Category) -> Unit,
@@ -80,6 +81,7 @@ fun AnimeCategoryScreen(
             categories = state.categories,
             lazyListState = lazyListState,
             paddingValues = combinedPadding,
+            settingsContent = settingsContent,
             onClickRename = onClickRename,
             onClickHide = onClickHide,
             onClickDelete = onClickDelete,
@@ -99,6 +101,7 @@ private fun CategoryContent(
     categories: List<Category>,
     lazyListState: LazyListState,
     paddingValues: PaddingValues,
+    settingsContent: @Composable () -> Unit,
     onClickRename: (Category) -> Unit,
     onClickHide: (Category) -> Unit,
     onClickDelete: (Category) -> Unit,
@@ -130,6 +133,7 @@ private fun CategoryContent(
     }
 
     androidx.compose.foundation.layout.Column(modifier = Modifier.fillMaxSize()) {
+    settingsContent()
     if (selectedIds.isNotEmpty()) {
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.sm), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             IconButton(onClick = onClearSelection) { Icon(Icons.Outlined.Close, contentDescription = "Clear selection") }

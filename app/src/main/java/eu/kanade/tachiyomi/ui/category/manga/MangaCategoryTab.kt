@@ -18,6 +18,7 @@ import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.category.MangaCategoryScreen
+import eu.kanade.presentation.category.CategorySettingsContent
 import eu.kanade.presentation.category.components.CategoryCreateDialog
 import eu.kanade.presentation.category.components.CategoryDeleteDialog
 import eu.kanade.presentation.category.components.CategoryRenameDialog
@@ -60,6 +61,7 @@ fun Screen.mangaCategoryTab(): TabContent {
 
                 MangaCategoryScreen(
                     state = successState,
+                    settingsContent = { CategorySettingsContent(isAnime = false, categories = successState.categories) },
                     onClickCreate = { screenModel.showDialog(MangaCategoryDialog.Create) },
                     onClickRename = { screenModel.showDialog(MangaCategoryDialog.Rename(it)) },
                     onClickHide = screenModel::hideCategory,

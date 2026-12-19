@@ -28,7 +28,7 @@ class ReorderAnimeCategory(
             }
 
             try {
-                categories.add(newIndex, categories.removeAt(currentIndex))
+                categories.add(newIndex.coerceIn(0, categories.lastIndex), categories.removeAt(currentIndex))
 
                 categoryRepository.updateAnimeCategoryAllOrders(orderedIds = categories.map { it.id })
                 Result.Success

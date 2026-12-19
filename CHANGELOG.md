@@ -13,6 +13,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Changed
+- Categories: merged Edit Anime/Manga Categories into one Edit Categories entry with Anime/Manga pill switcher; removed category colors and row indicator; clamped category reorder indices.
 - Settings → Appearance: removed Live Theme Preview; removed Liquid Glass appearance mode; replaced Global material style with Frost Glass toggle; blur slider shown only when Frost Glass is enabled; migrated saved Liquid Glass to Frost Glass.
 - UI: normalized app-wide typography, settings rows, group headers, surfaces, and floating nav bar to a compact flat neutral style (accent reserved for interactive/selected states).
 - More → Settings → Player: main Player settings list now uses the standard shared settings UI (PreferenceScreen, PreferenceGroup headers, standard app bar) matching other settings pages.

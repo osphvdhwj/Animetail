@@ -108,11 +108,11 @@ object SettingsLibraryScreen : SearchableSettings {
             title = stringResource(AYMR.strings.general_categories),
             preferenceItems = listOf(
                 Preference.PreferenceItem.TextPreference(
-                    title = stringResource(AYMR.strings.action_edit_anime_categories),
+                    title = stringResource(MR.strings.action_edit_categories),
                     subtitle = pluralStringResource(
                         MR.plurals.num_categories,
-                        count = userAnimeCategoriesCount,
-                        userAnimeCategoriesCount,
+                        count = userAnimeCategoriesCount + userCategoriesCount,
+                        userAnimeCategoriesCount + userCategoriesCount,
                     ),
                     onClick = { navigator.push(CategoriesTab) },
                 ),
@@ -120,18 +120,6 @@ object SettingsLibraryScreen : SearchableSettings {
                     preference = libraryPreferences.defaultAnimeCategory,
                     entries = animeIds.zip(animeLabels).toMap().toMap(),
                     title = stringResource(AYMR.strings.default_anime_category),
-                ),
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(AYMR.strings.action_edit_manga_categories),
-                    subtitle = pluralStringResource(
-                        MR.plurals.num_categories,
-                        count = userCategoriesCount,
-                        userCategoriesCount,
-                    ),
-                    onClick = {
-                        navigator.push(CategoriesTab)
-                        CategoriesTab.showMangaCategory()
-                    },
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = libraryPreferences.defaultCategory,

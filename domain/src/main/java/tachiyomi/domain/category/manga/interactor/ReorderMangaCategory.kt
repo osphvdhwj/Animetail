@@ -28,7 +28,7 @@ class ReorderMangaCategory(
             }
 
             try {
-                categories.add(newIndex, categories.removeAt(currentIndex))
+                categories.add(newIndex.coerceIn(0, categories.lastIndex), categories.removeAt(currentIndex))
 
                 categoryRepository.updateMangaCategoryAllOrders(orderedIds = categories.map { it.id })
                 Result.Success

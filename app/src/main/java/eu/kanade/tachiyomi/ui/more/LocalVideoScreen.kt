@@ -20,12 +20,14 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -113,6 +115,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -2671,12 +2675,18 @@ object LocalVideoScreen : Screen() {
         val showThumbnails = preferences.localVideoShowThumbnails().get()
         val showDuration = preferences.localVideoShowDuration().get()
         val showFileSize = preferences.localVideoShowFileSize().get()
-        val style = LocalMediaBrowserGridTilePolicy.forColumns(columns)
+        val resumeProgress = if (preferences.localVideoShowProgress().get()) {
+            val encodedUri = Uri.encode(video.uri.toString())
+            val position = LocalVideoResumePolicy.read(preferences.localVideoResumePositions().get(), encodedUri)
+            LocalVideoResumeProgressPolicy.fraction(position, video.durationMs)
+        } else null
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(MaterialTheme.shapes.large)
-                .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow)
+                .appearanceSurface(shape = DS.radiusMedium, containerColor = DS.Surface.raised())
+                .background(
+                    if (selected) MaterialTheme.colorScheme.tertiary.copy(alpha = 0.3f) else Color.Transparent,
+                )
                 .combinedClickable(
                     onClick = {
                         if (selected || hasSelection) onSelect() else {
@@ -2688,45 +2698,53 @@ object LocalVideoScreen : Screen() {
                 ),
         ) {
             Box(
-                modifier = Modifier.fillMaxWidth().aspectRatio(style.thumbnailAspectRatio)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+                    .clip(DS.radiusMedium)
+                    .background(DS.Surface.raised()),
             ) {
                 if (showThumbnails) {
                     VideoThumbnail(video = video, modifier = Modifier.fillMaxSize())
                 } else {
-                    Icon(Icons.Outlined.VideoLibrary, contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.align(Alignment.Center).size(32.dp))
+                    Icon(Icons.Outlined.PlayArrow, contentDescription = null,
+                        tint = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.align(Alignment.Center).size(48.dp))
                 }
                 if (showDuration && video.durationMs > 0L) {
                     Text(
                         DateUtils.formatElapsedTime(video.durationMs / 1000L),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = Color.White,
                         modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp)
-                            .clip(MaterialTheme.shapes.extraSmall)
-                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.88f))
-                            .padding(horizontal = 6.dp, vertical = 3.dp),
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(Color.Black.copy(alpha = 0.65f))
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
                     )
                 }
-                LocalMediaBrowserCardStatusOverlay(selected = selected, isFolder = false)
-                if (preferences.localVideoShowProgress().get()) {
-                    LocalMediaBrowserResumeProgressOverlay(
-                        video = video,
-                        preferences = preferences,
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                    )
+                if (resumeProgress != null) {
+                    Box(
+                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(4.dp),
+                    ) {
+                        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)))
+                        Box(
+                            Modifier.fillMaxHeight().fillMaxWidth(resumeProgress)
+                                .background(MaterialTheme.colorScheme.primary),
+                        )
+                    }
                 }
             }
             Column(
                 modifier = Modifier.padding(horizontal = MaterialTheme.padding.small, vertical = MaterialTheme.padding.small),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                LocalMediaBrowserVideoTitle(
-                    title = video.title,
-                    recentlyPlayed = recentlyPlayed,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = style.titleMaxLines,
+                Text(
+                    text = video.title,
+                    style = if (recentlyPlayed) MaterialTheme.typography.titleSmall.copy(fontStyle = FontStyle.Italic)
+                        else MaterialTheme.typography.titleSmall,
+                    color = if (recentlyPlayed) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    textAlign = if (columns == 1) TextAlign.Start else TextAlign.Center,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 val metadata = listOfNotNull(
                     video.durationMs.takeIf { showDuration && it > 0L }?.let { DateUtils.formatElapsedTime(it / 1000L) },
@@ -2740,10 +2758,24 @@ object LocalVideoScreen : Screen() {
                         }
                     } else null,
                 )
-                LocalMediaBrowserMetadataChips(
-                    items = LocalMediaBrowserCardMetadataPolicy.normalize(metadata),
-                    maxItems = 4,
-                )
+                val visibleMetadata = LocalMediaBrowserCardMetadataPolicy.normalize(metadata, maxItems = 4)
+                if (visibleMetadata.isNotEmpty()) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        visibleMetadata.forEach { label ->
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                                    .background(DS.Surface.raised())
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
+                }
                 if (preferences.localVideoShowFolderPath().get() && !video.filePath.isNullOrBlank()) {
                     Text(java.io.File(video.filePath).parent.orEmpty(), style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

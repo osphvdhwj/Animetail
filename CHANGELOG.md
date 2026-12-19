@@ -14,6 +14,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ### Changed
 - More → Play Video File: video thumbnail container and shape aligned with the shared design system (appearance-aware surface, 12dp radius).
+- More → Play Video File: video grid card container, shape, selection tint, duration/progress overlays, and title/metadata hierarchy aligned with mpvEx grid card; playback and click handlers preserved.
 
 ### Added
 - Player: accessible hold-to-2× control; existing surface gestures unchanged.

@@ -614,6 +614,7 @@ fun PlayerControls(
                         positionTimerOnClick = {},
                         chapters = chapters,
                         isPlaying = !paused,
+                        controlsVisible = controlsShown,
                         seekbarStyle = seekbarStyle,
                         abLoopA = abLoopState.pointA?.toFloat(),
                         abLoopB = abLoopState.pointB?.toFloat(),

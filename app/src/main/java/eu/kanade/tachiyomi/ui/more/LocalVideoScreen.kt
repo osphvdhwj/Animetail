@@ -110,6 +110,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -448,6 +449,30 @@ object LocalVideoScreen : Screen() {
         val context = LocalContext.current
         val shareTitle = stringResource(MR.strings.action_share)
         val playerPreferences = remember { Injekt.get<PlayerPreferences>() }
+        val localVideoPlaylistsPreference = remember { playerPreferences.localVideoPlaylists() }
+        val localVideoRecentHistoryPreference = remember { playerPreferences.localVideoRecentHistory() }
+        val rememberLastFolderPreference = remember { playerPreferences.localVideoRememberLastFolder() }
+        val lastFolderPathPreference = remember { playerPreferences.localVideoLastFolderPath() }
+        val autoScrollLastPlayedPreference = remember { playerPreferences.localVideoAutoScrollLastPlayed() }
+        val resumePositionsPreference = remember { playerPreferences.localVideoResumePositions() }
+        val localVideoPlaylistsEncoded by produceState(localVideoPlaylistsPreference.defaultValue(), localVideoPlaylistsPreference) {
+            localVideoPlaylistsPreference.changes().collect { value = it }
+        }
+        val localVideoRecentHistoryEncoded by produceState(localVideoRecentHistoryPreference.defaultValue(), localVideoRecentHistoryPreference) {
+            localVideoRecentHistoryPreference.changes().collect { value = it }
+        }
+        val rememberLastFolder by produceState(remember { rememberLastFolderPreference.get() }, rememberLastFolderPreference) {
+            rememberLastFolderPreference.changes().collect { value = it }
+        }
+        val lastFolderPath by produceState(remember { lastFolderPathPreference.get() }, lastFolderPathPreference) {
+            lastFolderPathPreference.changes().collect { value = it }
+        }
+        val autoScrollLastPlayed by produceState(remember { autoScrollLastPlayedPreference.get() }, autoScrollLastPlayedPreference) {
+            autoScrollLastPlayedPreference.changes().collect { value = it }
+        }
+        val resumePositions by produceState(remember { resumePositionsPreference.get() }, resumePositionsPreference) {
+            resumePositionsPreference.changes().collect { value = it }
+        }
         val blacklistedVideoUris by produceState(initialValue = playerPreferences.blacklistedVideoUris().get()) {
             playerPreferences.blacklistedVideoUris().changes().collect { value = it }
         }
@@ -459,10 +484,17 @@ object LocalVideoScreen : Screen() {
             mutableStateOf(PlayerPermissionHelper.hasVideoPlaybackPermission(context))
         }
         var refreshKey by remember { mutableStateOf(0) }
+        var lastScanAt by remember { mutableLongStateOf(0L) }
         val lifecycleOwner = LocalLifecycleOwner.current
         DisposableEffect(lifecycleOwner) {
             val observer = LifecycleEventObserver { _, event ->
-                if (event == Lifecycle.Event.ON_RESUME) refreshKey++
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    val now = System.currentTimeMillis()
+                    if (now - lastScanAt >= 15_000L) {
+                        lastScanAt = now
+                        refreshKey++
+                    }
+                }
             }
             lifecycleOwner.lifecycle.addObserver(observer)
             onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
@@ -547,15 +579,15 @@ object LocalVideoScreen : Screen() {
         var manageTreeUri by rememberSaveable { mutableStateOf(playerPreferences.localVideoManageTreeUri().get()) }
         val initialTreeRootId = manageTreeUri.takeIf { it.isNotBlank() }
             ?.let { runCatching { DocumentsContract.getTreeDocumentId(it.toUri()) }.getOrNull() }.orEmpty()
-        val initialTreePath = remember(manageTreeUri, playerPreferences.localVideoRememberLastFolder().get(), playerPreferences.localVideoLastFolderPath().get()) {
+        val initialTreePath = remember(manageTreeUri, rememberLastFolder, lastFolderPath) {
             if (initialTreeRootId.isBlank()) emptyList()
-            else if (playerPreferences.localVideoRememberLastFolder().get()) {
-                LocalMediaBrowserPath.decode(initialTreeRootId, playerPreferences.localVideoLastFolderPath().get())
+            else if (rememberLastFolder) {
+                LocalMediaBrowserPath.decode(initialTreeRootId, lastFolderPath)
             } else listOf(initialTreeRootId)
         }
         var treePathIds by rememberSaveable { mutableStateOf(initialTreePath) }
-        LaunchedEffect(treePathIds, manageTreeUri, playerPreferences.localVideoRememberLastFolder().get()) {
-            if (playerPreferences.localVideoRememberLastFolder().get()) {
+        LaunchedEffect(treePathIds, manageTreeUri, rememberLastFolder) {
+            if (rememberLastFolder) {
                 val rootId = manageTreeUri.takeIf { it.isNotBlank() }
                     ?.let { runCatching { DocumentsContract.getTreeDocumentId(it.toUri()) }.getOrNull() }.orEmpty()
                 playerPreferences.localVideoLastFolderPath().set(LocalMediaBrowserPath.encode(LocalMediaBrowserPath.normalize(rootId, treePathIds)))
@@ -565,8 +597,8 @@ object LocalVideoScreen : Screen() {
         }
         var pendingDestinationOperationId by rememberSaveable { mutableStateOf<String?>(null) }
         var selectedPlaylist by rememberSaveable { mutableStateOf<String?>(null) }
-        val savedPlaylists = remember(playerPreferences.localVideoPlaylists().get(), refreshKey) {
-            readLocalMediaPlaylists(playerPreferences.localVideoPlaylists().get())
+        val savedPlaylists = remember(localVideoPlaylistsEncoded) {
+            readLocalMediaPlaylists(localVideoPlaylistsEncoded)
         }
         var selectedFolder by rememberSaveable { mutableStateOf<String?>(null) }
         var selectedPage by rememberSaveable { mutableStateOf(LocalVideoPage.FOLDERS) }
@@ -881,6 +913,7 @@ object LocalVideoScreen : Screen() {
         }
 
         val videos by produceState<List<LocalVideoItem>?>(initialValue = null, hasPermission, refreshKey) {
+            if (hasPermission) lastScanAt = System.currentTimeMillis()
             value = if (!hasPermission) {
                 emptyList()
             } else {
@@ -1926,7 +1959,11 @@ object LocalVideoScreen : Screen() {
                                 DropdownMenuItem(
                                     text = { Text("Refresh library") },
                                     leadingIcon = { Icon(Icons.Outlined.Refresh, contentDescription = null) },
-                                    onClick = { moreMenuExpanded = false; refreshKey++ },
+                                    onClick = {
+                                        moreMenuExpanded = false
+                                        lastScanAt = System.currentTimeMillis()
+                                        refreshKey++
+                                    },
                                 )
                             }
                         }
@@ -2064,8 +2101,8 @@ object LocalVideoScreen : Screen() {
                             video.folderName?.takeIf(String::isNotBlank)?.let { folder -> folder to video }
                         }.groupBy({ it.first }, { it.second })
                     }
-                    val recentVideos = remember(playerPreferences.localVideoRecentHistory().get(), refreshKey) {
-                        readRecentLocalVideos(playerPreferences.localVideoRecentHistory().get())
+                    val recentVideos = remember(localVideoRecentHistoryEncoded) {
+                        readRecentLocalVideos(localVideoRecentHistoryEncoded)
                     }
                     val recentlyPlayedUris = remember(recentVideos) {
                         recentVideos.mapTo(mutableSetOf()) { it.uri.toString() }
@@ -2099,17 +2136,17 @@ object LocalVideoScreen : Screen() {
                         selectedPlaylist,
                         visibleVideos,
                         gridView,
-                        playerPreferences.localVideoAutoScrollLastPlayed().get(),
-                        playerPreferences.localVideoResumePositions().get(),
+                        autoScrollLastPlayed,
+                        resumePositions,
                     ) {
                         if (
-                            playerPreferences.localVideoAutoScrollLastPlayed().get() &&
+                            autoScrollLastPlayed &&
                             selectedPage == LocalVideoPage.LIBRARY &&
                             selectedPlaylist == null &&
                             selectedFolder != RECENT_FOLDER_FILTER
                         ) {
                             val lastPlayedUri = LocalVideoResumePolicy.lastUpdatedUri(
-                                playerPreferences.localVideoResumePositions().get(),
+                                resumePositions,
                             )
                             val targetIndex = visibleVideos.indexOfFirst { it.uri == lastPlayedUri }
                             if (targetIndex >= 0) {

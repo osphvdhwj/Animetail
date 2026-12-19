@@ -316,6 +316,8 @@ class PlayerViewModel(
 
     private val _pos = MutableStateFlow(0f)
     val pos = _pos.asStateFlow()
+    private var lastEmittedAt = 0L
+    private var lastEmittedPos = 0f
 
     private var castProgressJob: Job? = null
     private val _seekPosition = MutableStateFlow(0f)
@@ -752,10 +754,14 @@ class PlayerViewModel(
     fun updatePlayBackPos(pos: Float) {
         val safePosition = LocalVideoResumePolicy.safePosition(pos, duration.value)
         onSecondReached(safePosition.toInt(), duration.value.toInt())
-        _pos.update { safePosition.toFloat() }
+        val now = System.currentTimeMillis()
+        if (now - lastEmittedAt >= 150L || abs(safePosition - lastEmittedPos) > 2f) {
+            lastEmittedAt = now
+            lastEmittedPos = safePosition.toFloat()
+            _pos.value = safePosition.toFloat()
+        }
         val uri = currentVideo.value?.videoUrl ?: return
         if (!uri.startsWith("content://", ignoreCase = true) && !uri.startsWith("file://", ignoreCase = true)) return
-        val now = System.currentTimeMillis()
         if (uri != lastLocalResumeUri || now - lastLocalResumeWriteAt >= 5_000L) {
             lastLocalResumeUri = uri
             lastLocalResumeWriteAt = now

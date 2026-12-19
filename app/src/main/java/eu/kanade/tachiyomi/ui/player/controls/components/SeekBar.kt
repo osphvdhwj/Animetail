@@ -115,6 +115,7 @@ fun SeekbarWithTimers(
     chapters: ImmutableList<Segment>,
     modifier: Modifier = Modifier,
     isPlaying: Boolean = true,
+    controlsVisible: Boolean = true,
     seekbarStyle: SeekbarStyle = SeekbarStyle.Wavy,
     abLoopA: Float? = null,
     abLoopB: Float? = null,
@@ -152,6 +153,7 @@ fun SeekbarWithTimers(
             chapters = chapters,
             style = seekbarStyle,
             isPlaying = isPlaying && !isSeeking && !isGestureSeeking,
+            controlsVisible = controlsVisible,
             abLoopA = abLoopA,
             abLoopB = abLoopB,
             onSeekStart = { target ->
@@ -188,6 +190,7 @@ private fun MpvExSeekbar(
     chapters: ImmutableList<Segment>,
     style: SeekbarStyle,
     isPlaying: Boolean,
+    controlsVisible: Boolean,
     abLoopA: Float?,
     abLoopB: Float?,
     onSeekStart: (Float) -> Unit,
@@ -198,9 +201,9 @@ private fun MpvExSeekbar(
     var isDragging by remember { mutableStateOf(false) }
     val wavePhase = remember { Animatable(0f) }
 
-    LaunchedEffect(style, isPlaying, isDragging) {
-        if (style == SeekbarStyle.Wavy && isPlaying && !isDragging) {
-            while (true) {
+    LaunchedEffect(style, isPlaying, controlsVisible, isDragging) {
+        if (style == SeekbarStyle.Wavy && isPlaying && controlsVisible && !isDragging) {
+            while (isPlaying && controlsVisible && !isDragging) {
                 val start = wavePhase.value
                 wavePhase.animateTo(
                     targetValue = start + (2f * PI).toFloat(),

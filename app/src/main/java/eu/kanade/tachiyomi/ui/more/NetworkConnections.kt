@@ -508,9 +508,10 @@ internal fun LocalNetworkConnectionsSection() {
                                     runCatching {
                                         val password = storage.decryptPassword(connection.passwordEncrypted)
                                         context.startActivity(
-                                            eu.kanade.tachiyomi.ui.player.PlayerActivity.newLocalFileIntent(
+                                            eu.kanade.tachiyomi.ui.player.PlayerActivity.newFileIntent(
                                                 context,
                                                 NetworkRemoteBrowser.playbackUri(connection, password, entry.path),
+                                                title = entry.name,
                                             ),
                                         )
                                     }.onFailure { error = it.message ?: "Unable to play remote file" }

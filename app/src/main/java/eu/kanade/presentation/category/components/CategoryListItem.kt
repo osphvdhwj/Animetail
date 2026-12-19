@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,6 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import eu.kanade.presentation.design.DS
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.longPressDraggableHandle
@@ -37,6 +40,10 @@ fun ReorderableCollectionItemScope.CategoryListItem(
     onRename: () -> Unit,
     onHide: () -> Unit,
     onDelete: () -> Unit,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    selected: Boolean,
+    draggable: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -44,22 +51,28 @@ fun ReorderableCollectionItemScope.CategoryListItem(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = DS.Spacing.sm)
-                .padding(start = DS.Spacing.lg, end = DS.Spacing.sm),
+                .padding(start = DS.Spacing.lg, end = DS.Spacing.sm)
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                .semantics { this.selected = selected },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(DS.Spacing.fabLabelGap),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(DS.Size.compactIconContainer)
-                    .longPressDraggableHandle(),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.DragIndicator,
-                    contentDescription = "Hold and drag to reorder",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(DS.Spacing.xl),
-                )
+            if (draggable) {
+                Box(
+                    modifier = Modifier
+                        .size(DS.Size.compactIconContainer)
+                        .longPressDraggableHandle(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.DragIndicator,
+                        contentDescription = "Hold and drag to reorder",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(DS.Spacing.xl),
+                    )
+                }
+            } else {
+                Box(modifier = Modifier.size(DS.Size.compactIconContainer))
             }
             Column(
                 modifier = Modifier.weight(1f),
@@ -83,21 +96,21 @@ fun ReorderableCollectionItemScope.CategoryListItem(
                     )
                 }
             }
-            IconButton(onClick = onRename) {
+            if (!selected) IconButton(onClick = onRename) {
                 Icon(
                     imageVector = Icons.Outlined.Edit,
                     contentDescription = stringResource(MR.strings.action_rename_category),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            IconButton(onClick = onHide) {
+            if (!selected) IconButton(onClick = onHide) {
                 Icon(
                     imageVector = if (category.hidden) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
                     contentDescription = stringResource(AYMR.strings.action_hide),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            IconButton(onClick = onDelete) {
+            if (!selected) IconButton(onClick = onDelete) {
                 Icon(
                     imageVector = Icons.Outlined.Delete,
                     contentDescription = stringResource(MR.strings.action_delete),

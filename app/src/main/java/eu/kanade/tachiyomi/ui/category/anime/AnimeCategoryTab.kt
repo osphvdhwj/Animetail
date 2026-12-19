@@ -2,7 +2,14 @@ package eu.kanade.tachiyomi.ui.category.anime
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.SortByAlpha
+import androidx.activity.compose.BackHandler
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.util.fastMap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -19,6 +26,7 @@ import eu.kanade.presentation.components.TabContent
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.screens.LoadingScreen
@@ -29,6 +37,10 @@ fun Screen.animeCategoryTab(): TabContent {
     val screenModel = rememberScreenModel { AnimeCategoryScreenModel() }
 
     val state by screenModel.state.collectAsStateWithLifecycle()
+    var selectedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    var showBulkDelete by remember { mutableStateOf(false) }
+    val inSelection = selectedIds.isNotEmpty()
+    BackHandler(enabled = inSelection) { selectedIds = emptySet() }
 
     return TabContent(
         titleRes = AYMR.strings.label_anime,
@@ -56,7 +68,23 @@ fun Screen.animeCategoryTab(): TabContent {
                     onPreloadDefaults = screenModel::preloadDefaultSeparation,
                     onAddPreset = screenModel::createCategory,
                     contentPadding = contentPadding,
+                    selectedIds = selectedIds,
+                    onToggleSelection = { category -> selectedIds = if (category.id in selectedIds) selectedIds - category.id else selectedIds + category.id },
+                    onLongPressSelection = { category -> selectedIds = setOf(category.id) },
+                    onClearSelection = { selectedIds = emptySet() },
+                    onSelectAll = { val available = successState.categories.drop(1).filter { it.id != 0L }.map { it.id }.toSet(); selectedIds = if (selectedIds == available) emptySet() else available },
+                    onBulkDelete = { showBulkDelete = true },
                 )
+
+                if (showBulkDelete) {
+                    val deletableIds = selectedIds.filter { id -> id != 0L && successState.categories.firstOrNull()?.id != id }
+                    AlertDialog(
+                        onDismissRequest = { showBulkDelete = false },
+                        title = { Text("Delete ${deletableIds.size} categories?") },
+                        confirmButton = { TextButton(onClick = { deletableIds.forEach(screenModel::deleteCategory); selectedIds = emptySet(); showBulkDelete = false }) { Text(stringResource(MR.strings.action_delete)) } },
+                        dismissButton = { TextButton(onClick = { showBulkDelete = false }) { Text(stringResource(MR.strings.action_cancel)) } },
+                    )
+                }
 
                 when (val dialog = successState.dialog) {
                     null -> {}

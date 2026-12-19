@@ -135,11 +135,11 @@ class MangaCategoryScreenModel(
     fun sortAlphabetically() {
         screenModelScope.launch {
             val current = state.value as? MangaCategoryScreenState.Success ?: return@launch
-            val sorted = current.categories.sortedWith(
+            val sorted = current.categories.drop(1).sortedWith(
                 compareBy(String.CASE_INSENSITIVE_ORDER) { it.name },
             )
             sorted.forEachIndexed { index, category ->
-                when (reorderCategory.await(category, index)) {
+                when (reorderCategory.await(category, index + 1)) {
                     is ReorderMangaCategory.Result.InternalError -> {
                         _events.send(MangaCategoryEvent.InternalError)
                         return@launch

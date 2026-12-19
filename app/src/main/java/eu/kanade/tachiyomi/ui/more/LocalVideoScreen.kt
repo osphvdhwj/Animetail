@@ -617,7 +617,7 @@ object LocalVideoScreen : Screen() {
                     LocalVideoItem(uri, title, 0L, 0L, null, null, System.currentTimeMillis() / 1000),
                 )
                 runCatching {
-                    context.startActivity(PlayerActivity.newFileIntent(context, uri, title))
+                    context.startActivity(PlayerActivity.newLocalFileIntent(context, uri).putExtra("video_title", title))
                 }.onFailure {
                     context.toast("Could not open this media file")
                     logcat(LogPriority.ERROR) { "Failed to launch local media player: ${it.message}" }
@@ -2295,7 +2295,7 @@ object LocalVideoScreen : Screen() {
                                             selectedTreeDocumentIds = emptySet()
                                         } else if (!treeOperationInProgress && (entry.mimeType.startsWith("video/") || entry.mimeType.startsWith("audio/"))) {
                                             recordRecentLocalVideo(playerPreferences, LocalVideoItem(entry.uri, entry.name, 0L, entry.sizeBytes, null, null, entry.modifiedSeconds))
-                                            runCatching { context.startActivity(PlayerActivity.newFileIntent(context, entry.uri, entry.name)) }
+                                            runCatching { context.startActivity(PlayerActivity.newLocalFileIntent(context, entry.uri).putExtra("video_title", entry.name)) }
                                                 .onFailure { context.toast("Could not open this media file") }
                                         } else {
                                             context.toast("This file type cannot be played in Animetail")

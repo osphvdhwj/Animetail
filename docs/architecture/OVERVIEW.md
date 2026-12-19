@@ -10,19 +10,23 @@ This is an evolving guide. The repository is the source of truth for what is imp
 
 The current repository includes these major areas:
 
-| Area | Observed responsibility |
+| Gradle module | Observed responsibility |
 | --- | --- |
-| `:app` | Android application composition, app-level presentation, screens, platform integration, and app wiring |
-| `:domain` | Domain models and application-facing domain contracts |
+| `:app` | Android application composition, app-level presentation, screens, platform integration, and app wiring. Includes embedded Rust component (native library, not a separate Gradle module). |
+| `:core-metadata` | Metadata-related functionality |
+| `:core:archive` | Archive handling and foundational archive utilities |
+| `:core:common` | Shared core utilities and foundational code |
+| `:core:metro` | Metro dependency-injection integration |
 | `:data` | Data implementations, persistence integrations, and SQLDelight schemas/migrations |
-| `:core` | Shared core utilities and foundational code |
+| `:domain` | Domain models and application-facing domain contracts |
+| `:i18n` | Localization resources |
+| `:i18n-aniyomi` | Aniyomi-specific localization resources |
+| `:i18n-tail` | Tail-specific localization resources |
+| `:macrobenchmark` | Android macrobenchmark module |
 | `:presentation-core` | Reusable Compose presentation components, design tokens, theme utilities, and presentation primitives |
 | `:presentation-widget` | Reusable presentation widgets |
 | `:source-api` | Contracts used by source implementations |
 | `:source-local` | Local source functionality |
-| `:core-metadata` | Metadata-related functionality |
-| `:rust` | Native Rust component and its Android integration |
-| `:i18n`, `:i18n-aniyomi`, `:i18n-tail` | Localization resources |
 
 Some modules contain legacy or project-specific responsibilities. Verify Gradle dependencies and actual call sites before moving code or assigning new ownership.
 

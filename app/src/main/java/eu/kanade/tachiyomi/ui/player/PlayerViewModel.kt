@@ -84,6 +84,7 @@ import eu.kanade.tachiyomi.data.saver.Location
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.anilist.Anilist
 import eu.kanade.tachiyomi.data.track.myanimelist.MyAnimeList
+import eu.kanade.tachiyomi.ui.more.LocalVideoRecentHistoryPolicy
 import eu.kanade.tachiyomi.ui.more.LocalVideoResumePolicy
 import eu.kanade.tachiyomi.ui.player.controls.components.IndexedSegment
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.HosterState
@@ -735,6 +736,41 @@ class PlayerViewModel(
     private var lastLocalResumeWriteAt = 0L
     private var lastLocalResumeUri: String? = null
     private var lastLocalResumePosition = Long.MIN_VALUE
+    private var lastRecentLocalVideoUri: String? = null
+    private var historyRecordedEpisodeId: Long? = null
+    private var loadedEpisodeId: Long? = null
+
+    fun recordLocalVideoPlaybackStarted(uri: Uri) {
+        val encodedUri = Uri.encode(uri.toString())
+        if (encodedUri == lastRecentLocalVideoUri) return
+        val preference = playerPreferences.localVideoRecentHistory()
+        preference.set(
+            LocalVideoRecentHistoryPolicy.record(
+                existing = preference.get(),
+                encodedUri = encodedUri,
+                encodedTitle = Uri.encode(
+                    uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() } ?: "Local Video",
+                ),
+                timestampSeconds = System.currentTimeMillis() / 1000,
+            ),
+        )
+        lastRecentLocalVideoUri = encodedUri
+    }
+
+    fun onVideoFileLoaded() {
+        loadedEpisodeId = currentEpisode.value?.id
+    }
+
+    fun onPlaybackStarted() {
+        if (isNetworkStreamSession) return
+        val episode = currentEpisode.value ?: return
+        val id = episode.id ?: return
+        if (loadedEpisodeId != id || historyRecordedEpisodeId == id) return
+        historyRecordedEpisodeId = id
+        viewModelScope.launchNonCancellable {
+            saveEpisodeHistory(episode)
+        }
+    }
 
     fun getLocalVideoResumePosition(uri: String): Long =
         LocalVideoResumePolicy.read(playerPreferences.localVideoResumePositions().get(), Uri.encode(uri))
@@ -1972,6 +2008,8 @@ class PlayerViewModel(
      */
     suspend fun prepareLocalVideo(uri: Uri, title: String) {
         cancelHosterVideoLinksJob()
+        lastRecentLocalVideoUri = null
+        loadedEpisodeId = null
         isNetworkStreamSession = false
         clearABLoop()
 
@@ -2379,6 +2417,8 @@ class PlayerViewModel(
         val chosenEpisode = currentPlaylist.value.firstOrNull { ep -> ep.id == episodeId } ?: return null
 
         clearABLoop()
+        historyRecordedEpisodeId = null
+        loadedEpisodeId = null
         _currentEpisode.update { _ -> chosenEpisode }
         updateEpisode(chosenEpisode)
 
@@ -2539,7 +2579,6 @@ class PlayerViewModel(
     private fun saveWatchingProgress(episode: Episode) {
         viewModelScope.launchNonCancellable {
             saveEpisodeProgress(episode)
-            saveEpisodeHistory(episode)
         }
     }
 

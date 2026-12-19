@@ -285,16 +285,6 @@ private fun readRecentLocalVideos(encoded: String): List<LocalVideoItem> =
         }.getOrNull()
     }
 
-private fun recordRecentLocalVideo(preferences: PlayerPreferences, video: LocalVideoItem) {
-    val encoded = LocalVideoRecentHistoryPolicy.record(
-        existing = preferences.localVideoRecentHistory().get(),
-        encodedUri = Uri.encode(video.uri.toString()),
-        encodedTitle = Uri.encode(video.title),
-        timestampSeconds = System.currentTimeMillis() / 1000,
-    )
-    preferences.localVideoRecentHistory().set(encoded)
-}
-
 private fun folderSummaryLabel(context: android.content.Context, summary: LocalMediaBrowserFolderSummaryPolicy.Summary): String {
     val count = "${summary.videoCount} videos"
     val size = Formatter.formatFileSize(context, summary.totalSizeBytes)
@@ -690,10 +680,6 @@ object LocalVideoScreen : Screen() {
                         if (cursor.moveToFirst() && column >= 0 && !cursor.isNull(column)) cursor.getString(column) else null
                     }
                 }.getOrNull()?.takeIf { it.isNotBlank() } ?: uri.lastPathSegment ?: "Local media"
-                recordRecentLocalVideo(
-                    playerPreferences,
-                    LocalVideoItem(uri, title, 0L, 0L, null, null, System.currentTimeMillis() / 1000),
-                )
                 runCatching {
                     context.startActivity(PlayerActivity.newLocalFileIntent(context, uri).putExtra("video_title", title))
                 }.onFailure {
@@ -1713,7 +1699,6 @@ object LocalVideoScreen : Screen() {
                                 val first = ordered.firstOrNull()
                                 if (first != null) {
                                     val queue = ordered.map { it.uri }
-                                    recordRecentLocalVideo(playerPreferences, first)
                                     context.startActivity(PlayerActivity.newFileIntent(context, first.uri, first.title, queue))
                                 }
                             }) { Icon(Icons.Outlined.PlayArrow, contentDescription = "Play") }
@@ -2638,7 +2623,6 @@ object LocalVideoScreen : Screen() {
                                             treePathIds = LocalMediaBrowserNavigation.enter(treePathIds, entry.documentId)
                                             selectedTreeDocumentIds = emptySet()
                                         } else if (!treeOperationInProgress && (entry.mimeType.startsWith("video/") || entry.mimeType.startsWith("audio/"))) {
-                                            recordRecentLocalVideo(playerPreferences, LocalVideoItem(entry.uri, entry.name, 0L, entry.sizeBytes, null, null, entry.modifiedSeconds))
                                             runCatching { context.startActivity(PlayerActivity.newLocalFileIntent(context, entry.uri).putExtra("video_title", entry.name)) }
                                                 .onFailure { context.toast("Could not open this media file") }
                                         } else {
@@ -2834,7 +2818,6 @@ object LocalVideoScreen : Screen() {
                                                 available.map { it.uri.toString() },
                                                 playerPreferences.localVideoPlayVisibleQueue().get(),
                                             ).map(Uri::parse)
-                                            recordRecentLocalVideo(playerPreferences, first)
                                             context.startActivity(PlayerActivity.newFileIntent(context, first.uri, first.title, queue))
                                         }
                                     },
@@ -2982,7 +2965,6 @@ object LocalVideoScreen : Screen() {
                 .combinedClickable(
                     onClick = {
                         if (selected || hasSelection) onSelect() else {
-                            recordRecentLocalVideo(preferences, video)
                             context.startActivity(PlayerActivity.newFileIntent(context, video.uri, video.title, queueUris))
                         }
                     },
@@ -3105,7 +3087,6 @@ object LocalVideoScreen : Screen() {
                 .combinedClickable(
                     onClick = {
                         if (selected || hasSelection) onSelect() else {
-                            recordRecentLocalVideo(preferences, video)
                             context.startActivity(PlayerActivity.newFileIntent(context, video.uri, video.title, queueUris))
                         }
                     },

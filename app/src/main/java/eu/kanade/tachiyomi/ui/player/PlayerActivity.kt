@@ -1000,12 +1000,23 @@ class PlayerActivity : BaseActivity() {
         if (player.isExiting) return
         when (eventId) {
             MPV.mpvEvent.MPV_EVENT_FILE_LOADED -> {
+                viewModel.onVideoFileLoaded()
                 viewModel.viewModelScope.launchIO { fileLoaded() }
             }
 
             MPV.mpvEvent.MPV_EVENT_SEEK -> viewModel.isLoading.update { true }
 
-            MPV.mpvEvent.MPV_EVENT_PLAYBACK_RESTART -> player.isExiting = false
+            MPV.mpvEvent.MPV_EVENT_PLAYBACK_RESTART -> {
+                player.isExiting = false
+                viewModel.onPlaybackStarted()
+                if (localPlaybackQueue.isNotEmpty()) {
+                    val queueIndex = localPlaybackQueuePosition.value
+                        .coerceIn(0, localPlaybackQueue.lastIndex)
+                    localPlaybackQueue.getOrNull(queueIndex)?.let {
+                        viewModel.recordLocalVideoPlaybackStarted(it)
+                    }
+                }
+            }
 
             MPV.mpvEvent.MPV_EVENT_END_FILE -> {
                 val errorNode = data.asMap()?.get("file_error") ?: return

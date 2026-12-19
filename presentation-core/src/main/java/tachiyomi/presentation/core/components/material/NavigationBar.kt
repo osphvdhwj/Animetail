@@ -1,7 +1,7 @@
 package tachiyomi.presentation.core.components.material
 
 import androidx.compose.foundation.layout.Row
-import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import tachiyomi.presentation.core.design.DS
 import tachiyomi.presentation.core.design.glassSurface
 
@@ -37,7 +38,7 @@ fun NavigationBar(
         contentColor = contentColor,
         tonalElevation = DS.Spacing.none,
         modifier = modifier.glassSurface(
-            shape = RectangleShape,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
             containerColor = containerColor,
             shadowElevation = tonalElevation,
         ),

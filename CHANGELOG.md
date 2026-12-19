@@ -13,6 +13,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Changed
+- Navigation: standard bottom nav bar restyled to match the Play Video File nav bar with 28.dp curved top corners.
 - History: flat cardless rows, single-line ellipsized titles, always-visible Favorite and Delete actions, and progress bars along thumbnail bottoms (shared by Anime and Manga).
 - Settings → Library: category settings (Default category, global update categories) moved into the Categories screen; entry renamed to "Categories".
 - Library: category tabs can be long-pressed and dragged to reorder; order persists via the same reorder path as Edit Categories; pager stays synced to the viewed category; pinned first category cannot be moved.

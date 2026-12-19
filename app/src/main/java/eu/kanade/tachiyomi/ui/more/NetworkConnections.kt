@@ -452,7 +452,7 @@ internal fun LocalNetworkConnectionsSection() {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TextButton(onClick = {
-                    currentPath = if (connection.protocol == NetworkProtocol.SMB) "" else "/"
+                    currentPath = if (connection.protocol == NetworkProtocol.SMB) connection.path.trim('/').substringBefore('/') else "/"
                     refresh(connection, currentPath)
                 }) { Text("Root") }
                 var accumulated = ""

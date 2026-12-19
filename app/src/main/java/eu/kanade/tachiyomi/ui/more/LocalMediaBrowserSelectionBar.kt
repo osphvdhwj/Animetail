@@ -13,6 +13,7 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DriveFileMove
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PlaylistAdd
 import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.Share
@@ -42,6 +43,7 @@ internal fun LocalMediaBrowserSelectionBar(
     onRename: () -> Unit,
     onMove: () -> Unit,
     onPlaylist: () -> Unit,
+    onInfo: (() -> Unit)? = null,
     onShare: (() -> Unit)? = null,
     onDelete: () -> Unit,
     onClearSelection: () -> Unit,
@@ -70,6 +72,7 @@ internal fun LocalMediaBrowserSelectionBar(
             if (actions.canRename) Action(Icons.Outlined.Edit, "Rename", onRename)
             if (actions.canMove) Action(Icons.Outlined.DriveFileMove, "Move", onMove)
             if (actions.canEditPlaylist) Action(Icons.Outlined.PlaylistAdd, "Playlist", onPlaylist)
+            if (onInfo != null) Action(Icons.Outlined.Info, stringResource(MR.strings.action_info), onInfo)
             if (onShare != null) Action(Icons.Outlined.Share, stringResource(MR.strings.action_share), onShare)
             if (actions.canDelete) Action(Icons.Outlined.Delete, "Delete", onDelete)
             Action(Icons.Outlined.Close, "Clear", onClearSelection)

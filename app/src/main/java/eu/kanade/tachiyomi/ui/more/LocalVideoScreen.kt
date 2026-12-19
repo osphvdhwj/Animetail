@@ -913,6 +913,14 @@ object LocalVideoScreen : Screen() {
                             "Date added" to dateAdded,
                             "Source" to detailsVideo.uri.scheme.orEmpty().ifBlank { "Unknown" },
                         )
+                        if (selectedVideoUris.size > 1) {
+                            Text(
+                                text = "1 of ${selectedVideoUris.size}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(bottom = MaterialTheme.padding.small),
+                            )
+                        }
                         details.forEach { (label, value) ->
                             Column(modifier = Modifier.fillMaxWidth().padding(vertical = MaterialTheme.padding.extraSmall)) {
                                 Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1578,6 +1586,7 @@ object LocalVideoScreen : Screen() {
                         },
                         onMove = { moveDialogVisible = true },
                         onPlaylist = { playlistDialogVisible = true },
+                        onInfo = { detailsDialogVisible = true },
                         onShare = {
                             val shareUris = selectedVideoUris.mapNotNull { encodedUri ->
                                 runCatching { Uri.parse(encodedUri) }

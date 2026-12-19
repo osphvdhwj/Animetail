@@ -101,6 +101,8 @@ class AnimeDownloadHolder(private val view: View, val adapter: AnimeDownloadAdap
         view.popupMenu(
             menuRes = R.menu.download_single,
             initMenu = {
+                findItem(R.id.pause_download).isVisible = download.status != AnimeDownload.State.ERROR && download.status != AnimeDownload.State.DOWNLOADED
+                findItem(R.id.resume_download).isVisible = download.status == AnimeDownload.State.ERROR
                 findItem(R.id.move_to_top).isVisible = bindingAdapterPosition > 1
                 findItem(R.id.move_to_bottom).isVisible =
                     bindingAdapterPosition != adapter.itemCount - 1

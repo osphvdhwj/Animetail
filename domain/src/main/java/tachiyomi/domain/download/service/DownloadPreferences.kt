@@ -8,6 +8,8 @@ import tachiyomi.core.common.preference.PreferenceStore
 
 @Inject
 @SingleIn(AppScope::class)
+enum class DownloadQueueSort { ADDED_TIME, TITLE, SIZE, PROGRESS }
+
 class DownloadPreferences(
     private val preferenceStore: PreferenceStore,
 ) {
@@ -79,6 +81,11 @@ class DownloadPreferences(
 
     val numberOfDownloads: Preference<Int> = preferenceStore.getInt("download_slots", 1)
     val downloadSpeedLimit: Preference<Int> = preferenceStore.getInt("download_speed_limit", 0)
+
+    val downloadRetryCount: Preference<Int> = preferenceStore.getInt("pref_download_retry_count", 1)
+    val downloadNotificationsEnabled: Preference<Boolean> = preferenceStore.getBoolean("pref_download_notifications_enabled", true)
+    val multiThreadMp4Download: Preference<Boolean> = preferenceStore.getBoolean("pref_download_multi_thread_mp4", false)
+    val downloadQueueSort: Preference<String> = preferenceStore.getString("pref_download_queue_sort", DownloadQueueSort.ADDED_TIME.name)
 
     val downloadNewUnreadChaptersOnly: Preference<Boolean> = preferenceStore.getBoolean(
         "download_new_unread_chapters_only",

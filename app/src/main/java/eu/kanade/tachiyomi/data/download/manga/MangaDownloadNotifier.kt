@@ -16,6 +16,7 @@ import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.notificationBuilder
 import eu.kanade.tachiyomi.util.system.notify
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import java.util.regex.Pattern
@@ -29,6 +30,7 @@ import java.util.regex.Pattern
 class MangaDownloadNotifier(
     private val context: Context,
     private val preferences: SecurityPreferences,
+    private val downloadPreferences: DownloadPreferences,
 ) {
 
     private val progressNotificationBuilder by lazy {
@@ -56,6 +58,7 @@ class MangaDownloadNotifier(
      * @param id the id of the notification.
      */
     private fun NotificationCompat.Builder.show(id: Int) {
+        if (!downloadPreferences.downloadNotificationsEnabled.get()) return
         context.notify(id, build())
     }
 

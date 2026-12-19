@@ -250,7 +250,12 @@ class MangaDownloader(
 
     private fun CoroutineScope.launchDownloadJob(download: MangaDownload) = launchIO {
         try {
-            downloadChapter(download)
+            for (attempt in 0..downloadPreferences.downloadRetryCount.get()) {
+                downloadChapter(download)
+                if (download.status != MangaDownload.State.ERROR || attempt == downloadPreferences.downloadRetryCount.get()) break
+                download.status = MangaDownload.State.QUEUE
+                delay(750)
+            }
 
             if (areAllDownloadsFinished()) {
                 stop()

@@ -121,6 +121,11 @@ class MangaDownloadQueueViewModel(
                         }
                     }
 
+                    R.id.pause_download -> item.download.status = MangaDownload.State.ERROR
+                    R.id.resume_download -> {
+                        item.download.status = MangaDownload.State.QUEUE
+                        downloadManager.startDownloads()
+                    }
                     R.id.cancel_download -> {
                         cancel(listOf(item.download))
                     }

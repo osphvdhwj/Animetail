@@ -89,6 +89,8 @@ class MangaDownloadHolder(private val view: View, val adapter: MangaDownloadAdap
         view.popupMenu(
             menuRes = R.menu.download_single,
             initMenu = {
+                findItem(R.id.pause_download).isVisible = download.status != MangaDownload.State.ERROR && download.status != MangaDownload.State.DOWNLOADED
+                findItem(R.id.resume_download).isVisible = download.status == MangaDownload.State.ERROR
                 findItem(R.id.move_to_top).isVisible = bindingAdapterPosition > 1
                 findItem(R.id.move_to_bottom).isVisible =
                     bindingAdapterPosition != adapter.itemCount - 1

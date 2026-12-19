@@ -17,6 +17,9 @@
         android:id="@+id/move_to_bottom_series"
         android:title="@string/action_move_to_bottom_all_for_series" />
 
+    <item android:id="@+id/pause_download" android:title="Pause" />
+    <item android:id="@+id/resume_download" android:title="Resume" />
+
     <item
         android:id="@+id/cancel_download"
         android:title="@string/action_cancel" />

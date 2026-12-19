@@ -243,7 +243,12 @@ class AnimeDownloader(
     private fun CoroutineScope.launchDownloadJob(download: AnimeDownload) = launchIO {
         // This try-catch manages the job cancellation
         try {
-            downloadEpisode(download)
+            for (attempt in 0..preferences.downloadRetryCount.get()) {
+                downloadEpisode(download)
+                if (download.status != AnimeDownload.State.ERROR || attempt == preferences.downloadRetryCount.get()) break
+                download.status = AnimeDownload.State.QUEUE
+                delay(750)
+            }
             // Keep successful downloads in queue for UI visibility, and stop service when queue drains.
             if (areAllAnimeDownloadsFinished()) {
                 stop()

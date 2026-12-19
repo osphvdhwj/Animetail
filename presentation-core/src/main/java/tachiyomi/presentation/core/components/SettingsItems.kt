@@ -58,6 +58,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.ToggleableState
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -188,6 +191,10 @@ fun CheckboxItem(
             )
         },
         onClick = onClick,
+        rowSemantics = Modifier.semantics {
+            role = Role.Checkbox
+            toggleableState = ToggleableState(checked)
+        },
     )
 }
 
@@ -206,6 +213,10 @@ fun RadioItem(
             )
         },
         onClick = onClick,
+        rowSemantics = Modifier.semantics {
+            role = Role.RadioButton
+            selected = selected
+        },
     )
 }
 
@@ -627,6 +638,7 @@ private fun BaseSettingsItem(
     label: String,
     widget: @Composable RowScope.() -> Unit,
     onClick: () -> Unit,
+    rowSemantics: Modifier = Modifier,
 ) {
     Row(
         modifier = Modifier
@@ -635,7 +647,8 @@ private fun BaseSettingsItem(
             .padding(
                 horizontal = SettingsItemsPaddings.Horizontal,
                 vertical = SettingsItemsPaddings.Vertical,
-            ),
+            )
+            .then(rowSemantics),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xxl),
     ) {

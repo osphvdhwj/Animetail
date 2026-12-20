@@ -20,10 +20,10 @@ android {
     namespace = "eu.kanade.tachiyomi"
 
     defaultConfig {
-        applicationId = "com.dark.animetailv2.custom"
+        applicationId = "com.harry.aniyomiplus"
 
         versionCode = 143
-        versionName = "0.20.4.0"
+        versionName = "beta"
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getLatestCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getLatestCommitSha()}\"")
@@ -34,6 +34,18 @@ android {
 
         ndk {
             abiFilters += listOf("arm64-v8a")
+        }
+    }
+
+    // Keep standard and custom editions separately installable.
+    flavorDimensions += "default"
+    productFlavors {
+        create("standard") {
+            dimension = "default"
+        }
+        create("custom") {
+            dimension = "default"
+            applicationId = "com.harry.aniyomiplus.custom"
         }
     }
 

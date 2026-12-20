@@ -28,7 +28,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import eu.kanade.presentation.design.DS
 import sh.calvin.reorderable.ReorderableCollectionItemScope
-import sh.calvin.reorderable.longPressDraggableHandle
 import tachiyomi.domain.category.model.Category
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR

@@ -72,7 +72,6 @@ import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.appearanceSurface
 import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
-import androidx.compose.foundation.shape.RectangleShape
 import eu.kanade.presentation.design.bouncyPress
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.Pill

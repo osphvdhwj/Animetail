@@ -29,7 +29,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 
 ### Fixed
-- Build: repaired Kotlin compile failures in filter propagation, browse source imports, category drag handles, AppBar shape imports, navigation padding overload, and player queue accessibility labels.
+- Build: repaired Kotlin compile failures in filter propagation, browse source imports, category drag-handle scope import, duplicate AppBar shape import, navigation padding overload, and player queue accessibility labels.
 - Navigation: restored Library tab tap / double-tap (reselect) in bottom nav bar.
 - Tracker > AniList: Stage 1 edit/delete dialogs moved to in-window overlays (blur-compatible).
 - Tracker > AniList: Stage 2 dialogs moved to in-window overlays (blur-compatible) and Anime/Manga selector switched to shared pill switcher.

@@ -261,12 +261,15 @@ class AnilistApi(val client: OkHttpClient, val interceptor: AnilistInterceptor) 
         progress: Int,
         status: String? = null,
         score: Int? = null,
+        startDate: String? = null,
+        endDate: String? = null,
+        isPrivate: Boolean? = null,
     ): Result<Unit> {
         return runCatching {
             withIOContext {
                 val query = """
-                |mutation UpsertProgress(${'$'}mediaId: Int, ${'$'}progress: Int, ${'$'}status: MediaListStatus, ${'$'}scoreRaw: Int) {
-                    |SaveMediaListEntry(mediaId: ${'$'}mediaId, progress: ${'$'}progress, status: ${'$'}status, scoreRaw: ${'$'}scoreRaw) {
+                |mutation UpsertProgress(${'$'}mediaId: Int, ${'$'}progress: Int, ${'$'}status: MediaListStatus, ${'$'}scoreRaw: Int, ${'$'}startedAt: FuzzyDateInput, ${'$'}completedAt: FuzzyDateInput, ${'$'}private: Boolean) {
+                    |SaveMediaListEntry(mediaId: ${'$'}mediaId, progress: ${'$'}progress, status: ${'$'}status, scoreRaw: ${'$'}scoreRaw, startedAt: ${'$'}startedAt, completedAt: ${'$'}completedAt, private: ${'$'}private) {
                         |id
                         |progress
                         |status
@@ -281,6 +284,9 @@ class AnilistApi(val client: OkHttpClient, val interceptor: AnilistInterceptor) 
                         put("progress", progress)
                         status?.let { put("status", it) }
                         score?.let { put("scoreRaw", it) }
+                        startDate?.let { d -> d.split("-").takeIf { it.size == 3 }?.let { p -> putJsonObject("startedAt") { put("year", p[0].toInt()); put("month", p[1].toInt()); put("day", p[2].toInt()) } } }
+                        endDate?.let { d -> d.split("-").takeIf { it.size == 3 }?.let { p -> putJsonObject("completedAt") { put("year", p[0].toInt()); put("month", p[1].toInt()); put("day", p[2].toInt()) } } }
+                        isPrivate?.let { put("private", it) }
                     }
                 }
                 authClient.newCall(POST(API_URL, body = payload.toString().toRequestBody(jsonMime)))
@@ -310,6 +316,20 @@ class AnilistApi(val client: OkHttpClient, val interceptor: AnilistInterceptor) 
         }
     }
 
+    suspend fun deleteMediaListEntry(entryId: Long): Result<Unit> = runCatching {
+        withIOContext {
+            val query = """
+                |mutation DeleteMediaListEntry(${'$'}listId: Int) {
+                |  DeleteMediaListEntry(id: ${'$'}listId) { deleted }
+                |}
+            """.trimMargin()
+            val payload = buildJsonObject {
+                put("query", query)
+                putJsonObject("variables") { put("listId", entryId) }
+            }
+            authClient.newCall(POST(API_URL, body = payload.toString().toRequestBody(jsonMime))).awaitSuccess()
+        }
+    }
     suspend fun search(search: String): List<MangaTrackSearch> {
         return withIOContext {
             val query = $$"""

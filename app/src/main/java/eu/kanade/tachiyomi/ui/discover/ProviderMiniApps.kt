@@ -46,11 +46,12 @@ internal fun ProviderMiniAppRouter(
     onOpenTrackingUrl: (String) -> Unit,
     onUpdateEntry: (String, Double, String, Double, Long) -> Unit,
     onRetryChange: (String) -> Unit,
+    aniListActions: AniListActions,
     modifier: Modifier = Modifier,
 ) {
     val actions = MiniActions(onManageAccounts, onSync, onProviderSyncChanged, onOpenTrackingUrl, onUpdateEntry, onRetryChange)
     when (capability.trackerId) {
-        TrackerManager.ANILIST -> AniListApp(capability, snapshot, actions, modifier)
+        TrackerManager.ANILIST -> AniListWorkspace(capability, snapshot, aniListActions, modifier)
         TrackerManager.MYANIMELIST -> MyAnimeListApp(capability, snapshot, actions, modifier)
         TrackerManager.KITSU -> KitsuApp(capability, snapshot, actions, modifier)
         TrackerManager.SHIKIMORI -> ShikimoriApp(capability, snapshot, actions, modifier)

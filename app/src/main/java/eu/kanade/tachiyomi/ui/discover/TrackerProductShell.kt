@@ -29,6 +29,7 @@ internal fun TrackerProductShell(screenModel: TrackingScreenModel, navigator: Na
     val capabilities by screenModel.trackerProviderCapabilities.collectAsState()
     val report by screenModel.trackerSyncReport.collectAsState()
     val importing by screenModel.isImportingTrackerAccounts.collectAsState()
+    val aniListScoreFormat by screenModel.aniListScoreFormat.collectAsState()
     val uriHandler = LocalUriHandler.current
     var page by rememberSaveable { mutableStateOf(TrackerDestination.OVERVIEW) }
     var providerId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -72,6 +73,7 @@ internal fun TrackerProductShell(screenModel: TrackingScreenModel, navigator: Na
                     screenModel.updateOfflineTrackerEntry(id, progress, status, score, targetTrackerIds = setOf(trackerId))
                 },
                 onRetryChange = screenModel::retryTrackerFailure,
+                aniListActions = AniListActions(screenModel::updateAniListEntry, screenModel::deleteAniListEntry, screenModel::refreshAniListWorkspace, aniListScoreFormat),
                 modifier = Modifier.weight(1f),
             )
             else -> when (page) {

@@ -104,6 +104,9 @@ class TrackingScreenModel(
 
     val trackerLibraryState: StateFlow<LocalTrackerSnapshot> by lazy { trackerLibrary.store.snapshot }
 
+    private val _aniListScoreFormat = MutableStateFlow("POINT_100")
+    val aniListScoreFormat: StateFlow<String> = _aniListScoreFormat.asStateFlow()
+
     private val _trackerProviderCapabilities = MutableStateFlow<List<TrackerProviderCapabilities>>(emptyList())
     val trackerProviderCapabilities: StateFlow<List<TrackerProviderCapabilities>> = _trackerProviderCapabilities.asStateFlow()
 
@@ -255,6 +258,34 @@ class TrackingScreenModel(
                 finishedAt = finishedAt,
                 targetTrackerIds = targetTrackerIds,
             )
+        }
+    }
+
+    fun refreshAniListWorkspace() {
+        screenModelScope.launch {
+            runCatching { trackerManager.aniList.api.getCurrentUser().mediaListOptions.scoreFormat }.onSuccess { _aniListScoreFormat.value = it }
+            loadTrackerLibrary(importRemoteAccounts = true)
+        }
+    }
+
+    fun updateAniListEntry(mediaId: Int, isAnime: Boolean, status: String?, progress: Int?, score: Float?, startDate: String?, endDate: String?, isPrivate: Boolean?) {
+        screenModelScope.launch {
+            val rawScore = score?.let { value -> when (_aniListScoreFormat.value) {
+                "POINT_10", "POINT_10_DECIMAL" -> (value * 10f).toInt()
+                "POINT_5" -> (value * 20f).toInt()
+                "POINT_3" -> listOf(0, 33, 67, 100)[value.toInt().coerceIn(0, 3)]
+                else -> value.toInt()
+            } }
+            trackerManager.aniList.api.updateMediaProgress(mediaId.toLong(), progress ?: 0, status, rawScore, startDate, endDate, isPrivate).getOrThrow()
+            refreshAniListWorkspace()
+        }
+    }
+
+    fun deleteAniListEntry(mediaId: Int, isAnime: Boolean) {
+        screenModelScope.launch {
+            val provider = trackerLibraryState.value.entries.firstOrNull { e -> e.providers.any { it.trackerId == TrackerManager.ANILIST && it.remoteId == mediaId.toLong() } }?.providers?.firstOrNull { it.trackerId == TrackerManager.ANILIST } ?: return@launch
+            trackerManager.aniList.api.deleteMediaListEntry(provider.libraryId ?: return@launch).getOrThrow()
+            refreshAniListWorkspace()
         }
     }
 

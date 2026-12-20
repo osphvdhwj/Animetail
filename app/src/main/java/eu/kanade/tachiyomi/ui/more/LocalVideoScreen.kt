@@ -62,6 +62,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.runtime.saveable.rememberSaveable
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.appearanceSurface
+import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsLocalMediaScreen
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FolderOpen
@@ -1687,6 +1688,13 @@ object LocalVideoScreen : Screen() {
                     val visibleUris = LocalMediaBrowserUiPolicy.visibleVideoUris(videos.orEmpty(), selectedFolder, searchQuery)
                     val allVisibleSelected = LocalMediaBrowserSelection.isAllSelected(selectedVideoUris, visibleUris)
                     TopAppBar(
+                        modifier = Modifier.appearanceSurface(
+                            shape = RoundedCornerShape(0.dp),
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            borderWidth = 0.dp,
+                            category = AppearanceSurfaceCategory.TOP_BAR,
+                        ),
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                         title = { Text("${selectedVideoUris.size} selected") },
                         navigationIcon = {
                             IconButton(onClick = { selectedVideoUris = emptySet() }) {

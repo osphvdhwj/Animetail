@@ -41,6 +41,8 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.bouncyClickable
+import eu.kanade.presentation.design.appearanceSurface
+import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 import eu.kanade.presentation.reader.components.ChapterNavigator
 import eu.kanade.presentation.reader.components.ChapterNavigatorType
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
@@ -132,7 +134,11 @@ fun ReaderAppBars(
                     modifier = Modifier
                         .padding(top = DS.Spacing.compact)
                         .clip(DS.radiusBento)
-                        .background(backgroundColor, DS.radiusBento)
+                        .appearanceSurface(
+                            shape = DS.radiusBento,
+                            containerColor = backgroundColor,
+                            category = AppearanceSurfaceCategory.TOP_BAR,
+                        )
                         .bouncyClickable(shape = DS.radiusBento, onClick = onClickTopAppBar),
                 ) {
                     AppBar(

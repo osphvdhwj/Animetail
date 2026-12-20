@@ -593,7 +593,7 @@
     <string name="pref_horizontal_drag_sensitivity_title">Horizontal drag sensitivity</string>
     <string name="pref_vertical_drag_sensitivity_title">Vertical drag sensitivity</string>
     <string name="pref_hold_speed_title">Default hold speed</string>
-  <string name="local_video_sort_view_options">Sort & View Options</string>
+  <string name="local_video_sort_view_options">Sort &amp; View Options</string>
   <string name="local_video_sort_folders">Folders</string>
   <string name="local_video_sort_videos">Videos</string>
   <string name="local_video_sort_title">Title</string>

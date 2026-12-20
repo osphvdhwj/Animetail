@@ -33,7 +33,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Color
@@ -102,13 +104,20 @@ fun DropdownMenu(
             val bounds = anchorBounds!!
             val dx = with(density) { offset.x.roundToPx() }
             val dy = with(density) { offset.y.roundToPx() }
-            val menuX = (bounds.left.roundToInt() + dx).coerceIn(0, (screenWidth - menuSize.width).coerceAtLeast(0))
-            val belowY = bounds.bottom.roundToInt() + dy
-            val menuY = if (belowY + menuSize.height <= screenHeight) {
-                belowY.coerceAtLeast(0)
+            val layoutDirection = LocalLayoutDirection.current
+            val preferredX = if (layoutDirection == LayoutDirection.Ltr) {
+                bounds.left.roundToInt() + dx
             } else {
-                (bounds.top.roundToInt() - menuSize.height + dy).coerceAtLeast(0)
+                bounds.right.roundToInt() - menuSize.width - dx
             }
+            val menuX = preferredX.coerceIn(0, (screenWidth - menuSize.width).coerceAtLeast(0))
+            val belowY = bounds.bottom.roundToInt() + dy
+            val preferredY = if (belowY + menuSize.height <= screenHeight) {
+                belowY
+            } else {
+                bounds.top.roundToInt() - menuSize.height + dy
+            }
+            val menuY = preferredY.coerceIn(0, (screenHeight - menuSize.height).coerceAtLeast(0))
             InWindowOverlay(
                 visible = true,
                 onDismissRequest = onDismissRequest,

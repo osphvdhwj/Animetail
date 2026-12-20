@@ -150,8 +150,20 @@ fun AlertDialog(
                 tonalElevation = tonalElevation,
             ) {
                 AlertDialogContent(
-                    icon = icon,
-                    title = title,
+                    icon = icon?.let { slot ->
+                    @Composable {
+                        CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides iconContentColor) {
+                            slot()
+                        }
+                    }
+                },
+                title = title?.let { slot ->
+                    @Composable {
+                        CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides titleContentColor) {
+                            slot()
+                        }
+                    }
+                },
                     text = text?.let { slot ->
                         @Composable {
                             CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides textContentColor) {

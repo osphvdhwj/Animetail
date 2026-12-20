@@ -26,6 +26,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ### Changed
 - Popup migration: dialogs, sheets, and menus moved to in-window overlays so Haze blur applies to them; remaining platform-window popups keep translucent fallback.
 - Appearance: renamed Frost Glass to Blur; enabled category-gated Haze on in-window navigation bars, AppBar/Library/Browse/LocalVideo top bars and strips, shared cards/pills/buttons and player controls; Reader/LocalVideo surfaces use the matching top-bar/control categories, with translucent fallback where native media layers cannot provide a Compose backdrop; added advanced quality, tint opacity and per-category controls. AUTO caps blur intensity at 10 dp below a 192 MB memory class.
+- Appearance: connected the shared Haze state to the active navigator content so navigation and top-bar surfaces can sample the screen behind them; made the app and Local Video scaffolds transparent so rounded navigation surfaces do not reveal an opaque black/solid parent strip.
 
 
 ### Fixed

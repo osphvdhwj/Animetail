@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.util.rememberResourceBitmapPainter
 import eu.kanade.tachiyomi.R
@@ -32,10 +33,12 @@ enum class ItemCover(val ratio: Float) {
         contentDescription: String = "",
         shape: Shape = DS.radiusSmall,
         onClick: (() -> Unit)? = null,
+        onImageSuccess: ((AsyncImagePainter.State.Success) -> Unit)? = null,
     ) {
         val interactionSource = if (onClick != null) remember { MutableInteractionSource() } else null
         AsyncImage(
             model = data,
+            onSuccess = { onImageSuccess?.invoke(it) },
             placeholder = ColorPainter(CoverPlaceholderColor),
             error = rememberResourceBitmapPainter(id = R.drawable.cover_error),
             contentDescription = contentDescription,

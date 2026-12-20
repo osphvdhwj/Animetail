@@ -12,6 +12,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Added
+- Library: play/read card icons now use the loaded thumbnail's vibrant/dominant palette color with a luminance-based black/white glyph; missing or failed covers retain the theme primary-container color.
+
 ### Changed
 - Appearance: enabled category-gated Haze on the standard and floating navigation bars, LocalMediaBrowser navigation, AppBar surfaces and segmented top strips; dialog/popup windows retain their translucent fallback.
 

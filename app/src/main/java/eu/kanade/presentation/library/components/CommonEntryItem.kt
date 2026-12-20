@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -45,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.appearanceSurface
 import eu.kanade.presentation.entries.components.ItemCover
+import eu.kanade.presentation.library.components.LibraryCoverPalette
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.BadgeGroup
 import tachiyomi.presentation.core.i18n.stringResource
@@ -99,6 +101,7 @@ fun EntryCompactGridItem(
                         .fillMaxWidth()
                         .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
                     data = coverData,
+                    onImageSuccess = { LibraryCoverPalette.load(coverData.toString(), it.image) },
                 )
             },
             badgesStart = coverBadgeStart,
@@ -109,6 +112,7 @@ fun EntryCompactGridItem(
                         title = title,
                         onClickContinueViewing = onClickContinueViewing,
                         continueViewingIsRead = continueViewingIsRead,
+                        coverKey = coverData.toString(),
                     )
                 } else if (onClickContinueViewing != null) {
                     ContinueViewingButton(
@@ -116,6 +120,7 @@ fun EntryCompactGridItem(
                         iconSize = ContinueViewingButtonIconSizeLarge,
                         onClick = onClickContinueViewing,
                         isRead = continueViewingIsRead,
+                        coverKey = coverData.toString(),
                         modifier = Modifier
                             .padding(ContinueViewingButtonGridPadding)
                             .align(Alignment.BottomEnd),
@@ -134,6 +139,8 @@ private fun BoxScope.CoverTextOverlay(
     title: String,
     onClickContinueViewing: (() -> Unit)? = null,
     continueViewingIsRead: Boolean = false,
+    coverKey: String,
+    coverKey: String,
 ) {
     Box(
         modifier = Modifier
@@ -172,6 +179,7 @@ private fun BoxScope.CoverTextOverlay(
                 iconSize = ContinueViewingButtonIconSizeSmall,
                 onClick = onClickContinueViewing,
                 isRead = continueViewingIsRead,
+                coverKey = coverData.toString(),
                 modifier = Modifier.padding(
                     end = ContinueViewingButtonGridPadding,
                     bottom = ContinueViewingButtonGridPadding,
@@ -222,6 +230,7 @@ fun EntryComfortableGridItem(
                             iconSize = ContinueViewingButtonIconSizeLarge,
                             onClick = onClickContinueViewing,
                             isRead = continueViewingIsRead,
+                            coverKey = coverData.toString(),
                             modifier = Modifier
                                 .padding(ContinueViewingButtonGridPadding)
                                 .align(Alignment.BottomEnd),
@@ -403,6 +412,7 @@ fun EntryListItem(
                 iconSize = ContinueViewingButtonIconSizeSmall,
                 onClick = onClickContinueViewing,
                 isRead = continueViewingIsRead,
+                coverKey = coverKey,
                 modifier = Modifier.padding(start = ContinueViewingButtonListSpacing),
             )
         }
@@ -415,17 +425,23 @@ private fun ContinueViewingButton(
     iconSize: Dp,
     onClick: () -> Unit,
     isRead: Boolean = false,
+    coverKey: String,
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val dominantColor = LibraryCoverPalette.colors[coverKey]
+    val fallbackContainer = MaterialTheme.colorScheme.primaryContainer
+    val containerColor = dominantColor ?: fallbackContainer
+    val contentColor = dominantColor?.let { if (it.luminance() > 0.5f) Color.Black else Color.White }
+        ?: contentColorFor(fallbackContainer)
     Box(modifier = modifier) {
         FilledIconButton(
             onClick = onClick,
             interactionSource = interactionSource,
             shape = DS.radiusMedium,
             colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f),
-                contentColor = contentColorFor(MaterialTheme.colorScheme.primaryContainer),
+                containerColor = containerColor.copy(alpha = 0.92f),
+                contentColor = contentColor,
             ),
             modifier = Modifier.size(size),
         ) {

@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.appearanceSurface
 import eu.kanade.presentation.entries.anime.components.AnimeCover
+import eu.kanade.presentation.library.components.LibraryCoverPalette
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.BadgeGroup
 import tachiyomi.presentation.core.i18n.stringResource
@@ -96,6 +98,7 @@ fun AnimeCompactGridItem(
                         .fillMaxWidth()
                         .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
                     data = coverData,
+                    onCoverLoaded = { _, result -> LibraryCoverPalette.load(coverData.toString(), result.image) },
                 )
             },
             badgesStart = coverBadgeStart,
@@ -105,12 +108,14 @@ fun AnimeCompactGridItem(
                     CoverTextOverlay(
                         title = title,
                         onClickContinueWatching = onClickContinueWatching,
+                        coverKey = coverData.toString(),
                     )
                 } else if (onClickContinueWatching != null) {
                     ContinueWatchingButton(
                         size = ContinueWatchingButtonSizeLarge,
                         iconSize = ContinueWatchingButtonIconSizeLarge,
                         onClick = onClickContinueWatching,
+                        coverKey = coverData.toString(),
                         modifier = Modifier
                             .padding(ContinueWatchingButtonGridPadding)
                             .align(Alignment.BottomEnd),
@@ -128,6 +133,7 @@ fun AnimeCompactGridItem(
 private fun BoxScope.CoverTextOverlay(
     title: String,
     onClickContinueWatching: (() -> Unit)? = null,
+    coverKey: String,
 ) {
     Box(
         modifier = Modifier
@@ -165,6 +171,7 @@ private fun BoxScope.CoverTextOverlay(
                 size = ContinueWatchingButtonSizeSmall,
                 iconSize = ContinueWatchingButtonIconSizeSmall,
                 onClick = onClickContinueWatching,
+                coverKey = coverData.toString(),
                 modifier = Modifier.padding(
                     end = ContinueWatchingButtonGridPadding,
                     bottom = ContinueWatchingButtonGridPadding,
@@ -213,6 +220,7 @@ fun AnimeComfortableGridItem(
                             size = ContinueWatchingButtonSizeLarge,
                             iconSize = ContinueWatchingButtonIconSizeLarge,
                             onClick = onClickContinueWatching,
+                            coverKey = coverData.toString(),
                             modifier = Modifier
                                 .padding(ContinueWatchingButtonGridPadding)
                                 .align(Alignment.BottomEnd),
@@ -365,6 +373,7 @@ fun AnimeListItem(
                 .fillMaxHeight()
                 .alpha(coverAlpha),
             data = coverData,
+            onCoverLoaded = { _, result -> LibraryCoverPalette.load(coverData.toString(), result.image) },
         )
         Text(
             text = title,
@@ -392,17 +401,23 @@ private fun ContinueWatchingButton(
     size: Dp,
     iconSize: Dp,
     onClick: () -> Unit,
+    coverKey: String,
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val dominantColor = LibraryCoverPalette.colors[coverKey]
+    val fallbackContainer = MaterialTheme.colorScheme.primaryContainer
+    val containerColor = dominantColor ?: fallbackContainer
+    val contentColor = dominantColor?.let { if (it.luminance() > 0.5f) Color.Black else Color.White }
+        ?: contentColorFor(fallbackContainer)
     Box(modifier = modifier) {
         FilledIconButton(
             onClick = onClick,
             interactionSource = interactionSource,
             shape = DS.radiusMedium,
             colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f),
-                contentColor = contentColorFor(MaterialTheme.colorScheme.primaryContainer),
+                containerColor = containerColor.copy(alpha = 0.92f),
+                contentColor = contentColor,
             ),
             modifier = Modifier.size(size),
         ) {

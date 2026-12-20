@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.discover.components
 
+import eu.kanade.presentation.components.AdaptiveSheet
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,11 +23,9 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -54,7 +54,6 @@ fun DailyALAdvancedFilterSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     var includedGenres by remember { mutableStateOf(initial.includedGenres) }
     var excludedGenres by remember { mutableStateOf(initial.excludedGenres) }
@@ -67,9 +66,8 @@ fun DailyALAdvancedFilterSheet(
 
     val currentYear = remember { Calendar.getInstance().get(Calendar.YEAR) }
 
-    ModalBottomSheet(
+    AdaptiveSheet(
         onDismissRequest = onDismissRequest,
-        sheetState = sheetState,
         modifier = modifier,
     ) {
         Column(

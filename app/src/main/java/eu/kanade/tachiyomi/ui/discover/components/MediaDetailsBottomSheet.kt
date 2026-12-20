@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.discover.components
 
+import eu.kanade.presentation.components.AdaptiveSheet
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,11 +33,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Remove
@@ -83,7 +83,6 @@ fun MediaDetailsBottomSheet(
     onTagClick: ((String) -> Unit)? = null,
     onProgressUpdate: ((progress: Int, statusLabel: String?) -> Unit)? = null,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val uriHandler = LocalUriHandler.current
 
     val title = anime?.title ?: manga?.title ?: ""
@@ -117,10 +116,8 @@ fun MediaDetailsBottomSheet(
     var userStatus by remember(mediaKey, isAnime) { mutableStateOf(if (isAnime) "Watching" else "Reading") }
     var userProgress by remember(mediaKey, isAnime) { mutableIntStateOf(0) }
 
-    ModalBottomSheet(
+    AdaptiveSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
     ) {
         Column(
             modifier = Modifier

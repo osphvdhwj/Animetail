@@ -98,6 +98,7 @@ fun AnimeCompactGridItem(
                         .fillMaxWidth()
                         .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
                     data = coverData,
+            onCoverLoaded = { _, result -> LibraryCoverPalette.load(coverData.toString(), result.image) },                    onCoverLoaded = { _, result -> LibraryCoverPalette.load(coverData.toString(), result.image) },
                     onCoverLoaded = { _, result -> LibraryCoverPalette.load(coverData.toString(), result.image) },
                 )
             },
@@ -210,6 +211,7 @@ fun AnimeComfortableGridItem(
                             .fillMaxWidth()
                             .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
                         data = coverData,
+            onCoverLoaded = { _, result -> LibraryCoverPalette.load(coverData.toString(), result.image) },                        onCoverLoaded = { _, result -> LibraryCoverPalette.load(coverData.toString(), result.image) },                    onCoverLoaded = { _, result -> LibraryCoverPalette.load(coverData.toString(), result.image) },
                     )
                 },
                 badgesStart = coverBadgeStart,
@@ -373,7 +375,7 @@ fun AnimeListItem(
                 .fillMaxHeight()
                 .alpha(coverAlpha),
             data = coverData,
-            onCoverLoaded = { _, result -> LibraryCoverPalette.load(coverData.toString(), result.image) },
+            onCoverLoaded = { _, result -> LibraryCoverPalette.load(coverData.toString(), result.image) },            onCoverLoaded = { _, result -> LibraryCoverPalette.load(coverData.toString(), result.image) },
         )
         Text(
             text = title,
@@ -390,6 +392,7 @@ fun AnimeListItem(
                 size = ContinueWatchingButtonSizeSmall,
                 iconSize = ContinueWatchingButtonIconSizeSmall,
                 onClick = onClickContinueWatching,
+                coverKey = coverData.toString(),
                 modifier = Modifier.padding(start = ContinueWatchingButtonListSpacing),
             )
         }

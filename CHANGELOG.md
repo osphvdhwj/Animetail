@@ -13,6 +13,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Changed
+- Appearance: enabled category-gated Haze on the standard and floating navigation bars, LocalMediaBrowser navigation, AppBar surfaces and segmented top strips; dialog/popup windows retain their translucent fallback.
+
+### Changed
 - Appearance: renamed Frost Glass to Blur and added advanced quality, tint opacity and per-category controls; AUTO caps blur intensity at 10 dp on devices with a memory class below 192 MB.
 
 

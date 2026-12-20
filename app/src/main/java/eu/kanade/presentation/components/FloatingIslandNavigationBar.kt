@@ -54,6 +54,7 @@ import eu.kanade.domain.ui.model.NavPillDensity
 import eu.kanade.presentation.design.DS
 import tachiyomi.presentation.core.design.bouncyPress
 import tachiyomi.presentation.core.design.appearanceSurface
+import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 
 /**
  * Compact, flat Material 3 floating pill navigation bar shell.
@@ -74,6 +75,7 @@ fun FloatingIslandGlassPill(
             borderColor = DS.Surface.outline(),
             borderWidth = DS.strokeHairline,
             shadowElevation = elevation,
+            category = AppearanceSurfaceCategory.NAVIGATION,
         ),
         shape = DS.radiusPill,
         color = Color.Transparent,

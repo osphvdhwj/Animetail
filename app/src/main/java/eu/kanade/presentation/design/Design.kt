@@ -376,6 +376,7 @@ fun Modifier.appearanceSurface(
     borderColor: Color = DS.Surface.outline(),
     borderWidth: Dp = DS.strokeHairline,
     shadowElevation: Dp = DS.elevationNone,
+    category: AppearanceSurfaceCategory = AppearanceSurfaceCategory.CARD,
 ): Modifier = coreAppearanceSurface(
     shape = shape,
     containerColor = containerColor,
@@ -383,6 +384,7 @@ fun Modifier.appearanceSurface(
     borderColor = borderColor,
     borderWidth = borderWidth,
     shadowElevation = shadowElevation,
+    category = category,
 )
 
 @Composable

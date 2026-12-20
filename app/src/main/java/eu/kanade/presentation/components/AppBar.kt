@@ -68,6 +68,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.appearanceSurface
+import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
+import androidx.compose.foundation.shape.RectangleShape
 import eu.kanade.presentation.design.bouncyPress
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.Pill
@@ -139,8 +142,15 @@ fun AppBar(
     onCancelActionMode: () -> Unit = {},
     scrollBehavior: TopAppBarScrollBehavior? = null,
 ) {
+    val surfaceColor = backgroundColor ?: if (isActionMode) DS.Surface.raised() else DS.Surface.content()
     Column(
-        modifier = modifier,
+        modifier = modifier.appearanceSurface(
+            shape = RectangleShape,
+            containerColor = surfaceColor,
+            borderWidth = 0.dp,
+            shadowElevation = 0.dp,
+            category = AppearanceSurfaceCategory.TOP_BAR,
+        ),
     ) {
         TopAppBar(
             navigationIcon = {
@@ -173,11 +183,7 @@ fun AppBar(
             title = titleContent,
             actions = actions,
             colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = backgroundColor ?: if (isActionMode) {
-                    DS.Surface.raised()
-                } else {
-                    DS.Surface.content()
-                },
+                containerColor = Color.Transparent,
             ),
             scrollBehavior = scrollBehavior,
         )

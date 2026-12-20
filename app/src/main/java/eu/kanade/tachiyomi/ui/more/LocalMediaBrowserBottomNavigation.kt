@@ -12,6 +12,10 @@ import androidx.compose.material.icons.outlined.VideoFile
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarDefaults
+import androidx.compose.ui.graphics.Color
+import eu.kanade.presentation.design.appearanceSurface
+import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,7 +30,13 @@ internal fun LocalMediaBrowserBottomNavigation(
     onNavigate: (LocalVideoPage) -> Unit,
 ) {
     NavigationBar(
-        modifier = Modifier.clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)),
+        modifier = Modifier.appearanceSurface(
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            containerColor = NavigationBarDefaults.containerColor,
+            borderWidth = 0.dp,
+            category = AppearanceSurfaceCategory.NAVIGATION,
+        ),
+        containerColor = Color.Transparent,
     ) {
         NavigationBarItem(
             selected = selectedPage == LocalVideoPage.FOLDERS || selectedPage == LocalVideoPage.LIBRARY,

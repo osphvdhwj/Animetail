@@ -18,6 +18,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import tachiyomi.presentation.core.design.DS
 import tachiyomi.presentation.core.design.glassSurface
+import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
+import tachiyomi.presentation.core.design.appearanceSurface
 
 /**
  * M3 Navbar with no horizontal spacer
@@ -37,10 +39,14 @@ fun NavigationBar(
         color = Color.Transparent,
         contentColor = contentColor,
         tonalElevation = DS.Spacing.none,
-        modifier = modifier.glassSurface(
+        modifier = modifier.appearanceSurface(
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
             containerColor = containerColor,
+            accentTint = MaterialTheme.colorScheme.primary,
+            borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f),
+            borderWidth = 0.dp,
             shadowElevation = tonalElevation,
+            category = AppearanceSurfaceCategory.NAVIGATION,
         ),
     ) {
         Row(

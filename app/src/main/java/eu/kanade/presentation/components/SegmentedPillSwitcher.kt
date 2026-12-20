@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.bouncyPress
 import tachiyomi.presentation.core.design.appearanceSurface
+import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 
 @Immutable
 data class SegmentedPillOption(

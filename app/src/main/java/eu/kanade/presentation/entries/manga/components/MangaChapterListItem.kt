@@ -131,6 +131,7 @@ fun MangaChapterListItem(
                     }
                     Text(
                         text = title,
+                        modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

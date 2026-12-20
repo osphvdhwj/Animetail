@@ -9,6 +9,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -21,12 +22,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import tachiyomi.presentation.core.design.DS as CoreDS
 import tachiyomi.presentation.core.design.appearanceSurface as coreAppearanceSurface
 import tachiyomi.presentation.core.design.bouncyClickable as coreBouncyClickable
@@ -37,6 +40,17 @@ import tachiyomi.presentation.core.design.glassIsland as coreGlassIsland
 import tachiyomi.presentation.core.design.glassPill as coreGlassPill
 import tachiyomi.presentation.core.design.glassSurface as coreGlassSurface
 import tachiyomi.presentation.core.design.playerFrostedGlass as corePlayerFrostedGlass
+
+/**
+ * Shared Entry Details corner token. A future Appearance → Corner slider can
+ * provide this fraction (0 = square, 1 = fully rounded) without screen-specific
+ * shape values. Defaults to the compact card radius.
+ */
+val LocalEntryDetailsCornerFraction = compositionLocalOf { 0.28f }
+
+@Composable
+fun entryDetailsCornerShape(): Shape =
+    RoundedCornerShape(percent = (LocalEntryDetailsCornerFraction.current.coerceIn(0f, 1f) * 50f).roundToInt())
 
 /**
  * App-level design system facade forwarding to `tachiyomi.presentation.core.design.DS`

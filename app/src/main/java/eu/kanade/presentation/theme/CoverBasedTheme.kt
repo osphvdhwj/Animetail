@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,6 +56,7 @@ private fun CoverBasedThemeImpl(
     }
 
     val context = LocalContext.current
+    val baseColorScheme = MaterialTheme.colorScheme
     val isDark = isSystemInDarkTheme()
     val isAmoled = uiPreferences.themeDarkAmoled.get()
     val style = uiPreferences.themeCoverBasedStyle.get()
@@ -81,15 +83,20 @@ private fun CoverBasedThemeImpl(
                     dark = isDark,
                     style = style,
                 ).let { scheme ->
-                    if (isAmoled && isDark) {
-                        scheme.copy(
-                            background = Color.Black,
-                            surface = Color.Black,
-                            surfaceVariant = Color.Black,
-                        )
-                    } else {
-                        scheme
-                    }
+                    // Cover palettes may provide an accent, but must never recolor the
+                    // page surface or its static text. Keep the app's neutral theme
+                    // surfaces for reliable contrast in both dark and light modes.
+                    scheme.copy(
+                        background = baseColorScheme.background,
+                        onBackground = baseColorScheme.onBackground,
+                        surface = if (isAmoled && isDark) Color.Black else baseColorScheme.surface,
+                        onSurface = baseColorScheme.onSurface,
+                        surfaceVariant = baseColorScheme.surfaceVariant,
+                        onSurfaceVariant = baseColorScheme.onSurfaceVariant,
+                        surfaceTint = baseColorScheme.surfaceTint,
+                        inverseSurface = baseColorScheme.inverseSurface,
+                        inverseOnSurface = baseColorScheme.inverseOnSurface,
+                    )
                 }
             }
         } catch (_: Exception) {

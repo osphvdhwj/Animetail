@@ -72,6 +72,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -538,7 +539,7 @@ private fun ColumnScope.AnimeContentInfo(
     val context = LocalContext.current
     Text(
         text = title.ifBlank { stringResource(MR.strings.unknown_title) },
-        style = MaterialTheme.typography.titleLarge,
+        style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
         modifier = Modifier.bouncyPress().clickableNoIndication(
             onLongClick = {
                 if (title.isNotBlank()) {
@@ -551,6 +552,8 @@ private fun ColumnScope.AnimeContentInfo(
             onClick = { if (title.isNotBlank()) doSearch(title, true) },
         ),
         textAlign = textAlign,
+        maxLines = 3,
+        overflow = TextOverflow.Ellipsis,
     )
 
     Spacer(modifier = Modifier.height(DS.Spacing.xxs))
@@ -570,6 +573,7 @@ private fun ColumnScope.AnimeContentInfo(
                 ?: stringResource(MR.strings.unknown_author),
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier
+                .weight(1f)
                 .bouncyPress().clickableNoIndication(
                     onLongClick = {
                         if (!author.isNullOrBlank()) {
@@ -582,6 +586,8 @@ private fun ColumnScope.AnimeContentInfo(
                     onClick = { if (!author.isNullOrBlank()) doSearch(author, true) },
                 ),
             textAlign = textAlign,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 

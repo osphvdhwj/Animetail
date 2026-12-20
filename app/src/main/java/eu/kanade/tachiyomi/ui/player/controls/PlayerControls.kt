@@ -17,6 +17,8 @@
 
 package eu.kanade.tachiyomi.ui.player.controls
 
+import eu.kanade.presentation.components.AdaptiveSheet
+
 import android.content.res.Configuration
 import android.text.format.DateUtils
 import androidx.compose.animation.AnimatedVisibility
@@ -66,7 +68,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -1118,7 +1119,7 @@ fun PlayerControls(
     }
 
     if (showLocalQueueSheet) {
-        ModalBottomSheet(onDismissRequest = {
+        AdaptiveSheet(onDismissRequest = {
             showLocalQueueSheet = false
             selectedLocalQueueUris = emptySet()
         }) {

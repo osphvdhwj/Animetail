@@ -6,6 +6,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Book
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Tv
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import eu.kanade.presentation.components.AlertDialog as InWindowAlertDialog
+import eu.kanade.presentation.components.SegmentedPillOption
+import eu.kanade.presentation.components.SegmentedPillSwitcher
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,7 +79,14 @@ internal fun AniListWorkspace(capability: TrackerProviderCapabilities, snapshot:
             TextButton(onClick=actions.refresh) { Text("Refresh") }
         }
         if (!capability.loggedIn) Text("Connect AniList in Tracking settings to view your lists.") else {
-            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { FilterChip(!manga,{manga=false},label={Text("Anime")}); FilterChip(manga,{manga=true},label={Text("Manga")}) }
+            SegmentedPillSwitcher(
+                selectedIndex = if (manga) 1 else 0,
+                options = listOf(
+                    SegmentedPillOption("Anime", Icons.Outlined.Tv),
+                    SegmentedPillOption("Manga", Icons.Outlined.Book),
+                ),
+                onSelect = { manga = it == 1 },
+            )
             OutlinedTextField(query,{query=it},Modifier.fillMaxWidth(),singleLine=true,label={Text("Search loaded list")})
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) {
                 Box { TextButton(onClick={filterOpen=true}) { Text("Status: "+status) }; DropdownMenu(filterOpen,{filterOpen=false}) { listOf("ALL","CURRENT","COMPLETED","PAUSED","DROPPED","PLANNING","REPEATING").forEach { DropdownMenuItem(text={Text(it)},onClick={status=it;filterOpen=false}) } } }
@@ -138,12 +154,12 @@ private fun AniListRemoteSearchDialog(
         }
     }
 
-    AlertDialog(
+    InWindowAlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Search AniList", modifier = Modifier.weight(1f))
-                TextButton(onClick = onDismiss) { Text("Close") }
+                IconButton(onClick = onDismiss) { Icon(Icons.Outlined.Close, contentDescription = "Close") }
             }
         },
         text = {
@@ -207,7 +223,7 @@ private fun AniListRemoteSearchDialog(
         confirmButton = {},
     )
     adding?.let { result ->
-        AlertDialog(
+        InWindowAlertDialog(
             onDismissRequest = { adding = null },
             title = { Text("Add to list") },
             text = {

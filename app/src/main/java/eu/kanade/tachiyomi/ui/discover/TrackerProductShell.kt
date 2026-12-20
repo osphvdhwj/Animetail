@@ -30,6 +30,10 @@ internal fun TrackerProductShell(screenModel: TrackingScreenModel, navigator: Na
     val report by screenModel.trackerSyncReport.collectAsState()
     val importing by screenModel.isImportingTrackerAccounts.collectAsState()
     val aniListScoreFormat by screenModel.aniListScoreFormat.collectAsState()
+    val aniListRefreshing by screenModel.aniListRefreshing.collectAsState()
+    val aniListLastSyncAt by screenModel.aniListLastSyncAt.collectAsState()
+    val aniListSyncError by screenModel.aniListSyncError.collectAsState()
+    val airingSchedule by screenModel.airingSchedule.collectAsState()
     val uriHandler = LocalUriHandler.current
     var page by rememberSaveable { mutableStateOf(TrackerDestination.OVERVIEW) }
     var providerId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -73,7 +77,7 @@ internal fun TrackerProductShell(screenModel: TrackingScreenModel, navigator: Na
                     screenModel.updateOfflineTrackerEntry(id, progress, status, score, targetTrackerIds = setOf(trackerId))
                 },
                 onRetryChange = screenModel::retryTrackerFailure,
-                aniListActions = AniListActions(updateEntry = screenModel::updateAniListEntry, deleteEntry = screenModel::deleteAniListEntry, refresh = screenModel::refreshAniListWorkspace, searchRemote = screenModel::searchAniListRemote, addEntry = screenModel::addAniListEntry, scoreFormat = aniListScoreFormat),
+                aniListActions = AniListActions(updateEntry = screenModel::updateAniListEntry, deleteEntry = screenModel::deleteAniListEntry, refresh = screenModel::refreshAniListWorkspace, searchRemote = screenModel::searchAniListRemote, addEntry = screenModel::addAniListEntry, scoreFormat = aniListScoreFormat, isRefreshing = aniListRefreshing, lastSyncAt = aniListLastSyncAt, syncError = aniListSyncError, airingSchedule = airingSchedule, openTrackingSettings = { navigator.push(SettingsTrackingScreen) }),
                 modifier = Modifier.weight(1f),
             )
             else -> when (page) {

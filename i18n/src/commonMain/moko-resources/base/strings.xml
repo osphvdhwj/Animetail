@@ -1190,4 +1190,6 @@
     <string name="anilist_in_list">In list</string>
     <string name="anilist_add_status_title">Add to list</string>
     <string name="anilist_add_confirm">Add</string>
+    <string name="anilist_sync_error">Couldn't sync AniList</string>
+    <string name="anilist_retry">Retry</string>
 </resources>

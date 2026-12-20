@@ -108,6 +108,13 @@ class TrackingScreenModel(
     private val _aniListScoreFormat = MutableStateFlow("POINT_100")
     val aniListScoreFormat: StateFlow<String> = _aniListScoreFormat.asStateFlow()
 
+    private val _aniListRefreshing = MutableStateFlow(false)
+    val aniListRefreshing: StateFlow<Boolean> = _aniListRefreshing.asStateFlow()
+    private val _aniListLastSyncAt = MutableStateFlow<Long?>(null)
+    val aniListLastSyncAt: StateFlow<Long?> = _aniListLastSyncAt.asStateFlow()
+    private val _aniListSyncError = MutableStateFlow<String?>(null)
+    val aniListSyncError: StateFlow<String?> = _aniListSyncError.asStateFlow()
+
     private val _trackerProviderCapabilities = MutableStateFlow<List<TrackerProviderCapabilities>>(emptyList())
     val trackerProviderCapabilities: StateFlow<List<TrackerProviderCapabilities>> = _trackerProviderCapabilities.asStateFlow()
 
@@ -263,9 +270,24 @@ class TrackingScreenModel(
     }
 
     fun refreshAniListWorkspace() {
+        if (_aniListRefreshing.value) return
         screenModelScope.launch {
-            runCatching { trackerManager.aniList.api.getCurrentUser().mediaListOptions.scoreFormat }.onSuccess { _aniListScoreFormat.value = it }
-            loadTrackerLibrary(importRemoteAccounts = true)
+            _aniListRefreshing.value = true
+            _aniListSyncError.value = null
+            try {
+                _aniListScoreFormat.value = trackerManager.aniList.api.getCurrentUser().mediaListOptions.scoreFormat
+                _trackerProviderCapabilities.value = trackerLibrary.providerCapabilities()
+                val report = trackerLibrary.importConnectedServices(importRemoteAccounts = true)
+                _trackerSyncReport.value = report
+                trackerLibrary.snapshot()
+                report.providerErrors[TrackerManager.ANILIST]?.let { throw IllegalStateException(it) }
+                _aniListLastSyncAt.value = System.currentTimeMillis()
+            } catch (error: Throwable) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                _aniListSyncError.value = error.message?.takeIf { it.isNotBlank() } ?: "Sync failed. Please retry."
+            } finally {
+                _aniListRefreshing.value = false
+            }
         }
     }
 

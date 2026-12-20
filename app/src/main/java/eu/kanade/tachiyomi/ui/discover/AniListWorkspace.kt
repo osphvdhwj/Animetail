@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.discover
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -32,6 +33,10 @@ import eu.kanade.tachiyomi.data.discover.tracking.ProviderTrackingState
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerProviderCapabilities
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import kotlinx.coroutines.delay
+import eu.kanade.tachiyomi.data.track.model.AiringEpisode
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 internal data class AniListActions(
     val updateEntry: (Int, Boolean, String?, Int?, Float?, String?, String?, Boolean?) -> Unit,
@@ -40,6 +45,11 @@ internal data class AniListActions(
     val searchRemote: suspend (query: String, isAnime: Boolean) -> List<AniListSearchResult>,
     val addEntry: (mediaId: Int, isAnime: Boolean, status: String) -> Unit,
     val scoreFormat: String = "POINT_100",
+    val isRefreshing: Boolean = false,
+    val lastSyncAt: Long? = null,
+    val syncError: String? = null,
+    val airingSchedule: List<AiringEpisode> = emptyList(),
+    val openTrackingSettings: () -> Unit = {},
 )
 
 internal data class AniListSearchResult(
@@ -58,7 +68,7 @@ private enum class AniListSort(val label: String) { TITLE("Title A–Z"), SCORE(
 
 @Composable
 internal fun AniListWorkspace(capability: TrackerProviderCapabilities, snapshot: LocalTrackerSnapshot, actions: AniListActions, modifier: Modifier = Modifier) {
-    LaunchedEffect(Unit) { actions.refresh() }
+    LaunchedEffect(capability.loggedIn) { if (capability.loggedIn) actions.refresh() }
     val entries = remember(snapshot.entries) { snapshot.entries.mapNotNull { e -> e.providers.firstOrNull { it.trackerId == TrackerManager.ANILIST }?.let { e to it } } }
     var manga by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
@@ -75,10 +85,39 @@ internal fun AniListWorkspace(capability: TrackerProviderCapabilities, snapshot:
     Column(modifier.fillMaxSize().padding(horizontal=16.dp)) {
         Row(Modifier.fillMaxWidth().padding(vertical=12.dp), verticalAlignment=Alignment.CenterVertically) {
             Text("AniList", style=MaterialTheme.typography.titleLarge, fontWeight=FontWeight.SemiBold, modifier=Modifier.weight(1f))
-            TextButton(onClick={showRemoteSearch=true}) { Text("Add from AniList") }
-            TextButton(onClick=actions.refresh) { Text("Refresh") }
+            if (capability.loggedIn) {
+                TextButton(onClick={showRemoteSearch=true}) { Text("Add from AniList") }
+                TextButton(onClick=actions.refresh, enabled=!actions.isRefreshing) {
+                    if (actions.isRefreshing) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth=2.dp)
+                    else Text("Refresh")
+                }
+            }
         }
-        if (!capability.loggedIn) Text("Connect AniList in Tracking settings to view your lists.") else {
+        val displayedLastSync = actions.lastSyncAt ?: entries.map { it.second.lastSyncedAt }.filter { it > 0L }.maxOrNull()
+        displayedLastSync?.let {
+            Text("Last sync · " + SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()).format(Date(it)), style=MaterialTheme.typography.labelSmall, color=MaterialTheme.colorScheme.onSurfaceVariant, modifier=Modifier.padding(bottom=8.dp))
+        }
+        actions.syncError?.let { error ->
+            Row(Modifier.fillMaxWidth().padding(bottom=8.dp), verticalAlignment=Alignment.CenterVertically) {
+                Text("Couldn't sync AniList: $error", Modifier.weight(1f), color=MaterialTheme.colorScheme.error, style=MaterialTheme.typography.bodySmall)
+                TextButton(onClick=actions.refresh, enabled=!actions.isRefreshing) { Text("Retry") }
+            }
+        }
+        if (!capability.loggedIn) {
+            Column(Modifier.fillMaxWidth().padding(vertical=32.dp), horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Text("Connect AniList to view and manage your lists.", color=MaterialTheme.colorScheme.onSurfaceVariant)
+                Button(onClick=actions.openTrackingSettings) { Text("Connect AniList") }
+            }
+        } else {
+            AniListStats(entries, actions.scoreFormat)
+            if (!manga) {
+                val currentIds = remember(entries) { entries.filter { (entry, provider) -> entry.mediaType != "MANGA" && isAniListCurrent(provider.status) }.map { it.second.remoteId }.toSet() }
+                val upcoming = remember(actions.airingSchedule, currentIds) {
+                    val cutoff = System.currentTimeMillis() / 1000L - 1800L
+                    actions.airingSchedule.filter { it.mediaId in currentIds && it.airingAt >= cutoff }.distinctBy { it.mediaId }.sortedBy { it.airingAt }.take(8)
+                }
+                if (upcoming.isNotEmpty()) AniListAiringSection(upcoming)
+            }
             SegmentedPillSwitcher(
                 selectedIndex = if (manga) 1 else 0,
                 options = listOf(
@@ -285,6 +324,66 @@ private fun AniListEditDialog(entry: LocalTrackerEntry, scoreFormat: String, dis
     },confirmButton={TextButton(onClick={save(status,progress.toIntOrNull()?:0,score,start.takeIf{it.isNotBlank()},end.takeIf{it.isNotBlank()},true.takeIf{private})}) { Text("Save") }},dismissButton={TextButton(onClick=dismiss) { Text("Cancel") }})
     if(confirmDelete) InWindowAlertDialog(onDismissRequest={confirmDelete=false},title={Text("Remove from AniList?")},confirmButton={TextButton(onClick=delete){Text("Remove")}},dismissButton={TextButton(onClick={confirmDelete=false}){Text("Cancel")}})
 }
+private fun isAniListCurrent(status: String): Boolean = status.equals("CURRENT", true) || status.equals("WATCHING", true) || status.equals("READING", true)
+
+@Composable
+private fun AniListStats(entries: List<Pair<LocalTrackerEntry, ProviderTrackingState>>, scoreFormat: String) {
+    val scored = entries.map { it.second.score }.filter { it > 0.0 }
+    val mean100 = scored.takeIf { it.isNotEmpty() }?.average()?.times(10.0)
+    val meanLabel = mean100?.let { value -> when (scoreFormat) {
+        "POINT_10" -> "%.0f".format(value / 10.0)
+        "POINT_10_DECIMAL" -> "%.1f".format(value / 10.0)
+        "POINT_5" -> "%.1f".format(value / 20.0)
+        "POINT_3" -> "%.1f".format(value / 100.0 * 3.0)
+        else -> "%.1f".format(value)
+    } } ?: "—"
+    val anime = entries.filter { it.first.mediaType != "MANGA" }
+    val manga = entries.filter { it.first.mediaType == "MANGA" }
+    val statusCounts = listOf(
+        "Watching" to anime.count { isAniListCurrent(it.second.status) },
+        "Reading" to manga.count { isAniListCurrent(it.second.status) },
+        "Completed" to entries.count { it.second.status.equals("COMPLETED", true) },
+        "On Hold" to entries.count { it.second.status.equals("PAUSED", true) || it.second.status.equals("ON_HOLD", true) },
+        "Dropped" to entries.count { it.second.status.equals("DROPPED", true) },
+        "Planning" to entries.count { it.second.status.equals("PLANNING", true) || it.second.status.equals("PLAN_TO_WATCH", true) || it.second.status.equals("PLAN_TO_READ", true) },
+    )
+    val bucketCount = when (scoreFormat) { "POINT_5" -> 5; "POINT_3" -> 3; else -> 10 }
+    val histogram = List(bucketCount) { 0 }.toMutableList()
+    scored.forEach { score -> histogram[((score / 10.0) * bucketCount).toInt().coerceIn(0, bucketCount - 1)]++ }
+    val maxBucket = histogram.maxOrNull()?.coerceAtLeast(1) ?: 1
+    Column(Modifier.fillMaxWidth().padding(bottom=10.dp), verticalArrangement=Arrangement.spacedBy(6.dp)) {
+        Text("Statistics", style=MaterialTheme.typography.titleSmall, fontWeight=FontWeight.SemiBold)
+        Text("Mean score " + meanLabel + "    Entries " + entries.size + "    Episodes watched " + anime.sumOf { it.second.progress.toInt() } + "    Chapters read " + manga.sumOf { it.second.progress.toInt() }, style=MaterialTheme.typography.bodySmall, color=MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            statusCounts.chunked(3).forEach { group -> Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(2.dp)) {
+                group.forEach { (label, count) -> Text("$label  $count", style=MaterialTheme.typography.labelSmall, color=MaterialTheme.colorScheme.onSurfaceVariant, maxLines=1) }
+            } }
+        }
+        Row(Modifier.fillMaxWidth().height(52.dp), horizontalArrangement=Arrangement.spacedBy(3.dp), verticalAlignment=Alignment.Bottom) {
+            histogram.forEachIndexed { index, count -> Column(Modifier.weight(1f), horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.Bottom) {
+                Box(Modifier.fillMaxWidth().height(36.dp), contentAlignment=Alignment.BottomCenter) { Box(Modifier.fillMaxWidth(0.62f).fillMaxHeight(count.toFloat() / maxBucket).background(MaterialTheme.colorScheme.primary.copy(alpha=0.72f))) }
+                Text((index + 1).toString(), style=MaterialTheme.typography.labelSmall, color=MaterialTheme.colorScheme.onSurfaceVariant)
+            } }
+        }
+    }
+}
+
+@Composable
+private fun AniListAiringSection(episodes: List<AiringEpisode>) {
+    Column(Modifier.fillMaxWidth().padding(bottom=10.dp), verticalArrangement=Arrangement.spacedBy(4.dp)) {
+        Text("Airing", style=MaterialTheme.typography.titleSmall, fontWeight=FontWeight.SemiBold)
+        episodes.forEach { episode -> Row(Modifier.fillMaxWidth().padding(vertical=3.dp), verticalAlignment=Alignment.CenterVertically) {
+            AsyncImage(episode.coverUrl, null, Modifier.size(38.dp, 52.dp))
+            Spacer(Modifier.width(9.dp))
+            Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(2.dp)) {
+                Text(episode.title, style=MaterialTheme.typography.bodySmall, maxLines=1, overflow=TextOverflow.Ellipsis)
+                Text("Episode " + episode.episode, style=MaterialTheme.typography.labelSmall, color=MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(episode.formatCountdown().removePrefix("Ep " + episode.episode + " "), style=MaterialTheme.typography.labelSmall, color=MaterialTheme.colorScheme.onSurfaceVariant)
+        } }
+    }
+}
+
 private fun scoreMax(f:String)=when(f){"POINT_10","POINT_10_DECIMAL"->10f;"POINT_5"->5f;"POINT_3"->3f;else->100f}
 private fun scoreStep(f:String)=if(f=="POINT_10_DECIMAL").5f else 1f
 private fun scoreForFormat(s:Double,f:String)=when(f){"POINT_10","POINT_10_DECIMAL"->(s/10.0).toFloat();"POINT_5"->(s/20.0).toFloat();"POINT_3"->(s/100.0*3.0).toFloat();else->(s*10.0).toFloat()}

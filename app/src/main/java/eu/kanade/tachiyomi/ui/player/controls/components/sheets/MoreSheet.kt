@@ -74,6 +74,7 @@ import eu.kanade.presentation.components.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.combinedClickable
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.appearanceSurface
 import eu.kanade.presentation.player.components.PlayerSheet
 import eu.kanade.tachiyomi.ui.player.ABLoopState
 import eu.kanade.tachiyomi.ui.player.Decoder
@@ -448,7 +449,7 @@ fun MoreSheet(
                     customButtons.forEach { button ->
                         Surface(
                             shape = DS.radiusSmall,
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            color = androidx.compose.ui.graphics.Color.Transparent,
                             modifier = Modifier
                                 .clip(DS.radiusSmall)
                                 .combinedClickable(
@@ -517,7 +518,12 @@ fun TimePickerDialog(
             tonalElevation = DS.elevationMedium,
             modifier = modifier
                 .width(DS.Size.playerMoreDialogWidth)
-                .padding(MaterialTheme.padding.medium),
+                .padding(MaterialTheme.padding.medium)
+                .appearanceSurface(
+                    shape = MaterialTheme.shapes.extraLarge,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    shadowElevation = DS.elevationMedium,
+                ),
         ) {
             Column(
                 modifier = Modifier

@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.appearanceSurface
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.TextButton
 import tachiyomi.presentation.core.i18n.stringResource
@@ -43,10 +44,14 @@ fun PlayerDialog(
     ) {
         Surface(
             shape = DS.radiusBento,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = androidx.compose.ui.graphics.Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
             tonalElevation = DS.Spacing.compact,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().appearanceSurface(
+                shape = DS.radiusBento,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shadowElevation = DS.elevationMedium,
+            ),
         ) {
             Column(modifier = Modifier.padding(DS.Spacing.lg)) {
                 Text(

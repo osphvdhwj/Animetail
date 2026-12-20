@@ -51,7 +51,7 @@ jobs:
       - name: Build release APK
         env:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
-        run: ./gradlew assembleRelease -Penable-updater --stacktrace
+        run: ./gradlew --no-daemon --max-workers=2 assembleRelease -Penable-updater --stacktrace
 
       - name: Prepare APK artifact
         shell: bash

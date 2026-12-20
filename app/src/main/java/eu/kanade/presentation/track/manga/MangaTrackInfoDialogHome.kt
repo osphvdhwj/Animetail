@@ -1,6 +1,5 @@
 package eu.kanade.presentation.track.manga
 
-import androidx.compose.material3.DropdownMenuItem
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -353,7 +352,7 @@ fun TrackInfoItemMenu(
                     expanded = false
                 },
             )
-            DropdownMenuItem(
+            AppDropdownMenuItem(
                 text = { Text(stringResource(MR.strings.action_copy_link)) },
                 onClick = {
                     onCopyLink()
@@ -361,7 +360,7 @@ fun TrackInfoItemMenu(
                 },
             )
             if (onTogglePrivate != null) {
-                DropdownMenuItem(
+                AppDropdownMenuItem(
                     text = {
                         Text(
                             stringResource(
@@ -379,7 +378,7 @@ fun TrackInfoItemMenu(
                     },
                 )
             }
-            DropdownMenuItem(
+            AppDropdownMenuItem(
                 text = { Text(stringResource(MR.strings.action_remove)) },
                 onClick = {
                     onRemoved()

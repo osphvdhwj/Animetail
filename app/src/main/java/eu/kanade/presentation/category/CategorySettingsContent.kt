@@ -85,7 +85,7 @@ fun CategorySettingsContent(
     PreferenceItem(
         item = Preference.PreferenceItem.SwitchPreference(
             preference = libraryPreferences.hideHiddenCategoriesSettings,
-            title = stringResource(MR.strings.pref_category_hide_hidden),
+            title = stringResource(AYMR.strings.pref_category_hide_hidden),
         ),
         highlightKey = null,
     )

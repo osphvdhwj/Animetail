@@ -1,6 +1,5 @@
 ﻿package eu.kanade.presentation.entries.components
 
-import androidx.compose.material3.DropdownMenuItem
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -422,7 +421,7 @@ fun LibraryBottomActionMenu(
                                     },
                                 )
                             }
-                            DropdownMenuItem(
+                            AppDropdownMenuItem(
                                 text = { Text(text = stringResource(MR.strings.action_delete)) },
                                 onClick = {
                                     onDeleteClicked()
@@ -431,7 +430,7 @@ fun LibraryBottomActionMenu(
                             )
                             // SY -->
                             if (onClickResetInfo != null) {
-                                DropdownMenuItem(
+                                AppDropdownMenuItem(
                                     text = { Text(text = stringResource(TLMR.strings.reset_info)) },
                                     onClick = {
                                         onClickResetInfo()

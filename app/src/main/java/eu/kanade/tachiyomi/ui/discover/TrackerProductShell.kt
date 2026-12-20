@@ -123,7 +123,7 @@ private fun TrackerProviderDirectory(providers: List<TrackerProviderCapabilities
             Text("Open a provider workspace. Catalogue and account features depend on the provider's real API capabilities.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         items(providers, key = { it.trackerId }) { item ->
-            Surface(onClick = { onOpen(item.trackerId) }, color = MaterialTheme.colorScheme.surfaceContainer, shape = DS.radiusLarge) {
+            Surface(onClick = { onOpen(item.trackerId) }, color = MaterialTheme.colorScheme.surfaceContainer, shape = DS.radiusHero) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Text(item.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text((if (item.loggedIn) "Connected" else "Not connected") + " · " +

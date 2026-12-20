@@ -101,7 +101,7 @@ fun EntryCompactGridItem(
                         .fillMaxWidth()
                         .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
                     data = coverData,
-                    onImageSuccess = { LibraryCoverPalette.load(coverData.toString(), it.image) },
+                    onImageSuccess = { LibraryCoverPalette.load(coverData.toString(), it.result.image) },
 
 
                 )
@@ -220,7 +220,7 @@ fun EntryComfortableGridItem(
                             .fillMaxWidth()
                             .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
                         data = coverData,
-                        onImageSuccess = { LibraryCoverPalette.load(coverData.toString(), it.image) },
+                        onImageSuccess = { LibraryCoverPalette.load(coverData.toString(), it.result.image) },
 
                     )
                 },
@@ -399,7 +399,7 @@ fun EntryListItem(
                 .fillMaxHeight()
                 .alpha(coverAlpha),
             data = coverData,
-            onImageSuccess = { LibraryCoverPalette.load(coverData.toString(), it.image) },
+            onImageSuccess = { LibraryCoverPalette.load(coverData.toString(), it.result.image) },
         )
         Text(
             text = title,

@@ -41,7 +41,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
@@ -1703,7 +1702,10 @@ object LocalVideoScreen : Screen() {
                         },
                         actions = {
                             IconButton(onClick = {
-                                val ordered = visibleVideos.filter { it.uri.toString() in selectedVideoUris }
+                                val ordered = visibleUris.asSequence()
+                                    .filter { it in selectedVideoUris }
+                                    .mapNotNull { selectedUri -> videos.orEmpty().firstOrNull { it.uri.toString() == selectedUri } }
+                                    .toList()
                                 val first = ordered.firstOrNull()
                                 if (first != null) {
                                     val queue = ordered.map { it.uri }
@@ -3043,7 +3045,7 @@ object LocalVideoScreen : Screen() {
                     } else null,
                 )
                 val visibleMetadata = LocalMediaBrowserCardMetadataPolicy.normalize(metadata, maxItems = 4)
-                if (columns == 1 && visibleMetadata.isNotEmpty()) {
+                if (visibleMetadata.isNotEmpty()) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),

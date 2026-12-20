@@ -52,7 +52,7 @@ internal data class AniListActions(
     val openTrackingSettings: () -> Unit = {},
 )
 
-internal data class AniListSearchResult(
+data class AniListSearchResult(
     val mediaId: Int,
     val title: String,
     val titleEnglish: String?,

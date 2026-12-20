@@ -98,7 +98,7 @@ fun AnimeCompactGridItem(
                         .fillMaxWidth()
                         .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
                     data = coverData,
-                    onCoverLoaded = { _, result -> LibraryCoverPalette.load(coverData.toString(), result.image) },
+                    onCoverLoaded = { _, result -> LibraryCoverPalette.load(coverData.toString(), result.result.image) },
 
 
                 )
@@ -212,7 +212,7 @@ fun AnimeComfortableGridItem(
                             .fillMaxWidth()
                             .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
                         data = coverData,
-                        onCoverLoaded = { _, result -> LibraryCoverPalette.load(coverData.toString(), result.image) },
+                        onCoverLoaded = { _, result -> LibraryCoverPalette.load(coverData.toString(), result.result.image) },
 
                     )
                 },
@@ -377,7 +377,7 @@ fun AnimeListItem(
                 .fillMaxHeight()
                 .alpha(coverAlpha),
             data = coverData,
-            onCoverLoaded = { _, result -> LibraryCoverPalette.load(coverData.toString(), result.image) },
+            onCoverLoaded = { _, result -> LibraryCoverPalette.load(coverData.toString(), result.result.image) },
 
         )
         Text(

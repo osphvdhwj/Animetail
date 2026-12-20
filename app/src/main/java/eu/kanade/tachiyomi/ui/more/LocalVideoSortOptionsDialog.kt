@@ -24,7 +24,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 
 internal enum class LocalVideoSortField { TITLE, DATE, SIZE }
 
-internal enum class LocalVideoViewMode { ALBUM, TREE }
+enum class LocalVideoViewMode { ALBUM, TREE }
 
 internal data class LocalVideoSortSelection(
     val field: LocalVideoSortField,

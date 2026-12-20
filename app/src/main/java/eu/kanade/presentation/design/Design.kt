@@ -1,5 +1,7 @@
 package eu.kanade.presentation.design
 
+import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn

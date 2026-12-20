@@ -367,7 +367,7 @@
   <string name="pref_tracking_sync_enhanced">Sync progress from enhanced trackers</string>
   <string name="pref_smart_sync_tracker">Smart sync seasons</string>
   <string name="pref_smart_sync_tracker_summary">Skip completed items and stop at entry in progress</string>
-  <string name="local_video_sort_view_options">Sort & View Options</string>
+  <string name="local_video_sort_view_options">Sort &amp; View Options</string>
   <string name="local_video_sort_folders">Folders</string>
   <string name="local_video_sort_videos">Videos</string>
   <string name="local_video_sort_title">Title</string>

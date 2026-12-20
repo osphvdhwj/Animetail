@@ -68,6 +68,7 @@ import aniyomi.core.common.torrent.TorrentServerUtils
 import com.hippo.unifile.UniFile
 import dev.zacsweers.metro.Inject
 import eu.kanade.presentation.theme.TachiyomiTheme
+import tachiyomi.presentation.core.components.InWindowOverlayRoot
 import eu.kanade.tachiyomi.animesource.model.ChapterType
 import eu.kanade.tachiyomi.animesource.model.Hoster
 import eu.kanade.tachiyomi.animesource.model.HttpServer
@@ -494,7 +495,8 @@ class PlayerActivity : BaseActivity() {
 
         binding.controls.setContent {
             TachiyomiTheme {
-                PlayerControls(
+                InWindowOverlayRoot {
+                    PlayerControls(
                     viewModel = viewModel,
                     castManager = castManager, // Pass the castManager instance
                     onBackPress = {
@@ -518,6 +520,7 @@ class PlayerActivity : BaseActivity() {
                         }
                     },
                 )
+                }
             }
         }
 

@@ -440,7 +440,7 @@ private fun ChipGroup.setChips(items: List<String>, onAddTag: (List<String>) -> 
             setTint(context.getResourceColor(R.attr.colorAccent))
         }
 
-        setOnClickListener { onAddTag(items) }
+        setOnClickListener { onAddTag(getTextStrings()) }
     }
     addView(addTagChip)
 }

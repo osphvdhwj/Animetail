@@ -16,6 +16,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import tachiyomi.i18n.MR
@@ -39,6 +40,11 @@ internal data class LocalVideoSortSelection(
     }
 
     companion object {
+        val Saver: Saver<LocalVideoSortSelection, String> = Saver(
+            save = { it.toPreferenceValue() },
+            restore = { fromPreference(it, "title_asc") },
+        )
+
         fun fromPreference(value: String, fallback: String): LocalVideoSortSelection {
             val selected = value.ifBlank { fallback }
             val parts = selected.lowercase().split('_')

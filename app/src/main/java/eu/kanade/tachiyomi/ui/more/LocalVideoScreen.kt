@@ -635,7 +635,7 @@ object LocalVideoScreen : Screen() {
                     ?: LocalVideoSortOrder.RECENT,
             )
         }
-        var folderSort by rememberSaveable {
+        var folderSort by rememberSaveable(stateSaver = LocalVideoSortSelection.Saver) {
             mutableStateOf(
                 LocalVideoSortSelection.fromPreference(
                     playerPreferences.localVideoFolderSortOrder().get(),
@@ -643,7 +643,7 @@ object LocalVideoScreen : Screen() {
                 ),
             )
         }
-        var videoSort by rememberSaveable {
+        var videoSort by rememberSaveable(stateSaver = LocalVideoSortSelection.Saver) {
             mutableStateOf(
                 LocalVideoSortSelection.fromPreference(
                     playerPreferences.localVideoVideoSortOrder().get(),

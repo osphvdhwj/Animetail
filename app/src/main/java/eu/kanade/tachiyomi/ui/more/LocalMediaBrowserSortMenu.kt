@@ -3,8 +3,8 @@ package eu.kanade.tachiyomi.ui.more
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Sort
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import eu.kanade.presentation.components.DropdownMenu
+import eu.kanade.presentation.components.AppDropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,11 +34,11 @@ internal fun LocalMediaBrowserSortMenu(
         DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
             LocalVideoSortOrder.entries.forEach { order ->
                 val selected = LocalMediaBrowserSortPolicy.isSelectedOrder(order.key, selectedOrder.key)
-                DropdownMenuItem(
+                AppDropdownMenuItem(
                     text = {
                         Text(
                             text = order.label,
-                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     },
                     trailingIcon = if (selected) {

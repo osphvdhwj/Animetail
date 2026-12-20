@@ -4,23 +4,31 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowRight
 import androidx.compose.material.icons.outlined.RadioButtonChecked
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuItem as ComposeDropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.appearanceSurface
 import tachiyomi.presentation.core.design.bouncyPress
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -36,14 +44,56 @@ fun DropdownMenu(
     properties: PopupProperties = PopupProperties(focusable = true),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val menuShape = DS.radiusMedium
     ComposeDropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = modifier,
+        modifier = modifier
+            .appearanceSurface(
+                shape = menuShape,
+                containerColor = DS.Surface.raised(),
+                borderColor = DS.Surface.outline(),
+                borderWidth = DS.strokeHairline,
+                shadowElevation = DS.elevationLow,
+            )
+            .heightIn(max = 360.dp),
         offset = offset,
         scrollState = scrollState,
         properties = properties,
-        content = content,
+        shape = menuShape,
+        containerColor = Color.Transparent,
+        tonalElevation = DS.elevationNone,
+        shadowElevation = DS.elevationNone,
+    ) {
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+            content()
+        }
+    }
+}
+
+
+@Composable
+fun AppDropdownMenuItem(
+    text: @Composable () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true,
+) {
+    ComposeDropdownMenuItem(
+        modifier = modifier.bouncyPress(enabled = enabled),
+        text = text,
+        onClick = onClick,
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
+        enabled = enabled,
+        contentPadding = PaddingValues(horizontal = DS.Spacing.md, vertical = DS.Spacing.xs),
+        colors = MenuDefaults.itemColors(
+            textColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            leadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            trailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
     )
 }
 
@@ -54,8 +104,8 @@ fun RadioMenuItem(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    DropdownMenuItem(
-        modifier = modifier.bouncyPress(),
+    AppDropdownMenuItem(
+        modifier = modifier,
         text = text,
         onClick = onClick,
         trailingIcon = {
@@ -85,8 +135,8 @@ fun NestedMenuItem(
     val closeMenu = { nestedExpanded = false }
 
     Box {
-        DropdownMenuItem(
-            modifier = modifier.bouncyPress(),
+        AppDropdownMenuItem(
+            modifier = modifier,
             text = text,
             onClick = { nestedExpanded = true },
             trailingIcon = {

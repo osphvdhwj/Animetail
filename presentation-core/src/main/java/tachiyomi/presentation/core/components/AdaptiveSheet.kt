@@ -213,7 +213,9 @@ fun AdaptiveSheet(
                         onBack = internalOnDismissRequest,
                     )
                     Column(
-                        modifier = Modifier.navigationBarsPadding(),
+                        modifier = Modifier
+                            .navigationBarsPadding()
+                            .padding(bottom = DS.Spacing.sm),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         if (enableImplicitDismiss) {

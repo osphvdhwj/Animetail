@@ -35,7 +35,7 @@ import androidx.compose.material.icons.outlined.EditCalendar
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.NewLabel
 import androidx.compose.material.icons.outlined.RemoveDone
-import androidx.compose.material3.DropdownMenuItem
+import eu.kanade.presentation.components.AppDropdownMenuItem
 import eu.kanade.presentation.components.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -412,7 +412,7 @@ fun LibraryBottomActionMenu(
                             onDismissRequest = { overflowExpanded = false },
                         ) {
                             if (onMigrateClicked != null) {
-                                DropdownMenuItem(
+                                AppDropdownMenuItem(
                                     text = { Text(text = stringResource(MR.strings.action_migrate)) },
                                     onClick = {
                                         onMigrateClicked()

@@ -3,6 +3,9 @@
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -57,10 +60,17 @@ fun TabbedDialog(
         modifier = modifier,
         onDismissRequest = onDismissRequest,
     ) {
-        val scope = rememberCoroutineScope()
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val minSheetHeight = maxHeight * 0.4f
+            val maxSheetHeight = maxHeight * 0.8f
+            val scope = rememberCoroutineScope()
 
-        Column {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = minSheetHeight, max = maxSheetHeight),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                 PrimaryTabRow(
                     modifier = Modifier.weight(1f),
                     selectedTabIndex = pagerState.currentPage,
@@ -85,12 +95,16 @@ fun TabbedDialog(
                 MoreMenu(onOverflowMenuClicked, tabOverflowMenuContent, overflowIcon)
             }
 
-            HorizontalPager(
-                modifier = Modifier.animateContentSize(animationSpec = DS.Motion.emphasized()),
-                state = pagerState,
-                verticalAlignment = Alignment.Top,
-                pageContent = { page -> content(page) },
-            )
+                HorizontalPager(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .animateContentSize(animationSpec = DS.Motion.emphasized()),
+                    state = pagerState,
+                    verticalAlignment = Alignment.Top,
+                    pageContent = { page -> content(page) },
+                )
+            }
         }
     }
 }

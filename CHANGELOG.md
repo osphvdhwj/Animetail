@@ -12,6 +12,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Other
+- Tracker: added a provider-by-provider rebuild research and architecture baseline covering the seven core destinations, independent provider workspaces, API capability boundaries, offline-first contracts and implementation phases.
+
 ### Added
 - Library: play/read card icons now use the loaded thumbnail's vibrant/dominant palette color with a luminance-based black/white glyph; missing or failed covers retain the theme primary-container color.
 

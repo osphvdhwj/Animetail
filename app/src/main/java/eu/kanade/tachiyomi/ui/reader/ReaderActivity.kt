@@ -95,6 +95,7 @@ import eu.kanade.tachiyomi.util.system.readerBackgroundColor
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.view.setComposeContent
+import eu.kanade.tachiyomi.util.view.setComposeContentWithOverlayHost
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.delay
@@ -389,7 +390,7 @@ class ReaderActivity : BaseActivity() {
             }
         }
 
-        binding.dialogRoot.setComposeContent {
+        binding.dialogRoot.setComposeContentWithOverlayHost {
             val state by viewModel.state.collectAsState()
             val settingsViewModel = remember {
                 ReaderSettingsViewModel(

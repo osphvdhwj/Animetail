@@ -88,7 +88,7 @@ fun AppDropdownMenuItem(
         leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,
         enabled = enabled,
-        contentPadding = PaddingValues(horizontal = DS.Spacing.md, vertical = DS.Spacing.xs),
+        contentPadding = PaddingValues(horizontal = DS.Spacing.md, vertical = DS.Spacing.listItemVertical),
         colors = MenuDefaults.itemColors(
             textColor = MaterialTheme.colorScheme.onSurfaceVariant,
             leadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,

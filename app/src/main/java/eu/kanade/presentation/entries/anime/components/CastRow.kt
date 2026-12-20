@@ -100,9 +100,8 @@ fun CastRow(
                     .scale(scale)
                     .animateItem()
                     .border(
-                        width = DS.strokeMedium,
+                        width = DS.strokeHairline,
                         color = MaterialTheme.colorScheme.outlineVariant,
-                        ),
                         shape = entryDetailsCornerShape(),
                     )
                     .clickable(

@@ -20,6 +20,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.appearanceSurface
+import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderBottomButton
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
@@ -56,8 +58,12 @@ fun BottomReaderBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(DS.radiusPill)
-                .background(backgroundColor, DS.radiusPill)
+                .appearanceSurface(
+                    shape = DS.radiusPill,
+                    containerColor = backgroundColor,
+                    borderWidth = DS.strokeNone,
+                    category = AppearanceSurfaceCategory.CONTROL,
+                )
                 .padding(horizontal = DS.Spacing.sm, vertical = DS.Spacing.xs),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,

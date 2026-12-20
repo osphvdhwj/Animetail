@@ -5,12 +5,15 @@ import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
+import cafe.adriel.voyager.navigator.currentOrThrow
 import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import cafe.adriel.voyager.navigator.tab.TabOptions
 import dev.zacsweers.metrox.viewmodel.metroViewModel
@@ -24,6 +27,9 @@ import eu.kanade.tachiyomi.ui.library.manga.MangaLibraryViewModel
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.i18n.stringResource
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.receiveAsFlow
 
 enum class LibraryMediaType {
     ANIME,
@@ -50,7 +56,7 @@ data object LibraryTab : Tab {
         }
 
     override suspend fun onReselect(navigator: Navigator) {
-        AnimeLibraryTab.onReselect(navigator)
+        reselectEvent.send(Unit)
     }
 
     @Composable
@@ -58,7 +64,17 @@ data object LibraryTab : Tab {
 
     @Composable
     override fun Content() {
+        val navigator = LocalNavigator.currentOrThrow
         var selectedMediaType by rememberSaveable { mutableStateOf(LibraryMediaType.ANIME) }
+
+        LaunchedEffect(Unit) {
+            reselectEvent.receiveAsFlow().collectLatest {
+                when (selectedMediaType) {
+                    LibraryMediaType.ANIME -> AnimeLibraryTab.onReselect(navigator)
+                    LibraryMediaType.MANGA -> MangaLibraryTab.onReselect(navigator)
+                }
+            }
+        }
 
         val animeViewModel = metroViewModel<AnimeLibraryViewModel>()
         val animeState by animeViewModel.state.collectAsStateWithLifecycle()
@@ -96,6 +112,8 @@ data object LibraryTab : Tab {
             MangaLibraryTab.MangaLibraryScreen(mediaSwitcher = mediaSwitcher)
         }
     }
+
+    private val reselectEvent = Channel<Unit>(Channel.CONFLATED)
 
     suspend fun search(query: String) {
         AnimeLibraryTab.search(query)

@@ -117,7 +117,6 @@ object SettingsAppearanceScreen : SearchableSettings {
                         true
                     },
                 ),
-                Preference.PreferenceItem.SwitchPreference(preference = uiPreferences.blurApplyNavigation, title = stringResource(MR.strings.pref_blur_apply_nav)),
                 Preference.PreferenceItem.SwitchPreference(preference = uiPreferences.blurApplyTopBar, title = stringResource(MR.strings.pref_blur_apply_topbar)),
                 Preference.PreferenceItem.SwitchPreference(preference = uiPreferences.blurApplyCards, title = stringResource(MR.strings.pref_blur_apply_cards)),
                 Preference.PreferenceItem.SwitchPreference(preference = uiPreferences.blurApplyControls, title = stringResource(MR.strings.pref_blur_apply_controls)),
@@ -193,6 +192,7 @@ object SettingsAppearanceScreen : SearchableSettings {
                         true
                     },
                 ),
+                Preference.PreferenceItem.SwitchPreference(preference = uiPreferences.blurApplyNavigation, title = stringResource(MR.strings.pref_blur_apply_nav)),
             ),
         )
     }

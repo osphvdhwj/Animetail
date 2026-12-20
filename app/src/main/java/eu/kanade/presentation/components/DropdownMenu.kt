@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowRight
@@ -17,12 +20,24 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -33,6 +48,8 @@ import tachiyomi.presentation.core.design.bouncyPress
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import androidx.compose.material3.DropdownMenu as ComposeDropdownMenu
+import tachiyomi.presentation.core.components.InWindowOverlay
+import tachiyomi.presentation.core.components.LocalInWindowOverlayHost
 
 @Composable
 fun DropdownMenu(
@@ -45,28 +62,83 @@ fun DropdownMenu(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val menuShape = DS.radiusMedium
-    ComposeDropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismissRequest,
-        modifier = modifier
-            .appearanceSurface(
-                shape = menuShape,
-                containerColor = DS.Surface.raised(),
-                borderColor = DS.Surface.outline(),
-                borderWidth = DS.strokeHairline,
-                shadowElevation = DS.elevationLow,
-            )
-            .heightIn(max = 360.dp),
-        offset = offset,
-        scrollState = scrollState,
-        properties = properties,
-        shape = menuShape,
-        containerColor = Color.Transparent,
-        tonalElevation = DS.elevationNone,
-        shadowElevation = DS.elevationNone,
-    ) {
-        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
-            content()
+    val host = LocalInWindowOverlayHost.current
+    if (host == null) {
+        ComposeDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = onDismissRequest,
+            modifier = modifier
+                .appearanceSurface(
+                    shape = menuShape,
+                    containerColor = DS.Surface.raised(),
+                    borderColor = DS.Surface.outline(),
+                    borderWidth = DS.strokeHairline,
+                    shadowElevation = DS.elevationLow,
+                )
+                .heightIn(max = 360.dp),
+            offset = offset,
+            scrollState = scrollState,
+            properties = properties,
+            shape = menuShape,
+            containerColor = Color.Transparent,
+            tonalElevation = DS.elevationNone,
+            shadowElevation = DS.elevationNone,
+        ) {
+            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+                content()
+            }
+        }
+    } else {
+        var anchorBounds by remember { mutableStateOf<Rect?>(null) }
+        var menuSize by remember { mutableStateOf(IntSize.Zero) }
+        val density = LocalDensity.current
+        val configuration = LocalConfiguration.current
+        val screenWidth = with(density) { configuration.screenWidthDp.dp.roundToPx() }
+        val screenHeight = with(density) { configuration.screenHeightDp.dp.roundToPx() }
+        Box(
+            modifier = Modifier.onGloballyPositioned { coordinates ->
+                anchorBounds = coordinates.parentLayoutCoordinates?.boundsInWindow() ?: coordinates.boundsInWindow()
+            },
+        )
+        if (expanded && anchorBounds != null) {
+            val bounds = anchorBounds!!
+            val dx = with(density) { offset.x.roundToPx() }
+            val dy = with(density) { offset.y.roundToPx() }
+            val menuX = (bounds.left.roundToInt() + dx).coerceIn(0, (screenWidth - menuSize.width).coerceAtLeast(0))
+            val belowY = bounds.bottom.roundToInt() + dy
+            val menuY = if (belowY + menuSize.height <= screenHeight) {
+                belowY.coerceAtLeast(0)
+            } else {
+                (bounds.top.roundToInt() - menuSize.height + dy).coerceAtLeast(0)
+            }
+            InWindowOverlay(
+                visible = true,
+                onDismissRequest = onDismissRequest,
+                dimAmount = 0f,
+                consumeBack = true,
+                dismissOnScrimClick = true,
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    Column(
+                        modifier = modifier
+                            .offset { IntOffset(menuX, menuY) }
+                            .onSizeChanged { menuSize = it }
+                            .appearanceSurface(
+                                shape = menuShape,
+                                containerColor = DS.Surface.raised(),
+                                borderColor = DS.Surface.outline(),
+                                borderWidth = DS.strokeHairline,
+                                shadowElevation = DS.elevationLow,
+                            )
+                            .heightIn(max = 360.dp)
+                            .verticalScroll(scrollState),
+                    ) {
+                        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+                            content()
+                        }
+                    }
+                }
+            }
         }
     }
 }

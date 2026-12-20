@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import tachiyomi.presentation.core.components.InWindowOverlay
+import tachiyomi.presentation.core.components.LocalInWindowOverlayHost
 import cafe.adriel.voyager.core.annotation.InternalVoyagerApi
 import cafe.adriel.voyager.core.lifecycle.DisposableEffectIgnoringConfiguration
 import cafe.adriel.voyager.core.screen.Screen
@@ -74,10 +76,7 @@ fun AdaptiveSheet(
 ) {
     val isTabletUi = isTabletUi()
 
-    Dialog(
-        onDismissRequest = onDismissRequest,
-        properties = dialogProperties,
-    ) {
+    val sheetContent: @Composable () -> Unit = {
         AdaptiveSheetImpl(
             modifier = modifier,
             isTabletUi = isTabletUi,
@@ -85,6 +84,23 @@ fun AdaptiveSheet(
             onDismissRequest = onDismissRequest,
         ) {
             content()
+        }
+    }
+    if (LocalInWindowOverlayHost.current != null) {
+        InWindowOverlay(
+            visible = true,
+            onDismissRequest = onDismissRequest,
+            consumeBack = enableImplicitDismiss,
+            dismissOnScrimClick = enableImplicitDismiss,
+        ) {
+            sheetContent()
+        }
+    } else {
+        Dialog(
+            onDismissRequest = onDismissRequest,
+            properties = dialogProperties,
+        ) {
+            sheetContent()
         }
     }
 }

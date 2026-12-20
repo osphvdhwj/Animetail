@@ -154,7 +154,7 @@ private fun DownloadedOnlyModeBanner(modifier: Modifier = Modifier) {
                 borderColor = DownloadedOnlyBannerBackgroundColor,
                 borderWidth = DS.strokeNone,
                 shadowElevation = DS.elevationNone,
-            category = AppearanceSurfaceCategory.TOP_BAR,
+                category = AppearanceSurfaceCategory.TOP_BAR,
             )
             .fillMaxWidth()
             .padding(DS.Spacing.xs)
@@ -177,7 +177,7 @@ private fun IncognitoModeBanner(modifier: Modifier = Modifier) {
                 borderColor = IncognitoModeBannerBackgroundColor,
                 borderWidth = DS.strokeNone,
                 shadowElevation = DS.elevationNone,
-            category = AppearanceSurfaceCategory.TOP_BAR,
+                category = AppearanceSurfaceCategory.TOP_BAR,
             )
             .fillMaxWidth()
             .padding(DS.Spacing.xs)
@@ -200,7 +200,7 @@ private fun IndexingDownloadBanner(modifier: Modifier = Modifier) {
                 borderColor = IndexingBannerBackgroundColor,
                 borderWidth = DS.strokeNone,
                 shadowElevation = DS.elevationNone,
-            category = AppearanceSurfaceCategory.TOP_BAR,
+                category = AppearanceSurfaceCategory.TOP_BAR,
             )
             .fillMaxWidth()
             .padding(DS.Spacing.sm)

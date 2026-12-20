@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.entries.components
 
+import androidx.compose.material3.DropdownMenuItem
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically

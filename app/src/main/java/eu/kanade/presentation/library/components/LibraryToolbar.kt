@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.library.components
 
+import androidx.compose.foundation.layout.padding
+
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons

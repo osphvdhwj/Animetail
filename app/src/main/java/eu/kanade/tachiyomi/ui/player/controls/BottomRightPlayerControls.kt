@@ -17,8 +17,9 @@
 
 package eu.kanade.tachiyomi.ui.player.controls
 
+import tachiyomi.presentation.core.i18n.stringResource
+
 import eu.kanade.presentation.design.DS
-import dev.icerock.moko.resources.compose.stringResource
 import tachiyomi.i18n.MR
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally

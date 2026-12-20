@@ -1,5 +1,9 @@
 ﻿package eu.kanade.tachiyomi.ui.download.manga
 
+import androidx.compose.material.icons.outlined.Download
+
+import androidx.compose.ui.unit.dp
+
 import android.view.LayoutInflater
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues

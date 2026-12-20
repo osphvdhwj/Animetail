@@ -1,5 +1,7 @@
 package eu.kanade.presentation.more
 
+import tachiyomi.i18n.tail.TLMR
+
 import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets

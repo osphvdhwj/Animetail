@@ -1,5 +1,9 @@
 ﻿package eu.kanade.presentation.browse.anime
 
+import androidx.compose.runtime.saveable.rememberSaveable
+
+import androidx.compose.material.icons.Icons
+
 import androidx.compose.foundation.clickable
 import eu.kanade.presentation.design.bouncyClickable
 
@@ -10,12 +14,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.AlertDialog

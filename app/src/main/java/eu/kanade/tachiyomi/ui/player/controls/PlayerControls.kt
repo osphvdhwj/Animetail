@@ -17,6 +17,10 @@
 
 package eu.kanade.tachiyomi.ui.player.controls
 
+import dev.chrisbanes.haze.hazeSource
+
+import tachiyomi.presentation.core.design.LocalHazeState
+
 import eu.kanade.presentation.components.AdaptiveSheet
 
 import android.content.res.Configuration

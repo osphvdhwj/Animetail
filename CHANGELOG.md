@@ -29,6 +29,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 
 ### Fixed
+- CI: locate release APKs recursively under the actual Gradle variant output directory before packaging the test artifact.
 - CI: run Kotlin compilation in the Gradle process with a 5 GiB heap, disable parallel project execution, and cap Gradle workers to reduce compiler memory exhaustion.
 - Build: split the Tracker product shell into smaller Compose functions to prevent Kotlin backend heap exhaustion during release compilation.
 - Build: repaired Kotlin compile failures in filter propagation, browse source imports, category drag-handle scope import, duplicate AppBar shape import, navigation padding overload, and player queue accessibility labels.

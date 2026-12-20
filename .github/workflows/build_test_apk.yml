@@ -58,16 +58,21 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p release_apk
-          APK_PATH="$(find app/build/outputs/apk/release -type f -name '*.apk' -print -quit)"
-          test -n "$APK_PATH" || { echo "::error::No APK was produced"; exit 1; }
-          cp "$APK_PATH" release_apk/Animetail-arm64-v8a-test.apk
-          sha256sum release_apk/Animetail-arm64-v8a-test.apk > release_apk/SHA256SUMS.txt
+          APK_PATH="$(find app/build/outputs/apk -type f -name '*.apk' -print | sort | head -n 1)"
+          if [[ -z "$APK_PATH" ]]; then
+            echo "::error::No APK was produced under app/build/outputs/apk"
+            find app/build/outputs -maxdepth 5 -type f -print || true
+            exit 1
+          fi
+          cp "$APK_PATH" release_apk/Aniyomi-Plus-arm64-v8a-test.apk
+          sha256sum release_apk/Aniyomi-Plus-arm64-v8a-test.apk > release_apk/SHA256SUMS.txt
+          echo "Selected APK: $APK_PATH"
           ls -lh release_apk/
 
       - name: Upload installable test APK
         uses: actions/upload-artifact@v4
         with:
-          name: Animetail-arm64-v8a-test-${{ github.sha }}
+          name: Aniyomi-Plus-arm64-v8a-test-${{ github.sha }}
           path: release_apk/*
           if-no-files-found: error
           retention-days: 30

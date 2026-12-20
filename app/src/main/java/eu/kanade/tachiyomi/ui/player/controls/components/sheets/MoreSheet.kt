@@ -449,7 +449,7 @@ fun MoreSheet(
                     customButtons.forEach { button ->
                         Surface(
                             shape = DS.radiusSmall,
-                            color = androidx.compose.ui.graphics.Color.Transparent,
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
                             modifier = Modifier
                                 .clip(DS.radiusSmall)
                                 .combinedClickable(
@@ -514,7 +514,7 @@ fun TimePickerDialog(
     ) {
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = androidx.compose.ui.graphics.Color.Transparent,
             tonalElevation = DS.elevationMedium,
             modifier = modifier
                 .width(DS.Size.playerMoreDialogWidth)

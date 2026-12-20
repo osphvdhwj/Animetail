@@ -26,6 +26,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - History: record Anime playback and local video recents only after MPV confirms playback has started; opening a file or a failed launch no longer counts as played.
 
 ### Changed
+- UI: migrated shared AdaptiveSheet, AppAlertDialog, Dialog/BasicAlertDialog wrappers and shared DropdownMenu to in-window overlays; activity roots now place the overlay host after a full-root Haze source. Dialog and menu public call signatures remain compatible for migrated call sites.
 - Entry Details: boxed info, action, description, character, related, episode and chapter sections with `entryDetailsSection()` using the centralized corner token; inactive actions now use neutral on-surface-variant colors.
 - Browse/Sources: neutral flat source rows, neutral group headers, removed card gaps, neutral tab/pill styling.
 - Download queue: compact flat neutral header, removed divider, SegmentedPillSwitcher tabs, standard empty state.
@@ -81,7 +82,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Player: add an explicit local-file intent and initialize local playback independently of network-stream sessions.
 
 ### Known limitations
-- Appearance blur: backdrop blur (Haze) does not apply to dialogs, which open in separate Android windows and cannot sample the underlying activity content. Dialogs retain their existing translucent appearance. Revisit with a different dialog-composition strategy in a future release.
+- Appearance blur: same-window app overlays (sheets, alert dialogs, dialogs and shared dropdown menus) can sample the activity's Haze source. Third-party/system windows and native Android/SurfaceView media layers are outside the Compose source and retain their native/translucent behavior.
 
 ### Removed
 - Remove the unused Diegopyl `torrentserver-aniyomi` dependency; retain the Secozzi TorrServer implementation.

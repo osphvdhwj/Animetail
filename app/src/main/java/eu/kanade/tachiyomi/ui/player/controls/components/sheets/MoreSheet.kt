@@ -70,7 +70,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
+import eu.kanade.presentation.components.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.combinedClickable
 import eu.kanade.presentation.design.DS

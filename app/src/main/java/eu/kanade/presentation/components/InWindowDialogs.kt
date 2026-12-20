@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import tachiyomi.presentation.core.components.material.AlertDialogContent
+import androidx.compose.material3.AlertDialog as ComposeAlertDialog
 import androidx.compose.material3.BasicAlertDialog as ComposeBasicAlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -110,54 +111,66 @@ fun AlertDialog(
     tonalElevation: Dp = 0.dp,
     properties: DialogProperties = DialogProperties(),
 ) {
-    BasicAlertDialog(
-        onDismissRequest = onDismissRequest,
-        modifier = Modifier,
-        properties = properties,
-    ) {
-        Surface(
-            modifier = modifier
-                .widthIn(min = 280.dp, max = DS.Size.dialogMaxWidth)
-                .appearanceSurface(
-                    shape = shape,
-                    containerColor = containerColor,
-                    accentTint = MaterialTheme.colorScheme.primary,
-                    borderColor = DS.Surface.outline(),
-                    borderWidth = DS.strokeNone,
-                    shadowElevation = DS.elevationMedium,
-                ),
+    if (LocalInWindowOverlayHost.current == null) {
+        ComposeAlertDialog(
+            onDismissRequest = onDismissRequest,
+            confirmButton = confirmButton,
+            modifier = modifier,
+            dismissButton = dismissButton,
+            icon = icon,
+            title = title,
+            text = text,
             shape = shape,
-            color = Color.Transparent,
-            contentColor = titleContentColor,
+            containerColor = containerColor,
+            iconContentColor = iconContentColor,
+            titleContentColor = titleContentColor,
+            textContentColor = textContentColor,
             tonalElevation = tonalElevation,
+            properties = properties,
+        )
+    } else {
+        BasicAlertDialog(
+            onDismissRequest = onDismissRequest,
+            properties = properties,
         ) {
-            AlertDialogContent(
-                icon = icon?.let { slot ->
-                    @Composable {
-                        CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides iconContentColor) {
-                            slot()
+            Surface(
+                modifier = modifier
+                    .widthIn(min = 280.dp, max = DS.Size.dialogMaxWidth)
+                    .appearanceSurface(
+                        shape = shape,
+                        containerColor = containerColor,
+                        accentTint = MaterialTheme.colorScheme.primary,
+                        borderColor = DS.Surface.outline(),
+                        borderWidth = DS.strokeNone,
+                        shadowElevation = DS.elevationMedium,
+                    ),
+                shape = shape,
+                color = Color.Transparent,
+                contentColor = titleContentColor,
+                tonalElevation = tonalElevation,
+            ) {
+                AlertDialogContent(
+                    icon = icon,
+                    title = title,
+                    text = text?.let { slot ->
+                        @Composable {
+                            CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides textContentColor) {
+                                slot()
+                            }
                         }
-                    }
-                },
-                title = title,
-                text = text?.let { slot ->
-                    @Composable {
-                        CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides textContentColor) {
-                            slot()
+                    } ?: {},
+                    buttons = {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm, Alignment.End),
+                            verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+                        ) {
+                            dismissButton?.invoke()
+                            confirmButton()
                         }
-                    }
-                } ?: {},
-                buttons = {
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm, Alignment.End),
-                        verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
-                    ) {
-                        dismissButton?.invoke()
-                        confirmButton()
-                    }
-                },
-            )
+                    },
+                )
+            }
         }
     }
 }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -60,9 +61,11 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.ToggleableState
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -195,8 +198,8 @@ fun CheckboxItem(
         },
         onClick = onClick,
         rowSemantics = Modifier.semantics {
-            role = Role.Checkbox
-            toggleableState = ToggleableState(checked)
+            this.role = Role.Checkbox
+            this.toggleableState = ToggleableState(checked)
         },
     )
 }
@@ -217,8 +220,8 @@ fun RadioItem(
         },
         onClick = onClick,
         rowSemantics = Modifier.semantics {
-            role = Role.RadioButton
-            selected = selected
+            this.role = Role.RadioButton
+            this.selected = selected
         },
     )
 }
@@ -649,13 +652,13 @@ private fun BaseSettingsItem(
     rowSemantics: Modifier = Modifier,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
+        val baseModifier: Modifier = Modifier
+            .bouncyClickable(shape = DS.radiusSmall, onClick = onClick)
+            .fillMaxWidth()
+            .padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = SettingsItemsPaddings.Vertical)
+            .heightIn(min = DS.Size.touchTarget)
         Row(
-            modifier = Modifier
-                .bouncyClickable(shape = DS.radiusSmall, onClick = onClick)
-                .fillMaxWidth()
-                .padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = SettingsItemsPaddings.Vertical)
-                .heightIn(min = DS.Size.touchTarget)
-                .then(rowSemantics),
+            modifier = baseModifier.then(rowSemantics),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(DS.Spacing.lg),
         ) {

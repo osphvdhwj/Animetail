@@ -6,10 +6,10 @@ import dev.zacsweers.metro.SingleIn
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 
-@Inject
-@SingleIn(AppScope::class)
 enum class DownloadQueueSort { ADDED_TIME, TITLE, SIZE, PROGRESS }
 
+@Inject
+@SingleIn(AppScope::class)
 class DownloadPreferences(
     private val preferenceStore: PreferenceStore,
 ) {

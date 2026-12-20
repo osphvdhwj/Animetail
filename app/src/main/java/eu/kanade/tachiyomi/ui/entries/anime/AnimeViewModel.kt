@@ -31,6 +31,7 @@ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import eu.kanade.core.util.addOrRemove
 import eu.kanade.core.util.insertSeparators
+import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.entries.anime.interactor.SetAnimeViewerFlags
 import eu.kanade.domain.entries.anime.interactor.SyncRelatedAnimeWithSource
 import eu.kanade.domain.entries.anime.interactor.UpdateAnime
@@ -155,6 +156,7 @@ import androidx.compose.runtime.State as RuntimeState
 @AssistedInject
 class AnimeViewModel(
     private val context: Context,
+    private val basePreferences: BasePreferences,
     @Assisted private val animeId: Long,
     @Assisted private val isFromSource: Boolean,
     private val downloadPreferences: DownloadPreferences,
@@ -278,6 +280,14 @@ class AnimeViewModel(
 
     init {
         viewModelScope.launchIO {
+            basePreferences.downloadedOnly.changes()
+                .distinctUntilChanged()
+                .collectLatest { downloadedOnly ->
+                    updateSuccessState { it.copy(downloadedOnly = downloadedOnly) }
+                }
+        }
+
+        viewModelScope.launchIO {
             combine<
                 Triple<Anime, List<Episode>, List<SeasonAnime>>,
                 Unit,
@@ -354,6 +364,7 @@ class AnimeViewModel(
                     isFromSource = isFromSource,
                     episodes = episodes,
                     seasons = seasons,
+                    downloadedOnly = basePreferences.downloadedOnly.get(),
                     isRefreshingData = needRefreshInfo || needRefreshEpisode || needRefreshSeason,
                     dialog = null,
                 )
@@ -1978,6 +1989,7 @@ class AnimeViewModel(
             val isFromSource: Boolean,
             val episodes: List<EpisodeList.Item>,
             val seasons: List<AnimeSeasonItem>,
+            val downloadedOnly: Boolean = false,
             val excludedScanlators: Set<String> = emptySet(),
             val trackingCount: Int = 0,
             val hasLoggedInTrackers: Boolean = false,
@@ -2010,7 +2022,7 @@ class AnimeViewModel(
         ) : State {
 
             val processedSeasons by lazy {
-                seasons.applySeasonFilters(anime).toList()
+                seasons.applySeasonFilters(anime, downloadedOnly).toList()
             }
 
             // KMK -->
@@ -2028,7 +2040,7 @@ class AnimeViewModel(
             // KMK <--
 
             val processedEpisodes by lazy {
-                episodes.applyFilters(anime).toList()
+                episodes.applyFilters(anime, downloadedOnly).toList()
             }
 
             val episodeListItems by lazy {
@@ -2078,10 +2090,13 @@ class AnimeViewModel(
              * Applies the view filters to the list of episodes obtained from the database.
              * @return an observable of the list of episodes filtered and sorted.
              */
-            private fun List<EpisodeList.Item>.applyFilters(anime: Anime): Sequence<EpisodeList.Item> {
+            private fun List<EpisodeList.Item>.applyFilters(
+                anime: Anime,
+                downloadedOnly: Boolean,
+            ): Sequence<EpisodeList.Item> {
                 val isLocalAnime = anime.isLocal()
                 val unseenFilter = anime.unseenFilter
-                val downloadedFilter = anime.downloadedFilter
+                val downloadedFilter = anime.downloadedFilter(downloadedOnly)
                 val bookmarkedFilter = anime.bookmarkedFilter
                 val fillermarkedFilter = anime.fillermarkedFilter
                 return asSequence()
@@ -2097,9 +2112,12 @@ class AnimeViewModel(
                     }
             }
 
-            private fun List<AnimeSeasonItem>.applySeasonFilters(anime: Anime): Sequence<AnimeSeasonItem> {
+            private fun List<AnimeSeasonItem>.applySeasonFilters(
+                anime: Anime,
+                downloadedOnly: Boolean,
+            ): Sequence<AnimeSeasonItem> {
                 val unseenFilter = anime.seasonUnseenFilter
-                val downloadedFilter = anime.seasonDownloadedFilter
+                val downloadedFilter = anime.seasonDownloadedFilter(downloadedOnly)
                 val startedFilter = anime.seasonStartedFilter
                 val completedFilter = anime.seasonCompletedFilter
                 val bookmarkedFilter = anime.seasonBookmarkedFilter

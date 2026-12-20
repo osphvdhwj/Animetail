@@ -25,6 +25,7 @@ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import eu.kanade.core.preference.asState
 import eu.kanade.core.util.addOrRemove
 import eu.kanade.core.util.insertSeparators
+import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.entries.manga.interactor.GetExcludedScanlators
 import eu.kanade.domain.entries.manga.interactor.SetExcludedScanlators
 import eu.kanade.domain.entries.manga.interactor.UpdateManga
@@ -122,6 +123,7 @@ class MangaViewModel(
     @Assisted private val mangaId: Long,
     @Assisted private val isFromSource: Boolean,
     private val context: Context,
+    private val basePreferences: BasePreferences,
     private val libraryPreferences: LibraryPreferences,
     private val trackPreferences: TrackPreferences,
     readerPreferences: ReaderPreferences,
@@ -221,6 +223,14 @@ class MangaViewModel(
 
     init {
         viewModelScope.launchIO {
+            basePreferences.downloadedOnly.changes()
+                .distinctUntilChanged()
+                .collectLatest { downloadedOnly ->
+                    updateSuccessState { it.copy(downloadedOnly = downloadedOnly) }
+                }
+        }
+
+        viewModelScope.launchIO {
             combine(
                 getMangaAndChapters.subscribe(mangaId, applyScanlatorFilter = true).distinctUntilChanged(),
                 downloadCache.changes,
@@ -277,6 +287,7 @@ class MangaViewModel(
                     source = sourceManager.getOrStub(manga.source),
                     isFromSource = isFromSource,
                     chapters = chapters,
+                    downloadedOnly = basePreferences.downloadedOnly.get(),
                     availableScanlators = getAvailableScanlators.await(mangaId),
                     excludedScanlators = getExcludedScanlators.await(mangaId),
                     isRefreshingData = needRefreshInfo || needRefreshChapter,
@@ -1415,6 +1426,7 @@ class MangaViewModel(
             val source: MangaSource,
             val isFromSource: Boolean,
             val chapters: List<ChapterList.Item>,
+            val downloadedOnly: Boolean = false,
             val availableScanlators: Set<String>,
             val excludedScanlators: Set<String>,
             val trackingCount: Int = 0,
@@ -1428,7 +1440,7 @@ class MangaViewModel(
             // KMK <--
         ) : State {
             val processedChapters by lazy {
-                chapters.applyFilters(manga).toList()
+                chapters.applyFilters(manga, downloadedOnly).toList()
             }
 
             // KMK -->
@@ -1475,7 +1487,7 @@ class MangaViewModel(
                 get() = excludedScanlators.intersect(availableScanlators).isNotEmpty()
 
             val filterActive: Boolean
-                get() = scanlatorFilterActive || manga.chaptersFiltered()
+                get() = scanlatorFilterActive || manga.chaptersFiltered(downloadedOnly)
 
             val trackingAvailable: Boolean
                 get() = trackingCount > 0
@@ -1484,10 +1496,13 @@ class MangaViewModel(
              * Applies the view filters to the list of chapters obtained from the database.
              * @return an observable of the list of chapters filtered and sorted.
              */
-            private fun List<ChapterList.Item>.applyFilters(manga: Manga): Sequence<ChapterList.Item> {
+            private fun List<ChapterList.Item>.applyFilters(
+                manga: Manga,
+                downloadedOnly: Boolean,
+            ): Sequence<ChapterList.Item> {
                 val isLocalManga = manga.isLocal()
                 val unreadFilter = manga.unreadFilter
-                val downloadedFilter = manga.downloadedFilter
+                val downloadedFilter = manga.downloadedFilter(downloadedOnly)
                 val bookmarkedFilter = manga.bookmarkedFilter
                 return asSequence()
                     .filter { (chapter) -> applyFilter(unreadFilter) { !chapter.read } }

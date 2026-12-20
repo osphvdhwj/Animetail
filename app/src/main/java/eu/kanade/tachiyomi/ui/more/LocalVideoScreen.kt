@@ -1661,6 +1661,7 @@ object LocalVideoScreen : Screen() {
         }
 
         Scaffold(
+            containerColor = Color.Transparent,
             topBarScrollBehavior = scrollBehavior,
             bottomBar = {
                 if (selectedVideoUris.isEmpty()) {

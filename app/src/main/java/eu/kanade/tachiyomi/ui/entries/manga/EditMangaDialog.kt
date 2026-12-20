@@ -34,7 +34,6 @@ import coil3.request.transformations
 import coil3.transform.RoundedCornersTransformation
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import eu.kanade.presentation.track.components.TrackLogoIcon
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.track.EnhancedMangaTracker
@@ -45,7 +44,6 @@ import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.util.lang.chop
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.toast
-import eu.kanade.tachiyomi.widget.materialdialogs.setTextInput
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import logcat.LogPriority
@@ -87,6 +85,16 @@ fun EditMangaDialog(
     val getTracks = remember { Injekt.get<GetMangaTracks>() }
     val trackerManager = remember { Injekt.get<TrackerManager>() }
     val tracks = remember { mutableStateOf(emptyList<Pair<MangaTrack, Tracker>>()) }
+    val addTagItems = remember { mutableStateOf(emptyList<String>()) }
+    val addTagValue = remember { mutableStateOf("") }
+    val showAddTagDialog = remember { mutableStateOf(false) }
+    val onAddTag = remember {
+        { items: List<String> ->
+            addTagItems.value = items
+            addTagValue.value = ""
+            showAddTagDialog.value = true
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
@@ -143,6 +151,7 @@ fun EditMangaDialog(
                                     trackerManager,
                                     tracks,
                                     showTrackerSelectionDialogue,
+                                    onAddTag,
                                 )
                             }
                             .root
@@ -152,6 +161,35 @@ fun EditMangaDialog(
             }
         },
     )
+    if (showAddTagDialog.value) {
+        AlertDialog(
+            onDismissRequest = { showAddTagDialog.value = false },
+            title = { Text(stringResource(R.string.add_tag)) },
+            text = {
+                OutlinedTextField(
+                    value = addTagValue.value,
+                    onValueChange = { addTagValue.value = it },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.add_tag)) },
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        addTagValue.value.trimOrNull()?.let { tag ->
+                            binding?.mangaGenresTags?.setChips(addTagItems.value + tag, onAddTag)
+                        }
+                        showAddTagDialog.value = false
+                    },
+                ) { Text(stringResource(R.string.action_ok)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddTagDialog.value = false }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
+        )
+    }
     if (showTrackerSelectionDialogue.value) {
         TrackerSelectDialog(
             tracks = tracks.value,
@@ -215,6 +253,7 @@ private fun onViewCreated(
     trackerManager: TrackerManager,
     tracks: MutableState<List<Pair<MangaTrack, Tracker>>>,
     showTrackerSelectionDialogue: MutableState<Boolean>,
+    onAddTag: (List<String>) -> Unit,
 ) {
     loadCover(manga, binding)
 
@@ -257,7 +296,7 @@ private fun onViewCreated(
         binding.mangaAuthor.setText(manga.author.orEmpty())
         binding.mangaArtist.setText(manga.artist.orEmpty())
         binding.mangaDescription.setText(manga.description.orEmpty())
-        binding.mangaGenresTags.setChips(manga.genre.orEmpty().dropBlank(), scope)
+        binding.mangaGenresTags.setChips(manga.genre.orEmpty().dropBlank(), onAddTag)
     } else {
         if (manga.title != manga.ogTitle) {
             binding.title.append(manga.title)
@@ -271,7 +310,7 @@ private fun onViewCreated(
         if (manga.description != manga.ogDescription) {
             binding.mangaDescription.append(manga.description.orEmpty())
         }
-        binding.mangaGenresTags.setChips(manga.genre.orEmpty().dropBlank(), scope)
+        binding.mangaGenresTags.setChips(manga.genre.orEmpty().dropBlank(), onAddTag)
 
         binding.title.hint = context.getString(R.string.title_hint, manga.ogTitle)
         binding.mangaAuthor.hint = context.getString(R.string.author_hint, manga.ogAuthor ?: "")
@@ -284,9 +323,9 @@ private fun onViewCreated(
     }
     binding.mangaGenresTags.clearFocus()
 
-    binding.resetTags.setOnClickListener { resetTags(manga, binding, scope) }
+    binding.resetTags.setOnClickListener { resetTags(manga, binding, onAddTag) }
     // SY-->
-    binding.resetInfo.setOnClickListener { resetInfo(manga, binding, scope) }
+    binding.resetInfo.setOnClickListener { resetInfo(manga, binding, onAddTag) }
     binding.autofillFromTracker.setOnClickListener {
         scope.launch {
             getTrackers(
@@ -354,19 +393,19 @@ private suspend fun autofillFromTracker(binding: EditMangaDialogBinding, track: 
     // SY<--
 }
 
-private fun resetTags(manga: Manga, binding: EditMangaDialogBinding, scope: CoroutineScope) {
+private fun resetTags(manga: Manga, binding: EditMangaDialogBinding, onAddTag: (List<String>) -> Unit) {
     if (manga.genre.isNullOrEmpty() || manga.isLocal()) {
-        binding.mangaGenresTags.setChips(emptyList(), scope)
+        binding.mangaGenresTags.setChips(emptyList(), onAddTag)
     } else {
-        binding.mangaGenresTags.setChips(manga.ogGenre.orEmpty(), scope)
+        binding.mangaGenresTags.setChips(manga.ogGenre.orEmpty(), onAddTag)
     }
 }
-private fun resetInfo(manga: Manga, binding: EditMangaDialogBinding, scope: CoroutineScope) {
+private fun resetInfo(manga: Manga, binding: EditMangaDialogBinding, onAddTag: (List<String>) -> Unit) {
     binding.title.setText("")
     binding.mangaAuthor.setText("")
     binding.mangaArtist.setText("")
     binding.mangaDescription.setText("")
-    resetTags(manga, binding, scope)
+    resetTags(manga, binding, onAddTag)
 }
 
 private fun loadCover(manga: Manga, binding: EditMangaDialogBinding) {
@@ -375,7 +414,7 @@ private fun loadCover(manga: Manga, binding: EditMangaDialogBinding) {
     }
 }
 
-private fun ChipGroup.setChips(items: List<String>, scope: CoroutineScope) {
+private fun ChipGroup.setChips(items: List<String>, onAddTag: (List<String>) -> Unit) {
     removeAllViews()
 
     items.asSequence().map { item ->
@@ -400,19 +439,7 @@ private fun ChipGroup.setChips(items: List<String>, scope: CoroutineScope) {
             setTint(context.getResourceColor(R.attr.colorAccent))
         }
 
-        setOnClickListener {
-            var newTag: String? = null
-            MaterialAlertDialogBuilder(context)
-                .setTitle(R.string.add_tag)
-                .setTextInput {
-                    newTag = it.trimOrNull()
-                }
-                .setPositiveButton(R.string.action_ok) { _, _ ->
-                    if (newTag != null) setChips(items + listOfNotNull(newTag), scope)
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
-        }
+        setOnClickListener { onAddTag(items) }
     }
     addView(addTagChip)
 }

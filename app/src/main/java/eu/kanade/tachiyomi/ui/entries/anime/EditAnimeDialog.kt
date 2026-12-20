@@ -34,7 +34,6 @@ import coil3.request.transformations
 import coil3.transform.RoundedCornersTransformation
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import eu.kanade.presentation.track.components.TrackLogoIcon
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.animesource.model.SAnime
@@ -45,7 +44,6 @@ import eu.kanade.tachiyomi.databinding.EditAnimeDialogBinding
 import eu.kanade.tachiyomi.util.lang.chop
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.toast
-import eu.kanade.tachiyomi.widget.materialdialogs.setTextInput
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import logcat.LogPriority
@@ -87,6 +85,16 @@ fun EditAnimeDialog(
     val getTracks = remember { Injekt.get<GetAnimeTracks>() }
     val trackerManager = remember { Injekt.get<TrackerManager>() }
     val tracks = remember { mutableStateOf(emptyList<Pair<AnimeTrack, Tracker>>()) }
+    val addTagItems = remember { mutableStateOf(emptyList<String>()) }
+    val addTagValue = remember { mutableStateOf("") }
+    val showAddTagDialog = remember { mutableStateOf(false) }
+    val onAddTag = remember {
+        { items: List<String> ->
+            addTagItems.value = items
+            addTagValue.value = ""
+            showAddTagDialog.value = true
+        }
+    }
     AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = {
@@ -142,6 +150,7 @@ fun EditAnimeDialog(
                                     trackerManager,
                                     tracks,
                                     showTrackerSelectionDialogue,
+                                    onAddTag,
                                 )
                             }
                             .root
@@ -151,6 +160,35 @@ fun EditAnimeDialog(
             }
         },
     )
+    if (showAddTagDialog.value) {
+        AlertDialog(
+            onDismissRequest = { showAddTagDialog.value = false },
+            title = { Text(stringResource(R.string.add_tag)) },
+            text = {
+                OutlinedTextField(
+                    value = addTagValue.value,
+                    onValueChange = { addTagValue.value = it },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.add_tag)) },
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        addTagValue.value.trimOrNull()?.let { tag ->
+                            binding?.animeGenresTags?.setChips(addTagItems.value + tag, onAddTag)
+                        }
+                        showAddTagDialog.value = false
+                    },
+                ) { Text(stringResource(R.string.action_ok)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddTagDialog.value = false }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
+        )
+    }
     if (showTrackerSelectionDialogue.value) {
         TrackerSelectDialog(
             tracks = tracks.value,
@@ -214,6 +252,7 @@ private fun onViewCreated(
     trackerManager: TrackerManager,
     tracks: MutableState<List<Pair<AnimeTrack, Tracker>>>,
     showTrackerSelectionDialogue: MutableState<Boolean>,
+    onAddTag: (List<String>) -> Unit,
 ) {
     loadCover(anime, binding)
 
@@ -256,7 +295,7 @@ private fun onViewCreated(
         binding.animeAuthor.setText(anime.author.orEmpty())
         binding.animeArtist.setText(anime.artist.orEmpty())
         binding.animeDescription.setText(anime.description.orEmpty())
-        binding.animeGenresTags.setChips(anime.genre.orEmpty().dropBlank(), scope)
+        binding.animeGenresTags.setChips(anime.genre.orEmpty().dropBlank(), onAddTag)
     } else {
         if (anime.title != anime.ogTitle) {
             binding.title.append(anime.title)
@@ -270,7 +309,7 @@ private fun onViewCreated(
         if (anime.description != anime.ogDescription) {
             binding.animeDescription.append(anime.description.orEmpty())
         }
-        binding.animeGenresTags.setChips(anime.genre.orEmpty().dropBlank(), scope)
+        binding.animeGenresTags.setChips(anime.genre.orEmpty().dropBlank(), onAddTag)
 
         binding.title.hint = context.getString(R.string.title_hint, anime.ogTitle)
         binding.animeAuthor.hint = context.getString(R.string.author_hint, anime.ogAuthor ?: "")
@@ -283,9 +322,9 @@ private fun onViewCreated(
     }
     binding.animeGenresTags.clearFocus()
 
-    binding.resetTags.setOnClickListener { resetTags(anime, binding, scope) }
+    binding.resetTags.setOnClickListener { resetTags(anime, binding, onAddTag) }
     // SY -->
-    binding.resetInfo.setOnClickListener { resetInfo(anime, binding, scope) }
+    binding.resetInfo.setOnClickListener { resetInfo(anime, binding, onAddTag) }
     binding.autofillFromTracker.setOnClickListener {
         scope.launch {
             getTrackers(
@@ -353,20 +392,20 @@ private suspend fun autofillFromTracker(binding: EditAnimeDialogBinding, track: 
     // SY<--
 }
 
-private fun resetTags(anime: Anime, binding: EditAnimeDialogBinding, scope: CoroutineScope) {
+private fun resetTags(anime: Anime, binding: EditAnimeDialogBinding, onAddTag: (List<String>) -> Unit) {
     if (anime.genre.isNullOrEmpty() || anime.isLocal()) {
-        binding.animeGenresTags.setChips(emptyList(), scope)
+        binding.animeGenresTags.setChips(emptyList(), onAddTag)
     } else {
-        binding.animeGenresTags.setChips(anime.ogGenre.orEmpty(), scope)
+        binding.animeGenresTags.setChips(anime.ogGenre.orEmpty(), onAddTag)
     }
 }
 
-private fun resetInfo(anime: Anime, binding: EditAnimeDialogBinding, scope: CoroutineScope) {
+private fun resetInfo(anime: Anime, binding: EditAnimeDialogBinding, onAddTag: (List<String>) -> Unit) {
     binding.title.setText("")
     binding.animeAuthor.setText("")
     binding.animeArtist.setText("")
     binding.animeDescription.setText("")
-    resetTags(anime, binding, scope)
+    resetTags(anime, binding, onAddTag)
 }
 
 private fun loadCover(anime: Anime, binding: EditAnimeDialogBinding) {
@@ -375,7 +414,7 @@ private fun loadCover(anime: Anime, binding: EditAnimeDialogBinding) {
     }
 }
 
-private fun ChipGroup.setChips(items: List<String>, scope: CoroutineScope) {
+private fun ChipGroup.setChips(items: List<String>, onAddTag: (List<String>) -> Unit) {
     removeAllViews()
 
     items.asSequence().map { item ->
@@ -400,19 +439,7 @@ private fun ChipGroup.setChips(items: List<String>, scope: CoroutineScope) {
             setTint(context.getResourceColor(R.attr.colorAccent))
         }
 
-        setOnClickListener {
-            var newTag: String? = null
-            MaterialAlertDialogBuilder(context)
-                .setTitle(R.string.add_tag)
-                .setTextInput {
-                    newTag = it.trimOrNull()
-                }
-                .setPositiveButton(R.string.action_ok) { _, _ ->
-                    if (newTag != null) setChips(items + listOfNotNull(newTag), scope)
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
-        }
+        setOnClickListener { onAddTag(items) }
     }
     addView(addTagChip)
 }

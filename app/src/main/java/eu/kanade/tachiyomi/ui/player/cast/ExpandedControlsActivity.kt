@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import com.google.android.gms.cast.framework.CastButtonFactory
 import com.google.android.gms.cast.framework.CastContext
 import eu.kanade.presentation.theme.TachiyomiTheme
+import tachiyomi.presentation.core.components.InWindowOverlayRoot
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.player.CastManager
 import eu.kanade.tachiyomi.ui.player.cast.components.ExpandedControllerScreen
@@ -52,7 +53,8 @@ class ExpandedControlsActivity : ComponentActivity() {
 
         setContent {
             TachiyomiTheme {
-                Box(modifier = Modifier.fillMaxSize()) {
+                InWindowOverlayRoot {
+                    Box(modifier = Modifier.fillMaxSize()) {
                     ExpandedControllerScreen(
                         castManager = castManager,
                         castContext = castContext,
@@ -67,6 +69,7 @@ class ExpandedControlsActivity : ComponentActivity() {
                             }
                         },
                     )
+                    }
                 }
             }
         }

@@ -16,11 +16,11 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Library: play/read card icons now use the loaded thumbnail's vibrant/dominant palette color with a luminance-based black/white glyph; missing or failed covers retain the theme primary-container color.
 
 ### Changed
-- Appearance: renamed Frost Glass to Blur; enabled category-gated Haze on in-window navigation bars, AppBar/Library/Browse/LocalVideo top bars and strips, shared cards/pills/buttons and player controls; Reader/LocalVideo surfaces use the matching top-bar/control categories, with translucent fallback where native media layers or separate dialog/popup windows cannot provide a Compose backdrop; added advanced quality, tint opacity and per-category controls. AUTO caps blur intensity at 10 dp below a 192 MB memory class.
+- Appearance: renamed Frost Glass to Blur; enabled category-gated Haze on in-window navigation bars, AppBar/Library/Browse/LocalVideo top bars and strips, shared cards/pills/buttons and player controls; Reader/LocalVideo surfaces use the matching top-bar/control categories, with translucent fallback where native media layers cannot provide a Compose backdrop; added advanced quality, tint opacity and per-category controls. AUTO caps blur intensity at 10 dp below a 192 MB memory class.
 
 
 ### Fixed
-- UI: rounded adaptive sheet tops with gesture-bar clearance; unified Library Filter, Sort, Display and Group tabs with a 40–80% height range and scrolling; standardized overflow menu surfaces and compact neutral items; applied Frost Glass popup blur where the window can sample its backdrop (separate popup/dialog windows retain the translucent fallback).
+- UI: rounded adaptive sheet tops with gesture-bar clearance; unified Library Filter, Sort, Display and Group tabs with a 40–80% height range and scrolling; standardized overflow menu surfaces and compact neutral items; app-owned sheets, alert dialogs, dialogs and anchored menus now render in the activity window and sample the root Haze source.
 - Entry Details: fixed episode/chapter filtering by passing downloadedOnly from UI state instead of reading global preference inside domain filter (fixes 0 episodes when Downloaded only is active).
 - Entry Details: fixed cover-theme surface/text contrast and title/author wrapping for Anime and Manga; chapter titles now constrain to available row width.
 - History: record Anime playback and local video recents only after MPV confirms playback has started; opening a file or a failed launch no longer counts as played.
@@ -82,7 +82,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Player: add an explicit local-file intent and initialize local playback independently of network-stream sessions.
 
 ### Known limitations
-- Appearance blur: same-window app overlays (sheets, alert dialogs, dialogs and shared dropdown menus) can sample the activity's Haze source. Third-party/system windows and native Android/SurfaceView media layers are outside the Compose source and retain their native/translucent behavior.
+- Appearance blur: same-window app overlays (sheets, alert dialogs, dialogs and anchored dropdown menus) sample the activity's Haze source. TooltipBox popups remain separate by design; native reader pages and MPV SurfaceView/video layers are not Compose sources, and third-party/system windows remain outside the app overlay host.
 
 ### Removed
 - Remove the unused Diegopyl `torrentserver-aniyomi` dependency; retain the Secozzi TorrServer implementation.

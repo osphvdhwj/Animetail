@@ -20,7 +20,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 
 ### Fixed
-- UI: rounded adaptive sheet tops with gesture-bar clearance; unified Library Filter, Sort, Display and Group tabs with a 40–80% height range and scrolling; standardized overflow menu surfaces and compact neutral items; app-owned sheets, alert dialogs, dialogs and anchored menus now render in the activity window and sample the root Haze source.
+- UI: rounded adaptive sheet tops with gesture-bar clearance; unified Library Filter, Sort, Display and Group tabs with a 40–80% height range and scrolling; standardized overflow menu surfaces and compact neutral items.
 - Entry Details: fixed episode/chapter filtering by passing downloadedOnly from UI state instead of reading global preference inside domain filter (fixes 0 episodes when Downloaded only is active).
 - Entry Details: fixed cover-theme surface/text contrast and title/author wrapping for Anime and Manga; chapter titles now constrain to available row width.
 - History: record Anime playback and local video recents only after MPV confirms playback has started; opening a file or a failed launch no longer counts as played.

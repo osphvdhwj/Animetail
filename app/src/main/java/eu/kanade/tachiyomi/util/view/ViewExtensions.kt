@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import eu.kanade.presentation.theme.TachiyomiTheme
+import tachiyomi.presentation.core.components.InWindowOverlayRoot
 import eu.kanade.tachiyomi.R
 import mihon.app.di.appGraph
 
@@ -31,12 +32,14 @@ inline fun ComponentActivity.setComposeContent(
 ) {
     setContent(parent) {
         TachiyomiTheme {
-            CompositionLocalProvider(
-                LocalTextStyle provides MaterialTheme.typography.bodySmall,
-                LocalContentColor provides MaterialTheme.colorScheme.onBackground,
-                LocalMetroViewModelFactory provides appGraph.viewModelFactory,
-            ) {
-                content()
+            InWindowOverlayRoot {
+                CompositionLocalProvider(
+                    LocalTextStyle provides MaterialTheme.typography.bodySmall,
+                    LocalContentColor provides MaterialTheme.colorScheme.onBackground,
+                    LocalMetroViewModelFactory provides appGraph.viewModelFactory,
+                ) {
+                    content()
+                }
             }
         }
     }
@@ -48,12 +51,14 @@ fun ComposeView.setComposeContent(
     setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
     setContent {
         TachiyomiTheme {
-            CompositionLocalProvider(
-                LocalTextStyle provides MaterialTheme.typography.bodySmall,
-                LocalContentColor provides MaterialTheme.colorScheme.onBackground,
-                LocalMetroViewModelFactory provides context.appGraph.viewModelFactory,
-            ) {
-                content()
+            InWindowOverlayRoot {
+                CompositionLocalProvider(
+                    LocalTextStyle provides MaterialTheme.typography.bodySmall,
+                    LocalContentColor provides MaterialTheme.colorScheme.onBackground,
+                    LocalMetroViewModelFactory provides context.appGraph.viewModelFactory,
+                ) {
+                    content()
+                }
             }
         }
     }

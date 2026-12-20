@@ -73,7 +73,7 @@ internal fun TrackerProductShell(screenModel: TrackingScreenModel, navigator: Na
                     screenModel.updateOfflineTrackerEntry(id, progress, status, score, targetTrackerIds = setOf(trackerId))
                 },
                 onRetryChange = screenModel::retryTrackerFailure,
-                aniListActions = AniListActions(screenModel::updateAniListEntry, screenModel::deleteAniListEntry, screenModel::refreshAniListWorkspace, aniListScoreFormat),
+                aniListActions = AniListActions(updateEntry = screenModel::updateAniListEntry, deleteEntry = screenModel::deleteAniListEntry, refresh = screenModel::refreshAniListWorkspace, searchRemote = screenModel::searchAniListRemote, addEntry = screenModel::addAniListEntry, scoreFormat = aniListScoreFormat),
                 modifier = Modifier.weight(1f),
             )
             else -> when (page) {

@@ -15,6 +15,7 @@ import eu.kanade.tachiyomi.data.discover.tracking.TrackerLibraryCoordinator
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerProviderCapabilities
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerSyncReport
 import eu.kanade.tachiyomi.data.track.TrackerManager
+import eu.kanade.tachiyomi.data.track.anilist.Anilist
 import tachiyomi.domain.track.anime.interactor.GetAnimeTracks
 import tachiyomi.domain.track.manga.interactor.GetMangaTracks
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALAnime
@@ -285,6 +286,55 @@ class TrackingScreenModel(
         screenModelScope.launch {
             val provider = trackerLibraryState.value.entries.firstOrNull { e -> e.providers.any { it.trackerId == TrackerManager.ANILIST && it.remoteId == mediaId.toLong() } }?.providers?.firstOrNull { it.trackerId == TrackerManager.ANILIST } ?: return@launch
             trackerManager.aniList.api.deleteMediaListEntry(provider.libraryId ?: return@launch).getOrThrow()
+            refreshAniListWorkspace()
+        }
+    }
+
+    suspend fun searchAniListRemote(query: String, isAnime: Boolean): List<AniListSearchResult> {
+        if (query.isBlank()) return emptyList()
+        return if (isAnime) {
+            trackerManager.aniList.api.searchAnime(query).map { item ->
+                AniListSearchResult(item.remote_id.toInt(), item.title, null, item.cover_url, item.publishing_type, item.total_episodes.takeIf { it > 0 }?.toInt(), null, item.start_date.substringBefore('-').toIntOrNull(), item.publishing_status)
+            }
+        } else {
+            trackerManager.aniList.api.search(query).map { item ->
+                AniListSearchResult(item.remote_id.toInt(), item.title, null, item.cover_url, item.publishing_type, null, item.total_chapters.takeIf { it > 0 }?.toInt(), item.start_date.substringBefore('-').toIntOrNull(), item.publishing_status)
+            }
+        }
+    }
+
+    fun addAniListEntry(mediaId: Int, isAnime: Boolean, status: String) {
+        screenModelScope.launch {
+            val normalized = status.uppercase()
+            if (isAnime) {
+                val track = eu.kanade.tachiyomi.data.database.models.anime.AnimeTrack.create(TrackerManager.ANILIST).apply {
+                    remote_id = mediaId.toLong()
+                    this.status = when (normalized) {
+                        "CURRENT" -> Anilist.WATCHING
+                        "COMPLETED" -> Anilist.COMPLETED
+                        "PAUSED" -> Anilist.ON_HOLD
+                        "DROPPED" -> Anilist.DROPPED
+                        else -> Anilist.PLAN_TO_WATCH
+                    }
+                    last_episode_seen = 0.0
+                    private = false
+                }
+                trackerManager.aniList.api.addLibAnime(track)
+            } else {
+                val track = eu.kanade.tachiyomi.data.database.models.manga.MangaTrack.create(TrackerManager.ANILIST).apply {
+                    remote_id = mediaId.toLong()
+                    this.status = when (normalized) {
+                        "CURRENT" -> Anilist.READING
+                        "COMPLETED" -> Anilist.COMPLETED
+                        "PAUSED" -> Anilist.ON_HOLD
+                        "DROPPED" -> Anilist.DROPPED
+                        else -> Anilist.PLAN_TO_READ
+                    }
+                    last_chapter_read = 0.0
+                    private = false
+                }
+                trackerManager.aniList.api.addLibManga(track)
+            }
             refreshAniListWorkspace()
         }
     }

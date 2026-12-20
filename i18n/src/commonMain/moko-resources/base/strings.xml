@@ -1184,4 +1184,10 @@
     <string name="browse_source_sort_language">Language</string>
     <string name="browse_source_sort_pinned_first">Pinned first</string>
     <string name="browse_source_no_match">No sources match</string>
+    <string name="anilist_search_hint">Search AniList</string>
+    <string name="anilist_search_no_results">No matches</string>
+    <string name="anilist_add_to_list">Add</string>
+    <string name="anilist_in_list">In list</string>
+    <string name="anilist_add_status_title">Add to list</string>
+    <string name="anilist_add_confirm">Add</string>
 </resources>

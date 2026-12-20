@@ -9,6 +9,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -17,15 +19,32 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerEntry
 import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerSnapshot
+import eu.kanade.tachiyomi.data.discover.tracking.ProviderTrackingState
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerProviderCapabilities
 import eu.kanade.tachiyomi.data.track.TrackerManager
+import kotlinx.coroutines.delay
 
 internal data class AniListActions(
     val updateEntry: (Int, Boolean, String?, Int?, Float?, String?, String?, Boolean?) -> Unit,
     val deleteEntry: (Int, Boolean) -> Unit,
     val refresh: () -> Unit,
+    val searchRemote: suspend (query: String, isAnime: Boolean) -> List<AniListSearchResult>,
+    val addEntry: (mediaId: Int, isAnime: Boolean, status: String) -> Unit,
     val scoreFormat: String = "POINT_100",
 )
+
+internal data class AniListSearchResult(
+    val mediaId: Int,
+    val title: String,
+    val titleEnglish: String?,
+    val coverUrl: String?,
+    val format: String?,
+    val episodes: Int?,
+    val chapters: Int?,
+    val year: Int?,
+    val airingStatus: String?,
+)
+
 private enum class AniListSort(val label: String) { TITLE("Title A–Z"), SCORE("Score high → low"), PROGRESS("Progress high → low") }
 
 @Composable
@@ -39,6 +58,7 @@ internal fun AniListWorkspace(capability: TrackerProviderCapabilities, snapshot:
     var filterOpen by remember { mutableStateOf(false) }
     var sortOpen by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<LocalTrackerEntry?>(null) }
+    var showRemoteSearch by remember { mutableStateOf(false) }
     val visible = remember(entries, manga, query, status, sort) {
         val filtered = entries.filter { (e,p) -> (e.mediaType == "MANGA") == manga && (query.isBlank() || e.title.contains(query,true)) && (status == "ALL" || p.status.equals(status,true)) }
         when(sort) { AniListSort.TITLE -> filtered.sortedBy { it.first.title.lowercase() }; AniListSort.SCORE -> filtered.sortedByDescending { it.second.score }; AniListSort.PROGRESS -> filtered.sortedByDescending { it.second.progress } }
@@ -46,6 +66,7 @@ internal fun AniListWorkspace(capability: TrackerProviderCapabilities, snapshot:
     Column(modifier.fillMaxSize().padding(horizontal=16.dp)) {
         Row(Modifier.fillMaxWidth().padding(vertical=12.dp), verticalAlignment=Alignment.CenterVertically) {
             Text("AniList", style=MaterialTheme.typography.titleLarge, fontWeight=FontWeight.SemiBold, modifier=Modifier.weight(1f))
+            TextButton(onClick={showRemoteSearch=true}) { Text("Add from AniList") }
             TextButton(onClick=actions.refresh) { Text("Refresh") }
         }
         if (!capability.loggedIn) Text("Connect AniList in Tracking settings to view your lists.") else {
@@ -68,8 +89,156 @@ internal fun AniListWorkspace(capability: TrackerProviderCapabilities, snapshot:
             }
         }
     }
+    if (showRemoteSearch && capability.loggedIn) {
+        AniListRemoteSearchDialog(
+            isAnime = !manga,
+            entries = entries,
+            actions = actions,
+            onOpenEntry = { entry -> selected = entry; showRemoteSearch = false },
+            onDismiss = { showRemoteSearch = false },
+        )
+    }
     selected?.let { e ->
         AniListEditDialog(e,actions.scoreFormat,{selected=null},{s,p,sc,st,en,priv -> val id=e.providers.first { it.trackerId==TrackerManager.ANILIST }.remoteId.toInt(); actions.updateEntry(id,e.mediaType!="MANGA",s,p,sc,st,en,priv); selected=null },{ val id=e.providers.first { it.trackerId==TrackerManager.ANILIST }.remoteId.toInt(); actions.deleteEntry(id,e.mediaType!="MANGA"); selected=null })
+    }
+}
+
+@Composable
+private fun AniListRemoteSearchDialog(
+    isAnime: Boolean,
+    entries: List<Pair<LocalTrackerEntry, ProviderTrackingState>>,
+    actions: AniListActions,
+    onOpenEntry: (LocalTrackerEntry) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var query by remember { mutableStateOf("") }
+    var results by remember { mutableStateOf<List<AniListSearchResult>>(emptyList()) }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var retry by remember { mutableIntStateOf(0) }
+    var adding by remember { mutableStateOf<AniListSearchResult?>(null) }
+    var addStatus by remember { mutableStateOf("PLANNING") }
+    var statusMenu by remember { mutableStateOf(false) }
+    val focusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    LaunchedEffect(query, isAnime, retry) {
+        if (query.isBlank()) {
+            results = emptyList()
+            error = null
+            loading = false
+        } else {
+            delay(400)
+            loading = true
+            error = null
+            runCatching { actions.searchRemote(query.trim(), isAnime) }
+                .onSuccess { results = it }
+                .onFailure { error = it.message ?: "Search failed" }
+            loading = false
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Search AniList", modifier = Modifier.weight(1f))
+                TextButton(onClick = onDismiss) { Text("Close") }
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+                    singleLine = true,
+                    label = { Text("Search AniList") },
+                )
+                when {
+                    query.isBlank() -> Text("Search AniList", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                    error != null -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(error!!, Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
+                        TextButton(onClick = { retry++ }) { Text("Retry") }
+                    }
+                    results.isEmpty() -> Text("No matches", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    else -> LazyColumn(
+                        modifier = Modifier.heightIn(max = 420.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        items(results, key = { it.mediaId }) { result ->
+                            val existing = entries.firstOrNull { (entry, provider) ->
+                                provider.remoteId == result.mediaId.toLong() &&
+                                    (entry.mediaType == "MANGA") != isAnime
+                            }?.first
+                            Row(
+                                Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                AsyncImage(result.coverUrl, null, Modifier.size(60.dp, 84.dp))
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(result.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+                                    result.titleEnglish?.let { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall) }
+                                    Text(
+                                        listOfNotNull(
+                                            result.format,
+                                            if (isAnime) result.episodes?.let { "$it eps" } else result.chapters?.let { "$it ch" },
+                                            result.year?.toString(),
+                                            result.airingStatus,
+                                        ).joinToString(" · "),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                if (existing != null) {
+                                    TextButton(onClick = { onOpenEntry(existing) }) { Text("In list") }
+                                } else {
+                                    TextButton(onClick = { adding = result; addStatus = "PLANNING" }) { Text("Add") }
+                                }
+                            }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .45f))
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+    )
+    adding?.let { result ->
+        AlertDialog(
+            onDismissRequest = { adding = null },
+            title = { Text("Add to list") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(result.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Box {
+                        TextButton(onClick = { statusMenu = true }) { Text(addStatus.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }) }
+                        DropdownMenu(statusMenu, { statusMenu = false }) {
+                            listOf("PLANNING", "CURRENT", "COMPLETED", "PAUSED", "DROPPED").forEach { value ->
+                                val label = when (value) {
+                                    "PLANNING" -> "Planning"
+                                    "CURRENT" -> if (isAnime) "Watching" else "Reading"
+                                    "COMPLETED" -> "Completed"
+                                    "PAUSED" -> "On Hold"
+                                    else -> "Dropped"
+                                }
+                                DropdownMenuItem(text = { Text(label) }, onClick = { addStatus = value; statusMenu = false })
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    actions.addEntry(result.mediaId, isAnime, addStatus)
+                    adding = null
+                    onDismiss()
+                }) { Text("Add") }
+            },
+            dismissButton = { TextButton(onClick = { adding = null }) { Text("Cancel") } },
+        )
     }
 }
 

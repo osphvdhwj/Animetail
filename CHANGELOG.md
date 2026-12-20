@@ -13,7 +13,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Changed
-- Tracker > AniList: new AniList workspace — list with status filter/sort/search, edit sheet (status, progress, score per user format, start/end date, private toggle, delete, open in browser). Minimal first landing; remote search/add, stats, and airing schedule deferred to next stages.
+- Tracker > AniList: workspace list/edit sheet plus remote AniList search and add-to-list flow with status selection; results identify entries already in the local AniList list.
 - Tracker: replaced the mixed Discover destination with a dedicated seven-section application shell, provider directory, and local-library statistics.
 
 ### Other

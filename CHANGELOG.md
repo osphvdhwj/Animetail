@@ -12,6 +12,10 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Changed
+- Appearance: renamed Frost Glass to Blur and added advanced quality, tint opacity and per-category controls; AUTO caps blur intensity at 10 dp on devices with a memory class below 192 MB.
+
+
 ### Fixed
 - UI: rounded adaptive sheet tops with gesture-bar clearance; unified Library Filter, Sort, Display and Group tabs with a 40–80% height range and scrolling; standardized overflow menu surfaces and compact neutral items; applied Frost Glass popup blur where the window can sample its backdrop (separate popup/dialog windows retain the translucent fallback).
 - Entry Details: fixed episode/chapter filtering by passing downloadedOnly from UI state instead of reading global preference inside domain filter (fixes 0 episodes when Downloaded only is active).

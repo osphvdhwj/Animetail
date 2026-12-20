@@ -49,6 +49,9 @@ enum class AppearanceStyle {
     FROSTED_GLASS,
 }
 
+enum class AppearanceBlurQuality { AUTO, PERFORMANCE, QUALITY }
+enum class AppearanceSurfaceCategory { NAVIGATION, TOP_BAR, CARD, CONTROL }
+
 /** Composition-scoped appearance contract consumed by shared presentation components. */
 val LocalAppearanceStyle = staticCompositionLocalOf { AppearanceStyle.STANDARD }
 
@@ -57,6 +60,12 @@ val LocalHazeState = staticCompositionLocalOf<HazeState?> { null }
 
 /** Backdrop blur radius in dp; zero disables blur while retaining frosted surface translucency. */
 val LocalAppearanceBlurIntensity = staticCompositionLocalOf { 16 }
+val LocalAppearanceBlurQuality = staticCompositionLocalOf { AppearanceBlurQuality.AUTO }
+val LocalAppearanceBlurTintAlpha = staticCompositionLocalOf { 0.88f }
+val LocalAppearanceBlurApplyNavigation = staticCompositionLocalOf { true }
+val LocalAppearanceBlurApplyTopBar = staticCompositionLocalOf { true }
+val LocalAppearanceBlurApplyCards = staticCompositionLocalOf { true }
+val LocalAppearanceBlurApplyControls = staticCompositionLocalOf { true }
 
 /**
  * Core Animetail design language, shared across `presentation-core` and `:app`.
@@ -526,20 +535,32 @@ fun Modifier.appearanceSurface(
     borderColor: Color,
     borderWidth: Dp,
     shadowElevation: Dp,
+    category: AppearanceSurfaceCategory = AppearanceSurfaceCategory.CARD,
 ): Modifier {
     val style = LocalAppearanceStyle.current
     val blurIntensity = LocalAppearanceBlurIntensity.current
+    val blurQuality = LocalAppearanceBlurQuality.current
+    val tintAlpha = LocalAppearanceBlurTintAlpha.current
+    val categoryEnabled = when (category) {
+        AppearanceSurfaceCategory.NAVIGATION -> LocalAppearanceBlurApplyNavigation.current
+        AppearanceSurfaceCategory.TOP_BAR -> LocalAppearanceBlurApplyTopBar.current
+        AppearanceSurfaceCategory.CARD -> LocalAppearanceBlurApplyCards.current
+        AppearanceSurfaceCategory.CONTROL -> LocalAppearanceBlurApplyControls.current
+    }
     val hazeState = LocalHazeState.current
-    val blurModifier = if (style == AppearanceStyle.FROSTED_GLASS && blurIntensity > 0 && hazeState != null) {
+    val qualityScale = when (blurQuality) {
+        AppearanceBlurQuality.AUTO -> 1f
+        AppearanceBlurQuality.PERFORMANCE -> 0.65f
+        AppearanceBlurQuality.QUALITY -> 1.25f
+    }
+    val blurModifier = if (style == AppearanceStyle.FROSTED_GLASS && categoryEnabled && blurIntensity > 0 && hazeState != null) {
         Modifier.hazeEffect(state = hazeState) {
-            blurRadius = blurIntensity.dp
+            blurRadius = (blurIntensity * qualityScale).dp
             noiseFactor = 0f
         }
-    } else {
-        Modifier
-    }
+    } else Modifier
     val surfaceColor = if (style == AppearanceStyle.FROSTED_GLASS) {
-        containerColor.copy(alpha = minOf(containerColor.alpha, 0.88f))
+        containerColor.copy(alpha = minOf(containerColor.alpha, tintAlpha))
     } else {
         containerColor
     }

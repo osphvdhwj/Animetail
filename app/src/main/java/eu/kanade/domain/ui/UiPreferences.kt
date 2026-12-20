@@ -6,6 +6,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.domain.ui.model.AppTheme
 import tachiyomi.presentation.core.design.AppearanceStyle
+import tachiyomi.presentation.core.design.AppearanceBlurQuality
 import eu.kanade.domain.ui.model.HistorySwipeAction
 import eu.kanade.domain.ui.model.NavStyle
 import eu.kanade.domain.ui.model.StartScreen
@@ -41,6 +42,12 @@ class UiPreferences(
         preferenceStore.getEnum("appearance_style", AppearanceStyle.STANDARD)
 
     val appearanceBlurIntensity: Preference<Int> = preferenceStore.getInt("appearance_blur_intensity", 16)
+    val blurQuality: Preference<AppearanceBlurQuality> = preferenceStore.getEnum("pref_blur_quality", AppearanceBlurQuality.AUTO)
+    val blurTintAlpha: Preference<Float> = preferenceStore.getFloat("pref_blur_tint_alpha", 0.88f)
+    val blurApplyNavigation: Preference<Boolean> = preferenceStore.getBoolean("pref_blur_apply_nav", true)
+    val blurApplyTopBar: Preference<Boolean> = preferenceStore.getBoolean("pref_blur_apply_topbar", true)
+    val blurApplyCards: Preference<Boolean> = preferenceStore.getBoolean("pref_blur_apply_cards", true)
+    val blurApplyControls: Preference<Boolean> = preferenceStore.getBoolean("pref_blur_apply_controls", true)
 
     val appTheme: Preference<AppTheme> = preferenceStore.getEnum(
         "pref_app_theme",

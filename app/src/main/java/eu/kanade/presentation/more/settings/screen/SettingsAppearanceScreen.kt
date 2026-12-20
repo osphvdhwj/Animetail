@@ -14,6 +14,7 @@ import com.materialkolor.PaletteStyle
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
 import tachiyomi.presentation.core.design.AppearanceStyle
+import tachiyomi.presentation.core.design.AppearanceBlurQuality
 import eu.kanade.domain.ui.model.NavPillDensity
 import eu.kanade.domain.ui.model.NavStyle
 import eu.kanade.domain.ui.model.StartScreen
@@ -81,12 +82,13 @@ object SettingsAppearanceScreen : SearchableSettings {
         val appearanceStylePref = uiPreferences.appearanceStyle
         val appearanceStyle by appearanceStylePref.collectAsState()
         val blurIntensity by uiPreferences.appearanceBlurIntensity.collectAsState()
+        val blurTintAlpha by uiPreferences.blurTintAlpha.collectAsState()
 
         val blurPreferenceItem = if (appearanceStyle == AppearanceStyle.FROSTED_GLASS) {
             listOf(
                 Preference.PreferenceItem.SliderPreference(
                     value = blurIntensity,
-                    title = "Blur intensity",
+                    title = stringResource(MR.strings.pref_blur_intensity),
                     valueRange = 0..32,
                     steps = 31,
                     subtitle = "$blurIntensity dp",
@@ -95,6 +97,30 @@ object SettingsAppearanceScreen : SearchableSettings {
                         true
                     },
                 ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = uiPreferences.blurQuality,
+                    entries = mapOf(
+                        AppearanceBlurQuality.AUTO to stringResource(MR.strings.pref_blur_quality_auto),
+                        AppearanceBlurQuality.PERFORMANCE to stringResource(MR.strings.pref_blur_quality_performance),
+                        AppearanceBlurQuality.QUALITY to stringResource(MR.strings.pref_blur_quality_quality),
+                    ),
+                    title = stringResource(MR.strings.pref_blur_quality),
+                ),
+                Preference.PreferenceItem.SliderPreference(
+                    value = (blurTintAlpha * 100).toInt(),
+                    title = stringResource(MR.strings.pref_blur_tint_alpha),
+                    valueRange = 0..100,
+                    steps = 99,
+                    subtitle = "${(blurTintAlpha * 100).toInt()}%",
+                    onValueChanged = {
+                        uiPreferences.blurTintAlpha.set(it / 100f)
+                        true
+                    },
+                ),
+                Preference.PreferenceItem.SwitchPreference(preference = uiPreferences.blurApplyNavigation, title = stringResource(MR.strings.pref_blur_apply_nav)),
+                Preference.PreferenceItem.SwitchPreference(preference = uiPreferences.blurApplyTopBar, title = stringResource(MR.strings.pref_blur_apply_topbar)),
+                Preference.PreferenceItem.SwitchPreference(preference = uiPreferences.blurApplyCards, title = stringResource(MR.strings.pref_blur_apply_cards)),
+                Preference.PreferenceItem.SwitchPreference(preference = uiPreferences.blurApplyControls, title = stringResource(MR.strings.pref_blur_apply_controls)),
             )
         } else {
             emptyList()

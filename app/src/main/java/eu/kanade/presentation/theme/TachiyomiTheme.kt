@@ -1,6 +1,7 @@
 package eu.kanade.presentation.theme
 
 import android.content.Context
+import android.app.ActivityManager
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material.ripple.RippleAlpha
 import androidx.compose.material3.ColorScheme
@@ -15,8 +16,15 @@ import androidx.compose.ui.platform.LocalContext
 import dev.chrisbanes.haze.rememberHazeState
 import eu.kanade.domain.ui.model.AppTheme
 import tachiyomi.presentation.core.design.AppearanceStyle
+import tachiyomi.presentation.core.design.AppearanceBlurQuality
 import tachiyomi.presentation.core.design.LocalAppearanceStyle
 import tachiyomi.presentation.core.design.LocalAppearanceBlurIntensity
+import tachiyomi.presentation.core.design.LocalAppearanceBlurQuality
+import tachiyomi.presentation.core.design.LocalAppearanceBlurTintAlpha
+import tachiyomi.presentation.core.design.LocalAppearanceBlurApplyNavigation
+import tachiyomi.presentation.core.design.LocalAppearanceBlurApplyTopBar
+import tachiyomi.presentation.core.design.LocalAppearanceBlurApplyCards
+import tachiyomi.presentation.core.design.LocalAppearanceBlurApplyControls
 import tachiyomi.presentation.core.design.LocalHazeState
 import eu.kanade.presentation.theme.colorscheme.BaseColorScheme
 import eu.kanade.presentation.theme.colorscheme.CloudflareColorScheme
@@ -54,11 +62,23 @@ fun TachiyomiTheme(
     val uiPreferences = remember { context.appGraph.uiPreferences }
     val appearanceStyle by uiPreferences.appearanceStyle.collectAsState()
     val appearanceBlurIntensity by uiPreferences.appearanceBlurIntensity.collectAsState()
+    val blurQuality by uiPreferences.blurQuality.collectAsState()
+    val blurTintAlpha by uiPreferences.blurTintAlpha.collectAsState()
+    val blurApplyNavigation by uiPreferences.blurApplyNavigation.collectAsState()
+    val blurApplyTopBar by uiPreferences.blurApplyTopBar.collectAsState()
+    val blurApplyCards by uiPreferences.blurApplyCards.collectAsState()
+    val blurApplyControls by uiPreferences.blurApplyControls.collectAsState()
     BaseTachiyomiTheme(
         appTheme = appTheme ?: uiPreferences.appTheme.get(),
         isAmoled = amoled ?: uiPreferences.themeDarkAmoled.get(),
         appearanceStyle = appearanceStyle,
         appearanceBlurIntensity = appearanceBlurIntensity,
+        blurQuality = blurQuality,
+        blurTintAlpha = blurTintAlpha,
+        blurApplyNavigation = blurApplyNavigation,
+        blurApplyTopBar = blurApplyTopBar,
+        blurApplyCards = blurApplyCards,
+        blurApplyControls = blurApplyControls,
         content = content,
     )
 }
@@ -81,10 +101,22 @@ private fun BaseTachiyomiTheme(
     isAmoled: Boolean,
     appearanceStyle: AppearanceStyle,
     appearanceBlurIntensity: Int = 16,
+    blurQuality: AppearanceBlurQuality = AppearanceBlurQuality.AUTO,
+    blurTintAlpha: Float = 0.88f,
+    blurApplyNavigation: Boolean = true,
+    blurApplyTopBar: Boolean = true,
+    blurApplyCards: Boolean = true,
+    blurApplyControls: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val hazeState = rememberHazeState()
+    val memoryClass = remember(context) {
+        (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.memoryClass ?: 256
+    }
+    val effectiveBlurIntensity = if (blurQuality == AppearanceBlurQuality.AUTO && memoryClass < 192) {
+        appearanceBlurIntensity.coerceAtMost(10)
+    } else appearanceBlurIntensity
     val isDark = isSystemInDarkTheme()
     MaterialExpressiveTheme(
         colorScheme = remember(appTheme, isDark, isAmoled) {
@@ -98,7 +130,13 @@ private fun BaseTachiyomiTheme(
         content = {
             CompositionLocalProvider(
                 LocalAppearanceStyle provides appearanceStyle,
-                LocalAppearanceBlurIntensity provides appearanceBlurIntensity,
+                LocalAppearanceBlurIntensity provides effectiveBlurIntensity,
+                LocalAppearanceBlurQuality provides blurQuality,
+                LocalAppearanceBlurTintAlpha provides blurTintAlpha.coerceIn(0f, 1f),
+                LocalAppearanceBlurApplyNavigation provides blurApplyNavigation,
+                LocalAppearanceBlurApplyTopBar provides blurApplyTopBar,
+                LocalAppearanceBlurApplyCards provides blurApplyCards,
+                LocalAppearanceBlurApplyControls provides blurApplyControls,
                 LocalHazeState provides hazeState,
             ) {
                 content()

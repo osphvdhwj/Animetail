@@ -53,6 +53,18 @@ fun entryDetailsCornerShape(): Shape =
     RoundedCornerShape(percent = (LocalEntryDetailsCornerFraction.current.coerceIn(0f, 1f) * 50f).roundToInt())
 
 /**
+ * Neutral, appearance-aware surface for Entry Details sections and list rows.
+ * All of these surfaces resolve their corner from LocalEntryDetailsCornerFraction.
+ */
+@Composable
+fun Modifier.entryDetailsSection(): Modifier = appearanceSurface(
+    shape = entryDetailsCornerShape(),
+    containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow,
+    borderColor = androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+    borderWidth = DS.strokeHairline,
+)
+
+/**
  * App-level design system facade forwarding to `tachiyomi.presentation.core.design.DS`
  * so `DS.Motion.*`, `DS.Surface.*`, and legacy `DS.Glass.*` resolve across `:app`.
  */

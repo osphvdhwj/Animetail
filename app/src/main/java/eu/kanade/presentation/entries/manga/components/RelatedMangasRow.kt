@@ -1,6 +1,7 @@
 ﻿package eu.kanade.presentation.entries.manga.components
 
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.entryDetailsSection
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,6 +38,7 @@ fun RelatedMangasRow(
     onMangaClick: (Manga) -> Unit,
     onMangaLongClick: (Manga) -> Unit,
 ) {
+    Box(modifier = Modifier.entryDetailsSection()) {
     when {
         relatedMangas == null -> {
             GlobalSearchLoadingResultItem()
@@ -54,6 +56,7 @@ fun RelatedMangasRow(
         else -> {
             EmptyResultItem()
         }
+    }
     }
 }
 

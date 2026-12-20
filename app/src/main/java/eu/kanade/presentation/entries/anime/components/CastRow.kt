@@ -1,6 +1,8 @@
 ﻿package eu.kanade.presentation.entries.anime.components
 
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.entryDetailsCornerShape
+import eu.kanade.presentation.design.entryDetailsSection
 
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -67,7 +69,7 @@ fun CastRow(
     LazyRow(
         contentPadding = PaddingValues(horizontal = DS.Spacing.md, vertical = DS.Spacing.sm),
         horizontalArrangement = Arrangement.spacedBy(DS.Spacing.lg),
-        modifier = modifier,
+        modifier = modifier.entryDetailsSection(),
     ) {
         items(cast.size, key = { it }) { idx ->
             val credit = cast[idx]
@@ -88,14 +90,9 @@ fun CastRow(
                 elevation = CardDefaults.cardElevation(
                     defaultElevation = elevation,
                 ),
-                shape = RoundedCornerShape(
-                    topStart = DS.Spacing.lg,
-                    topEnd = DS.Spacing.sm,
-                    bottomStart = DS.Spacing.sm,
-                    bottomEnd = DS.Spacing.lg,
-                ),
+                shape = entryDetailsCornerShape(),
                 colors = CardDefaults.cardColors(
-                    containerColor = Color.Transparent,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 ),
                 modifier = Modifier
                     .width(DS.Size.castArtworkWidth)
@@ -104,20 +101,9 @@ fun CastRow(
                     .animateItem()
                     .border(
                         width = DS.strokeMedium,
-                        brush = Brush.sweepGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-                                MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f),
-                                MaterialTheme.colorScheme.tertiary.copy(alpha = 0.7f),
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-                            ),
+                        color = MaterialTheme.colorScheme.outlineVariant,
                         ),
-                        shape = RoundedCornerShape(
-                            topStart = DS.Spacing.lg,
-                            topEnd = DS.Spacing.sm,
-                            bottomStart = DS.Spacing.sm,
-                            bottomEnd = DS.Spacing.lg,
-                        ),
+                        shape = entryDetailsCornerShape(),
                     )
                     .clickable(
                         interactionSource = interactionSource,

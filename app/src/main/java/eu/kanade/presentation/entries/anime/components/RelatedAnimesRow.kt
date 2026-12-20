@@ -1,6 +1,7 @@
 ﻿package eu.kanade.presentation.entries.anime.components
 
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.entryDetailsSection
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,6 +34,7 @@ fun RelatedAnimesRow(
     onAnimeClick: (Anime) -> Unit,
     onAnimeLongClick: (Anime) -> Unit,
 ) {
+    Box(modifier = Modifier.entryDetailsSection()) {
     when {
         relatedAnimes == null -> {
             GlobalSearchLoadingResultItem()
@@ -50,6 +52,7 @@ fun RelatedAnimesRow(
         else -> {
             EmptyResultItem()
         }
+    }
     }
 }
 

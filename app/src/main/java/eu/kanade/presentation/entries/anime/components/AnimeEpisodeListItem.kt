@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.entryDetailsSection
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -113,7 +114,7 @@ fun AnimeEpisodeListItem(
     )
 
     SwipeableActionsBox(
-        modifier = modifier.clipToBounds(),
+        modifier = modifier.entryDetailsSection().clipToBounds(),
         startActions = listOfNotNull(start),
         endActions = listOfNotNull(end),
         swipeThreshold = swipeActionThreshold,

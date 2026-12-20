@@ -171,7 +171,7 @@ private fun BoxScope.CoverTextOverlay(
                 size = ContinueWatchingButtonSizeSmall,
                 iconSize = ContinueWatchingButtonIconSizeSmall,
                 onClick = onClickContinueWatching,
-                coverKey = coverData.toString(),
+                coverKey = coverKey,
                 modifier = Modifier.padding(
                     end = ContinueWatchingButtonGridPadding,
                     bottom = ContinueWatchingButtonGridPadding,

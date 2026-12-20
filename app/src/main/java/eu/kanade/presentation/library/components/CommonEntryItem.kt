@@ -140,7 +140,6 @@ private fun BoxScope.CoverTextOverlay(
     onClickContinueViewing: (() -> Unit)? = null,
     continueViewingIsRead: Boolean = false,
     coverKey: String,
-    coverKey: String,
 ) {
     Box(
         modifier = Modifier
@@ -179,7 +178,7 @@ private fun BoxScope.CoverTextOverlay(
                 iconSize = ContinueViewingButtonIconSizeSmall,
                 onClick = onClickContinueViewing,
                 isRead = continueViewingIsRead,
-                coverKey = coverData.toString(),
+                coverKey = coverKey,
                 modifier = Modifier.padding(
                     end = ContinueViewingButtonGridPadding,
                     bottom = ContinueViewingButtonGridPadding,

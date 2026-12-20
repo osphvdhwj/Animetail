@@ -154,29 +154,30 @@ private fun FileListItem(
             )
         },
         trailingContent = {
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { onExpand(false) },
-            ) {
-                DropdownMenuItem(
-                    text = { Text(text = stringResource(AYMR.strings.editor_action_rename)) },
-                    onClick = {
-                        onRename()
-                        onExpand(false)
-                    },
-                )
+            Box {
+                IconButton(onClick = { onExpand(true) }) {
+                    Icon(Icons.Filled.MoreHoriz, null)
+                }
+                DropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { onExpand(false) },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(text = stringResource(AYMR.strings.editor_action_rename)) },
+                        onClick = {
+                            onRename()
+                            onExpand(false)
+                        },
+                    )
 
-                DropdownMenuItem(
-                    text = { Text(text = stringResource(AYMR.strings.editor_action_delete)) },
-                    onClick = {
-                        onDelete()
-                        onExpand(false)
-                    },
-                )
-            }
-
-            IconButton(onClick = { onExpand(true) }) {
-                Icon(Icons.Filled.MoreHoriz, null)
+                    DropdownMenuItem(
+                        text = { Text(text = stringResource(AYMR.strings.editor_action_delete)) },
+                        onClick = {
+                            onDelete()
+                            onExpand(false)
+                        },
+                    )
+                }
             }
         },
         supportingContent = {

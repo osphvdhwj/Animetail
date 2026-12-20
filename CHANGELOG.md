@@ -12,6 +12,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Changed
+- Tracker: replaced the mixed Discover destination with a dedicated seven-section application shell, provider directory, and local-library statistics.
+
 ### Other
 - Tracker: added a provider-by-provider rebuild research and architecture baseline covering the seven core destinations, independent provider workspaces, API capability boundaries, offline-first contracts and implementation phases.
 

@@ -151,22 +151,28 @@ fun AlertDialog(
             ) {
                 AlertDialogContent(
                     icon = icon?.let { slot ->
-                    @Composable {
-                        CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides iconContentColor) {
-                            slot()
+                        @Composable {
+                            CompositionLocalProvider(
+                                androidx.compose.material3.LocalContentColor provides iconContentColor,
+                            ) {
+                                slot()
+                            }
                         }
-                    }
-                },
-                title = title?.let { slot ->
-                    @Composable {
-                        CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides titleContentColor) {
-                            slot()
+                    },
+                    title = title?.let { slot ->
+                        @Composable {
+                            CompositionLocalProvider(
+                                androidx.compose.material3.LocalContentColor provides titleContentColor,
+                            ) {
+                                slot()
+                            }
                         }
-                    }
-                },
+                    },
                     text = text?.let { slot ->
                         @Composable {
-                            CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides textContentColor) {
+                            CompositionLocalProvider(
+                                androidx.compose.material3.LocalContentColor provides textContentColor,
+                            ) {
                                 slot()
                             }
                         }

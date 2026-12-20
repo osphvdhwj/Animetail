@@ -27,7 +27,7 @@ private fun mangaSortCode(manga: Manga): Int = when (manga.sorting) {
     else -> throw NotImplementedError("Invalid chapter sorting method: ${manga.sorting}")
 }
 
-fun List<Chapter>.applyFilters(manga: Manga, downloadManager: MangaDownloadManager, downloadedOnly: Boolean): List<Chapter> {
+fun List<Chapter>.applyFilters(manga: Manga, downloadManager: MangaDownloadManager, downloadedOnly: Boolean = false): List<Chapter> {
     if (isEmpty()) return emptyList()
     val isLocalManga = manga.isLocal()
     val needDl = manga.downloadedFilter(downloadedOnly) != tachiyomi.core.common.preference.TriState.DISABLED
@@ -71,7 +71,7 @@ fun List<Chapter>.applyFilters(manga: Manga, downloadManager: MangaDownloadManag
  * Applies the view filters to the list of chapters obtained from the database.
  * @return an observable of the list of chapters filtered and sorted.
  */
-fun List<ChapterList.Item>.applyFilters(manga: Manga, downloadedOnly: Boolean): Sequence<ChapterList.Item> {
+fun List<ChapterList.Item>.applyFilters(manga: Manga, downloadedOnly: Boolean = false): Sequence<ChapterList.Item> {
     if (isEmpty()) return emptySequence()
     val isLocalManga = manga.isLocal()
     val sortType = mangaSortCode(manga)
@@ -79,7 +79,7 @@ fun List<ChapterList.Item>.applyFilters(manga: Manga, downloadedOnly: Boolean): 
         triMode(manga.unreadFilter),
         triMode(manga.bookmarkedFilter),
         0,
-        triMode(manga.downloadedFilter),
+        triMode(manga.downloadedFilter(downloadedOnly)),
     )
     val n = size
     val flags = IntArray(n) { i ->

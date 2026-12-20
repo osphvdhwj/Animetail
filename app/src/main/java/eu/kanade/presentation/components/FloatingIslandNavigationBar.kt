@@ -106,11 +106,8 @@ fun FloatingIslandNavigationBar(
         modifier = modifier
             .wrapContentSize()
             .navigationBarsPadding()
-            .padding(
-                horizontal = DS.Spacing.navigationBarHorizontal,
-                top = DS.Spacing.navigationBarVertical,
-                bottom = DS.Spacing.navigationBarVertical + 8.dp,
-            ),
+            .padding(horizontal = DS.Spacing.navigationBarHorizontal)
+            .padding(top = DS.Spacing.navigationBarVertical, bottom = DS.Spacing.navigationBarVertical + 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         FloatingIslandGlassPill(

@@ -1202,6 +1202,8 @@ fun PlayerControls(
                         val queueMetadata = remember(uri, localQueueVersion) {
                             playerActivity.getLocalPlaybackQueueMetadata(uri)
                         }
+                        val moveUpLabel = stringResource(MR.strings.action_move_up)
+                        val moveDownLabel = stringResource(MR.strings.action_move_down)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1217,7 +1219,7 @@ fun PlayerControls(
                                     toggleableState = ToggleableState(uri in selectedLocalQueueUris)
                                     customActions = listOf(
                                         CustomAccessibilityAction(
-                                            label = stringResource(MR.strings.action_move_up),
+                                            label = moveUpLabel,
                                             action = {
                                                 val currentIndex = localQueueItems.indexOf(uri)
                                                 if (currentIndex <= 0) {
@@ -1229,7 +1231,7 @@ fun PlayerControls(
                                             },
                                         ),
                                         CustomAccessibilityAction(
-                                            label = stringResource(MR.strings.action_move_down),
+                                            label = moveDownLabel,
                                             action = {
                                                 val currentIndex = localQueueItems.indexOf(uri)
                                                 if (currentIndex < 0 || currentIndex >= localQueueItems.lastIndex) {

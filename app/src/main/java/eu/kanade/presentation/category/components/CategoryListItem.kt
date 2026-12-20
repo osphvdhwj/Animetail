@@ -28,8 +28,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import eu.kanade.presentation.design.DS
 import sh.calvin.reorderable.ReorderableCollectionItemScope
-import sh.calvin.reorderable.DragGestureDetector
-import sh.calvin.reorderable.draggableHandle
+import sh.calvin.reorderable.longPressDraggableHandle
 import tachiyomi.domain.category.model.Category
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
@@ -63,7 +62,7 @@ fun ReorderableCollectionItemScope.CategoryListItem(
                 Box(
                     modifier = Modifier
                         .size(DS.Size.compactIconContainer)
-                        .draggableHandle(dragGestureDetector = DragGestureDetector.LongPress),
+                        .longPressDraggableHandle(),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(

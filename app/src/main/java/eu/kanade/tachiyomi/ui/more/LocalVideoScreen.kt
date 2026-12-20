@@ -56,7 +56,7 @@ import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Sort
 import androidx.compose.material.icons.outlined.SwapHoriz
-import androidx.compose.material3.DropdownMenu
+import eu.kanade.presentation.components.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -88,7 +88,7 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.AlertDialog
+import eu.kanade.presentation.components.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -1750,6 +1750,7 @@ object LocalVideoScreen : Screen() {
                                     Icon(Icons.Outlined.MoreVert, contentDescription = "More selection actions")
                                 }
                                 DropdownMenu(
+                                    offset = androidx.compose.ui.unit.DpOffset.Zero,
                                     expanded = selectionActionsExpanded,
                                     onDismissRequest = { selectionActionsExpanded = false },
                                 ) {
@@ -1930,7 +1931,9 @@ object LocalVideoScreen : Screen() {
                             IconButton(onClick = { moreMenuExpanded = true }) {
                                 Icon(Icons.Outlined.MoreVert, contentDescription = "More actions")
                             }
-                            DropdownMenu(expanded = moreMenuExpanded, onDismissRequest = { moreMenuExpanded = false }) {
+                            DropdownMenu(
+                                    offset = androidx.compose.ui.unit.DpOffset.Zero,
+                                    expanded = moreMenuExpanded, onDismissRequest = { moreMenuExpanded = false }) {
                                 DropdownMenuItem(
                                     text = { Text("Open media file") },
                                     leadingIcon = { Icon(Icons.Outlined.VideoFile, contentDescription = null) },
@@ -2323,7 +2326,9 @@ object LocalVideoScreen : Screen() {
                                 IconButton(enabled = !treeOperationInProgress, onClick = { treeNameInput = ""; treeCreateFolderDialogVisible = true }) { Icon(Icons.Outlined.CreateNewFolder, contentDescription = "Create folder") }
                                 if (selectedTreeDocumentIds.isNotEmpty()) {
                                     IconButton(enabled = !treeOperationInProgress, onClick = { treeActionMenuExpanded = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = "File actions") }
-                                    DropdownMenu(expanded = treeActionMenuExpanded, onDismissRequest = { treeActionMenuExpanded = false }) {
+                                    DropdownMenu(
+                                    offset = androidx.compose.ui.unit.DpOffset.Zero,
+                                    expanded = treeActionMenuExpanded, onDismissRequest = { treeActionMenuExpanded = false }) {
                                     DropdownMenuItem(
                                         text = { Text("Share files") },
                                         leadingIcon = { Icon(Icons.Outlined.Share, contentDescription = null) },

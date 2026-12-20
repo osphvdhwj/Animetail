@@ -45,7 +45,7 @@ fun Dialog(
             dismissOnScrimClick = properties.dismissOnClickOutside,
         ) {
             Box(
-                modifier = Modifier.fillMaxSize().imePadding().navigationBarsPadding(),
+                modifier = Modifier.fillMaxSize().imePadding().then(if (properties.usePlatformDefaultWidth) Modifier.navigationBarsPadding() else Modifier),
                 contentAlignment = Alignment.Center,
             ) {
                 if (properties.usePlatformDefaultWidth) {
@@ -80,7 +80,7 @@ fun BasicAlertDialog(
             dismissOnScrimClick = properties.dismissOnClickOutside,
         ) {
             Box(
-                modifier = Modifier.fillMaxSize().imePadding().navigationBarsPadding(),
+                modifier = Modifier.fillMaxSize().imePadding().then(if (properties.usePlatformDefaultWidth) Modifier.navigationBarsPadding() else Modifier),
                 contentAlignment = Alignment.Center,
             ) {
                 if (properties.usePlatformDefaultWidth) {

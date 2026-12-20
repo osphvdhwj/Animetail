@@ -47,6 +47,7 @@ import tachiyomi.presentation.core.design.bouncyPress
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import androidx.compose.material3.DropdownMenu as ComposeDropdownMenu
+import tachiyomi.presentation.core.components.consumeUnconsumedPointerEvents
 import tachiyomi.presentation.core.components.InWindowOverlay
 import tachiyomi.presentation.core.components.LocalInWindowOverlayHost
 
@@ -136,6 +137,7 @@ fun DropdownMenu(
                                 borderWidth = DS.strokeHairline,
                                 shadowElevation = DS.elevationLow,
                             )
+                            .consumeUnconsumedPointerEvents()
                             .heightIn(max = 360.dp)
                             .verticalScroll(scrollState),
                     ) {

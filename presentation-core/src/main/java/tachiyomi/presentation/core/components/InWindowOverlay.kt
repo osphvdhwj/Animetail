@@ -21,6 +21,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.zIndex
@@ -182,5 +184,16 @@ fun InWindowOverlay(
     DisposableEffect(host, entry, visible) {
         if (visible) host.add(entry)
         onDispose { host.remove(entry) }
+    }
+}
+
+
+fun Modifier.consumeUnconsumedPointerEvents(): Modifier = pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) {
+            awaitPointerEvent(PointerEventPass.Final).changes.forEach { change ->
+                if (!change.isConsumed) change.consume()
+            }
+        }
     }
 }

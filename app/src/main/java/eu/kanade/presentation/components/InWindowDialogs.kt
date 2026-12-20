@@ -26,6 +26,7 @@ import androidx.compose.ui.window.Dialog as ComposeDialog
 import androidx.compose.ui.window.DialogProperties
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.appearanceSurface
+import tachiyomi.presentation.core.components.consumeUnconsumedPointerEvents
 import tachiyomi.presentation.core.components.InWindowOverlay
 import tachiyomi.presentation.core.components.LocalInWindowOverlayHost
 
@@ -49,9 +50,9 @@ fun Dialog(
                 contentAlignment = Alignment.Center,
             ) {
                 if (properties.usePlatformDefaultWidth) {
-                    Box(modifier = Modifier.widthIn(max = DS.Size.dialogMaxWidth)) { content() }
+                    Box(modifier = Modifier.widthIn(max = DS.Size.dialogMaxWidth).consumeUnconsumedPointerEvents()) { content() }
                 } else {
-                    Box(modifier = Modifier.fillMaxSize()) { content() }
+                    Box(modifier = Modifier.fillMaxSize().consumeUnconsumedPointerEvents()) { content() }
                 }
             }
         }
@@ -84,9 +85,9 @@ fun BasicAlertDialog(
                 contentAlignment = Alignment.Center,
             ) {
                 if (properties.usePlatformDefaultWidth) {
-                    Box(modifier = modifier.widthIn(max = DS.Size.dialogMaxWidth)) { content() }
+                    Box(modifier = modifier.widthIn(max = DS.Size.dialogMaxWidth).consumeUnconsumedPointerEvents()) { content() }
                 } else {
-                    Box(modifier = modifier.fillMaxSize()) { content() }
+                    Box(modifier = modifier.fillMaxSize().consumeUnconsumedPointerEvents()) { content() }
                 }
             }
         }

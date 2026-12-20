@@ -16,10 +16,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Library: play/read card icons now use the loaded thumbnail's vibrant/dominant palette color with a luminance-based black/white glyph; missing or failed covers retain the theme primary-container color.
 
 ### Changed
-- Appearance: enabled category-gated Haze on the standard and floating navigation bars, LocalMediaBrowser navigation, AppBar surfaces, segmented top strips and in-window player control surfaces; dialog/popup windows retain their translucent fallback.
-
-### Changed
-- Appearance: renamed Frost Glass to Blur and added advanced quality, tint opacity and per-category controls; AUTO caps blur intensity at 10 dp on devices with a memory class below 192 MB.
+- Appearance: renamed Frost Glass to Blur; enabled category-gated Haze on in-window navigation bars, top bars/strips, cards and player control surfaces; dialog/popup windows retain their translucent fallback; added advanced quality, tint opacity and per-category controls. AUTO caps blur intensity at 10 dp below a 192 MB memory class.
 
 
 ### Fixed

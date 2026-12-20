@@ -170,6 +170,7 @@ fun PlayerControls(
     var selectedLocalQueueUris by remember { mutableStateOf<Set<android.net.Uri>>(emptySet()) }
     val castState by castManager.castState.collectAsState()
 
+    val hazeState = LocalHazeState.current
     val spacing = MaterialTheme.padding
     val playerPreferences = remember { Injekt.get<PlayerPreferences>() }
     val gesturePreferences = remember { Injekt.get<GesturePreferences>() }
@@ -306,6 +307,7 @@ fun PlayerControls(
             ConstraintLayout(
                 modifier = modifier
                     .fillMaxSize()
+                    .then(hazeState?.let { Modifier.hazeSource(state = it) } ?: Modifier)
                     .background(
                         Brush.verticalGradient(
                             Pair(0f, Color.Black),

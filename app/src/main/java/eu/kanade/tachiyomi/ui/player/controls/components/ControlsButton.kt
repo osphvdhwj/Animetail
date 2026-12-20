@@ -54,6 +54,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.appearanceSurface
+import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 import eu.kanade.tachiyomi.ui.player.controls.LocalPlayerButtonsClickEvent
 import tachiyomi.presentation.core.components.material.Button
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
@@ -88,14 +90,16 @@ fun ControlsSurface(
     alpha: Float = DS.Opacity.playerSurface,
     content: @Composable () -> Unit,
 ) {
+    val surfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = alpha)
     Surface(
-        modifier = modifier,
+        modifier = if (hideBackground) modifier else modifier.appearanceSurface(
+            shape = shape,
+            containerColor = surfaceColor,
+            borderWidth = 0.dp,
+            category = AppearanceSurfaceCategory.CONTROL,
+        ),
         shape = shape,
-        color = if (hideBackground) {
-            Color.Transparent
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = alpha)
-        },
+        color = Color.Transparent,
         contentColor = if (hideBackground) Color.White else MaterialTheme.colorScheme.onSurface,
         content = content,
     )

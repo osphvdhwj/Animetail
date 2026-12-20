@@ -28,6 +28,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 
 ### Fixed
+- Tracker > AniList: Stage 1 edit/delete dialogs moved to in-window overlays (blur-compatible).
 - Tracker > AniList: Stage 2 dialogs moved to in-window overlays (blur-compatible) and Anime/Manga selector switched to shared pill switcher.
 - UI: rounded adaptive sheet tops with gesture-bar clearance; unified Library Filter, Sort, Display and Group tabs with a 40–80% height range and scrolling; standardized overflow menu surfaces and compact neutral items.
 - Entry Details: fixed episode/chapter filtering by passing downloadedOnly from UI state instead of reading global preference inside domain filter (fixes 0 episodes when Downloaded only is active).

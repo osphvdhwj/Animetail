@@ -270,7 +270,7 @@ private fun AniListEditDialog(entry: LocalTrackerEntry, scoreFormat: String, dis
     var confirmDelete by remember { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
     val anime=entry.mediaType!="MANGA"
-    AlertDialog(onDismissRequest=dismiss,title={Text(entry.title,maxLines=2,overflow=TextOverflow.Ellipsis)},text={
+    InWindowAlertDialog(onDismissRequest=dismiss,title={Text(entry.title,maxLines=2,overflow=TextOverflow.Ellipsis)},text={
         Column(verticalArrangement=Arrangement.spacedBy(7.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically) { AsyncImage(entry.coverUrl,null,Modifier.size(48.dp,66.dp)); Spacer(Modifier.width(10.dp)); Column { Text(if(anime) "AniList · Anime" else "AniList · Manga",style=MaterialTheme.typography.labelMedium); Box { TextButton(onClick={menu=true}) { Text(status) }; DropdownMenu(menu,{menu=false}) { listOf("CURRENT","REPEATING","COMPLETED","PAUSED","DROPPED","PLANNING").forEach { DropdownMenuItem(text={Text(it)},onClick={status=it;menu=false}) } } } } }
             Row(verticalAlignment=Alignment.CenterVertically) { Text("Progress",Modifier.weight(1f)); TextButton(onClick={progress=((progress.toIntOrNull()?:0)-1).coerceAtLeast(0).toString()}) { Text("−") }; OutlinedTextField(progress,{progress=it.filter(Char::isDigit)},Modifier.width(76.dp),singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number)); TextButton(onClick={progress=((progress.toIntOrNull()?:0)+1).toString()}) { Text("+") } }
@@ -283,7 +283,7 @@ private fun AniListEditDialog(entry: LocalTrackerEntry, scoreFormat: String, dis
             TextButton(onClick={ uriHandler.openUri(url) }) { Text("Open in AniList") }
         }
     },confirmButton={TextButton(onClick={save(status,progress.toIntOrNull()?:0,score,start.takeIf{it.isNotBlank()},end.takeIf{it.isNotBlank()},true.takeIf{private})}) { Text("Save") }},dismissButton={TextButton(onClick=dismiss) { Text("Cancel") }})
-    if(confirmDelete) AlertDialog(onDismissRequest={confirmDelete=false},title={Text("Remove from AniList?")},confirmButton={TextButton(onClick=delete){Text("Remove")}},dismissButton={TextButton(onClick={confirmDelete=false}){Text("Cancel")}})
+    if(confirmDelete) InWindowAlertDialog(onDismissRequest={confirmDelete=false},title={Text("Remove from AniList?")},confirmButton={TextButton(onClick=delete){Text("Remove")}},dismissButton={TextButton(onClick={confirmDelete=false}){Text("Cancel")}})
 }
 private fun scoreMax(f:String)=when(f){"POINT_10","POINT_10_DECIMAL"->10f;"POINT_5"->5f;"POINT_3"->3f;else->100f}
 private fun scoreStep(f:String)=if(f=="POINT_10_DECIMAL").5f else 1f

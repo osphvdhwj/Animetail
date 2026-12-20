@@ -150,7 +150,7 @@ private fun TrackerStatistics(snapshot: eu.kanade.tachiyomi.data.discover.tracki
                 Text(label)
                 Text(count.toString(), fontWeight = FontWeight.Bold)
             }
-            LinearProgressIndicator(progress = { if (entries.isEmpty()) 0f else count.toFloat() / entries.size }, modifier = Modifier.fillMaxWidth())
+            LinearProgressIndicator(progress = if (entries.isEmpty()) 0f else count.toFloat() / entries.size, modifier = Modifier.fillMaxWidth())
         }
         Spacer(Modifier.height(18.dp))
         Text("Sync activity", style = MaterialTheme.typography.titleMedium)

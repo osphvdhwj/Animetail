@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.util.fastForEach
 import eu.kanade.presentation.design.DS
+import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 import tachiyomi.presentation.core.design.appearanceSurface
 import androidx.compose.ui.util.fastMap
 import androidx.compose.ui.util.fastMaxBy
@@ -153,6 +154,7 @@ private fun DownloadedOnlyModeBanner(modifier: Modifier = Modifier) {
                 borderColor = DownloadedOnlyBannerBackgroundColor,
                 borderWidth = DS.strokeNone,
                 shadowElevation = DS.elevationNone,
+            category = AppearanceSurfaceCategory.TOP_BAR,
             )
             .fillMaxWidth()
             .padding(DS.Spacing.xs)
@@ -175,6 +177,7 @@ private fun IncognitoModeBanner(modifier: Modifier = Modifier) {
                 borderColor = IncognitoModeBannerBackgroundColor,
                 borderWidth = DS.strokeNone,
                 shadowElevation = DS.elevationNone,
+            category = AppearanceSurfaceCategory.TOP_BAR,
             )
             .fillMaxWidth()
             .padding(DS.Spacing.xs)
@@ -197,6 +200,7 @@ private fun IndexingDownloadBanner(modifier: Modifier = Modifier) {
                 borderColor = IndexingBannerBackgroundColor,
                 borderWidth = DS.strokeNone,
                 shadowElevation = DS.elevationNone,
+            category = AppearanceSurfaceCategory.TOP_BAR,
             )
             .fillMaxWidth()
             .padding(DS.Spacing.sm)

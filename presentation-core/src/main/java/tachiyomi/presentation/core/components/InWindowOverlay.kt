@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -163,11 +164,16 @@ fun InWindowOverlay(
             paneTitle = paneTitle,
         )
     }
+    val latestOnDismissRequest = rememberUpdatedState(onDismissRequest)
+    val latestContent = rememberUpdatedState(content)
+    val latestModifier = rememberUpdatedState(modifier)
+    val currentOnDismissRequest = remember(entry) { { latestOnDismissRequest.value() } }
+    val currentContent: @Composable () -> Unit = remember(entry) {
+        { Box(modifier = latestModifier.value) { latestContent.value() } }
+    }
     SideEffect {
-        entry.onDismissRequest = onDismissRequest
-        entry.content = {
-            Box(modifier = modifier) { content() }
-        }
+        entry.onDismissRequest = currentOnDismissRequest
+        entry.content = currentContent
         entry.dimAmount = dimAmount
         entry.consumeBack = consumeBack
         entry.dismissOnScrimClick = dismissOnScrimClick

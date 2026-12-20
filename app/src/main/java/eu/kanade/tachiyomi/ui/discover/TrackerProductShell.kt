@@ -29,89 +29,199 @@ internal fun TrackerProductShell(screenModel: TrackingScreenModel, navigator: Na
     val capabilities by screenModel.trackerProviderCapabilities.collectAsState()
     val report by screenModel.trackerSyncReport.collectAsState()
     val importing by screenModel.isImportingTrackerAccounts.collectAsState()
-    val aniListScoreFormat by screenModel.aniListScoreFormat.collectAsState()
-    val aniListRefreshing by screenModel.aniListRefreshing.collectAsState()
-    val aniListLastSyncAt by screenModel.aniListLastSyncAt.collectAsState()
-    val aniListSyncError by screenModel.aniListSyncError.collectAsState()
-    val airingSchedule by screenModel.airingSchedule.collectAsState()
-    val uriHandler = LocalUriHandler.current
     var page by rememberSaveable { mutableStateOf(TrackerDestination.OVERVIEW) }
     var providerId by rememberSaveable { mutableStateOf<Long?>(null) }
+
     LaunchedEffect(Unit) {
         screenModel.loadTrackerLibrary()
-        TrackingTab.onNavReselectEvent.collect { providerId = null; page = TrackerDestination.OVERVIEW }
+        TrackingTab.onNavReselectEvent.collect {
+            providerId = null
+            page = TrackerDestination.OVERVIEW
+        }
     }
     BackHandler(providerId != null || page != TrackerDestination.OVERVIEW) {
-        if (providerId != null) { providerId = null; page = TrackerDestination.SERVICES }
-        else page = TrackerDestination.OVERVIEW
+        if (providerId != null) {
+            providerId = null
+            page = TrackerDestination.SERVICES
+        } else {
+            page = TrackerDestination.OVERVIEW
+        }
     }
+
     val provider = capabilities.firstOrNull { it.trackerId == providerId }
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.sm)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Column(Modifier.weight(1f)) {
-                    Text(if (provider == null) "TRACKER" else provider.name.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                    Text(provider?.name ?: page.label, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                }
-                OutlinedButton(onClick = { if (provider != null) providerId = null else navigator.push(SettingsTrackingScreen) }) {
-                    Text(if (provider != null) "Services" else "Accounts")
-                }
-            }
-            if (provider == null) {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TrackerDestination.entries.forEach { item ->
-                        FilterChip(selected = page == item, onClick = { page = item }, label = { Text(item.label) })
-                    }
-                }
-            }
-        }
+        TrackerProductHeader(
+            providerName = provider?.name,
+            page = page,
+            onAccounts = {
+                if (provider != null) providerId = null
+                else navigator.push(SettingsTrackingScreen)
+            },
+            onPageSelected = { page = it },
+        )
         HorizontalDivider()
-        when {
-            provider != null -> TrackerProviderWorkspaceScreen(
-                capability = provider, snapshot = snapshot,
-                onManageAccounts = { navigator.push(SettingsTrackingScreen) },
-                onSync = screenModel::syncPendingTrackerChanges,
-                onProviderSyncChanged = screenModel::setTrackerProviderSyncEnabled,
-                onOpenTrackingUrl = uriHandler::openUri,
-                onUpdateEntry = { id, progress, status, score, trackerId ->
-                    screenModel.updateOfflineTrackerEntry(id, progress, status, score, targetTrackerIds = setOf(trackerId))
-                },
-                onRetryChange = screenModel::retryTrackerFailure,
-                aniListActions = AniListActions(updateEntry = screenModel::updateAniListEntry, deleteEntry = screenModel::deleteAniListEntry, refresh = screenModel::refreshAniListWorkspace, searchRemote = screenModel::searchAniListRemote, addEntry = screenModel::addAniListEntry, scoreFormat = aniListScoreFormat, isRefreshing = aniListRefreshing, lastSyncAt = aniListLastSyncAt, syncError = aniListSyncError, airingSchedule = airingSchedule, openTrackingSettings = { navigator.push(SettingsTrackingScreen) }),
+        if (provider != null) {
+            TrackerProviderWorkspaceHost(
+                screenModel = screenModel,
+                navigator = navigator,
+                provider = provider,
+                snapshot = snapshot,
                 modifier = Modifier.weight(1f),
             )
-            else -> when (page) {
-                TrackerDestination.OVERVIEW -> TrackerOverviewScreen(
-                    snapshot, capabilities, report, importing,
-                    { page = TrackerDestination.LIBRARY }, { page = TrackerDestination.SERVICES },
-                    { page = TrackerDestination.SYNC }, screenModel::importAllTrackerAccounts,
-                    screenModel::syncPendingTrackerChanges, Modifier.weight(1f),
+        } else {
+            TrackerDestinationContent(
+                page = page,
+                screenModel = screenModel,
+                navigator = navigator,
+                snapshot = snapshot,
+                capabilities = capabilities,
+                report = report,
+                importing = importing,
+                onOpenProvider = { providerId = it },
+                onPageSelected = { page = it },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TrackerProductHeader(
+    providerName: String?,
+    page: TrackerDestination,
+    onAccounts: () -> Unit,
+    onPageSelected: (TrackerDestination) -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.sm)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (providerName == null) "TRACKER" else providerName.uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
                 )
-                TrackerDestination.LIBRARY -> TrackerLibraryScreen(
-                    snapshot,
-                    { title, type, total -> screenModel.addOfflineTrackerEntry(title, type, total) },
-                    { entry, progress, targets ->
-                        screenModel.updateOfflineTrackerEntry(entry.id, progress, entry.status, entry.score,
-                            entry.startedAt.takeIf { it > 0L }, entry.finishedAt.takeIf { it > 0L }, targets)
-                    },
-                    { entry, status, score, notes, tags -> screenModel.saveOfflineTrackerEntry(entry.id, status, score, notes, tags) },
-                    screenModel::removeOfflineTrackerEntry,
-                    Modifier.weight(1f),
-                )
-                TrackerDestination.DISCOVER -> TrackerProviderDirectory(capabilities, { providerId = it }, Modifier.weight(1f))
-                TrackerDestination.SERVICES -> TrackerServicesScreen(
-                    capabilities, snapshot, { navigator.push(SettingsTrackingScreen) },
-                    screenModel::setTrackerProviderSyncEnabled, { providerId = it }, Modifier.weight(1f),
-                )
-                TrackerDestination.SYNC -> TrackerSyncScreen(
-                    snapshot, screenModel::syncPendingTrackerChanges, screenModel::retryTrackerFailure,
-                    screenModel::retryPermanentTrackerFailure, screenModel::keepLocalTrackerConflict,
-                    screenModel::acceptRemoteTrackerConflict, Modifier.weight(1f),
-                )
-                TrackerDestination.STATISTICS -> TrackerStatistics(snapshot, capabilities, Modifier.weight(1f))
-                TrackerDestination.SETTINGS -> TrackerSettings(capabilities, { navigator.push(SettingsTrackingScreen) }, Modifier.weight(1f))
+                Text(providerName ?: page.label, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            }
+            OutlinedButton(onClick = onAccounts) {
+                Text(if (providerName != null) "Services" else "Accounts")
             }
         }
+        if (providerName == null) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                TrackerDestination.entries.forEach { destination ->
+                    FilterChip(
+                        selected = page == destination,
+                        onClick = { onPageSelected(destination) },
+                        label = { Text(destination.label) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TrackerProviderWorkspaceHost(
+    screenModel: TrackingScreenModel,
+    navigator: Navigator,
+    provider: TrackerProviderCapabilities,
+    snapshot: eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerSnapshot,
+    modifier: Modifier,
+) {
+    val scoreFormat by screenModel.aniListScoreFormat.collectAsState()
+    val refreshing by screenModel.aniListRefreshing.collectAsState()
+    val lastSyncAt by screenModel.aniListLastSyncAt.collectAsState()
+    val syncError by screenModel.aniListSyncError.collectAsState()
+    val airingSchedule by screenModel.airingSchedule.collectAsState()
+    val uriHandler = LocalUriHandler.current
+    val actions = AniListActions(
+        updateEntry = screenModel::updateAniListEntry,
+        deleteEntry = screenModel::deleteAniListEntry,
+        refresh = screenModel::refreshAniListWorkspace,
+        searchRemote = screenModel::searchAniListRemote,
+        addEntry = screenModel::addAniListEntry,
+        scoreFormat = scoreFormat,
+        isRefreshing = refreshing,
+        lastSyncAt = lastSyncAt,
+        syncError = syncError,
+        airingSchedule = airingSchedule,
+        openTrackingSettings = { navigator.push(SettingsTrackingScreen) },
+    )
+    TrackerProviderWorkspaceScreen(
+        capability = provider,
+        snapshot = snapshot,
+        onManageAccounts = { navigator.push(SettingsTrackingScreen) },
+        onSync = screenModel::syncPendingTrackerChanges,
+        onProviderSyncChanged = screenModel::setTrackerProviderSyncEnabled,
+        onOpenTrackingUrl = uriHandler::openUri,
+        onUpdateEntry = { id, progress, status, score, trackerId ->
+            screenModel.updateOfflineTrackerEntry(id, progress, status, score, targetTrackerIds = setOf(trackerId))
+        },
+        onRetryChange = screenModel::retryTrackerFailure,
+        aniListActions = actions,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun TrackerDestinationContent(
+    page: TrackerDestination,
+    screenModel: TrackingScreenModel,
+    navigator: Navigator,
+    snapshot: eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerSnapshot,
+    capabilities: List<TrackerProviderCapabilities>,
+    report: eu.kanade.tachiyomi.data.discover.tracking.TrackerSyncReport,
+    importing: Boolean,
+    onOpenProvider: (Long) -> Unit,
+    onPageSelected: (TrackerDestination) -> Unit,
+    modifier: Modifier,
+) {
+    when (page) {
+        TrackerDestination.OVERVIEW -> TrackerOverviewScreen(
+            snapshot, capabilities, report, importing,
+            { onPageSelected(TrackerDestination.LIBRARY) },
+            { onPageSelected(TrackerDestination.SERVICES) },
+            { onPageSelected(TrackerDestination.SYNC) },
+            screenModel::importAllTrackerAccounts,
+            screenModel::syncPendingTrackerChanges,
+            modifier,
+        )
+        TrackerDestination.LIBRARY -> TrackerLibraryScreen(
+            snapshot,
+            { title, type, total -> screenModel.addOfflineTrackerEntry(title, type, total) },
+            { entry, progress, targets ->
+                screenModel.updateOfflineTrackerEntry(
+                    entry.id, progress, entry.status, entry.score,
+                    entry.startedAt.takeIf { it > 0L },
+                    entry.finishedAt.takeIf { it > 0L },
+                    targets,
+                )
+            },
+            { entry, status, score, notes, tags ->
+                screenModel.saveOfflineTrackerEntry(entry.id, status, score, notes, tags)
+            },
+            screenModel::removeOfflineTrackerEntry,
+            modifier,
+        )
+        TrackerDestination.DISCOVER -> TrackerProviderDirectory(capabilities, onOpenProvider, modifier)
+        TrackerDestination.SERVICES -> TrackerServicesScreen(
+            capabilities, snapshot,
+            { navigator.push(SettingsTrackingScreen) },
+            screenModel::setTrackerProviderSyncEnabled,
+            onOpenProvider,
+            modifier,
+        )
+        TrackerDestination.SYNC -> TrackerSyncScreen(
+            snapshot,
+            screenModel::syncPendingTrackerChanges,
+            screenModel::retryTrackerFailure,
+            screenModel::retryPermanentTrackerFailure,
+            screenModel::keepLocalTrackerConflict,
+            screenModel::acceptRemoteTrackerConflict,
+            modifier,
+        )
+        TrackerDestination.STATISTICS -> TrackerStatistics(snapshot, capabilities, modifier)
+        TrackerDestination.SETTINGS -> TrackerSettings(capabilities, { navigator.push(SettingsTrackingScreen) }, modifier)
     }
 }
 

@@ -7,7 +7,7 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import cafe.adriel.voyager.navigator.tab.TabOptions
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.FactCheck
 import eu.kanade.presentation.util.Tab as VoyagerTab
 
 /** Tracker is a self-contained application destination inside Animetail. */
@@ -19,7 +19,7 @@ data object TrackingTab : VoyagerTab {
     fun onDoubleTapNav() { onNavDoubleTapEvent.tryEmit(Unit) }
     override val options: TabOptions
         @Composable
-        get() = TabOptions(index = 2u, title = "Tracker", icon = rememberVectorPainter(Icons.Outlined.Explore))
+        get() = TabOptions(index = 2u, title = "Tracker", icon = rememberVectorPainter(Icons.Outlined.FactCheck))
     override suspend fun onReselect(navigator: Navigator) { onNavReselectEvent.emit(Unit) }
     @Composable
     override fun isEnabled(): Boolean = true

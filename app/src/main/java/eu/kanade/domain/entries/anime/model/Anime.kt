@@ -1,5 +1,7 @@
 package eu.kanade.domain.entries.anime.model
 
+import android.content.Context
+
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.data.cache.AnimeBackgroundCache
 import eu.kanade.tachiyomi.data.cache.AnimeCoverCache

@@ -27,16 +27,16 @@ private fun animeSortCode(anime: Anime): Int = when (anime.sorting) {
     else -> throw NotImplementedError("Invalid episode sorting method: ${anime.sorting}")
 }
 
-fun List<Episode>.applyFilters(anime: Anime, downloadManager: AnimeDownloadManager): List<Episode> {
+fun List<Episode>.applyFilters(anime: Anime, downloadManager: AnimeDownloadManager, downloadedOnly: Boolean): List<Episode> {
     if (isEmpty()) return emptyList()
     val isLocalAnime = anime.isLocal()
-    val needDl = anime.downloadedFilter != tachiyomi.core.common.preference.TriState.DISABLED
+    val needDl = anime.downloadedFilter(downloadedOnly) != tachiyomi.core.common.preference.TriState.DISABLED
     val sortType = animeSortCode(anime)
     val filterModes = intArrayOf(
         triMode(anime.unseenFilter),
         triMode(anime.bookmarkedFilter),
         triMode(anime.fillermarkedFilter),
-        triMode(anime.downloadedFilter),
+        triMode(anime.downloadedFilter(downloadedOnly)),
     )
     val n = size
     val flags = IntArray(n) { i ->
@@ -72,7 +72,7 @@ fun List<Episode>.applyFilters(anime: Anime, downloadManager: AnimeDownloadManag
  * Applies the view filters to the list of episodes obtained from the database.
  * @return an observable of the list of episodes filtered and sorted.
  */
-fun List<EpisodeList.Item>.applyFilters(anime: Anime): Sequence<EpisodeList.Item> {
+fun List<EpisodeList.Item>.applyFilters(anime: Anime, downloadedOnly: Boolean): Sequence<EpisodeList.Item> {
     if (isEmpty()) return emptySequence()
     val isLocalAnime = anime.isLocal()
     val sortType = animeSortCode(anime)

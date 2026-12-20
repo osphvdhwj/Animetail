@@ -497,28 +497,28 @@ class PlayerActivity : BaseActivity() {
             TachiyomiTheme {
                 InWindowOverlayRoot {
                     PlayerControls(
-                    viewModel = viewModel,
-                    castManager = castManager, // Pass the castManager instance
-                    onBackPress = {
-                        if (isPipSupportedAndEnabled && mpv.getPropertyBoolean("pause") == false &&
-                            playerPreferences.pipOnExit().get()
-                        ) {
-                            enterPictureInPictureMode(createPipParams())
-                        } else {
-                            finish()
-                        }
-                    },
-                    modifier = Modifier.onGloballyPositioned {
-                        pipRect = run {
-                            val boundsInWindow = it.boundsInWindow()
-                            Rect(
-                                boundsInWindow.left.toInt(),
-                                boundsInWindow.top.toInt(),
-                                boundsInWindow.right.toInt(),
-                                boundsInWindow.bottom.toInt(),
-                            )
-                        }
-                    },
+                        viewModel = viewModel,
+                        castManager = castManager, // Pass the castManager instance
+                        onBackPress = {
+                            if (isPipSupportedAndEnabled && mpv.getPropertyBoolean("pause") == false &&
+                                playerPreferences.pipOnExit().get()
+                            ) {
+                                enterPictureInPictureMode(createPipParams())
+                            } else {
+                                finish()
+                            }
+                        },
+                        modifier = Modifier.onGloballyPositioned {
+                            pipRect = run {
+                                val boundsInWindow = it.boundsInWindow()
+                                Rect(
+                                    boundsInWindow.left.toInt(),
+                                    boundsInWindow.top.toInt(),
+                                    boundsInWindow.right.toInt(),
+                                    boundsInWindow.bottom.toInt(),
+                                )
+                            }
+                        },
                 )
                 }
             }

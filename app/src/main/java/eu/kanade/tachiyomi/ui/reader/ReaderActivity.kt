@@ -403,7 +403,7 @@ class ReaderActivity : BaseActivity() {
             }
 
             if (!ifMangaSourcesLoaded()) {
-                return@setComposeContent
+                return@setComposeContentWithOverlayHost
             }
 
             val isHttpSource = viewModel.getSource() is HttpSource

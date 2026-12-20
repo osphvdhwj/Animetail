@@ -62,6 +62,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import dev.chrisbanes.haze.hazeSource
+import tachiyomi.presentation.core.design.LocalHazeState
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -287,6 +289,7 @@ class MainActivity : BaseActivity() {
 
                 val scaffoldInsets = WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)
                 Scaffold(
+                    containerColor = androidx.compose.ui.graphics.Color.Transparent,
                     topBar = {
                         AppStateBanners(
                             downloadedOnlyMode = downloadOnly,
@@ -304,7 +307,8 @@ class MainActivity : BaseActivity() {
                             navigator = navigator,
                             modifier = Modifier
                                 .padding(contentPadding)
-                                .consumeWindowInsets(contentPadding),
+                                .consumeWindowInsets(contentPadding)
+                                .hazeSource(state = LocalHazeState.current),
                         )
                         // Draw navigation bar scrim when needed on non-Home screens
                         if (navigator.lastItem !is HomeScreen && remember { isNavigationBarNeedsScrim() }) {

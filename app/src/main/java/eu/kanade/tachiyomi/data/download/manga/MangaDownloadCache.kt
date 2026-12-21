@@ -360,6 +360,12 @@ class MangaDownloadCache(
         renewCache()
     }
 
+    /** Waits for the current filesystem index, starting one when the cache is stale. */
+    suspend fun awaitIndex() {
+        renewCache()
+        renewalJob?.join()
+    }
+
     /**
      * Renews the downloads cache.
      */

@@ -15,6 +15,18 @@
 
 ### Changed
 
+- Build: fix Tracker/History/Library compile errors by restoring missing Compose unit imports, making the history date label composable, using an explicit Hide completed toggle callback, and replacing unavailable MaterialSymbols imports with existing Compose Material icons.
+
+- Downloads Library: add typed title/file/catalog/state models, tested filtering/sorting/playback/storage rules, downloaded-file indexing, video and Matroska metadata extraction, and local Anime/Manga adapters backed by the existing download caches and repositories. Titles assigned to hidden categories are excluded using the fork's existing hidden-category flag. The adapters are not yet connected to a Downloads Library screen; casting and device verification remain pending.
+
+- Reader: add a setting to hide the auto-scroll/retry tools; auto-scroll stops while the control is hidden so it cannot continue without a visible stop action.
+
+- Player/Tracker: update remote tracker progress only once when an episode first crosses the watched threshold; switching to another episode re-arms completion without duplicate requests from later playback ticks.
+
+- SyncYomi: identify each sync request with the stable device ID, device name, Aniyomi Plus app name and app version on both downloads and uploads.
+
+- Sync: trigger app-start sync on the first process start and app-resume sync only on subsequent foreground resumes; do not start an app-start sync when the app stops. Preserve independent Anime seen/open trigger preferences when saving sync settings.
+
 - Tracker: replace the global seven-destination shell with Home, Library, Discover, and Profile; move Services, Sync center, Statistics, and Settings under Profile.
 - Tracker provider workspaces: add the same four primary destinations, provider-scoped Anime/Manga selection, page-aware Search/Sort/overflow actions, provider-specific Library status filters and linked-title detail dialogs. Home surfaces real in-progress/planned entries and local sync activity; Profile contains separate Statistics, Settings, Sync activity and Sync queue subpages.
 - AniList: add provider-specific Home, Library, Discover, and Profile pages; retain real AniList catalogue search/add, list editing, statistics, and airing schedule data. Profile contains separate Statistics and Settings subpages, and the shared toolbar routes Discover search to the real catalogue endpoint.

@@ -101,6 +101,7 @@ import eu.kanade.tachiyomi.ui.player.utils.AniSkipApi
 import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils.Companion.chapterTypeFromRustCode
 import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils.Companion.getStringRes
 import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils.Companion.toRustCode
+import eu.kanade.tachiyomi.ui.player.utils.EpisodeCompletionTracker
 import eu.kanade.tachiyomi.ui.player.utils.TrackSelect
 import eu.kanade.tachiyomi.ui.reader.SaveImageNotifier
 import eu.kanade.tachiyomi.util.editBackground
@@ -739,6 +740,7 @@ class PlayerViewModel(
     private var lastRecentLocalVideoUri: String? = null
     private var historyRecordedEpisodeId: Long? = null
     private var loadedEpisodeId: Long? = null
+    private val episodeCompletion = EpisodeCompletionTracker()
 
     fun recordLocalVideoPlaybackStarted(uri: Uri) {
         val encodedUri = Uri.encode(uri.toString())
@@ -2048,6 +2050,7 @@ class PlayerViewModel(
     }
 
     private fun updateEpisode(episode: Episode) {
+        episodeCompletion.onEpisodeLoaded(episode.id)
         mediaTitle.update { _ -> episode.name }
         _isEpisodeOnline.update { _ -> isEpisodeOnline() == true }
         mpv.setPropertyDouble("user-data/current-anime/episode-number", episode.episode_number.toDouble())
@@ -2494,7 +2497,7 @@ class PlayerViewModel(
         )
 
         val shouldTrack = !incognitoMode || hasTrackers
-        if (tick.shouldMarkWatched && shouldTrack) {
+        if (tick.shouldMarkWatched && shouldTrack && !isNetworkStreamSession && episodeCompletion.complete(currentEp.id)) {
             viewModelScope.launchNonCancellable {
                 updateEpisodeProgressOnComplete(currentEp)
             }

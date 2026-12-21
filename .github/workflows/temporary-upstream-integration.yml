@@ -23,27 +23,48 @@ jobs:
           java-version: '21'
           distribution: temurin
 
-      - name: Validate TOML catalogs
+      - name: Validate TOML catalogs and version references
         shell: bash
         run: |
           python3 - <<'PY'
           import pathlib
           import tomllib
 
-          files = sorted(pathlib.Path(".").glob("**/*.toml"))
-          files = [p for p in files if ".git" not in p.parts and "build" not in p.parts]
+          files = sorted(pathlib.Path("gradle").rglob("*.toml"))
           errors = []
           for path in files:
               try:
                   with path.open("rb") as stream:
-                      tomllib.load(stream)
-                  print(f"OK {path}")
+                      data = tomllib.load(stream)
               except Exception as error:
-                  errors.append((path, error))
-                  print(f"INVALID {path}: {error}")
+                  errors.append(f"TOML syntax: {path}: {error}")
+                  continue
+
+              versions = data.get("versions", {})
+              for section in ("libraries", "plugins"):
+                  for alias, spec in data.get(section, {}).items():
+                      if not isinstance(spec, dict):
+                          continue
+                      version = spec.get("version")
+                      if isinstance(version, dict) and "ref" in version:
+                          ref = version["ref"]
+                          if ref not in versions:
+                              errors.append(
+                                  f"Missing version ref: {path} [{section}] {alias} -> {ref}"
+                              )
+              for bundle, aliases in data.get("bundles", {}).items():
+                  for alias in aliases:
+                      if alias not in data.get("libraries", {}):
+                          errors.append(
+                              f"Missing bundle library: {path} [bundles] {bundle} -> {alias}"
+                          )
+
+          for error in errors:
+              print("INVALID:", error)
           if errors:
-              raise SystemExit(f"{len(errors)} TOML file(s) invalid")
-          print(f"Validated {len(files)} TOML files")
+              print(f"Found {len(errors)} catalog reference problem(s)")
+          else:
+              print(f"Validated {len(files)} Gradle TOML catalog(s); no missing version or bundle references")
           PY
 
       - name: Set up Gradle

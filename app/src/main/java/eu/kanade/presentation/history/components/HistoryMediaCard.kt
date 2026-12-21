@@ -64,7 +64,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -167,11 +166,9 @@ internal fun HistoryQuickFilterBar(
     var showSortMenu by remember { mutableStateOf(false) }
     var showHistoryMenu by remember { mutableStateOf(false) }
     val searchFocusRequester = remember { FocusRequester() }
-    val keyboardController = LocalSoftwareKeyboardController.current
     LaunchedEffect(searchActive) {
         if (searchActive) {
             searchFocusRequester.requestFocus()
-            keyboardController?.show()
         }
     }
     LazyRow(

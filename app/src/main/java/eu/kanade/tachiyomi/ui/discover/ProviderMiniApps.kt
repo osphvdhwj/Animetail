@@ -14,6 +14,9 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import eu.kanade.presentation.components.SegmentedPillOption
@@ -44,6 +47,8 @@ private data class MiniActions(
     val open: (String) -> Unit,
     val edit: (String, Double, String, Double, Long) -> Unit,
     val retry: (String) -> Unit,
+    val searchCatalog: suspend (Long, String, Boolean) -> List<TrackerCatalogItem>,
+    val addCatalogEntry: suspend (Long, TrackerCatalogItem, Boolean) -> Unit,
 )
 
 @Composable
@@ -56,10 +61,21 @@ internal fun ProviderMiniAppRouter(
     onOpenTrackingUrl: (String) -> Unit,
     onUpdateEntry: (String, Double, String, Double, Long) -> Unit,
     onRetryChange: (String) -> Unit,
+    onSearchCatalog: suspend (Long, String, Boolean) -> List<TrackerCatalogItem>,
+    onAddCatalogEntry: suspend (Long, TrackerCatalogItem, Boolean) -> Unit,
     aniListActions: AniListActions,
     modifier: Modifier = Modifier,
 ) {
-    val actions = MiniActions(onManageAccounts, onSync, onProviderSyncChanged, onOpenTrackingUrl, onUpdateEntry, onRetryChange)
+    val actions = MiniActions(
+        onManageAccounts,
+        onSync,
+        onProviderSyncChanged,
+        onOpenTrackingUrl,
+        onUpdateEntry,
+        onRetryChange,
+        onSearchCatalog,
+        onAddCatalogEntry,
+    )
     when (capability.trackerId) {
         TrackerManager.ANILIST -> AniListWorkspace(capability, snapshot, aniListActions, modifier)
         TrackerManager.MYANIMELIST -> MyAnimeListApp(capability, snapshot, actions, modifier)
@@ -392,7 +408,13 @@ private fun ProviderMiniApp(
                 entries = pageEntries,
                 actions = actions,
             )
-            MiniWorkspacePage.DISCOVER -> MiniDiscover(spec, capability)
+            MiniWorkspacePage.DISCOVER -> MiniDiscover(
+                spec = spec,
+                capability = capability,
+                linked = linked,
+                isManga = manga,
+                actions = actions,
+            )
             MiniWorkspacePage.PROFILE -> {
                 if (profilePage == "ACCOUNT") {
                     MiniAccount(spec, capability, linked.size, pending, actions)
@@ -417,24 +439,181 @@ private fun ProviderMiniApp(
 }
 
 @Composable
-private fun MiniDiscover(spec: MiniSpec, capability: TrackerProviderCapabilities) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(DS.Spacing.screenHorizontal),
-        verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
-    ) {
-        Text("Discover ${spec.name}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-        Text(
-            capability.limitation
-                ?: "This integration currently exposes account tracking, but no provider catalogue search endpoint in Animetail.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            "Catalogue results and add-to-library actions are hidden until the provider adapter can perform them reliably.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+private fun MiniDiscover(
+    spec: MiniSpec,
+    capability: TrackerProviderCapabilities,
+    linked: List<Pair<LocalTrackerEntry, ProviderTrackingState>>,
+    isManga: Boolean,
+    actions: MiniActions,
+) {
+    var query by rememberSaveable(capability.trackerId, isManga) { mutableStateOf("") }
+    var results by remember(capability.trackerId, isManga) { mutableStateOf<List<TrackerCatalogItem>>(emptyList()) }
+    var selected by remember { mutableStateOf<TrackerCatalogItem?>(null) }
+    var searching by remember { mutableStateOf(false) }
+    var addingRemoteId by remember { mutableStateOf<Long?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var addError by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val linkedIds = remember(linked, isManga) {
+        linked.asSequence()
+            .filter { it.first.mediaType.equals(if (isManga) "MANGA" else "ANIME", true) }
+            .map { it.second.remoteId }
+            .toSet()
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+        ) {
+            Text(
+                if (isManga) "Discover manga on ${spec.name}" else "Discover anime on ${spec.name}",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                "Searches this provider's own catalogue. Results and account actions come from its existing tracker adapter.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    label = { Text("Search catalogue") },
+                )
+                FilledTonalButton(
+                    onClick = {
+                        scope.launch {
+                            searching = true
+                            error = null
+                            results = emptyList()
+                            try {
+                                results = actions.searchCatalog(capability.trackerId, query, isManga)
+                            } catch (failure: Throwable) {
+                                if (failure is CancellationException) throw failure
+                                error = failure.message?.takeIf { it.isNotBlank() } ?: "Catalogue search failed."
+                            } finally {
+                                searching = false
+                            }
+                        }
+                    },
+                    enabled = query.isNotBlank() && !searching,
+                ) { Text(if (searching) "Searching…" else "Search") }
+            }
+            error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+        }
+
+        when {
+            searching -> Text(
+                "Searching ${spec.name}…",
+                modifier = Modifier.padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.sm),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            results.isEmpty() -> Text(
+                if (query.isBlank()) "Search the provider catalogue to discover titles."
+                else "No catalogue results. Try another title or search again.",
+                modifier = Modifier.padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.sm),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            else -> LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.xs),
+            ) {
+                items(results, key = { it.remoteId }) { item ->
+                    Column(
+                        Modifier.fillMaxWidth().clickable { selected = item }.padding(vertical = DS.Spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs),
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        ) {
+                            Text(item.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium, maxLines = 2)
+                            Text(
+                                if (item.remoteId in linkedIds) "In library" else "Details",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        val metadata = listOfNotNull(
+                            item.publishingType.takeIf { it.isNotBlank() },
+                            item.publishingStatus.takeIf { it.isNotBlank() },
+                            item.totalUnits.takeIf { it > 0L }?.let { "$it ${if (isManga) "chapters" else "episodes"}" },
+                            item.startDate.takeIf { it.isNotBlank() },
+                        ).joinToString(" · ")
+                        if (metadata.isNotBlank()) Text(metadata, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                }
+            }
+        }
+    }
+
+    selected?.let { item ->
+        val alreadyLinked = item.remoteId in linkedIds
+        InWindowAlertDialog(
+            onDismissRequest = {
+                if (addingRemoteId == null) {
+                    selected = null
+                    addError = null
+                }
+            },
+            title = { Text(item.title, maxLines = 2) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs)) {
+                    Text((if (isManga) "Manga" else "Anime") + " · ${spec.name}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (item.summary.isNotBlank()) Text(item.summary, style = MaterialTheme.typography.bodyMedium)
+                    val credits = (item.authors + item.artists).distinct()
+                    if (credits.isNotEmpty()) Text("By " + credits.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+                    val metadata = listOfNotNull(
+                        item.publishingType.takeIf { it.isNotBlank() },
+                        item.publishingStatus.takeIf { it.isNotBlank() },
+                        item.totalUnits.takeIf { it > 0L }?.let { "$it ${if (isManga) "chapters" else "episodes"}" },
+                        item.startDate.takeIf { it.isNotBlank() },
+                    ).joinToString(" · ")
+                    if (metadata.isNotBlank()) Text(metadata, style = MaterialTheme.typography.bodySmall)
+                    if (alreadyLinked) Text("This title is already linked to this provider account.", color = MaterialTheme.colorScheme.primary)
+                    addError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                    if (!capability.loggedIn && !alreadyLinked) Text("Connect your ${spec.name} account before adding this title.", style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = {
+                when {
+                    alreadyLinked -> TextButton(onClick = { selected = null }) { Text("In library") }
+                    !capability.loggedIn -> TextButton(onClick = actions.manage) { Text("Connect account") }
+                    else -> Button(
+                        onClick = {
+                            scope.launch {
+                                addingRemoteId = item.remoteId
+                                addError = null
+                                try {
+                                    actions.addCatalogEntry(capability.trackerId, item, isManga)
+                                    selected = null
+                                } catch (failure: Throwable) {
+                                    if (failure is CancellationException) throw failure
+                                    addError = failure.message?.takeIf { it.isNotBlank() } ?: "The provider could not add this title."
+                                } finally {
+                                    addingRemoteId = null
+                                }
+                            }
+                        },
+                        enabled = addingRemoteId == null,
+                    ) { Text(if (addingRemoteId == item.remoteId) "Adding…" else "Add to ${spec.name}") }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { if (addingRemoteId == null) selected = null }) { Text("Close") }
+            },
         )
     }
 }
@@ -462,16 +641,22 @@ private fun MiniHome(
     val plannedEntries = linked
         .filter { category(capability.trackerId, it.first, it.second) == "PLANNING" }
         .take(6)
+    val recentlyUpdated = linked
+        .sortedByDescending { maxOf(it.first.modifiedAt, it.second.lastSyncedAt) }
+        .take(5)
+    val topRated = rated.sortedByDescending { it.second.score }.take(5)
+    val recentlyCompleted = linked
+        .filter { it.second.finishedAt > 0L }
+        .sortedByDescending { it.second.finishedAt }
+        .take(5)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.md),
         verticalArrangement = Arrangement.spacedBy(DS.Spacing.md)) {
         item {
             when (spec.style) {
-                1 -> Surface(color = spec.accent.copy(alpha = 0.10f), shape = DS.radiusCard) {
-                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("YOUR ANILIST", color = spec.accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                        Text("Your lists, your pace.", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        Text(spec.intro, style = MaterialTheme.typography.bodyMedium)
-                    }
+                1 -> Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs)) {
+                    Text("ANILIST", color = spec.accent, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                    Text("Your lists, your pace.", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    Text(spec.intro, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 2 -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("My lists", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -555,6 +740,58 @@ private fun MiniHome(
                 ) {
                     Text(entry.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
                     Text(statusLabel(capability.trackerId, entry, provider), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        if (recentlyUpdated.isNotEmpty()) {
+            item { Text("Recently updated", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+            items(recentlyUpdated, key = { "updated_${it.first.id}" }) { (entry, provider) ->
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = DS.Spacing.xs),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(entry.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                        Text(
+                            statusLabel(capability.trackerId, entry, provider) + " · " +
+                                (if ((provider.totalUnits.takeIf { it > 0L } ?: entry.totalUnits) > 0L) {
+                                    "${provider.progress.toInt()} / ${provider.totalUnits.takeIf { it > 0L } ?: entry.totalUnits}"
+                                } else {
+                                    "${provider.progress.toInt()} progress"
+                                }),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (provider.trackingUrl.isNotBlank()) TextButton(onClick = { actions.open(provider.trackingUrl) }) { Text("Open") }
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+            }
+        }
+        if (spec.ratings && topRated.isNotEmpty()) {
+            item { Text("Top rated", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+            items(topRated, key = { "rated_${it.first.id}" }) { (entry, provider) ->
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = DS.Spacing.xs),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    Text(entry.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                    Text(String.format("%.1f / 10", provider.score), style = MaterialTheme.typography.labelMedium, color = spec.accent)
+                }
+            }
+        }
+        if (recentlyCompleted.isNotEmpty()) {
+            item { Text(if (isManga) "Recently finished reading" else "Recently completed", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+            items(recentlyCompleted, key = { "finished_${it.first.id}" }) { (entry, provider) ->
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = DS.Spacing.xs),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    Text(entry.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                    Text(java.text.DateFormat.getDateInstance().format(java.util.Date(provider.finishedAt)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -825,7 +1062,6 @@ private fun MiniLibrary(
                     }
                 }
             },
-            dismissButton = {},
             dismissButton = {
                 TextButton(onClick = { selectedEntry = null }) { Text("Close") }
             },

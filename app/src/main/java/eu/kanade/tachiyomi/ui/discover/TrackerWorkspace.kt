@@ -1428,6 +1428,8 @@ internal fun TrackerProviderWorkspaceScreen(
     onOpenTrackingUrl: (String) -> Unit,
     onUpdateEntry: (String, Double, String, Double, Long) -> Unit,
     onRetryChange: (String) -> Unit,
+    onSearchCatalog: suspend (Long, String, Boolean) -> List<TrackerCatalogItem>,
+    onAddCatalogEntry: suspend (Long, TrackerCatalogItem, Boolean) -> Unit,
     aniListActions: AniListActions,
     modifier: Modifier = Modifier,
 ) {
@@ -1440,6 +1442,8 @@ internal fun TrackerProviderWorkspaceScreen(
         onOpenTrackingUrl = onOpenTrackingUrl,
         onUpdateEntry = onUpdateEntry,
         onRetryChange = onRetryChange,
+        onSearchCatalog = onSearchCatalog,
+        onAddCatalogEntry = onAddCatalogEntry,
         aniListActions = aniListActions,
         modifier = modifier,
     )

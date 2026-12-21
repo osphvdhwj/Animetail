@@ -214,6 +214,8 @@ private fun TrackerProviderWorkspaceHost(
             screenModel.updateOfflineTrackerEntry(id, progress, status, score, targetTrackerIds = setOf(trackerId))
         },
         onRetryChange = screenModel::retryTrackerFailure,
+        onSearchCatalog = screenModel::searchProviderCatalog,
+        onAddCatalogEntry = screenModel::addProviderCatalogEntry,
         aniListActions = actions,
         modifier = modifier,
     )

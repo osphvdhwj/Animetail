@@ -531,6 +531,11 @@ object SettingsReaderScreen : SearchableSettings {
                         .toMap()
                         .toMap(),
                 ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.showAutoScrollBar,
+                    title = stringResource(TLMR.strings.pref_show_auto_scroll_bar),
+                    subtitle = stringResource(TLMR.strings.pref_show_auto_scroll_bar_summary),
+                ),
             ),
         )
     }

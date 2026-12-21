@@ -3,9 +3,6 @@ run-name: Build test APK (${{ github.sha }})
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - master
 
 permissions:
   contents: read
@@ -51,7 +48,7 @@ jobs:
       - name: Build release APK
         env:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
-        run: ./gradlew --no-daemon --max-workers=2 assembleRelease -Penable-updater --stacktrace
+        run: ./gradlew --max-workers=2 assembleRelease -Penable-updater --build-cache
 
       - name: Prepare APK artifact
         shell: bash

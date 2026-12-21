@@ -324,6 +324,47 @@ class MangaHistoryViewModel(
         }
     }
 
+    fun toggleSelectedFavorites() {
+        val selected = selectedIds.value
+        val items = state.value.list
+            ?.mapNotNull { (it as? MangaHistoryUiModel.Item)?.item }
+            ?.filter { it.id in selected }
+            .orEmpty()
+        if (items.isEmpty()) return
+        clearSelection()
+        viewModelScope.launchIO {
+            val previousStates = linkedMapOf<Long, Boolean>()
+            val categories = getCategories()
+            val defaultCategoryId = libraryPreferences.defaultCategory.get().toLong()
+            val defaultCategory = categories.find { it.id == defaultCategoryId }
+            items.map { it.mangaId }.distinct().forEach { mangaId ->
+                val manga = getManga.await(mangaId) ?: return@forEach
+                val targetFavorite = !manga.favorite
+                if (targetFavorite) {
+                    val duplicate = getDuplicateLibraryManga.await(manga).getOrNull(0)
+                    if (duplicate != null) return@forEach
+                    if (defaultCategoryId != 0L && defaultCategory == null && categories.isNotEmpty()) return@forEach
+                }
+                val updated = updateManga.awaitUpdateFavorite(manga.id, targetFavorite)
+                if (!updated) return@forEach
+                previousStates[manga.id] = manga.favorite
+                if (targetFavorite) {
+                    moveMangaToCategory(manga.id, defaultCategory)
+                    addTracks.bindEnhancedTrackers(manga, sourceManager.getOrStub(manga.source))
+                }
+            }
+            if (previousStates.isNotEmpty()) _events.send(Event.BulkFavoriteChanged(previousStates))
+        }
+    }
+
+    fun restoreFavorites(previousStates: Map<Long, Boolean>) {
+        viewModelScope.launchIO {
+            previousStates.forEach { (mangaId, wasFavorite) ->
+                updateManga.awaitUpdateFavorite(mangaId, wasFavorite)
+            }
+        }
+    }
+
     fun toggleFavorite(mangaId: Long) {
         viewModelScope.launchIO {
             val manga = getManga.await(mangaId) ?: return@launchIO
@@ -497,6 +538,7 @@ class MangaHistoryViewModel(
     }
 
     sealed interface Event {
+        data class BulkFavoriteChanged(val previousStates: Map<Long, Boolean>) : Event
         data class OpenChapter(val chapter: Chapter?) : Event
         data object InternalError : Event
         data object HistoryCleared : Event

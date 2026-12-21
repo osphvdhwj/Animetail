@@ -1,0 +1,94 @@
+# History Redesign Roadmap
+
+> Tracking document for the complete History experience redesign. Implement in small, reviewable batches, in order. Check an item only after its code is implemented and verified. Do not treat this roadmap as evidence that a feature is already implemented.
+
+## Goals and guardrails
+
+- Preserve the current History visual language, existing filters, date-section behavior, and all existing functionality.
+- Keep long-press selection working when swipe actions are added.
+- Reuse shared app components and Library selection patterns where appropriate.
+- Update `CHANGELOG.md` for every implementation batch.
+- Persist only preferences explicitly marked persistent below.
+- Make destructive operations reversible wherever specified.
+- Automatic cleanup must remain disabled unless the user explicitly enables it.
+- Use Android Storage Access Framework (SAF) for export; never write to a hard-coded user path.
+- Report compile, test, device, APK, and CI verification honestly. Do not claim checks that were not run.
+
+## Feature backlog
+
+### A. Row interactions and selection
+
+- [ ] **Swipe actions:** swipe right to favorite/unfavorite; swipe left to delete. Remove per-row heart/trash buttons. Keep long-press selection.
+- [ ] **Undo delete:** show a snackbar with an **Undo** action for about 4 seconds after single or bulk deletion.
+- [ ] **Bulk selection mode:** long-press enters multi-select; show an action bar matching Library selection UI with Delete, Favorite, Mark watched/read, and Select all. Back exits selection mode.
+- [ ] **Continue-watching pinned row:** pin a compact horizontal row of the last 3–5 in-progress entries above date sections; one-tap resume; hide when no in-progress entries exist.
+- [ ] **Library remove/favorite undo:** provide the same short Undo snackbar when removing an item from Library or changing its favorite state, wherever the underlying operation can be safely reversed.
+
+### B. Search and quick filters
+
+- [ ] **Search in overflow:** magnifier opens an inline, session-only search field filtering by title, episode/chapter, and source. Show the empty state **No matches**.
+- [ ] **In-progress filter chip:** add an **In progress only** quick filter beside the existing **In Library** chip.
+- [ ] **Completed filter chip:** add a **Completed** quick filter beside the existing **In Library** chip.
+- [ ] **Hide completed:** persisted overflow toggle to hide entries whose progress equals their total episodes/chapters.
+- [ ] **Favorite only:** preserve the existing overflow toggle and its behavior.
+
+### C. Grouping, dates, and scroll behavior
+
+- [ ] **Group-by density:** overflow option for Day (current), Week, or Month. Week/Month merge consecutive dates into larger sections for faster navigation. Persist the choice.
+- [ ] **Date format toggle:** Relative (current default) or Absolute (e.g. 19/12/26). Persist the choice.
+- [ ] **Scroll position restore:** restore exact scroll position and sticky date when returning to each History tab, using saveable per-tab state.
+- [ ] **Collapsible date sections:** tap a date header to collapse/expand its section. A collapsed header shows date and count (e.g. “Yesterday · 4 items”). Persist collapsed state.
+- [ ] **Swipe-to-reveal date timestamp:** swipe left on a date header to reveal relative → absolute date (e.g. “2 days ago → 19/12/26”). Do not persist the reveal state.
+
+### D. Continue-watching and usage insights
+
+- [ ] **This week stats chip:** between Older sections, show “X episodes · Y hours this week”, calculated from the last 7 days. Hide when data is missing.
+- [ ] **Time-spent summary header:** compact line below filter chips, e.g. “Total: 142 episodes · 38h this month”; collapse away while scrolling.
+- [ ] **Resume context (additional idea):** show the last watched episode/read chapter and a small progress indicator on each row.
+- [ ] **Smart continue-watching ordering (additional idea):** prioritize recently active items while excluding completed or unavailable entries.
+
+### E. Tap behavior
+
+- [ ] **Tap behavior preference:** persisted overflow option: Tap opens Details (current behavior) or Tap resumes playback directly.
+
+### F. Cleanup, export, and recovery
+
+- [ ] **Auto-cleanup older than N days:** optional automatic deletion of history older than 30/60/90 days. Disabled by default; require confirmation when enabling.
+- [ ] **History export:** one-shot JSON/CSV export through Android SAF to a user-chosen destination. No preference or state needs to persist after export.
+- [ ] **Recently deleted recovery (additional idea):** consider a short-retention recovery area if it can be implemented safely without duplicating the database or creating conflicting history records.
+- [ ] **Export privacy and versioning (additional idea):** export only fields needed for backup and include an explicit schema/version marker.
+
+### G. Source filtering, accessibility, and performance
+
+- [ ] **Per-source filtering (additional idea):** allow narrowing history to a specific extension/source.
+- [ ] **Accessible swipe alternatives (additional idea):** expose equivalent accessible actions and clear labels; preserve keyboard, TV, and remote-control alternatives where supported.
+- [ ] **Large-history performance (additional idea):** use lazy/paged grouping as appropriate; avoid loading or recomputing the entire history for every search keystroke.
+- [ ] **Time-spent data correctness (additional idea):** define how duration is estimated, handle missing duration data, and label estimates honestly rather than presenting them as exact.
+
+## Suggested implementation batches
+
+Work sequentially. Keep each batch focused, update this file's checkboxes only for completed and verified work, and update `CHANGELOG.md` in the same batch.
+
+1. **Batch 1 — Safe row interactions:** swipe favorite/delete, remove per-row heart/trash controls, preserve long-press selection, and implement single-row Undo.
+2. **Batch 2 — Bulk selection and recovery:** Library-style selection action bar, bulk delete/favorite/mark watched or read/select all, back handling, bulk Undo, and Library remove/favorite Undo.
+3. **Batch 3 — Search and quick filtering:** overflow search, title/episode/source matching, No matches state, In progress and Completed chips, and Hide completed preference.
+4. **Batch 4 — Grouping and date presentation:** Day/Week/Month grouping, Relative/Absolute dates, collapsible sections, and timestamp reveal gesture.
+5. **Batch 5 — Scroll restoration:** save and restore each tab's scroll position and sticky date, including navigation away and process recreation where supported.
+6. **Batch 6 — Continue-watching row:** last 3–5 eligible in-progress items, one-tap resume, correct empty-state hiding, and ordering rules.
+7. **Batch 7 — Usage insights:** this-week stats chip, monthly time-spent summary, duration estimation rules, and graceful handling of missing data.
+8. **Batch 8 — Tap behavior:** persisted Details vs Resume preference, preserving the current Details default.
+9. **Batch 9 — Export:** JSON/CSV formats, SAF destination picker, schema/version marker, privacy review, and export error handling.
+10. **Batch 10 — Automatic cleanup:** opt-in 30/60/90-day retention, explicit confirmation, safe scheduling, and tests proving it stays disabled by default.
+11. **Batch 11 — Additional refinements:** per-source filtering, recently deleted feasibility, accessibility alternatives, and large-history performance review.
+
+## Acceptance criteria
+
+- Existing History filters, date navigation, and long-press selection remain functional.
+- Swipe actions do not conflict with vertical scrolling or long-press selection.
+- Single and bulk destructive actions offer the specified Undo behavior and restore the exact prior state without duplicates.
+- Search remains session-only; date timestamp reveal is not persisted.
+- Only explicitly persistent preferences and collapsed-section state survive app restarts.
+- No automatic cleanup occurs unless the user enables it after confirmation.
+- Export uses SAF and handles cancellation, permission errors, and write failures safely.
+- Time-spent values are clearly identified as estimates when exact duration data is unavailable.
+- Each batch updates this roadmap and `CHANGELOG.md`, and records what was actually verified.

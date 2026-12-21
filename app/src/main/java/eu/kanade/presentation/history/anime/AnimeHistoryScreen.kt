@@ -61,6 +61,7 @@ fun AnimeHistoryScreen(
     onSetSortMode: (Int) -> Unit = {},
     onToggleSelectDate: (LocalDate) -> Unit = {},
     onRetry: () -> Unit = {},
+    onClearAll: () -> Unit = {},
     searchQuery: String? = null,
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
@@ -105,6 +106,7 @@ fun AnimeHistoryScreen(
                 onCycleSortMode = onCycleSortMode,
                 onSetSortMode = onSetSortMode,
                 onToggleSelectDate = onToggleSelectDate,
+                onClearAll = onClearAll,
                 onQuickRemove = onQuickRemove,
                 onToggleFavorite = onToggleFavorite?.let { handler -> { history -> handler(history.animeId) } },
                 onToggleSelect = onToggleSelect?.let { handler -> { history -> handler(history.id) } },
@@ -131,6 +133,7 @@ private fun AnimeHistoryScreenContent(
     onCycleSortMode: () -> Unit,
     onSetSortMode: (Int) -> Unit,
     onToggleSelectDate: (LocalDate) -> Unit,
+    onClearAll: () -> Unit,
     contentPadding: PaddingValues,
     onClickCover: (AnimeHistoryWithRelations) -> Unit,
     onClickResume: (AnimeHistoryWithRelations) -> Unit,
@@ -151,9 +154,6 @@ private fun AnimeHistoryScreenContent(
             isFavoriteItem = { (it as? AnimeHistoryUiModel.Item)?.item?.coverData?.isAnimeFavorite == true },
         )
     }
-    val itemCount = remember(filteredHistory) {
-        filteredHistory.count { it is AnimeHistoryUiModel.Item }
-    }
 
     FastScrollLazyColumn(
         contentPadding = contentPadding,
@@ -166,7 +166,7 @@ private fun AnimeHistoryScreenContent(
                 HistoryQuickFilterBar(
                 selectedFilter = selectedFilter,
                 onSelectFilter = { selectedFilter = it },
-                entryCount = itemCount,
+                onClearAll = onClearAll,
                 sortMode = sortMode,
                 onCycleSortMode = onCycleSortMode,
                 onSelectSortMode = onSetSortMode,

@@ -37,7 +37,7 @@ import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material.icons.outlined.ViewStream
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material3.DropdownMenu
+import eu.kanade.presentation.components.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -136,7 +136,7 @@ private fun historySortLabel(sortMode: Int): String = when (sortMode) {
 internal fun HistoryQuickFilterBar(
     selectedFilter: HistoryTimeFilter,
     onSelectFilter: (HistoryTimeFilter) -> Unit,
-    entryCount: Int,
+    onClearAll: () -> Unit = {},
     sortMode: Int = 0,
     onCycleSortMode: () -> Unit = {},
     onSelectSortMode: (Int) -> Unit = {},
@@ -145,6 +145,7 @@ internal fun HistoryQuickFilterBar(
     modifier: Modifier = Modifier,
  ) {
     var showSortMenu by remember { mutableStateOf(false) }
+    var showHistoryMenu by remember { mutableStateOf(false) }
     LazyRow(
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = DS.Spacing.lg, vertical = DS.Spacing.compact),
@@ -266,13 +267,37 @@ internal fun HistoryQuickFilterBar(
             }
         }
 
-        item(key = "history_count_pill") {
-            Text(
-                text = "$entryCount",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = DS.Spacing.compact, vertical = DS.Spacing.compact),
-            )
+        item(key = "history_overflow") {
+            Box {
+                IconButton(onClick = { showHistoryMenu = true }) {
+                    Icon(Icons.Outlined.MoreVert, contentDescription = "History options")
+                }
+                DropdownMenu(
+                    expanded = showHistoryMenu,
+                    onDismissRequest = { showHistoryMenu = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Filter") },
+                        onClick = { showHistoryMenu = false },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Favorite only") },
+                        leadingIcon = { Icon(Icons.Outlined.FavoriteBorder, contentDescription = null) },
+                        onClick = {
+                            showHistoryMenu = false
+                            onSelectFilter(HistoryTimeFilter.FAVORITES)
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Clear all") },
+                        leadingIcon = { Icon(Icons.Outlined.DeleteOutline, contentDescription = null) },
+                        onClick = {
+                            showHistoryMenu = false
+                            onClearAll()
+                        },
+                    )
+                }
+            }
         }
     }
 }
@@ -373,7 +398,7 @@ internal fun HistoryMediaCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = DS.Spacing.md, vertical = if (compact) DS.Spacing.historyCompactVerticalInset else DS.Spacing.tight),
+            .padding(horizontal = DS.Spacing.md, vertical = DS.Spacing.xxs),
     ) {
         SwipeToDismissBox(
             state = dismissState,
@@ -470,7 +495,7 @@ internal fun HistoryMediaCard(
                             }
                         },
                     )
-                    .padding(horizontal = DS.Spacing.sm, vertical = if (compact) DS.Spacing.md + DS.Spacing.xxs else DS.Spacing.md),
+                    .padding(horizontal = DS.Spacing.sm, vertical = DS.Spacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
@@ -508,7 +533,7 @@ internal fun HistoryMediaCard(
                     }
                 }
 
-                Spacer(modifier = Modifier.width(if (compact) DS.Spacing.md else DS.Spacing.playerHudHorizontal))
+                Spacer(modifier = Modifier.width(if (compact) DS.Spacing.sm else DS.Spacing.md))
 
                 Column(
                     modifier = Modifier.weight(1f),

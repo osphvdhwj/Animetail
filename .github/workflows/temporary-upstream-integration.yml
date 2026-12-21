@@ -44,13 +44,13 @@ jobs:
           from pathlib import Path
           path = Path("CHANGELOG.md")
           text = path.read_text(encoding="utf-8")
-          entry = "- Formatting: apply upstream Spotless rules to the imported Kotlin changes and the existing Tracker provider Home code.\\n"
+          entry = "- Formatting: apply upstream Spotless rules to the imported Kotlin changes and the existing Tracker provider Home code.\n"
           if entry.strip() not in text:
-              marker = "## Unreleased\\n"
+              marker = "## Unreleased\n"
               if marker in text:
                   text = text.replace(marker, marker + entry, 1)
               else:
-                  text = "## Unreleased\\n" + entry + "\\n" + text
+                  text = "## Unreleased\n" + entry + "\n" + text
               path.write_text(text, encoding="utf-8")
           PY
           git add -u

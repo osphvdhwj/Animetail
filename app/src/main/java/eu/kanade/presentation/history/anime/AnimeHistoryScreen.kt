@@ -177,6 +177,7 @@ private fun AnimeHistoryScreenContent(
             filter = selectedFilter,
             headerDateOrNull = { (it as? AnimeHistoryUiModel.Header)?.date },
             isFavoriteItem = { (it as? AnimeHistoryUiModel.Item)?.item?.coverData?.isAnimeFavorite == true },
+            isCompletedItem = { (it as? AnimeHistoryUiModel.Item)?.item?.seen == true },
         )
         val query = inlineSearchQuery.trim()
         if (query.isEmpty()) timeFiltered else buildList {

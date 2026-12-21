@@ -95,6 +95,8 @@ internal enum class HistoryTimeFilter(val label: String) {
     ALL("All"),
     TODAY("Today"),
     THIS_WEEK("This Week"),
+    IN_PROGRESS("In progress"),
+    COMPLETED("Completed"),
     FAVORITES("In Library"),
 }
 
@@ -103,20 +105,27 @@ internal inline fun <T> filterHistoryByTimeRange(
     filter: HistoryTimeFilter,
     crossinline headerDateOrNull: (T) -> LocalDate?,
     crossinline isFavoriteItem: (T) -> Boolean = { true },
+    crossinline isCompletedItem: (T) -> Boolean = { true },
 ): List<T> {
     if (filter == HistoryTimeFilter.ALL || entries.isEmpty()) return entries
-    if (filter == HistoryTimeFilter.FAVORITES) {
+    if (filter == HistoryTimeFilter.FAVORITES || filter == HistoryTimeFilter.IN_PROGRESS || filter == HistoryTimeFilter.COMPLETED) {
         return buildList {
             var pendingHeader: T? = null
             for (entry in entries) {
                 if (headerDateOrNull(entry) != null) {
                     pendingHeader = entry
-                } else if (isFavoriteItem(entry)) {
-                    if (pendingHeader != null) {
-                        add(pendingHeader)
-                        pendingHeader = null
+                } else {
+                    val keep = when (filter) {
+                        HistoryTimeFilter.FAVORITES -> isFavoriteItem(entry)
+                        HistoryTimeFilter.IN_PROGRESS -> !isCompletedItem(entry)
+                        HistoryTimeFilter.COMPLETED -> isCompletedItem(entry)
+                        else -> false
                     }
-                    add(entry)
+                    if (keep) {
+                        pendingHeader?.let(::add)
+                        pendingHeader = null
+                        add(entry)
+                    }
                 }
             }
         }

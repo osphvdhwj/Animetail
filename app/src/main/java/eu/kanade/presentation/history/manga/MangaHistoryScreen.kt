@@ -176,6 +176,7 @@ private fun MangaHistoryScreenContent(
             filter = selectedFilter,
             headerDateOrNull = { (it as? MangaHistoryUiModel.Header)?.date },
             isFavoriteItem = { (it as? MangaHistoryUiModel.Item)?.item?.coverData?.isMangaFavorite == true },
+            isCompletedItem = { (it as? MangaHistoryUiModel.Item)?.item?.isRead == true },
         )
         val query = inlineSearchQuery.trim()
         if (query.isEmpty()) timeFiltered else buildList {

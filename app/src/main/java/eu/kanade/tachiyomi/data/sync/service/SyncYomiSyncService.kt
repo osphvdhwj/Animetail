@@ -193,5 +193,8 @@ class SyncYomiSyncService(
             logcat(LogPriority.ERROR) { "SyncError: $responseBody" }
         }
     }
-}
 
+    private companion object {
+        const val APP_NAME = "Aniyomi Plus"
+    }
+}

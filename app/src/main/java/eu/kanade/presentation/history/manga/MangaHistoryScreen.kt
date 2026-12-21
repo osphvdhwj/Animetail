@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Refresh
@@ -154,7 +155,7 @@ private fun MangaHistoryScreenContent(
         )
     }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = Modifier.fillMaxSize()) {
         androidx.compose.material3.Surface(
             color = MaterialTheme.colorScheme.surface,
             shadowElevation = DS.elevationSubtle,
@@ -195,7 +196,7 @@ private fun MangaHistoryScreenContent(
                     is MangaHistoryUiModel.Header -> stickyHeader(key = "history_date_${entry.date}") {
                         androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surface) {
                             HistoryDateHeader(
-                                text = relativeDateText(item.date),
+                                text = relativeDateText(entry.date),
                                 onClick = { onToggleSelectDate(item.date) },
                             )
                         }

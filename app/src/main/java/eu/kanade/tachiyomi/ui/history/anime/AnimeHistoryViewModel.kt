@@ -333,6 +333,47 @@ class AnimeHistoryViewModel(
         }
     }
 
+    fun toggleSelectedFavorites() {
+        val selected = selectedIds.value
+        val items = state.value.list
+            ?.mapNotNull { (it as? AnimeHistoryUiModel.Item)?.item }
+            ?.filter { it.id in selected }
+            .orEmpty()
+        if (items.isEmpty()) return
+        clearSelection()
+        viewModelScope.launchIO {
+            val previousStates = linkedMapOf<Long, Boolean>()
+            val categories = getCategories()
+            val defaultCategoryId = libraryPreferences.defaultAnimeCategory.get().toLong()
+            val defaultCategory = categories.find { it.id == defaultCategoryId }
+            items.map { it.animeId }.distinct().forEach { animeId ->
+                val anime = getAnime.await(animeId) ?: return@forEach
+                val targetFavorite = !anime.favorite
+                if (targetFavorite) {
+                    val duplicate = getDuplicateLibraryAnime.await(anime).getOrNull(0)
+                    if (duplicate != null) return@forEach
+                    if (defaultCategoryId != 0L && defaultCategory == null && categories.isNotEmpty()) return@forEach
+                }
+                val updated = updateAnime.awaitUpdateFavorite(anime.id, targetFavorite)
+                if (!updated) return@forEach
+                previousStates[anime.id] = anime.favorite
+                if (targetFavorite) {
+                    moveAnimeToCategory(anime.id, defaultCategory)
+                    addTracks.bindEnhancedTrackers(anime, sourceManager.getOrStub(anime.source))
+                }
+            }
+            if (previousStates.isNotEmpty()) _events.send(Event.BulkFavoriteChanged(previousStates))
+        }
+    }
+
+    fun restoreFavorites(previousStates: Map<Long, Boolean>) {
+        viewModelScope.launchIO {
+            previousStates.forEach { (animeId, wasFavorite) ->
+                updateAnime.awaitUpdateFavorite(animeId, wasFavorite)
+            }
+        }
+    }
+
     fun toggleFavorite(animeId: Long) {
         viewModelScope.launchIO {
             val anime = getAnime.await(animeId) ?: return@launchIO
@@ -501,6 +542,7 @@ class AnimeHistoryViewModel(
     }
 
     sealed interface Event {
+        data class BulkFavoriteChanged(val previousStates: Map<Long, Boolean>) : Event
         data class OpenEpisode(val episode: Episode?) : Event
         data object InternalError : Event
         data object HistoryCleared : Event

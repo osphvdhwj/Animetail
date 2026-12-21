@@ -382,9 +382,9 @@ private fun AniListLibraryWorkspace(
             entry,
             actions.scoreFormat,
             { selected = null },
-            { status, progress, score, started, finished, private ->
+            { status, progress, score, started, finished, isPrivate ->
                 val id = entry.providers.first { it.trackerId == TrackerManager.ANILIST }.remoteId.toInt()
-                actions.updateEntry(id, entry.mediaType != "MANGA", status, progress, score, started, finished, private)
+                actions.updateEntry(id, entry.mediaType != "MANGA", status, progress, score, started, finished, isPrivate)
                 selected = null
             },
             {
@@ -437,9 +437,9 @@ private fun AniListDiscoverPage(
             entry,
             actions.scoreFormat,
             { selected = null },
-            { status, progress, score, started, finished, private ->
+            { status, progress, score, started, finished, isPrivate ->
                 val id = entry.providers.first { it.trackerId == TrackerManager.ANILIST }.remoteId.toInt()
-                actions.updateEntry(id, entry.mediaType != "MANGA", status, progress, score, started, finished, private)
+                actions.updateEntry(id, entry.mediaType != "MANGA", status, progress, score, started, finished, isPrivate)
                 selected = null
             },
             {

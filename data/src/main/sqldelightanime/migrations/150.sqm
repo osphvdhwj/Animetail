@@ -1,0 +1,1 @@
+ALTER TABLE animehistory ADD COLUMN deleted_at INTEGER;

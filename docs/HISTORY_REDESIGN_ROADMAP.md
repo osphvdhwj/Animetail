@@ -19,6 +19,8 @@
 
 ## Feature backlog
 
+- **Collapsed group capture follow-up:** capture immutable per-header keys to avoid lazy sticky-header lambdas reading a later group's mutable key. Source-level correction; runtime verification pending.
+
 - **Collapsible group follow-up:** correct active-group scope in both lazy-list builders and opt in to the Foundation combined-click API for date headers. Source-level correction; compile/runtime verification pending.
 
 - **Date timestamp reveal source implementation:** swipe left on a date header to reveal the absolute date; swipe right to hide it. Reveal state is transient. Long-press selects the date group. Compilation/runtime verification pending.

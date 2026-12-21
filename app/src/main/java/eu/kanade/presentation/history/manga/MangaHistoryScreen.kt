@@ -334,16 +334,16 @@ private fun MangaHistoryScreenContent(
             filteredHistory.forEach { entry ->
                 when (entry) {
                     is MangaHistoryUiModel.Header -> {
-                        activeGroupKey = entry.date.toString()
+                        val groupKey = entry.date.toString()
+                        activeGroupKey = groupKey
                         stickyHeader(key = "history_date_${entry.date}") {
                             val label = historyGroupLabel(entry.date, entry.groupingMode, relativeDates)
-                            val collapsed = activeGroupKey in collapsedGroups
+                            val collapsed = groupKey in collapsedGroups
                             androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surface) {
                                 HistoryDateHeader(
-                                    text = if (collapsed) "$label · ${groupCounts[activeGroupKey] ?: 0} items" else label,
+                                    text = if (collapsed) "$label · ${groupCounts[groupKey] ?: 0} items" else label,
                                     onClick = {
-                                        val key = entry.date.toString()
-                                        collapsedGroups = if (key in collapsedGroups) collapsedGroups - key else collapsedGroups + key
+                                        collapsedGroups = if (groupKey in collapsedGroups) collapsedGroups - groupKey else collapsedGroups + groupKey
                                     },
                                     alternateText = historyDateLabel(entry.date, false),
                                     onLongClick = { onToggleSelectDate(entry.date) },

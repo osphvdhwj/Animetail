@@ -114,6 +114,9 @@ Work sequentially. Keep each batch focused, update this file's checkboxes only f
 
 ## Execution log
 
+- **Date-header callback correction:** both Anime and Manga History date headers now pass their own `entry.date` to date selection. This fixes an invalid reference in the sticky-header callback. Source-level inspection only; compilation and runtime verification remain pending.
+
+
 - **Search/filter correctness follow-up:** fixed Anime and Manga History so inline search operates on the hide-completed result set. This prevents completed entries from reappearing when a search query is active. Source-level review only; Gradle compilation and runtime verification remain pending.
 
 

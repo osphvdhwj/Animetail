@@ -1,4 +1,4 @@
-﻿package eu.kanade.presentation.history.manga
+package eu.kanade.presentation.history.manga
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -313,7 +313,7 @@ private fun MangaHistoryScreenContent(
                         androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surface) {
                             HistoryDateHeader(
                                 text = historyDateLabel(entry.date, relativeDates),
-                                onClick = { onToggleSelectDate(item.date) },
+                                onClick = { onToggleSelectDate(entry.date) },
                             )
                         }
                     }

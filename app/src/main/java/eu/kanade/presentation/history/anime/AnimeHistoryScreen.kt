@@ -1,4 +1,4 @@
-﻿package eu.kanade.presentation.history.anime
+package eu.kanade.presentation.history.anime
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -316,7 +316,7 @@ private fun AnimeHistoryScreenContent(
                         ) {
                             HistoryDateHeader(
                                 text = historyDateLabel(entry.date, relativeDates),
-                                onClick = { onToggleSelectDate(item.date) },
+                                onClick = { onToggleSelectDate(entry.date) },
                             )
                         }
                     }

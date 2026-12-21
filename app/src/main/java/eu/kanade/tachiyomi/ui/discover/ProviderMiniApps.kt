@@ -219,6 +219,15 @@ private fun ProviderMiniApp(
     }
     val pending = snapshot.pendingChanges.count { it.trackerId == capability.trackerId }
     val history = snapshot.syncHistory.filter { it.trackerId == capability.trackerId }.sortedByDescending { it.occurredAt }
+    val latestSyncEvent = history.firstOrNull()
+    val syncError = latestSyncEvent?.takeIf { it.outcome == "FAILED" }?.error
+        ?: if (latestSyncEvent?.outcome == "FAILED") "The latest sync failed." else null
+    val providerUiState = resolveTrackerProviderUiState(
+        isSupported = true,
+        isLoggedIn = capability.loggedIn,
+        hasEntries = linked.isNotEmpty(),
+        syncError = syncError,
+    )
     val enabled = linked.any { it.second.syncEnabled }
     val scoped = linked.filter { (entry, _) ->
         (if (manga) entry.mediaType.equals("MANGA", true) else entry.mediaType.equals("ANIME", true)) ||
@@ -348,6 +357,11 @@ private fun ProviderMiniApp(
             }
         }
         HorizontalDivider()
+        TrackerProviderStateNotice(
+            state = providerUiState,
+            providerName = spec.name,
+            syncError = syncError,
+        )
         when (page) {
             MiniWorkspacePage.HOME -> MiniHome(
                 spec = spec,

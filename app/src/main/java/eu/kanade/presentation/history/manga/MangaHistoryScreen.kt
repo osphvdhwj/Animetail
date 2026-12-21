@@ -345,6 +345,8 @@ private fun MangaHistoryScreenContent(
                                         val key = entry.date.toString()
                                         collapsedGroups = if (key in collapsedGroups) collapsedGroups - key else collapsedGroups + key
                                     },
+                                    alternateText = historyDateLabel(entry.date, false),
+                                    onLongClick = { onToggleSelectDate(entry.date) },
                                 )
                             }
                         }

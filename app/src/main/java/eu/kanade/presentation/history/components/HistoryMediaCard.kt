@@ -4,6 +4,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import eu.kanade.presentation.design.bouncyClickable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -400,16 +403,34 @@ internal fun HistoryQuickFilterBar(
 fun HistoryDateHeader(
     text: String,
     onClick: (() -> Unit)? = null,
+    alternateText: String? = null,
+    onLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
+    var revealAlternate by remember(text) { mutableStateOf(false) }
     Text(
-        text = text,
+        text = if (revealAlternate && alternateText != null) "$text → $alternateText" else text,
         style = MaterialTheme.typography.bodyMedium,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.bouncyClickable(onClick = onClick) else Modifier)
+            .pointerInput(text, alternateText) {
+                var dragDistance = 0f
+                detectHorizontalDragGestures(
+                    onHorizontalDrag = { _, amount -> dragDistance += amount },
+                    onDragEnd = {
+                        if (alternateText != null && dragDistance < -48f) revealAlternate = true
+                        if (dragDistance > 48f) revealAlternate = false
+                        dragDistance = 0f
+                    },
+                )
+            }
+            .then(
+                if (onClick != null || onLongClick != null) {
+                    Modifier.combinedClickable(onClick = { onClick?.invoke() }, onLongClick = onLongClick)
+                } else Modifier,
+            )
             .padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.sm),
     )
 }

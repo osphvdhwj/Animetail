@@ -19,6 +19,8 @@
 
 ## Feature backlog
 
+- **Date timestamp reveal source implementation:** swipe left on a date header to reveal the absolute date; swipe right to hide it. Reveal state is transient. Long-press selects the date group. Compilation/runtime verification pending.
+
 - **Collapsible groups source implementation:** Anime and Manga History headers toggle persisted collapse state; collapsed headers show the visible entry count. Compilation/runtime verification pending.
 
 ### A. Row interactions and selection
@@ -51,7 +53,7 @@
 - [ ] **Date format toggle:** Relative (current default) or Absolute (e.g. 19/12/26). Persist the choice.
 - [x] **Scroll position restore (source implementation):** Anime and Manga History now use independent saveable lazy-list states, preserving the first visible item and offset when their tab composition is restored. Sticky date headers remain part of the same lazy list. Compile/runtime verification pending.
 - [ ] **Collapsible date sections:** source implementation added; compile/runtime verification pending. Tap a date header to collapse/expand; collapsed headers show date and count.
-- [ ] **Swipe-to-reveal date timestamp:** swipe left on a date header to reveal relative → absolute date (e.g. “2 days ago → 19/12/26”). Do not persist the reveal state.
+- [ ] **Swipe-to-reveal date timestamp:** source implementation added; compile/runtime verification pending. Swipe left reveals the absolute date; swipe right hides it. Reveal state is transient.
 
 ### D. Continue-watching and usage insights
 

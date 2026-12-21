@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- History: date headers now reveal the absolute date with a left swipe and hide it with a right swipe; the reveal is transient. Long-pressing a date header selects its group while tapping still collapses/expands it. Source-level implementation; compile/runtime verification pending.
 - History: add persisted collapsible Day/Week/Month groups to Anime and Manga History; collapsed headers show the number of visible entries. Source-level implementation; compile/runtime verification pending.
 - History: repair missing Day/Week/Month grouping-state and setter parameters between the Anime/Manga screen wrappers and their content composables; the grouping menu is now wired through the screen boundary. Source-level fix; compile/runtime verification pending.
 - History: give Anime and Manga tabs independent saveable lazy-list states so scroll position and sticky-date context can be restored when returning to each tab. Source-level implementation; runtime verification pending.

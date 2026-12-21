@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.discover
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,6 +18,7 @@ import eu.kanade.presentation.components.SegmentedPillOption
 import eu.kanade.presentation.components.SegmentedPillSwitcher
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.components.AlertDialog as InWindowAlertDialog
 import eu.kanade.presentation.design.DS
 import eu.kanade.tachiyomi.data.discover.tracking.*
 import eu.kanade.tachiyomi.data.track.TrackerManager
@@ -539,6 +541,7 @@ private fun MiniLibrary(
     actions: MiniActions,
 ) {
     var selectedStatus by rememberSaveable(capability.trackerId) { mutableStateOf("ALL") }
+    var selectedEntry by remember { mutableStateOf<Pair<LocalTrackerEntry, ProviderTrackingState>?>(null) }
     val visibleEntries = entries.filter { (entry, provider) ->
         selectedStatus == "ALL" || category(capability.trackerId, entry, provider) == selectedStatus
     }
@@ -585,7 +588,7 @@ private fun MiniLibrary(
                     val total = provider.totalUnits.takeIf { it > 0L } ?: entry.totalUnits
                     Column(Modifier.fillMaxWidth().padding(vertical = 11.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Column(Modifier.weight(1f)) {
+                            Column(Modifier.weight(1f).clickable { selectedEntry = entry to provider }) {
                                 Text(entry.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                                 Text(entry.mediaType + " · " + status, style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -635,7 +638,57 @@ private fun MiniLibrary(
                 }
             }
         }
+    } 
+    selectedEntry?.let { (entry, provider) ->
+        val total = provider.totalUnits.takeIf { it > 0L } ?: entry.totalUnits
+        InWindowAlertDialog(
+            onDismissRequest = { selectedEntry = null },
+            title = { Text(entry.title, maxLines = 2) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs)) {
+                    Text(entry.mediaType + " · " + statusLabel(capability.trackerId, entry, provider))
+                    Text(
+                        if (total > 0L) "${provider.progress.toInt()} / $total progress" else "${provider.progress.toInt()} progress",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    if (provider.score > 0.0) Text("Score · ${provider.score}")
+                    if (entry.alternateTitles.isNotEmpty()) {
+                        Text("Also known as · " + entry.alternateTitles.joinToString(" · "))
+                    }
+                    if (entry.tags.isNotEmpty()) {
+                        Text("Tags · " + entry.tags.joinToString(" · "))
+                    }
+                    if (entry.notes.isNotBlank()) Text(entry.notes)
+                    Text(
+                        if (provider.syncEnabled) "Provider sync is enabled." else "Provider sync is paused.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = {
+                Row {
+                    if (provider.trackingUrl.isNotBlank()) {
+                        TextButton(onClick = { actions.open(provider.trackingUrl); selectedEntry = null }) {
+                            Text("Open provider")
+                        }
+                    }
+                    if (capability.supportsQueuedUpdates && provider.syncEnabled && total > 0L) {
+                        TextButton(
+                            onClick = {
+                                actions.edit(entry.id, total.toDouble(), "COMPLETED", provider.score, capability.trackerId)
+                                selectedEntry = null
+                            },
+                        ) { Text("Mark complete") }
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { selectedEntry = null }) { Text("Close") }
+            },
+        )
     }
+
 }
 
 @Composable

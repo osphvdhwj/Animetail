@@ -212,7 +212,6 @@ fun ReaderAppBars(
                             onClickRetryAll = onClickRetryAll,
                             onClickRetryAllHelp = onClickRetryAllHelp,
                         )
-    
                     }
                 }
             }

@@ -8,8 +8,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -238,14 +240,14 @@ private fun ProviderMiniApp(
     }
     val mediaOptions = when {
         capability.supportsAnime && capability.supportsManga -> listOf(
-            SegmentedPillOption("Anime", androidx.compose.material.icons.Icons.Outlined.Tv),
-            SegmentedPillOption("Manga", androidx.compose.material.icons.Icons.Outlined.Book),
+            SegmentedPillOption("Anime", Icons.Outlined.Tv),
+            SegmentedPillOption("Manga", Icons.Outlined.Book),
         )
         capability.supportsManga -> listOf(
-            SegmentedPillOption("Manga", androidx.compose.material.icons.Icons.Outlined.Book),
+            SegmentedPillOption("Manga", Icons.Outlined.Book),
         )
         else -> listOf(
-            SegmentedPillOption("Anime", androidx.compose.material.icons.Icons.Outlined.Tv),
+            SegmentedPillOption("Anime", Icons.Outlined.Tv),
         )
     }
 

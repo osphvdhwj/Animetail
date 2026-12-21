@@ -3,6 +3,7 @@
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Sort
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -86,7 +87,13 @@ fun Screen.animeHistoryTab(
     return TabContent(
         titleRes = AYMR.strings.label_anime_history,
         searchEnabled = true,
-        actions = persistentListOf(),
+        actions = persistentListOf(
+            AppBar.Action(
+                title = stringResource(MR.strings.pref_clear_history),
+                icon = Icons.Outlined.DeleteSweep,
+                onClick = { viewModel.setDialog(AnimeHistoryViewModel.Dialog.DeleteAll) },
+            ),
+        ),
         content = { contentPadding, _ ->
             AnimeHistoryScreen(
                 state = state,
@@ -105,7 +112,6 @@ fun Screen.animeHistoryTab(
                 onToggleSelectDate = viewModel::toggleDateSelection,
                 onCycleSortMode = { viewModel.setSortMode((state.sortMode + 1) % 3) },
                 onRetry = viewModel::retry,
-                onClearAll = { viewModel.setDialog(AnimeHistoryViewModel.Dialog.DeleteAll) },
             )
 
             BackHandler(enabled = state.selectionMode, onBack = viewModel::clearSelection)

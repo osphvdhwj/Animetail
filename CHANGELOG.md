@@ -49,8 +49,6 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - CI: make test APK builds manual-only to avoid wasting runner time on every push; reuse the Gradle daemon and build cache for faster requested builds.
 
 ### Changed
-
-- History: 3-dot overflow menu replaces clean button (filter / favorite-only / clear-all); total-entry count removed; cards compressed; date strip now sticky and updates on scroll.
 - Tracker > AniList Stage 3: stats block (mean score, totals, status distribution, score histogram), airing schedule section, last-sync timestamp, inline error retry, not-logged-in CTA.
 - Tracker > AniList: workspace list/edit sheet plus remote AniList search and add-to-list flow with status selection; results identify entries already in the local AniList list.
 - Tracker: replaced the mixed Discover destination with a dedicated seven-section application shell, provider directory, and local-library statistics.

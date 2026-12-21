@@ -60,7 +60,6 @@ fun MangaHistoryScreen(
     onSetSortMode: (Int) -> Unit = {},
     onToggleSelectDate: (LocalDate) -> Unit = {},
     onRetry: () -> Unit = {},
-    onClearAll: () -> Unit = {},
     searchQuery: String? = null,
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
@@ -105,7 +104,6 @@ fun MangaHistoryScreen(
                 onCycleSortMode = onCycleSortMode,
                 onSetSortMode = onSetSortMode,
                 onToggleSelectDate = onToggleSelectDate,
-                onClearAll = onClearAll,
                 onQuickRemove = onQuickRemove,
                 onToggleFavorite = onToggleFavorite?.let { handler -> { history -> handler(history.mangaId) } },
                 onToggleSelect = onToggleSelect?.let { handler -> { history -> handler(history.id) } },
@@ -132,7 +130,6 @@ private fun MangaHistoryScreenContent(
     onCycleSortMode: () -> Unit,
     onSetSortMode: (Int) -> Unit,
     onToggleSelectDate: (LocalDate) -> Unit,
-    onClearAll: () -> Unit,
     contentPadding: PaddingValues,
     onClickCover: (MangaHistoryWithRelations) -> Unit,
     onClickResume: (MangaHistoryWithRelations) -> Unit,
@@ -153,6 +150,9 @@ private fun MangaHistoryScreenContent(
             isFavoriteItem = { (it as? MangaHistoryUiModel.Item)?.item?.coverData?.isMangaFavorite == true },
         )
     }
+    val itemCount = remember(filteredHistory) {
+        filteredHistory.count { it is MangaHistoryUiModel.Item }
+    }
 
     FastScrollLazyColumn(
         contentPadding = contentPadding,
@@ -165,7 +165,7 @@ private fun MangaHistoryScreenContent(
                 HistoryQuickFilterBar(
                 selectedFilter = selectedFilter,
                 onSelectFilter = { selectedFilter = it },
-                onClearAll = onClearAll,
+                entryCount = itemCount,
                 sortMode = sortMode,
                 onCycleSortMode = onCycleSortMode,
                 onSelectSortMode = onSetSortMode,

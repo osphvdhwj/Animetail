@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -63,6 +64,8 @@ import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import java.util.Date
+import java.util.Calendar
+import tachiyomi.domain.history.model.HistoryUsageStats
 import kotlin.time.Duration.Companion.seconds
 
 private const val HISTORY_PAGE_SIZE = 200
@@ -122,12 +125,18 @@ class AnimeHistoryViewModel(
     private val baseHistoryCount = MutableStateFlow(0)
     private val hasMoreHistory = MutableStateFlow(true)
     private val loadingMoreHistory = MutableStateFlow(false)
+    private val weeklyUsageStats = MutableStateFlow(HistoryUsageStats())
+    private val monthlyUsageStats = MutableStateFlow(HistoryUsageStats())
+
+    init {
+        refreshUsageStats()
+    }
     private val history = combine(searchQuery.debounce(250), sortMode, uiPreferences.historyGroupingMode.changes(), retryTrigger) { query, sort, grouping, _ -> Triple(query, sort, grouping) }
         .flatMapLatest { (query, sort, grouping) ->
             hasError.value = false
             val pageLimit = if (sort >= 2) 100_000L else HISTORY_PAGE_SIZE.toLong()
             combine(
-                getHistory.subscribePaged(query ?: "", sort.toLong(), pageLimit, 0L),
+                getHistory.subscribePaged(query ?: "", sort.toLong(), pageLimit, 0L).onEach { refreshUsageStats() },
                 additionalHistory,
             ) { firstPage, extra ->
                 baseHistoryCount.value = firstPage.size
@@ -176,7 +185,8 @@ class AnimeHistoryViewModel(
             Triple(hide, relative, grouping) to (tapResumes to cleanupDays)
         },
         recentlyDeletedHistory,
-    ) { (triple, sortAndErr), selected, (swipeRight, swipeLeft), (displayPreferences, tapPreferences), deletedItems ->
+        combine(weeklyUsageStats, monthlyUsageStats) { weekly, monthly -> weekly to monthly },
+    ) { (triple, sortAndErr), selected, (swipeRight, swipeLeft), (displayPreferences, tapPreferences), deletedItems, usageStats ->
         val validIds = triple.second
             ?.mapNotNull { (it as? AnimeHistoryUiModel.Item)?.item?.id }
             ?.toSet()
@@ -196,10 +206,27 @@ class AnimeHistoryViewModel(
             tapResumes = tapPreferences.first,
             autoCleanupDays = tapPreferences.second,
             recentlyDeleted = deletedItems,
+            weeklyUsageStats = usageStats.first,
+            monthlyUsageStats = usageStats.second,
         )
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
 
+    fun refreshUsageStats() {
+        val now = System.currentTimeMillis()
+        val weekCutoff = Date(now - 7L * 24 * 60 * 60 * 1000)
+        val monthCutoff = Calendar.getInstance().apply {
+            set(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.time
+        viewModelScope.launchIO {
+            weeklyUsageStats.value = getHistory.awaitUsageStatsSince(weekCutoff)
+            monthlyUsageStats.value = getHistory.awaitUsageStatsSince(monthCutoff)
+        }
+    }
     fun loadMore() {
         if (!hasMoreHistory.value || loadingMoreHistory.value || sortMode.value >= 2) return
         val query = searchQuery.value.orEmpty()
@@ -650,6 +677,8 @@ class AnimeHistoryViewModel(
         val tapResumes: Boolean = false,
         val autoCleanupDays: Int = 0,
         val recentlyDeleted: List<AnimeHistoryWithRelations> = emptyList(),
+        val weeklyUsageStats: HistoryUsageStats = HistoryUsageStats(),
+        val monthlyUsageStats: HistoryUsageStats = HistoryUsageStats(),
     ) {
         val selectionMode: Boolean get() = selectedIds.isNotEmpty()
     }

@@ -13,6 +13,7 @@ import tachiyomi.domain.history.anime.model.AnimeHistoryUpdate
 import tachiyomi.domain.history.anime.model.AnimeHistoryWithRelations
 import tachiyomi.domain.history.anime.repository.AnimeHistoryRepository
 import java.util.Date
+import tachiyomi.domain.history.model.HistoryUsageStats
 
 @Inject
 @SingleIn(AppScope::class)
@@ -182,6 +183,14 @@ class AnimeHistoryRepositoryImpl(
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
             false
+        }
+    }
+
+    override suspend fun getAnimeHistoryUsageStatsSince(cutoff: Date): HistoryUsageStats {
+        return handler.awaitOne {
+            animehistoryQueries.getHistoryUsageStatsSince(cutoff) { entryCount, duration ->
+                HistoryUsageStats(entryCount, duration)
+            }
         }
     }
 

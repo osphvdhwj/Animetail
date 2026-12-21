@@ -5,6 +5,7 @@ import tachiyomi.domain.history.anime.model.AnimeHistory
 import tachiyomi.domain.history.anime.model.AnimeHistoryUpdate
 import tachiyomi.domain.history.anime.model.AnimeHistoryWithRelations
 import java.util.Date
+import tachiyomi.domain.history.model.HistoryUsageStats
 
 interface AnimeHistoryRepository {
 
@@ -25,6 +26,8 @@ interface AnimeHistoryRepository {
     suspend fun resetHistoryByAnimeId(animeId: Long)
 
     suspend fun deleteAllAnimeHistory(): Boolean
+
+    suspend fun getAnimeHistoryUsageStatsSince(cutoff: Date): HistoryUsageStats
 
     suspend fun deleteAnimeHistoryBefore(cutoff: Date)
 

@@ -58,7 +58,7 @@ DELETE FROM history;
 
 removeResettedHistory:
 DELETE FROM history
-WHERE last_read = 0;
+WHERE last_read = 0 AND deleted_at IS NULL;
 
 upsert:
 INSERT INTO history(chapter_id, last_read, time_read)
@@ -84,3 +84,11 @@ WHERE last_read > 0 AND last_read < :cutoff;
 purgeDeletedHistoryBefore:
 DELETE FROM history
 WHERE deleted_at > 0 AND deleted_at < :cutoff;
+
+
+getHistoryUsageStatsSince:
+SELECT
+    COUNT(*) AS entryCount,
+    COALESCE(SUM(time_read), 0) AS duration
+FROM history
+WHERE last_read > 0 AND last_read >= :cutoff;

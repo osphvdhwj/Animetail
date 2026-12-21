@@ -17,6 +17,7 @@ import tachiyomi.domain.history.manga.model.MangaHistoryUpdate
 import tachiyomi.domain.history.manga.model.MangaHistoryWithRelations
 import tachiyomi.domain.history.manga.repository.MangaHistoryRepository
 import java.util.Date
+import tachiyomi.domain.history.model.HistoryUsageStats
 
 @Inject
 @SingleIn(AppScope::class)
@@ -188,6 +189,14 @@ class MangaHistoryRepositoryImpl(
             logcat(LogPriority.ERROR, throwable = e)
             false
         }
+    }
+
+    override suspend fun getMangaHistoryUsageStatsSince(cutoff: Date): HistoryUsageStats {
+        return database.historyQueries
+            .getHistoryUsageStatsSince(cutoff) { entryCount, duration ->
+                HistoryUsageStats(entryCount, duration)
+            }
+            .awaitAsOne()
     }
 
     override suspend fun deleteMangaHistoryBefore(cutoff: Date) {

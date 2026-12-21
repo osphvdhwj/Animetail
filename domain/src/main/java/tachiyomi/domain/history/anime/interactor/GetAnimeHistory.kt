@@ -1,6 +1,7 @@
 package tachiyomi.domain.history.anime.interactor
 
 import dev.zacsweers.metro.Inject
+import java.util.Date
 import kotlinx.coroutines.flow.Flow
 import tachiyomi.domain.history.anime.model.AnimeHistory
 import tachiyomi.domain.history.anime.model.AnimeHistoryWithRelations
@@ -26,4 +27,6 @@ class GetAnimeHistory(
         repository.getAnimeHistoryPage(query, sortMode, limit, offset)
 
     fun subscribeRecentlyDeleted(): Flow<List<AnimeHistoryWithRelations>> = repository.getRecentlyDeletedAnimeHistory()
+
+    suspend fun awaitUsageStatsSince(cutoff: Date) = repository.getAnimeHistoryUsageStatsSince(cutoff)
 }

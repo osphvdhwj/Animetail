@@ -45,10 +45,10 @@ import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.tachiyomi.ui.history.manga.MangaHistoryViewModel
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.LocalDate
-import java.util.Calendar
 import org.json.JSONArray
 import org.json.JSONObject
 import tachiyomi.domain.history.manga.model.MangaHistoryWithRelations
+import tachiyomi.domain.history.model.HistoryUsageStats
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.i18n.stringResource
@@ -154,6 +154,8 @@ fun MangaHistoryScreen(
                 autoCleanupDays = state.autoCleanupDays,
                 onSetAutoCleanupDays = onSetAutoCleanupDays,
                 recentlyDeleted = state.recentlyDeleted,
+                weeklyUsageStats = state.weeklyUsageStats,
+                monthlyUsageStats = state.monthlyUsageStats,
                 onRestoreRecentlyDeleted = onRestoreRecentlyDeleted,
                 onLoadMore = onLoadMore,
                 onUpdateSearchQuery = onUpdateSearchQuery,
@@ -203,6 +205,8 @@ private fun MangaHistoryScreenContent(
     autoCleanupDays: Int,
     onSetAutoCleanupDays: (Int) -> Unit,
     recentlyDeleted: List<MangaHistoryWithRelations>,
+    weeklyUsageStats: HistoryUsageStats,
+    monthlyUsageStats: HistoryUsageStats,
     onRestoreRecentlyDeleted: (Long) -> Unit,
     onLoadMore: () -> Unit,
     onUpdateSearchQuery: (String?) -> Unit,
@@ -296,19 +300,6 @@ private fun MangaHistoryScreenContent(
         }
     }
 
-    val insightItems = history.filterIsInstance<MangaHistoryUiModel.Item>().map { it.item }
-    val nowMillis = System.currentTimeMillis()
-    val weekCutoff = nowMillis - 7L * 24 * 60 * 60 * 1000
-    val monthCutoff = Calendar.getInstance().apply {
-        set(Calendar.DAY_OF_MONTH, 1)
-        set(Calendar.HOUR_OF_DAY, 0)
-        set(Calendar.MINUTE, 0)
-        set(Calendar.SECOND, 0)
-        set(Calendar.MILLISECOND, 0)
-    }.timeInMillis
-    val weeklyCount = insightItems.count { (it.readAt?.time ?: 0L) >= weekCutoff }
-    val monthlyItems = insightItems.filter { (it.readAt?.time ?: 0L) >= monthCutoff }
-    val monthlyDuration = monthlyItems.sumOf { it.readDuration.coerceAtLeast(0L) } / 60000L
     val historyListState = rememberLazyListState()
     LaunchedEffect(historyListState, filteredHistory.size) {
         snapshotFlow {
@@ -417,18 +408,18 @@ private fun MangaHistoryScreenContent(
             state = historyListState,
             contentPadding = contentPadding,
         ) {
-        if (insightItems.isNotEmpty()) {
+        if (weeklyUsageStats.entryCount > 0 || monthlyUsageStats.entryCount > 0) {
             item(key = "history_usage_summary", contentType = "summary") {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.xs),
                 ) {
                     Text(
-                        text = "This week · $weeklyCount manga titles with activity",
+                        text = "This week · ${weeklyUsageStats.entryCount} chapters",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                        text = "This month · ${monthlyItems.size} latest manga entries · $monthlyDuration m recorded duration (latest chapters only)",
+                        text = "This month · ${monthlyUsageStats.entryCount} chapters · ${monthlyUsageStats.duration / 60000L}m recorded reading time",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

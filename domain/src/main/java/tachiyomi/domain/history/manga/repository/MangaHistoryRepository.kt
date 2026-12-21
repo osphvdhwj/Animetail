@@ -5,6 +5,7 @@ import tachiyomi.domain.history.manga.model.MangaHistory
 import tachiyomi.domain.history.manga.model.MangaHistoryUpdate
 import tachiyomi.domain.history.manga.model.MangaHistoryWithRelations
 import java.util.Date
+import tachiyomi.domain.history.model.HistoryUsageStats
 
 interface MangaHistoryRepository {
 
@@ -27,6 +28,8 @@ interface MangaHistoryRepository {
     suspend fun resetHistoryByMangaId(mangaId: Long)
 
     suspend fun deleteAllMangaHistory(): Boolean
+
+    suspend fun getMangaHistoryUsageStatsSince(cutoff: Date): HistoryUsageStats
 
     suspend fun deleteMangaHistoryBefore(cutoff: Date)
 

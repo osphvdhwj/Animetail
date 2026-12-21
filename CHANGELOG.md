@@ -5,7 +5,7 @@
 ### Changed
 
 - Tracker: replace the global seven-destination shell with Home, Library, Discover, and Profile; move Services, Sync center, Statistics, and Settings under Profile.
-- Tracker provider workspaces: add the same four primary destinations, provider-scoped Anime/Manga selection, page-aware Search/Sort/overflow actions, provider-specific Library status filters, and provider-aware linked-title detail dialogs. Home now surfaces real in-progress/planned entries and local sync activity.
+- Tracker provider workspaces: add the same four primary destinations, provider-scoped Anime/Manga selection, page-aware Search/Sort/overflow actions, provider-specific Library status filters and linked-title detail dialogs. Home surfaces real in-progress/planned entries and local sync activity; Profile contains separate Statistics, Settings, Sync activity and Sync queue subpages.
 - AniList: add provider-specific Home, Library, Discover, and Profile pages; retain real AniList catalogue search/add, list editing, statistics, and airing schedule data. The shared toolbar routes Discover search to the real catalogue endpoint.
 
 - UI: formalize original Animetail as the single app-wide design language; Tracker provider workspaces now consume shared Animetail spacing, shape, and semantic surface tokens instead of defining a separate visual system. This is a progressive migration, not a claim that every legacy screen has already been converted.

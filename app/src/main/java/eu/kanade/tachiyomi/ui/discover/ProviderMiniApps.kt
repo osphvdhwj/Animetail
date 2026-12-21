@@ -640,7 +640,7 @@ private fun MiniHome(
     val average = rated.map { it.second.score }.average().takeIf { it.isFinite() } ?: 0.0
     val currentEntries = linked
         .filter { category(capability.trackerId, it.first, it.second) == "CURRENT" }
-        .sortedByDescending { it.second.lastSyncedAt }
+        .sortedBy { it.first.title.lowercase() }
         .take(6)
     val plannedEntries = linked
         .filter { category(capability.trackerId, it.first, it.second) == "PLANNING" }
@@ -699,7 +699,7 @@ private fun MiniHome(
         if (currentEntries.isNotEmpty()) {
             item {
                 Text(
-                    if (isManga) "Continue reading" else "Continue watching",
+                    "In progress",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )

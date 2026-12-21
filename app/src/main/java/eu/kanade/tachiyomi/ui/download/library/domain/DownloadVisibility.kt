@@ -5,29 +5,29 @@ import kotlinx.coroutines.flow.combine
 
 /** A season is hidden when its parent belongs to a hidden category, so [parentId] is checked too. */
 internal fun isDownloadVisible(id: Long, hiddenIds: Set<Long>, parentId: Long? = null): Boolean =
-    id !in secretIds && parentId !in secretIds
+    id !in hiddenIds && parentId !in hiddenIds
 
 /**
- * Titles that may be shown. Nothing comes out until [secretIds] has emitted, so a hidden entry never shows up while
+ * Titles that may be shown. Nothing comes out until [hiddenIds] has emitted, so a hidden entry never shows up while
  * the ids are still loading. [changes] only makes the result emit again.
  */
 internal fun <T> visibleDownloads(
     titles: Flow<List<T>>,
     changes: Flow<*>,
-    secretIds: Flow<Set<Long>>,
+    hiddenIds: Flow<Set<Long>>,
     id: (T) -> Long,
     parentId: (T) -> Long?,
-): Flow<List<T>> = combine(titles, changes, secretIds) { all, _, hidden ->
-    all.filter { isDownloadVisible(id(it), secret, parentId(it)) }
+): Flow<List<T>> = combine(titles, changes, hiddenIds) { all, _, hidden ->
+    all.filter { isDownloadVisible(id(it), hidden, parentId(it)) }
 }
 
 /** Same as [visibleDownloads] for one title, which is null when it doesn't exist or can't be shown. */
 internal fun <T> visibleDownload(
     title: Flow<T?>,
     changes: Flow<*>,
-    secretIds: Flow<Set<Long>>,
+    hiddenIds: Flow<Set<Long>>,
     id: (T) -> Long,
     parentId: (T) -> Long?,
-): Flow<T?> = combine(title, changes, secretIds) { entry, _, secret ->
-    entry?.takeIf { isDownloadVisible(id(it), secret, parentId(it)) }
+): Flow<T?> = combine(title, changes, hiddenIds) { entry, _, hidden ->
+    entry?.takeIf { isDownloadVisible(id(it), hidden, parentId(it)) }
 }

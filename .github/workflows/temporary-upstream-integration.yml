@@ -7,114 +7,92 @@ permissions:
   contents: write
 
 jobs:
-  merge-upstream:
+  repair-fork-side-conflicts:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
-      - name: Check out the isolated integration branch
+      - name: Check out the imported integration branch
         uses: actions/checkout@v4
         with:
           ref: integration/animetail-preview-r10106
           fetch-depth: 0
           persist-credentials: true
 
-      - name: Configure merge identity
+      - name: Configure commit identity
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Fetch official Animetail source
-        run: |
-          git remote add official-animetail https://github.com/Animetailapp/Animetail.git
-          git fetch --no-tags official-animetail master
-          echo "Local integration base: $(git rev-parse HEAD)"
-          echo "Official Animetail source: $(git rev-parse official-animetail/master)"
-          echo "Merge base: $(git merge-base HEAD official-animetail/master)"
-
-      - name: Import upstream snapshot while preserving fork-specific code
+      - name: Restore fork-side modify-delete decisions from the original parent
         shell: bash
         run: |
-          set +e
-          git merge --squash -X ours official-animetail/master
-          merge_status=$?
-          set -e
-
-          mapfile -d '' unresolved_paths < <(git diff --name-only --diff-filter=U -z)
-          if [ "$merge_status" -ne 0 ] && [ "${#unresolved_paths[@]}" -eq 0 ]; then
-            echo "::error::Upstream snapshot merge failed without a resolvable conflict list."
-            git reset --hard HEAD
-            exit 1
-          fi
-
-          keep_fork_deletions=()
-          keep_fork_versions=()
-          for path in "${unresolved_paths[@]}"; do
-            status="$(git status --porcelain=v1 -- "$path" | cut -c1-2)"
-            case "$status" in
-              "UD")
-                echo "Keeping fork deletion: $path"
-                keep_fork_deletions+=("$path")
-                ;;
-              "DU")
-                echo "Keeping fork version: $path"
-                keep_fork_versions+=("$path")
-                ;;
-              *)
-                echo "::error::Unexpected unresolved conflict '$status' in $path. Stopping without pushing."
-                git reset --hard HEAD
-                exit 1
-                ;;
-            esac
-          done
-
-          if [ "${#keep_fork_deletions[@]}" -gt 0 ]; then
-            git rm -- "${keep_fork_deletions[@]}"
-          fi
-          if [ "${#keep_fork_versions[@]}" -gt 0 ]; then
-            git add -- "${keep_fork_versions[@]}"
-          fi
-
-          unresolved="$(git diff --name-only --diff-filter=U)"
-          if [ -n "$unresolved" ]; then
-            echo "::error::Unresolved merge paths remain:"
-            printf '%s\n' "$unresolved"
-            git reset --hard HEAD
-            exit 1
-          fi
-
-          # Preserve the fork's CI workflows: GITHUB_TOKEN cannot push workflow-file changes.
-          git restore --source=HEAD --staged --worktree -- .github/workflows
-          git clean -fd .github/workflows
-
-          cat > UPSTREAM.md <<'EOF'
-          # Upstream source
-
-          - Preview build: Animetail Nightly r10106
-          - Preview repository: https://github.com/Animetailapp/Animetail-preview
-          - Preview tag commit: b67b872c23cc5060958f86f7b62a975689e04347
-          - Source repository: https://github.com/Animetailapp/Animetail
-          - Imported source branch: master
-          - Imported source commit: 7bee7f162eb3d0fce4f008c7626e44d36d1337d4
-          - Import method: squashed source snapshot; fork-specific conflicting content and CI workflows are retained.
-          EOF
+          set -euo pipefail
+          paths=(
+            "app/src/main/cpp/discord_bridge.cpp"
+            "app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsConnectionsScreen.kt"
+            "app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsDiscordAccountsScreen.kt"
+            "app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsDiscordScreen.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/data/connections/ConnectionsManager.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/data/connections/ConnectionsService.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/data/connections/discord/Discord.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/data/connections/discord/DiscordAccount.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/data/connections/discord/DiscordRPCService.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/data/connections/discord/DiscordRpcManager.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/data/connections/discord/DiscordTokenStore.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/setting/connections/DiscordLoginActivity.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/data/cache/ChapterCache.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/data/track/anilist/dto/ALSearchItem.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/data/track/kitsu/dto/KitsuListSearch.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/download/anime/AnimeDownloadAdapter.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/download/anime/AnimeDownloadHeaderHolder.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/download/anime/AnimeDownloadHeaderItem.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/download/anime/AnimeDownloadHolder.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/download/anime/AnimeDownloadItem.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/download/manga/MangaDownloadAdapter.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/download/manga/MangaDownloadHeaderHolder.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/download/manga/MangaDownloadHeaderItem.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/download/manga/MangaDownloadHolder.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/download/manga/MangaDownloadItem.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/player/cast/components/CastControlSheet.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/player/cast/components/CastPlayerDialog.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderNavigationOverlayView.kt"
+            "app/src/main/java/mihon/app/di/injekt/MetroInteropModule.kt"
+            "app/src/main/res/layout/download_header.xml"
+            "app/src/main/res/layout/download_item.xml"
+            "app/src/main/res/menu/download_single.xml"
+            "app/src/main/res/values/dimens.xml"
+            "data/src/main/sqldelight/data/mangas_categories.sq"
+            "gradle/build-logic/src/main/kotlin/mihon/gradle/Commands.kt"
+            "presentation-core/src/main/java/tachiyomi/presentation/core/components/material/NavigationBar.kt"
+            "presentation-core/src/main/java/tachiyomi/presentation/core/components/material/NavigationRail.kt"
+          )
+          git restore --source=HEAD^ --staged --worktree -- "${paths[@]}"
 
           python3 - <<'PY'
           from pathlib import Path
-          path = Path("CHANGELOG.md")
-          text = path.read_text(encoding="utf-8")
-          entry = "- Imported compatible upstream source changes through Animetail Preview r10106 (source commit 7bee7f1), retaining fork-side conflict resolutions and the fork's CI workflows.\n"
+          changelog = Path("CHANGELOG.md")
+          text = changelog.read_text(encoding="utf-8")
+          entry = "- Upstream import follow-up: restore all 37 fork-side modify/delete decisions from the pre-import parent, including fork-deleted Discord integration files and fork-modified download, cache, cast, and navigation code.\\n"
           if entry.strip() not in text:
-              marker = "## Unreleased\n"
+              marker = "## Unreleased\\n"
               if marker in text:
                   text = text.replace(marker, marker + entry, 1)
               else:
-                  text = "## Unreleased\n" + entry + "\n" + text
-              path.write_text(text, encoding="utf-8")
+                  text = "## Unreleased\\n" + entry + "\\n" + text
+              changelog.write_text(text, encoding="utf-8")
+
+          upstream = Path("UPSTREAM.md")
+          source = upstream.read_text(encoding="utf-8")
+          note = "- Follow-up commit restores the fork side of all 37 upstream modify/delete conflicts from the original pre-import parent.\\n"
+          if note.strip() not in source:
+              upstream.write_text(source.rstrip() + "\\n" + note, encoding="utf-8")
           PY
 
           git add -A
-          git commit -m "Import Animetail upstream r10106 snapshot"
-          echo "Imported upstream source commit: 7bee7f162eb3d0fce4f008c7626e44d36d1337d4"
-          echo "Snapshot commit: $(git rev-parse HEAD)"
-      - name: Push merged history to the isolated integration branch
+          git commit -m "Restore fork-side files after upstream snapshot import"
+          echo "Repair commit: $(git rev-parse HEAD)"
+          echo "Restored files:"
+          git status --short
+
+      - name: Push corrected integration branch
         run: git push origin HEAD:refs/heads/integration/animetail-preview-r10106

@@ -76,7 +76,7 @@ Status legend: `[ ]` not yet audited/ported; `[~]` audited or partially implemen
 - [ ] Close empty quality sheets correctly and resume playback from a finished quality-sheet download (PRs #605, #613).
 
 ### F. Tracker and sync
-- [ ] Update tracker progress once when an episode is completed (PR #634).
+- [x] Update tracker progress once when an episode is completed (PR #634): gate the watched-threshold transition per loaded episode so repeated player ticks do not repeatedly call remote trackers; loading another episode re-arms completion..
 - [ ] Preserve Simkl watched dates and migrate Simkl to OAuth 2.0 + PKCE (PR #595).
 - [ ] Comick OAuth client and anime tracking, only if the current tracker adapter architecture can support it safely (PR #596).
 - [ ] Kitsu anime tracking and simple-rating compatibility fixes (PRs #610, #611).
@@ -99,5 +99,6 @@ Status legend: `[ ]` not yet audited/ported; `[~]` audited or partially implemen
 - A recursive tree comparison found substantial divergence (910 upstream-only paths and 1,898 shared paths with different blob hashes). Therefore, wholesale merge/cherry-pick is unsafe; each batch needs code-level adaptation.
 - First port batch: corrected launch-versus-resume sync timing from upstream PR #666 and fixed the fork's Anime seen/open trigger setters, which previously persisted the Manga chapter trigger values. Added lifecycle parity tests.
 - Second port batch: added SyncYomi device-identification headers from upstream PR #664. Uses the app's existing persistent device ID and the installed Aniyomi Plus version.
+- Third port batch: added the one-shot episode completion guard from upstream PR #634, including tests for repeated ticks, same-episode reloads and switching between episodes.
 - The current target has substantial fork-specific work (including History, Local Video, Rust and Tracker). Preserve it.
 - Next implementation priority: complete a code-level compatibility audit for the Downloads Library and Library update experience, then port them as separate, testable batches.

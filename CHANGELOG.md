@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- History: bulk Anime/Manga favorite changes now run as one operation and show one aggregate Undo action restoring each item's previous Library membership. Duplicate matches and entries requiring manual category selection are skipped.
 - History: show a 4-second Undo snackbar when a swipe changes an entry's Library membership; restore its previous favorite state when Undo is selected.
 - History: add a Library-style bulk-selection action bar for Anime and Manga with select all, favorite toggle, mark watched/read, bulk delete, selected count, and Done/clear-selection action.
 - History: replace per-row favorite/delete buttons with swipe-right favorite and swipe-left delete; keep long-press selection and shorten the existing Undo snackbar to 4 seconds.

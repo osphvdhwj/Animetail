@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- History: add inline session-only search from the History overflow menu; filter by Anime/Manga title, episode/chapter name, source name, or source ID, with the existing no-results state.
 - History: bulk favorite result snackbars now report skipped Anime/Manga entries and only show Undo when at least one change succeeded.
 - Library: add a separate non-destructive Remove from Library action for selected Anime/Manga, with a 4-second Undo. It changes only Library membership and leaves downloads, local files, entry metadata, and history untouched.
 - History: bulk favorite results now report skipped Anime/Manga entries (duplicates, missing entries, failed updates, or manual category selection required); Undo appears only when at least one change succeeded.

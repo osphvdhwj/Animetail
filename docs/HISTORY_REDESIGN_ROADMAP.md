@@ -26,6 +26,8 @@
 
 ### B. Search and quick filters
 
+- Batch 3 source implementation: added an overflow Search history action and an inline, session-only field. It filters Anime/Manga history by title, episode/chapter name, source display name, or source ID. Existing filtered-empty state displays “No results found”. Source-level verification only; compile/runtime verification pending.
+
 - [ ] **Search in overflow:** magnifier opens an inline, session-only search field filtering by title, episode/chapter, and source. Show the empty state **No matches**.
 - [ ] **In-progress filter chip:** add an **In progress only** quick filter beside the existing **In Library** chip.
 - [ ] **Completed filter chip:** add a **Completed** quick filter beside the existing **In Library** chip.

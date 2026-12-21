@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Tracker provider Home: keep In progress and planned entries alphabetically ordered, stop treating provider sync time as a recent-title recommendation, and base Recently changed on local modification time. Recently completed now requires a completed provider status.
+- Tracker provider Home: add focused tests for alphabetical ordering, local-change recency, completed-state filtering, and provider-score ranking.
 - History: expose accessible custom actions for Open details, Resume, Library membership, mark watched/read, and remove from history on each history row. These provide non-swipe alternatives for assistive-technology users while preserving the existing row click and long-press behavior. Source-level implementation; verification pending.
 - History: add JSON and CSV export for Anime and Manga history through Android's Storage Access Framework. Users choose the destination; JSON includes schema version and media type. Exported fields are limited to history IDs, title, episode/chapter details, source ID, timestamp, and completion state. Source-level implementation; compile/runtime verification pending.
 - History: add a session-only per-source filter to the Anime and Manga History overflow menu. It offers All sources and the sources present in the current history result, and composes with time, completion, and text-search filters. Source-level implementation; compile/runtime verification pending.

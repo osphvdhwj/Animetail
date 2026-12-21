@@ -221,8 +221,11 @@ fun Screen.animeHistoryTab(
                         is AnimeHistoryViewModel.Event.BulkFavoriteChanged -> {
                             scope.launch {
                                 val result = snackbarHostState.showSnackbar(
-                                    message = "Updated Library status for ${e.previousStates.size} anime",
-                                    actionLabel = "Undo",
+                                    message = buildString {
+                                        append("Updated Library status for ${e.previousStates.size} anime")
+                                        if (e.skippedCount > 0) append("; skipped ${e.skippedCount}")
+                                    },
+                                    actionLabel = if (e.previousStates.isNotEmpty()) "Undo" else null,
                                     withDismissAction = true,
                                     duration = androidx.compose.material3.SnackbarDuration.Short,
                                 )

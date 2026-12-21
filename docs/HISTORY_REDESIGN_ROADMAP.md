@@ -67,7 +67,9 @@
 
 ## Batch 2 implementation log
 
+- Added a separate Library selection-menu action, **Remove from Library**, for Anime and Manga. It changes only Library membership and offers a 4-second Undo; downloads, local files, entry metadata, and history are left untouched. The existing destructive Delete dialog remains separate.
 - Added one batched Anime/Manga bulk favorite operation with a single aggregate Undo event, restoring each entry's exact previous favorite flag.
+- Bulk favorite operations now report skipped items (missing records, duplicates, manual category selection required, or failed updates). Undo is only shown when at least one membership change succeeded.
 - Bulk additions honor the configured default category; duplicate matches, unavailable entries, failed updates, and entries requiring manual category selection are counted as skipped and reported in the result snackbar rather than silently ignored or assigned to an unintended category.
 - The aggregate snackbar offers Undo only when at least one Library membership change succeeded; if every selected entry is skipped, it reports the skipped count without presenting a no-op Undo action.
 - Added a separate Library selection-menu action, **Remove from Library**, for Anime and Manga. It changes only the Library membership flag; it does not delete downloads, local files, entry metadata, or history. A 4-second Undo restores the original membership.

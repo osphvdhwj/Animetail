@@ -38,7 +38,7 @@ internal class DownloadedManga(
     private val setReadStatus: SetReadStatus,
 ) : DownloadedMedia {
 
-    private val hiddenIds = db.secretMangaIds()
+    private val hiddenIds = db.hiddenMangaIds()
 
     override val indexing: StateFlow<Boolean> = cache.isInitializing
 

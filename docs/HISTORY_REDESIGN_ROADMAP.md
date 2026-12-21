@@ -40,6 +40,8 @@
 
 ### C. Grouping, dates, and scroll behavior
 
+- Added a persisted Relative/Absolute date display toggle to the History overflow menu. Absolute dates use a compact `dd/MM/yy` display. Source-level verification only; compile/runtime verification pending.
+
 - [ ] **Group-by density:** overflow option for Day (current), Week, or Month. Week/Month merge consecutive dates into larger sections for faster navigation. Persist the choice.
 - [ ] **Date format toggle:** Relative (current default) or Absolute (e.g. 19/12/26). Persist the choice.
 - [ ] **Scroll position restore:** restore exact scroll position and sticky date when returning to each History tab, using saveable per-tab state.

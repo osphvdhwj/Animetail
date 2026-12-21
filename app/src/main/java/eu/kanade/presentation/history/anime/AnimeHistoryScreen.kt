@@ -2,6 +2,7 @@
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -154,26 +155,26 @@ private fun AnimeHistoryScreenContent(
         )
     }
 
-    FastScrollLazyColumn(
-        contentPadding = contentPadding,
-    ) {
-        stickyHeader(key = "history_quick_filters") {
-            androidx.compose.material3.Surface(
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = DS.elevationSubtle,
-            ) {
-                HistoryQuickFilterBar(
-                selectedFilter = selectedFilter,
-                onSelectFilter = { selectedFilter = it },
-                onClearAll = onClearAll,
-                sortMode = sortMode,
-                onCycleSortMode = onCycleSortMode,
-                onSelectSortMode = onSetSortMode,
-                compactMode = compactMode,
-                onToggleCompactMode = { compactMode = !compactMode },
-                )
-            }
+    Column(modifier = Modifier.fillMaxWidth()) {
+        androidx.compose.material3.Surface(
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = DS.elevationSubtle,
+        ) {
+            HistoryQuickFilterBar(
+            selectedFilter = selectedFilter,
+            onSelectFilter = { selectedFilter = it },
+            onClearAll = onClearAll,
+            sortMode = sortMode,
+            onCycleSortMode = onCycleSortMode,
+            onSelectSortMode = onSetSortMode,
+            compactMode = compactMode,
+            onToggleCompactMode = { compactMode = !compactMode },
+            )
         }
+        FastScrollLazyColumn(
+            modifier = Modifier.weight(1f),
+            contentPadding = contentPadding,
+        ) {
         if (filteredHistory.isEmpty()) {
             item(key = "history_filter_empty", contentType = "empty") {
                 Box(

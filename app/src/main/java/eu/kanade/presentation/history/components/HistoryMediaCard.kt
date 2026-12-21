@@ -285,7 +285,7 @@ internal fun HistoryQuickFilterBar(
                         leadingIcon = { Icon(Icons.Outlined.FavoriteBorder, contentDescription = null) },
                         onClick = {
                             showHistoryMenu = false
-                            onSelectFilter(HistoryTimeFilter.FAVORITES)
+                            onSelectFilter(if (selectedFilter == HistoryTimeFilter.FAVORITES) HistoryTimeFilter.ALL else HistoryTimeFilter.FAVORITES)
                         },
                     )
                     DropdownMenuItem(

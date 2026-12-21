@@ -1,1 +1,2 @@
 ALTER TABLE history ADD COLUMN deleted_at INTEGER;
+DROP TABLE IF EXISTS mangas_categories;

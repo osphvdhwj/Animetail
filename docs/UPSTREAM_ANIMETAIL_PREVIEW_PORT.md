@@ -81,7 +81,7 @@ Status legend: `[ ]` not yet audited/ported; `[~]` audited or partially implemen
 - [ ] Comick OAuth client and anime tracking, only if the current tracker adapter architecture can support it safely (PR #596).
 - [ ] Kitsu anime tracking and simple-rating compatibility fixes (PRs #610, #611).
 - [ ] Identify devices in SyncYomi requests (PR #664).
-- [ ] Do not sync on app launch when only resume-triggered sync is enabled (PR #666).
+- [x] Do not sync on app launch when only resume-triggered sync is enabled (PR #666); app-start runs on the first process foreground and app-resume only on later foregrounds..
 
 ### G. Stability and data integrity
 - [ ] Avoid duplicate library progress reporting when backups and syncs overlap (PR #663).
@@ -97,5 +97,6 @@ Status legend: `[ ]` not yet audited/ported; `[~]` audited or partially implemen
 - The preview repository itself is a nightly release mirror. Its README identifies `Animetailapp/Animetail` as the source code repository.
 - At the audited revisions, none of the latest 70 upstream commit SHAs appeared in the first 100 commits of the fork's master history. This is a commit-history comparison, not proof that every behavior is absent from the fork.
 - A recursive tree comparison found substantial divergence (910 upstream-only paths and 1,898 shared paths with different blob hashes). Therefore, wholesale merge/cherry-pick is unsafe; each batch needs code-level adaptation.
+- First port batch: corrected launch-versus-resume sync timing from upstream PR #666 and fixed the fork's Anime seen/open trigger setters, which previously persisted the Manga chapter trigger values. Added lifecycle parity tests.
 - The current target has substantial fork-specific work (including History, Local Video, Rust and Tracker). Preserve it.
 - Next implementation priority: complete a code-level compatibility audit for the Downloads Library and Library update experience, then port them as separate, testable batches.

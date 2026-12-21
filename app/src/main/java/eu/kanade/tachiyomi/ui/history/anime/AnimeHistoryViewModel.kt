@@ -143,9 +143,12 @@ class AnimeHistoryViewModel(
             uiPreferences.historyHideCompleted.changes(),
             uiPreferences.historyRelativeDates.changes(),
             uiPreferences.historyGroupingMode.changes(),
-            ::Triple,
+            uiPreferences.historyTapResumes.changes(),
+        ) { hide, relative, grouping, tapResumes ->
+            Triple(hide, relative, grouping) to tapResumes
+        },
         ),
-    ) { (triple, sortAndErr), selected, (swipeRight, swipeLeft), (hideCompleted, relativeDates, groupingMode) ->
+    ) { (triple, sortAndErr), selected, (swipeRight, swipeLeft), (displayPreferences, tapResumes) ->
         val validIds = triple.second
             ?.mapNotNull { (it as? AnimeHistoryUiModel.Item)?.item?.id }
             ?.toSet()
@@ -159,9 +162,10 @@ class AnimeHistoryViewModel(
             selectedIds = prunedSelected,
             swipeRightAction = swipeRight,
             swipeLeftAction = swipeLeft,
-            hideCompleted = hideCompleted,
-            relativeDates = relativeDates,
-            groupingMode = groupingMode.coerceIn(0, 2),
+            hideCompleted = displayPreferences.first,
+            relativeDates = displayPreferences.second,
+            groupingMode = displayPreferences.third.coerceIn(0, 2),
+            tapResumes = tapResumes,
         )
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
@@ -191,6 +195,10 @@ class AnimeHistoryViewModel(
 
     fun setGroupingMode(mode: Int) {
         uiPreferences.historyGroupingMode.set(mode.coerceIn(0, 2))
+    }
+
+    fun setTapResumes(enabled: Boolean) {
+        uiPreferences.historyTapResumes.set(enabled)
     }
 
     fun setSortMode(mode: Int) {
@@ -572,6 +580,7 @@ class AnimeHistoryViewModel(
         val hideCompleted: Boolean = false,
         val relativeDates: Boolean = true,
         val groupingMode: Int = 0,
+        val tapResumes: Boolean = false,
     ) {
         val selectionMode: Boolean get() = selectedIds.isNotEmpty()
     }

@@ -45,6 +45,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Added
+- Added a persisted Anime/Manga History row-tap preference: open entry details (default) or resume the latest episode/chapter. The explicit Resume action remains available in the row action sheet.
+
 ### History
 - Add persisted Day / Week / Month grouping to Anime and Manga History, with period-aware section selection.
 

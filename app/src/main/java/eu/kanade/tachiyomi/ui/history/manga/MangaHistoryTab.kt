@@ -87,6 +87,7 @@ fun Screen.mangaHistoryTab(
                 onToggleHideCompleted = viewModel::setHideCompleted,
                 onSetRelativeDates = viewModel::setRelativeDates,
                 onSetGroupingMode = viewModel::setGroupingMode,
+                onSetTapResumes = viewModel::setTapResumes,
                 snackbarHostState = snackbarHostState,
                 contentPadding = contentPadding,
                 onClickCover = { navigator.push(MangaScreen(it)) },

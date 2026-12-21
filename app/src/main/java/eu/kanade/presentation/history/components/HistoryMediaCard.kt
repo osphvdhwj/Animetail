@@ -187,6 +187,8 @@ internal fun HistoryQuickFilterBar(
     onSetRelativeDates: (Boolean) -> Unit = {},
     groupingMode: Int = 0,
     onSelectGroupingMode: (Int) -> Unit = {},
+    tapResumes: Boolean = false,
+    onSetTapResumes: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
  ) {
     var showSortMenu by remember { mutableStateOf(false) }
@@ -404,6 +406,11 @@ internal fun HistoryQuickFilterBar(
                         )
                     }
                     DropdownMenuItem(
+                        text = { Text(if (tapResumes) "Tap rows to resume" else "Tap rows to open details") },
+                        leadingIcon = { Checkbox(checked = tapResumes, onCheckedChange = null) },
+                        onClick = { showHistoryMenu = false; onSetTapResumes(!tapResumes) },
+                    )
+                    DropdownMenuItem(
                         text = { Text("Use relative dates") },
                         leadingIcon = { Checkbox(checked = relativeDates, onCheckedChange = null) },
                         onClick = {
@@ -489,6 +496,7 @@ internal fun HistoryMediaCard(
     markActionCompleted: Boolean,
     onClickCover: () -> Unit,
     onClickResume: () -> Unit,
+    tapResumes: Boolean = false,
     onClickDelete: () -> Unit,
     onClickFavorite: () -> Unit,
     onMarkToggle: (() -> Unit)?,
@@ -648,7 +656,7 @@ internal fun HistoryMediaCard(
                             if (selectionMode) {
                                 onLongPress?.invoke()
                             } else {
-                                onClickResume()
+                                if (tapResumes) onClickResume() else onClickCover()
                             }
                         },
                         onLongClick = {

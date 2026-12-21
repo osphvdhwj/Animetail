@@ -74,7 +74,7 @@
 
 ### E. Tap behavior
 
-- [ ] **Tap behavior preference:** persisted overflow option: Tap opens Details (current behavior) or Tap resumes playback directly.
+- **Tap behavior preference source implementation:** persisted overflow option switches row taps between Details (default) and Resume for Anime and Manga. The explicit Resume action remains available in the row action sheet. Compilation/device verification pending.
 
 ### F. Cleanup, export, and recovery
 
@@ -129,6 +129,8 @@ Work sequentially. Keep each batch focused, update this file's checkboxes only f
 - Each batch updates this roadmap and `CHANGELOG.md`, and records what was actually verified.
 
 ## Execution log
+
+- **History tap behavior:** added a persisted `history_tap_resumes` preference, wired through both History ViewModels and the shared row component. Default is Details; Resume remains explicitly available in the row action sheet. Source-level review only; build/runtime verification pending.
 
 - **Date-header callback correction:** both Anime and Manga History date headers now pass their own `entry.date` to date selection. This fixes an invalid reference in the sticky-header callback. Source-level inspection only; compilation and runtime verification remain pending.
 

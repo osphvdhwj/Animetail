@@ -62,7 +62,7 @@ internal fun trackerCatalogSupport(trackerId: Long): TrackerCatalogSupport = whe
     10L, // Hikka
     TrackerManager.MANGABAKA,
     TrackerManager.SIMKL,
-    200L, // TMDB
+    200L // TMDB
         -> TrackerCatalogSupport(supportsSearch = true, supportsAdd = true)
 
     TrackerManager.TRAKT ->

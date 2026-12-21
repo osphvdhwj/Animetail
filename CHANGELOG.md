@@ -7,6 +7,7 @@
 - Tracker provider Home: rename the active-title feed to “In progress” and sort it alphabetically instead of presenting the most recently synced title as a continue-watching/reading recommendation.
 
 - Tracker provider Discover: search the active provider's real anime/manga catalogue, inspect available metadata, and add titles through that provider's existing bind API before recording the confirmed link locally.
+- Tracker provider Discover: gate catalogue search and account-add actions by verified adapter capabilities; Trakt remains searchable but cannot expose a fake add-to-library action, and server adapters without catalogue APIs remain explicitly unsupported.
 - Tracker provider Home: add Recently updated, Top rated (when scores exist), and Recently completed sections from imported provider-account data; remove the oversized AniList hero surface.
 - Tracker provider workspaces: add in-context decrement, increment, and mark-complete actions to linked-title details; use the local entry's unit total when provider metadata omits it.
 

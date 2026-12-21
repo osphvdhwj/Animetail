@@ -263,7 +263,7 @@ private fun TrackerDestinationContent(
 
 @Composable
 private fun TrackerProviderDirectory(providers: List<TrackerProviderCapabilities>, onOpen: (Long) -> Unit, modifier: Modifier = Modifier) {
-    LazyColumn(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 10.dp)) {
+    LazyColumn(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm), contentPadding = PaddingValues(vertical = DS.Spacing.sm)) {
         item {
             Text("Explore tracking services", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text("Open a provider workspace. Catalogue and account features depend on the provider's real API capabilities.", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -312,7 +312,7 @@ private fun TrackerStatistics(snapshot: eu.kanade.tachiyomi.data.discover.tracki
 
 @Composable
 private fun TrackerSettings(providers: List<TrackerProviderCapabilities>, openAccounts: () -> Unit, modifier: Modifier) {
-    LazyColumn(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
         item {
             Text("Tracker settings", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text("Authentication remains in Animetail's secure account manager. Provider sync and capability controls are managed from Services.")

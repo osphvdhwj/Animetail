@@ -40,7 +40,7 @@ internal class DownloadedAnime(
     private val setSeenStatus: SetSeenStatus,
 ) : DownloadedMedia {
 
-    private val hiddenIds = db.secretAnimeIds()
+    private val hiddenIds = db.hiddenAnimeIds()
 
     override val indexing: StateFlow<Boolean> = cache.isInitializing
 

@@ -92,6 +92,7 @@ fun Screen.mangaHistoryTab(
                 onMarkRead = viewModel::markChapterRead,
                 onQuickRemove = viewModel::removeFromHistory,
                 onToggleFavorite = viewModel::toggleFavorite,
+                onToggleSelectedFavorites = viewModel::toggleSelectedFavorites,
                 onToggleSelect = viewModel::toggleSelection,
                 onToggleAllSelection = viewModel::toggleAllSelection,
                 onMarkSelected = viewModel::markSelectedRead,
@@ -206,6 +207,18 @@ fun Screen.mangaHistoryTab(
                                         viewModel.restoreFavorite(e.mangaId, e.wasFavorite)
                                     }
                                 }
+                            }
+                        }
+
+                        is MangaHistoryViewModel.Event.BulkFavoriteChanged -> {
+                            scope.launch {
+                                val result = snackbarHostState.showSnackbar(
+                                    message = "Updated Library status for ${e.previousStates.size} manga",
+                                    actionLabel = "Undo",
+                                    withDismissAction = true,
+                                    duration = androidx.compose.material3.SnackbarDuration.Short,
+                                )
+                                if (result == SnackbarResult.ActionPerformed) viewModel.restoreFavorites(e.previousStates)
                             }
                         }
 

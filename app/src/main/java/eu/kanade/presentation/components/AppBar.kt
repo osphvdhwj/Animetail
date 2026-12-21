@@ -244,7 +244,7 @@ fun AppBarTitle(
 @Composable
 fun AppBarActions(
     actions: List<AppBar.AppBarAction>,
-    useAnimetailOverflowStyle: Boolean = false,
+    useAnimetailOverflowStyle: Boolean = true,
 ) {
     var showMenu by remember { mutableStateOf(false) }
 

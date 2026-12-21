@@ -6,8 +6,8 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.rememberScrollState
@@ -18,7 +18,6 @@ import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.DropdownMenuItem as ComposeDropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -38,13 +37,10 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.roundToInt
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
-import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.appearanceSurface
-import tachiyomi.presentation.core.design.bouncyPress
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import androidx.compose.material3.DropdownMenu as ComposeDropdownMenu
@@ -57,33 +53,33 @@ fun DropdownMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    offset: DpOffset = DpOffset.Zero,
+    offset: DpOffset = DpOffset(8.dp, (-56).dp),
     scrollState: ScrollState = rememberScrollState(),
     properties: PopupProperties = PopupProperties(focusable = true),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val menuShape = DS.radiusMedium
+    val menuShape = MaterialTheme.shapes.extraSmall
     val host = LocalInWindowOverlayHost.current
     if (host == null) {
         ComposeDropdownMenu(
             expanded = expanded,
             onDismissRequest = onDismissRequest,
             modifier = modifier
+                .sizeIn(minWidth = 196.dp, maxWidth = 196.dp)
                 .appearanceSurface(
                     shape = menuShape,
-                    containerColor = DS.Surface.raised(),
-                    borderColor = DS.Surface.outline(),
-                    borderWidth = DS.strokeHairline,
-                    shadowElevation = DS.elevationLow,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    borderWidth = 0.dp,
+                    shadowElevation = 3.dp,
                 )
                 .heightIn(max = 360.dp),
             offset = offset,
             scrollState = scrollState,
             properties = properties,
             shape = menuShape,
-            containerColor = Color.Transparent,
-            tonalElevation = DS.elevationNone,
-            shadowElevation = DS.elevationNone,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            tonalElevation = 0.dp,
+            shadowElevation = 3.dp,
         ) {
             CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
                 content()
@@ -129,14 +125,14 @@ fun DropdownMenu(
                 Box(modifier = Modifier.fillMaxSize()) {
                     Column(
                         modifier = modifier
+                            .sizeIn(minWidth = 196.dp, maxWidth = 196.dp)
                             .offset { IntOffset(menuX, menuY) }
                             .onSizeChanged { menuSize = it }
                             .appearanceSurface(
                                 shape = menuShape,
-                                containerColor = DS.Surface.raised(),
-                                borderColor = DS.Surface.outline(),
-                                borderWidth = DS.strokeHairline,
-                                shadowElevation = DS.elevationLow,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                borderWidth = 0.dp,
+                                shadowElevation = 3.dp,
                             )
                             .consumeUnconsumedPointerEvents()
                             .heightIn(max = 360.dp)
@@ -163,17 +159,12 @@ fun AppDropdownMenuItem(
     enabled: Boolean = true,
 ) {
     ComposeDropdownMenuItem(
-        modifier = modifier.bouncyPress(enabled = enabled),
+        modifier = modifier,
         text = text,
         onClick = onClick,
         leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,
         enabled = enabled,
-        contentPadding = PaddingValues(horizontal = DS.Spacing.md, vertical = DS.Spacing.listItemVertical),
-        colors = MenuDefaults.itemColors(
-            textColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            leadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        ),
     )
 }
 

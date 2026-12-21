@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Standardize app-bar overflow menus and shared dropdown sizing/item presentation to match original Animetail; preserve existing menu actions and custom workflows.
+- Route the Library overflow menu through the shared Animetail-style dropdown component.
 - Restore the original Animetail three-dot overflow menu presentation on Anime and Manga detail screens while preserving all Aniyomi Plus actions.
 
 All notable changes to this project will be documented in this file.

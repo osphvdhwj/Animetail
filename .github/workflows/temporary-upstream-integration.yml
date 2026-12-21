@@ -78,5 +78,10 @@ jobs:
           result=$?
           set -e
           echo "Gradle exit code: $result"
-          tail -n 260 gradle-settings-diagnostic.log
+          echo "=== Gradle diagnostic header ==="
+          head -n 180 gradle-settings-diagnostic.log
+          echo "=== Gradle error markers ==="
+          grep -n -B 4 -A 8 -E 'FAILURE:|What went wrong|e: |error:|Unresolved reference|Conflicting overloads|Could not|Caused by:' gradle-settings-diagnostic.log || true
+          echo "=== Gradle diagnostic tail ==="
+          tail -n 100 gradle-settings-diagnostic.log
           exit "$result"

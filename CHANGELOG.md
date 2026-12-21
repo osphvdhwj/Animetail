@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- Database: reconcile manga history queries and views with the normalized `manga`/`chapter` schema, retain history read-duration and pagination APIs, add soft-delete timestamps with migration 48, and remove obsolete legacy category SQL.
+- Database: reconcile manga history queries and views with the normalized `manga`/`chapter` schema, retain history read-duration and pagination APIs, add soft-delete timestamps with migration 48, and remove obsolete legacy category SQL and drop its unused table in migration 48.
 - Database: map Anime history soft-delete timestamps as `Date` so repository reset operations match generated SQLDelight parameter types.
 - Build: upgrade the image decoder to API version 18 required by animated-page and HDR decoding calls.
 - Database: add the missing nullable `animehistory.deleted_at` column to the AnimeDatabase schema and migration 150, enabling soft-delete history queries.

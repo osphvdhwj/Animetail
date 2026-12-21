@@ -335,24 +335,24 @@ class AnimeHistoryViewModel(
 
     fun toggleFavorite(animeId: Long) {
         viewModelScope.launchIO {
-            val $lower = get$kind.await($id) ?: return@launchIO
-            if ($lower.favorite) {
-                val result = $updater.awaitUpdateFavorite($lower.id, false)
-                if (result) _events.send(Event.FavoriteChanged($id = $lower.id, title = $lower.title, wasFavorite = true))
+            val anime = getAnime.await(animeId) ?: return@launchIO
+            if (anime.favorite) {
+                val result = updateAnime.awaitUpdateFavorite(anime.id, false)
+                if (result) _events.send(Event.FavoriteChanged(animeId = anime.id, title = anime.title, wasFavorite = true))
             } else {
-                val duplicate = getDuplicateLibrary$kind.await($lower).getOrNull(0)
+                val duplicate = getDuplicateLibraryAnime.await(anime).getOrNull(0)
                 if (duplicate != null) {
-                    dialog.update { Dialog.Duplicate$kind($lower, duplicate) }
+                    dialog.update { Dialog.DuplicateAnime(anime, duplicate) }
                     return@launchIO
                 }
-                addFavorite($lower)
+                addFavorite(anime)
             }
         }
     }
 
-    fun restoreFavorite($id: Long, favorite: Boolean) {
+    fun restoreFavorite(animeId: Long, favorite: Boolean) {
         viewModelScope.launchIO {
-            $updater.awaitUpdateFavorite($id, favorite)
+            updateAnime.awaitUpdateFavorite(animeId, favorite)
         }
     }
 

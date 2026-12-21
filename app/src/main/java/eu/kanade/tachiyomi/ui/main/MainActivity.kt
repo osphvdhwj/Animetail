@@ -308,7 +308,11 @@ class MainActivity : BaseActivity() {
                             modifier = Modifier
                                 .padding(contentPadding)
                                 .consumeWindowInsets(contentPadding)
-                                .hazeSource(state = LocalHazeState.current),
+                                .then(
+                                    LocalHazeState.current?.let { hazeState ->
+                                        Modifier.hazeSource(state = hazeState)
+                                    } ?: Modifier,
+                                ),
                         )
                         // Draw navigation bar scrim when needed on non-Home screens
                         if (navigator.lastItem !is HomeScreen && remember { isNavigationBarNeedsScrim() }) {

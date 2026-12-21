@@ -1,8 +1,6 @@
 ﻿package eu.kanade.presentation.entries.components
 
-import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.clickable
-import eu.kanade.presentation.design.bouncyPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +9,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.components.material.padding
 import androidx.compose.ui.text.style.TextOverflow
 import eu.kanade.tachiyomi.animesource.model.FetchType
 import tachiyomi.i18n.MR
@@ -32,13 +32,12 @@ fun ItemHeader(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .bouncyPress()
             .clickable(
                 enabled = enabled,
                 onClick = onClick,
             )
-            .padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.inline),
-        verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
     ) {
         Text(
             text = if (itemCount == null) {

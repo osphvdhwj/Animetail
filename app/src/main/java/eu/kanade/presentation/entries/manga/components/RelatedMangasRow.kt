@@ -1,7 +1,5 @@
 ﻿package eu.kanade.presentation.entries.manga.components
 
-import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.entryDetailsSection
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.components.material.padding
 import eu.kanade.presentation.browse.GlobalSearchLoadingResultItem
 import eu.kanade.presentation.browse.InLibraryBadge
 import eu.kanade.presentation.browse.components.EmptyResultItem
@@ -38,7 +37,6 @@ fun RelatedMangasRow(
     onMangaClick: (Manga) -> Unit,
     onMangaLongClick: (Manga) -> Unit,
 ) {
-    Box(modifier = Modifier.entryDetailsSection()) {
     when {
         relatedMangas == null -> {
             GlobalSearchLoadingResultItem()
@@ -57,7 +55,6 @@ fun RelatedMangasRow(
             EmptyResultItem()
         }
     }
-    }
 }
 
 @Composable
@@ -71,8 +68,8 @@ fun RelatedMangaCardRow(
     val loading = relatedMangas.filterIsInstance<RelatedManga.Loading>().firstOrNull()
 
     LazyRow(
-        contentPadding = PaddingValues(DS.Spacing.sm),
-        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+        contentPadding = PaddingValues(MaterialTheme.padding.small),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
     ) {
         items(mangas, key = { "related-row-${it.url.hashCode()}" }) {
             val manga by getManga(it)
@@ -100,7 +97,7 @@ private fun MangaRelatedItem(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
-    Box(modifier = Modifier.width(DS.Size.browseSearchCardWidth)) {
+    Box(modifier = Modifier.width(96.dp)) {
         EntryComfortableGridItem(
             title = title,
             titleMaxLines = 3,
@@ -119,15 +116,15 @@ private fun MangaRelatedItem(
 fun RelatedMangaLoadingItem() {
     Box(
         modifier = Modifier
-            .width(DS.Size.browseSearchCardWidth)
+            .width(96.dp)
             .aspectRatio(ItemCover.Book.ratio)
-            .padding(vertical = DS.Spacing.lg),
+            .padding(vertical = MaterialTheme.padding.medium),
     ) {
         CircularProgressIndicator(
             modifier = Modifier
-                .size(DS.Size.iconSmall)
+                .size(16.dp)
                 .align(Alignment.Center),
-            strokeWidth = DS.Spacing.xxs,
+            strokeWidth = 2.dp,
         )
     }
 }

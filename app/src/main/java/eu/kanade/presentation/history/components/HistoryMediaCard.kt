@@ -68,6 +68,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -625,6 +628,21 @@ internal fun HistoryMediaCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(if (selected) Modifier.background(rowBackground, ROW_SHAPE) else Modifier)
+                    .semantics {
+                        customActions = buildList {
+                            add(CustomAccessibilityAction("Open details") { onClickCover(); true })
+                            add(CustomAccessibilityAction("Resume") { onClickResume(); true })
+                            onToggleFavorite?.let { action ->
+                                add(CustomAccessibilityAction("Toggle Library membership") { action(); true })
+                            }
+                            onMarkToggle?.let { action ->
+                                add(CustomAccessibilityAction(markActionLabel ?: "Mark watched or read") { action(); true })
+                            }
+                            onQuickRemove?.let { action ->
+                                add(CustomAccessibilityAction("Remove from history") { action(); true })
+                            }
+                        }
+                    }
                     .combinedClickable(
                         onClick = {
                             if (selectionMode) {

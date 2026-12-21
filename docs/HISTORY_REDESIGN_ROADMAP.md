@@ -19,6 +19,8 @@
 
 ## Feature backlog
 
+- **Accessible swipe alternatives source implementation:** each History row now exposes custom accessibility actions for details, resume, Library membership, mark watched/read, and remove from history. Compile/device verification pending.
+
 - **History export source implementation:** JSON and CSV actions use Android SAF Create Document pickers. Export schema is limited to history IDs, title, episode/chapter details, source ID, timestamp, and completion state; JSON includes schema version 1 and media type. Compile/runtime verification pending.
 
 - **Per-source filter source implementation:** Anime and Manga History overflow menus now filter to All sources or a source represented in the loaded history. It composes with the existing time, completion, and text-search filters. Compile/runtime verification pending.
@@ -84,7 +86,7 @@
 ### G. Source filtering, accessibility, and performance
 
 - [ ] **Per-source filtering (additional idea):** source implementation added; compile/runtime verification pending. Filter by All sources or an extension represented in the loaded history.
-- [ ] **Accessible swipe alternatives (additional idea):** expose equivalent accessible actions and clear labels; preserve keyboard, TV, and remote-control alternatives where supported.
+- [ ] **Accessible swipe alternatives (additional idea):** source implementation added for screen-reader custom actions; compile/device verification pending. Keyboard, TV, and remote-control behavior still needs review.
 - [ ] **Large-history performance (additional idea):** use lazy/paged grouping as appropriate; avoid loading or recomputing the entire history for every search keystroke.
 - [ ] **Time-spent data correctness (additional idea):** define how duration is estimated, handle missing duration data, and label estimates honestly rather than presenting them as exact.
 

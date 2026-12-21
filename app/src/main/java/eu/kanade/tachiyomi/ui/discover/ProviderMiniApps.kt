@@ -221,6 +221,7 @@ private fun ProviderMiniApp(
     val history = snapshot.syncHistory.filter { it.trackerId == capability.trackerId }.sortedByDescending { it.occurredAt }
     val latestSyncEvent = history.firstOrNull()
     val syncError = latestSyncEvent?.takeIf { it.outcome == "FAILED" }?.error
+        ?.takeIf { it.isNotBlank() }
         ?: if (latestSyncEvent?.outcome == "FAILED") "The latest sync failed." else null
     val providerUiState = resolveTrackerProviderUiState(
         isSupported = true,

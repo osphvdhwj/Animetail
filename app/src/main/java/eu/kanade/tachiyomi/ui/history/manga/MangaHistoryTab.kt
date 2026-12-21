@@ -97,6 +97,7 @@ fun Screen.mangaHistoryTab(
                 onToggleSelectDate = viewModel::toggleDateSelection,
                 onCycleSortMode = { viewModel.setSortMode((state.sortMode + 1) % 3) },
                 onRetry = viewModel::retry,
+                onClearAll = { viewModel.setDialog(MangaHistoryViewModel.Dialog.DeleteAll) },
             )
 
             BackHandler(enabled = state.selectionMode, onBack = viewModel::clearSelection)

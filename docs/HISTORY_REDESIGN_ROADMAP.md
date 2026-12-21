@@ -68,9 +68,10 @@
 ## Batch 2 implementation log
 
 - Added one batched Anime/Manga bulk favorite operation with a single aggregate Undo event, restoring each entry's exact previous favorite flag.
-- Bulk additions honor the configured default category; duplicate matches and entries requiring manual category selection are skipped rather than silently assigned to an unintended category.
+- Bulk additions honor the configured default category; duplicate matches, unavailable entries, failed updates, and entries requiring manual category selection are counted as skipped and reported in the result snackbar rather than silently ignored or assigned to an unintended category.
+- The aggregate snackbar offers Undo only when at least one Library membership change succeeded; if every selected entry is skipped, it reports the skipped count without presenting a no-op Undo action.
 - Library-screen delete Undo is intentionally not attached to the destructive dialog path because it can remove downloaded media/local entries. A separate non-destructive remove-from-Library action is required first.
-- Verification status: source edits committed; no Gradle build, tests, device run, APK, or CI verification performed.
+- Verification status: source edits committed; no Gradle build, tests, device run, APK, or CI verification performed. This feedback refinement is also source-only until separately verified.
 
 ## Suggested implementation batches
 

@@ -212,9 +212,13 @@ fun Screen.mangaHistoryTab(
 
                         is MangaHistoryViewModel.Event.BulkFavoriteChanged -> {
                             scope.launch {
+                                val message = buildString {
+                                    append("Updated Library status for ${e.previousStates.size} manga")
+                                    if (e.skippedCount > 0) append("; skipped ${e.skippedCount}")
+                                }
                                 val result = snackbarHostState.showSnackbar(
-                                    message = "Updated Library status for ${e.previousStates.size} manga",
-                                    actionLabel = "Undo",
+                                    message = message,
+                                    actionLabel = if (e.previousStates.isNotEmpty()) "Undo" else null,
                                     withDismissAction = true,
                                     duration = androidx.compose.material3.SnackbarDuration.Short,
                                 )

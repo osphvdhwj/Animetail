@@ -12,6 +12,7 @@ import tachiyomi.domain.history.anime.model.AnimeHistory
 import tachiyomi.domain.history.anime.model.AnimeHistoryUpdate
 import tachiyomi.domain.history.anime.model.AnimeHistoryWithRelations
 import tachiyomi.domain.history.anime.repository.AnimeHistoryRepository
+import java.util.Date
 
 @Inject
 @SingleIn(AppScope::class)
@@ -59,6 +60,24 @@ class AnimeHistoryRepositoryImpl(
                         watchedCount!!,
                     )
             })
+        }
+    }
+
+    override fun getRecentlyDeletedAnimeHistory(): Flow<List<AnimeHistoryWithRelations>> {
+        return handler.subscribeToList {
+            animehistoryViewQueries.recentlyDeletedAnimeHistory(
+                {
+                    historyId, animeId, episodeId, title, thumbnailUrl, sourceId, isFavorite,
+                    coverLastModified, episodeNumber, episodeName, seen, lastSecondSeen,
+                    totalSeconds, seenAt, watchedCount,
+                ->
+                    AnimeHistoryMapper.mapAnimeHistoryWithRelations(
+                        historyId!!, animeId!!, episodeId!!, title!!, thumbnailUrl,
+                        sourceId!!, isFavorite!!, coverLastModified!!, episodeNumber!!,
+                        episodeName!!, seen!!, lastSecondSeen!!, totalSeconds!!, seenAt, watchedCount!!,
+                    )
+                },
+            )
         }
     }
 
@@ -114,7 +133,7 @@ class AnimeHistoryRepositoryImpl(
 
     override suspend fun resetAnimeHistory(historyId: Long) {
         try {
-            handler.await { animehistoryQueries.resetAnimeHistoryById(historyId) }
+            handler.await { animehistoryQueries.resetAnimeHistoryById(Date(), historyId) }
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
         }
@@ -122,7 +141,7 @@ class AnimeHistoryRepositoryImpl(
 
     override suspend fun resetHistoryByAnimeId(animeId: Long) {
         try {
-            handler.await { animehistoryQueries.resetHistoryByAnimeId(animeId) }
+            handler.await { animehistoryQueries.resetHistoryByAnimeId(Date(), animeId) }
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
         }

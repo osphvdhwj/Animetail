@@ -18,4 +18,6 @@ class GetMangaHistory(
     fun subscribe(query: String): Flow<List<MangaHistoryWithRelations>> {
         return repository.getMangaHistory(query)
     }
+
+    fun subscribeRecentlyDeleted(): Flow<List<MangaHistoryWithRelations>> = repository.getRecentlyDeletedMangaHistory()
 }

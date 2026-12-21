@@ -80,3 +80,29 @@ ON animehistoryView.episodeId = episodes._id
 WHERE animehistoryView.seenAt > 0
 ORDER BY animehistoryView.seenAt DESC
 LIMIT 1;
+
+
+recentlyDeletedAnimeHistory:
+SELECT
+    animehistory._id,
+    animes._id,
+    episodes._id,
+    animes.title,
+    animes.thumbnail_url,
+    animes.source,
+    animes.favorite,
+    animes.cover_last_modified,
+    episodes.episode_number,
+    episodes.name,
+    episodes.seen,
+    episodes.last_second_seen,
+    episodes.total_seconds,
+    animehistory.last_seen,
+    animehistorystatsView.watchedCount
+FROM animes
+JOIN episodes ON animes._id = episodes.anime_id
+JOIN animehistory ON episodes._id = animehistory.episode_id
+JOIN animehistorystatsView ON animes._id = animehistorystatsView.anime_id
+WHERE animehistory.deleted_at > 0
+ORDER BY animehistory.deleted_at DESC
+LIMIT 100;

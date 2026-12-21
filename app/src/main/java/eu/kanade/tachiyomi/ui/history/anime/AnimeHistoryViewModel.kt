@@ -134,6 +134,10 @@ class AnimeHistoryViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
 
+    private val recentlyDeletedHistory = getHistory.subscribeRecentlyDeleted()
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), emptyList())
+
     private val swipeActions = combine(
         uiPreferences.historySwipeGesturesEnabled.changes(),
         uiPreferences.historySwipeRightAction.changes(),
@@ -157,8 +161,8 @@ class AnimeHistoryViewModel(
         ) { hide, relative, grouping, tapResumes, cleanupDays ->
             Triple(hide, relative, grouping) to (tapResumes to cleanupDays)
         },
-        ),
-    ) { (triple, sortAndErr), selected, (swipeRight, swipeLeft), (displayPreferences, tapPreferences) ->
+        recentlyDeletedHistory,
+    ) { (triple, sortAndErr), selected, (swipeRight, swipeLeft), (displayPreferences, tapPreferences), deletedItems ->
         val validIds = triple.second
             ?.mapNotNull { (it as? AnimeHistoryUiModel.Item)?.item?.id }
             ?.toSet()
@@ -177,6 +181,7 @@ class AnimeHistoryViewModel(
             groupingMode = displayPreferences.third.coerceIn(0, 2),
             tapResumes = tapPreferences.first,
             autoCleanupDays = tapPreferences.second,
+            recentlyDeleted = deletedItems,
         )
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
@@ -297,6 +302,18 @@ class AnimeHistoryViewModel(
             if (snapshot.isNotEmpty()) {
                 _events.send(Event.HistoryRemoved(snapshot))
             }
+        }
+    }
+
+    fun restoreRecentlyDeleted(historyId: Long) {
+        val item = state.value.recentlyDeleted.firstOrNull { it.id == historyId } ?: return
+        viewModelScope.launchIO {
+            upsertHistory.await(
+                AnimeHistoryUpdate(
+                    episodeId = item.episodeId,
+                    seenAt = Date(),
+                )
+            )
         }
     }
 
@@ -599,6 +616,7 @@ class AnimeHistoryViewModel(
         val groupingMode: Int = 0,
         val tapResumes: Boolean = false,
         val autoCleanupDays: Int = 0,
+        val recentlyDeleted: List<AnimeHistoryWithRelations> = emptyList(),
     ) {
         val selectionMode: Boolean get() = selectedIds.isNotEmpty()
     }

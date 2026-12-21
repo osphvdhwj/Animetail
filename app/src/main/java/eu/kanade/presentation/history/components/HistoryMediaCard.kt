@@ -22,7 +22,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -193,11 +197,14 @@ internal fun HistoryQuickFilterBar(
     onSetTapResumes: (Boolean) -> Unit = {},
     cleanupDays: Int = 0,
     onSetAutoCleanupDays: (Int) -> Unit = {},
+    recentlyDeletedItems: List<Pair<Long, String>> = emptyList(),
+    onRestoreRecentlyDeleted: (Long) -> Unit = {},
     modifier: Modifier = Modifier,
  ) {
     var showSortMenu by remember { mutableStateOf(false) }
     var showHistoryMenu by remember { mutableStateOf(false) }
     var pendingCleanupDays by remember { mutableStateOf<Int?>(null) }
+    var showRecentlyDeleted by remember { mutableStateOf(false) }
     val searchFocusRequester = remember { FocusRequester() }
     LaunchedEffect(searchActive) {
         if (searchActive) {
@@ -375,6 +382,10 @@ internal fun HistoryQuickFilterBar(
                         text = { Text("Export CSV") },
                         onClick = { showHistoryMenu = false; onExportCsv() },
                     )
+                    DropdownMenuItem(
+                        text = { Text("Recently deleted (${recentlyDeletedItems.size})") },
+                        onClick = { showHistoryMenu = false; showRecentlyDeleted = true },
+                    )
                     HorizontalDivider()
                     DropdownMenuItem(
                         text = { Text("Filter by source") },
@@ -454,6 +465,43 @@ internal fun HistoryQuickFilterBar(
                 }
             }
         }
+    }
+    if (showRecentlyDeleted) {
+        AlertDialog(
+            onDismissRequest = { showRecentlyDeleted = false },
+            title = { Text("Recently deleted") },
+            text = {
+                if (recentlyDeletedItems.isEmpty()) {
+                    Text("Nothing to recover.")
+                } else {
+                    Column(
+                        modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+                    ) {
+                        recentlyDeletedItems.forEach { (historyId, label) ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = label,
+                                    modifier = Modifier.weight(1f),
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                TextButton(onClick = { onRestoreRecentlyDeleted(historyId) }) {
+                                    Text("Restore")
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showRecentlyDeleted = false }) { Text("Close") }
+            },
+        )
     }
     pendingCleanupDays?.let { days ->
         AlertDialog(

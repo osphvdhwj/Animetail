@@ -47,6 +47,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ### Added
 - Added opt-in 30/60/90-day History auto-cleanup for Anime and Manga. Enabling requires an explicit confirmation; cleanup runs when the corresponding History screen opens and only removes history rows older than the selected retention window.
+- Added a database-backed Recently deleted recovery area for manually removed Anime and Manga History entries. Restoring an entry clears its deleted marker and returns it to the active History list; downloaded media and Library membership are untouched.
 - Added compact, scroll-away weekly/monthly History activity summaries. These currently summarize the latest visible entry per title; Anime runtime is labelled as an estimate and Manga duration as the duration stored on the latest read chapter.
 
 ### Added

@@ -37,12 +37,12 @@ LIMIT 1;
 
 resetHistoryById:
 UPDATE history
-SET last_read = 0
+SET last_read = 0, deleted_at = :deletedAt
 WHERE _id = :historyId;
 
 resetHistoryByMangaId:
 UPDATE history
-SET last_read = 0
+SET last_read = 0, deleted_at = :deletedAt
 WHERE _id IN (
     SELECT H._id
     FROM mangas M
@@ -67,6 +67,7 @@ ON CONFLICT(chapter_id)
 DO UPDATE
 SET
     last_read = :readAt,
+    deleted_at = NULL,
     time_read = time_read + :time_read
 WHERE chapter_id = :chapterId;
 
@@ -78,3 +79,8 @@ FROM history;
 removeHistoryBefore:
 DELETE FROM history
 WHERE last_read > 0 AND last_read < :cutoff;
+
+
+purgeDeletedHistoryBefore:
+DELETE FROM history
+WHERE deleted_at > 0 AND deleted_at < :cutoff;

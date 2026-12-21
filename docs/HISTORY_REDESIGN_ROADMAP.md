@@ -130,6 +130,8 @@ Work sequentially. Keep each batch focused, update this file's checkboxes only f
 
 ## Execution log
 
+- **Recently deleted recovery:** added separate `deleted_at` fields and schema migrations to both databases, timestamped manual removal operations, added SQL-backed queries for the recovery list, and exposed per-entry Restore actions in the History overflow dialog. Restore uses the existing history upsert path and does not touch Library membership or downloaded files. Build/migration/device verification pending.
+
 - **Automatic cleanup:** added a disabled-by-default 30/60/90-day retention preference, explicit confirmation in the History overflow menu, and SQL deletion scoped to timestamped History rows only. Cleanup runs when the Anime or Manga History screen opens; it does not delete episodes, chapters, downloads, Library entries, or media files. Build/device verification pending.
 - **Usage summary first pass:** added a compact weekly/monthly title-activity summary as a lazy-list item that scrolls away naturally. Current History queries expose the latest activity row per title, so these are deliberately labelled as title-level summaries, not total episode/chapter counts. Anime runtime is an estimate from latest episode metadata; Manga duration is the stored duration on the latest read chapter. Full date-range aggregate analytics remain pending.
 

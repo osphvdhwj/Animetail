@@ -82,3 +82,29 @@ ON historyView.chapterId = chapters._id
 WHERE historyView.readAt > 0
 ORDER BY historyView.readAt DESC
 LIMIT 1;
+
+
+recentlyDeletedHistory:
+SELECT
+    history._id,
+    mangas._id,
+    chapters._id,
+    mangas.title,
+    mangas.thumbnail_url,
+    mangas.source,
+    mangas.favorite,
+    mangas.cover_last_modified,
+    chapters.chapter_number,
+    chapters.name,
+    chapters.read,
+    chapters.last_page_read,
+    history.last_read,
+    history.time_read,
+    historyStatsView.readCount
+FROM mangas
+JOIN chapters ON mangas._id = chapters.manga_id
+JOIN history ON chapters._id = history.chapter_id
+JOIN historyStatsView ON mangas._id = historyStatsView.manga_id
+WHERE history.deleted_at > 0
+ORDER BY history.deleted_at DESC
+LIMIT 100;

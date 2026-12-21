@@ -97,6 +97,7 @@ fun Screen.animeHistoryTab(
                 onSetGroupingMode = viewModel::setGroupingMode,
                 onSetTapResumes = viewModel::setTapResumes,
                 onSetAutoCleanupDays = viewModel::setAutoCleanupDays,
+                onRestoreRecentlyDeleted = viewModel::restoreRecentlyDeleted,
                 snackbarHostState = snackbarHostState,
                 contentPadding = contentPadding,
                 onClickCover = { navigator.push(AnimeScreen(it)) },

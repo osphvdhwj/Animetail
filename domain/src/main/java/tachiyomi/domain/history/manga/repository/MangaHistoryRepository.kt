@@ -10,6 +10,8 @@ interface MangaHistoryRepository {
 
     fun getMangaHistory(query: String): Flow<List<MangaHistoryWithRelations>>
 
+    fun getRecentlyDeletedMangaHistory(): Flow<List<MangaHistoryWithRelations>>
+
     suspend fun getLastMangaHistory(): MangaHistoryWithRelations?
 
     suspend fun getTotalReadDuration(): Long

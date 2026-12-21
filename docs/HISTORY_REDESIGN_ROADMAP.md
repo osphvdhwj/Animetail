@@ -114,6 +114,9 @@ Work sequentially. Keep each batch focused, update this file's checkboxes only f
 
 ## Execution log
 
+- **Search/filter correctness follow-up:** fixed Anime and Manga History so inline search operates on the hide-completed result set. This prevents completed entries from reappearing when a search query is active. Source-level review only; Gradle compilation and runtime verification remain pending.
+
+
 - **Batch 1 implementation started:** row swipe directions are fixed to favorite (right) and delete (left), per-row heart/trash controls are removed, long-press selection affordance is retained, and the existing single/bulk removal Undo snackbar is shortened to 4 seconds. **Verification pending**; backlog checkboxes remain unchecked until compile/tests or runtime checks are completed.
 
 - **Batch 2 implementation in progress:** added a History selection action bar for Anime and Manga with selected count, select/deselect all, favorite toggle, mark watched/read, bulk delete, and an explicit Done action. Existing BackHandler and bulk HistoryRemoved Undo flow are reused. Library-level favorite/remove Undo remains pending. **Verification pending**; checkboxes remain unchecked.

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- History: ensure inline search respects the Hide completed filter in both Anime and Manga tabs.
 - History: add a persisted Relative/Absolute date display toggle; absolute dates use dd/MM/yy formatting.
 - History: add a persisted Hide completed entries toggle for Anime/Manga history, based on the watched/read state of individual history entries.
 - History: add In progress and Completed quick filters based on the watched/read state of each history episode/chapter, alongside existing time and Library filters.

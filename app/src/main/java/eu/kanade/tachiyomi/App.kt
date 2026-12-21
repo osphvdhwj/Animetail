@@ -704,7 +704,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         val syncTriggerOpt = syncPreferences.getSyncTriggerOptions()
         if (
             eu.kanade.tachiyomi.rust.RustCoreEngine.evaluateLifecycleSyncTrigger(
-                isStart = isResume,
+                isResume = isResume,
                 syncEnabled = syncPreferences.isSyncEnabled(),
                 syncOnAppResume = syncTriggerOpt.syncOnAppResume,
                 syncOnAppStart = syncTriggerOpt.syncOnAppStart,

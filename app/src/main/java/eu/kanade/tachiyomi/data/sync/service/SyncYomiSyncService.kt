@@ -1,7 +1,10 @@
 package eu.kanade.tachiyomi.data.sync.service
 
 import android.content.Context
+import android.os.Build
+import android.provider.Settings
 import eu.kanade.domain.sync.SyncPreferences
+import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.data.backup.models.Backup
 import eu.kanade.tachiyomi.data.sync.SyncNotifier
 import eu.kanade.tachiyomi.network.GET
@@ -33,6 +36,22 @@ class SyncYomiSyncService(
 ) : SyncService(context, json, syncPreferences) {
 
     private class SyncYomiException(message: String?) : Exception(message)
+
+    /**
+     * Identify the device and app in SyncYomi's device list on both download and upload requests.
+     * The device name can contain emoji or non-ASCII characters, so use OkHttp's unsafe header API.
+     */
+    private fun syncHeaders(apiKey: String): Headers.Builder = Headers.Builder()
+        .add("X-API-Token", apiKey)
+        .add("X-Device-ID", syncPreferences.uniqueDeviceID())
+        .addUnsafeNonAscii("X-Device-Name", deviceName())
+        .add("X-App-Name", APP_NAME)
+        .add("X-App-Version", BuildConfig.VERSION_NAME)
+
+    private fun deviceName(): String {
+        val userName = Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)
+        return userName?.takeIf { it.isNotBlank() } ?: "${Build.MANUFACTURER} ${Build.MODEL}"
+    }
 
     @Suppress("TooGenericExceptionCaught")
     override suspend fun doSync(syncData: SyncData): Backup? {
@@ -67,7 +86,7 @@ class SyncYomiSyncService(
         val apiKey = syncPreferences.clientAPIKey().get()
         val downloadUrl = "$host/api/sync/content"
 
-        val headersBuilder = Headers.Builder().add("X-API-Token", apiKey)
+        val headersBuilder = syncHeaders(apiKey)
         val lastETag = syncPreferences.lastSyncEtag().get()
         if (lastETag != "") {
             headersBuilder.add("If-None-Match", lastETag)
@@ -133,7 +152,7 @@ class SyncYomiSyncService(
         val uploadUrl = "$host/api/sync/content"
         val timeout = 30L
 
-        val headersBuilder = Headers.Builder().add("X-API-Token", apiKey)
+        val headersBuilder = syncHeaders(apiKey)
         if (eTag.isNotEmpty()) {
             headersBuilder.add("If-Match", eTag)
         }
@@ -175,3 +194,4 @@ class SyncYomiSyncService(
         }
     }
 }
+

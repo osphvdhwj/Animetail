@@ -244,6 +244,7 @@ fun AppBarTitle(
 @Composable
 fun AppBarActions(
     actions: List<AppBar.AppBarAction>,
+    useAnimetailOverflowStyle: Boolean = false,
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
@@ -286,52 +287,83 @@ fun AppBarActions(
 
     val overflowActions = actions.filterIsInstance<AppBar.OverflowAction>()
     if (overflowActions.isNotEmpty()) {
-        Box {
-        TooltipBox(
-            positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-            tooltip = {
-                PlainTooltip {
-                    Text(stringResource(MR.strings.action_menu_overflow_description))
-                }
-            },
-            state = rememberTooltipState(),
-            focusable = false,
-        ) {
-            val overflowInteractionSource = remember { MutableInteractionSource() }
-            val overflowRotation by animateFloatAsState(
-                targetValue = if (showMenu) 90f else 0f,
-                animationSpec = DS.Motion.pop(),
-                label = "overflow_icon_rotation",
-            )
-            IconButton(
-                modifier = Modifier.bouncyPress(interactionSource = overflowInteractionSource),
-                interactionSource = overflowInteractionSource,
-                onClick = { showMenu = !showMenu },
+        if (useAnimetailOverflowStyle) {
+            TooltipBox(
+                positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                tooltip = {
+                    PlainTooltip {
+                        Text(stringResource(MR.strings.action_menu_overflow_description))
+                    }
+                },
+                state = rememberTooltipState(),
+                focusable = false,
             ) {
-                Icon(
-                    Icons.Outlined.MoreVert,
-                    contentDescription = stringResource(
-                        MR.strings.action_menu_overflow_description,
-                    ),
-                    modifier = Modifier.rotate(overflowRotation),
-                )
+                IconButton(onClick = { showMenu = !showMenu }) {
+                    Icon(
+                        Icons.Outlined.MoreVert,
+                        contentDescription = stringResource(MR.strings.action_menu_overflow_description),
+                    )
+                }
             }
-        }
-
-        DropdownMenu(
-            expanded = showMenu,
-            onDismissRequest = { showMenu = false },
-        ) {
-            overflowActions.forEach { action ->
-                AppDropdownMenuItem(
-                    onClick = {
-                        action.onClick()
-                        showMenu = false
+            DropdownMenu(
+                expanded = showMenu,
+                onDismissRequest = { showMenu = false },
+            ) {
+                overflowActions.forEach { action ->
+                    DropdownMenuItem(
+                        onClick = {
+                            action.onClick()
+                            showMenu = false
+                        },
+                        text = { Text(action.title, fontWeight = FontWeight.Normal) },
+                    )
+                }
+            }
+        } else {
+            Box {
+                TooltipBox(
+                    positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                    tooltip = {
+                        PlainTooltip {
+                            Text(stringResource(MR.strings.action_menu_overflow_description))
+                        }
                     },
-                    text = { Text(action.title, fontWeight = FontWeight.Normal) },
-                )
+                    state = rememberTooltipState(),
+                    focusable = false,
+                ) {
+                    val overflowInteractionSource = remember { MutableInteractionSource() }
+                    val overflowRotation by animateFloatAsState(
+                        targetValue = if (showMenu) 90f else 0f,
+                        animationSpec = DS.Motion.pop(),
+                        label = "overflow_icon_rotation",
+                    )
+                    IconButton(
+                        modifier = Modifier.bouncyPress(interactionSource = overflowInteractionSource),
+                        interactionSource = overflowInteractionSource,
+                        onClick = { showMenu = !showMenu },
+                    ) {
+                        Icon(
+                            Icons.Outlined.MoreVert,
+                            contentDescription = stringResource(MR.strings.action_menu_overflow_description),
+                            modifier = Modifier.rotate(overflowRotation),
+                        )
+                    }
+                }
+                DropdownMenu(
+                    expanded = showMenu,
+                    onDismissRequest = { showMenu = false },
+                ) {
+                    overflowActions.forEach { action ->
+                        AppDropdownMenuItem(
+                            onClick = {
+                                action.onClick()
+                                showMenu = false
+                            },
+                            text = { Text(action.title, fontWeight = FontWeight.Normal) },
+                        )
+                    }
+                }
             }
-        }
         }
     }
 }

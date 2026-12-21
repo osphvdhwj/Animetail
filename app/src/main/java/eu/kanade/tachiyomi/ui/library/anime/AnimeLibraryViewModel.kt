@@ -782,6 +782,26 @@ class AnimeLibraryViewModel(
     }
 
     /**
+     * Remove entries from Library without touching downloads, local files, or entry data.
+     * Returns the original entries so the caller can offer an Undo action.
+     */
+    suspend fun removeFromLibrary(animeList: List<Anime>): List<Anime> {
+        val entries = animeList.distinctBy { it.id }.filter { it.favorite }
+        if (entries.isNotEmpty()) {
+            updateAnime.awaitAll(entries.map { AnimeUpdate(favorite = false, id = it.id) })
+        }
+        return entries
+    }
+
+    /** Restore Library membership for entries returned by [removeFromLibrary]. */
+    suspend fun restoreLibraryEntries(animeList: List<Anime>) {
+        val entries = animeList.distinctBy { it.id }
+        if (entries.isNotEmpty()) {
+            updateAnime.awaitAll(entries.map { AnimeUpdate(favorite = true, id = it.id) })
+        }
+    }
+
+    /**
      * Remove the selected anime.
      *
      * @param animeList the list of anime to delete.

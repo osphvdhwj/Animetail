@@ -334,41 +334,26 @@ class MangaHistoryViewModel(
         clearSelection()
         viewModelScope.launchIO {
             val previousStates = linkedMapOf<Long, Boolean>()
-            var skippedCount = 0
             val categories = getCategories()
             val defaultCategoryId = libraryPreferences.defaultCategory.get().toLong()
             val defaultCategory = categories.find { it.id == defaultCategoryId }
             items.map { it.mangaId }.distinct().forEach { mangaId ->
-                val manga = getManga.await(mangaId) ?: run {
-                    skippedCount++
-                    return@forEach
-                }
+                val manga = getManga.await(mangaId) ?: return@forEach
                 val targetFavorite = !manga.favorite
                 if (targetFavorite) {
                     val duplicate = getDuplicateLibraryManga.await(manga).getOrNull(0)
-                    if (duplicate != null) {
-                        skippedCount++
-                        return@forEach
-                    }
-                    if (defaultCategoryId != 0L && defaultCategory == null && categories.isNotEmpty()) {
-                        skippedCount++
-                        return@forEach
-                    }
+                    if (duplicate != null) return@forEach
+                    if (defaultCategoryId != 0L && defaultCategory == null && categories.isNotEmpty()) return@forEach
                 }
                 val updated = updateManga.awaitUpdateFavorite(manga.id, targetFavorite)
-                if (!updated) {
-                    skippedCount++
-                    return@forEach
-                }
+                if (!updated) return@forEach
                 previousStates[manga.id] = manga.favorite
                 if (targetFavorite) {
                     moveMangaToCategory(manga.id, defaultCategory)
                     addTracks.bindEnhancedTrackers(manga, sourceManager.getOrStub(manga.source))
                 }
             }
-            if (previousStates.isNotEmpty() || skippedCount > 0) {
-                _events.send(Event.BulkFavoriteChanged(previousStates, skippedCount))
-            }
+            if (previousStates.isNotEmpty()) _events.send(Event.BulkFavoriteChanged(previousStates))
         }
     }
 
@@ -553,7 +538,7 @@ class MangaHistoryViewModel(
     }
 
     sealed interface Event {
-        data class BulkFavoriteChanged(val previousStates: Map<Long, Boolean>, val skippedCount: Int) : Event
+        data class BulkFavoriteChanged(val previousStates: Map<Long, Boolean>) : Event
         data class OpenChapter(val chapter: Chapter?) : Event
         data object InternalError : Event
         data object HistoryCleared : Event

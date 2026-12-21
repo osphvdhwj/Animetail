@@ -15,6 +15,8 @@ import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -237,6 +239,24 @@ data object AnimeLibraryTab : Tab {
                     onDownloadClicked = viewModel::runDownloadActionSelection
                         .takeIf { state.selection.fastAll { !it.anime.isLocal() } },
                     onDeleteClicked = viewModel::openDeleteAnimeDialog,
+                    onRemoveFromLibraryClicked = {
+                        val selected = state.selection.map { it.anime }.distinctBy { it.id }
+                        scope.launch {
+                            val removed = viewModel.removeFromLibrary(selected)
+                            viewModel.clearSelection()
+                            if (removed.isNotEmpty()) {
+                                val result = snackbarHostState.showSnackbar(
+                                    message = "Removed ${removed.size} anime from Library",
+                                    actionLabel = "Undo",
+                                    withDismissAction = true,
+                                    duration = SnackbarDuration.Short,
+                                )
+                                if (result == SnackbarResult.ActionPerformed) {
+                                    viewModel.restoreLibraryEntries(removed)
+                                }
+                            }
+                        }
+                    },
                     onMigrateClicked = {
                         val selection = state.selection.map { it.anime.id }
                         navigator.push(AnimeMigrationConfigScreen(selection))

@@ -315,6 +315,7 @@ fun LibraryBottomActionMenu(
     onMarkAsUnviewedClicked: () -> Unit,
     onDownloadClicked: ((DownloadAction) -> Unit)?,
     onDeleteClicked: () -> Unit,
+    onRemoveFromLibraryClicked: (() -> Unit)? = null,
     onMigrateClicked: (() -> Unit)? = null,
     // SY -->
     onClickResetInfo: (() -> Unit)?,
@@ -417,6 +418,15 @@ fun LibraryBottomActionMenu(
                                     text = { Text(text = stringResource(MR.strings.action_migrate)) },
                                     onClick = {
                                         onMigrateClicked()
+                                        overflowExpanded = false
+                                    },
+                                )
+                            }
+                            if (onRemoveFromLibraryClicked != null) {
+                                AppDropdownMenuItem(
+                                    text = { Text(text = "Remove from Library") },
+                                    onClick = {
+                                        onRemoveFromLibraryClicked()
                                         overflowExpanded = false
                                     },
                                 )

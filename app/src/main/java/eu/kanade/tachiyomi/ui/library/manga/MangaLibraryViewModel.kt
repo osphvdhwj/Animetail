@@ -773,6 +773,26 @@ class MangaLibraryViewModel(
 // SY <--
 
     /**
+     * Remove entries from Library without touching downloads, local files, or entry data.
+     * Returns the original entries so the caller can offer an Undo action.
+     */
+    suspend fun removeFromLibrary(mangaList: List<Manga>): List<Manga> {
+        val entries = mangaList.distinctBy { it.id }.filter { it.favorite }
+        if (entries.isNotEmpty()) {
+            updateManga.awaitAll(entries.map { MangaUpdate(favorite = false, id = it.id) })
+        }
+        return entries
+    }
+
+    /** Restore Library membership for entries returned by [removeFromLibrary]. */
+    suspend fun restoreLibraryEntries(mangaList: List<Manga>) {
+        val entries = mangaList.distinctBy { it.id }
+        if (entries.isNotEmpty()) {
+            updateManga.awaitAll(entries.map { MangaUpdate(favorite = true, id = it.id) })
+        }
+    }
+
+    /**
      * Remove the selected manga.
      *
      * @param mangaList the list of manga to delete.

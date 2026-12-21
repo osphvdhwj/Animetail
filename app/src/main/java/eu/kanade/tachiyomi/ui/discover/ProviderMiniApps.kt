@@ -293,10 +293,11 @@ private fun ProviderMiniApp(
                 }
                 DropdownMenu(expanded = overflowMenuOpen, onDismissRequest = { overflowMenuOpen = false }) {
                     listOf(
-                        "RATINGS" to "Ratings",
+                        "STATISTICS" to "Statistics",
                         "ACTIVITY" to "Sync activity",
                         "SYNC" to "Sync queue",
-                        "ACCOUNT" to "Account and settings",
+                        "ACCOUNT" to "Account",
+                        "SETTINGS" to "Settings",
                     ).forEach { (key, label) ->
                         DropdownMenuItem(
                             text = { Text(label) },
@@ -361,7 +362,7 @@ private fun ProviderMiniApp(
                         "ACCOUNT" -> { profilePage = "ACCOUNT"; page = MiniWorkspacePage.PROFILE }
                         "ACTIVITY" -> { profilePage = "ACTIVITY"; page = MiniWorkspacePage.PROFILE }
                         "SYNC" -> { profilePage = "SYNC"; page = MiniWorkspacePage.PROFILE }
-                        "RATINGS", "SCORES", "STATS" -> { profilePage = "RATINGS"; page = MiniWorkspacePage.PROFILE }
+                        "RATINGS", "SCORES", "STATS", "STATISTICS" -> { profilePage = "STATISTICS"; page = MiniWorkspacePage.PROFILE }
                         else -> {
                             libraryFilter = key
                             page = MiniWorkspacePage.LIBRARY
@@ -387,9 +388,10 @@ private fun ProviderMiniApp(
                             modifier = Modifier.padding(horizontal = DS.Spacing.screenHorizontal),
                         ) { Text("‹ Profile") }
                         when (profilePage) {
-                            "RATINGS" -> MiniRatings(spec, filtered)
+                            "STATISTICS" -> MiniStatistics(spec, capability, filtered)
                             "ACTIVITY" -> MiniActivity(spec, history)
                             "SYNC" -> MiniSync(spec, snapshot, capability, actions.sync, actions.retry)
+                            "SETTINGS" -> MiniSettings(spec, capability, linked.size, enabled, pending, actions)
                             else -> MiniAccount(spec, capability, linked.size, enabled, pending, actions)
                         }
                     }
@@ -772,14 +774,36 @@ private fun MiniLibrary(
 }
 
 @Composable
-private fun MiniRatings(spec: MiniSpec, entries: List<Pair<LocalTrackerEntry, ProviderTrackingState>>) {
+private fun MiniStatistics(
+    spec: MiniSpec,
+    capability: TrackerProviderCapabilities,
+    entries: List<Pair<LocalTrackerEntry, ProviderTrackingState>>,
+) {
     val rated = entries.filter { it.second.score > 0.0 }.sortedByDescending { it.second.score }
     val average = rated.map { it.second.score }.average().takeIf { it.isFinite() } ?: 0.0
+    val current = entries.count { category(capability.trackerId, it.first, it.second) == "CURRENT" }
+    val planned = entries.count { category(capability.trackerId, it.first, it.second) == "PLANNING" }
+    val completed = entries.count { category(capability.trackerId, it.first, it.second) == "COMPLETED" }
+    val paused = entries.count { category(capability.trackerId, it.first, it.second) == "PAUSED" }
+    val progress = entries.sumOf { it.second.progress.toInt() }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.md), verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
         item {
-            Text("Your ratings", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = spec.accent)
-            Text(rated.size.toString() + " rated titles · Average " + String.format("%.1f", average) + " / 10",
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Statistics", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(
+                entries.size.toString() + " linked titles · " + progress + " total progress",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
+                Metric("Current", current.toString(), Modifier.weight(1f), spec.accent)
+                Metric("Planned", planned.toString(), Modifier.weight(1f), spec.accent)
+                Metric("Done", completed.toString(), Modifier.weight(1f), spec.accent)
+                Metric("Paused", paused.toString(), Modifier.weight(1f), spec.accent)
+            }
+            Text(
+                rated.size.toString() + " rated titles · Average " + String.format("%.1f", average) + " / 10",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text("Highest rated", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         }
         if (rated.isEmpty()) item { Text("No scores have been imported for this account yet.") }
         items(rated, key = { it.first.id }) { (entry, provider) ->
@@ -871,6 +895,63 @@ private fun MiniSync(
 }
 
 @Composable
+private fun MiniSettings(
+    spec: MiniSpec,
+    capability: TrackerProviderCapabilities,
+    linked: Int,
+    enabled: Boolean,
+    pending: Int,
+    actions: MiniActions,
+) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.md),
+    ) {
+        item {
+            Text("Settings", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Provider-specific controls exposed by the current integration.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Column(Modifier.weight(1f)) {
+                    Text("Enable provider sync", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        if (enabled) "Offline edits can be sent to this account." else "Updates are paused for this provider.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = enabled,
+                    onCheckedChange = { actions.toggle(capability.trackerId, it) },
+                    enabled = linked > 0,
+                )
+            }
+        }
+        item {
+            OutlinedButton(onClick = actions.sync, enabled = pending > 0, modifier = Modifier.fillMaxWidth()) {
+                Text("Sync pending changes · " + pending)
+            }
+        }
+        item {
+            Text("Integration capabilities", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            CapabilityLine("Anime", capability.supportsAnime)
+            CapabilityLine("Manga", capability.supportsManga)
+            CapabilityLine("Full account-library import", capability.importsFullAccountLibrary)
+            CapabilityLine("Queued updates", capability.supportsQueuedUpdates)
+            capability.limitation?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
 private fun MiniAccount(
     spec: MiniSpec,
     capability: TrackerProviderCapabilities,
@@ -905,22 +986,6 @@ private fun MiniAccount(
             CapabilityLine("Queued updates", capability.supportsQueuedUpdates)
             capability.limitation?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             Text(spec.intro, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        item {
-            HorizontalDivider()
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Column(Modifier.weight(1f)) {
-                    Text("Enable provider sync", style = MaterialTheme.typography.titleMedium)
-                    Text(if (enabled) "Offline edits can be sent to this account." else "Updates are paused for this provider.",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Switch(checked = enabled, onCheckedChange = { actions.toggle(capability.trackerId, it) }, enabled = linked > 0)
-            }
-        }
-        item {
-            OutlinedButton(onClick = actions.sync, enabled = pending > 0, modifier = Modifier.fillMaxWidth()) {
-                Text("Sync pending changes · " + pending)
-            }
         }
         item {
             Text("Controls are shown only when Animetail's provider adapter exposes the capability. Website-only features without a supported API are not presented as working controls.",

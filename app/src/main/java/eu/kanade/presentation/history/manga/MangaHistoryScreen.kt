@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.MaterialTheme
@@ -190,49 +189,36 @@ private fun MangaHistoryScreenContent(
                 }
             }
         } else {
-            items(
-            items = filteredHistory,
-            key = {
-                when (it) {
-                    is MangaHistoryUiModel.Header -> "header_${it.date}"
-                    is MangaHistoryUiModel.Item -> "item_${it.item.id}"
-                }
-            },
-            contentType = {
-                when (it) {
-                    is MangaHistoryUiModel.Header -> "header"
-                    is MangaHistoryUiModel.Item -> "item"
-                }
-            },
-        ) { item ->
-            when (item) {
-                is MangaHistoryUiModel.Header -> {
-                    HistoryDateHeader(
-                        modifier = Modifier.animateItem(),
-                        text = relativeDateText(item.date),
-                        onClick = { onToggleSelectDate(item.date) },
-                    )
-                }
-
-                is MangaHistoryUiModel.Item -> {
-                    val value = item.item
-                    MangaHistoryItem(
-                        modifier = Modifier.animateItem(),
-                        history = value,
-                        compact = compactMode,
-                        selected = value.id in selectedIds,
-                        selectionMode = selectionMode,
-                        swipeRightAction = swipeRightAction,
-                        swipeLeftAction = swipeLeftAction,
-                        onLongPress = onToggleSelect?.let { handler -> { handler(value) } },
-                        onToggleFavorite = onToggleFavorite?.let { handler -> { handler(value) } },
-                        onClickCover = { onClickCover(value) },
-                        onClickResume = { onClickResume(value) },
-                        onClickDelete = { onClickDelete(value) },
-                        onClickFavorite = { onClickFavorite(value) },
-                        onMarkRead = { onMarkRead(value, it) },
-                        onQuickRemove = onQuickRemove?.let { handler -> { handler(value) } },
-                    )
+            filteredHistory.forEach { item ->
+                when (item) {
+                    is MangaHistoryUiModel.Header -> stickyHeader(key = "history_date_${item.date}") {
+                        androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surface) {
+                            HistoryDateHeader(
+                                text = relativeDateText(item.date),
+                                onClick = { onToggleSelectDate(item.date) },
+                            )
+                        }
+                    }
+                    is MangaHistoryUiModel.Item -> item(key = "item_${item.item.id}", contentType = "item") {
+                        val value = item.item
+                        MangaHistoryItem(
+                            modifier = Modifier.animateItem(),
+                            history = value,
+                            compact = compactMode,
+                            selected = value.id in selectedIds,
+                            selectionMode = selectionMode,
+                            swipeRightAction = swipeRightAction,
+                            swipeLeftAction = swipeLeftAction,
+                            onLongPress = onToggleSelect?.let { handler -> { handler(value) } },
+                            onToggleFavorite = onToggleFavorite?.let { handler -> { handler(value) } },
+                            onClickCover = { onClickCover(value) },
+                            onClickResume = { onClickResume(value) },
+                            onClickDelete = { onClickDelete(value) },
+                            onClickFavorite = { onClickFavorite(value) },
+                            onMarkRead = { onMarkRead(value, it) },
+                            onQuickRemove = onQuickRemove?.let { handler -> { handler(value) } },
+                        )
+                    }
                 }
             }
         }

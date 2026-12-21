@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.MaterialTheme
@@ -60,7 +61,6 @@ fun AnimeHistoryScreen(
     onSetSortMode: (Int) -> Unit = {},
     onToggleSelectDate: (LocalDate) -> Unit = {},
     onRetry: () -> Unit = {},
-    onClearAll: () -> Unit = {},
     searchQuery: String? = null,
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
@@ -105,7 +105,6 @@ fun AnimeHistoryScreen(
                 onCycleSortMode = onCycleSortMode,
                 onSetSortMode = onSetSortMode,
                 onToggleSelectDate = onToggleSelectDate,
-                onClearAll = onClearAll,
                 onQuickRemove = onQuickRemove,
                 onToggleFavorite = onToggleFavorite?.let { handler -> { history -> handler(history.animeId) } },
                 onToggleSelect = onToggleSelect?.let { handler -> { history -> handler(history.id) } },
@@ -132,7 +131,6 @@ private fun AnimeHistoryScreenContent(
     onCycleSortMode: () -> Unit,
     onSetSortMode: (Int) -> Unit,
     onToggleSelectDate: (LocalDate) -> Unit,
-    onClearAll: () -> Unit,
     contentPadding: PaddingValues,
     onClickCover: (AnimeHistoryWithRelations) -> Unit,
     onClickResume: (AnimeHistoryWithRelations) -> Unit,
@@ -153,6 +151,9 @@ private fun AnimeHistoryScreenContent(
             isFavoriteItem = { (it as? AnimeHistoryUiModel.Item)?.item?.coverData?.isAnimeFavorite == true },
         )
     }
+    val itemCount = remember(filteredHistory) {
+        filteredHistory.count { it is AnimeHistoryUiModel.Item }
+    }
 
     FastScrollLazyColumn(
         contentPadding = contentPadding,
@@ -165,7 +166,7 @@ private fun AnimeHistoryScreenContent(
                 HistoryQuickFilterBar(
                 selectedFilter = selectedFilter,
                 onSelectFilter = { selectedFilter = it },
-                onClearAll = onClearAll,
+                entryCount = itemCount,
                 sortMode = sortMode,
                 onCycleSortMode = onCycleSortMode,
                 onSelectSortMode = onSetSortMode,
@@ -190,39 +191,49 @@ private fun AnimeHistoryScreenContent(
                 }
             }
         } else {
-            filteredHistory.forEach { item ->
-                when (item) {
-                    is AnimeHistoryUiModel.Header -> stickyHeader(key = "history_date_${item.date}") {
-                        androidx.compose.material3.Surface(
-                            color = MaterialTheme.colorScheme.surface,
-                        ) {
-                            HistoryDateHeader(
-                                text = relativeDateText(item.date),
-                                onClick = { onToggleSelectDate(item.date) },
-                            )
-                        }
-                    }
+            items(
+            items = filteredHistory,
+            key = {
+                when (it) {
+                    is AnimeHistoryUiModel.Header -> "header_${it.date}"
+                    is AnimeHistoryUiModel.Item -> "item_${it.item.id}"
+                }
+            },
+            contentType = {
+                when (it) {
+                    is AnimeHistoryUiModel.Header -> "header"
+                    is AnimeHistoryUiModel.Item -> "item"
+                }
+            },
+        ) { item ->
+            when (item) {
+                is AnimeHistoryUiModel.Header -> {
+                    HistoryDateHeader(
+                        modifier = Modifier.animateItem(),
+                        text = relativeDateText(item.date),
+                        onClick = { onToggleSelectDate(item.date) },
+                    )
+                }
 
-                    is AnimeHistoryUiModel.Item -> item(key = "item_${item.item.id}", contentType = "item") {
-                        val value = item.item
-                        AnimeHistoryItem(
-                            modifier = Modifier.animateItem(),
-                            history = value,
-                            compact = compactMode,
-                            selected = value.id in selectedIds,
-                            selectionMode = selectionMode,
-                            swipeRightAction = swipeRightAction,
-                            swipeLeftAction = swipeLeftAction,
-                            onLongPress = onToggleSelect?.let { handler -> { handler(value) } },
-                            onToggleFavorite = onToggleFavorite?.let { handler -> { handler(value) } },
-                            onClickCover = { onClickCover(value) },
-                            onClickResume = { onClickResume(value) },
-                            onClickDelete = { onClickDelete(value) },
-                            onClickFavorite = { onClickFavorite(value) },
-                            onMarkSeen = { onMarkSeen(value, it) },
-                            onQuickRemove = onQuickRemove?.let { handler -> { handler(value) } },
-                        )
-                    }
+                is AnimeHistoryUiModel.Item -> {
+                    val value = item.item
+                    AnimeHistoryItem(
+                        modifier = Modifier.animateItem(),
+                        history = value,
+                        compact = compactMode,
+                        selected = value.id in selectedIds,
+                        selectionMode = selectionMode,
+                        swipeRightAction = swipeRightAction,
+                        swipeLeftAction = swipeLeftAction,
+                        onLongPress = onToggleSelect?.let { handler -> { handler(value) } },
+                        onToggleFavorite = onToggleFavorite?.let { handler -> { handler(value) } },
+                        onClickCover = { onClickCover(value) },
+                        onClickResume = { onClickResume(value) },
+                        onClickDelete = { onClickDelete(value) },
+                        onClickFavorite = { onClickFavorite(value) },
+                        onMarkSeen = { onMarkSeen(value, it) },
+                        onQuickRemove = onQuickRemove?.let { handler -> { handler(value) } },
+                    )
                 }
             }
         }

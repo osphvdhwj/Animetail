@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Reader: add a setting to hide the auto-scroll/retry tools; auto-scroll stops while the control is hidden so it cannot continue without a visible stop action.
+
 - Player/Tracker: update remote tracker progress only once when an episode first crosses the watched threshold; switching to another episode re-arms completion without duplicate requests from later playback ticks.
 
 - SyncYomi: identify each sync request with the stable device ID, device name, Aniyomi Plus app name and app version on both downloads and uploads.

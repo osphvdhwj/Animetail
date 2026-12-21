@@ -72,20 +72,20 @@ jobs:
           from pathlib import Path
           changelog = Path("CHANGELOG.md")
           text = changelog.read_text(encoding="utf-8")
-          entry = "- Upstream import follow-up: restore all 37 fork-side modify/delete decisions from the pre-import parent, including fork-deleted Discord integration files and fork-modified download, cache, cast, and navigation code.\\n"
+          entry = "- Upstream import follow-up: restore all 37 fork-side modify/delete decisions from the pre-import parent, including fork-deleted Discord integration files and fork-modified download, cache, cast, and navigation code.\n"
           if entry.strip() not in text:
-              marker = "## Unreleased\\n"
+              marker = "## Unreleased\n"
               if marker in text:
                   text = text.replace(marker, marker + entry, 1)
               else:
-                  text = "## Unreleased\\n" + entry + "\\n" + text
+                  text = "## Unreleased\n" + entry + "\n" + text
               changelog.write_text(text, encoding="utf-8")
 
           upstream = Path("UPSTREAM.md")
           source = upstream.read_text(encoding="utf-8")
-          note = "- Follow-up commit restores the fork side of all 37 upstream modify/delete conflicts from the original pre-import parent.\\n"
+          note = "- Follow-up commit restores the fork side of all 37 upstream modify/delete conflicts from the original pre-import parent.\n"
           if note.strip() not in source:
-              upstream.write_text(source.rstrip() + "\\n" + note, encoding="utf-8")
+              upstream.write_text(source.rstrip() + "\n" + note, encoding="utf-8")
           PY
 
           git add -A

@@ -31,15 +31,15 @@ jobs:
           echo "Official Animetail source: $(git rev-parse official-animetail/master)"
           echo "Merge base: $(git merge-base HEAD official-animetail/master)"
 
-      - name: Merge upstream without overwriting fork changes
+      - name: Merge upstream while preserving fork-side conflict hunks
         shell: bash
         run: |
           set +e
-          git merge --no-ff --no-edit --no-commit official-animetail/master
+          git merge --no-ff --no-edit -X ours official-animetail/master
           merge_status=$?
           set -e
           if [ "$merge_status" -ne 0 ]; then
-            echo "::error::Upstream merge has conflicts. No branch update will be pushed."
+            echo "::error::Upstream merge still has unresolved conflicts. No branch update will be pushed."
             git diff --name-only --diff-filter=U | tee upstream-merge-conflicts.txt
             if [ ! -s upstream-merge-conflicts.txt ]; then
               echo "Merge failed without unmerged paths; inspect the preceding Git output."
@@ -47,7 +47,9 @@ jobs:
             git merge --abort || true
             exit 1
           fi
-          git commit -m "Merge official Animetail upstream through Preview r10106"
+          echo "Merged upstream commit: $(git rev-parse official-animetail/master)"
+          echo "Merge commit: $(git rev-parse HEAD)"
+          echo "The -X ours strategy kept fork-side content only in conflicting hunks; non-conflicting upstream changes were merged."
 
       - name: Push merged history to the isolated integration branch
         run: git push origin HEAD:refs/heads/integration/animetail-preview-r10106

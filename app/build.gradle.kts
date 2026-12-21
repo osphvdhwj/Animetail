@@ -9,6 +9,9 @@ import mihon.gradle.getLatestCommitTime
 import mihon.gradle.tasks.ReplaceShortcutsPlaceholderTask
 import org.gradle.api.GradleException
 import org.gradle.api.tasks.Exec
+import org.gradle.api.provider.Provider
+import java.io.FileInputStream
+import java.util.Properties
 
 plugins {
     alias(mihonx.plugins.android.application)
@@ -436,6 +439,16 @@ dependencies {
     implementation(libs.bundles.cast)
     // nanohttpd server
     implementation(libs.nanohttpd)
+}
+
+
+val latestCommitCount = getLatestCommitCount()
+val latestCommitSha = getLatestCommitSha()
+val latestCommitTime = getLatestCommitTime()
+val currentTime = getCurrentTime()
+
+fun ApplicationVariant.buildConfigField(type: String, name: String, value: Provider<String>) {
+    buildConfigFields?.put(name, value.map { BuildConfigField(type, it, null) })
 }
 
 androidComponents {

@@ -99,7 +99,7 @@ private fun TrackerProductHeader(
         ) {
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxxs),
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs),
             ) {
                 Text(
                     if (providerName == null) "TRACKER" else "TRACKING SERVICE",
@@ -263,14 +263,14 @@ private fun TrackerDestinationContent(
 
 @Composable
 private fun TrackerProviderDirectory(providers: List<TrackerProviderCapabilities>, onOpen: (Long) -> Unit, modifier: Modifier = Modifier) {
-    LazyColumn(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm), contentPadding = PaddingValues(vertical = DS.Spacing.sm)) {
+    LazyColumn(modifier.fillMaxSize().padding(DS.Spacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm), contentPadding = PaddingValues(vertical = DS.Spacing.sm)) {
         item {
             Text("Explore tracking services", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text("Open a provider workspace. Catalogue and account features depend on the provider's real API capabilities.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         items(providers, key = { it.trackerId }) { item ->
             Surface(onClick = { onOpen(item.trackerId) }, color = MaterialTheme.colorScheme.surfaceContainer, shape = DS.radiusHero) {
-                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(DS.Spacing.screenHorizontal)) {
                     Text(item.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text((if (item.loggedIn) "Connected" else "Not connected") + " · " +
                         (if (item.supportsAnime) "Anime " else "") + (if (item.supportsManga) "Manga" else ""),
@@ -293,7 +293,7 @@ private fun TrackerStatistics(snapshot: eu.kanade.tachiyomi.data.discover.tracki
         "Paused" to entries.count { it.status.equals("PAUSED", true) },
         "Dropped" to entries.count { it.status.equals("DROPPED", true) },
     )
-    Column(modifier.fillMaxSize().padding(16.dp)) {
+    Column(modifier.fillMaxSize().padding(DS.Spacing.screenHorizontal)) {
         Text("Your statistics", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text(entries.size.toString() + " titles · " + providers.count { it.loggedIn } + " connected services")
         HorizontalDivider(Modifier.padding(vertical = 12.dp))
@@ -312,7 +312,7 @@ private fun TrackerStatistics(snapshot: eu.kanade.tachiyomi.data.discover.tracki
 
 @Composable
 private fun TrackerSettings(providers: List<TrackerProviderCapabilities>, openAccounts: () -> Unit, modifier: Modifier) {
-    LazyColumn(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
+    LazyColumn(modifier.fillMaxSize().padding(DS.Spacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
         item {
             Text("Tracker settings", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text("Authentication remains in Animetail's secure account manager. Provider sync and capability controls are managed from Services.")

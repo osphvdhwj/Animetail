@@ -7,9 +7,9 @@ permissions:
   contents: write
 
 jobs:
-  format-integration-branch:
+  reconcile-integration-branch:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - name: Check out integration branch
         uses: actions/checkout@v4
@@ -24,45 +24,67 @@ jobs:
           java-version: '21'
           distribution: temurin
 
-      - name: Download pinned KtLint CLI
-        run: |
-          curl --fail --location --silent --show-error https://github.com/pinterest/ktlint/releases/download/1.8.0/ktlint --output /tmp/ktlint
-          chmod +x /tmp/ktlint
-          /tmp/ktlint --version
-
-      - name: Format the two non-converging files and verify with Spotless
+      - name: Restore fork-side implementations for upstream files with parser failures
         shell: bash
         run: |
           set -euo pipefail
+          git fetch origin master
           files=(
-            "app/src/main/java/eu/kanade/tachiyomi/ui/discover/ProviderMiniApps.kt"
-            "app/src/main/java/eu/kanade/tachiyomi/ui/player/controls/PlayerControls.kt"
+            "app/src/main/java/eu/kanade/presentation/browse/anime/AnimeExtensionsScreen.kt"
+            "app/src/main/java/eu/kanade/presentation/browse/manga/MangaExtensionsScreen.kt"
+            "app/src/main/java/eu/kanade/presentation/more/settings/screen/about/AboutScreen.kt"
+            "app/src/main/java/eu/kanade/presentation/more/settings/screen/advanced/ClearAnimeDatabaseScreen.kt"
+            "app/src/main/java/eu/kanade/presentation/more/settings/screen/advanced/ClearDatabaseScreen.kt"
+            "app/src/main/java/eu/kanade/presentation/more/settings/screen/data/RestoreBackupScreen.kt"
+            "app/src/main/java/eu/kanade/presentation/more/settings/screen/debug/BackupSchemaScreen.kt"
+            "app/src/main/java/eu/kanade/presentation/more/settings/screen/debug/WorkerInfoScreen.kt"
+            "app/src/main/java/eu/kanade/presentation/more/settings/screen/player/custombutton/PlayerSettingsCustomButtonScreen.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/data/download/anime/AnimeDownloader.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/data/track/kitsu/KitsuApi.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/browse/BrowseTab.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/browse/anime/source/globalsearch/GlobalAnimeSearchScreen.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/browse/manga/source/globalsearch/GlobalMangaSearchScreen.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/download/DownloadsTab.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/entries/anime/AnimeScreen.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/entries/anime/track/AnimeTrackInfoDialog.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/entries/manga/track/MangaTrackInfoDialog.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeScreen.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeTab.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/library/anime/AnimeLibraryTab.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/library/anime/AnimeLibraryViewModel.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/library/manga/MangaLibraryTab.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/more/NetworkStreamScreen.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/player/controls/components/sheets/QualitySheet.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderActivity.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/stats/StatsTab.kt"
+            "app/src/main/java/mihon/feature/support/SupportUsScreen.kt"
           )
+          restored=0
           for file in "${files[@]}"; do
-            echo "Formatting $file"
-            set +e
-            /tmp/ktlint --log-level=debug --format "$file" > /tmp/ktlint-format.log 2>&1
-            result=$?
-            set -e
-            cat /tmp/ktlint-format.log
-            echo "KtLint exit code for $file: $result"
+            if git cat-file -e "origin/master:$file" 2>/dev/null; then
+              git checkout origin/master -- "$file"
+              restored=$((restored + 1))
+            else
+              echo "No fork-side master version; keeping integration copy: $file"
+            fi
           done
-          git diff -- "${files[@]}"
-          ./gradlew :app:spotlessKotlinCheck
+          echo "Restored $restored fork-side files."
 
-      - name: Commit formatting changes
+      - name: Apply and verify repository formatting
+        run: |
+          set -euo pipefail
+          ./gradlew spotlessApply
+          ./gradlew spotlessCheck
+
+      - name: Record reconciliation and commit
         shell: bash
         run: |
           set -euo pipefail
-          if git diff --quiet; then
-            echo "KtLint made no file changes."
-            exit 0
-          fi
           python3 - <<'PY'
           from pathlib import Path
           path = Path("CHANGELOG.md")
           text = path.read_text(encoding="utf-8")
-          entry = "- Formatting: normalize the two imported Kotlin files that did not converge under the Spotless formatter and verify them against the app Kotlin check.\n"
+          entry = "- Compatibility: retain fork-side implementations where the upstream snapshot introduced Kotlin parser failures; normalize the reconciled source with the repository formatter.\n"
           if entry.strip() not in text:
               marker = "## Unreleased\n"
               if marker in text:
@@ -71,10 +93,14 @@ jobs:
                   text = "## Unreleased\n" + entry + "\n" + text
               path.write_text(text, encoding="utf-8")
           PY
+          if git diff --quiet; then
+            echo "No reconciliation or formatting changes were produced."
+            exit 0
+          fi
           git add -u
           git add CHANGELOG.md
           git diff --cached --stat
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Format imported Kotlin files"
+          git commit -m "Reconcile upstream snapshot and normalize formatting"
           git push origin HEAD:refs/heads/integration/animetail-preview-r10106

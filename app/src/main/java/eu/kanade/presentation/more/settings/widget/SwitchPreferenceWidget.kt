@@ -13,6 +13,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Preview
 
 @Composable
 fun SwitchPreferenceWidget(
@@ -21,6 +23,7 @@ fun SwitchPreferenceWidget(
     subtitle: String? = null,
     icon: ImageVector? = null,
     checked: Boolean = false,
+    enabled: Boolean = true,
     onCheckedChanged: (Boolean) -> Unit,
 ) {
     TextPreferenceWidget(
@@ -37,6 +40,7 @@ fun SwitchPreferenceWidget(
                     .sizeIn(minWidth = DS.Size.touchTarget, minHeight = DS.Size.touchTarget),
             )
         },
+        enabled = enabled,
         onPreferenceClick = { onCheckedChanged(!checked) },
     )
 }
@@ -50,7 +54,7 @@ private fun SwitchPreferenceWidgetPreview() {
                 SwitchPreferenceWidget(
                     title = "Text preference with icon",
                     subtitle = "Text preference summary",
-                    icon = Icons.Filled.Preview,
+                    icon = MaterialSymbols.Rounded.Preview,
                     checked = true,
                     onCheckedChanged = {},
                 )

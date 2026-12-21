@@ -22,6 +22,7 @@ import eu.kanade.tachiyomi.ui.player.settings.DecoderPreferences
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 
 /**
  * Results of the set as art feature.
@@ -59,6 +60,15 @@ enum class SeekbarStyle(val title: String) {
     Wavy("Wavy"),
     Standard("Standard"),
     Thick("Thick"),
+}
+
+/**
+ * What a horizontal swipe on the player does.
+ */
+enum class HorizontalSwipeGesture(val stringRes: StringResource) {
+    Seek(stringRes = AYMR.strings.single_action_seek),
+    Speed(stringRes = TLMR.strings.horizontal_swipe_speed),
+    Off(stringRes = TLMR.strings.horizontal_swipe_off),
 }
 
 /**
@@ -109,6 +119,7 @@ enum class Sheets {
     SubtitleTracks,
     AudioTracks,
     QualityTracks,
+    HosterPriority,
     Chapters,
     More,
     Screenshot,

@@ -49,14 +49,13 @@ import eu.kanade.tachiyomi.ui.player.controls.panelCardsColors
 import eu.kanade.tachiyomi.ui.player.controls.playerPanelGlass
 import eu.kanade.tachiyomi.ui.player.settings.DecoderPreferences
 import `is`.xyz.mpv.MPV
+import mihon.app.di.appGraph
 import tachiyomi.core.common.preference.deleteAndGet
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 
 @Composable
 fun VideoFiltersPanel(
@@ -88,7 +87,8 @@ fun FiltersCard(
     mpv: MPV,
     onClose: () -> Unit,
 ) {
-    val decoderPreferences = remember { Injekt.get<DecoderPreferences>() }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val decoderPreferences = remember { context.appGraph.decoderPreferences }
     Card(
         colors = androidx.compose.material3.CardDefaults.cardColors(
             containerColor = androidx.compose.ui.graphics.Color.Transparent,

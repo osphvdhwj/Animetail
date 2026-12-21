@@ -3,6 +3,7 @@ package eu.kanade.presentation.entries.anime.components
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -395,7 +396,6 @@ private val swipeActionThreshold = DS.Size.entrySwipeActionThreshold
 private fun EpisodeThumbnail(
     previewUrl: String?,
 ) {
-    val targetWidth = ((LocalConfiguration.current.screenWidthDp * 0.4f).coerceAtMost(250f))
     if (previewUrl != null) {
         ItemCover.Thumb(
             modifier = Modifier

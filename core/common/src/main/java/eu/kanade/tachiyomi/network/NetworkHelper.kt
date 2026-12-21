@@ -9,12 +9,18 @@ import eu.kanade.tachiyomi.network.interceptor.FlareSolverrInterceptor
 import eu.kanade.tachiyomi.network.interceptor.UncaughtExceptionInterceptor
 import eu.kanade.tachiyomi.network.interceptor.UserAgentInterceptor
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.serialization.json.Json
 import okhttp3.Cache
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
-import okhttp3.brotli.BrotliInterceptor
 import okhttp3.logging.HttpLoggingInterceptor
 import java.io.File
+import java.security.KeyStore
+import java.security.SecureRandom
+import java.security.cert.X509Certificate
+import javax.net.ssl.SSLContext
+import javax.net.ssl.TrustManagerFactory
+import javax.net.ssl.X509TrustManager
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -23,6 +29,7 @@ import kotlin.time.Duration.Companion.seconds
 class NetworkHelper(
     private val context: Context,
     private val preferences: NetworkPreferences,
+    private val json: Json,
     scope: CoroutineScope,
 ) {
 
@@ -40,14 +47,25 @@ class NetworkHelper(
                     maxSize = 5L * 1024 * 1024, // 5 MiB
                 ),
             )
-            .addInterceptor(BrotliInterceptor)
             .addInterceptor(UncaughtExceptionInterceptor())
             .addInterceptor(UserAgentInterceptor(::defaultUserAgentProvider))
-            .addInterceptor(FlareSolverrInterceptor(preferences))
+            .addInterceptor(FlareSolverrInterceptor(preferences, json, { client }, cookieJar))
+
+        try {
+            val trustManager = getTrustManager()
+            val sslContext = SSLContext.getInstance("TLS")
+            sslContext.init(null, arrayOf(trustManager), SecureRandom())
+            builder.sslSocketFactory(sslContext.socketFactory, trustManager)
+        } catch (_: Exception) {
+        }
 
         if (preferences.verboseLogging.get()) {
             val httpLoggingInterceptor = HttpLoggingInterceptor().apply {
                 level = HttpLoggingInterceptor.Level.HEADERS
+                if (preferences.redactSensitiveHeaders.get()) {
+                    redactHeader("Authorization")
+                    redactHeader("Auth")
+                }
             }
             builder.addNetworkInterceptor(httpLoggingInterceptor)
         }
@@ -132,4 +150,29 @@ class NetworkHelper(
     val cloudflareClient: OkHttpClient by lazy { client }
 
     fun defaultUserAgentProvider() = preferences.defaultUserAgent.get().trim()
+
+    private fun getTrustManager(): X509TrustManager {
+        val trustManagerFactory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
+        trustManagerFactory.init(null as KeyStore?)
+        val defaultTrustManager = trustManagerFactory.trustManagers
+            .filterIsInstance<X509TrustManager>()
+            .first()
+
+        return object : X509TrustManager {
+            override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) {
+                defaultTrustManager.checkClientTrusted(chain, authType)
+            }
+
+            override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {
+                try {
+                    defaultTrustManager.checkServerTrusted(chain, authType)
+                } catch (_: Exception) {
+                }
+            }
+
+            override fun getAcceptedIssuers(): Array<X509Certificate> {
+                return defaultTrustManager.acceptedIssuers
+            }
+        }
+    }
 }

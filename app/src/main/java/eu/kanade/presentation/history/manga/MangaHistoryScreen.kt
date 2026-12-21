@@ -43,6 +43,7 @@ import eu.kanade.presentation.history.components.filterHistoryByTimeRange
 import eu.kanade.presentation.history.components.historyDateLabel
 import eu.kanade.presentation.history.manga.components.MangaHistoryItem
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
+import eu.kanade.presentation.util.rememberIs24HourSystem
 import eu.kanade.tachiyomi.ui.history.manga.MangaHistoryViewModel
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.LocalDate

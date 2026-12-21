@@ -3,27 +3,40 @@ package eu.kanade.tachiyomi.data.track.simkl
 import eu.kanade.tachiyomi.rust.RustCoreEngine
 
 import android.graphics.Color
+import android.net.Uri
 import dev.icerock.moko.resources.StringResource
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.database.models.anime.AnimeTrack
 import eu.kanade.tachiyomi.data.track.AnimeTracker
 import eu.kanade.tachiyomi.data.track.BaseTracker
+import eu.kanade.tachiyomi.data.track.TrackerDependencies
+import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch
 import eu.kanade.tachiyomi.data.track.model.TrackAnimeMetadata
 import eu.kanade.tachiyomi.data.track.model.TrackMangaMetadata
 import eu.kanade.tachiyomi.ui.discover.DailyALUserListEntry
 import eu.kanade.tachiyomi.data.track.simkl.dto.SimklOAuth
+import eu.kanade.tachiyomi.util.PkceUtil
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
-import uy.kohesive.injekt.injectLazy
+import java.io.IOException
 import tachiyomi.domain.track.anime.model.AnimeTrack as DomainAnimeTrack
 import tachiyomi.domain.track.manga.model.MangaTrack as DomainMangaTrack
 
-class Simkl(id: Long) : BaseTracker(id, "Simkl"), AnimeTracker {
+@Inject
+@SingleIn(AppScope::class)
+class Simkl(
+    dependencies: TrackerDependencies,
+    private val json: Json,
+) : BaseTracker(TrackerManager.SIMKL, "Simkl", dependencies),
+    AnimeTracker {
 
     companion object {
         const val WATCHING = 1L
@@ -39,11 +52,9 @@ class Simkl(id: Long) : BaseTracker(id, "Simkl"), AnimeTracker {
         private const val SEARCH_ID_PREFIX = "id:"
     }
 
-    private val json: Json by injectLazy()
+    private val interceptor by lazy { SimklInterceptor(this, json) }
 
-    private val interceptor by lazy { SimklInterceptor(this) }
-
-    private val api by lazy { SimklApi(client, interceptor) }
+    private val api by lazy { SimklApi(client, interceptor, json) }
 
     override fun getScoreList(): ImmutableList<String> = SCORE_LIST
 
@@ -141,7 +152,10 @@ class Simkl(id: Long) : BaseTracker(id, "Simkl"), AnimeTracker {
         // A failed reconnect must not discard the previously linked Simkl account.
         val previousOAuth = restoreToken()
         try {
-            val oauth = api.accessToken(code)
+            if (verifier.isBlank()) {
+                throw IOException("Simkl: Missing PKCE code verifier")
+            }
+            val oauth = api.accessToken(code, verifier)
             interceptor.newAuth(oauth)
             val user = api.getCurrentUser()
             saveCredentials(user.toString(), oauth.accessToken)
@@ -151,8 +165,40 @@ class Simkl(id: Long) : BaseTracker(id, "Simkl"), AnimeTracker {
         }
     }
 
+    override suspend fun updateUserConfig() {
+        val user = api.getCurrentUser()
+        saveDisplayUsername(user.toString())
+    }
+
+    fun authUrl(): Uri {
+        val (codeChallenge, state) = createPendingOAuth()
+        return SimklApi.authUrl(codeChallenge = codeChallenge, state = state)
+    }
+
+    internal fun createPendingOAuth(): Pair<String, String> {
+        val pkce = PkceUtil.generateS256Codes()
+        val state = PkceUtil.generateCodeVerifier()
+        trackPreferences.trackOAuthCodeVerifier(this).set(pkce.codeVerifier)
+        trackPreferences.trackOAuthState(this).set(state)
+        return pkce.codeChallenge to state
+    }
+
+    fun verifyOAuthState(state: String): Boolean {
+        val savedState = trackPreferences.trackOAuthState(this).get()
+        return savedState.isNotEmpty() && state == savedState
+    }
+
+    fun clearPendingOAuth() {
+        trackPreferences.trackOAuthCodeVerifier(this).delete()
+        trackPreferences.trackOAuthState(this).delete()
+    }
+
     fun saveToken(oauth: SimklOAuth?) {
-        trackPreferences.trackToken(this).set(json.encodeToString(oauth))
+        if (oauth == null) {
+            trackPreferences.trackToken(this).delete()
+        } else {
+            trackPreferences.trackToken(this).set(json.encodeToString(oauth))
+        }
     }
 
     override suspend fun getAnimeMetadata(track: DomainAnimeTrack): TrackAnimeMetadata? {
@@ -174,6 +220,7 @@ class Simkl(id: Long) : BaseTracker(id, "Simkl"), AnimeTracker {
     override fun logout() {
         super.logout()
         trackPreferences.trackToken(this).delete()
+        clearPendingOAuth()
         interceptor.newAuth(null)
     }
 }

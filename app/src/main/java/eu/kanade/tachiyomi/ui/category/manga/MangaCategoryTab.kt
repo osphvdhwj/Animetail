@@ -11,12 +11,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.util.fastMap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import cafe.adriel.voyager.core.model.rememberScreenModel
-import cafe.adriel.voyager.core.screen.Screen
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.category.MangaCategoryScreen
 import eu.kanade.presentation.category.CategorySettingsContent
 import eu.kanade.presentation.category.components.CategoryCreateDialog
@@ -33,9 +32,11 @@ import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.screens.LoadingScreen
 
 @Composable
-fun Screen.mangaCategoryTab(): TabContent {
-    val navigator = LocalNavigator.currentOrThrow
-    val screenModel = rememberScreenModel { MangaCategoryScreenModel() }
+fun mangaCategoryTab(): TabContent {
+    val navigator = LocalNavigator.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val screenModel = metroViewModel<MangaCategoryScreenModel>()
 
     val state by screenModel.state.collectAsStateWithLifecycle()
     var selectedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
@@ -65,6 +66,14 @@ fun Screen.mangaCategoryTab(): TabContent {
                     onClickCreate = { screenModel.showDialog(MangaCategoryDialog.Create) },
                     onClickRename = { screenModel.showDialog(MangaCategoryDialog.Rename(it)) },
                     onClickHide = screenModel::hideCategory,
+                    onClickSecret = { category ->
+                        scope.launch {
+                            val title = context.stringResource(TLMR.strings.action_make_category_not_secret)
+                            if (confirmSecretCategoryExposure(context, category, title)) {
+                                screenModel.toggleSecretCategory(category)
+                            }
+                        }
+                    },
                     onClickDelete = { screenModel.showDialog(MangaCategoryDialog.Delete(it)) },
                     onChangeOrder = screenModel::changeOrder,
                     onPreloadDefaults = screenModel::preloadDefaultSeparation,

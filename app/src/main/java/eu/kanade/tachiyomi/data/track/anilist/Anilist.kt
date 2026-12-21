@@ -2,6 +2,9 @@ package eu.kanade.tachiyomi.data.track.anilist
 
 import android.graphics.Color
 import dev.icerock.moko.resources.StringResource
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import eu.kanade.domain.track.anime.model.toDbTrack
 import eu.kanade.domain.track.manga.model.toDbTrack
 import eu.kanade.tachiyomi.R
@@ -14,6 +17,7 @@ import eu.kanade.tachiyomi.data.track.BaseTracker
 import eu.kanade.tachiyomi.data.track.DeletableAnimeTracker
 import eu.kanade.tachiyomi.data.track.DeletableMangaTracker
 import eu.kanade.tachiyomi.data.track.MangaTracker
+import eu.kanade.tachiyomi.data.track.TrackerDependencies
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALOAuth
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALSearchItem
 import eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch
@@ -26,11 +30,16 @@ import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.domain.track.anime.model.AnimeTrack as DomainAnimeTrack
 import tachiyomi.domain.track.manga.model.MangaTrack as DomainMangaTrack
 
-class Anilist(id: Long) :
-    BaseTracker(
-        id,
-        "AniList",
-    ),
+@Inject
+@SingleIn(AppScope::class)
+class Anilist(
+    dependencies: TrackerDependencies,
+    private val json: Json,
+) : BaseTracker(
+    2L,
+    "AniList",
+    dependencies,
+),
     MangaTracker,
     AnimeTracker,
     DeletableMangaTracker,
@@ -56,8 +65,6 @@ class Anilist(id: Long) :
         private const val SEARCH_ID_PREFIX = "id:"
     }
 
-    private val json: Json by lazy { appGraph.json }
-
     private val interceptor by lazy { AnilistInterceptor(this, getPassword()) }
 
     // Public so the Discover feed can reach the rich-content queries
@@ -74,7 +81,7 @@ class Anilist(id: Long) :
         // If the preference is an int from APIv1, logout user to force using APIv2
         try {
             scorePreference.get()
-        } catch (e: ClassCastException) {
+        } catch (_: ClassCastException) {
             logout()
             scorePreference.delete()
         }
@@ -313,7 +320,7 @@ class Anilist(id: Long) :
     }
 
     override suspend fun refresh(track: MangaTrack): MangaTrack {
-        val remoteTrack = api.getLibManga(track, getUsername().toInt())
+        val remoteTrack = api.findLibManga(track, getUsername().toInt()) ?: throw Exception("Could not find manga")
         track.copyPersonalFrom(remoteTrack)
         track.title = remoteTrack.title
         track.total_chapters = remoteTrack.total_chapters
@@ -328,16 +335,22 @@ class Anilist(id: Long) :
         return track
     }
 
+    override suspend fun updateUserConfig() {
+        val currentUser = api.getCurrentUser()
+        scorePreference.set(currentUser.scoreFormat)
+        saveDisplayUsername(currentUser.name)
+    }
+
     override suspend fun login(username: String, password: String) = login(password)
 
     suspend fun login(token: String) {
         // Keep the previously linked account if token exchange or profile lookup fails.
         val previousOAuth = loadOAuth()
         try {
-            val oauth = api.createOAuth(token)
+            val oauth = ALOAuth(token)
             interceptor.setAuth(oauth)
             val currentUser = api.getCurrentUser()
-            scorePreference.set(currentUser.mediaListOptions.scoreFormat)
+            scorePreference.set(currentUser.scoreFormat)
             saveDisplayUsername(currentUser.name)
             saveCredentials(currentUser.id.toString(), oauth.accessToken)
         } catch (e: Throwable) {
@@ -359,6 +372,10 @@ class Anilist(id: Long) :
     override suspend fun getMangaMetadata(track: DomainMangaTrack): TrackMangaMetadata? {
         return api.getMangaMetadata(track)
     }
+    suspend fun getAnimeCountryOfOrigin(remoteId: Long): String? {
+        return api.getAnimeCountryOfOrigin(remoteId)
+    }
+
     override suspend fun getAnimeMetadata(track: DomainAnimeTrack): TrackAnimeMetadata? {
         return api.getAnimeMetadata(track)
     }
@@ -366,7 +383,7 @@ class Anilist(id: Long) :
     fun loadOAuth(): ALOAuth? {
         return try {
             json.decodeFromString<ALOAuth>(trackPreferences.trackToken(this).get())
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             null
         }
     }

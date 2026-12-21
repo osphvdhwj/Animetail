@@ -41,8 +41,10 @@ fun LibraryToolbar(
     onClickSelectAll: () -> Unit,
     onClickInvertSelection: () -> Unit,
     onClickFilter: () -> Unit,
+    categoryName: String?,
     onClickRefresh: () -> Unit,
     onClickGlobalUpdate: () -> Unit,
+    onClickCheckEveryEntry: (() -> Unit)?,
     onClickOpenRandomEntry: () -> Unit,
     onClickSyncNow: () -> Unit,
     categoryName: String? = null,
@@ -66,8 +68,10 @@ fun LibraryToolbar(
         searchQuery = searchQuery,
         onSearchQueryChange = onSearchQueryChange,
         onClickFilter = onClickFilter,
+        categoryName = categoryName,
         onClickRefresh = onClickRefresh,
         onClickGlobalUpdate = onClickGlobalUpdate,
+        onClickCheckEveryEntry = onClickCheckEveryEntry,
         onClickOpenRandomEntry = onClickOpenRandomEntry,
         onClickSyncNow = onClickSyncNow,
         categoryName = categoryName,
@@ -85,8 +89,10 @@ private fun LibraryRegularToolbar(
     searchQuery: String?,
     onSearchQueryChange: (String?) -> Unit,
     onClickFilter: () -> Unit,
+    categoryName: String?,
     onClickRefresh: () -> Unit,
     onClickGlobalUpdate: () -> Unit,
+    onClickCheckEveryEntry: (() -> Unit)?,
     onClickOpenRandomEntry: () -> Unit,
     onClickSyncNow: () -> Unit,
     categoryName: String?,
@@ -96,6 +102,7 @@ private fun LibraryRegularToolbar(
     isUngrouped: Boolean = false,
 ) {
     val pillAlpha = if (isSystemInDarkTheme()) 0.12f else 0.08f
+    val currentOnSecretUnlock by rememberUpdatedState(onSecretUnlock)
     SearchToolbar(
         modifier = if (isUngrouped) Modifier.padding(horizontal = 16.dp) else Modifier,
         titleContent = {
@@ -127,7 +134,7 @@ private fun LibraryRegularToolbar(
                 listOf(
                     AppBar.Action(
                         title = stringResource(MR.strings.action_filter),
-                        icon = Icons.Outlined.FilterList,
+                        icon = MaterialSymbols.Rounded.FilterList,
                         iconTint = filterTint,
                         onClick = onClickFilter,
                     ),
@@ -160,12 +167,12 @@ private fun LibrarySelectionToolbar(
                 listOf(
                     AppBar.Action(
                         title = stringResource(MR.strings.action_select_all),
-                        icon = Icons.Outlined.SelectAll,
+                        icon = MaterialSymbols.Rounded.SelectAll,
                         onClick = onClickSelectAll,
                     ),
                     AppBar.Action(
                         title = stringResource(MR.strings.action_select_inverse),
-                        icon = Icons.Outlined.FlipToBack,
+                        icon = MaterialSymbols.Rounded.FlipToBack,
                         onClick = onClickInvertSelection,
                     ),
                 ),

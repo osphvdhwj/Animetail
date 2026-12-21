@@ -36,6 +36,17 @@ import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.common.Constants
 import eu.kanade.tachiyomi.ui.more.DownloadQueueState
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.automirroredrounded.Help
+import mihon.icons.materialsymbols.automirroredrounded.Label
+import mihon.icons.materialsymbols.rounded.CloudOff
+import mihon.icons.materialsymbols.rounded.Download
+import mihon.icons.materialsymbols.rounded.Folder
+import mihon.icons.materialsymbols.rounded.Info
+import mihon.icons.materialsymbols.rounded.QueryStats
+import mihon.icons.materialsymbols.rounded.Settings
+import mihon.icons.materialsymbols.rounded.Storage
+import mihon.icons.materialsymbols.rounded.VolunteerActivism
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
@@ -73,6 +84,7 @@ fun MoreScreen(
     recentHistoryProvider: () -> List<RecentHistoryEntry> = { emptyList() },
     onClickHistory: () -> Unit = {},
     onClickAlt: () -> Unit,
+    onClickDownloads: () -> Unit,
     onClickDownloadQueue: () -> Unit,
     onClickCategories: () -> Unit,
     onClickStats: () -> Unit,
@@ -125,7 +137,7 @@ fun MoreScreen(
                 SwitchPreferenceWidget(
                     title = stringResource(MR.strings.label_downloaded_only),
                     subtitle = stringResource(MR.strings.downloaded_only_summary),
-                    icon = Icons.Outlined.CloudOff,
+                    icon = MaterialSymbols.Rounded.CloudOff,
                     checked = downloadedOnly,
                     onCheckedChanged = onDownloadedOnlyChange,
                 )
@@ -147,7 +159,7 @@ fun MoreScreen(
 
             item(key = "alt_nav_tab") {
                 TextPreferenceWidget(
-                    title = navStyle.moreTab.options.title,
+                    title = navStyle.moreTab.options(isSelected = false).title,
                     icon = navStyle.moreIcon,
                     onPreferenceClick = onClickAlt,
                 )
@@ -204,7 +216,7 @@ fun MoreScreen(
             item(key = "categories") {
                 TextPreferenceWidget(
                     title = stringResource(AYMR.strings.general_categories),
-                    icon = Icons.AutoMirrored.Outlined.Label,
+                    icon = MaterialSymbols.AutoMirroredRounded.Label,
                     onPreferenceClick = onClickCategories,
                 )
             }
@@ -212,7 +224,7 @@ fun MoreScreen(
             item(key = "stats") {
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.label_stats),
-                    icon = Icons.Outlined.QueryStats,
+                    icon = MaterialSymbols.Rounded.QueryStats,
                     onPreferenceClick = onClickStats,
                 )
             }
@@ -236,7 +248,7 @@ fun MoreScreen(
             item(key = "data_and_storage") {
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.label_data_storage),
-                    icon = Icons.Outlined.Storage,
+                    icon = MaterialSymbols.Rounded.Storage,
                     onPreferenceClick = onClickDataAndStorage,
                 )
             }
@@ -248,7 +260,7 @@ fun MoreScreen(
             item(key = "settings") {
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.label_settings),
-                    icon = Icons.Outlined.Settings,
+                    icon = MaterialSymbols.Rounded.Settings,
                     onPreferenceClick = onClickSettings,
                 )
             }
@@ -256,7 +268,7 @@ fun MoreScreen(
             item(key = "about") {
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.pref_category_about),
-                    icon = Icons.Outlined.Info,
+                    icon = MaterialSymbols.Rounded.Info,
                     onPreferenceClick = onClickAbout,
                 )
             }
@@ -264,7 +276,7 @@ fun MoreScreen(
             item(key = "help") {
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.label_help),
-                    icon = Icons.AutoMirrored.Outlined.HelpOutline,
+                    icon = MaterialSymbols.AutoMirroredRounded.Help,
                     onPreferenceClick = { uriHandler.openUri(Constants.URL_HELP) },
                 )
             }

@@ -19,6 +19,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +36,9 @@ import tachiyomi.presentation.core.design.appearanceSurface
 import androidx.compose.ui.util.fastMap
 import androidx.compose.ui.util.fastMaxBy
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.presentation.components.libraryprogress.LibraryProgressBanner
+import eu.kanade.tachiyomi.data.library.LibraryJobState
+import tachiyomi.domain.library.service.LibraryPreferences.ProgressBannerStyle
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -88,21 +92,38 @@ fun WarningBanner(
     )
 }
 
+/**
+ * Stacks the app state banners under the status bar. Only the topmost visible banner pads for the
+ * status bar.
+ *
+ * @param libraryJobs running library updates, syncs, backups and restores; `null` hides their banner.
+ * @param onCancelLibraryJobs stops the running library updates and syncs.
+ */
 @Composable
 fun AppStateBanners(
     downloadedOnlyMode: Boolean,
     incognitoMode: Boolean,
     indexing: Boolean,
+    libraryJobs: LibraryJobState?,
+    progressBannerStyle: ProgressBannerStyle,
+    progressBannerExpanded: Boolean,
+    onProgressBannerExpandedChange: (Boolean) -> Unit,
+    onCancelLibraryJobs: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
     val mainInsets = WindowInsets.statusBars
     val mainInsetsTop = mainInsets.getTop(density)
+    // The banner keeps the last running jobs while it slides away, instead of an empty state.
+    var lastRunningJobs by remember { mutableStateOf(LibraryJobState()) }
+    val runningJobs = libraryJobs?.takeUnless { it.isIdle }
+    LaunchedEffect(runningJobs) { runningJobs?.let { lastRunningJobs = it } }
+
     SubcomposeLayout(modifier = modifier) { constraints ->
         val indexingPlaceable = subcompose(0) {
             FoldingWarningBannerSlot(visible = indexing) {
                 IndexingDownloadBanner(
-                    modifier = Modifier.windowInsetsPadding(mainInsets),
+                    modifier = Modifier.windowInsetsPadding(WindowInsets(top = top)),
                 )
             }
         }.fastMap { it.measure(constraints) }
@@ -128,16 +149,14 @@ fun AppStateBanners(
         }.fastMap { it.measure(constraints) }
         val incognitoHeight = incognitoPlaceable.fastMaxBy { it.height }?.height ?: 0
 
-        layout(constraints.maxWidth, indexingHeight + downloadedOnlyHeight + incognitoHeight) {
-            indexingPlaceable.fastForEach {
-                it.place(0, 0)
-            }
-            downloadedOnlyPlaceable.fastForEach {
-                it.place(0, indexingHeight)
-            }
-            incognitoPlaceable.fastForEach {
-                it.place(0, indexingHeight + downloadedOnlyHeight)
-            }
+        val indexingTop = progressHeight
+        val downloadedOnlyTop = indexingTop + indexingHeight
+        val incognitoTop = downloadedOnlyTop + downloadedOnlyHeight
+        layout(constraints.maxWidth, incognitoTop + incognitoHeight) {
+            progressPlaceable.fastForEach { it.place(0, 0) }
+            indexingPlaceable.fastForEach { it.place(0, indexingTop) }
+            downloadedOnlyPlaceable.fastForEach { it.place(0, downloadedOnlyTop) }
+            incognitoPlaceable.fastForEach { it.place(0, incognitoTop) }
         }
     }
 }

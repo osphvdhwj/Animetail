@@ -7,7 +7,8 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
-import kotlinx.coroutines.runBlocking
+import eu.kanade.tachiyomi.data.download.moveEntriesFromLegacyDownloadStore
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import tachiyomi.domain.entries.anime.interactor.GetAnime
@@ -31,7 +32,11 @@ class AnimeDownloadStore(
     /**
      * Preference file where active downloads are stored.
      */
-    private val preferences = context.getSharedPreferences("active_downloads", Context.MODE_PRIVATE)
+    private val preferences = context.getSharedPreferences("active_downloads_anime", Context.MODE_PRIVATE)
+
+    init {
+        preferences.moveEntriesFromLegacyDownloadStore(context) { deserialize(it) != null }
+    }
 
     /**
      * Counter used to keep the queue order.
@@ -81,6 +86,18 @@ class AnimeDownloadStore(
     }
 
     /**
+     * Replaces the stored downloads with [downloads], in their order, in a single edit so the
+     * stored queue is never left empty in between.
+     */
+    fun replaceAll(downloads: List<AnimeDownload>) {
+        preferences.edit {
+            // An editor applies clear() before its puts, whatever their order
+            clear()
+            downloads.forEach { putString(getKey(it), serialize(it)) }
+        }
+    }
+
+    /**
      * Returns the preference's key for the given download.
      *
      * @param download the download.
@@ -90,9 +107,12 @@ class AnimeDownloadStore(
     }
 
     /**
-     * Returns the list of downloads to restore. It should be called in a background thread.
+     * Returns the list of downloads to restore. Waits for the sources to load first, since downloads
+     * whose source is not found are dropped.
      */
-    fun restore(): List<AnimeDownload> {
+    suspend fun restore(): List<AnimeDownload> {
+        sourceManager.isInitialized.first { it }
+
         val objs = preferences.all
             .mapNotNull { it.value as? String }
             .mapNotNull { deserialize(it) }
@@ -157,6 +177,7 @@ class AnimeDownloadStore(
  * @param animeId the id of the anime.
  * @param episodeId the id of the episode.
  * @param order the order of the download in the queue.
+ * @param automatic whether the library update queued it, see [AnimeDownload.automatic].
  */
 @Serializable
 private data class AnimeDownloadObject(val animeId: Long, val episodeId: Long, val order: Int, val status: Int = 0)

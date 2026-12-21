@@ -32,11 +32,15 @@ import tachiyomi.presentation.core.util.collectAsState
 data object HomeTab : Tab {
     private fun readResolve(): Any = HomeTab
 
+object HomeTab {
     val openSettingsSheetEvent = Channel<Unit>()
     val activeSubTab = MutableStateFlow(0) // 0: For You (Feed), 1: Tracker
 
-    suspend fun requestOpenSettingsSheet() {
-        openSettingsSheetEvent.send(Unit)
+@Composable
+fun HomeTab() {
+    val screenModel = metroViewModel<HomeFeedScreenModel>()
+    ResultEffect<Unit>(resultKey = TopLevelRoute.Home.reselectEventKey) {
+        HomeTab.openSettingsSheetEvent.trySend(Unit)
     }
 
     override val options: TabOptions

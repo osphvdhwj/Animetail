@@ -12,7 +12,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.semantics.Role
 import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.presentation.core.components.material.IconButtonTokens
-import uy.kohesive.injekt.injectLazy
 
 internal fun Modifier.commonClickable(
     enabled: Boolean,
@@ -37,8 +36,7 @@ internal fun Modifier.commonClickable(
 internal val IndicatorSize = DS.Size.fabIconLarge
 internal val IndicatorPadding = DS.Spacing.xxs
 
-// To match composable parameter name when used later
-internal val IndicatorStrokeWidth = IndicatorPadding
+internal val IndicatorStrokeWidth = 2.dp
 
 internal val IndicatorModifier = Modifier
     .size(IndicatorSize)

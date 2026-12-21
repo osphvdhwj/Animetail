@@ -1,8 +1,5 @@
 package eu.kanade.tachiyomi.ui.stats
 
-import androidx.compose.animation.graphics.res.animatedVectorResource
-import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
-import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,28 +15,27 @@ import eu.kanade.tachiyomi.ui.stats.manga.mangaStatsTab
 import eu.kanade.tachiyomi.ui.stats.profile.profileStatsTab
 import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.i18n.stringResource
 
 /**
  * Main Statistics tab with sub-tabs for Anime Stats, Manga Stats, and Profile Tracker Sync.
  */
 data object StatsTab : Tab {
 
-    override val options: TabOptions
-        @Composable
-        get() {
-            val isSelected = LocalTabNavigator.current.current.key == key
-            val image = AnimatedImageVector.animatedVectorResource(R.drawable.anim_updates_enter)
-            return TabOptions(
-                index = 8u,
-                title = stringResource(MR.strings.label_stats),
-                icon = rememberAnimatedVectorPainter(image, isSelected),
-            )
-        }
+    val tabs = persistentListOf(
+        animeStatsTab(),
+        mangaStatsTab(),
+    )
+    val state = rememberPagerState { tabs.size }
+    // KMK -->
+    val feedScreenModel = metroViewModel<FeedScreenModel>()
+    // KMK <--
 
-    @Composable
-    override fun Content() {
-        val context = LocalContext.current
+    TabbedScreen(
+        titleRes = MR.strings.label_stats,
+        tabs = tabs,
+        state = state,
+        feedScreenModel = feedScreenModel,
+    )
 
         val tabs = persistentListOf(
             animeStatsTab(),

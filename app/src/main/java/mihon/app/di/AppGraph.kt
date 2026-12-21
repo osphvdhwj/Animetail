@@ -72,7 +72,6 @@ import eu.kanade.tachiyomi.data.backup.create.BackupCreateJob
 import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreJob
 import eu.kanade.tachiyomi.data.cache.AnimeBackgroundCache
 import eu.kanade.tachiyomi.data.cache.AnimeCoverCache
-import eu.kanade.tachiyomi.data.cache.ChapterCache
 import eu.kanade.tachiyomi.data.cache.MangaCoverCache
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadCache
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadJob
@@ -82,11 +81,13 @@ import eu.kanade.tachiyomi.data.download.manga.MangaDownloadCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadJob
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadProvider
+import eu.kanade.tachiyomi.data.library.LibraryJobProgress
 import eu.kanade.tachiyomi.data.library.anime.AnimeLibraryUpdateJob
 import eu.kanade.tachiyomi.data.library.anime.AnimeMetadataUpdateJob
 import eu.kanade.tachiyomi.data.library.manga.MangaLibraryUpdateJob
 import eu.kanade.tachiyomi.data.library.manga.MangaMetadataUpdateJob
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
+import eu.kanade.tachiyomi.data.opdetect.OpeningEndingDetectionJob
 import eu.kanade.tachiyomi.data.saver.ImageSaver
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
 import eu.kanade.tachiyomi.data.sync.SyncManager
@@ -96,11 +97,14 @@ import eu.kanade.tachiyomi.extension.anime.AnimeExtensionManager
 import eu.kanade.tachiyomi.extension.anime.util.AnimeExtensionInstallActivity
 import eu.kanade.tachiyomi.extension.manga.MangaExtensionManager
 import eu.kanade.tachiyomi.extension.manga.util.MangaExtensionInstallActivity
+import eu.kanade.tachiyomi.network.JavaScriptEngine
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.NetworkPreferences
 import eu.kanade.tachiyomi.ui.base.delegate.SecureActivityDelegateImpl
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.player.PlayerActivity
+import eu.kanade.tachiyomi.ui.player.cast.direct.DirectCastController
+import eu.kanade.tachiyomi.ui.player.cast.dlna.DlnaPlayback
 import eu.kanade.tachiyomi.ui.player.settings.AdvancedPlayerPreferences
 import eu.kanade.tachiyomi.ui.player.settings.AudioPreferences
 import eu.kanade.tachiyomi.ui.player.settings.DecoderPreferences
@@ -110,17 +114,19 @@ import eu.kanade.tachiyomi.ui.player.settings.SubtitlePreferences
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.setting.track.BaseOAuthLoginActivity
-import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import eu.kanade.tachiyomi.util.CrashLogUtil
 import eu.kanade.tachiyomi.util.LocalHttpServerHolder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.protobuf.ProtoBuf
 import mihon.core.metro.IsDebugBuild
+import mihon.data.cache.ChapterCache
 import mihon.domain.extension.anime.interactor.GetAnimeExtensionStoreCountAsFlow
 import mihon.domain.extension.anime.interactor.GetAnimeExtensionStores
 import mihon.domain.extension.manga.interactor.GetMangaExtensionStoreCountAsFlow
 import mihon.domain.extension.manga.interactor.GetMangaExtensionStores
 import mihon.domain.source.interactor.UpdateAnimeFromRemote
+import nl.adaptivity.xmlutil.serialization.XML
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.domain.backup.service.BackupPreferences
 import tachiyomi.domain.category.anime.interactor.CreateAnimeCategoryWithName
@@ -219,10 +225,12 @@ import tachiyomi.domain.track.anime.interactor.DeleteAnimeTrack
 import tachiyomi.domain.track.anime.interactor.GetAnimeTracks
 import tachiyomi.domain.track.anime.interactor.GetTracksPerAnime
 import tachiyomi.domain.track.anime.interactor.InsertAnimeTrack
+import tachiyomi.domain.track.anime.interactor.UpsertAnimeTrack
 import tachiyomi.domain.track.manga.interactor.DeleteMangaTrack
 import tachiyomi.domain.track.manga.interactor.GetMangaTracks
 import tachiyomi.domain.track.manga.interactor.GetTracksPerManga
 import tachiyomi.domain.track.manga.interactor.InsertMangaTrack
+import tachiyomi.domain.track.manga.interactor.UpsertMangaTrack
 import tachiyomi.domain.updates.anime.interactor.GetAnimeUpdates
 import tachiyomi.domain.updates.manga.interactor.GetMangaUpdates
 import tachiyomi.source.local.image.anime.LocalAnimeBackgroundManager
@@ -240,7 +248,6 @@ interface AppGraph : ViewModelGraph {
     fun inject(mainActivity: MainActivity)
     fun inject(readerActivity: ReaderActivity)
     fun inject(playerActivity: PlayerActivity)
-    fun inject(webViewActivity: WebViewActivity)
     fun inject(baseOAuthLoginActivity: BaseOAuthLoginActivity)
     fun inject(libraryUpdateJob: MangaLibraryUpdateJob)
     fun inject(animeLibraryUpdateJob: AnimeLibraryUpdateJob)
@@ -257,6 +264,7 @@ interface AppGraph : ViewModelGraph {
     fun inject(mangaExtensionInstallActivity: MangaExtensionInstallActivity)
     fun inject(animeExtensionInstallActivity: AnimeExtensionInstallActivity)
     fun inject(syncDataJob: SyncDataJob)
+    fun inject(openingEndingDetectionJob: OpeningEndingDetectionJob)
 
     val context: Context
 
@@ -276,6 +284,8 @@ interface AppGraph : ViewModelGraph {
     val syncPreferences: SyncPreferences
     val networkPreferences: NetworkPreferences
     val libraryPreferences: LibraryPreferences
+
+    val libraryJobProgress: LibraryJobProgress
     val sourcePreferences: SourcePreferences
     val trackPreferences: TrackPreferences
     val backupPreferences: BackupPreferences
@@ -285,10 +295,13 @@ interface AppGraph : ViewModelGraph {
     val downloadPreferences: DownloadPreferences
     val storageManager: StorageManager
     val localHttpServerHolder: LocalHttpServerHolder
+    val directCastController: DirectCastController
+    val dlnaPlayback: DlnaPlayback
     val torrentServerApi: TorrentServerApi
     val torrentServerUtils: TorrentServerUtils
 
     val crashLogUtil: CrashLogUtil
+    val databaseRepository: mihon.domain.database.repository.DatabaseRepository
 
     val mangaDownloadManager: MangaDownloadManager
     val animeDownloadManager: AnimeDownloadManager
@@ -320,7 +333,10 @@ interface AppGraph : ViewModelGraph {
     val localEpisodeThumbnailManager: LocalEpisodeThumbnailManager
 
     val json: Json
+    val protoBuf: ProtoBuf
+    val xml: XML
     val networkHelper: NetworkHelper
+    val javaScriptEngine: JavaScriptEngine
     val coroutineScope: CoroutineScope
 
     val getManga: GetManga
@@ -335,8 +351,10 @@ interface AppGraph : ViewModelGraph {
     val resetAnimeCategoryFlags: ResetAnimeCategoryFlags
     val addMangaTracks: AddMangaTracks
     val addAnimeTracks: AddAnimeTracks
-    val insertMangaTrack: InsertMangaTrack
-    val insertAnimeTrack: InsertAnimeTrack
+    val upsertMangaTrack: UpsertMangaTrack
+    val insertMangaTrack: InsertMangaTrack get() = upsertMangaTrack
+    val upsertAnimeTrack: UpsertAnimeTrack
+    val insertAnimeTrack: InsertAnimeTrack get() = upsertAnimeTrack
     val upsertAnimeHistory: UpsertAnimeHistory
     val updateEpisode: UpdateEpisode
     val getEpisodesByAnimeId: GetEpisodesByAnimeId
@@ -423,6 +441,8 @@ interface AppGraph : ViewModelGraph {
     val updateAnimeFromRemote: UpdateAnimeFromRemote
     val imageSaver: ImageSaver
     val setAnimeViewerFlags: SetAnimeViewerFlags
+    val getAnimeAudioLanguage: GetAnimeAudioLanguage
+    val setAnimeAudioLanguage: SetAnimeAudioLanguage
     val setMangaViewerFlags: SetMangaViewerFlags
     val setAnimeEpisodeFlags: SetAnimeEpisodeFlags
     val setMangaChapterFlags: SetMangaChapterFlags

@@ -27,7 +27,7 @@ import java.io.File
 @SingleIn(AppScope::class)
 class StorageManager(
     private val context: Context,
-    scope: CoroutineScope,
+    @mihon.core.metro.AppCoroutineScope private val scope: CoroutineScope,
     storagePreferences: StoragePreferences,
     private val folderProvider: FolderProvider,
 ) {
@@ -93,26 +93,6 @@ class StorageManager(
             .takeIf { it?.exists() == true }
     }
 
-    private fun migrateLegacyFileUriIfNeeded(uri: String): UniFile? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            return null
-        }
-
-        val parsedUri = uri.toUri()
-        if (parsedUri.scheme != "file") {
-            return null
-        }
-
-        val fallbackDir = folderProvider.directory().apply { mkdirs() }
-        val fallbackUri = folderProvider.path()
-        if (fallbackUri != uri) {
-            storageDirPreference.set(fallbackUri)
-        }
-
-        return UniFile.fromFile(fallbackDir)
-            ?.takeIf { it.exists() || fallbackDir.exists() }
-    }
-
     fun getAutomaticBackupsDirectory(): UniFile? {
         return getBaseDir()?.createDirectory(AUTOMATIC_BACKUPS_PATH)
     }
@@ -122,11 +102,11 @@ class StorageManager(
     }
 
     fun getLocalMangaSourceDirectory(): UniFile? {
-        return getLocalSourceDirectory(LOCAL_SOURCE_PATH)
+        return baseDir?.createDirectory(LOCAL_SOURCE_PATH)
     }
 
     fun getLocalAnimeSourceDirectory(): UniFile? {
-        return getLocalSourceDirectory(LOCAL_ANIMESOURCE_PATH)
+        return baseDir?.createDirectory(LOCAL_ANIMESOURCE_PATH)
     }
 
     fun getFontsDirectory(): UniFile? {

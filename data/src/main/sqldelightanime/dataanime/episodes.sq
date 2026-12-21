@@ -21,8 +21,8 @@ CREATE TABLE episodes(
     summary TEXT,
     preview_url TEXT,
     fillermark INTEGER AS Boolean NOT NULL,
-    date_upload_override INTEGER NOT NULL DEFAULT 0,
     memo BLOB AS JsonObject NOT NULL DEFAULT '{}',
+    date_upload_override INTEGER NOT NULL DEFAULT 0,
     FOREIGN KEY(anime_id) REFERENCES animes (_id)
     ON DELETE CASCADE
 );
@@ -56,29 +56,53 @@ BEGIN
 END;
 
 getEpisodeById:
-SELECT *
+SELECT
+    _id, anime_id, url, name, scanlator, seen, bookmark, last_second_seen, total_seconds,
+    episode_number, source_order, date_fetch, date_upload, last_modified_at, version, is_syncing,
+    summary, preview_url, fillermark, memo, date_upload_override
 FROM episodes
 WHERE _id = :id;
 
 getEpisodesByAnimeId:
-SELECT *
+SELECT
+    _id, anime_id, url, name, scanlator, seen, bookmark, last_second_seen, total_seconds,
+    episode_number, source_order, date_fetch, date_upload, last_modified_at, version, is_syncing,
+    summary, preview_url, fillermark, memo, date_upload_override
 FROM episodes
 WHERE anime_id = :animeId;
 
+getEpisodesByAnimeIds:
+SELECT
+    _id, anime_id, url, name, scanlator, seen, bookmark, last_second_seen, total_seconds,
+    episode_number, source_order, date_fetch, date_upload, last_modified_at, version, is_syncing,
+    summary, preview_url, fillermark, memo, date_upload_override
+FROM episodes
+WHERE anime_id IN :animeIds
+ORDER BY anime_id, url;
+
 getBookmarkedEpisodesByAnimeId:
-SELECT *
+SELECT
+    _id, anime_id, url, name, scanlator, seen, bookmark, last_second_seen, total_seconds,
+    episode_number, source_order, date_fetch, date_upload, last_modified_at, version, is_syncing,
+    summary, preview_url, fillermark, memo, date_upload_override
 FROM episodes
 WHERE bookmark
 AND anime_id = :animeId;
 
 
 getEpisodeByUrl:
-SELECT *
+SELECT
+    _id, anime_id, url, name, scanlator, seen, bookmark, last_second_seen, total_seconds,
+    episode_number, source_order, date_fetch, date_upload, last_modified_at, version, is_syncing,
+    summary, preview_url, fillermark, memo, date_upload_override
 FROM episodes
 WHERE url = :episodeUrl;
 
 getEpisodeByUrlAndAnimeId:
-SELECT *
+SELECT
+    _id, anime_id, url, name, scanlator, seen, bookmark, last_second_seen, total_seconds,
+    episode_number, source_order, date_fetch, date_upload, last_modified_at, version, is_syncing,
+    summary, preview_url, fillermark, memo, date_upload_override
 FROM episodes
 WHERE url = :episodeUrl
 AND anime_id = :animeId
@@ -94,12 +118,12 @@ SET is_syncing = 0
 WHERE is_syncing = 1;
 
 insert:
-INSERT INTO episodes(anime_id, url, name, scanlator, seen, bookmark, last_second_seen, total_seconds, episode_number, source_order, date_fetch, date_upload, last_modified_at, version, is_syncing, summary, preview_url, fillermark, date_upload_override, memo)
-VALUES (:animeId, :url, :name, :scanlator, :seen, :bookmark, :lastSecondSeen, :totalSeconds, :episodeNumber, :sourceOrder, :dateFetch, :dateUpload, 0, :version, 0, :summary, :previewUrl, :fillermark, :dateUploadOverride, :memo);
+INSERT INTO episodes(anime_id, url, name, scanlator, seen, bookmark, last_second_seen, total_seconds, episode_number, source_order, date_fetch, date_upload, last_modified_at, version, is_syncing, summary, preview_url, fillermark, memo, date_upload_override)
+VALUES (:animeId, :url, :name, :scanlator, :seen, :bookmark, :lastSecondSeen, :totalSeconds, :episodeNumber, :sourceOrder, :dateFetch, :dateUpload, 0, :version, 0, :summary, :previewUrl, :fillermark, :memo, :dateUploadOverride);
 
 insertReturningId:
-INSERT INTO episodes(anime_id, url, name, scanlator, seen, bookmark, last_second_seen, total_seconds, episode_number, source_order, date_fetch, date_upload, last_modified_at, version, is_syncing, summary, preview_url, fillermark, date_upload_override, memo)
-VALUES (:animeId, :url, :name, :scanlator, :seen, :bookmark, :lastSecondSeen, :totalSeconds, :episodeNumber, :sourceOrder, :dateFetch, :dateUpload, 0, :version, 0, :summary, :previewUrl, :fillermark, :dateUploadOverride, :memo)
+INSERT INTO episodes(anime_id, url, name, scanlator, seen, bookmark, last_second_seen, total_seconds, episode_number, source_order, date_fetch, date_upload, last_modified_at, version, is_syncing, summary, preview_url, fillermark, memo, date_upload_override)
+VALUES (:animeId, :url, :name, :scanlator, :seen, :bookmark, :lastSecondSeen, :totalSeconds, :episodeNumber, :sourceOrder, :dateFetch, :dateUpload, 0, :version, 0, :summary, :previewUrl, :fillermark, :memo, :dateUploadOverride)
 RETURNING _id;
 
 update:
@@ -121,7 +145,14 @@ SET anime_id = coalesce(:animeId, anime_id),
     summary = coalesce(:summary, summary),
     preview_url = coalesce(:previewUrl, preview_url),
     fillermark = coalesce(:fillermark, fillermark),
-    date_upload_override = coalesce(:dateUploadOverride, date_upload_override),
-    memo = coalesce(:memo, memo)
+    memo = coalesce(:memo, memo),
+    date_upload_override = coalesce(:dateUploadOverride, date_upload_override)
 WHERE _id = :episodeId;
 
+
+getRecentReleasesOfLibrary:
+SELECT episodes.anime_id, episodes.episode_number, episodes.date_upload
+FROM episodes
+JOIN animes ON animes._id = episodes.anime_id
+WHERE animes.favorite = 1
+AND episodes.date_upload BETWEEN :since AND :now;

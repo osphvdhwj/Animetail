@@ -6,10 +6,11 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.JsonObject
 import logcat.LogPriority
+import mihon.domain.upcoming.model.Release
 import tachiyomi.core.common.util.system.logcat
-import tachiyomi.data.MemoColumnAdapter
 import tachiyomi.data.handlers.anime.AnimeDatabaseHandler
 import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.domain.items.episode.model.EpisodeUpdate
@@ -43,8 +44,8 @@ class EpisodeRepositoryImpl(
                         episode.summary,
                         episode.previewUrl,
                         episode.fillermark,
-                        episode.dateUploadOverride,
                         episode.memo,
+                        episode.dateUploadOverride,
                     ).awaitAsOne()
                     episode.copy(id = lastInsertId)
                 }
@@ -86,7 +87,7 @@ class EpisodeRepositoryImpl(
                     previewUrl = episodeUpdate.previewUrl,
                     fillermark = episodeUpdate.fillermark,
                     dateUploadOverride = episodeUpdate.dateUploadOverride,
-                    memo = episodeUpdate.memo?.let(MemoColumnAdapter::encode),
+                    memo = episodeUpdate.memo,
                 )
             }
         }
@@ -102,6 +103,13 @@ class EpisodeRepositoryImpl(
 
     override suspend fun getEpisodeByAnimeId(animeId: Long): List<Episode> {
         return handler.awaitList { episodesQueries.getEpisodesByAnimeId(animeId, ::mapEpisode) }
+    }
+
+    override suspend fun getEpisodesByAnimeIds(animeIds: List<Long>): Map<Long, List<Episode>> {
+        return handler.awaitList {
+            episodesQueries.getEpisodesByAnimeIds(animeIds, ::mapEpisode)
+        }
+            .groupBy { it.animeId }
     }
 
     override suspend fun getBookmarkedEpisodesByAnimeId(animeId: Long): List<Episode> {
@@ -124,6 +132,13 @@ class EpisodeRepositoryImpl(
                 ::mapEpisode,
             )
         }
+    }
+
+    override fun getRecentReleasesOfLibrary(since: Long): Flow<Map<Long, List<Release>>> {
+        return handler.subscribeToList {
+            episodesQueries.getRecentReleasesOfLibrary(since.coerceAtLeast(1), System.currentTimeMillis())
+        }
+            .map { uploads -> uploads.groupBy({ it.anime_id }, { Release(it.episode_number, it.date_upload) }) }
     }
 
     override suspend fun getEpisodeByUrlAndAnimeId(url: String, animeId: Long): Episode? {
@@ -157,8 +172,8 @@ class EpisodeRepositoryImpl(
         summary: String?,
         previewUrl: String?,
         fillermark: Boolean,
-        dateUploadOverride: Long,
         memo: JsonObject,
+        dateUploadOverride: Long,
     ): Episode = Episode(
         id = id,
         animeId = animeId,

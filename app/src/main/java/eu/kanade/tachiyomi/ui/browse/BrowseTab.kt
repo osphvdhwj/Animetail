@@ -1,8 +1,5 @@
 ﻿package eu.kanade.tachiyomi.ui.browse
 
-import androidx.compose.animation.graphics.res.animatedVectorResource
-import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
-import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -24,10 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import cafe.adriel.voyager.core.model.rememberScreenModel
-import cafe.adriel.voyager.navigator.Navigator
-import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
-import cafe.adriel.voyager.navigator.tab.TabOptions
+import androidx.navigation3.runtime.result.ResultEffect
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.core.preference.asState
 import eu.kanade.domain.ui.UiPreferences
@@ -39,7 +33,6 @@ import eu.kanade.tachiyomi.ui.browse.anime.extension.AnimeExtensionsViewModel
 import eu.kanade.tachiyomi.ui.browse.anime.extension.animeExtensionsTab
 import eu.kanade.tachiyomi.ui.browse.anime.migration.sources.migrateAnimeSourceTab
 import eu.kanade.tachiyomi.ui.browse.anime.source.animeSourcesTab
-import eu.kanade.tachiyomi.ui.browse.anime.source.globalsearch.GlobalAnimeSearchScreen
 import eu.kanade.tachiyomi.ui.browse.feed.FeedScreenModel
 import eu.kanade.tachiyomi.ui.browse.feed.feedTab
 import eu.kanade.tachiyomi.ui.browse.manga.extension.MangaExtensionsViewModel
@@ -48,18 +41,16 @@ import eu.kanade.tachiyomi.ui.browse.manga.migration.sources.migrateMangaSourceT
 import eu.kanade.tachiyomi.ui.browse.manga.source.mangaSourcesTab
 import eu.kanade.tachiyomi.ui.browse.manga.source.globalsearch.GlobalMangaSearchScreen
 import eu.kanade.tachiyomi.ui.main.MainActivity
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
+import mihon.core.navigation.GlobalAnimeSearchRoute
+import mihon.core.navigation.LocalNavigator
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
-data object BrowseTab : Tab {
-    private fun readResolve(): Any = BrowseTab
+data class BrowseShowExtensionsEvent(val isAnime: Boolean)
 
     private var activeMediaIsAnime: Boolean = true
 
@@ -73,7 +64,6 @@ data object BrowseTab : Tab {
                 title = stringResource(MR.strings.browse),
                 icon = rememberAnimatedVectorPainter(image, isSelected),
             )
-        }
 
     override suspend fun onReselect(navigator: Navigator) {
         if (activeMediaIsAnime) {
@@ -132,6 +122,7 @@ data object BrowseTab : Tab {
         val hideFeedTab by remember { uiPreferences.hideFeedTab.asState(scope) }
         val feedTabInFront by remember { uiPreferences.feedTabInFront.asState(scope) }
         // SY <--
+    }
 
         var isAnime by rememberSaveable { mutableStateOf(true) }
         LaunchedEffect(isAnime) {
@@ -150,9 +141,21 @@ data object BrowseTab : Tab {
         val animeExtensionsTabContent = animeExtensionsTab(animeExtensionsViewModel)
         val mangaExtensionsTabContent = mangaExtensionsTab(mangaExtensionsViewModel)
 
+    TabbedScreen(
+        titleRes = MR.strings.browse,
+        tabs = tabs,
+        state = state,
+        mangaSearchQuery = mangaExtensionsSearchQuery,
+        onChangeMangaSearchQuery = mangaExtensionsViewModel::search,
+        animeSearchQuery = animeExtensionsSearchQuery,
+        onChangeAnimeSearchQuery = animeExtensionsViewModel::search,
+        animeExtensionsTabIndex = animeExtensionsTabIndex,
+        mangaExtensionsTabIndex = mangaExtensionsTabIndex,
         // KMK -->
-        val feedScreenModel = rememberScreenModel { FeedScreenModel() }
+        feedScreenModel = feedScreenModel,
         // KMK <--
+        scrollable = true,
+    )
 
         val feedTabContent = feedTab(
             screenModel = feedScreenModel,
@@ -186,6 +189,7 @@ data object BrowseTab : Tab {
                     migrateTabContent,
                 )
         }
+    }
 
         val animeExtensionsTabIndex = if (isAnime) tabs.indexOf(extensionsTabContent) else -1
         val mangaExtensionsTabIndex = if (!isAnime) tabs.indexOf(extensionsTabContent) else -1

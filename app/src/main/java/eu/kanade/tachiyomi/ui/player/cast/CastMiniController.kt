@@ -28,10 +28,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -49,8 +47,8 @@ import com.google.android.gms.cast.framework.media.RemoteMediaClient
 import eu.kanade.presentation.design.bouncyClickable
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.player.CastManager
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
+import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
 fun CastMiniController(
@@ -59,31 +57,28 @@ fun CastMiniController(
     onControllerClick: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
-
     val currentMedia by castManager.currentMedia.collectAsState()
     val isPlaying by castManager.isPlaying.collectAsState()
+    val currentPosition by castManager.positionSeconds.collectAsState()
+    val duration by castManager.durationSeconds.collectAsState()
 
-    var client by remember { mutableStateOf<RemoteMediaClient?>(null) }
-    var currentPosition by remember { mutableLongStateOf(0L) }
-    var duration by remember { mutableLongStateOf(0L) }
-
-    LaunchedEffect(Unit) {
-        while (isActive) {
-            castManager.castSession?.remoteMediaClient?.let { remoteClient ->
-                client = remoteClient
-                currentPosition = remoteClient.approximateStreamPosition
-                duration = remoteClient.mediaInfo?.streamDuration ?: 0L
-            }
-            delay(200)
-        }
-    }
-
-    val animatedProgress by animateFloatAsState(
-        targetValue = (currentPosition.toFloat() / duration.coerceAtLeast(1)).coerceIn(0f, 1f),
-        label = "progress",
-    )
-
-    Surface(
+    CastMiniBar(
+        title = currentMedia?.title.orEmpty(),
+        subtitle = currentMedia?.subtitle.orEmpty(),
+        thumbnail = currentMedia?.thumbnail,
+        isPlaying = isPlaying,
+        positionSeconds = currentPosition,
+        durationSeconds = duration,
+        onClick = {
+            val direct = castManager.backend == CastBackend.DIRECT
+            openCastControls(context, direct)
+            if (!direct) (context as? ComponentActivity)?.overrideOpenTransition()
+        },
+        onPrevious = castManager::previousVideo,
+        onSeekBack = { castManager.seekRelative(-10) },
+        onTogglePlay = castManager::togglePlayPause,
+        onSeekForward = { castManager.seekRelative(10) },
+        onNext = castManager::nextVideo,
         modifier = modifier,
         tonalElevation = DS.elevationPlayerCast,
         shadowElevation = DS.elevationPlayerCast,

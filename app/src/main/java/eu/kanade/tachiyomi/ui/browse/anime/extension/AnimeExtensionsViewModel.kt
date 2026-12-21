@@ -74,17 +74,21 @@ class AnimeExtensionsViewModel(
             .map { searchQueryPredicate(it ?: "") },
         currentDownloads,
         getExtensions.subscribe(),
-    ) { predicate, downloads, (_updates, _installed, _available, _untrusted) ->
+    ) { predicate, downloads, (_updates, _loaded, _available, _notLoaded) ->
         buildMap {
             val updates = _updates.filter(predicate).map(extensionMapper(downloads))
             if (updates.isNotEmpty()) {
                 put(AnimeExtensionUiModel.Header.Resource(MR.strings.ext_updates_pending), updates)
             }
 
-            val installed = _installed.filter(predicate).map(extensionMapper(downloads))
-            val untrusted = _untrusted.filter(predicate).map(extensionMapper(downloads))
-            if (installed.isNotEmpty() || untrusted.isNotEmpty()) {
-                put(AnimeExtensionUiModel.Header.Resource(MR.strings.ext_installed), installed + untrusted)
+            val notLoaded = _notLoaded.filter(predicate).map(extensionMapper(downloads))
+            if (notLoaded.isNotEmpty()) {
+                put(AnimeExtensionUiModel.Header.Resource(MR.strings.ext_not_loaded), notLoaded)
+            }
+
+            val loaded = _loaded.filter(predicate).map(extensionMapper(downloads))
+            if (loaded.isNotEmpty()) {
+                put(AnimeExtensionUiModel.Header.Resource(MR.strings.ext_installed), loaded)
             }
 
             val languagesWithExtensions = _available
@@ -180,6 +184,7 @@ class AnimeExtensionsViewModel(
 
     fun cancelInstallUpdateExtension(extension: AnimeExtension) {
         extensionManager.cancelInstallUpdateExtension(extension)
+        removeDownloadState(extension)
     }
 
     private fun addDownloadState(extension: AnimeExtension, installStep: InstallStep) {
@@ -193,10 +198,11 @@ class AnimeExtensionsViewModel(
     private suspend fun Flow<InstallStep>.collectToInstallUpdate(extension: AnimeExtension) =
         this
             .onEach { installStep -> addDownloadState(extension, installStep) }
+            .takeWhile { installStep -> installStep != InstallStep.Installed }
             .onCompletion { removeDownloadState(extension) }
             .collect()
 
-    fun uninstallExtension(extension: AnimeExtension) {
+    fun uninstallExtension(extension: AnimeExtension.Installed) {
         extensionManager.uninstallExtension(extension)
     }
 
@@ -213,10 +219,8 @@ class AnimeExtensionsViewModel(
         }
     }
 
-    fun trustExtension(extension: AnimeExtension.Untrusted) {
-        viewModelScope.launch {
-            extensionManager.trust(extension)
-        }
+    fun trustExtension(extension: AnimeExtension.NotLoaded) {
+        extensionManager.trust(extension)
     }
 
     @Immutable
@@ -239,6 +243,7 @@ object AnimeExtensionUiModel {
         data class Resource(val textRes: StringResource) : Header
         data class Text(val text: String) : Header
     }
+
     data class Item(
         val extension: AnimeExtension,
         val installStep: InstallStep,

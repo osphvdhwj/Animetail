@@ -12,12 +12,13 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.presentation.more.stats.MangaStatsScreenContent
 import eu.kanade.presentation.more.stats.StatsScreenState
+import mihon.core.navigation.LocalNavigator
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.screens.LoadingScreen
 
 @Composable
-fun Screen.mangaStatsTab(): TabContent {
-    val navigator = LocalNavigator.currentOrThrow
+fun mangaStatsTab(): TabContent {
+    val navigator = LocalNavigator.current
 
     val viewModel = metroViewModel<MangaStatsViewModel>()
     val state by viewModel.state.collectAsState()

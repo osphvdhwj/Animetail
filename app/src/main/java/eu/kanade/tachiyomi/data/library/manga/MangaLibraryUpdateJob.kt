@@ -5,6 +5,7 @@ import android.content.pm.ServiceInfo
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.os.Build
+import android.widget.Toast
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -28,22 +29,32 @@ import eu.kanade.domain.items.chapter.model.toSChapter
 import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.tachiyomi.data.cache.MangaCoverCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
+import eu.kanade.tachiyomi.data.library.LibraryJobProgress
+import eu.kanade.tachiyomi.data.library.LibraryUpdateError
+import eu.kanade.tachiyomi.data.library.LibraryUpdateErrorLog
+import eu.kanade.tachiyomi.data.library.LibraryUpdateKind
+import eu.kanade.tachiyomi.data.library.LibraryUpdateProgress
+import eu.kanade.tachiyomi.data.library.UpdatingEntries
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
 import eu.kanade.tachiyomi.data.track.TrackStatus
 import eu.kanade.tachiyomi.source.UnmeteredSource
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.model.UpdateStrategy
+import eu.kanade.tachiyomi.ui.library.SecretCategoryFilter
 import eu.kanade.tachiyomi.util.storage.getUriCompat
 import eu.kanade.tachiyomi.util.system.createFileInCacheDir
 import eu.kanade.tachiyomi.util.system.isConnectedToWifi
 import eu.kanade.tachiyomi.util.system.isRunning
+import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -57,7 +68,9 @@ import mihon.domain.items.chapter.interactor.FilterChaptersForDownload
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.core.common.util.lang.withIOContext
+import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.category.manga.interactor.GetMangaCategories
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.entries.manga.interactor.GetLibraryManga
 import tachiyomi.domain.entries.manga.interactor.GetManga
@@ -77,11 +90,17 @@ import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_HAS_U
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_NON_COMPLETED
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_NON_VIEWED
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_OUTSIDE_RELEASE_PERIOD
+import tachiyomi.domain.library.service.isExpectedReleaseDay
+import tachiyomi.domain.library.service.isNothingDue
 import tachiyomi.domain.source.manga.model.SourceNotInstalledException
 import tachiyomi.domain.source.manga.service.MangaSourceManager
 import tachiyomi.domain.track.manga.interactor.GetMangaTracks
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 import java.io.File
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -103,6 +122,8 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
 
     @Inject private lateinit var getLibraryManga: GetLibraryManga
 
+    @Inject private lateinit var getMangaCategories: GetMangaCategories
+
     @Inject private lateinit var getManga: GetManga
 
     @Inject private lateinit var updateManga: UpdateManga
@@ -119,7 +140,16 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
 
     @Inject private lateinit var notifier: MangaLibraryUpdateNotifier
 
+    @Inject private lateinit var libraryJobProgress: LibraryJobProgress
+
+    @Inject private lateinit var updateErrorLog: LibraryUpdateErrorLog
+
     private var mangaToUpdate: List<LibraryManga> = mutableListOf()
+
+    private val skippedUpdates = mutableListOf<Pair<Manga, String?>>()
+    private var skippedByReleasePeriod = 0
+
+    private val startedAt = System.currentTimeMillis()
 
     override suspend fun doWork(): Result {
         graph.inject(this)
@@ -152,6 +182,13 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         val groupExtra = inputData.getString(KEY_GROUP_EXTRA)
         // SY <--
         addMangaToQueue(categoryId, group, groupExtra)
+        // Entries checked earlier today aren't due again, so a second manual update can find nothing
+        // to check and end without a sign of having run.
+        if (isNothingDue(mangaToUpdate.size, skippedByReleasePeriod) && !tags.contains(WORK_NAME_AUTO) &&
+            !libraryJobProgress.reportNothingDue(LibraryUpdateKind.MANGA)
+        ) {
+            withUIContext { context.toast(TLMR.strings.library_update_nothing_due, Toast.LENGTH_LONG) }
+        }
 
         return withIOContext {
             try {
@@ -167,6 +204,7 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                 }
             } finally {
                 notifier.cancelProgressNotification()
+                libraryJobProgress.finishUpdate(LibraryUpdateKind.MANGA)
             }
         }
     }
@@ -181,6 +219,19 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                 0
             },
         )
+    }
+
+    private fun categoriesOf(manga: Manga): Flow<List<Category>> = getMangaCategories.subscribe(manga.id)
+
+    private suspend fun secretEntryIds(): Set<Long> {
+        val rows = getLibraryManga.await()
+        val visibleIds = SecretCategoryFilter.withoutSecretEntries(
+            allCategories = getMangaCategories.await(),
+            rows = rows,
+            entryId = { it.id },
+            categoryId = { it.category },
+        ).mapTo(HashSet()) { it.id }
+        return rows.mapTo(HashSet()) { it.id } - visibleIds
     }
 
     /**
@@ -280,13 +331,22 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
             // SY <--
         }
 
-        val restrictions = libraryPreferences.autoUpdateMangaRestrictions.get()
-        val skippedUpdates = mutableListOf<Pair<Manga, String?>>()
+        val manual = !tags.contains(WORK_NAME_AUTO)
+        val restrictions = libraryPreferences.entryUpdateRestrictions(
+            manual = manual,
+            checkEveryEntry = inputData.getBoolean(KEY_CHECK_EVERY_ENTRY, false),
+        )
         val timeZone = TimeZone.currentSystemDefault()
         val (_, fetchWindowUpperBound) = mangaFetchInterval.getWindow(
             Clock.System.now().toLocalDateTime(timeZone).date,
             timeZone,
         )
+        val zone = ZoneId.systemDefault()
+        val today = LocalDate.now(zone)
+        fun outsideReleasePeriod(entry: LibraryManga): Boolean {
+            if (entry.manga.nextUpdate <= fetchWindowUpperBound) return false
+            return !manual || !isExpectedReleaseDay(entry.latestUpload, entry.manga.fetchInterval, today, zone)
+        }
 
         val distinctCandidates = listToUpdate.distinctBy { it.manga.id }
         var restrictionsMask = 0
@@ -345,7 +405,6 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         }
 
         if (skippedUpdates.isNotEmpty()) {
-            // TODO: surface skipped reasons to user?
             logcat {
                 skippedUpdates
                     .groupBy { it.second }
@@ -367,15 +426,19 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
     private suspend fun updateChapterList() {
         val semaphore = Semaphore(5)
         val progressCount = AtomicInteger(0)
-        val currentlyUpdatingManga = CopyOnWriteArrayList<Manga>()
         val newUpdates = CopyOnWriteArrayList<Pair<Manga, Array<Chapter>>>()
         val failedUpdates = CopyOnWriteArrayList<Pair<Manga, String?>>()
+        val checkedIds = ConcurrentHashMap.newKeySet<Long>()
+        val currentlyUpdatingManga = UpdatingEntries(::categoriesOf) { updatingManga ->
+            showProgress(updatingManga, progressCount.get(), newUpdates, failedUpdates)
+        }
         val hasDownloads = AtomicBoolean(false)
         val timeZone = TimeZone.currentSystemDefault()
         val fetchWindow = mangaFetchInterval.getWindow(Clock.System.now().toLocalDateTime(timeZone).date, timeZone)
 
         coroutineScope {
             mangaToUpdate.groupBy { it.manga.source }.values
+                .sortedByDescending { it.size }
                 .map { mangaInSource ->
                     async {
                         semaphore.withPermit {
@@ -388,11 +451,7 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                                     return@forEach
                                 }
 
-                                withUpdateNotification(
-                                    currentlyUpdatingManga,
-                                    progressCount,
-                                    manga,
-                                ) {
+                                withUpdateNotification(currentlyUpdatingManga, progressCount, manga) {
                                     try {
                                         val newChapters = updateManga(manga, fetchWindow)
                                             .sortedByDescending { it.sourceOrder }
@@ -424,6 +483,7 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                                         }
                                         failedUpdates.add(manga to errorMessage)
                                     }
+                                    checkedIds.add(manga.id)
                                 }
                             }
                         }
@@ -433,24 +493,87 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         }
 
         notifier.cancelProgressNotification()
+        libraryJobProgress.finishUpdate(LibraryUpdateKind.MANGA)
 
         if (newUpdates.isNotEmpty()) {
-            notifier.showUpdateNotifications(newUpdates)
+            // Entries in a secret category update quietly, their titles and covers would give them away
+            val secretIds = secretEntryIds()
+            newUpdates.filterNot { it.first.id in secretIds }
+                .takeIf { it.isNotEmpty() }
+                ?.let { notifier.showUpdateNotifications(it) }
             if (hasDownloads.get()) {
                 downloadManager.startDownloads()
             }
         }
 
-        if (failedUpdates.isNotEmpty()) {
-            val errorFile = writeErrorFile(failedUpdates)
+        // Neither the error list nor the notification's report may name entries in a secret category
+        val visibleFailures = if (failedUpdates.isEmpty()) {
+            emptyList()
+        } else {
+            val secretIds = secretEntryIds()
+            failedUpdates.filterNot { it.first.id in secretIds }
+        }
+        recordErrors(checkedIds, visibleFailures)
+
+        if (visibleFailures.isNotEmpty()) {
+            val errorFile = writeErrorFile(visibleFailures)
             notifier.showUpdateErrorNotification(
-                failedUpdates.size,
+                visibleFailures.size,
                 errorFile.getUriCompat(context),
             )
         }
+
+        // Scheduled updates skip the same entries every time, so only the ones the user starts tell
+        if (
+            skippedUpdates.isNotEmpty() &&
+            !tags.contains(WORK_NAME_AUTO) &&
+            libraryPreferences.notifySkippedUpdates.get()
+        ) {
+            showSkippedNotification()
+        }
     }
 
-    private fun downloadChapters(manga: Manga, chapters: List<Chapter>) {
+    private suspend fun recordErrors(checkedIds: Set<Long>, failedUpdates: List<Pair<Manga, String?>>) {
+        val now = System.currentTimeMillis()
+        val failures = failedUpdates
+            .map { (manga, message) ->
+                LibraryUpdateError(
+                    entryId = manga.id,
+                    type = LibraryUpdateError.EntryType.MANGA,
+                    title = manga.title,
+                    sourceId = manga.source,
+                    sourceName = sourceManager.getOrStub(manga.source).name,
+                    thumbnailUrl = manga.thumbnailUrl,
+                    coverLastModified = manga.coverLastModified,
+                    message = message ?: context.stringResource(MR.strings.unknown_error),
+                    time = now,
+                )
+            }
+        updateErrorLog.record(LibraryUpdateError.EntryType.MANGA, checkedIds, failures)
+    }
+
+    private suspend fun showSkippedNotification() {
+        val secretIds = secretEntryIds()
+        val visible = skippedUpdates.filterNot { it.first.id in secretIds }.takeIf { it.isNotEmpty() } ?: return
+        writeSkippedFile(visible)?.let { file ->
+            notifier.showSkippedNotification(visible.map { it.second }, file.getUriCompat(context))
+        }
+    }
+
+    /** Writes the titles an update skipped, by reason, to the cache dir. */
+    private fun writeSkippedFile(skipped: List<Pair<Manga, String?>>): File? = runCatching {
+        context.createFileInCacheDir("animetail_manga_update_skipped.txt").apply {
+            bufferedWriter().use { out ->
+                skipped.groupBy({ it.second }, { it.first.title }).forEach { (reason, titles) ->
+                    out.write("! $reason\n")
+                    titles.sorted().forEach { out.write("    - $it\n") }
+                    out.write("\n")
+                }
+            }
+        }
+    }.getOrNull()
+
+    private suspend fun downloadChapters(manga: Manga, chapters: List<Chapter>) {
         // We don't want to start downloading while the library is updating, because websites
         // may don't like it and they could ban the user.
         downloadManager.downloadChapters(manga, chapters, false)
@@ -482,38 +605,42 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         return syncChaptersWithSource.await(mangaUpdate.chapters, dbManga, source, false, fetchWindow)
     }
 
+    private fun showProgress(
+        updatingManga: List<Manga>,
+        completed: Int,
+        newUpdates: Collection<*>,
+        failedUpdates: Collection<*>,
+    ) {
+        notifier.showProgressNotification(updatingManga, completed, mangaToUpdate.size)
+        libraryJobProgress.reportUpdate(
+            LibraryUpdateKind.MANGA,
+            LibraryUpdateProgress(
+                completed = completed,
+                total = mangaToUpdate.size,
+                updatingTitles = updatingManga.map { it.title },
+                withNewItems = newUpdates.size,
+                failed = failedUpdates.size,
+                startedAt = startedAt,
+                reportedAt = System.currentTimeMillis(),
+            ),
+        )
+    }
+
     private suspend fun withUpdateNotification(
-        updatingManga: CopyOnWriteArrayList<Manga>,
+        updatingManga: UpdatingEntries<Manga>,
         completed: AtomicInteger,
         manga: Manga,
         block: suspend () -> Unit,
-    ) = coroutineScope {
-        ensureActive()
-
-        updatingManga.add(manga)
-        notifier.showProgressNotification(
-            updatingManga,
-            completed.get(),
-            mangaToUpdate.size,
-        )
-
+    ) = updatingManga.during(manga) {
         block()
-
-        ensureActive()
-
-        updatingManga.remove(manga)
+        currentCoroutineContext().ensureActive()
         completed.getAndIncrement()
-        notifier.showProgressNotification(
-            updatingManga,
-            completed.get(),
-            mangaToUpdate.size,
-        )
     }
 
     /**
      * Writes basic file of update errors to cache dir.
      */
-    private fun writeErrorFile(errors: List<Pair<Manga, String?>>): File {
+    private suspend fun writeErrorFile(errors: List<Pair<Manga, String?>>): File {
         try {
             if (errors.isNotEmpty()) {
                 val file = context.createFileInCacheDir("animetail_update_errors.txt")
@@ -530,8 +657,8 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                         mangas.groupBy { it.source }.forEach { (srcId, mangas) ->
                             val source = sourceManager.getOrStub(srcId)
                             out.write("  # $source\n")
-                            mangas.forEach {
-                                out.write("    - ${it.title}\n")
+                            mangas.forEach { manga ->
+                                out.write("    - ${manga.title}\n")
                             }
                         }
                     }
@@ -561,6 +688,8 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
          */
         const val KEY_GROUP = "group"
         const val KEY_GROUP_EXTRA = "group_extra"
+
+        private const val KEY_CHECK_EVERY_ENTRY = "check_every_entry"
         // SY <--
 
         fun cancelAllWorks(context: Context) {
@@ -626,6 +755,7 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
             group: Int = MangaLibraryGroup.BY_DEFAULT,
             groupExtra: String? = null,
             // SY <--
+            checkEveryEntry: Boolean = false,
         ): Boolean {
             val wm = context.workManager
             // Check if the MangaLibraryUpdateJob is already running
@@ -639,49 +769,39 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                 // SY -->
                 KEY_GROUP to group,
                 KEY_GROUP_EXTRA to groupExtra,
+                KEY_CHECK_EVERY_ENTRY to checkEveryEntry,
                 // SY <--
             )
 
             val syncPreferences: SyncPreferences = context.appGraph.syncPreferences
+            val syncEnabled = syncPreferences.isSyncEnabled()
+            val syncBefore = syncEnabled && syncPreferences.syncOnLibraryUpdate().get()
+            val syncAfter = syncEnabled && syncPreferences.syncAfterLibraryUpdate().get()
+            if (syncBefore && SyncDataJob.isRunning(context)) return false
 
-            // Always sync the data before library update if syncing is enabled.
-            if (syncPreferences.isSyncEnabled()) {
-                // Check if SyncDataJob is already running
-                if (SyncDataJob.isRunning(context)) {
-                    // SyncDataJob is already running
-                    return false
-                }
-
-                // Define the SyncDataJob
-                val syncDataJob = OneTimeWorkRequestBuilder<SyncDataJob>()
-                    .addTag(SyncDataJob.TAG_MANUAL)
-                    .build()
-
-                // Chain SyncDataJob to run before LibraryUpdateJob
-                val libraryUpdateJob = OneTimeWorkRequestBuilder<MangaLibraryUpdateJob>()
-                    .addTag(TAG)
-                    .addTag(WORK_NAME_MANUAL)
-                    .setInputData(inputData)
-                    .build()
-
-                wm.beginUniqueWork(WORK_NAME_MANUAL, ExistingWorkPolicy.KEEP, syncDataJob)
-                    .then(libraryUpdateJob)
-                    .enqueue()
+            val updateRequest = OneTimeWorkRequestBuilder<MangaLibraryUpdateJob>()
+                .addTag(TAG)
+                .addTag(WORK_NAME_MANUAL)
+                .setInputData(inputData)
+                .build()
+            // One unique chain, so cancelling the update also drops the syncs around it.
+            var work = if (syncBefore) {
+                wm.beginUniqueWork(WORK_NAME_MANUAL, ExistingWorkPolicy.KEEP, SyncDataJob.chainedRequest())
+                    .then(updateRequest)
             } else {
-                val request = OneTimeWorkRequestBuilder<MangaLibraryUpdateJob>()
-                    .addTag(TAG)
-                    .addTag(WORK_NAME_MANUAL)
-                    .setInputData(inputData)
-                    .build()
-
-                wm.enqueueUniqueWork(WORK_NAME_MANUAL, ExistingWorkPolicy.KEEP, request)
+                wm.beginUniqueWork(WORK_NAME_MANUAL, ExistingWorkPolicy.KEEP, updateRequest)
             }
+            if (syncAfter) work = work.then(SyncDataJob.chainedRequest())
+            work.enqueue()
 
             return true
         }
 
         fun stop(context: Context) {
             val workManager = context.workManager
+            // A manual update can wait behind a sync and have another one queued after it; cancelling
+            // the unique work drops the whole chain.
+            workManager.cancelUniqueWork(WORK_NAME_MANUAL)
             val workQuery = WorkQuery.Builder.fromTags(listOf(TAG))
                 .addStates(listOf(WorkInfo.State.RUNNING))
                 .build()

@@ -1,12 +1,24 @@
 package eu.kanade.tachiyomi.ui.setting.track
 
 import android.net.Uri
+import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
+import eu.kanade.tachiyomi.data.track.comick.ComickApi
+import eu.kanade.tachiyomi.data.track.comick.ComickMissingScopesException
+import eu.kanade.tachiyomi.util.system.toast
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import logcat.LogPriority
 import tachiyomi.core.common.util.lang.launchIO
+import tachiyomi.core.common.util.system.logcat
 
 class TrackLoginActivity : BaseOAuthLoginActivity() {
 
     override fun handleResult(data: Uri?) {
+        if (data != null && ComickApi.isComickCallback(data.scheme, data.path)) {
+            handleComick(data)
+            return
+        }
         when (data?.host) {
             "anilist-auth" -> handleAnilist(data)
             "bangumi-auth" -> handleBangumi(data)
@@ -33,6 +45,36 @@ class TrackLoginActivity : BaseOAuthLoginActivity() {
         } else {
             // A missing authorization value usually means the user cancelled or denied access.
             // Preserve any previously connected account and return to Settings.
+            returnToSettings()
+        }
+    }
+
+    private fun handleComick(data: Uri) {
+        val code = data.getQueryParameter("code")
+        val state = data.getQueryParameter("state")
+        if (state == null) {
+            logcat(LogPriority.WARN) { "Did not receive state parameter from Comick OAuth" }
+            returnToSettings()
+            return
+        }
+        if (code != null) {
+            if (!trackerManager.comick.verifyOAuthState(state)) {
+                logcat(LogPriority.WARN) { "Received wrong OAuth state back from Comick" }
+                returnToSettings()
+                return
+            }
+            lifecycleScope.launchIO {
+                try {
+                    trackerManager.comick.login(code)
+                } catch (e: ComickMissingScopesException) {
+                    withContext(Dispatchers.Main) {
+                        this@TrackLoginActivity.toast(e.message, Toast.LENGTH_LONG)
+                    }
+                }
+                returnToSettings()
+            }
+        } else {
+            trackerManager.comick.logout()
             returnToSettings()
         }
     }
@@ -100,7 +142,13 @@ class TrackLoginActivity : BaseOAuthLoginActivity() {
     }
 
     private fun handleSimkl(data: Uri?) {
-        val code = data?.getQueryParameter("code")
+        val state = data?.getQueryParameter("state")
+        if (state == null || !trackerManager.simkl.verifyOAuthState(state)) {
+            logcat(LogPriority.WARN) { "Received missing or invalid OAuth state back from Simkl" }
+            returnToSettings()
+            return
+        }
+        val code = data.getQueryParameter("code")
         if (code != null) {
             lifecycleScope.launchIO {
                 trackerManager.simkl.login(code)

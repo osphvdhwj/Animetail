@@ -7,10 +7,7 @@ import eu.kanade.tachiyomi.data.backup.models.BackupAnimeHistory
 import eu.kanade.tachiyomi.data.backup.models.BackupAnimeTracking
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
 import eu.kanade.tachiyomi.data.backup.models.BackupEpisode
-import tachiyomi.data.AnimeUpdateStrategyColumnAdapter
 import tachiyomi.data.CastColumnAdapter
-import tachiyomi.data.FetchTypeColumnAdapter
-import tachiyomi.data.MemoColumnAdapter
 import tachiyomi.data.handlers.anime.AnimeDatabaseHandler
 import tachiyomi.domain.category.anime.interactor.GetAnimeCategories
 import tachiyomi.domain.entries.anime.interactor.AnimeFetchInterval
@@ -19,10 +16,8 @@ import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.items.episode.interactor.GetEpisodesByAnimeId
 import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.domain.track.anime.interactor.GetAnimeTracks
-import tachiyomi.domain.track.anime.interactor.InsertAnimeTrack
+import tachiyomi.domain.track.anime.interactor.UpsertAnimeTrack
 import tachiyomi.domain.track.anime.model.AnimeTrack
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 import java.time.ZonedDateTime
 import java.util.Date
 import kotlin.math.max
@@ -35,7 +30,7 @@ class AnimeRestorer(
     private val getEpisodesByAnimeId: GetEpisodesByAnimeId,
     private val updateAnime: UpdateAnime,
     private val getTracks: GetAnimeTracks,
-    private val insertTrack: InsertAnimeTrack,
+    private val upsertTrack: UpsertAnimeTrack,
     fetchInterval: AnimeFetchInterval,
 ) {
 
@@ -108,27 +103,7 @@ class AnimeRestorer(
     }
 
     private suspend fun restoreExistingAnime(anime: Anime, dbAnime: Anime): Anime {
-        return if (anime.version > dbAnime.version) {
-            updateAnime(dbAnime.copyFrom(anime).copy(id = dbAnime.id, parentId = anime.parentId))
-        } else {
-            updateAnime(anime.copyFrom(dbAnime).copy(id = dbAnime.id, parentId = anime.parentId))
-        }
-    }
-
-    private fun Anime.copyFrom(newer: Anime): Anime {
-        return this.copy(
-            favorite = this.favorite || newer.favorite,
-            ogAuthor = newer.author,
-            ogArtist = newer.artist,
-            ogDescription = newer.description,
-            ogGenre = newer.genre,
-            thumbnailUrl = newer.thumbnailUrl,
-            ogStatus = newer.status,
-            initialized = this.initialized || newer.initialized,
-            version = newer.version,
-            fetchType = newer.fetchType,
-            parentId = newer.parentId,
-        )
+        return updateAnime(mergeRestoredAnime(backup = anime, existing = dbAnime))
     }
 
     suspend fun updateAnime(anime: Anime): Anime {
@@ -139,7 +114,7 @@ class AnimeRestorer(
                 artist = anime.artist,
                 author = anime.author,
                 description = anime.description,
-                genre = anime.genre?.joinToString(separator = ", "),
+                genre = anime.genre,
                 title = anime.title,
                 status = anime.status,
                 thumbnailUrl = anime.thumbnailUrl,
@@ -153,11 +128,11 @@ class AnimeRestorer(
                 coverLastModified = anime.coverLastModified,
                 dateAdded = anime.dateAdded,
                 animeId = anime.id,
-                updateStrategy = anime.updateStrategy.let(AnimeUpdateStrategyColumnAdapter::encode),
+                updateStrategy = anime.updateStrategy,
                 version = anime.version,
                 isSyncing = 1,
                 notes = anime.notes,
-                fetchType = anime.fetchType.let(FetchTypeColumnAdapter::encode),
+                fetchType = anime.fetchType,
                 parentId = anime.parentId,
                 seasonFlags = anime.seasonFlags,
                 seasonNumber = anime.seasonNumber,
@@ -165,7 +140,10 @@ class AnimeRestorer(
                 cast = anime.cast?.let(CastColumnAdapter::encode),
                 backgroundUrl = anime.backgroundUrl,
                 backgroundLastModified = anime.backgroundLastModified,
-                memo = anime.memo.let(MemoColumnAdapter::encode),
+                memo = anime.memo,
+                audioLanguage = anime.audioLanguage,
+                originalLanguage = null,
+                autoDownload = anime.autoDownload,
             )
         }
         return anime
@@ -256,8 +234,8 @@ class AnimeRestorer(
                     episode.summary,
                     episode.previewUrl,
                     episode.fillermark,
-                    episode.dateUploadOverride,
                     episode.memo,
+                    episode.dateUploadOverride,
                 )
             }
         }
@@ -286,7 +264,7 @@ class AnimeRestorer(
                     version = episode.version,
                     isSyncing = 0,
                     dateUploadOverride = episode.dateUploadOverride,
-                    memo = episode.memo.let(MemoColumnAdapter::encode),
+                    memo = episode.memo,
                 )
             }
         }
@@ -330,6 +308,8 @@ class AnimeRestorer(
                 cast = anime.cast,
                 backgroundLastModified = anime.backgroundLastModified,
                 memo = anime.memo,
+                audioLanguage = anime.audioLanguage,
+                autoDownload = anime.autoDownload,
             )
         }
     }
@@ -406,41 +386,37 @@ class AnimeRestorer(
     }
 
     private suspend fun restoreHistory(anime: Anime, backupHistory: List<BackupAnimeHistory>) {
-        val toUpdate = backupHistory.mapNotNull { history ->
-            val dbHistory = handler.awaitOneOrNull {
-                animehistoryQueries.getHistoryByEpisodeUrlAndAnimeId(history.url, anime.id)
-            }
-            val item = history.getHistoryImpl()
-
-            if (dbHistory == null) {
-                val episode = handler.awaitOneOrNull {
-                    episodesQueries.getEpisodeByUrlAndAnimeId(history.url, anime.id)
+        val toUpdate = backupHistory
+            .groupBy { it.url }
+            .mapNotNull { (url, copies) ->
+                val seenAt = copies.maxOf { it.lastRead }
+                val dbHistory = handler.awaitOneOrNull {
+                    animehistoryQueries.getHistoryByEpisodeUrlAndAnimeId(url, anime.id)
                 }
-                return@mapNotNull if (episode == null) {
-                    // Episode doesn't exist; skip
-                    null
-                } else {
+
+                if (dbHistory == null) {
+                    val episode = handler.awaitOneOrNull {
+                        episodesQueries.getEpisodeByUrlAndAnimeId(url, anime.id)
+                    }
+                        // Episode doesn't exist; skip
+                        ?: return@mapNotNull null
                     // New history entry
-                    item.copy(episodeId = episode._id)
+                    return@mapNotNull Pair(episode._id, Date(seenAt))
                 }
-            }
 
-            // Update history entry
-            item.copy(
-                id = dbHistory._id,
-                episodeId = dbHistory.episode_id,
-                seenAt = max(item.seenAt?.time ?: 0L, dbHistory.last_seen?.time ?: 0L)
-                    .takeIf { it > 0L }
-                    ?.let { Date(it) },
-            )
-        }
+                // Update history entry
+                Pair(
+                    dbHistory.episode_id,
+                    Date(max(seenAt, dbHistory.last_seen?.time ?: 0L)),
+                )
+            }
 
         if (toUpdate.isNotEmpty()) {
             handler.await(true) {
-                toUpdate.forEach {
+                toUpdate.forEach { (episodeId, seenAt) ->
                     animehistoryQueries.upsert(
-                        it.episodeId,
-                        it.seenAt,
+                        episodeId,
+                        seenAt,
                     )
                 }
             }
@@ -460,22 +436,15 @@ class AnimeRestorer(
                         animeId = anime.id,
                     )
 
-                if (track.forComparison() == dbTrack.forComparison()) {
-                    // Same state; skip
-                    return@mapNotNull null
-                }
+                if (track.lastEpisodeSeen <= dbTrack.lastEpisodeSeen) return@mapNotNull null
 
                 // Update to an existing track
-                dbTrack.copy(
-                    remoteId = track.remoteId,
-                    libraryId = track.libraryId,
-                    lastEpisodeSeen = max(dbTrack.lastEpisodeSeen, track.lastEpisodeSeen),
-                )
+                dbTrack.copy(lastEpisodeSeen = track.lastEpisodeSeen)
             }
             .partition { it.id > 0 }
 
         if (newTracks.isNotEmpty()) {
-            insertTrack.awaitAll(newTracks)
+            upsertTrack.awaitAll(newTracks)
         }
         if (existingTracks.isNotEmpty()) {
             handler.await(true) {
@@ -500,6 +469,31 @@ class AnimeRestorer(
             }
         }
     }
+}
 
-    private fun AnimeTrack.forComparison() = this.copy(id = 0L, animeId = 0L)
+/**
+ * Merges a backup entry into the one already in the library, taking the details from whichever has the newer version.
+ * The airing time always comes from [existing]: backups don't carry it (see [Anime.ANIME_BACKUP_VIEWER_MASK]).
+ */
+internal fun mergeRestoredAnime(backup: Anime, existing: Anime): Anime {
+    val merged = if (backup.version > existing.version) existing.copyFrom(backup) else backup.copyFrom(existing)
+    val viewerFlags = (merged.viewerFlags and Anime.ANIME_AIRING_TIME_MASK.inv()) or
+        (existing.viewerFlags and Anime.ANIME_AIRING_TIME_MASK)
+    return merged.copy(id = existing.id, parentId = backup.parentId, viewerFlags = viewerFlags)
+}
+
+private fun Anime.copyFrom(newer: Anime): Anime {
+    return this.copy(
+        favorite = this.favorite || newer.favorite,
+        ogAuthor = newer.author,
+        ogArtist = newer.artist,
+        ogDescription = newer.description,
+        ogGenre = newer.genre,
+        thumbnailUrl = newer.thumbnailUrl,
+        ogStatus = newer.status,
+        initialized = this.initialized || newer.initialized,
+        version = newer.version,
+        fetchType = newer.fetchType,
+        parentId = newer.parentId,
+    )
 }

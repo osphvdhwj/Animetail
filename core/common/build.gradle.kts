@@ -39,6 +39,8 @@ dependencies {
     api(libs.okhttp.dnsOverHttps)
     api(libs.okio)
 
+    implementation(libs.apollo)
+
     implementation(libs.image.decoder)
 
     implementation(libs.unifile)
@@ -65,9 +67,6 @@ dependencies {
 
     // SY -->
     implementation(libs.zip4j)
-    // TLMR -->
-    implementation(libs.injekt)
-    // TLMR <--
     implementation(libs.exifinterface)
     // SY <--
     // TorrServer
@@ -75,6 +74,7 @@ dependencies {
 
     // Tests
     testImplementation(libs.bundles.test)
+    testImplementation(libs.kotlinx.coroutines.test)
     testRuntimeOnly(libs.junit.platform.launcher)
 
     implementation(libs.metro.runtime)

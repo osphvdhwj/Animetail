@@ -30,6 +30,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.CheckBoxOutlineBlank
+import mihon.icons.materialsymbols.roundedfilled.DisabledByDefault
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -75,9 +78,9 @@ fun ScanlatorFilterDialog(
                             ) {
                                 Icon(
                                     imageVector = if (isExcluded) {
-                                        Icons.Rounded.DisabledByDefault
+                                        MaterialSymbols.RoundedFilled.DisabledByDefault
                                     } else {
-                                        Icons.Rounded.CheckBoxOutlineBlank
+                                        MaterialSymbols.Rounded.CheckBoxOutlineBlank
                                     },
                                     tint = if (isExcluded) {
                                         MaterialTheme.colorScheme.primary

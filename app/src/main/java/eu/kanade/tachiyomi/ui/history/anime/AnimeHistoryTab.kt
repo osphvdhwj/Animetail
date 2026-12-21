@@ -9,11 +9,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import cafe.adriel.voyager.core.screen.Screen
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.category.components.ChangeCategoryDialog
 import eu.kanade.presentation.components.AppBar
@@ -25,17 +21,16 @@ import eu.kanade.presentation.history.anime.AnimeHistoryScreen
 import eu.kanade.tachiyomi.ui.browse.anime.migration.anime.season.MigrateSeasonSelectScreen
 import eu.kanade.tachiyomi.ui.browse.anime.migration.search.MigrateAnimeDialog
 import eu.kanade.tachiyomi.ui.browse.anime.migration.search.MigrateAnimeDialogScreenModel
-import eu.kanade.tachiyomi.ui.category.CategoriesTab
-import eu.kanade.tachiyomi.ui.entries.anime.AnimeScreen
-import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.main.MainActivity
-import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
+import mihon.core.navigation.AnimeRoute
+import mihon.core.navigation.CategoryRoute
+import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.MigrateSeasonSelectRoute
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.i18n.MR
@@ -45,7 +40,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 val resumeLastEpisodeSeenEvent = Channel<Unit>()
 
 @Composable
-fun Screen.animeHistoryTab(
+fun animeHistoryTab(
     context: Context,
     fromMore: Boolean,
     snackbarHostState: SnackbarHostState = SnackbarHostState(),
@@ -70,15 +65,8 @@ fun Screen.animeHistoryTab(
         }
     }
 
-    val scope = rememberCoroutineScope()
     val navigateUp: (() -> Unit)? = if (fromMore) {
-        {
-            if (navigator.lastItem == HomeScreen) {
-                scope.launch { HomeScreen.openTab(HomeScreen.Tab.AnimeLib()) }
-            } else {
-                navigator.pop()
-            }
-        }
+        { navigator.pop() }
     } else {
         null
     }
@@ -157,7 +145,7 @@ fun Screen.animeHistoryTab(
                         onConfirm = {
                             viewModel.addFavorite(dialog.anime)
                         },
-                        onOpenAnime = { navigator.push(AnimeScreen(dialog.duplicate.id)) },
+                        onOpenAnime = { navigator.push(AnimeRoute(dialog.duplicate.id)) },
                         onMigrate = {
                             viewModel.showMigrateDialog(dialog.anime, dialog.duplicate)
                         },
@@ -168,7 +156,7 @@ fun Screen.animeHistoryTab(
                     ChangeCategoryDialog(
                         initialSelection = dialog.initialSelection,
                         onDismissRequest = onDismissRequest,
-                        onEditCategories = { navigator.push(CategoriesTab) },
+                        onEditCategories = { navigator.push(CategoryRoute) },
                         onConfirm = { include, _ ->
                             viewModel.moveAnimeToCategoriesAndAddToLibrary(dialog.anime, include)
                         },
@@ -179,13 +167,13 @@ fun Screen.animeHistoryTab(
                     MigrateAnimeDialog(
                         oldAnime = dialog.oldAnime,
                         newAnime = dialog.newAnime,
-                        screenModel = MigrateAnimeDialogScreenModel(),
+                        screenModel = metroViewModel<MigrateAnimeDialogScreenModel>(),
                         onDismissRequest = onDismissRequest,
-                        onClickTitle = { navigator.push(AnimeScreen(dialog.oldAnime.id)) },
+                        onClickTitle = { navigator.push(AnimeRoute(dialog.oldAnime.id)) },
                         onClickSeasons = {
-                            navigator.push(MigrateSeasonSelectScreen(dialog.oldAnime, dialog.newAnime))
+                            navigator.push(MigrateSeasonSelectRoute(dialog.oldAnime.id, dialog.newAnime.id))
                         },
-                        onPopScreen = { navigator.replace(AnimeScreen(dialog.oldAnime.id)) },
+                        onPopScreen = { navigator.replace(AnimeRoute(dialog.oldAnime.id)) },
                     )
                 }
 

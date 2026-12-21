@@ -9,12 +9,11 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import tachiyomi.domain.entries.manga.interactor.MangaFetchInterval
 import tachiyomi.domain.entries.manga.model.Manga
+import tachiyomi.domain.entries.manga.model.MangaRemoteUpdate
 import tachiyomi.domain.entries.manga.model.MangaUpdate
 import tachiyomi.domain.entries.manga.repository.MangaRepository
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.source.local.entries.manga.isLocal
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 import kotlin.time.Clock
 
 @Inject
@@ -27,6 +26,10 @@ class UpdateManga(
 
     suspend fun await(mangaUpdate: MangaUpdate): Boolean {
         return mangaRepository.updateManga(mangaUpdate)
+    }
+
+    suspend fun await(mangaRemoteUpdate: MangaRemoteUpdate): Boolean {
+        return mangaRepository.updateMangaRemote(mangaRemoteUpdate)
     }
 
     suspend fun awaitAll(mangaUpdates: List<MangaUpdate>): Boolean {
@@ -75,8 +78,8 @@ class UpdateManga(
 
         val thumbnailUrl = remoteManga.thumbnail_url?.takeIf { it.isNotEmpty() }
 
-        return mangaRepository.updateManga(
-            MangaUpdate(
+        return mangaRepository.updateMangaRemote(
+            MangaRemoteUpdate(
                 id = localManga.id,
                 title = title,
                 coverLastModified = coverLastModified,
@@ -100,29 +103,37 @@ class UpdateManga(
         window: Pair<Long, Long> = mangaFetchInterval.getWindow(dateTime.date, timeZone),
     ): Boolean {
         return mangaRepository.updateManga(
-            mangaFetchInterval.toMangaUpdate(manga, dateTime, timeZone, window),
+            mangaFetchInterval.withFetchInterval(manga, dateTime, timeZone, window),
         )
+    }
+
+    /** Sets the user-chosen update interval of [manga] to [days], or back to the estimated one when 0. */
+    suspend fun awaitSetCustomFetchInterval(manga: Manga, days: Int): Boolean {
+        if (days == 0) return awaitUpdateFetchInterval(manga.copy(fetchInterval = 0))
+        val timeZone = TimeZone.currentSystemDefault()
+        val now = Clock.System.now().toLocalDateTime(timeZone)
+        return mangaRepository.updateManga(mangaFetchInterval.customInterval(manga, days, now, timeZone))
     }
 
     suspend fun awaitUpdateLastUpdate(mangaId: Long): Boolean {
         return mangaRepository.updateManga(
-            MangaUpdate(id = mangaId, lastUpdate = Clock.System.now().toEpochMilliseconds()),
+            MangaUpdate(mangaId) { lastUpdate = Clock.System.now().toEpochMilliseconds() },
         )
     }
 
     suspend fun awaitUpdateCoverLastModified(mangaId: Long): Boolean {
         return mangaRepository.updateManga(
-            MangaUpdate(id = mangaId, coverLastModified = Clock.System.now().toEpochMilliseconds()),
+            MangaUpdate(mangaId) {
+                coverLastModified = Clock.System.now().toEpochMilliseconds()
+            },
         )
     }
 
     suspend fun awaitUpdateFavorite(mangaId: Long, favorite: Boolean): Boolean {
-        val dateAdded = when (favorite) {
-            true -> Clock.System.now().toEpochMilliseconds()
-            false -> 0L
+        val update = when (favorite) {
+            true -> MangaUpdate(mangaId) { favoriteAt = Clock.System.now().toEpochMilliseconds() }
+            false -> MangaUpdate(mangaId) { favoriteAt = null }
         }
-        return mangaRepository.updateManga(
-            MangaUpdate(id = mangaId, favorite = favorite, dateAdded = dateAdded),
-        )
+        return mangaRepository.updateManga(update)
     }
 }

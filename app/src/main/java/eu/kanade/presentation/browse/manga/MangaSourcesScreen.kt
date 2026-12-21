@@ -39,6 +39,9 @@ import eu.kanade.presentation.design.bouncyClickable
 import eu.kanade.tachiyomi.ui.browse.manga.source.MangaSourcesViewModel
 import eu.kanade.tachiyomi.ui.browse.manga.source.browse.BrowseMangaSourceViewModel.Listing
 import eu.kanade.tachiyomi.util.system.LocaleHelper
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.PushPin
+import mihon.icons.materialsymbols.roundedfilled.PushPin
 import tachiyomi.domain.source.manga.model.Pin
 import tachiyomi.domain.source.manga.model.Source
 import tachiyomi.i18n.MR
@@ -62,6 +65,7 @@ fun MangaSourcesScreen(
     state: MangaSourcesViewModel.State,
     contentPadding: PaddingValues,
     onClickItem: (Source, Listing) -> Unit,
+    onClickDownloads: () -> Unit,
     onClickPin: (Source) -> Unit,
     onLongClickItem: (Source) -> Unit,
     onGlobalSearchClick: (() -> Unit)? = null,
@@ -318,6 +322,7 @@ fun MangaSourceOptionsDialog(
 }
 
 sealed interface MangaSourceUiModel {
+    data object Downloads : MangaSourceUiModel
     data class Item(val source: Source) : MangaSourceUiModel
     data class Header(val language: String) : MangaSourceUiModel
 }

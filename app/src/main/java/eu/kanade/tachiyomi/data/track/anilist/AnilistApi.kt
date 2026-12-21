@@ -2,6 +2,9 @@
 
 import android.net.Uri
 import androidx.core.net.toUri
+import com.apollographql.apollo.ApolloClient
+import com.apollographql.apollo.api.Optional
+import com.apollographql.apollo.network.okHttpClient
 import eu.kanade.tachiyomi.animesource.model.Credit
 import eu.kanade.tachiyomi.data.database.models.anime.AnimeTrack
 import eu.kanade.tachiyomi.data.database.models.manga.MangaTrack
@@ -22,8 +25,7 @@ import eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch
 import eu.kanade.tachiyomi.data.track.model.MangaTrackSearch
 import eu.kanade.tachiyomi.data.track.model.TrackAnimeMetadata
 import eu.kanade.tachiyomi.data.track.model.TrackMangaMetadata
-import eu.kanade.tachiyomi.network.POST
-import eu.kanade.tachiyomi.network.awaitSuccess
+import eu.kanade.tachiyomi.network.dataOrElse
 import eu.kanade.tachiyomi.network.interceptor.rateLimit
 import eu.kanade.tachiyomi.network.jsonMime
 import eu.kanade.tachiyomi.network.parseAs
@@ -39,6 +41,7 @@ import eu.kanade.tachiyomi.ui.discover.DailyALReview
 import eu.kanade.tachiyomi.ui.discover.DailyALStaffRole
 import eu.kanade.tachiyomi.ui.discover.DailyALVoiceActor
 import eu.kanade.tachiyomi.util.lang.htmlDecode
+import kotlinx.coroutines.Dispatchers
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
@@ -75,176 +78,147 @@ class AnilistApi(val client: OkHttpClient, val interceptor: AnilistInterceptor) 
 
     private val authClient = client.newBuilder()
         .addInterceptor(interceptor)
-        .rateLimit(permits = 85, period = 1.minutes)
+        .rateLimit(permits = 25, period = 1.minutes)
         .build()
 
     private val publicClient = client.newBuilder()
         .rateLimit(permits = 85, period = 1.minutes)
         .build()
 
+    private val graphQlClient by lazy {
+        ApolloClient.Builder()
+            .serverUrl("https://graphql.anilist.co")
+            .okHttpClient(authClient)
+            .dispatcher(Dispatchers.IO)
+            // required to log the error body in dataOrElse, which also properly closes it
+            .httpExposeErrorBody(true)
+            .build()
+    }
+
     suspend fun addLibManga(track: MangaTrack): MangaTrack {
-        return withIOContext {
-            val query = $$"""
-            |mutation AddManga($mangaId: Int, $progress: Int, $status: MediaListStatus, $private: Boolean) {
-                |SaveMediaListEntry (mediaId: $mangaId, progress: $progress, status: $status, private: $private) {
-                |   id
-                |   status
-                |}
-            |}
-            |
-            """.trimMargin()
-            val payload = buildJsonObject {
-                put("query", query)
-                putJsonObject("variables") {
-                    put("mangaId", track.remote_id)
-                    put("progress", track.last_chapter_read.toInt())
-                    put("status", track.toApiStatus())
-                    put("private", track.private)
+        return graphQlClient
+            .mutation(
+                AniListAddMangaMutation(
+                    manga_id = track.remote_id.toInt(),
+                    progress = track.last_chapter_read.toInt(),
+                    status = track.toApiStatus(),
+                    private = track.private,
+                ),
+            )
+            .execute()
+            .dataOrElse(
+                errorLog = "AniList: Failed to add manga",
+                default = { null },
+            ) {
+                it.SaveMediaListEntry?.id?.let { libraryId ->
+                    track.library_id = libraryId.toLong()
+                    track
                 }
             }
-            with(json) {
-                authClient.newCall(
-                    POST(
-                        API_URL,
-                        body = payload.toString().toRequestBody(jsonMime),
-                    ),
-                )
-                    .awaitSuccess()
-                    .parseAs<ALAddEntryResult>()
-                    .let {
-                        track
-                    }
-            }
-        }
+            ?: throw Exception("Failed to add manga")
     }
 
     suspend fun updateLibManga(track: MangaTrack): MangaTrack {
-        return withIOContext {
-            val query = $$"""
-            |mutation UpdateManga(
-                |$listId: Int, $progress: Int, $status: MediaListStatus, $private: Boolean,
-                |$score: Int, $startedAt: FuzzyDateInput, $completedAt: FuzzyDateInput
-            |) {
-                |SaveMediaListEntry(
-                    |id: $listId, progress: $progress, status: $status, private: $private,
-                    |scoreRaw: $score, startedAt: $startedAt, completedAt: $completedAt
-                |) {
-                    |id
-                    |status
-                    |progress
-                |}
-            |}
-            |
-            """.trimMargin()
-            val payload = buildJsonObject {
-                put("query", query)
-                putJsonObject("variables") {
-                    put("listId", track.library_id)
-                    put("progress", track.last_chapter_read.toInt())
-                    put("status", track.toApiStatus())
-                    put("score", track.score.toInt())
-                    put("startedAt", createDate(track.started_reading_date))
-                    put("completedAt", createDate(track.finished_reading_date))
-                    put("private", track.private)
+        val libraryId = track.library_id
+        requireNotNull(libraryId) { "AniList cannot update track with null library_id" }
+
+        return graphQlClient
+            .mutation(
+                AniListUpdateMangaMutation(
+                    library_id = libraryId.toInt(),
+                    progress = track.last_chapter_read.toInt(),
+                    status = track.toApiStatus(),
+                    private = track.private,
+                    score = track.score.toInt(),
+                    startedAt = createFuzzyDate(track.started_reading_date),
+                    completedAt = createFuzzyDate(track.finished_reading_date),
+                ),
+            )
+            .execute()
+            .dataOrElse(
+                errorLog = "AniList: Failed to update manga",
+                default = { null },
+            ) {
+                it.SaveMediaListEntry?.id?.let { remoteLibraryId ->
+                    track.library_id = remoteLibraryId.toLong()
+                    track
                 }
             }
-            authClient.newCall(POST(API_URL, body = payload.toString().toRequestBody(jsonMime)))
-                .awaitSuccess()
-            track
-        }
+            ?: throw Exception("Failed to update manga")
     }
 
     suspend fun deleteLibManga(track: DomainMangaTrack) {
-        withIOContext {
-            val query = $$"""
-            |mutation DeleteManga($listId: Int) {
-                |DeleteMediaListEntry(id: $listId) {
-                    |deleted
-                |}
-            |}
-            |
-            """.trimMargin()
-            val payload = buildJsonObject {
-                put("query", query)
-                putJsonObject("variables") {
-                    put("listId", track.libraryId)
+        val libraryId = track.libraryId
+        requireNotNull(libraryId) { "AniList cannot delete track with null library_id" }
+
+        graphQlClient
+            .mutation(
+                AniListDeleteMangaMutation(library_id = libraryId.toInt()),
+            )
+            .execute()
+            .dataOrElse(
+                errorLog = "AniList: Failed to delete manga",
+                default = { null },
+            ) {
+                it.DeleteMediaListEntry?.deleted?.let { deleted ->
+                    if (deleted) {
+                        logcat { "AniList: Deleted manga ${track.libraryId} successfully" }
+                    }
                 }
             }
-            authClient.newCall(POST(API_URL, body = payload.toString().toRequestBody(jsonMime)))
-                .awaitSuccess()
-        }
+            ?: throw Exception("Failed to delete manga")
     }
 
     suspend fun addLibAnime(track: AnimeTrack): AnimeTrack {
-        return withIOContext {
-            val query = """
-            |mutation AddAnime(${'$'}animeId: Int, ${'$'}progress: Int, ${'$'}status: MediaListStatus, ${'$'}private: Boolean) {
-                |SaveMediaListEntry (mediaId: ${'$'}animeId, progress: ${'$'}progress, status: ${'$'}status, private: ${'$'}private) {
-                |   id
-                |   status
-                |}
-            |}
-            |
-            """.trimMargin()
-            val payload = buildJsonObject {
-                put("query", query)
-                putJsonObject("variables") {
-                    put("animeId", track.remote_id)
-                    put("progress", track.last_episode_seen.toInt())
-                    put("status", track.toApiStatus())
-                    put("private", track.private)
+        return graphQlClient
+            .mutation(
+                AniListAddAnimeMutation(
+                    anime_id = track.remote_id.toInt(),
+                    progress = track.last_episode_seen.toInt(),
+                    status = track.toApiStatus(),
+                    private = track.private,
+                ),
+            )
+            .execute()
+            .dataOrElse(
+                errorLog = "AniList: Failed to add anime",
+                default = { null },
+            ) {
+                it.SaveMediaListEntry?.id?.let { libraryId ->
+                    track.library_id = libraryId.toLong()
+                    track
                 }
             }
-            with(json) {
-                authClient.newCall(
-                    POST(
-                        API_URL,
-                        body = payload.toString().toRequestBody(jsonMime),
-                    ),
-                )
-                    .awaitSuccess()
-                    .parseAs<ALAddEntryResult>()
-                    .let {
-                        track
-                    }
-            }
-        }
+            ?: throw Exception("Failed to add anime")
     }
 
     suspend fun updateLibAnime(track: AnimeTrack): AnimeTrack {
-        return withIOContext {
-            val query = """
-            |mutation UpdateAnime(
-                |${'$'}listId: Int, ${'$'}progress: Int, ${'$'}status: MediaListStatus, ${'$'}private: Boolean,
-                |${'$'}score: Int, ${'$'}startedAt: FuzzyDateInput, ${'$'}completedAt: FuzzyDateInput
-            |) {
-                |SaveMediaListEntry(
-                    |id: ${'$'}listId, progress: ${'$'}progress, status: ${'$'}status, private: ${'$'}private,
-                    |scoreRaw: ${'$'}score, startedAt: ${'$'}startedAt, completedAt: ${'$'}completedAt
-                |) {
-                    |id
-                    |status
-                    |progress
-                |}
-            |}
-            |
-            """.trimMargin()
-            val payload = buildJsonObject {
-                put("query", query)
-                putJsonObject("variables") {
-                    put("listId", track.library_id)
-                    put("progress", track.last_episode_seen.toInt())
-                    put("status", track.toApiStatus())
-                    put("score", track.score.toInt())
-                    put("startedAt", createDate(track.started_watching_date))
-                    put("completedAt", createDate(track.finished_watching_date))
-                    put("private", track.private)
+        val libraryId = track.library_id
+        requireNotNull(libraryId) { "AniList cannot update track with null library_id" }
+
+        return graphQlClient
+            .mutation(
+                AniListUpdateAnimeMutation(
+                    library_id = libraryId.toInt(),
+                    progress = track.last_episode_seen.toInt(),
+                    status = track.toApiStatus(),
+                    private = track.private,
+                    score = track.score.toInt(),
+                    startedAt = createFuzzyDate(track.started_watching_date),
+                    completedAt = createFuzzyDate(track.finished_watching_date),
+                ),
+            )
+            .execute()
+            .dataOrElse(
+                errorLog = "AniList: Failed to update anime",
+                default = { null },
+            ) {
+                it.SaveMediaListEntry?.id?.let { remoteLibraryId ->
+                    track.library_id = remoteLibraryId.toLong()
+                    track
                 }
             }
-            authClient.newCall(POST(API_URL, body = payload.toString().toRequestBody(jsonMime)))
-                .awaitSuccess()
-            track
-        }
+            ?: throw Exception("Failed to update anime")
     }
 
     /**
@@ -296,24 +270,25 @@ class AnilistApi(val client: OkHttpClient, val interceptor: AnilistInterceptor) 
     }
 
     suspend fun deleteLibAnime(track: DomainAnimeTrack) {
-        return withIOContext {
-            val query = """
-            |mutation DeleteAnime(${'$'}listId: Int) {
-                |DeleteMediaListEntry(id: ${'$'}listId) {
-                    |deleted
-                |}
-            |}
-            |
-            """.trimMargin()
-            val payload = buildJsonObject {
-                put("query", query)
-                putJsonObject("variables") {
-                    put("listId", track.libraryId)
+        val libraryId = track.libraryId
+        requireNotNull(libraryId) { "AniList cannot delete track with null library_id" }
+
+        graphQlClient
+            .mutation(
+                AniListDeleteMangaMutation(library_id = libraryId.toInt()),
+            )
+            .execute()
+            .dataOrElse(
+                errorLog = "AniList: Failed to delete anime",
+                default = { null },
+            ) {
+                it.DeleteMediaListEntry?.deleted?.let { deleted ->
+                    if (deleted) {
+                        logcat { "AniList: Deleted anime ${track.libraryId} successfully" }
+                    }
                 }
             }
-            authClient.newCall(POST(API_URL, body = payload.toString().toRequestBody(jsonMime)))
-                .awaitSuccess()
-        }
+            ?: throw Exception("Failed to delete anime")
     }
 
     suspend fun deleteMediaListEntry(entryId: Long): Result<Unit> = runCatching {
@@ -331,129 +306,35 @@ class AnilistApi(val client: OkHttpClient, val interceptor: AnilistInterceptor) 
         }
     }
     suspend fun search(search: String): List<MangaTrackSearch> {
-        return withIOContext {
-            val query = $$"""
-            |query Search($query: String) {
-                |Page (perPage: 50) {
-                    |media(search: $query, type: MANGA, format_not_in: [NOVEL]) {
-                        |id
-                        |staff {
-                            |edges {
-                                |role
-                                |id
-                                |node {
-                                    |name {
-                                        |full
-                                        |userPreferred
-                                        |native
-                                    |}
-                                |}
-                            |}
-                        |}
-                        |title {
-                            |english
-                            |romaji
-                            |native
-                            |userPreferred
-                        |}
-                        |coverImage {
-                            |large
-                        |}
-                        |format
-                        |countryOfOrigin
-                        |status
-                        |chapters
-                        |description
-                        |startDate {
-                            |year
-                            |month
-                            |day
-                        |}
-                        |averageScore
-                    |}
-                |}
-            |}
-            |
-            """.trimMargin()
-            val payload = buildJsonObject {
-                put("query", query)
-                putJsonObject("variables") {
-                    put("query", search)
-                }
+        return graphQlClient
+            .query(
+                AniListSearchMangaQuery(search = search),
+            )
+            .execute()
+            .dataOrElse(
+                errorLog = "AniList: Search failed",
+                default = { emptyList() },
+            ) {
+                it.Page?.media
+                    ?.mapNotNull { alManga -> alManga?.toTrackSearch(trackerId) }
+                    ?: emptyList()
             }
-            with(json) {
-                authClient.newCall(
-                    POST(
-                        API_URL,
-                        body = payload.toString().toRequestBody(jsonMime),
-                    ),
-                )
-                    .awaitSuccess()
-                    .parseAs<ALSearchResult>()
-                    .data.page.media
-                    .map { it.toALManga().toTrack() }
-            }
-        }
     }
 
     suspend fun searchAnime(search: String): List<AnimeTrackSearch> {
-        return withIOContext {
-            val query = """
-            |query Search(${'$'}query: String) {
-                |Page (perPage: 50) {
-                    |media(search: ${'$'}query, type: ANIME) {
-                        |id
-                        |studios {
-                            |edges {
-                                |isMain
-                                |node {
-                                    |name
-                                |}
-                            |}
-                        |}
-                        |title {
-                            |english
-                            |romaji
-                            |native
-                            |userPreferred
-                        |}
-                        |coverImage {
-                            |large
-                        |}
-                        |format
-                        |status
-                        |episodes
-                        |description
-                        |startDate {
-                            |year
-                            |month
-                            |day
-                        |}
-                        |averageScore
-                    |}
-                |}
-            |}
-            |
-            """.trimMargin()
-            val payload = buildJsonObject {
-                put("query", query)
-                putJsonObject("variables") {
-                    put("query", search)
-                }
+        return graphQlClient
+            .query(
+                AniListSearchAnimeQuery(search = search),
+            )
+            .execute()
+            .dataOrElse(
+                errorLog = "AniList: Search anime failed",
+                default = { emptyList() },
+            ) {
+                it.Page?.media
+                    ?.mapNotNull { alAnime -> alAnime?.toTrackSearch(trackerId) }
+                    ?: emptyList()
             }
-            with(json) {
-                authClient.newCall(
-                    POST(
-                        API_URL,
-                        body = payload.toString().toRequestBody(jsonMime),
-                    ),
-                )
-                    .awaitSuccess()
-                    .parseAs<ALSearchResult>()
-                    .data.page.media
-                    .map { it.toALAnime().toTrack() }
-            }
-        }
     }
 
     suspend fun getTrendingAnime(page: Int): List<ALSearchItem> {
@@ -625,80 +506,37 @@ class AnilistApi(val client: OkHttpClient, val interceptor: AnilistInterceptor) 
     }
 
     suspend fun getAnimeDetails(id: Int): AnimeTrackSearch? {
-        return withIOContext {
-            val query = $$"""
-            |query Search($anime_id: Int) {
-                |Page (perPage: 1) {
-                    |media(id: $anime_id, type: ANIME) {
-                        |id
-                        |staff {
-                            |edges {
-                                |role
-                                |id
-                                |node {
-                                    |name {
-                                        |full
-                                        |userPreferred
-                                        |native
-                                    |}
-                                |}
-                            |}
-                        |}
-                        |characters {
-                            |edges {
-                                |isMain
-                                |node {
-                                    |name
-                                |}
-                            |}
-                        |}
-                        |title {
-                            |english
-                            |romaji
-                            |native
-                            |userPreferred
-                        |}
-                        |coverImage {
-                            |large
-                        |}
-                        |format
-                        |status
-                        |episodes
-                        |description
-                        |startDate {
-                            |year
-                            |month
-                            |day
-                        |}
-                        |averageScore
-                    |}
-                |}
-            |}
-            |
-            """.trimMargin()
-
-            val payload = buildJsonObject {
-                put("query", query)
-                putJsonObject("variables") {
-                    put("anime_id", id)
-                }
+        return graphQlClient
+            .query(
+                AniListGetAnimeDetailsQuery(anime_id = id),
+            )
+            .execute()
+            .dataOrElse(
+                errorLog = "AniList: Failed to get anime details",
+                default = { null },
+            ) {
+                it.Page?.media
+                    ?.firstOrNull()
+                    ?.toTrackSearch(trackerId)
             }
+    }
 
-            with(json) {
-                authClient.newCall(
-                    POST(
-                        API_URL,
-                        body = payload.toString().toRequestBody(jsonMime),
-                    ),
-                )
-                    .awaitSuccess()
-                    .parseAs<ALSearchResult>()
-                    .data.page.media
-                    .firstOrNull()
-                    ?.toALAnime()
-                    ?.toTrack()
+    /** AniList `countryOfOrigin` (ISO 3166-1, e.g. `JP`) of the anime with the given AniList id. */
+    suspend fun getAnimeCountryOfOrigin(id: Long): String? {
+        return graphQlClient
+            .query(
+                AniListGetAnimeDetailsQuery(anime_id = id.toInt()),
+            )
+            .execute()
+            .dataOrElse(
+                errorLog = "AniList: Failed to get anime country of origin",
+                default = { null },
+            ) {
+                it.Page?.media
+                    ?.firstOrNull()
+                    ?.animeFragment
+                    ?.countryOfOrigin
             }
-        }
     }
 
     suspend fun getMangaDetails(id: Int): MangaTrackSearch? {
@@ -771,470 +609,152 @@ class AnilistApi(val client: OkHttpClient, val interceptor: AnilistInterceptor) 
     }
 
     suspend fun getPopularAnime(): List<AnimeTrackSearch> {
-        return withIOContext {
-            val query = """
-            query PopularAnime {
-                Page (perPage: 15) {
-                    media(sort: TRENDING_DESC, type: ANIME, isAdult: false) {
-                        id
-                        title {
-                            english
-                            romaji
-                            native
-                            userPreferred
-                        }
-                        coverImage {
-                            large
-                        }
-                        format
-                        status
-                        episodes
-                        description
-                        averageScore
-                        startDate {
-                            year
-                            month
-                            day
-                        }
-                    }
-                }
+        return graphQlClient
+            .query(
+                AniListGetPopularAnimeQuery(),
+            )
+            .execute()
+            .dataOrElse(
+                errorLog = "AniList: Failed to get popular anime",
+                default = { emptyList() },
+            ) {
+                it.Page?.media
+                    ?.mapNotNull { item -> item?.toTrackSearch(trackerId) }
+                    ?: emptyList()
             }
-            """.trimIndent()
-            val payload = buildJsonObject {
-                put("query", query)
-            }
-            with(json) {
-                publicClient.newCall(
-                    POST(
-                        API_URL,
-                        body = payload.toString().toRequestBody(jsonMime),
-                    ),
-                )
-                    .awaitSuccess()
-                    .parseAs<ALSearchResult>()
-                    .data.page.media
-                    .map { item ->
-                        AnimeTrackSearch.create(TrackerManager.ANILIST).apply {
-                            remote_id = item.id
-                            title = item.title.preferred
-                            total_episodes = item.episodes ?: 0
-                            cover_url = item.coverImage.large
-                            summary = item.description?.htmlDecode() ?: ""
-                            score = (item.averageScore ?: 0).toDouble()
-                            tracking_url = AnilistApi.animeUrl(remote_id)
-                            publishing_status = item.status ?: ""
-                            publishing_type = item.format?.replace("_", "-") ?: ""
-                        }
-                    }
-            }
-        }
     }
 
     suspend fun getPopularManga(): List<MangaTrackSearch> {
-        return withIOContext {
-            val query = """
-            query PopularManga {
-                Page (perPage: 15) {
-                    media(sort: TRENDING_DESC, type: MANGA, format_not_in: [NOVEL], isAdult: false) {
-                        id
-                        title {
-                            english
-                            romaji
-                            native
-                            userPreferred
-                        }
-                        coverImage {
-                            large
-                        }
-                        format
-                        status
-                        chapters
-                        description
-                        averageScore
-                        startDate {
-                            year
-                            month
-                            day
-                        }
-                    }
-                }
+        return graphQlClient
+            .query(
+                AniListGetPopularMangaQuery(),
+            )
+            .execute()
+            .dataOrElse(
+                errorLog = "AniList: Failed to get popular manga",
+                default = { emptyList() },
+            ) {
+                it.Page?.media
+                    ?.mapNotNull { item -> item?.toTrackSearch(trackerId) }
+                    ?: emptyList()
             }
-            """.trimIndent()
-            val payload = buildJsonObject {
-                put("query", query)
-            }
-            with(json) {
-                publicClient.newCall(
-                    POST(
-                        API_URL,
-                        body = payload.toString().toRequestBody(jsonMime),
-                    ),
-                )
-                    .awaitSuccess()
-                    .parseAs<ALSearchResult>()
-                    .data.page.media
-                    .map { item ->
-                        MangaTrackSearch.create(TrackerManager.ANILIST).apply {
-                            remote_id = item.id
-                            title = item.title.preferred
-                            total_chapters = item.chapters ?: 0
-                            cover_url = item.coverImage.large
-                            summary = item.description?.htmlDecode() ?: ""
-                            score = (item.averageScore ?: 0).toDouble()
-                            tracking_url = AnilistApi.mangaUrl(remote_id)
-                            publishing_status = item.status ?: ""
-                            publishing_type = item.format?.replace("_", "-") ?: ""
-                        }
-                    }
-            }
-        }
     }
 
-    suspend fun findLibManga(track: MangaTrack, userid: Int): MangaTrack? {
-        return withIOContext {
-            val query = $$"""
-            |query ($id: Int!, $manga_id: Int!) {
-                |Page {
-                    |mediaList(userId: $id, type: MANGA, mediaId: $manga_id) {
-                        |id
-                        |status
-                        |scoreRaw: score(format: POINT_100)
-                        |progress
-                        |private
-                        |startedAt {
-                            |year
-                            |month
-                            |day
-                        |}
-                        |completedAt {
-                            |year
-                            |month
-                            |day
-                        |}
-                        |media {
-                            |id
-                            |title {
-                                |english
-                                |romaji
-                                |native
-                                |userPreferred
-                            |}
-                            |coverImage {
-                                |large
-                            |}
-                            |format
-                            |status
-                            |chapters
-                            |description
-                            |startDate {
-                                |year
-                                |month
-                                |day
-                            |}
-                            |staff {
-                                |edges {
-                                    |role
-                                    |id
-                                    |node {
-                                        |name {
-                                            |full
-                                            |userPreferred
-                                            |native
-                                        |}
-                                    |}
-                                |}
-                            |}
-                        |}
-                    |}
-                |}
-            |}
-            |
-            """.trimMargin()
-            val payload = buildJsonObject {
-                put("query", query)
-                putJsonObject("variables") {
-                    put("id", userid)
-                    put("manga_id", track.remote_id)
-                }
+    suspend fun findLibManga(track: MangaTrack, userId: Int): MangaTrack? {
+        return graphQlClient
+            .query(
+                AniListGetLibMangaQuery(
+                    user_id = userId,
+                    manga_id = track.remote_id.toInt(),
+                ),
+            )
+            .execute()
+            .dataOrElse(
+                errorLog = "AniList: Failed to find manga in library",
+                default = { null },
+            ) {
+                it.Page?.mediaList
+                    ?.firstOrNull()
+                    ?.toTrack(trackerId)
             }
-            with(json) {
-                authClient.newCall(
-                    POST(
-                        API_URL,
-                        body = payload.toString().toRequestBody(jsonMime),
-                    ),
-                )
-                    .awaitSuccess()
-                    .parseAs<ALUserListEntryQueryResult>()
-                    .data.page.mediaList
-                    .map { it.toALUserManga() }
-                    .firstOrNull()
-                    ?.toTrack()
-            }
-        }
     }
 
     suspend fun findLibAnime(track: AnimeTrack, userid: Int): AnimeTrack? {
-        return withIOContext {
-            val query = """
-            |query (${'$'}id: Int!, ${'$'}anime_id: Int!) {
-                |Page {
-                    |mediaList(userId: ${'$'}id, type: ANIME, mediaId: ${'$'}anime_id) {
-                        |id
-                        |status
-                        |scoreRaw: score(format: POINT_100)
-                        |progress
-                        |private
-                        |startedAt {
-                            |year
-                            |month
-                            |day
-                        |}
-                        |completedAt {
-                            |year
-                            |month
-                            |day
-                        |}
-                        |media {
-                            |id
-                            |title {
-                                |english
-                                |romaji
-                                |native
-                                |userPreferred
-                            |}
-                            |coverImage {
-                                |large
-                            |}
-                            |format
-                            |status
-                            |episodes
-                            |description
-                            |startDate {
-                                |year
-                                |month
-                                |day
-                            |}
-                            |studios {
-                                |edges {
-                                    |isMain
-                                    |node {
-                                        |name
-                                    |}
-                                |}
-                            |}
-                        |}
-                    |}
-                |}
-            |}
-            |
-            """.trimMargin()
-            val payload = buildJsonObject {
-                put("query", query)
-                putJsonObject("variables") {
-                    put("id", userid)
-                    put("anime_id", track.remote_id)
-                }
+        return graphQlClient
+            .query(
+                AniListGetLibAnimeQuery(
+                    user_id = userid,
+                    anime_id = track.remote_id.toInt(),
+                ),
+            )
+            .execute()
+            .dataOrElse(
+                errorLog = "AniList: Failed to find anime in library",
+                default = { null },
+            ) {
+                it.Page?.mediaList
+                    ?.firstOrNull()
+                    ?.toTrack(trackerId)
             }
-            with(json) {
-                authClient.newCall(
-                    POST(
-                        API_URL,
-                        body = payload.toString().toRequestBody(jsonMime),
-                    ),
-                )
-                    .awaitSuccess()
-                    .parseAs<ALUserListEntryQueryResult>()
-                    .data.page.mediaList
-                    .map { it.toALUserAnime() }
-                    .firstOrNull()
-                    ?.toTrack()
-            }
-        }
     }
 
-    suspend fun getLibManga(track: MangaTrack, userId: Int): MangaTrack {
-        return findLibManga(track, userId) ?: throw Exception("Could not find manga")
-    }
+    suspend fun getLibAnime(track: AnimeTrack, userId: Int): AnimeTrack =
+        findLibAnime(track, userId) ?: throw Exception("Could not find anime")
 
-    suspend fun getLibAnime(track: AnimeTrack, userId: Int): AnimeTrack {
-        return findLibAnime(track, userId) ?: throw Exception("Could not find anime")
-    }
-
-    fun createOAuth(token: String): ALOAuth {
-        return ALOAuth(token, "Bearer", System.currentTimeMillis() + 31536000000, 31536000000)
-    }
-
-    suspend fun getCurrentUser(): ALUserViewerData {
-        return withIOContext {
-            val query = """
-            |query User {
-                |Viewer {
-                    |id
-                    |name
-                    |mediaListOptions {
-                        |scoreFormat
-                    |}
-                |}
-            |}
-            |
-            """.trimMargin()
-            val payload = buildJsonObject {
-                put("query", query)
+    suspend fun getCurrentUser(): ALUser {
+        return graphQlClient
+            .query(AniListGetCurrentUserQuery())
+            .execute()
+            .dataOrElse(
+                errorLog = "AniList: Failed to get current user",
+                default = { null },
+            ) {
+                it.Viewer?.toALUser()
             }
-            with(json) {
-                authClient.newCall(
-                    POST(
-                        API_URL,
-                        body = payload.toString().toRequestBody(jsonMime),
-                    ),
-                )
-                    .awaitSuccess()
-                    .parseAs<ALCurrentUserResult>()
-                    .data.viewer
-            }
-        }
+            ?: throw Exception("Failed to get AniList user data")
     }
 
     suspend fun getAnimeMetadata(track: DomainAnimeTrack): TrackAnimeMetadata {
-        return withIOContext {
-            val query = """
-            |query (${'$'}animeid: Int!) {
-                |Media (id: ${'$'}animeid) {
-                    |id
-                    |title {
-                        |english
-                        |romaji
-                        |native
-                        |userPreferred
-                    |}
-                    |coverImage {
-                        |large
-                    |}
-                    |description
-                    |studios {
-                        |edges {
-                           |isMain
-                           |node {
-                             |name
-                           |}
-                        |}
-                    |}
-                    |staff {
-                        |edges {
-                            |role
-                            |node {
-                                |name {
-                                    |userPreferred
-                                |}
-                            |}
-                        |}
-                    |}
-                |}
-            |}
-            |
-            """.trimMargin()
-            val payload = buildJsonObject {
-                put("query", query)
-                putJsonObject("variables") {
-                    put("animeid", track.remoteId)
-                }
-            }
-            with(json) {
-                authClient.newCall(
-                    POST(
-                        API_URL,
-                        body = payload.toString().toRequestBody(jsonMime),
-                    ),
+        return graphQlClient
+            .query(
+                AniListGetAnimeMetadataQuery(anime_id = track.remoteId.toInt()),
+            )
+            .execute()
+            .dataOrElse(
+                errorLog = "AniList: Failed to get anime metadata",
+                default = { null },
+            ) {
+                val media = it.Media ?: return@dataOrElse null
+                TrackAnimeMetadata(
+                    remoteId = media.id.toLong(),
+                    title = media.title?.userPreferred ?: "",
+                    thumbnailUrl = media.coverImage?.large ?: "",
+                    description = media.description?.htmlDecode()?.ifEmpty { null },
+                    authors = media.staff?.edges
+                        ?.filter { it?.role == "Original Creator" }
+                        ?.mapNotNull { it?.node?.name?.userPreferred }
+                        ?.joinToString(", ")
+                        ?.ifEmpty { null },
+                    artists = media.studios?.edges
+                        ?.filter { it?.isMain == true }
+                        ?.mapNotNull { it?.node?.name }
+                        ?.takeIf { it.isNotEmpty() }
+                        ?.joinToString(", ")
+                        ?: media.studios?.edges?.mapNotNull { it?.node?.name }?.joinToString(", ") ?: "",
                 )
-                    .awaitSuccess()
-                    .parseAs<ALAnimeMetadata>()
-                    .let { it ->
-                        val media = it.data.media
-                        TrackAnimeMetadata(
-                            remoteId = media.id,
-                            title = media.title.preferred,
-                            thumbnailUrl = media.coverImage.large,
-                            description = media.description?.htmlDecode()?.ifEmpty { null },
-                            authors = media.staff.edges
-                                .filter { it.role == "Original Creator" }
-                                .joinToString(", ") { it.node.name.userPreferred }
-                                .ifEmpty { null },
-                            artists = media.studios.edges
-                                .filter { it.isMain }
-                                .takeIf { it.isNotEmpty() }
-                                ?.joinToString(", ") { it.node.name }
-                                ?: media.studios.edges.joinToString(", ") { it.node.name },
-                        )
-                    }
             }
-        }
+            ?: throw Exception("Failed to get anime metadata")
     }
 
     suspend fun getMangaMetadata(track: DomainMangaTrack): TrackMangaMetadata {
-        return withIOContext {
-            val query = """
-            |query (${'$'}mangaId: Int!) {
-                |Media (id: ${'$'}mangaId) {
-                    |id
-                    |title {
-                        |english
-                        |romaji
-                        |native
-                        |userPreferred
-                    |}
-                    |coverImage {
-                        |large
-                    |}
-                    |description
-                    |staff {
-                        |edges {
-                            |role
-                            |node {
-                                |name {
-                                    |userPreferred
-                                |}
-                            |}
-                        |}
-                    |}
-                |}
-            |}
-            |
-            """.trimMargin()
-            val payload = buildJsonObject {
-                put("query", query)
-                putJsonObject("variables") {
-                    put("mangaId", track.remoteId)
-                }
-            }
-            with(json) {
-                authClient.newCall(
-                    POST(
-                        API_URL,
-                        body = payload.toString().toRequestBody(jsonMime),
-                    ),
+        return graphQlClient
+            .query(
+                AniListGetMangaMetadataQuery(manga_id = track.remoteId.toInt()),
+            )
+            .execute()
+            .dataOrElse(
+                errorLog = "AniList: Failed to get manga metadata",
+                default = { null },
+            ) {
+                val media = it.Media ?: return@dataOrElse null
+                TrackMangaMetadata(
+                    remoteId = media.id.toLong(),
+                    title = media.title?.userPreferred ?: "",
+                    thumbnailUrl = media.coverImage?.large ?: "",
+                    description = media.description?.htmlDecode()?.ifEmpty { null },
+                    authors = media.staff?.edges
+                        ?.filter { it?.role == "Story" || it?.role == "Story & Art" }
+                        ?.mapNotNull { it?.node?.name?.userPreferred }
+                        ?.joinToString(", ")
+                        ?.ifEmpty { null },
+                    artists = media.staff?.edges
+                        ?.filter { it?.role == "Art" || it?.role == "Story & Art" }
+                        ?.mapNotNull { it?.node?.name?.userPreferred }
+                        ?.joinToString(", ")
+                        ?.ifEmpty { null },
                 )
-                    .awaitSuccess()
-                    .parseAs<ALMangaMetadata>()
-                    .let { it ->
-                        val media = it.data.media
-                        TrackMangaMetadata(
-                            remoteId = media.id,
-                            title = media.title.preferred,
-                            thumbnailUrl = media.coverImage.large,
-                            description = media.description?.htmlDecode()?.ifEmpty { null },
-                            authors = media.staff.edges
-                                .filter { it.role == "Story" || it.role == "Story & Art" }
-                                .joinToString(", ") { it.node.name.userPreferred.toString() }
-                                .ifEmpty { null },
-                            artists = media.staff.edges
-                                .filter { it.role == "Art" || it.role == "Story & Art" }
-                                .joinToString(", ") { it.node.name.userPreferred.toString() }
-                                .ifEmpty { null },
-                        )
-                    }
             }
-        }
+            ?: throw Exception("Failed to get manga metadata")
     }
 
     /**
@@ -1244,124 +764,62 @@ class AnilistApi(val client: OkHttpClient, val interceptor: AnilistInterceptor) 
     suspend fun fetchCastByTitle(title: String?): List<Credit>? {
         if (title.isNullOrBlank()) return null
 
-        return withIOContext {
-            try {
-                val query = """
-                |query SearchCast(${'$'}query: String) {
-                    |Page (perPage: 10) {
-                        |media(search: ${'$'}query, type: ANIME) {
-                            |id
-                            |characters {
-                                |edges {
-                                    |role
-                                    |node {
-                                        |name { userPreferred }
-                                        |image { large medium }
-                                    |}
-                                    |voiceActors {
-                                        |name { userPreferred }
-                                        |language
-                                        |image { large medium }
-                                    |}
-                                |}
-                            |}
-                            |staff {
-                                |edges {
-                                    |role
-                                    |node { name { userPreferred } image { large medium } }
-                                |}
-                            |}
-                        |}
-                    |}
-                |}
-                |
-                """.trimMargin()
-
-                val payload = buildJsonObject {
-                    put("query", query)
-                    putJsonObject("variables") {
-                        put("query", title)
-                    }
-                }
-
+        return graphQlClient
+            .query(
+                AniListSearchCastQuery(query = title),
+            )
+            .execute()
+            .dataOrElse(
+                errorLog = "AniList: Failed to fetch cast",
+                default = { null },
+            ) {
+                val first = it.Page?.media?.firstOrNull() ?: return@dataOrElse null
                 val credits = mutableListOf<Credit>()
-                try {
-                    val search = client.newCall(
-                        POST(API_URL, body = payload.toString().toRequestBody(jsonMime)),
-                    ).execute()
-                    val bodyStr = search.body.string()
-                    // Use kotlinx.serialization Json object parsing
-                    val parsed = json.parseToJsonElement(bodyStr).jsonObject
-                    val page = parsed["data"]?.jsonObject?.get("Page")?.jsonObject
-                    val mediaArr = page?.get("media")?.jsonArray ?: return@withIOContext null
-                    if (mediaArr.isEmpty()) return@withIOContext null
-                    val first = mediaArr[0].jsonObject
 
-                    // Parse characters
-                    val characters = first["characters"]?.jsonObject
-                        ?.get("edges")?.jsonArray
-                    characters?.forEach { edgeEl ->
-                        val edge = edgeEl.jsonObject
-                        val node = edge["node"]?.jsonObject
-                        val charName = node?.get("name")?.jsonObject
-                            ?.get("userPreferred")?.toString()?.trim('"')
-                        val charImage = node?.get("image")?.jsonObject
-                            ?.get("large")?.toString()?.trim('"')
-                        val vas = edge["voiceActors"]?.jsonArray
-                        val vaNames = mutableListOf<String>()
-                        var vaImage: String? = null
-                        vas?.forEach { vaEl ->
-                            val va = vaEl.jsonObject
-                            val vaName = va["name"]?.jsonObject?.get("userPreferred")?.toString()?.trim('"')
-                            val vaLang = va["language"]?.toString()?.trim('"')
-                            if (!vaName.isNullOrBlank()) {
-                                vaNames.add(if (!vaLang.isNullOrBlank()) "$vaName ($vaLang)" else vaName)
-                            }
-                            if (vaImage == null) {
-                                vaImage = va["image"]?.jsonObject?.get("large")?.toString()?.trim('"')
-                            }
+                first.characters?.edges?.forEach { edge ->
+                    val charName = edge?.node?.name?.userPreferred
+                    val charImage = edge?.node?.image?.large
+                    val vaNames = mutableListOf<String>()
+                    var vaImage: String? = null
+                    edge?.voiceActors?.forEach { va ->
+                        val vaName = va?.name?.userPreferred
+                        val vaLang = va?.languageV2
+                        if (!vaName.isNullOrBlank()) {
+                            vaNames.add(if (!vaLang.isNullOrBlank()) "$vaName ($vaLang)" else vaName)
                         }
-                        val roleText = vaNames.joinToString(", ")
-                        var finalImage: String? = charImage ?: vaImage
-                        if (!finalImage.isNullOrBlank() && finalImage.startsWith("//")) {
-                            finalImage = "https:$finalImage"
-                        }
-                        if (!charName.isNullOrBlank()) {
-                            credits.add(
-                                Credit(
-                                    name = charName,
-                                    role = roleText.ifBlank { null },
-                                    character = charName,
-                                    image_url = finalImage,
-                                ),
-                            )
+                        if (vaImage == null) {
+                            vaImage = va?.image?.large
                         }
                     }
-
-                    // Parse staff
-                    val staff = first["staff"]?.jsonObject?.get("edges")?.jsonArray
-                    staff?.forEach { stEl ->
-                        val sedge = stEl.jsonObject
-                        val srole = sedge["role"]?.toString()?.trim('"')
-                        val snode = sedge["node"]?.jsonObject
-                        val sname = snode?.get(
-                            "name",
-                        )?.jsonObject?.get("userPreferred")?.toString()?.trim('"')
-                        var sImage = snode?.get("image")?.jsonObject?.get("large")?.toString()?.trim('"')
-                        if (!sImage.isNullOrBlank() && sImage.startsWith("//")) sImage = "https:$sImage"
-                        if (!sname.isNullOrBlank()) {
-                            credits.add(Credit(name = sname, role = srole, image_url = sImage))
-                        }
+                    val roleText = vaNames.joinToString(", ")
+                    var finalImage = charImage ?: vaImage
+                    if (!finalImage.isNullOrBlank() && finalImage.startsWith("//")) {
+                        finalImage = "https:$finalImage"
                     }
-
-                    credits.ifEmpty { null }
-                } catch (_: Exception) {
-                    null
+                    if (!charName.isNullOrBlank()) {
+                        credits.add(
+                            Credit(
+                                name = charName,
+                                role = roleText.ifBlank { null },
+                                character = charName,
+                                image_url = finalImage,
+                            ),
+                        )
+                    }
                 }
-            } catch (_: Exception) {
-                null
+
+                first.staff?.edges?.forEach { sedge ->
+                    val srole = sedge?.role
+                    val sname = sedge?.node?.name?.userPreferred
+                    var sImage = sedge?.node?.image?.large
+                    if (!sImage.isNullOrBlank() && sImage.startsWith("//")) sImage = "https:$sImage"
+                    if (!sname.isNullOrBlank()) {
+                        credits.add(Credit(name = sname, role = srole, image_url = sImage))
+                    }
+                }
+
+                credits.ifEmpty { null }
             }
-        }
     }
 
     suspend fun getProfileStats(userId: Int): ALUserStats {
@@ -2258,11 +1716,11 @@ class AnilistApi(val client: OkHttpClient, val interceptor: AnilistInterceptor) 
         }
 
         val dateTime = Instant.fromEpochMilliseconds(dateValue).toLocalDateTime(TimeZone.currentSystemDefault())
-        return buildJsonObject {
-            put("year", dateTime.year)
-            put("month", dateTime.month.number)
-            put("day", dateTime.day)
-        }
+        return FuzzyDateInput(
+            year = Optional.present(dateTime.year),
+            month = Optional.present(dateTime.month.number),
+            day = Optional.present(dateTime.day),
+        )
     }
 
     companion object {

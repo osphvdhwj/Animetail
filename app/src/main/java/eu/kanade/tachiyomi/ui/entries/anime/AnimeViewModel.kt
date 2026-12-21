@@ -7,6 +7,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.toMutableStateList
 import androidx.lifecycle.Lifecycle
@@ -66,12 +67,16 @@ import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
 import eu.kanade.tachiyomi.data.torrent.service.TorrentServerService
 import eu.kanade.tachiyomi.data.track.EnhancedAnimeTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
+import eu.kanade.tachiyomi.extension.anime.AnimeExtensionManager
 import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.source.anime.isSourceForTorrents
 import eu.kanade.tachiyomi.ui.entries.anime.RelatedAnime.Companion.isLoading
 import eu.kanade.tachiyomi.ui.entries.anime.RelatedAnime.Companion.removeDuplicates
 import eu.kanade.tachiyomi.ui.entries.anime.RelatedAnime.Companion.sorted
 import eu.kanade.tachiyomi.ui.entries.anime.track.AnimeTrackItem
+import eu.kanade.tachiyomi.ui.player.cache.VideoCacheProxy
+import eu.kanade.tachiyomi.ui.player.settings.AdvancedPlayerPreferences
+import eu.kanade.tachiyomi.ui.player.settings.AudioPreferences
 import eu.kanade.tachiyomi.ui.player.settings.GesturePreferences
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import eu.kanade.tachiyomi.util.AniChartApi
@@ -159,7 +164,9 @@ class AnimeViewModel(
     private val basePreferences: BasePreferences,
     @Assisted private val animeId: Long,
     @Assisted private val isFromSource: Boolean,
+    private val basePreferences: BasePreferences,
     private val downloadPreferences: DownloadPreferences,
+    private val extensionManager: AnimeExtensionManager,
     private val libraryPreferences: LibraryPreferences,
     private val trackPreferences: TrackPreferences,
     internal val playerPreferences: PlayerPreferences,
@@ -205,6 +212,11 @@ class AnimeViewModel(
     private val updateAnimeFromRemote: UpdateAnimeFromRemote,
     private val torrentServerUtils: TorrentServerUtils,
     internal val setAnimeViewerFlags: SetAnimeViewerFlags,
+    private val getAnimeAudioLanguage: GetAnimeAudioLanguage,
+    private val setAnimeAudioLanguage: SetAnimeAudioLanguage,
+    private val setAnimeAutoDownload: SetAnimeAutoDownload,
+    internal val audioPreferences: AudioPreferences,
+    internal val advancedPlayerPreferences: AdvancedPlayerPreferences,
     // AM (FILE_SIZE) -->
     private val storagePreferences: StoragePreferences,
     // <-- AM (FILE_SIZE)
@@ -255,7 +267,11 @@ class AnimeViewModel(
         LibraryPreferences.ENTRY_OUTSIDE_RELEASE_PERIOD in libraryPreferences.autoUpdateMangaRestrictions.get()
 
     private val selectedPositions: Array<Int> = arrayOf(-1, -1) // first and last selected index in list
-    private val selectedEpisodeIds: HashSet<Long> = HashSet()
+    private val selectedEpisodeIds: LinkedHashSet<Long> = LinkedHashSet()
+
+    // Declared before init: observeDownloads() is called from init and its collectors run on
+    // another thread, so they can write to it before the rest of the constructor has run.
+    private val downloadProgress = mutableStateMapOf<Long, Int>()
 
     internal var isFromChangeCategory: Boolean = false
 
@@ -297,8 +313,10 @@ class AnimeViewModel(
                 getAnimeAndEpisodesAndSeasons.subscribe(animeId).distinctUntilChanged(),
                 downloadCache.changes,
                 downloadManager.queueState,
-            ) { animeAndEpisodesAndSeasons, _, _ -> animeAndEpisodesAndSeasons }
-                .collectLatest { (anime, episodes, seasons) ->
+                basePreferences.downloadedOnly.changes(),
+            ) { animeAndEpisodesAndSeasons, _, _, downloadedOnly -> animeAndEpisodesAndSeasons to downloadedOnly }
+                .collectLatest { (animeAndEpisodesAndSeasons, downloadedOnly) ->
+                    val (anime, episodes, seasons) = animeAndEpisodesAndSeasons
                     // Preserve any cast we previously fetched and cached in memory so the UI
                     // doesn't flash when the DB flow emits an anime without cast.
                     val animeWithCast = anime.copy(
@@ -309,6 +327,7 @@ class AnimeViewModel(
                             anime = animeWithCast,
                             episodes = episodes.toEpisodeListItems(animeWithCast),
                             seasons = seasons.toAnimeSeasonItems(),
+                            downloadedOnly = downloadedOnly,
                         )
                     }
                 }
@@ -345,9 +364,9 @@ class AnimeViewModel(
 
             val animeSource = sourceManager.getOrStub(anime.source)
             // --> (Torrent)
-            if (animeSource.isSourceForTorrents()) {
-                TorrentServerService.start()
-                TorrentServerService.wait(10)
+            if (animeSource.isSourceForTorrents(extensionManager)) {
+                TorrentServerService.start(context)
+                TorrentServerService.wait(context, 10)
                 torrentServerUtils.setTrackersList()
             }
             // <-- (Torrent)
@@ -367,6 +386,7 @@ class AnimeViewModel(
                     downloadedOnly = basePreferences.downloadedOnly.get(),
                     isRefreshingData = needRefreshInfo || needRefreshEpisode || needRefreshSeason,
                     dialog = null,
+                    downloadedOnly = basePreferences.downloadedOnly.get(),
                 )
             }
             // Start observe tracking since it only needs animeId
@@ -441,35 +461,37 @@ class AnimeViewModel(
         }
 
         try {
-            withUIContext {
-                when (state.anime.fetchType) {
-                    FetchType.Episodes -> {
-                        val update = updateAnimeFromRemote.awaitEpisodesUpdate(
-                            source = state.source,
-                            anime = state.anime,
-                            fetchDetails = fetchDetails,
-                            fetchEpisodes = fetchEpisodes,
-                            manualFetch = manualFetch,
-                        )
-                            .getOrThrow()
+            when (state.anime.fetchType) {
+                FetchType.Episodes -> {
+                    val update = updateAnimeFromRemote.awaitEpisodesUpdate(
+                        source = state.source,
+                        anime = state.anime,
+                        fetchDetails = fetchDetails,
+                        fetchEpisodes = fetchEpisodes,
+                        manualFetch = manualFetch,
+                    )
+                        .getOrThrow()
 
+                    withUIContext {
                         update.anime.cast?.let { castCache[state.anime.id] = it }
 
                         if (manualFetch) {
                             downloadNewEpisodes(update.newEpisodes)
                         }
                     }
+                }
 
-                    FetchType.Seasons -> {
-                        val update = updateAnimeFromRemote.awaitSeasonsUpdate(
-                            source = state.source,
-                            anime = state.anime,
-                            fetchDetails = fetchDetails,
-                            fetchSeasons = fetchSeasons,
-                            manualFetch = manualFetch,
-                        )
-                            .getOrThrow()
+                FetchType.Seasons -> {
+                    val update = updateAnimeFromRemote.awaitSeasonsUpdate(
+                        source = state.source,
+                        anime = state.anime,
+                        fetchDetails = fetchDetails,
+                        fetchSeasons = fetchSeasons,
+                        manualFetch = manualFetch,
+                    )
+                        .getOrThrow()
 
+                    withUIContext {
                         update.anime.cast?.let { castCache[state.anime.id] = it }
 
                         if (libraryPreferences.updateSeasonOnRefresh.get()) {
@@ -481,23 +503,24 @@ class AnimeViewModel(
         } catch (_: CancellationException) {
             // ignore
         } catch (e: Throwable) {
-            val message = when (e) {
-                is NoEpisodesException -> {
-                    context.stringResource(AYMR.strings.no_episodes_error)
-                }
+            withUIContext {
+                val message = when (e) {
+                    is NoEpisodesException -> {
+                        context.stringResource(AYMR.strings.no_episodes_error)
+                    }
 
-                is NoSeasonsException -> {
-                    context.stringResource(AYMR.strings.no_seasons_error)
-                }
+                    is NoSeasonsException -> {
+                        context.stringResource(AYMR.strings.no_seasons_error)
+                    }
 
-                else -> {
-                    logcat(LogPriority.ERROR, e)
-                    with(context) { e.formattedMessage }
+                    else -> {
+                        logcat(LogPriority.ERROR, e)
+                        e.message
+                    }
                 }
-            }
-
-            viewModelScope.launch {
-                snackbarHostState.showSnackbar(message = message)
+                if (!message.isNullOrBlank()) {
+                    snackbarHostState.showSnackbar(message = message)
+                }
             }
         }
     }
@@ -620,10 +643,7 @@ class AnimeViewModel(
             if (isFavorited) {
                 // Remove from library
                 if (updateAnime.awaitUpdateFavorite(anime.id, false)) {
-                    // Remove covers and update last modified in db
-                    if (anime.removeCovers(coverCache) != anime) {
-                        updateAnime.awaitUpdateCoverLastModified(anime.id)
-                    }
+                    anime.removeCovers(coverCache)
                     withUIContext { onRemoved() }
                 }
             } else {
@@ -701,12 +721,7 @@ class AnimeViewModel(
 
     fun setFetchInterval(anime: Anime, interval: Int) {
         viewModelScope.launchIO {
-            if (
-                updateAnime.awaitUpdateFetchInterval(
-                    // Custom intervals are negative
-                    anime.copy(fetchInterval = -interval),
-                )
-            ) {
+            if (updateAnime.awaitSetCustomFetchInterval(anime, interval)) {
                 val updatedAnime = animeRepository.getAnimeById(anime.id)
                 val updatedWithCast = updatedAnime.copy(cast = updatedAnime.cast ?: castCache[updatedAnime.id])
                 updateSuccessState { it.copy(anime = updatedWithCast) }
@@ -788,10 +803,14 @@ class AnimeViewModel(
 
     // Episodes list - start
 
+    fun getDownloadProgress(episodeId: Long): Int {
+        return downloadProgress[episodeId] ?: 0
+    }
+
     private fun observeDownloads() {
         viewModelScope.launchIO {
             downloadManager.statusFlow()
-                .filter { it.anime.id == successState?.anime?.id }
+                .filter { it.anime.id == animeId }
                 .catch { error -> logcat(LogPriority.ERROR, error) }
                 .collect {
                     withUIContext {
@@ -802,24 +821,28 @@ class AnimeViewModel(
 
         viewModelScope.launchIO {
             downloadManager.progressFlow()
-                .filter { it.anime.id == successState?.anime?.id }
+                .filter { it.anime.id == animeId }
                 .catch { error -> logcat(LogPriority.ERROR, error) }
                 .collect {
-                    withUIContext {
-                        updateDownloadState(it)
-                    }
+                    downloadProgress[it.episode.id] = it.progress
                 }
         }
     }
 
     private fun updateDownloadState(download: AnimeDownload) {
+        if (download.status == AnimeDownload.State.DOWNLOADING) {
+            downloadProgress[download.episode.id] = download.progress
+        } else {
+            downloadProgress.remove(download.episode.id)
+        }
         updateSuccessState { successState ->
             val modifiedIndex = successState.episodes.indexOfFirst { it.id == download.episode.id }
             if (modifiedIndex < 0) return@updateSuccessState successState
 
             val newEpisodes = successState.episodes.toMutableList().apply {
+                // The file size is measured again once the episode is downloaded (again)
                 val item = removeAt(modifiedIndex)
-                    .copy(downloadState = download.status, downloadProgress = download.progress)
+                    .copy(downloadState = download.status, fileSize = null)
                 add(modifiedIndex, item)
             }
             successState.copy(episodes = newEpisodes)
@@ -878,9 +901,9 @@ class AnimeViewModel(
     }
 
     private suspend fun startTorrentServer(source: AnimeSource?) {
-        if (isTorrentEnabled() && source.isSourceForTorrents()) {
-            TorrentServerService.start()
-            TorrentServerService.wait(10)
+        if (isTorrentEnabled() && source.isSourceForTorrents(extensionManager)) {
+            TorrentServerService.start(context)
+            TorrentServerService.wait(context, 10)
             torrentServerUtils.setTrackersList()
         }
     }
@@ -1041,7 +1064,8 @@ class AnimeViewModel(
     }
 
     suspend fun getNextUnseenEpisode(anime: Anime): Episode? {
-        return getEpisodesByAnimeId.await(anime.id).getNextUnseen(anime, downloadManager)
+        return getEpisodesByAnimeId.await(anime.id)
+            .getNextUnseen(anime, basePreferences.downloadedOnly.get(), downloadManager)
     }
 
     /**
@@ -1049,7 +1073,7 @@ class AnimeViewModel(
      */
     fun getNextUnseenEpisode(): Episode? {
         val successState = successState ?: return null
-        return successState.episodes.getNextUnseen(successState.anime)
+        return successState.episodes.getNextUnseen(successState.anime, successState.downloadedOnly)
     }
 
     private fun getUnseenEpisodes(): List<Episode> {
@@ -1170,6 +1194,11 @@ class AnimeViewModel(
                 seen = seen,
                 episodes = episodes.toTypedArray(),
             )
+            if (seen) {
+                anime?.let {
+                    VideoCacheProxy.clearFinishedEpisodes(context, it.source, episodes.map(Episode::url))
+                }
+            }
 
             if (!seen || successState?.hasLoggedInTrackers == false || autoTrackState == AutoTrackState.NEVER) {
                 return@launchIO
@@ -1731,6 +1760,12 @@ class AnimeViewModel(
         }
     }
 
+    /** [episodes] in the order the user selected them; a range selection keeps the list order. */
+    fun inSelectionOrder(episodes: List<Episode>): List<Episode> {
+        val selectionOrder = selectedEpisodeIds.withIndex().associate { (index, id) -> id to index }
+        return episodes.sortedBy { selectionOrder[it.id] ?: Int.MAX_VALUE }
+    }
+
     fun toggleSelection(
         item: EpisodeList.Item,
         selected: Boolean,
@@ -1806,7 +1841,13 @@ class AnimeViewModel(
 
     private fun observeRelatedAnime() {
         viewModelScope.launchIO {
-            getRelatedAnime.subscribe(animeId)
+            combine(
+                getRelatedAnime.subscribe(animeId),
+                sourcePreferences.sourceRelations.changes(),
+                sourcePreferences.sourceRecommendations.changes(),
+            ) { groups, showRelations, showRecommendations ->
+                groups.filter { if (it.isRecommendation) showRecommendations else showRelations }
+            }
                 .distinctUntilChanged()
                 .collectLatest { relations ->
                     updateSuccessState { it.copy(relatedAnime = relations) }
@@ -1816,7 +1857,8 @@ class AnimeViewModel(
 
     fun syncRelatedAnime(forceRefresh: Boolean = false) {
         val state = successState ?: return
-        if (!state.source.supportsRelatedAnime) return
+        val anyShown = sourcePreferences.sourceRelations.get() || sourcePreferences.sourceRecommendations.get()
+        if (!state.source.supportsRelatedAnime || !anyShown) return
 
         viewModelScope.launchIO {
             updateSuccessState { it.copy(isLoadingRelatedAnime = true) }
@@ -1889,6 +1931,15 @@ class AnimeViewModel(
         val airingEpisodeData = AniChartApi().loadAiringTime(anime, trackItems, manualFetch)
         setAnimeViewerFlags.awaitSetNextEpisodeAiring(anime.id, airingEpisodeData)
         updateSuccessState { it.copy(nextAiringEpisode = airingEpisodeData) }
+        if (airingEpisodeData.second != anime.nextEpisodeAiringAt) alignNextUpdateWithAiring(anime.id)
+    }
+
+    /** Lets the fetch-interval dialog show the airing time right away instead of waiting for the next update. */
+    private suspend fun alignNextUpdateWithAiring(animeId: Long) {
+        if (!libraryPreferences.useTrackerAiringTime.get()) return
+        val stored = getAnime.await(animeId) ?: return
+        if (stored.fetchInterval < 0 || stored.nextEpisodeAiringAt == 0L) return
+        updateAnime.awaitUpdateFetchInterval(stored)
     }
 
     // Track sheet - end
@@ -1909,7 +1960,10 @@ class AnimeViewModel(
         // SY <--
 
         data class SetEpisodeDate(val episodes: List<Episode>) : Dialog
+        data object RemoveFromLibrary : Dialog
         data object ChangeAnimeSkipIntro : Dialog
+        data class ChangeAnimeAudioLanguage(val originalLanguage: String?) : Dialog
+        data object ChangeAnimeAutoDownload : Dialog
         data object EpisodeSettingsSheet : Dialog
         data object ScanlatorFilter : Dialog
         data object SeasonSettingsSheet : Dialog
@@ -1919,6 +1973,12 @@ class AnimeViewModel(
 
     fun dismissDialog() {
         updateSuccessState { it.copy(dialog = null) }
+    }
+
+    fun showRemoveFromLibraryDialog() {
+        if (successState?.anime?.favorite == true) {
+            updateSuccessState { it.copy(dialog = Dialog.RemoveFromLibrary) }
+        }
     }
 
     fun showDeleteEpisodeDialog(episodes: List<Episode>) {
@@ -1974,6 +2034,33 @@ class AnimeViewModel(
         updateSuccessState { it.copy(dialog = Dialog.ChangeAnimeSkipIntro) }
     }
 
+    fun showAnimeAudioLanguageDialog() {
+        val anime = successState?.anime ?: return
+        viewModelScope.launchIO {
+            val parent = anime.parentId?.let { getAnime.await(it) }
+            val original = getAnimeAudioLanguage.originalLanguage(anime, parent)
+            updateSuccessState { it.copy(dialog = Dialog.ChangeAnimeAudioLanguage(original)) }
+        }
+    }
+
+    fun setAnimeAudioLanguage(value: String) {
+        val anime = successState?.anime ?: return
+        viewModelScope.launchIO {
+            setAnimeAudioLanguage.await(anime.id, value)
+        }
+    }
+
+    fun showAnimeAutoDownloadDialog() {
+        updateSuccessState { it.copy(dialog = Dialog.ChangeAnimeAutoDownload) }
+    }
+
+    fun setAnimeAutoDownload(value: Long) {
+        val anime = successState?.anime ?: return
+        viewModelScope.launchIO {
+            setAnimeAutoDownload.await(anime.id, value)
+        }
+    }
+
     private fun showQualitiesDialog(episode: Episode) {
         updateSuccessState { it.copy(dialog = Dialog.ShowQualities(episode, it.anime, it.source)) }
     }
@@ -2019,6 +2106,7 @@ class AnimeViewModel(
              */
             val relatedAnimeCollection: List<RelatedAnime>? = null,
             // KMK <--
+            val downloadedOnly: Boolean = false,
         ) : State {
 
             val processedSeasons by lazy {

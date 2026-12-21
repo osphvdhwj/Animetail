@@ -93,6 +93,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -120,7 +121,11 @@ import eu.kanade.tachiyomi.ui.player.PlayerUpdates
 import eu.kanade.tachiyomi.ui.player.PlayerViewModel
 import eu.kanade.tachiyomi.ui.player.Sheets
 import eu.kanade.tachiyomi.ui.player.VideoAspect
+import eu.kanade.tachiyomi.ui.player.cast.CastBackend
 import eu.kanade.tachiyomi.ui.player.cast.components.CastSheet
+import eu.kanade.tachiyomi.ui.player.cast.components.ConnectedCast
+import eu.kanade.tachiyomi.ui.player.cast.components.rememberConnectedCast
+import eu.kanade.tachiyomi.ui.player.cast.dlna.openDlnaControls
 import eu.kanade.tachiyomi.ui.player.controls.components.BrightnessOverlay
 import eu.kanade.tachiyomi.ui.player.controls.components.BrightnessSlider
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsSurface
@@ -134,13 +139,12 @@ import eu.kanade.tachiyomi.ui.player.controls.components.TextPlayerUpdate
 import eu.kanade.tachiyomi.ui.player.controls.components.ThumbnailPreview
 import eu.kanade.tachiyomi.ui.player.controls.components.VolumeSlider
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.toFixed
-import eu.kanade.tachiyomi.ui.player.settings.AudioPreferences
-import eu.kanade.tachiyomi.ui.player.settings.GesturePreferences
-import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
-import eu.kanade.tachiyomi.ui.player.settings.SubtitlePreferences
+import eu.kanade.tachiyomi.ui.player.loader.HosterPriority
+import eu.kanade.tachiyomi.ui.player.utils.PlayerWindowLayout
 import `is`.xyz.mpv.MPV
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlin.math.roundToInt
 import tachiyomi.presentation.core.components.material.padding
@@ -148,8 +152,6 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.source.local.entries.anime.LocalAnimeSource
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 
 @Suppress("CompositionLocalAllowlist")
 val LocalPlayerButtonsClickEvent = staticCompositionLocalOf { {} }
@@ -158,9 +160,11 @@ val LocalPlayerButtonsClickEvent = staticCompositionLocalOf { {} }
 fun PlayerControls(
     viewModel: PlayerViewModel,
     castManager: CastManager,
+    windowLayout: StateFlow<PlayerWindowLayout>,
     onBackPress: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val layout by windowLayout.collectAsState()
     var showCastSheet by remember { mutableStateOf(false) }
     val playerActivity = LocalContext.current as PlayerActivity
     var localQueueItems by remember { mutableStateOf(playerActivity.getLocalPlaybackQueue()) }
@@ -174,13 +178,14 @@ fun PlayerControls(
     var showLocalQueueSheet by remember { mutableStateOf(false) }
     var selectedLocalQueueUris by remember { mutableStateOf<Set<android.net.Uri>>(emptySet()) }
     val castState by castManager.castState.collectAsState()
+    val dlnaConnected = rememberConnectedCast() == ConnectedCast.DLNA
 
     val hazeState = LocalHazeState.current
     val spacing = MaterialTheme.padding
-    val playerPreferences = remember { Injekt.get<PlayerPreferences>() }
-    val gesturePreferences = remember { Injekt.get<GesturePreferences>() }
-    val audioPreferences = remember { Injekt.get<AudioPreferences>() }
-    val subtitlePreferences = remember { Injekt.get<SubtitlePreferences>() }
+    val playerPreferences = remember { appGraph.playerPreferences }
+    val gesturePreferences = remember { appGraph.gesturePreferences }
+    val audioPreferences = remember { appGraph.audioPreferences }
+    val subtitlePreferences = remember { appGraph.subtitlePreferences }
     val interactionSource = remember { MutableInteractionSource() }
     var gestureViewportSize by remember { mutableStateOf(IntSize.Zero) }
     val viewportWidthPx = gestureViewportSize.width.toFloat()
@@ -188,8 +193,12 @@ fun PlayerControls(
     val panStep = viewportWidthPx * 0.1f
     val hasGestureViewport = viewportWidthPx > 1f && viewportHeightPx > 1f
     val controlsShown by viewModel.controlsShown.collectAsState()
+    val sheetShown by viewModel.sheetShown.collectAsState()
+    val currentPlayerUpdate by viewModel.playerUpdate.collectAsState()
+    val aspectRatio by playerPreferences.aspectState().collectAsState()
     val areControlsLocked by viewModel.areControlsLocked.collectAsState()
     val seekBarShown by viewModel.seekBarShown.collectAsState()
+    val isSendingToCast by castManager.isLoading.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val isLoadingEpisode by viewModel.isLoadingEpisode.collectAsState()
     val duration by viewModel.duration.collectAsState()
@@ -223,6 +232,16 @@ fun PlayerControls(
     val chapters = remember(indexedChapters) {
         indexedChapters.map { it.toSegment() }.toImmutableList()
     }
+
+    LaunchedEffect(currentPlayerUpdate, aspectRatio) {
+        if (currentPlayerUpdate is PlayerUpdates.DoubleSpeed || currentPlayerUpdate is PlayerUpdates.None) {
+            return@LaunchedEffect
+        }
+        delay(2000)
+        viewModel.playerUpdate.update { PlayerUpdates.None }
+    }
+    val moreSheetMessage = (currentPlayerUpdate as? PlayerUpdates.ShowText)?.value
+        .takeIf { sheetShown == Sheets.More }
 
     LaunchedEffect(
         controlsShown,
@@ -309,6 +328,8 @@ fun PlayerControls(
         CompositionLocalProvider(
             LocalLayoutDirection provides LayoutDirection.Ltr,
         ) {
+            // In tabletop the controls take the pane below the hinge; the video stays above it.
+            val controlsTop = with(LocalDensity.current) { layout.tabletop?.controlsTopPx?.toDp() } ?: 0.dp
             ConstraintLayout(
                 modifier = modifier
                     .fillMaxSize()
@@ -331,7 +352,7 @@ fun PlayerControls(
             ) {
                 val (
                     topLeftControls, topRightControls, castButton,
-                    volumeSlider, brightnessSlider,
+                    volumeSlider, brightnessSlider, speedSlider,
                     unlockControlsButton,
                     bottomRightControls, bottomLeftControls,
                     centerControls, thumbnail, seekbar, playerUpdates,
@@ -356,6 +377,8 @@ fun PlayerControls(
 
                 val isBrightnessSliderShown by viewModel.isBrightnessSliderShown.collectAsState()
                 val isVolumeSliderShown by viewModel.isVolumeSliderShown.collectAsState()
+                val isSpeedSliderShown by viewModel.isSpeedSliderShown.collectAsState()
+                val swipeSpeed by viewModel.playbackSpeed.collectAsState()
                 val brightness by viewModel.currentBrightness.collectAsState()
                 val volume by viewModel.currentVolume.collectAsState()
                 val mpvVolume by viewModel.currentMPVVolume.collectAsState()
@@ -368,6 +391,10 @@ fun PlayerControls(
                 LaunchedEffect(brightness, isBrightnessSliderShown) {
                     delay(2000)
                     if (isBrightnessSliderShown) viewModel.isBrightnessSliderShown.update { false }
+                }
+                LaunchedEffect(swipeSpeed, isSpeedSliderShown) {
+                    delay(2000)
+                    if (isSpeedSliderShown) viewModel.isSpeedSliderShown.update { false }
                 }
                 AnimatedVisibility(
                     isBrightnessSliderShown,
@@ -612,9 +639,9 @@ fun PlayerControls(
                             viewModel.updateSeekPos(it)
                         },
                         onValueChangeFinished = {
+                            viewModel.seekTo(it.toInt(), preciseSeeking)
                             viewModel.updatePlayBackPos(it)
                             viewModel.updateIsSeeking(false)
-                            viewModel.seekTo(it.toInt(), preciseSeeking)
                         },
                         timersInverted = Pair(false, invertDuration),
                         durationTimerOnCLick = { playerPreferences.invertDuration().set(!invertDuration) },
@@ -1010,7 +1037,6 @@ fun PlayerControls(
             }
         }
 
-        val sheetShown by viewModel.sheetShown.collectAsState()
         val dismissSheet by viewModel.dismissSheet.collectAsState()
         val subtitles by viewModel.subtitleTracks.collectAsState()
         val selectedSubtitles by viewModel.selectedSubtitles.collectAsState()
@@ -1018,6 +1044,11 @@ fun PlayerControls(
         val selectedAudio by viewModel.selectedAudio.collectAsState()
         val isLoadingHosters by viewModel.isLoadingHosters.collectAsState()
         val hosterState by viewModel.hosterState.collectAsState()
+        val videoDownload by viewModel.videoDownload.collectAsState()
+        val disabledHostersPref by playerPreferences.disabledHosters().collectAsState()
+        val disabledHosters = remember(disabledHostersPref) { HosterPriority.parseNames(disabledHostersPref).toSet() }
+        val videoOptionOrderPref by playerPreferences.videoOptionPriority().collectAsState()
+        val disabledVideoOptionsPref by playerPreferences.disabledVideoOptions().collectAsState()
         val expandedState by viewModel.hosterExpandedList.collectAsState()
         val selectedHosterVideoIndex by viewModel.selectedHosterVideoIndex.collectAsState()
         val speed by viewModel.playbackSpeed.collectAsState()
@@ -1048,6 +1079,20 @@ fun PlayerControls(
             selectedVideoIndex = selectedHosterVideoIndex,
             onClickHoster = viewModel::onHosterClicked,
             onClickVideo = viewModel::onVideoClicked,
+            onDownloadVideo = viewModel::onVideoDownloadClicked,
+            videoDownload = videoDownload,
+            onCancelDownload = viewModel::cancelEpisodeDownload,
+            onReloadHosters = viewModel::reloadHostersWithoutCache,
+            onEditHosterPriority = { viewModel.showSheet(Sheets.HosterPriority) },
+            disabledHosters = disabledHosters,
+            videoOptionOrder = remember(videoOptionOrderPref) { HosterPriority.parseNames(videoOptionOrderPref) },
+            disabledVideoOptions = remember(disabledVideoOptionsPref) {
+                HosterPriority.parseNames(disabledVideoOptionsPref).toSet()
+            },
+            onSaveHosterPriority = { choice ->
+                viewModel.updateHosterPriority(choice)
+                viewModel.showSheet(Sheets.QualityTracks)
+            },
             displayHosters = Pair(showFailedHosters, emptyHosters),
 
             chapter = currentChapter?.toSegment(),
@@ -1094,6 +1139,18 @@ fun PlayerControls(
             onDismissRequest = { viewModel.showSheet(Sheets.None) },
             dismissSheet = dismissSheet,
         )
+        moreSheetMessage?.let { message ->
+            Box(
+                modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(spacing.medium),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                Snackbar(
+                    modifier = Modifier.widthIn(max = 420.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                ) {
+                    Text(message)
+                }
+            }
+        }
         val panel by viewModel.panelShown.collectAsState()
         PlayerPanels(
             mpv = viewModel.mpv,

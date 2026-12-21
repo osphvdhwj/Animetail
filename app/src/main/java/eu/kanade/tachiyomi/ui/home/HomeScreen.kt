@@ -1,8 +1,6 @@
 package eu.kanade.tachiyomi.ui.home
 
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
@@ -28,6 +26,8 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -39,10 +39,10 @@ import androidx.compose.material3.NavigationRailItem as M3NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -76,34 +76,43 @@ import eu.kanade.tachiyomi.ui.discover.TrackingTab
 import eu.kanade.tachiyomi.ui.history.HistoriesTab
 import eu.kanade.tachiyomi.ui.library.LibraryTab
 import eu.kanade.tachiyomi.ui.library.anime.AnimeLibraryTab
+import eu.kanade.tachiyomi.ui.library.manga.MangaLibrarySearchEvent
 import eu.kanade.tachiyomi.ui.library.manga.MangaLibraryTab
 import eu.kanade.tachiyomi.ui.more.MoreTab
 import eu.kanade.tachiyomi.ui.player.CastManager
+import eu.kanade.tachiyomi.ui.player.cast.CastBackend
+import eu.kanade.tachiyomi.ui.player.cast.CastControls
 import eu.kanade.tachiyomi.ui.player.cast.CastMiniController
+import eu.kanade.tachiyomi.ui.player.cast.components.ConnectedCast
+import eu.kanade.tachiyomi.ui.player.cast.components.rememberConnectedCast
+import eu.kanade.tachiyomi.ui.player.cast.dlna.DlnaMiniController
 import eu.kanade.tachiyomi.ui.updates.UpdatesTab
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
+import mihon.core.navigation.AnimeRoute
+import mihon.core.navigation.DownloadQueueRoute
+import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.MangaRoute
+import mihon.core.navigation.Navigator
+import mihon.core.navigation.NavigatorDisplay
+import mihon.core.navigation.rememberNavigator
+import mihon.presentation.core.util.isTabletUi
 import soup.compose.material.motion.animation.materialFadeThroughIn
 import soup.compose.material.motion.animation.materialFadeThroughOut
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.material.NavigationBar
-import tachiyomi.presentation.core.components.material.NavigationRail
+import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.pluralStringResource
+import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 
-object HomeScreen : Screen() {
+@Serializable
+sealed interface TopLevelRoute : NavKey {
 
-    private val librarySearchEvent = Channel<String>()
-    private val openTabEvent = Channel<Tab>()
-    private val showBottomNavEvent = Channel<Boolean>()
-
-    private const val TAB_FADE_DURATION = 200
-    private const val TAB_NAVIGATOR_KEY = "HomeTabs"
+    val reselectEventKey: String
+        get() = "TabReselectEvent:$this"
 
     @Composable
     override fun Content() {
@@ -150,6 +159,28 @@ object HomeScreen : Screen() {
                 }
             }
         }
+        Scaffold(
+            bottomBar = {
+                if (!tabletUi) {
+                    Column {
+                        val isConnected =
+                            castManager.castState.collectAsState().value == CastManager.CastState.CONNECTED
+                        val dlnaConnected = rememberConnectedCast() == ConnectedCast.DLNA
+                        val castControls by remember { appGraph.playerPreferences.castControls() }.collectAsState()
+                        AnimatedVisibility(
+                            visible = (isConnected || dlnaConnected) && castControls == CastControls.MINI_PLAYER,
+                            enter = expandVertically(),
+                            exit = shrinkVertically(),
+                        ) {
+                            val miniPlayerModifier = Modifier
+                                .fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                            if (dlnaConnected) {
+                                DlnaMiniController(miniPlayerModifier)
+                            } else {
+                                CastMiniController(castManager = castManager, modifier = miniPlayerModifier)
+                            }
+                        }
 
         TabNavigator(
             tab = effectiveStartTab,
@@ -179,6 +210,51 @@ object HomeScreen : Screen() {
                                         NavigationRailItem(it, alwaysShowLabel)
                                     }
                             }
+                        }
+                    }
+                }
+            },
+            contentWindowInsets = WindowInsets(0),
+        ) { contentPadding ->
+            Box(
+                modifier = Modifier
+                    .padding(contentPadding)
+                    .consumeWindowInsets(contentPadding),
+            ) {
+                val tabStateHolder = rememberSaveableStateHolder()
+                NavigatorDisplay(
+                    navigator = tabNavigator,
+                    entryDecorators = listOf(
+                        remember(tabStateHolder) {
+                            NavEntryDecorator { entry ->
+                                tabStateHolder.SaveableStateProvider(entry.contentKey) { entry.Content() }
+                            }
+                        },
+                    ),
+                    transitionSpec = { spec },
+                    popTransitionSpec = { spec },
+                    predictivePopTransitionSpec = { spec },
+                    entryProvider = entryProvider {
+                        entry<TopLevelRoute.Home> {
+                            HomeTab()
+                        }
+                        entry<TopLevelRoute.AnimeLibrary> {
+                            AnimeLibraryTab()
+                        }
+                        entry<TopLevelRoute.MangaLibrary> {
+                            MangaLibraryTab()
+                        }
+                        entry<TopLevelRoute.Updates> {
+                            UpdatesTab()
+                        }
+                        entry<TopLevelRoute.History> {
+                            HistoriesTab()
+                        }
+                        entry<TopLevelRoute.Browse> {
+                            BrowseTab()
+                        }
+                        entry<TopLevelRoute.More> {
+                            MoreTab()
                         }
                     },
                     bottomBar = {
@@ -477,35 +553,10 @@ object HomeScreen : Screen() {
         )
     }
 
-    @Composable
-    private fun NavigationIconItem(tab: eu.kanade.presentation.util.Tab) {
-        val context = LocalContext.current
-        BadgedBox(
-            badge = {
-                when {
-                    UpdatesTab::class.isInstance(tab) -> {
-                        val count by produceState(initialValue = 0) {
-                            val pref = context.appGraph.libraryPreferences
-                            combine(
-                                pref.newAnimeUpdatesCount.changes(),
-                                pref.newMangaUpdatesCount.changes(),
-                            ) { countAnime, countManga -> countAnime + countManga }
-                                .collectLatest { value = if (pref.newShowUpdatesCount.get()) it else 0 }
-                        }
-                        if (count > 0) {
-                            Badge {
-                                val desc = pluralStringResource(
-                                    MR.plurals.notification_chapters_generic,
-                                    count = count,
-                                    count,
-                                )
-                                Text(
-                                    text = count.toString(),
-                                    modifier = Modifier.semantics { contentDescription = desc },
-                                )
-                            }
-                        }
-                    }
+            is TabEvent.AnimeLibrary -> {
+                if (it.query != null) resultEventBus.sendResult(AnimeLibrarySearchEvent(it.query))
+                TopLevelRoute.AnimeLibrary
+            }
 
                     BrowseTab::class.isInstance(tab) -> {
                         val count by produceState(initialValue = 0) {
@@ -541,7 +592,7 @@ object HomeScreen : Screen() {
                 )
             }
         }
-    }
+        tabNavigator.replaceAll(route)
 
     suspend fun search(query: String) {
         librarySearchEvent.send(query)

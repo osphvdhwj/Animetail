@@ -2,9 +2,9 @@ package eu.kanade.tachiyomi.ui.reader.loader
 
 import android.content.Context
 import eu.kanade.domain.source.service.SourcePreferences
-import eu.kanade.tachiyomi.data.cache.ChapterCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadProvider
+import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.source.MangaSource
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import kotlinx.coroutines.CoroutineScope
 import mihon.core.archive.archiveReader
 import mihon.core.archive.epubReader
+import mihon.data.cache.ChapterCache
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.system.logcat
@@ -34,6 +35,8 @@ class ChapterLoader(
     private val source: MangaSource,
     private val readerPreferences: ReaderPreferences,
     private val sourcePreferences: SourcePreferences,
+    private val networkHelper: NetworkHelper,
+    private val canLoadAhead: () -> Boolean = { true },
 ) {
 
     /**
@@ -85,16 +88,16 @@ class ChapterLoader(
      */
     private fun getPageLoader(chapter: ReaderChapter): PageLoader {
         val dbChapter = chapter.chapter
-        val isDownloaded = downloadManager.isChapterDownloaded(
+        val isDownloaded = downloadManager.isChapterDownloadedOnDisk(
             chapterName = dbChapter.name,
             chapterScanlator = dbChapter.scanlator,
             chapterUrl = dbChapter.url,
             mangaTitle = manga.ogTitle,
-            sourceId = manga.source,
-            skipCache = true,
+            source = source,
         )
         return when {
             isDownloaded -> DownloadPageLoader(
+                context,
                 chapter,
                 manga,
                 source,
@@ -117,6 +120,8 @@ class ChapterLoader(
                 chapterCache,
                 readerPreferences,
                 sourcePreferences,
+                networkHelper,
+                canLoadAhead,
             )
 
             source is StubMangaSource -> error(

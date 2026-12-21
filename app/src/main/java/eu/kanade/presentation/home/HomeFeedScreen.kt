@@ -56,7 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import cafe.adriel.voyager.navigator.LocalNavigator
+import androidx.navigation3.runtime.result.LocalResultEventBus
 import coil3.compose.AsyncImage
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.tachiyomi.ui.browse.anime.source.globalsearch.GlobalAnimeSearchScreen
@@ -73,6 +73,11 @@ import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import mihon.core.navigation.AnimeRoute
+import mihon.core.navigation.GlobalAnimeSearchRoute
+import mihon.core.navigation.GlobalMangaSearchRoute
+import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.MangaRoute
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.i18n.MR
@@ -93,6 +98,7 @@ fun HomeFeedScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val navigator = LocalNavigator.current
+    val resultEventBus = LocalResultEventBus.current
     val model = screenModel
     val state by model.state.collectAsState()
     var selectedMediaType by remember { mutableStateOf(MediaType.ALL) }
@@ -108,15 +114,15 @@ fun HomeFeedScreen(
     val onItemClick: (HomeItemData) -> Unit = { item ->
         if (item.inLibrary) {
             if (item.isAnime) {
-                navigator?.push(AnimeScreen(item.id))
+                navigator.push(AnimeRoute(item.id))
             } else {
-                navigator?.push(MangaScreen(item.id))
+                navigator.push(MangaRoute(item.id))
             }
         } else {
             if (item.isAnime) {
-                navigator?.push(GlobalAnimeSearchScreen(item.title))
+                navigator.push(GlobalAnimeSearchRoute(item.title))
             } else {
-                navigator?.push(GlobalMangaSearchScreen(item.title))
+                navigator.push(GlobalMangaSearchRoute(item.title))
             }
         }
     }

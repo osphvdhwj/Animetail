@@ -8,9 +8,11 @@ import android.view.Gravity
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.widget.EditText
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.annotation.MenuRes
+import androidx.appcompat.R
 import androidx.appcompat.widget.PopupMenu
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
@@ -20,7 +22,9 @@ import androidx.compose.runtime.CompositionContext
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.core.view.inputmethod.EditorInfoCompat
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
+import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.theme.TachiyomiTheme
 import tachiyomi.presentation.core.components.InWindowOverlayRoot
 import eu.kanade.tachiyomi.R
@@ -124,4 +128,20 @@ fun View?.isVisibleOnScreen(): Boolean {
         Resources.getSystem().displayMetrics.heightPixels,
     )
     return actualPosition.intersect(screen)
+}
+
+/**
+ * Sets [EditorInfoCompat.IME_FLAG_NO_PERSONALIZED_LEARNING] in imeOptions while [BasePreferences.incognitoMode] is
+ * true. Some IMEs may not respect this flag.
+ */
+fun EditText.setIncognito(basePreferences: BasePreferences, viewScope: CoroutineScope) {
+    basePreferences.incognitoMode.changes()
+        .onEach {
+            imeOptions = if (it) {
+                imeOptions or EditorInfoCompat.IME_FLAG_NO_PERSONALIZED_LEARNING
+            } else {
+                imeOptions and EditorInfoCompat.IME_FLAG_NO_PERSONALIZED_LEARNING.inv()
+            }
+        }
+        .launchIn(viewScope)
 }

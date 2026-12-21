@@ -11,8 +11,6 @@ import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.anime.model.AnimeUpdate
 import tachiyomi.domain.entries.anime.repository.AnimeRepository
 import tachiyomi.source.local.entries.anime.isLocal
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 import java.time.Instant
 import java.time.ZonedDateTime
 
@@ -120,6 +118,12 @@ class UpdateAnime(
         return animeRepository.updateAnime(
             animeFetchInterval.toAnimeUpdate(anime, dateTime, window),
         )
+    }
+
+    /** Sets the user-chosen update interval of [anime] to [days], or back to the estimated one when 0. */
+    suspend fun awaitSetCustomFetchInterval(anime: Anime, days: Int): Boolean {
+        if (days == 0) return awaitUpdateFetchInterval(anime.copy(fetchInterval = 0))
+        return animeRepository.updateAnime(animeFetchInterval.customInterval(anime, days, ZonedDateTime.now()))
     }
 
     suspend fun awaitUpdateLastUpdate(animeId: Long): Boolean {

@@ -25,7 +25,6 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.allowRgb565
 import coil3.request.crossfade
 import coil3.util.DebugLogger
-import dev.mihon.injekt.patchInjekt
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.createGraphFactory
 import eu.kanade.domain.base.BasePreferences
@@ -88,13 +87,16 @@ import eu.kanade.tachiyomi.crash.CrashActivity
 import eu.kanade.tachiyomi.crash.GlobalExceptionHandler
 import eu.kanade.tachiyomi.data.cache.AnimeBackgroundCache
 import eu.kanade.tachiyomi.data.cache.AnimeCoverCache
-import eu.kanade.tachiyomi.data.cache.ChapterCache
 import eu.kanade.tachiyomi.data.cache.MangaCoverCache
 import eu.kanade.tachiyomi.data.coil.AnimeCoverKeyer
 import eu.kanade.tachiyomi.data.coil.AnimeImageFetcher
 import eu.kanade.tachiyomi.data.coil.AnimeKeyer
 import eu.kanade.tachiyomi.data.coil.BufferedSourceFetcher
+import eu.kanade.tachiyomi.data.coil.CoverRequestInterceptor
+import eu.kanade.tachiyomi.data.coil.ExtensionIconFetcher
 import eu.kanade.tachiyomi.data.coil.ImageDecoder
+import eu.kanade.tachiyomi.data.coil.InstalledExtensionIconKeyer
+import eu.kanade.tachiyomi.data.coil.InstalledSourceIconKeyer
 import eu.kanade.tachiyomi.data.coil.MangaCoverFetcher
 import eu.kanade.tachiyomi.data.coil.MangaCoverKeyer
 import eu.kanade.tachiyomi.data.coil.MangaKeyer
@@ -115,6 +117,7 @@ import eu.kanade.tachiyomi.extension.manga.MangaExtensionManager
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.NetworkPreferences
 import eu.kanade.tachiyomi.ui.base.delegate.SecureActivityDelegate
+import eu.kanade.tachiyomi.ui.library.SecretCategoryLock
 import eu.kanade.tachiyomi.ui.player.settings.AdvancedPlayerPreferences
 import eu.kanade.tachiyomi.ui.player.settings.AudioPreferences
 import eu.kanade.tachiyomi.ui.player.settings.DecoderPreferences
@@ -123,7 +126,9 @@ import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import eu.kanade.tachiyomi.ui.player.settings.SubtitlePreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.util.LocalHttpServerHolder
+import eu.kanade.tachiyomi.util.system.AuthenticatorUtil
 import eu.kanade.tachiyomi.util.system.DeviceUtil
+import eu.kanade.tachiyomi.util.system.FileLogcatLogger
 import eu.kanade.tachiyomi.util.system.WebViewUtil
 import eu.kanade.tachiyomi.util.system.animatorDurationScale
 import eu.kanade.tachiyomi.util.system.cancelNotification
@@ -138,7 +143,7 @@ import logcat.AndroidLogcatLogger
 import logcat.LogPriority
 import logcat.LogcatLogger
 import mihon.app.di.AppGraph
-import mihon.app.di.injekt.MetroInteropModule
+import mihon.app.di.injekt.MetroInjektRegistrar
 import mihon.core.metro.GraphProvider
 import mihon.core.migration.Migration
 import mihon.core.migration.Migrator
@@ -195,6 +200,7 @@ import tachiyomi.domain.entries.anime.interactor.SetAnimeEpisodeFlags
 import tachiyomi.domain.entries.anime.interactor.SetAnimeSeasonFlags
 import tachiyomi.domain.entries.anime.interactor.SetCustomAnimeInfo
 import tachiyomi.domain.entries.anime.interactor.UpdateAnimeNotes
+import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.manga.interactor.GetCustomMangaInfo
 import tachiyomi.domain.entries.manga.interactor.GetDuplicateLibraryManga
 import tachiyomi.domain.entries.manga.interactor.GetLibraryManga
@@ -208,6 +214,7 @@ import tachiyomi.domain.entries.manga.interactor.ResetMangaViewerFlags
 import tachiyomi.domain.entries.manga.interactor.SetCustomMangaInfo
 import tachiyomi.domain.entries.manga.interactor.SetMangaChapterFlags
 import tachiyomi.domain.entries.manga.interactor.UpdateMangaNotes
+import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.history.anime.interactor.GetAnimeHistory
 import tachiyomi.domain.history.anime.interactor.GetNextEpisodes
 import tachiyomi.domain.history.anime.interactor.RemoveAnimeHistory
@@ -295,11 +302,13 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
     @Inject lateinit var animeSourceManager: AnimeSourceManager
 
+    @Inject lateinit var mangaExtensionManager: MangaExtensionManager
+
+    @Inject lateinit var animeExtensionManager: AnimeExtensionManager
+
     @Inject lateinit var mangaWidgetManager: MangaWidgetManager
 
     @Inject lateinit var animeWidgetManager: AnimeWidgetManager
-
-    @Inject lateinit var injektMetroInteropModule: MetroInteropModule
 
     @Inject lateinit var migrations: Set<Migration>
 
@@ -339,9 +348,10 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             WebView.setDataDirectorySuffix(currentProcessName)
         }
 
-        setupInjekt(graph)
+        Injekt = InjektScope(MetroInjektRegistrar(application = this, graphProvider = this))
         graph.inject(this)
-        Injekt.importModule(injektMetroInteropModule)
+        Anime.getCustomAnimeInfo = graph.getCustomAnimeInfo
+        Manga.getCustomMangaInfo = graph.getCustomMangaInfo
 
         val syncTriggerOpt = syncPreferences.getSyncTriggerOptions()
         val startupPlan = eu.kanade.tachiyomi.rust.RustCoreEngine.evaluateStartupPlan(
@@ -399,7 +409,9 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
                 1 -> LogPriority.DEBUG
                 else -> LogPriority.INFO
             }
-            AndroidLogcatLogger.installOnDebuggableApp(this, minLogPriority)
+            LogcatLogger.install()
+            LogcatLogger.loggers += AndroidLogcatLogger(minLogPriority)
+            LogcatLogger.loggers += FileLogcatLogger(FileLogcatLogger.currentFile(this), minLogPriority)
         }
 
         initializeMigrator()
@@ -673,11 +685,25 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
                         animeSourceManager,
                     ),
                 )
+                add(ExtensionIconFetcher.ExtensionFactory(context))
+                add(
+                    ExtensionIconFetcher.SourceFactory(
+                        context,
+                        lazy {
+                            mangaExtensionManager
+                        },
+                        lazy { animeExtensionManager },
+                    ),
+                )
                 // Keyer
-                add(AnimeKeyer())
-                add(MangaKeyer())
+                add(AnimeKeyer(animeCoverCache, animeBackgroundCache))
+                add(MangaKeyer(coverCache))
                 add(AnimeCoverKeyer(animeCoverCache))
                 add(MangaCoverKeyer(coverCache))
+                add(InstalledExtensionIconKeyer())
+                add(InstalledSourceIconKeyer())
+                // Interceptor
+                add(CoverRequestInterceptor())
             }
 
             val imgConfig = eu.kanade.tachiyomi.rust.RustCoreEngine.evaluateImageLoaderConfig(

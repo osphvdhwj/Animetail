@@ -27,7 +27,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.res.AssetManager
 import android.content.res.Configuration
@@ -57,11 +56,15 @@ import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import androidx.media.AudioAttributesCompat
 import androidx.media.AudioFocusRequestCompat
 import androidx.media.AudioManagerCompat
+import androidx.window.layout.WindowMetricsCalculator
+import aniyomi.core.common.torrent.TorrentFileIndex
 import aniyomi.core.common.torrent.TorrentPreferences
 import aniyomi.core.common.torrent.TorrentServerApi
 import aniyomi.core.common.torrent.TorrentServerUtils
@@ -71,12 +74,12 @@ import eu.kanade.presentation.theme.TachiyomiTheme
 import tachiyomi.presentation.core.components.InWindowOverlayRoot
 import eu.kanade.tachiyomi.animesource.model.ChapterType
 import eu.kanade.tachiyomi.animesource.model.Hoster
-import eu.kanade.tachiyomi.animesource.model.HttpServer
 import eu.kanade.tachiyomi.animesource.model.SerializableHoster.Companion.serialize
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
+import eu.kanade.tachiyomi.data.player.service.SourceServerLeases
 import eu.kanade.tachiyomi.data.torrent.service.TorrentServerService
 import eu.kanade.tachiyomi.databinding.PlayerLayoutBinding
 import eu.kanade.tachiyomi.network.NetworkPreferences
@@ -85,6 +88,7 @@ import eu.kanade.tachiyomi.source.anime.isNsfw
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
 import eu.kanade.tachiyomi.ui.more.LocalVideoPlaybackQueue
 import eu.kanade.tachiyomi.ui.player.controls.PlayerControls
+import eu.kanade.tachiyomi.ui.player.loader.HosterLoader
 import eu.kanade.tachiyomi.ui.player.network.NetworkStreamRequest
 import eu.kanade.tachiyomi.ui.player.settings.AdvancedPlayerPreferences
 import eu.kanade.tachiyomi.ui.player.settings.AudioPreferences
@@ -93,6 +97,10 @@ import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import eu.kanade.tachiyomi.ui.player.settings.SubtitlePreferences
 import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils
 import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils.Companion.getStringRes
+import eu.kanade.tachiyomi.ui.player.utils.DownloadSegmentStamps
+import eu.kanade.tachiyomi.ui.player.utils.LanguageTags
+import eu.kanade.tachiyomi.ui.player.utils.isNearSquare
+import eu.kanade.tachiyomi.ui.player.utils.toRequestedOrientation
 import eu.kanade.tachiyomi.util.system.powerManager
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
@@ -103,13 +111,17 @@ import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import logcat.LogPriority
 import mihon.app.di.AppGraph
+import mihon.app.di.appGraph
 import mihon.core.metro.metroGraph
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.PreferenceStore
@@ -118,6 +130,7 @@ import tachiyomi.core.common.util.lang.launchNonCancellable
 import tachiyomi.core.common.util.lang.launchUI
 import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.items.episode.segment.model.EpisodeSegment
 import tachiyomi.domain.storage.service.StorageManager
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
@@ -136,9 +149,15 @@ class PlayerActivity : BaseActivity() {
     private val graph: AppGraph by lazy { metroGraph() }
     private val viewModel by viewModels<PlayerViewModel> { graph.viewModelFactory }
     private val binding by lazy { PlayerLayoutBinding.inflate(layoutInflater) }
-    private val playerObserver by lazy { PlayerObserver(this) }
+    private val playerObserver by lazy { PlayerObserver(this, viewModel) }
     val player by lazy { binding.player }
+
+    private val windowLayoutObserver by lazy { PlayerWindowLayoutObserver(this, binding.root, binding.player) }
+
+    /** Set once the user picks a rotation in the player; it then applies even on near-square screens. */
+    private var orientationChosenInPlayer = false
     private val mpv by lazy { viewModel.mpv }
+    private var stopCommand: Job? = null
     val windowInsetsController by lazy { WindowCompat.getInsetsController(window, window.decorView) }
     val audioManager by lazy { getSystemService(Context.AUDIO_SERVICE) as AudioManager }
 
@@ -149,6 +168,8 @@ class PlayerActivity : BaseActivity() {
     @Inject private lateinit var audioPreferences: AudioPreferences
 
     @Inject private lateinit var advancedPlayerPreferences: AdvancedPlayerPreferences
+
+    @Inject private lateinit var downloadSegmentStamps: DownloadSegmentStamps
 
     @Inject private lateinit var networkPreferences: NetworkPreferences
 
@@ -353,7 +374,10 @@ class PlayerActivity : BaseActivity() {
             viewModel.updateIsLoadingEpisode(true)
             viewModel.updateIsLoadingHosters(true)
 
-            val initResult = viewModel.init(animeId, episodeId, hostList, hostIndex, vidIndex)
+            val queue = intent.getLongArrayExtra(DOWNLOAD_QUEUE)
+                ?.asList()?.chunked(2)?.mapNotNull { pair -> if (pair.size == 2) pair[0] to pair[1] else null }
+                .orEmpty()
+            val initResult = viewModel.init(animeId, episodeId, hostList, hostIndex, vidIndex, queue)
             if (!initResult.second.getOrDefault(false)) {
                 val exception = initResult.second.exceptionOrNull() ?: IllegalStateException(
                     "Unknown error",
@@ -397,10 +421,15 @@ class PlayerActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
 
-        setupPlayerMPV()
+        // A configuration change recreates the activity but keeps the view model, and with it the mpv
+        // instance and the episode it has loaded
+        val isRecreated = viewModel.isMpvSetUp
+
+        setupPlayerMPV(isRecreated)
         setupPlayerAudio()
         setupMediaSession()
         setupPlayerOrientation()
+        windowLayoutObserver.start()
 
         previousUncaughtHandler = Thread.getDefaultUncaughtExceptionHandler()
         val prevHandler = previousUncaughtHandler
@@ -440,8 +469,24 @@ class PlayerActivity : BaseActivity() {
                         changeEpisode(event.episodeId, event.autoPlay)
                     }
 
+                    is PlayerViewModel.Event.ChangeDownloadTitle -> {
+                        if (viewModel.isLoadingEpisode.value) return@onEach
+                        viewModel.pause()
+                        viewModel.isLoading.update { true }
+                        viewModel.resetState()
+                        viewModel.cancelHosterVideoLinksJob()
+                        onNewIntent(
+                            newIntent(this@PlayerActivity, event.animeId, event.episodeId)
+                                .putExtra(DOWNLOAD_QUEUE, intent.getLongArrayExtra(DOWNLOAD_QUEUE)),
+                        )
+                    }
+
                     is PlayerViewModel.Event.SetVideo -> {
-                        setVideo(event.video)
+                        setVideo(event.video, event.position)
+                    }
+
+                    is PlayerViewModel.Event.StopPlayback -> {
+                        if (event.playbackId == viewModel.playbackId) mpv.command("stop")
                     }
 
                     is PlayerViewModel.Event.SetKeyboardVisibility -> {
@@ -482,7 +527,15 @@ class PlayerActivity : BaseActivity() {
             }
             .launchIn(lifecycleScope)
 
-        playerPreferences.defaultPlayerOrientationType().changes()
+        viewModel.orientationOverride
+            .filterNotNull()
+            .onEach {
+                orientationChosenInPlayer = true
+                setupPlayerOrientation()
+            }
+            .launchIn(lifecycleScope)
+
+        playerPreferences.autoPortraitVerticalVideos().changes()
             .drop(1)
             .onEach { setupPlayerOrientation() }
             .launchIn(lifecycleScope)
@@ -545,8 +598,8 @@ class PlayerActivity : BaseActivity() {
             pipReceiver = null
         }
 
-        httpServer?.stop()
-        httpServer = null
+        // The view model holds the server, so a video kept playing across recreation keeps it
+        if (!isChangingConfigurations) SourceServerLeases.release(viewModel)
 
         audioFocusRequest?.let {
             AudioManagerCompat.abandonAudioFocusRequest(audioManager, it)
@@ -573,6 +626,25 @@ class PlayerActivity : BaseActivity() {
         castManager.cleanup()
 
             super.onDestroy()
+    }
+
+    /**
+     * Stops the video right away, but closes mpv only after the player's coroutines end. Cancelling
+     * them doesn't interrupt one that is already running, like the AniSkip request of a video that
+     * just loaded, and using a closed mpv exits the whole app.
+     */
+    private fun closeMpvOnceUnused() {
+        val mpvUsers = listOfNotNull(
+            stopCommand,
+            lifecycleScope.coroutineContext.job,
+            viewModel.viewModelScope.coroutineContext.job,
+        )
+        ProcessLifecycleOwner.get().lifecycleScope.launchIO {
+            // Leaving picture-in-picture doesn't stop it in onPause
+            runCatching { mpv.command("stop") }
+            mpvUsers.joinAll()
+            runCatching { mpv.close() }
+        }
     }
 
     override fun onPause() {
@@ -710,7 +782,7 @@ class PlayerActivity : BaseActivity() {
         }
     }
 
-    private fun setupPlayerMPV() {
+    private fun setupPlayerMPV(isRecreated: Boolean) {
         val mpvDir = UniFile.fromFile(applicationContext.filesDir)!!.createDirectory(MPV_DIR)!!
 
         val mpvConfFile = mpvDir.createFile("mpv.conf")!!
@@ -724,7 +796,12 @@ class PlayerActivity : BaseActivity() {
         mpv.setOptionString("sub-ass-force-margins", showBlackBars)
         mpv.setOptionString("sub-use-margins", showBlackBars)
 
-        player.init(mpv)
+        if (isRecreated) {
+            player.attach(mpv)
+        } else {
+            player.init(mpv)
+            viewModel.isMpvSetUp = true
+        }
 
         mpv.addLogObserver(playerObserver)
         mpv.addObserver(playerObserver)
@@ -843,6 +920,7 @@ class PlayerActivity : BaseActivity() {
         }
 
         player.isExiting = false
+        viewModel.resumeStallWatchdog()
         super.onResume()
 
         viewModel.currentVolume.update {
@@ -855,16 +933,27 @@ class PlayerActivity : BaseActivity() {
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
-        if (!isInPictureInPictureMode) {
-            viewModel.changeVideoAspect(playerPreferences.aspectState().get())
-        } else {
-            viewModel.hideControls()
-        }
+        // First, so the screen shape read below is the new one
         super.onConfigurationChanged(newConfig)
+        // Folding, unfolding and rotating land here instead of recreating the activity. mpv follows its
+        // surface size on its own (see AniyomiMPVView.surfaceChanged); only the orientation request
+        // depends on the screen shape.
+        if (isInPictureInPictureMode) {
+            viewModel.hideControls()
+        } else {
+            setupPlayerOrientation()
+        }
     }
 
+    // Player messages replace each other: Android queues toasts, so a quick run of failing videos
+    // would otherwise keep showing stale "failed" and "switching" messages long after the last one
+    private var lastToast: Toast? = null
+
     fun showToast(message: String) {
-        runOnUiThread { toast(message) }
+        runOnUiThread {
+            lastToast?.cancel()
+            lastToast = toast(message)
+        }
     }
 
     fun showSoftwareKeyboard() {
@@ -885,8 +974,9 @@ class PlayerActivity : BaseActivity() {
         if (player.isExiting) return
         when (property) {
             "time-pos" -> {
-                viewModel.updatePlayBackPos(value.toFloat())
-                viewModel.setChapter(value.toFloat())
+                // A jump mpv made by itself must not reach the chapter skipper either: in the
+                // ending it would play the next episode.
+                if (viewModel.updatePlayBackPos(value.toFloat())) viewModel.setChapter(value.toFloat())
             }
 
             "playlist-pos" -> {
@@ -999,7 +1089,7 @@ class PlayerActivity : BaseActivity() {
         logcat(LogPriority.ERROR) { "Failed to load track: $url" }
     }
 
-    internal fun event(eventId: Int, data: MPVNode) {
+    internal fun event(eventId: Int, data: MPVNode, playbackId: Int) {
         if (player.isExiting) return
         when (eventId) {
             MPV.mpvEvent.MPV_EVENT_FILE_LOADED -> {
@@ -1032,19 +1122,28 @@ class PlayerActivity : BaseActivity() {
                 }
 
                 logcat(LogPriority.ERROR) { errorMessage }
-                showToast(errorMessage)
-
-                viewModel.setCurrentVideoError()
-
-                if (playerPreferences.switchOnFailure().get()) {
-                    if (!viewModel.loadBestVideo()) {
-                        finish()
-                    }
-                } else {
-                    viewModel.setIsStopped(true)
+                // A rate-limited host isn't the cache's fault, and asking it again keeps the limit going.
+                val cacheMayBeAtFault = !HosterLoader.isRateLimited(errorMessage)
+                if (playbackId == viewModel.videoCachePlaybackId && playbackId == viewModel.playbackId &&
+                    cacheMayBeAtFault
+                ) {
+                    viewModel.videoCachePlaybackId = -1
+                    retryWithoutVideoCache()
+                    return
                 }
+                viewModel.onPlaybackError(playbackId, errorMessage)
             }
         }
+    }
+
+    // The cache is only a speedup: a broken block or a host the proxy can't handle must never stop
+    // a video that plays fine on its own.
+    private fun retryWithoutVideoCache() {
+        val video = viewModel.currentVideo.value ?: return
+        // While the episode is still opening, setVideo picks the saved resume position itself.
+        val position = if (viewModel.isLoadingEpisode.value) null else (viewModel.pos.value * 1000).toLong()
+        logcat(LogPriority.WARN) { "Retrying ${video.videoTitle} without the video cache" }
+        runOnUiThread { setVideo(video, position, useVideoCache = false) }
     }
 
     fun createPipParams(): PictureInPictureParams {
@@ -1117,6 +1216,7 @@ class PlayerActivity : BaseActivity() {
             }
         }
 
+        windowLayoutObserver.update()
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
     }
 
@@ -1143,6 +1243,19 @@ class PlayerActivity : BaseActivity() {
 
             PlayerOrientation.SensorLandscape -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         }
+        val orientation = orientationType.toRequestedOrientation(
+            videoAspect = videoAspect,
+            keepScreenOrientation = !orientationChosenInPlayer &&
+                playerPreferences.keepOrientationOnNearSquareScreens().get() &&
+                isNearSquareScreen(),
+        )
+        if (requestedOrientation != orientation) requestedOrientation = orientation
+    }
+
+    /** The whole screen's shape (not this window's, which a forced orientation may letterbox). */
+    private fun isNearSquareScreen(): Boolean {
+        val bounds = WindowMetricsCalculator.getOrCreate().computeMaximumWindowMetrics(this).bounds
+        return isNearSquare(bounds.width(), bounds.height())
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
@@ -1212,18 +1325,9 @@ class PlayerActivity : BaseActivity() {
                     }
 
                     override fun onPause() {
-                        // Cast -->
-                        castManager.apply {
-                            if (!isInPictureInPictureMode) {
-                                unregisterSessionListener()
-                            }
-
-                            // Si está transmitiendo, mantener sesión activa
-                            if (castState.value == CastManager.CastState.CONNECTED) {
-                                maintainCastSessionBackground()
-                            }
-                        }
-                        //
+                        // Connecting to a cast device pauses the player, which lands here. Neither the
+                        // cast session listener nor the device's playback may be touched: removing the
+                        // listener lost the "connected" event, and pausing the device stopped the TV.
                         when (playAction) {
                             SingleActionGesture.None -> {}
 
@@ -1317,6 +1421,11 @@ class PlayerActivity : BaseActivity() {
         if (!isChangingConfigurations) {
             viewModel.onSaveInstanceStateNonConfigurationChange()
         }
+        intent.getLongArrayExtra(DOWNLOAD_QUEUE)?.let { queue ->
+            outState.putLongArray(DOWNLOAD_QUEUE, queue)
+            outState.putLong("animeId", intent.getLongExtra("animeId", -1L))
+            outState.putLong("episodeId", intent.getLongExtra("episodeId", -1L))
+        }
         super.onSaveInstanceState(outState)
     }
 
@@ -1371,31 +1480,36 @@ class PlayerActivity : BaseActivity() {
                         }
                     } else {
                         logcat(LogPriority.ERROR) { "Error getting links" }
+                        viewModel.updateIsLoadingEpisode(false)
+                        launchUI { toast(AYMR.strings.no_hosters) }
                     }
 
+                    viewModel.updateEpisodeNavigation()
+                    if (intent.hasExtra(DOWNLOAD_QUEUE) && episodeId != null) {
+                        intent.putExtra("episodeId", episodeId)
+                    }
                     if (isInPictureInPictureMode && pipEpisodeToasts) {
                         launchUI { toast(switchMethod.episodeTitle) }
                     }
                 }
             }
         }
-
-        viewModel.updateHasPreviousEpisode(
-            viewModel.getCurrentEpisodeIndex() != 0,
-        )
-        viewModel.updateHasNextEpisode(
-            viewModel.getCurrentEpisodeIndex() != viewModel.currentPlaylist.value.size - 1,
-        )
     }
 
     @OptIn(DelicateCoroutinesApi::class)
-    fun setVideo(video: Video?, position: Long? = null) {
+    fun setVideo(video: Video?, position: Long? = null, useVideoCache: Boolean = true) {
         if (player.isExiting) return
         if (video == null) return
-        httpServer?.stop()
-        httpServer = null
+        val playbackId = viewModel.onVideoHandedToPlayer()
+        // Taking the server for the next video releases this one's, without restarting a shared one
+        if (!video.usesHttpServer()) SourceServerLeases.release(viewModel)
 
         setHttpOptions(video)
+        player.resetTrackSelection()
+        // mpv's initial audio pick follows the show's language; TrackSelect confirms it once tracks load
+        viewModel.audioTarget?.languages?.takeIf { it.isNotEmpty() }?.let { languages ->
+            mpv.setPropertyString("alang", LanguageTags.toMpvAlang(languages))
+        }
 
         if (viewModel.isLoadingEpisode.value) {
             viewModel.currentEpisode.value?.let { episode ->
@@ -1407,6 +1521,7 @@ class PlayerActivity : BaseActivity() {
                         episode.last_second_seen
                     }
                 mpv.command("set", "start", "${resumePosition / 1000F}")
+                viewModel.onVideoStartSet(resumePosition / 1000F)
             }
         } else {
             val resumePosition = if (playerPreferences.localVideoResumePlaybackEnabled().get()) viewModel.getLocalVideoResumePosition(video.videoUrl) else 0L
@@ -1415,7 +1530,7 @@ class PlayerActivity : BaseActivity() {
             }
         }
 
-        val videoOptions = video.mpvArgs.joinToString(",") { (option, value) ->
+        val videoOptions = (video.mpvArgs + extensionServerOptions(video)).joinToString(",") { (option, value) ->
             "$option=\"$value\""
         }
 
@@ -1450,9 +1565,19 @@ class PlayerActivity : BaseActivity() {
                         return@launchIO
                     }
 
-                    val newVideo = video.copyHttpServer(port)
+                    val newVideo = video.copyHttpServer(port ?: 0)
                     videoUrl = newVideo.videoUrl
                     viewModel.updateVideo(newVideo)
+                }
+                // The extension's server is cached too: its HLS is slow to produce, so cached and prefetched
+                // segments are what keep it from stalling
+                if (useVideoCache && videoUrl.startsWith("http")) {
+                    val cacheKey = viewModel.videoCacheKey(video)
+                    VideoCacheProxy.shared(applicationContext)?.proxyUrl(videoUrl, cacheKey)?.let {
+                        videoUrl = it
+                        viewModel.videoCachePlaybackId = viewModel.playbackId
+                        cacheKey?.let(viewModel::preferEvictingOtherVideos)
+                    }
                 }
 
                 ensureActive()
@@ -1499,6 +1624,11 @@ class PlayerActivity : BaseActivity() {
             }
         }
             }
+
+    // An extension's own server fetches (and often decrypts) every part before answering, so its
+    // first bytes can take longer than the player's usual 10 seconds.
+    private fun extensionServerOptions(video: Video): List<Pair<String, String>> =
+        if (video.usesHttpServer()) listOf("network-timeout" to "30") else emptyList()
 
     /**
      * Called from the presenter if the initial load couldn't load the videos of the episode. In
@@ -1698,7 +1828,7 @@ class PlayerActivity : BaseActivity() {
         var index = 0
 
         // Wait for torrent server to be ready
-        if (!TorrentServerService.wait(20)) {
+        if (!TorrentServerService.wait(this@PlayerActivity, 20)) {
             withUIContext<Unit> { toast(MR.strings.unknown_error) }
             return
         }
@@ -1736,7 +1866,11 @@ class PlayerActivity : BaseActivity() {
         }
 
         val currentTorrent = torrentServerApi.addTorrent(videoUrl, title, "", "", false)
-        val videoTorrentUrl = torrentServerUtils.getTorrentPlayLink(currentTorrent, index)
+        val videoTorrentUrl = torrentServerUtils.getTorrentPlayLink(
+            currentTorrent,
+            TorrentFileIndex.OriginalOrder(index),
+            title,
+        )
 
         mpv.command(
             "loadfile",
@@ -1833,16 +1967,18 @@ class PlayerActivity : BaseActivity() {
     // at void is.xyz.mpv.MPV.event(int, MPVNode) (MPV.java)
     private suspend fun fileLoaded() {
         if (player.isExiting) return
+        viewModel.onFileLoaded()
         setMpvOptions()
         setMpvMediaTitle()
         if (!isInPictureInPictureMode) {
             runOnUiThread { setupPlayerOrientation() }
         }
         setupChapters()
+        // A downloaded file has none of the source's timestamps; use the ones saved at download
+        setupDownloadSegments(EpisodeSegment.Source.Source)
         setupTracks()
 
         // aniSkip stuff
-        viewModel.waitingSkipIntro = playerPreferences.waitingTimeIntroSkip().get()
         if (
             viewModel.introSkipEnabled &&
             playerPreferences.aniSkipEnabled().get() &&
@@ -1859,6 +1995,38 @@ class PlayerActivity : BaseActivity() {
                 viewModel.setChapter(viewModel.pos.value)
             }
         }
+        setupDownloadSegments(EpisodeSegment.Source.Detected)
+    }
+
+    /**
+     * Adds the openings/endings stored for a downloaded file (saved from the source at download
+     * time, or found by opening/ending detection) that the video has none of yet.
+     */
+    private suspend fun setupDownloadSegments(source: EpisodeSegment.Source) {
+        if (player.isExiting) return
+        val video = viewModel.currentVideo.value ?: return
+        val episodeId = viewModel.currentEpisode.value?.id ?: return
+        val existingTypes = video.timestamps.map { it.type }.toSet() + viewModel.chapters.value.map { it.chapterType }
+        val stamps = downloadSegmentStamps.forVideo(episodeId, video, existingTypes, source)
+            .map { it.copy(name = it.type.getStringRes()?.let(::stringResource) ?: "") }
+            .takeIf { it.isNotEmpty() }
+            ?: return
+        // The player may have closed or moved on to another video while the segments were read
+        if (
+            player.isExiting ||
+            viewModel.currentEpisode.value?.id != episodeId ||
+            viewModel.currentVideo.value != video
+        ) {
+            return
+        }
+        viewModel.updateChapters(
+            ChapterUtils.mergeChapters(
+                currentChapters = viewModel.chapters.value,
+                stamps = stamps,
+                duration = mpv.getPropertyInt("duration"),
+            ),
+        )
+        viewModel.setChapter(viewModel.pos.value)
     }
 
     private fun setMpvOptions() {
@@ -1902,14 +2070,28 @@ class PlayerActivity : BaseActivity() {
             return
         }
 
-        audioTracks?.forEach { audio ->
-            executeMPVCommand(arrayOf("audio-add", audio.url, "auto", audio.lang))
-        }
-        subtitleTracks?.forEach { sub ->
-            executeMPVCommand(arrayOf("sub-add", sub.url, "auto", sub.lang))
+        // Each track is downloaded before the next one and the video waits paused meanwhile, which
+        // takes a while when a source offers dozens of subtitles: that time isn't a stall.
+        viewModel.suspendStallWatchdog()
+        try {
+            audioTracks?.forEach { audio ->
+                executeMPVCommand(arrayOf("audio-add", proxiedTrackUrl(audio.url), "auto", audio.lang))
+            }
+            subtitleTracks?.forEach { sub ->
+                executeMPVCommand(arrayOf("sub-add", sub.url, "auto", sub.lang))
+            }
+        } finally {
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) viewModel.resumeStallWatchdog()
         }
 
         viewModel.isLoadingTracks.update { _ -> false }
+    }
+
+    // An HLS audio track needs the same playlist fixes as the video (disguised segment names), so it
+    // goes through the proxy whenever the video did.
+    private fun proxiedTrackUrl(url: String): String {
+        if (viewModel.videoCachePlaybackId != viewModel.playbackId || !url.startsWith("http")) return url
+        return VideoCacheProxy.shared(applicationContext)?.proxyUrl(url) ?: url
     }
 
     private fun setupChapters() {

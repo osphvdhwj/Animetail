@@ -5,6 +5,7 @@ import android.content.pm.ServiceInfo
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.os.Build
+import android.widget.Toast
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -26,19 +27,31 @@ import eu.kanade.tachiyomi.animesource.model.AnimeUpdateStrategy
 import eu.kanade.tachiyomi.animesource.model.FetchType
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
+import eu.kanade.tachiyomi.data.library.LibraryJobProgress
+import eu.kanade.tachiyomi.data.library.LibraryUpdateError
+import eu.kanade.tachiyomi.data.library.LibraryUpdateErrorLog
+import eu.kanade.tachiyomi.data.library.LibraryUpdateKind
+import eu.kanade.tachiyomi.data.library.LibraryUpdateProgress
+import eu.kanade.tachiyomi.data.library.UpdatingEntries
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
 import eu.kanade.tachiyomi.data.track.TrackStatus
+import eu.kanade.tachiyomi.ui.library.SecretCategoryFilter
 import eu.kanade.tachiyomi.util.storage.getUriCompat
 import eu.kanade.tachiyomi.util.system.createFileInCacheDir
 import eu.kanade.tachiyomi.util.system.isConnectedToWifi
 import eu.kanade.tachiyomi.util.system.isRunning
+import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -51,7 +64,9 @@ import mihon.domain.source.interactor.UpdateAnimeFromRemote
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.core.common.util.lang.withIOContext
+import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.category.anime.interactor.GetAnimeCategories
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.entries.anime.interactor.AnimeFetchInterval
 import tachiyomi.domain.entries.anime.interactor.GetAnime
@@ -71,14 +86,18 @@ import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_HAS_U
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_NON_COMPLETED
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_NON_VIEWED
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_OUTSIDE_RELEASE_PERIOD
+import tachiyomi.domain.library.service.isExpectedReleaseDay
+import tachiyomi.domain.library.service.isNothingDue
 import tachiyomi.domain.source.anime.model.AnimeSourceNotInstalledException
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import tachiyomi.domain.track.anime.interactor.GetAnimeTracks
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import java.io.File
 import java.time.Instant
 import java.time.ZonedDateTime
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -97,6 +116,8 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
 
     @Inject private lateinit var getLibraryAnime: GetLibraryAnime
 
+    @Inject private lateinit var getAnimeCategories: GetAnimeCategories
+
     @Inject private lateinit var getAnime: GetAnime
 
     @Inject private lateinit var getTracks: GetAnimeTracks
@@ -111,7 +132,16 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
 
     @Inject private lateinit var notifier: AnimeLibraryUpdateNotifier
 
+    @Inject private lateinit var libraryJobProgress: LibraryJobProgress
+
+    @Inject private lateinit var updateErrorLog: LibraryUpdateErrorLog
+
     private var animeToUpdate: List<LibraryAnime> = mutableListOf()
+
+    private val skippedUpdates = mutableListOf<Pair<Anime, String?>>()
+    private var skippedByReleasePeriod = 0
+
+    private val startedAt = System.currentTimeMillis()
 
     override suspend fun doWork(): Result {
         graph.inject(this)
@@ -138,7 +168,18 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         val group = inputData.getInt(KEY_GROUP, AnimeLibraryGroup.BY_DEFAULT)
         val groupExtra = inputData.getString(KEY_GROUP_EXTRA)
         // SY <--
+
+        // WorkManager can start the app just for this job, before the extensions are loaded
+        sourceManager.isInitialized.first { it }
         addAnimeToQueue(categoryId, group, groupExtra)
+
+        // Entries checked earlier today aren't due again, so a second manual update can find nothing
+        // to check and end without a sign of having run.
+        if (isNothingDue(animeToUpdate.size, skippedByReleasePeriod) && !tags.contains(WORK_NAME_AUTO) &&
+            !libraryJobProgress.reportNothingDue(LibraryUpdateKind.ANIME)
+        ) {
+            withUIContext { context.toast(TLMR.strings.library_update_nothing_due, Toast.LENGTH_LONG) }
+        }
 
         return withIOContext {
             try {
@@ -154,6 +195,7 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                 }
             } finally {
                 notifier.cancelProgressNotification()
+                libraryJobProgress.finishUpdate(LibraryUpdateKind.ANIME)
             }
         }
     }
@@ -169,6 +211,27 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
             },
         )
     }
+
+    // A season isn't filed in categories itself, it's as secret as the anime it belongs to
+    private fun categoriesOf(anime: Anime): Flow<List<Category>> {
+        val ownCategories = getAnimeCategories.subscribe(anime.id)
+        val parentId = anime.parentId ?: return ownCategories
+        return combine(ownCategories, getAnimeCategories.subscribe(parentId), List<Category>::plus)
+    }
+
+    private suspend fun secretEntryIds(): Set<Long> {
+        val rows = getLibraryAnime.await()
+        val visibleIds = SecretCategoryFilter.withoutSecretEntries(
+            allCategories = getAnimeCategories.await(),
+            rows = rows,
+            entryId = { it.id },
+            categoryId = { it.category },
+        ).mapTo(HashSet()) { it.id }
+        return rows.mapTo(HashSet()) { it.id } - visibleIds
+    }
+
+    // A season has no library row of its own, it's as secret as the anime it belongs to
+    private fun Anime.isSecret(secretIds: Set<Long>): Boolean = id in secretIds || parentId in secretIds
 
     /**
      * Adds list of anime to be updated.
@@ -287,9 +350,18 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
             }
         }
 
-        val restrictions = libraryPreferences.autoUpdateMangaRestrictions.get()
-        val skippedUpdates = mutableListOf<Pair<Anime, String?>>()
-        val (_, fetchWindowUpperBound) = animeFetchInterval.getWindow(ZonedDateTime.now())
+        val manual = !tags.contains(WORK_NAME_AUTO)
+        val restrictions = libraryPreferences.entryUpdateRestrictions(
+            manual = manual,
+            checkEveryEntry = inputData.getBoolean(KEY_CHECK_EVERY_ENTRY, false),
+        )
+        val now = ZonedDateTime.now()
+        val (_, fetchWindowUpperBound) = animeFetchInterval.getWindow(now)
+        fun outsideReleasePeriod(entry: LibraryAnime): Boolean {
+            if (entry.anime.nextUpdate <= fetchWindowUpperBound) return false
+            return !manual ||
+                !isExpectedReleaseDay(entry.latestUpload, entry.anime.fetchInterval, now.toLocalDate(), now.zone)
+        }
 
         val distinctCandidates = lastToUpdateWithSeasons.distinctBy { it.anime.id }
         var restrictionsMask = 0
@@ -347,7 +419,6 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         }
 
         if (skippedUpdates.isNotEmpty()) {
-            // TODO: surface skipped reasons to user?
             logcat {
                 skippedUpdates
                     .groupBy { it.second }
@@ -369,14 +440,18 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
     private suspend fun updateEpisodeList() {
         val semaphore = Semaphore(5)
         val progressCount = AtomicInteger(0)
-        val currentlyUpdatingAnime = CopyOnWriteArrayList<Anime>()
         val newUpdates = CopyOnWriteArrayList<Pair<Anime, Array<Episode>>>()
         val failedUpdates = CopyOnWriteArrayList<Pair<Anime, String?>>()
+        val checkedIds = ConcurrentHashMap.newKeySet<Long>()
+        val currentlyUpdatingAnime = UpdatingEntries(::categoriesOf) { updatingAnime ->
+            showProgress(updatingAnime, progressCount.get(), newUpdates, failedUpdates)
+        }
         val hasDownloads = AtomicBoolean(false)
         val fetchWindow = animeFetchInterval.getWindow(ZonedDateTime.now())
 
         coroutineScope {
             animeToUpdate.groupBy { it.anime.source }.values
+                .sortedByDescending { it.size }
                 .map { animeInSource ->
                     async {
                         semaphore.withPermit {
@@ -389,11 +464,7 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                                     return@forEach
                                 }
 
-                                withUpdateNotification(
-                                    currentlyUpdatingAnime,
-                                    progressCount,
-                                    anime,
-                                ) {
+                                withUpdateNotification(currentlyUpdatingAnime, progressCount, anime) {
                                     try {
                                         val newEpisodes = updateAnime(anime, fetchWindow)
                                             .sortedByDescending { it.sourceOrder }
@@ -402,6 +473,7 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                                             val episodesToDownload = filterEpisodesForDownload.await(anime, newEpisodes)
 
                                             if (episodesToDownload.isNotEmpty()) {
+                                                downloadEpisodes(anime, episodesToDownload)
                                                 hasDownloads.set(true)
                                             }
 
@@ -426,6 +498,7 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                                         }
                                         failedUpdates.add(anime to errorMessage)
                                     }
+                                    checkedIds.add(anime.id)
                                 }
                             }
                         }
@@ -435,27 +508,91 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         }
 
         notifier.cancelProgressNotification()
+        libraryJobProgress.finishUpdate(LibraryUpdateKind.ANIME)
 
         if (newUpdates.isNotEmpty()) {
-            notifier.showUpdateNotifications(newUpdates)
+            // Entries in a secret category update quietly, their titles and covers would give them away
+            val secretIds = secretEntryIds()
+            newUpdates.filterNot { it.first.isSecret(secretIds) }
+                .takeIf { it.isNotEmpty() }
+                ?.let { notifier.showUpdateNotifications(it) }
             if (hasDownloads.get()) {
                 downloadManager.startDownloads()
             }
         }
 
-        if (failedUpdates.isNotEmpty()) {
-            val errorFile = writeErrorFile(failedUpdates)
+        // Neither the error list nor the notification's report may name entries in a secret category
+        val visibleFailures = if (failedUpdates.isEmpty()) {
+            emptyList()
+        } else {
+            val secretIds = secretEntryIds()
+            failedUpdates.filterNot { it.first.isSecret(secretIds) }
+        }
+        recordErrors(checkedIds, visibleFailures)
+
+        if (visibleFailures.isNotEmpty()) {
+            val errorFile = writeErrorFile(visibleFailures)
             notifier.showUpdateErrorNotification(
-                failedUpdates.size,
+                visibleFailures.size,
                 errorFile.getUriCompat(context),
             )
         }
+
+        // Scheduled updates skip the same entries every time, so only the ones the user starts tell
+        if (
+            skippedUpdates.isNotEmpty() &&
+            !tags.contains(WORK_NAME_AUTO) &&
+            libraryPreferences.notifySkippedUpdates.get()
+        ) {
+            showSkippedNotification()
+        }
     }
 
-    private fun downloadEpisodes(anime: Anime, episodes: List<Episode>) {
+    private fun recordErrors(checkedIds: Set<Long>, failedUpdates: List<Pair<Anime, String?>>) {
+        val now = System.currentTimeMillis()
+        val failures = failedUpdates
+            .map { (anime, message) ->
+                LibraryUpdateError(
+                    entryId = anime.id,
+                    parentId = anime.parentId,
+                    type = LibraryUpdateError.EntryType.ANIME,
+                    title = anime.title,
+                    sourceId = anime.source,
+                    sourceName = sourceManager.getOrStub(anime.source).name,
+                    thumbnailUrl = anime.thumbnailUrl,
+                    coverLastModified = anime.coverLastModified,
+                    message = message ?: context.stringResource(MR.strings.unknown_error),
+                    time = now,
+                )
+            }
+        updateErrorLog.record(LibraryUpdateError.EntryType.ANIME, checkedIds, failures)
+    }
+
+    private suspend fun showSkippedNotification() {
+        val secretIds = secretEntryIds()
+        val visible = skippedUpdates.filterNot { it.first.isSecret(secretIds) }.takeIf { it.isNotEmpty() } ?: return
+        writeSkippedFile(visible)?.let { file ->
+            notifier.showSkippedNotification(visible.map { it.second }, file.getUriCompat(context))
+        }
+    }
+
+    /** Writes the titles an update skipped, by reason, to the cache dir. */
+    private fun writeSkippedFile(skipped: List<Pair<Anime, String?>>): File? = runCatching {
+        context.createFileInCacheDir("animetail_update_skipped.txt").apply {
+            bufferedWriter().use { out ->
+                skipped.groupBy({ it.second }, { it.first.title }).forEach { (reason, titles) ->
+                    out.write("! $reason\n")
+                    titles.sorted().forEach { out.write("    - $it\n") }
+                    out.write("\n")
+                }
+            }
+        }
+    }.getOrNull()
+
+    private suspend fun downloadEpisodes(anime: Anime, episodes: List<Episode>) {
         // We don't want to start downloading while the library is updating, because websites
         // may don't like it and they could ban the user.
-        downloadManager.downloadEpisodes(anime, episodes, false)
+        downloadManager.downloadEpisodesByPriority(anime, episodes, autoStart = false, automatic = true)
     }
 
     /**
@@ -479,32 +616,36 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         return if (update.anime.favorite) update.newEpisodes else emptyList()
     }
 
+    private fun showProgress(
+        updatingAnime: List<Anime>,
+        completed: Int,
+        newUpdates: Collection<*>,
+        failedUpdates: Collection<*>,
+    ) {
+        notifier.showProgressNotification(updatingAnime, completed, animeToUpdate.size)
+        libraryJobProgress.reportUpdate(
+            LibraryUpdateKind.ANIME,
+            LibraryUpdateProgress(
+                completed = completed,
+                total = animeToUpdate.size,
+                updatingTitles = updatingAnime.map { it.title },
+                withNewItems = newUpdates.size,
+                failed = failedUpdates.size,
+                startedAt = startedAt,
+                reportedAt = System.currentTimeMillis(),
+            ),
+        )
+    }
+
     private suspend fun withUpdateNotification(
-        updatingAnime: CopyOnWriteArrayList<Anime>,
+        updatingAnime: UpdatingEntries<Anime>,
         completed: AtomicInteger,
         anime: Anime,
         block: suspend () -> Unit,
-    ) = coroutineScope {
-        ensureActive()
-
-        updatingAnime.add(anime)
-        notifier.showProgressNotification(
-            updatingAnime,
-            completed.get(),
-            animeToUpdate.size,
-        )
-
+    ) = updatingAnime.during(anime) {
         block()
-
-        ensureActive()
-
-        updatingAnime.remove(anime)
+        currentCoroutineContext().ensureActive()
         completed.getAndIncrement()
-        notifier.showProgressNotification(
-            updatingAnime,
-            completed.get(),
-            animeToUpdate.size,
-        )
     }
 
     /**
@@ -560,6 +701,8 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
          */
         const val KEY_GROUP = "group"
         const val KEY_GROUP_EXTRA = "group_extra"
+
+        private const val KEY_CHECK_EVERY_ENTRY = "check_every_entry"
         // SY <--
 
         fun cancelAllWorks(context: Context) {
@@ -623,6 +766,7 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
             group: Int = AnimeLibraryGroup.BY_DEFAULT,
             groupExtra: String? = null,
             // SY <--
+            checkEveryEntry: Boolean = false,
         ): Boolean {
             val wm = context.workManager
             // Check if the AnimeLibraryUpdateJob is already running
@@ -636,49 +780,39 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                 // SY -->
                 KEY_GROUP to group,
                 KEY_GROUP_EXTRA to groupExtra,
+                KEY_CHECK_EVERY_ENTRY to checkEveryEntry,
                 // SY <--
             )
 
             val syncPreferences: SyncPreferences = context.appGraph.syncPreferences
+            val syncEnabled = syncPreferences.isSyncEnabled()
+            val syncBefore = syncEnabled && syncPreferences.syncOnLibraryUpdate().get()
+            val syncAfter = syncEnabled && syncPreferences.syncAfterLibraryUpdate().get()
+            if (syncBefore && SyncDataJob.isRunning(context)) return false
 
-            // Always sync the data before library update if syncing is enabled.
-            if (syncPreferences.isSyncEnabled()) {
-                // Check if SyncDataJob is already running
-                if (SyncDataJob.isRunning(context)) {
-                    // SyncDataJob is already running
-                    return false
-                }
-
-                // Define the SyncDataJob
-                val syncDataJob = OneTimeWorkRequestBuilder<SyncDataJob>()
-                    .addTag(SyncDataJob.TAG_MANUAL)
-                    .build()
-
-                // Chain SyncDataJob to run before AnimeLibraryUpdateJob
-                val libraryUpdateJob = OneTimeWorkRequestBuilder<AnimeLibraryUpdateJob>()
-                    .addTag(TAG)
-                    .addTag(WORK_NAME_MANUAL)
-                    .setInputData(inputData)
-                    .build()
-
-                wm.beginUniqueWork(WORK_NAME_MANUAL, ExistingWorkPolicy.KEEP, syncDataJob)
-                    .then(libraryUpdateJob)
-                    .enqueue()
+            val updateRequest = OneTimeWorkRequestBuilder<AnimeLibraryUpdateJob>()
+                .addTag(TAG)
+                .addTag(WORK_NAME_MANUAL)
+                .setInputData(inputData)
+                .build()
+            // One unique chain, so cancelling the update also drops the syncs around it.
+            var work = if (syncBefore) {
+                wm.beginUniqueWork(WORK_NAME_MANUAL, ExistingWorkPolicy.KEEP, SyncDataJob.chainedRequest())
+                    .then(updateRequest)
             } else {
-                val request = OneTimeWorkRequestBuilder<AnimeLibraryUpdateJob>()
-                    .addTag(TAG)
-                    .addTag(WORK_NAME_MANUAL)
-                    .setInputData(inputData)
-                    .build()
-
-                wm.enqueueUniqueWork(WORK_NAME_MANUAL, ExistingWorkPolicy.KEEP, request)
+                wm.beginUniqueWork(WORK_NAME_MANUAL, ExistingWorkPolicy.KEEP, updateRequest)
             }
+            if (syncAfter) work = work.then(SyncDataJob.chainedRequest())
+            work.enqueue()
 
             return true
         }
 
         fun stop(context: Context) {
             val wm = context.workManager
+            // A manual update can wait behind a sync and have another one queued after it; cancelling
+            // the unique work drops the whole chain.
+            wm.cancelUniqueWork(WORK_NAME_MANUAL)
             val workQuery = WorkQuery.Builder.fromTags(listOf(TAG))
                 .addStates(listOf(WorkInfo.State.RUNNING))
                 .build()

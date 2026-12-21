@@ -34,6 +34,8 @@ import eu.kanade.presentation.components.TabbedDialog
 import eu.kanade.presentation.components.TabbedDialogPaddings
 import eu.kanade.presentation.design.bouncyClickable
 import mihon.app.di.appGraph
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.PeopleAlt
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.i18n.MR
@@ -179,7 +181,7 @@ fun ScanlatorFilterItem(
         horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xxl),
     ) {
         Icon(
-            imageVector = Icons.Outlined.PeopleAlt,
+            imageVector = MaterialSymbols.Rounded.PeopleAlt,
             contentDescription = null,
             tint = if (active) {
                 MaterialTheme.colorScheme.active

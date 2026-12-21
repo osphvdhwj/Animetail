@@ -182,13 +182,13 @@ fun RadioMenuItem(
         trailingIcon = {
             if (isChecked) {
                 Icon(
-                    imageVector = Icons.Outlined.RadioButtonChecked,
+                    imageVector = MaterialSymbols.Rounded.RadioButtonChecked,
                     contentDescription = stringResource(MR.strings.selected),
                     tint = MaterialTheme.colorScheme.primary,
                 )
             } else {
                 Icon(
-                    imageVector = Icons.Outlined.RadioButtonUnchecked,
+                    imageVector = MaterialSymbols.Rounded.RadioButtonUnchecked,
                     contentDescription = stringResource(MR.strings.not_selected),
                 )
             }
@@ -212,7 +212,7 @@ fun NestedMenuItem(
             onClick = { nestedExpanded = true },
             trailingIcon = {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.ArrowRight,
+                    imageVector = MaterialSymbols.AutoMirroredRounded.ArrowRight,
                     contentDescription = null,
                 )
             },

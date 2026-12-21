@@ -1,6 +1,7 @@
 ﻿package eu.kanade.tachiyomi.ui.player
 
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -16,27 +17,59 @@ import com.google.android.gms.cast.MediaLoadRequestData
 import com.google.android.gms.cast.MediaMetadata
 import com.google.android.gms.cast.MediaQueueItem
 import com.google.android.gms.cast.MediaSeekOptions
+import com.google.android.gms.cast.MediaStatus
 import com.google.android.gms.cast.TextTrackStyle
 import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.CastSession
+import com.google.android.gms.cast.framework.media.MediaQueue
 import com.google.android.gms.cast.framework.media.RemoteMediaClient
+import eu.kanade.tachiyomi.animesource.model.Video
+import eu.kanade.tachiyomi.ui.player.cast.CastBackend
+import eu.kanade.tachiyomi.ui.player.cast.CastCodecProbe
+import eu.kanade.tachiyomi.ui.player.cast.CastEpisodeInfo
 import eu.kanade.tachiyomi.ui.player.cast.CastMediaBuilder
+import eu.kanade.tachiyomi.ui.player.cast.CastPlaybackSpeed
+import eu.kanade.tachiyomi.ui.player.cast.CastProgressSync
 import eu.kanade.tachiyomi.ui.player.cast.CastSessionListener
+import eu.kanade.tachiyomi.ui.player.cast.ExpandedControlsActivity
+import eu.kanade.tachiyomi.ui.player.cast.GoogleCastLastSeenQueue
+import eu.kanade.tachiyomi.ui.player.cast.GoogleCastQueueHistory
+import eu.kanade.tachiyomi.ui.player.cast.GoogleCastQueueTracker
+import eu.kanade.tachiyomi.ui.player.cast.GoogleCastStoppedQueue
+import eu.kanade.tachiyomi.ui.player.cast.RemotePlayerStatus
 import eu.kanade.tachiyomi.ui.player.cast.components.BorderStyle
 import eu.kanade.tachiyomi.ui.player.cast.components.SubtitleSettings
-import eu.kanade.tachiyomi.ui.player.controls.components.sheets.HosterState
+import eu.kanade.tachiyomi.ui.player.cast.direct.CastV2Protocol
+import eu.kanade.tachiyomi.ui.player.cast.direct.DirectCastActivity
+import eu.kanade.tachiyomi.ui.player.cast.direct.DirectCastController
+import eu.kanade.tachiyomi.ui.player.cast.direct.DirectCastSession
+import eu.kanade.tachiyomi.ui.player.cast.direct.DirectCastState
+import eu.kanade.tachiyomi.ui.player.cast.direct.ui.CastPlaybackStatus
+import eu.kanade.tachiyomi.ui.player.cast.endStaleSession
+import eu.kanade.tachiyomi.ui.player.cast.googleCastPlaybackStatus
+import eu.kanade.tachiyomi.ui.player.cast.isPlayServicesAvailable
+import eu.kanade.tachiyomi.ui.player.cast.staleCastSessions
 import eu.kanade.tachiyomi.ui.player.settings.CastSubtitlePreferences
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
+import eu.kanade.tachiyomi.util.system.toast
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import logcat.LogPriority
 import mihon.app.di.appGraph
 import tachiyomi.core.common.i18n.stringResource
@@ -45,6 +78,16 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.tail.TLMR
 import java.util.LinkedList
 import kotlin.coroutines.resume
+import kotlin.time.Duration.Companion.seconds
+
+// Half-second checks; a receiver app may take this long to start on the device.
+private const val CONNECT_ATTEMPTS = 60
+private val VIDEO_WAIT = 20.seconds
+
+// Shared by every manager: the player and the cast controls each have one, and the player is
+// recreated while casting.
+@Volatile
+private var autoSentSessionId: String? = null
 
 class CastManager(
     val activity: ComponentActivity,
@@ -61,6 +104,7 @@ class CastManager(
         val name: String,
         val isConnected: Boolean = false,
         val isSelected: Boolean = false,
+        val model: String? = null,
     )
 
     data class CastMedia(
@@ -84,11 +128,22 @@ class CastManager(
     private val playerPreferences: PlayerPreferences by lazy {
         viewModel?.playerPreferences ?: PlayerPreferences(preferenceStore)
     }
-    private val autoplayEnabled = playerPreferences.autoplayEnabled().get()
     private val subtitlePreferences = CastSubtitlePreferences(preferenceStore)
+    private val codecProbe by lazy { CastCodecProbe(context.appGraph.networkHelper.client) }
     private val mediaBuilder by lazy {
-        viewModel?.let { CastMediaBuilder(it, activity as PlayerActivity) }
+        viewModel?.let { CastMediaBuilder(context) }
     }
+    private fun castEpisodeInfo(): CastEpisodeInfo {
+        val viewModel = viewModel!!
+        return CastEpisodeInfo(
+            episodeId = viewModel.currentEpisode.value?.id,
+            source = viewModel.currentSource.value,
+            animeTitle = viewModel.currentAnime.value?.title.orEmpty(),
+            episodeName = viewModel.currentEpisode.value?.name.orEmpty(),
+            thumbnailUrl = viewModel.currentAnime.value?.thumbnailUrl,
+        )
+    }
+
     private val mediaRouter by lazy {
         androidx.mediarouter.media.MediaRouter.getInstance(context)
     }
@@ -99,7 +154,10 @@ class CastManager(
     private var castContext: CastContext? = null
     var castSession: CastSession? = null
     private var sessionListener: CastSessionListener? = null
+    private var observedMediaClient: RemoteMediaClient? = null
     private var castProgressJob: Job? = null
+
+    private val lastSeenQueue = GoogleCastLastSeenQueue { _queueItems.value }
     private var discoveryRetryJob: Job? = null
     private var qualitySelectionJob: Job? = null
     private var mediaRouterCallback: androidx.mediarouter.media.MediaRouter.Callback? = null
@@ -137,22 +195,33 @@ class CastManager(
 
     private val isCastApiAvailable: Boolean
         get() = try {
-            context.packageManager
-                .getPackageInfo("com.google.android.gms", PackageManager.GET_META_DATA)
-                .applicationInfo
-                ?.enabled == true
-        } catch (e: PackageManager.NameNotFoundException) {
-            false
+            val availability = com.google.android.gms.common.GoogleApiAvailability.getInstance()
+            val resultCode = availability.isGooglePlayServicesAvailable(context)
+            resultCode == com.google.android.gms.common.ConnectionResult.SUCCESS ||
+                resultCode == com.google.android.gms.common.ConnectionResult.SERVICE_VERSION_UPDATE_REQUIRED
+        } catch (_: Throwable) {
+            true
         }
 
     private val mediaQueue = LinkedList<MediaQueueItem>()
     private var isLoadingMedia = false
+    private var qualitySelectionJob: Job? = null
 
     private val _queueItems = MutableStateFlow<List<MediaQueueItem>>(emptyList())
     val queueItems: StateFlow<List<MediaQueueItem>> = _queueItems.asStateFlow()
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
+    private val remotePlayerStatus = MutableStateFlow<RemotePlayerStatus?>(null)
+
+    /** What the Google Cast receiver is doing, for the status pill next to the current episode. */
+    val playbackStatus: StateFlow<CastPlaybackStatus> = combine(
+        _castState,
+        _isLoading,
+        remotePlayerStatus,
+        ::googleCastPlaybackStatus,
+    ).stateIn(activity.lifecycleScope, SharingStarted.Eagerly, CastPlaybackStatus.NOTHING_LOADED)
 
     private val _availableDevices = MutableStateFlow<List<CastDevice>>(emptyList())
     val availableDevices: StateFlow<List<CastDevice>> = _availableDevices.asStateFlow()
@@ -166,18 +235,71 @@ class CastManager(
     private val _volume = MutableStateFlow(1f)
     val volume: StateFlow<Float> = _volume.asStateFlow()
 
-    init {
-        initializeCast()
+    private val _positionSeconds = MutableStateFlow(0.0)
+
+    /** The receiver's playback position, refreshed while a session is connected. */
+    val positionSeconds: StateFlow<Double> = _positionSeconds.asStateFlow()
+
+    private val _durationSeconds = MutableStateFlow(0.0)
+    val durationSeconds: StateFlow<Double> = _durationSeconds.asStateFlow()
+
+    private val preferredBackend = playerPreferences.castBackend().get()
+
+    /**
+     * The backend this screen casts with. Google Cast needs working Play services; without them
+     * `CastContext.getSharedInstance` throws and no cast route is ever discovered, so the automatic
+     * choice falls back to the direct CastV2 client. A direct session that is already connected
+     * keeps its backend, so changing the setting mid-cast does not leave it without controls.
+     */
+    val backend: CastBackend
+
+    private val directController: DirectCastController? by lazy {
+        if (backend == CastBackend.DIRECT) context.appGraph.directCastController else null
     }
 
-    private fun initializeCast() {
-        if (!isCastApiAvailable) return
-        try {
+    private val googleScanning = MutableStateFlow(false)
+
+    /** True while either backend looks for devices. MediaRouter has no scan state, so Google's search is timed. */
+    val isScanning: StateFlow<Boolean> by lazy {
+        directController?.isScanning ?: googleScanning.asStateFlow()
+    }
+
+    private val castRouteSelector by lazy {
+        androidx.mediarouter.media.MediaRouteSelector.Builder()
+            .addControlCategory(
+                com.google.android.gms.cast.CastMediaControlIntent.categoryForCast(
+                    com.google.android.gms.cast.CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID,
+                ),
+            )
+            .build()
+    }
+
+    init {
+        var resolved = if (context.appGraph.directCastController.session.value != null) {
+            CastBackend.DIRECT
+        } else {
+            CastBackend.resolve(
+                preference = preferredBackend,
+                playServicesAvailable = preferredBackend != CastBackend.DIRECT && isPlayServicesAvailable(context),
+            )
+        }
+        if (resolved == CastBackend.GOOGLE_CAST && !initializeCast() && preferredBackend == CastBackend.AUTO) {
+            resolved = CastBackend.DIRECT
+        }
+        backend = resolved
+        logcat(LogPriority.INFO) { "Cast backend: $backend (preference $preferredBackend)" }
+        if (backend == CastBackend.DIRECT) observeDirectSession()
+    }
+
+    private fun initializeCast(): Boolean {
+        return try {
             castContext = CastContext.getSharedInstance(context.applicationContext)
             sessionListener = CastSessionListener(this)
             registerSessionListener()
+            true
         } catch (e: Exception) {
-            logcat(LogPriority.ERROR, e)
+            logcat(LogPriority.ERROR, e) { "Google Cast is unavailable" }
+            false
         }
     }
 
@@ -194,7 +316,41 @@ class CastManager(
         }
     }
 
+    private var multicastLock: android.net.wifi.WifiManager.MulticastLock? = null
+
+    private fun acquireMulticastLock() {
+        try {
+            val wifiManager = context.getSystemService(
+                android.content.Context.WIFI_SERVICE,
+            ) as? android.net.wifi.WifiManager
+            if (multicastLock == null) {
+                multicastLock = wifiManager?.createMulticastLock("animetail_cast_multicast_lock")?.apply {
+                    setReferenceCounted(false)
+                }
+            }
+            if (multicastLock?.isHeld == false) {
+                multicastLock?.acquire()
+                android.util.Log.d("CastDebug", "MulticastLock acquired successfully")
+            }
+        } catch (e: Exception) {
+            android.util.Log.e("CastDebug", "Failed to acquire MulticastLock", e)
+        }
+    }
+
+    private fun releaseMulticastLock() {
+        try {
+            if (multicastLock?.isHeld == true) {
+                multicastLock?.release()
+                android.util.Log.d("CastDebug", "MulticastLock released")
+            }
+            multicastLock = null
+        } catch (e: Exception) {
+            android.util.Log.e("CastDebug", "Failed to release MulticastLock", e)
+        }
+    }
+
     fun cleanup() {
+        directController?.stopDiscovery()
         discoveryRetryJob?.cancel()
         discoveryRetryJob = null
         castProgressJob?.cancel()
@@ -204,12 +360,15 @@ class CastManager(
         unregisterMediaCallback()
         mediaRouterCallback?.let { mediaRouter.removeCallback(it) }
         mediaRouterCallback = null
+        releaseMulticastLock()
+        observeMediaClient(null)
         unregisterSessionListener()
         castSession = null
     }
 
     // Session Callbacks
     fun onSessionConnected(session: CastSession) {
+        CastProgressSync.start(activity)
         castSession = session
         updateCastState(CastState.CONNECTED)
         startTrackingCastProgress()
@@ -218,15 +377,42 @@ class CastManager(
         registerMediaCallback(session)
     }
 
-    fun onSessionEnded() {
+    /**
+     * @param session the session that ended; a stale one that was replaced leaves the new connection alone.
+     * @param unexpected the connection dropped rather than the user disconnecting.
+     */
+    fun onSessionEnded(session: CastSession? = null, unexpected: Boolean = false) {
+        val connectedSession = castContext?.sessionManager?.currentCastSession?.takeIf { it.isConnected }
+            ?: castSession?.takeIf { it.isConnected }
+        if (session != null && !staleCastSessions.endDisconnects(session, _castState.value, connectedSession)) {
+            if (castSession === session) castSession = null
+            return
+        }
         castProgressJob?.cancel()
         castProgressJob = null
         unregisterMediaCallback()
         val lastPosition = getCurrentCastPosition()
         if (lastPosition > 0) viewModel?.updateCastProgress(lastPosition.toFloat() / 1000)
         castSession = null
+        if (!keepsQueue) GoogleCastStoppedQueue.clear()
+        GoogleCastQueueTracker.clear()
+        _queueItems.value = emptyList()
         updateCastState(CastState.DISCONNECTED)
         viewModel?.resumeFromCast()
+    }
+
+    fun onSessionStartFailed() {
+        castProgressJob?.cancel()
+        castSession = null
+        updateCastState(CastState.DISCONNECTED)
+        _availableDevices.value = _availableDevices.value.map { device ->
+            device.copy(isSelected = false, isConnected = false)
+        }
+        if (preferredBackend == CastBackend.AUTO) {
+            showToast(context.stringResource(TLMR.strings.cast_google_failed_try_direct))
+        } else {
+            showConnectionErrorToast()
+        }
     }
 
     fun updateCastState(state: CastState) {
@@ -252,15 +438,78 @@ class CastManager(
     }
 
     fun removeQueueItem(itemId: Int) {
-        castSession?.remoteMediaClient?.queueRemoveItem(itemId, null)?.setResultCallback { result ->
+        val item = _queueItems.value.firstOrNull { it.itemId == itemId }
+        remoteClient()?.queueRemoveItem(itemId, null)?.setResultCallback { result ->
+            if (result.status.isSuccess) {
+                item?.let(GoogleCastQueueHistory::add)
+                updateQueueItems()
+            }
+        }
+    }
+
+    /** Deletes a played or removed video from the history for good. */
+    fun forgetQueueItem(itemId: Int) {
+        if (GoogleCastQueueHistory.take(itemId) != null) return
+        remoteClient()?.queueRemoveItem(itemId, null)?.setResultCallback { updateQueueItems() }
+    }
+
+    /** Puts a played video at the end of the queue. */
+    fun requeueItem(itemId: Int) {
+        moveQueueItem(itemId, _queueItems.value.lastIndex.coerceAtLeast(0))
+    }
+
+    /** Puts a removed video back at the end of the queue. */
+    fun restoreQueueItem(itemId: Int) {
+        val item = GoogleCastQueueHistory.take(itemId) ?: return
+        remoteClient()?.queueAppendItem(item.asNewQueueItem(), null)?.setResultCallback { updateQueueItems() }
+    }
+
+    /** Plays a removed video now, back in the queue right after the current one. */
+    fun playRemovedQueueItem(itemId: Int) {
+        val item = GoogleCastQueueHistory.take(itemId) ?: return
+        val client = remoteClient() ?: return
+        val items = _queueItems.value
+        val currentIndex = items.indexOfFirst { it.itemId == GoogleCastQueueTracker.currentItemId(client) }
+        val insertBefore = items.getOrNull(currentIndex + 1)?.itemId ?: MediaQueueItem.INVALID_ITEM_ID
+        client.queueInsertAndPlayItem(item.asNewQueueItem(), insertBefore, null)
+            .setResultCallback { updateQueueItems() }
+    }
+
+    // The receiver gives every inserted item a new id; reusing the old one makes it refuse the item.
+    private fun MediaQueueItem.asNewQueueItem(): MediaQueueItem = MediaQueueItem.Builder(this).clearItemId().build()
+
+    /** Plays a queued or already played video now. */
+    fun jumpToQueueItem(itemId: Int) {
+        val client = remoteClient() ?: return
+        val stopped = GoogleCastStoppedQueue.stopped.value
+        if (stopped != null) return resumeStoppedQueueAt(client, stopped, itemId)
+        client.queueJumpToItem(itemId, null).setResultCallback { result ->
             if (result.status.isSuccess) {
                 updateQueueItems()
             }
         }
     }
 
+    // A stopped receiver has no queue to jump in, so the kept one is loaded at the chosen video.
+    private fun resumeStoppedQueueAt(
+        client: RemoteMediaClient,
+        stopped: GoogleCastStoppedQueue.Stopped,
+        itemId: Int,
+    ) {
+        val speed = CastPlaybackSpeed(context.appGraph.playerPreferences).current
+        val request = GoogleCastStoppedQueue.resumeRequest(stopped.startingAt(itemId) ?: return, speed.toDouble())
+        client.load(request).setResultCallback { result ->
+            if (result.status.isSuccess) {
+                GoogleCastStoppedQueue.clear()
+                updateQueueItems()
+            } else {
+                showLoadErrorToast()
+            }
+        }
+    }
+
     fun moveQueueItem(itemId: Int, newIndex: Int) {
-        castSession?.remoteMediaClient?.queueMoveItemToNewIndex(itemId, newIndex, null)?.setResultCallback { result ->
+        remoteClient()?.queueMoveItemToNewIndex(itemId, newIndex, null)?.setResultCallback { result ->
             if (result.status.isSuccess) {
                 updateQueueItems()
             }
@@ -268,8 +517,13 @@ class CastManager(
     }
 
     // Media Loading & Progress Tracking
+
+    /**
+     * Sends [video] to the cast device, or the video playing on the phone when it's null.
+     */
     @SuppressLint("SuspiciousIndentation")
-    fun loadRemoteMedia() {
+    fun loadRemoteMedia(video: Video? = null) {
+        if (backend == CastBackend.DIRECT) return loadDirectMedia(video)
         if (!isCastApiAvailable || isLoadingMedia) return
         val remoteMediaClient = castSession?.remoteMediaClient ?: return
         if (mediaBuilder == null || viewModel == null) return
@@ -278,35 +532,37 @@ class CastManager(
             try {
                 isLoadingMedia = true
                 _isLoading.value = true
-                val selectedHosterIndex = viewModel!!.selectedHosterVideoIndex.value.first
-                val selectedVideoIndex = viewModel!!.selectedHosterVideoIndex.value.second
+                // Right after connecting the phone may still be resolving the video.
+                val castVideo = video ?: withTimeoutOrNull(VIDEO_WAIT) {
+                    viewModel!!.currentVideo.filterNotNull().first()
+                }
+                if (castVideo == null) {
+                    showLoadErrorToast()
+                    return@launch
+                }
+                // The player's video is sent as it is, so AV1 only gets a warning here.
+                if (playerPreferences.castSkipAv1Videos().get() && codecProbe.isAv1(castVideo)) {
+                    context.toast(TLMR.strings.cast_av1_warning)
+                }
 
-                val hosterState = viewModel!!.hosterState.value.getOrNull(selectedHosterIndex) as? HosterState.Ready
-                val video = hosterState?.videoList?.getOrNull(selectedVideoIndex) ?: return@launch
-
-                val mediaInfo = mediaBuilder!!.buildMediaInfo(video) // Ahora pasa el objeto `Video` directamente
+                // A request that never answers would keep isLoadingMedia set, and with it every
+                // later send, including "send again", would be ignored until reconnecting.
+                val mediaInfo = withTimeout(VIDEO_WAIT) { mediaBuilder!!.buildMediaInfo(castVideo, castEpisodeInfo()) }
                 val currentLocalPosition = (mpv?.getPropertyInt("time-pos") ?: 0).toLong()
 
                 updateQueueItems()
-                if (remoteMediaClient.mediaQueue.itemCount > 0) {
-                    val queueItem = MediaQueueItem.Builder(mediaInfo)
-                        .setAutoplay(autoplayEnabled)
-                        .build()
-
-                    mediaQueue.add(queueItem)
-                    remoteMediaClient.queueAppendItem(queueItem, null)
-                    updateQueueItems()
-                    showAddedToQueueToast()
-                } else {
-                    remoteMediaClient.load(
-                        MediaLoadRequestData.Builder()
-                            .setMediaInfo(mediaInfo)
-                            .setAutoplay(autoplayEnabled)
-                            .setCurrentTime(currentLocalPosition * 1000)
-                            .build(),
-                    )
-                    updateQueueItems()
-                }
+                // Picking a quality or sending again replaces what the device plays.
+                remoteMediaClient.load(
+                    MediaLoadRequestData.Builder()
+                        .setMediaInfo(mediaInfo)
+                        // A video the user sends plays right away; the autoplay setting is about
+                        // moving on to the next episode.
+                        .setAutoplay(true)
+                        .setCurrentTime(currentLocalPosition * 1000)
+                        .setPlaybackRate(playerPreferences.castPlaybackSpeed().get().toDouble())
+                        .build(),
+                ).setResultCallback(::onLoadResult)
+                updateQueueItems()
                 _castState.value = CastState.CONNECTED
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR) { "Error loading media: ${e.message}" }
@@ -318,14 +574,30 @@ class CastManager(
         }
     }
 
-    private fun showAddedToQueueToast() {
-        activity.runOnUiThread {
-            Toast.makeText(
-                context,
-                context.stringResource(TLMR.strings.cast_video_added_to_queue),
-                Toast.LENGTH_SHORT,
-            ).show()
+    /**
+     * Sends the phone's video when [session] has nothing loaded, only once per session: some
+     * devices (and microG) never report the media status, and resending on every return to the
+     * player reopened the cast controls in a loop.
+     */
+    private fun sendOncePerSession(session: CastSession) {
+        if (viewModel == null || mediaBuilder == null) return
+        if (session.remoteMediaClient?.hasMediaSession() == true) return
+        val sessionId = session.sessionId ?: System.identityHashCode(session).toString()
+        if (sessionId == autoSentSessionId) return
+        autoSentSessionId = sessionId
+        loadRemoteMedia()
+    }
+
+    // The device answers asynchronously; without this a rejected video failed silently and the
+    // receiver kept showing that no media was selected.
+    private fun onLoadResult(result: RemoteMediaClient.MediaChannelResult) {
+        if (!result.status.isSuccess) {
+            logcat(LogPriority.ERROR) { "Cast device couldn't load the video: ${result.status}" }
+            showLoadErrorToast()
+            return
         }
+        // The phone's player is paused while casting, so the cast controls take its place.
+        activity.startActivity(Intent(activity, ExpandedControlsActivity::class.java))
     }
 
     private fun showLoadErrorToast() {
@@ -341,16 +613,24 @@ class CastManager(
     private fun startTrackingCastProgress() {
         castProgressJob?.cancel()
         castProgressJob = activity.lifecycleScope.launch {
-            while (castSession?.isConnected == true) {
-                val currentPosition = getCurrentCastPosition()
-                viewModel?.updateCastProgress(currentPosition.toFloat() / 1000)
-                delay(1000)
+            while (isSessionConnected()) {
+                // A connected device with nothing loaded reports 0, which would keep overwriting the
+                // position of the video playing on the phone.
+                if (hasRemoteMedia()) {
+                    val currentPosition = getCurrentCastPosition()
+                    lastSeenQueue.updatePosition(currentPosition)
+                    _positionSeconds.value = currentPosition / 1000.0
+                    _durationSeconds.value = getCastDuration() / 1000.0
+                    viewModel?.updateCastProgress(currentPosition.toFloat() / 1000, remoteEpisodeId())
+                }
+                delay(500)
             }
         }
     }
 
-    private fun getCurrentCastPosition(): Long {
-        return castSession?.remoteMediaClient?.approximateStreamPosition ?: 0
+    private fun isSessionConnected(): Boolean = when (backend) {
+        CastBackend.DIRECT -> directController?.state?.value?.phase == DirectCastState.Phase.CONNECTED
+        else -> castSession?.isConnected == true
     }
 
     fun maintainCastSessionBackground() {
@@ -359,15 +639,83 @@ class CastManager(
     }
 
     fun updateQueueItems(items: List<MediaQueueItem>? = null) {
-        _queueItems.value = items ?: castSession?.remoteMediaClient?.mediaQueue?.let { queue ->
-            (0 until queue.itemCount).mapNotNull { index ->
-                queue.getItemAtIndex(index)
-            }
-        } ?: emptyList()
+        _queueItems.value = items ?: currentQueueItems()
+    }
+
+    private fun currentQueueItems(): List<MediaQueueItem> =
+        remoteClient()?.let(GoogleCastQueueTracker::items).orEmpty()
+
+    // The cast controls screen has its own manager that never saw the session start, so the
+    // session is also taken from the cast context.
+    private fun remoteClient(): RemoteMediaClient? {
+        val session = castSession
+            ?: runCatching { CastContext.getSharedInstance(context.applicationContext).sessionManager }
+                .getOrNull()?.currentCastSession
+        return session?.remoteMediaClient
+    }
+
+    private val remoteMediaCallback = object : RemoteMediaClient.Callback() {
+        override fun onStatusUpdated() {
+            updateRemotePlayerStatus()
+            updateCurrentMedia()
+            updateQueueItems()
+            observedMediaClient?.let(lastSeenQueue::see)
+        }
+
+        override fun onMetadataUpdated() {
+            updateCurrentMedia()
+            updateQueueItems()
+            observedMediaClient?.let(lastSeenQueue::see)
+        }
+
+        override fun onQueueStatusUpdated() {
+            updateQueueItems()
+        }
+
+        override fun onPreloadStatusUpdated() {
+            updateQueueItems()
+        }
+    }
+
+    private fun updateRemotePlayerStatus() {
+        remotePlayerStatus.value = observedMediaClient?.let { RemotePlayerStatus(it.playerState, it.idleReason) }
+    }
+
+    private fun observeMediaClient(client: RemoteMediaClient?) {
+        observedMediaClient?.let { previous ->
+            previous.unregisterCallback(remoteMediaCallback)
+            previous.mediaQueue.unregisterCallback(queueCallback)
+        }
+        observedMediaClient = client
+        updateRemotePlayerStatus()
+        if (client != null) {
+            client.registerCallback(remoteMediaCallback)
+            followQueue(client)
+            lastSeenQueue.see(client)
+        }
+    }
+
+    private val queueCallback = object : MediaQueue.Callback() {
+        override fun mediaQueueChanged() {
+            updateQueueItems()
+        }
+
+        override fun itemsUpdatedAtIndexes(indexes: IntArray) {
+            updateQueueItems()
+        }
+    }
+
+    private fun followQueue(client: RemoteMediaClient) {
+        client.mediaQueue.unregisterCallback(queueCallback)
+        client.mediaQueue.registerCallback(queueCallback)
     }
 
     fun reset() {
         mediaQueue.clear()
+        GoogleCastQueueHistory.clear()
+        GoogleCastStoppedQueue.clear()
+        GoogleCastQueueTracker.clear()
+        lastSeenQueue.clear()
         _queueItems.value = emptyList()
         _isLoading.value = false
         _castState.value = CastState.DISCONNECTED
@@ -380,6 +728,10 @@ class CastManager(
     }
 
     fun reconnect() {
+        if (backend == CastBackend.DIRECT) {
+            if (isSessionConnected() && _castState.value != CastState.CONNECTED) onDirectConnected()
+            return
+        }
         if (!isCastApiAvailable) return
         try {
             castContext = CastContext.getSharedInstance(context.applicationContext)
@@ -398,69 +750,107 @@ class CastManager(
     }
 
     fun startDeviceDiscovery() {
-        if (!isCastApiAvailable) return
+        if (backend == CastBackend.DIRECT) {
+            directController?.startDiscovery()
+            return
+        }
+        acquireMulticastLock()
         discoveryRetryJob?.cancel()
 
         try {
-            castContext?.let { castContext ->
-                if (_castState.value != CastState.CONNECTED) {
-                    _castState.value = CastState.CONNECTING
-                }
-
-                val currentSession = castContext.sessionManager.currentCastSession
-                val selector = androidx.mediarouter.media.MediaRouteSelector.Builder()
-                    .addControlCategory(androidx.mediarouter.media.MediaControlIntent.CATEGORY_LIVE_VIDEO)
-                    .addControlCategory(androidx.mediarouter.media.MediaControlIntent.CATEGORY_REMOTE_PLAYBACK)
-                    .build()
-
-                mediaRouterCallback?.let {
-                    mediaRouter.removeCallback(it)
-                    mediaRouterCallback = null
-                }
-
-                mediaRouterCallback = object : androidx.mediarouter.media.MediaRouter.Callback() {
-                    private var lastUpdate = 0L
-
-                    override fun onRouteAdded(
-                        router: androidx.mediarouter.media.MediaRouter,
-                        route: androidx.mediarouter.media.MediaRouter.RouteInfo,
-                    ) {
-                        if (System.currentTimeMillis() - lastUpdate > 1000) {
-                            lastUpdate = System.currentTimeMillis()
-                            updateDevicesList(currentSession)
-                        }
-                    }
-
-                    override fun onRouteRemoved(
-                        router: androidx.mediarouter.media.MediaRouter,
-                        route: androidx.mediarouter.media.MediaRouter.RouteInfo,
-                    ) {
-                        if (System.currentTimeMillis() - lastUpdate > 1000) {
-                            lastUpdate = System.currentTimeMillis()
-                            updateDevicesList(currentSession)
-                        }
-                    }
-
-                    override fun onRouteChanged(
-                        router: androidx.mediarouter.media.MediaRouter,
-                        route: androidx.mediarouter.media.MediaRouter.RouteInfo,
-                    ) {
-                        if (System.currentTimeMillis() - lastUpdate > 1000) {
-                            lastUpdate = System.currentTimeMillis()
-                            updateDevicesList(currentSession)
-                        }
-                    }
-                }.also { callback ->
-                    mediaRouter.addCallback(
-                        selector,
-                        callback,
-                        androidx.mediarouter.media.MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN,
-                    )
-                }
-
-                updateDevicesList(currentSession)
+            if (castContext == null) {
+                android.util.Log.d("CastDebug", "castContext is null, calling initializeCast()")
+                initializeCast()
             }
+            val currentCastContext = castContext ?: CastContext.getSharedInstance(context.applicationContext)
+            castContext = currentCastContext
+            android.util.Log.d("CastDebug", "castContext ready: $currentCastContext")
+
+            val currentSession = currentCastContext.sessionManager.currentCastSession
+            android.util.Log.d("CastDebug", "currentSession: $currentSession")
+            val selector = castRouteSelector
+            android.util.Log.d("CastDebug", "selector built: $selector")
+
+            mediaRouterCallback?.let {
+                mediaRouter.removeCallback(it)
+                mediaRouterCallback = null
+            }
+
+            mediaRouterCallback = object : androidx.mediarouter.media.MediaRouter.Callback() {
+                override fun onRouteAdded(
+                    router: androidx.mediarouter.media.MediaRouter,
+                    route: androidx.mediarouter.media.MediaRouter.RouteInfo,
+                ) {
+                    android.util.Log.d("CastDebug", "onRouteAdded: ${route.name} id=${route.id}")
+                    updateDevicesList(currentCastContext.sessionManager.currentCastSession)
+                }
+
+                override fun onRouteRemoved(
+                    router: androidx.mediarouter.media.MediaRouter,
+                    route: androidx.mediarouter.media.MediaRouter.RouteInfo,
+                ) {
+                    android.util.Log.d("CastDebug", "onRouteRemoved: ${route.name}")
+                    updateDevicesList(currentCastContext.sessionManager.currentCastSession)
+                }
+
+                override fun onRouteChanged(
+                    router: androidx.mediarouter.media.MediaRouter,
+                    route: androidx.mediarouter.media.MediaRouter.RouteInfo,
+                ) {
+                    android.util.Log.d("CastDebug", "onRouteChanged: ${route.name}")
+                    updateDevicesList(currentCastContext.sessionManager.currentCastSession)
+                }
+
+                override fun onRouteSelected(
+                    router: androidx.mediarouter.media.MediaRouter,
+                    route: androidx.mediarouter.media.MediaRouter.RouteInfo,
+                    reason: Int,
+                ) {
+                    android.util.Log.d("CastDebug", "onRouteSelected: ${route.name}")
+                    updateDevicesList(currentCastContext.sessionManager.currentCastSession)
+                }
+
+                override fun onRouteUnselected(
+                    router: androidx.mediarouter.media.MediaRouter,
+                    route: androidx.mediarouter.media.MediaRouter.RouteInfo,
+                    reason: Int,
+                ) {
+                    android.util.Log.d("CastDebug", "onRouteUnselected: ${route.name}")
+                    updateDevicesList(currentCastContext.sessionManager.currentCastSession)
+                }
+            }.also { callback ->
+                mediaRouter.addCallback(
+                    selector,
+                    callback,
+                    androidx.mediarouter.media.MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN or
+                        androidx.mediarouter.media.MediaRouter.CALLBACK_FLAG_REQUEST_DISCOVERY,
+                )
+            }
+            android.util.Log.d("CastDebug", "MediaRouter callback registered, routes: ${mediaRouter.routes.size}")
+            mediaRouter.routes.forEach { route ->
+                android.util.Log.d(
+                    "CastDebug",
+                    "  route: name=${route.name}, id=${route.id}, isDefault=${route.isDefault}",
+                )
+            }
+
+            updateDevicesList(currentSession)
+
+            // Periodically check for routes while discovery is active (e.g. 10 times every 1.5s)
+            googleScanning.value = true
+            discoveryRetryJob = activity.lifecycleScope.launch {
+                repeat(15) {
+                    delay(1500)
+                    android.util.Log.d(
+                        "CastDebug",
+                        "Periodic discovery check (#$it), total routes=${mediaRouter.routes.size}",
+                    )
+                    updateDevicesList(castContext?.sessionManager?.currentCastSession)
+                }
+            }.also { job -> job.invokeOnCompletion { googleScanning.value = false } }
         } catch (e: Exception) {
+            googleScanning.value = false
+            android.util.Log.e("CastDebug", "startDeviceDiscovery FAILED", e)
             logcat(LogPriority.ERROR) { "Error in startDeviceDiscovery: ${e.message}" }
             if (_castState.value != CastState.CONNECTED) {
                 _castState.value = CastState.DISCONNECTED
@@ -469,25 +859,52 @@ class CastManager(
     }
 
     private fun updateDevicesList(currentSession: CastSession?) {
-        val connectedDeviceId = currentSession?.castDevice?.deviceId
+        // A session that is still starting already reports its device and a selected route.
+        val connectedSession = currentSession?.takeIf { it.isConnected }
+        val connectedDeviceId = connectedSession?.castDevice?.deviceId
 
+        // The same TV can come through several routes, and other media routes (Bluetooth, screen mirroring)
+        // are not cast receivers: keep one Cast route per device, the selected or enabled one first.
         val newDevices = mediaRouter.routes
-            .filter { !it.isDefault }
+            .filter { route ->
+                !route.isDefault && !route.isDefaultOrBluetooth && route.matchesSelector(castRouteSelector)
+            }
+            .sortedByDescending { route -> route.isSelected || route.isEnabled }
+            .distinctBy { route ->
+                com.google.android.gms.cast.CastDevice.getFromBundle(route.extras)?.deviceId ?: route.name
+            }
             .map { route ->
+                val routeDeviceId = com.google.android.gms.cast.CastDevice.getFromBundle(route.extras)?.deviceId
+                val isConnected = connectedSession != null &&
+                    (routeDeviceId == connectedDeviceId || route.id == connectedDeviceId || route.isSelected)
                 CastDevice(
                     id = route.id,
                     name = route.name,
-                    isConnected = route.id == connectedDeviceId,
-                    isSelected = route.id == connectedDeviceId,
+                    isConnected = isConnected,
+                    isSelected = isConnected || route.isSelected,
+                    model = com.google.android.gms.cast.CastDevice.getFromBundle(route.extras)?.modelName,
                 )
             }
             .distinctBy { it.id }
 
+        android.util.Log.d(
+            "CastDebug",
+            "updateDevicesList: found ${newDevices.size} devices (${newDevices.map {
+                it.name
+            }})",
+        )
+
+        val sessionConnected = connectedSession != null || castSession?.isConnected == true
         if (_availableDevices.value != newDevices) {
             _availableDevices.value = newDevices
 
             when {
-                newDevices.any { it.isConnected } -> _castState.value = CastState.CONNECTED
+                sessionConnected -> _castState.value = CastState.CONNECTED
+
+                // A selected route is not a connection yet: the session listener reports the real one.
+                _castState.value == CastState.CONNECTING -> { /* keep waiting */ }
+
+                currentSession?.isConnecting == true -> _castState.value = CastState.CONNECTING
 
                 newDevices.isEmpty() && _castState.value != CastState.DISCONNECTED ->
                     _castState.value = CastState.DISCONNECTED
@@ -495,31 +912,44 @@ class CastManager(
         }
     }
 
+    private var connectionJob: Job? = null
+
     fun connectToDevice(deviceId: String) {
+        if (backend == CastBackend.DIRECT) return connectDirect(deviceId)
         try {
             val route = mediaRouter.routes.find { it.id == deviceId } ?: return
-            if (route.id == castSession?.castDevice?.deviceId) return
+            if (route.id == castSession?.castDevice?.deviceId && castSession?.isConnected == true) return
 
             _availableDevices.value = _availableDevices.value.map { device ->
                 device.copy(isSelected = device.id == deviceId)
             }
 
-            activity.lifecycleScope.launch {
+            connectionJob?.cancel()
+            connectionJob = activity.lifecycleScope.launch {
                 try {
                     _castState.value = CastState.CONNECTING
+                    castContext?.sessionManager?.endStaleSession()
                     mediaRouter.selectRoute(route)
 
                     var attempts = 0
-                    while (attempts < 5) {
-                        if (castSession?.isConnected == true) {
+                    while (attempts < CONNECT_ATTEMPTS) {
+                        delay(500)
+                        val session = castContext?.sessionManager?.currentCastSession
+                        if (session?.isConnected == true) {
+                            // The session listener may have missed it; this also sends the video.
+                            if (castSession !== session) onSessionConnected(session)
                             _castState.value = CastState.CONNECTED
                             return@launch
                         }
-                        delay(15000)
+                        if (_castState.value == CastState.DISCONNECTED) {
+                            return@launch
+                        }
                         attempts++
                     }
 
-                    if (castSession?.isConnected != true) {
+                    // A receiver app that is slow to start still finishes connecting; the listener
+                    // then marks the session as connected.
+                    if (castContext?.sessionManager?.currentCastSession?.isConnecting != true) {
                         _castState.value = CastState.DISCONNECTED
                         showConnectionErrorToast()
                     }
@@ -553,11 +983,39 @@ class CastManager(
     }
 
     fun stop() {
-        castSession?.remoteMediaClient?.stop()
+        if (backend == CastBackend.DIRECT) {
+            directCommand { it.stopMedia() }
+        } else {
+            castSession?.remoteMediaClient?.stop()
+        }
         _isPlaying.value = false
     }
 
+    fun togglePlayPause() {
+        if (backend == CastBackend.DIRECT) {
+            val playing = directController?.state?.value?.isPlaying == true
+            directCommand { if (playing) it.pause() else it.play() }
+            return
+        }
+        castSession?.remoteMediaClient?.let { client -> if (client.isPlaying) client.pause() else client.play() }
+    }
+
+    fun seekTo(positionSeconds: Double) {
+        if (backend == CastBackend.DIRECT) {
+            directCommand { it.seek(positionSeconds) }
+            return
+        }
+        castSession?.remoteMediaClient?.seek(
+            MediaSeekOptions.Builder().setPosition((positionSeconds * 1000).toLong()).build(),
+        )
+    }
+
     fun setVolume(volume: Float) {
+        if (backend == CastBackend.DIRECT) {
+            _volume.value = volume.coerceIn(0f, 1f)
+            directCommand { it.setVolume(volume.toDouble()) }
+            return
+        }
         try {
             castSession?.let { session ->
                 val newVolume = volume.coerceIn(0f, 1f)
@@ -588,6 +1046,10 @@ class CastManager(
     }
 
     fun seekRelative(offset: Int) {
+        if (backend == CastBackend.DIRECT) {
+            val position = getCurrentCastPosition() / 1000.0
+            return seekTo((position + offset).coerceAtLeast(0.0))
+        }
         castSession?.remoteMediaClient?.let { client ->
             val newPosition = client.approximateStreamPosition + (offset * 1000)
             client.seek(
@@ -599,34 +1061,32 @@ class CastManager(
     }
 
     fun nextVideo() {
-        castSession?.remoteMediaClient?.let { client ->
-            val queue = client.mediaQueue
-            val currentItemId = client.currentItem?.itemId ?: return@let
-            val currentIndex = (0 until queue.itemCount).find {
-                queue.getItemAtIndex(it)?.itemId == currentItemId
-            } ?: return@let
-
-            if (currentIndex < queue.itemCount - 1) {
-                client.queueJumpToItem(queue.getItemAtIndex(currentIndex + 1)?.itemId ?: return@let, null)
-            }
-        }
+        if (backend == CastBackend.DIRECT) return directCommand { directController?.skipToNext() }
+        jumpToNeighbor(offset = 1)
     }
 
     fun previousVideo() {
-        castSession?.remoteMediaClient?.let { client ->
-            val queue = client.mediaQueue
-            val currentItemId = client.currentItem?.itemId ?: return@let
-            val currentIndex = (0 until queue.itemCount).find {
-                queue.getItemAtIndex(it)?.itemId == currentItemId
-            } ?: return@let
+        if (backend == CastBackend.DIRECT) return directCommand { directController?.skipToPrevious() }
+        jumpToNeighbor(offset = -1)
+    }
 
-            if (currentIndex > 0) {
-                client.queueJumpToItem(queue.getItemAtIndex(currentIndex - 1)?.itemId ?: return@let, null)
-            }
+    private fun jumpToNeighbor(offset: Int) {
+        val client = remoteClient() ?: return
+        val stopped = GoogleCastStoppedQueue.stopped.value
+        val neighborId = if (stopped != null) {
+            stopped.neighborOfCurrent(offset)
+        } else {
+            updateQueueItems()
+            GoogleCastQueueTracker.neighborOf(GoogleCastQueueTracker.currentItemId(client), offset)
         }
+        neighborId?.let(::jumpToQueueItem)
     }
 
     fun endSession() {
+        if (backend == CastBackend.DIRECT) {
+            activity.lifecycleScope.launch { directController?.stop() }
+            return
+        }
         val mSessionManager = castContext!!.sessionManager
         mSessionManager.endCurrentSession(true)
         reset()
@@ -643,6 +1103,13 @@ class CastManager(
             return
         }
         lastAppliedSettings = settings
+
+        if (backend == CastBackend.DIRECT) {
+            subtitlePreferences.saveTextTrackStyle(settings)
+            val activeTracks = directController?.state?.value?.media?.activeTrackIds.orEmpty()
+            directCommand { it.setTextTracks(settings.toDirectTextStyle(), activeTracks) }
+            return
+        }
 
         subtitleSettingsJob = activity.lifecycleScope.launch {
             try {
@@ -717,7 +1184,7 @@ class CastManager(
                 val wasPlaying = client.isPlaying
                 val activeTrackIds = client.mediaStatus?.activeTrackIds ?: longArrayOf()
 
-                val styleApplied = suspendCancellableCoroutine { continuation ->
+                val styleApplied = suspendCancellableCoroutine<Boolean> { continuation ->
                     val task = client.setTextTrackStyle(textTrackStyle)
                     task.setResultCallback { result ->
                         if (continuation.isActive) {
@@ -736,7 +1203,7 @@ class CastManager(
                 }
 
                 if (activeTrackIds.isNotEmpty()) {
-                    val tracksDisabled = suspendCancellableCoroutine { continuation ->
+                    val tracksDisabled = suspendCancellableCoroutine<Boolean> { continuation ->
                         val task = client.setActiveMediaTracks(longArrayOf())
                         task.setResultCallback { result ->
                             if (continuation.isActive) {
@@ -753,7 +1220,7 @@ class CastManager(
                         logcat(LogPriority.ERROR) { "Failed to disable tracks" }
                     } else {
                         delay(500)
-                        val tracksEnabled = suspendCancellableCoroutine { continuation ->
+                        val tracksEnabled = suspendCancellableCoroutine<Boolean> { continuation ->
                             val task = client.setActiveMediaTracks(activeTrackIds)
                             task.setResultCallback { result ->
                                 if (continuation.isActive) {
@@ -784,6 +1251,179 @@ class CastManager(
                 subtitleSettingsJob = null
             }
         }
+    }
+
+    // region Direct (Play-services-free) backend
+
+    private var reportedReceiverError: Int? = null
+
+    private fun observeDirectSession() {
+        val controller = directController ?: return
+        combine(controller.devices, controller.device, controller.state) { devices, current, state ->
+            val connectedId = current?.id?.takeIf { state?.phase == DirectCastState.Phase.CONNECTED }
+            val all = if (current != null && devices.none { it.id == current.id }) devices + current else devices
+            all.map { device ->
+                CastDevice(
+                    id = device.id,
+                    name = device.name,
+                    isConnected = device.id == connectedId,
+                    isSelected = device.id == current?.id,
+                    model = device.model,
+                )
+            }
+        }.onEach { _availableDevices.value = it }.launchIn(activity.lifecycleScope)
+
+        controller.state.onEach { state ->
+            val connected = state?.phase == DirectCastState.Phase.CONNECTED
+            when {
+                connected && _castState.value != CastState.CONNECTED -> onDirectConnected()
+                !connected && _castState.value == CastState.CONNECTED -> onSessionEnded()
+            }
+            if (state != null) onDirectStatus(state)
+        }.launchIn(activity.lifecycleScope)
+    }
+
+    private fun onDirectConnected() {
+        CastProgressSync.start(activity)
+        updateCastState(CastState.CONNECTED)
+        startTrackingCastProgress()
+        // A session we just started has nothing loaded: send what the player shows now.
+        if (directController?.state?.value?.media == null) loadRemoteMedia()
+    }
+
+    private fun onDirectStatus(state: DirectCastState) {
+        val media = state.media
+        _isPlaying.value = state.isPlaying
+        state.volumeLevel?.let { _volume.value = it.toFloat() }
+        _currentMedia.value = CastMedia(
+            title = media?.title ?: viewModel?.currentAnime?.value?.title.orEmpty(),
+            subtitle = media?.subtitle ?: viewModel?.currentEpisode?.value?.name.orEmpty(),
+            thumbnail = media?.imageUrl ?: viewModel?.currentAnime?.value?.thumbnailUrl,
+        )
+        if (media?.idleReason == "ERROR" && reportedReceiverError != media.mediaSessionId) {
+            reportedReceiverError = media.mediaSessionId
+            showLoadErrorToast()
+        }
+    }
+
+    /** A new connection starts at 1x unless the user keeps the cast speed between connections. */
+    fun startCastSpeedOver() = CastPlaybackSpeed(playerPreferences).startOver()
+
+    private fun connectDirect(deviceId: String) {
+        val controller = directController ?: return
+        val device = controller.devices.value.firstOrNull { it.id == deviceId } ?: return
+        if (controller.device.value?.id == deviceId && isSessionConnected()) return
+        connectionJob?.cancel()
+        connectionJob = activity.lifecycleScope.launch {
+            _castState.value = CastState.CONNECTING
+            try {
+                startCastSpeedOver()
+                controller.connect(device)
+            } catch (e: Exception) {
+                // Cancelled because another device was picked: that attempt owns the state now.
+                if (e is CancellationException) throw e
+                logcat(LogPriority.ERROR, e) { "Direct cast: could not connect to ${device.name} (${device.host})" }
+                _castState.value = CastState.DISCONNECTED
+                showConnectionErrorToast()
+            }
+        }
+    }
+
+    /** Adds a receiver by IP for networks where discovery finds nothing. Returns false if none answered. */
+    suspend fun addDeviceByIp(host: String): Boolean = directController?.addDeviceByIp(host) != null
+
+    /** [loadRemoteMedia] for the direct backend: the same media, sent over our own CastV2 session. */
+    private fun loadDirectMedia(video: Video?) {
+        val controller = directController?.takeIf { it.session.value != null } ?: return
+        val builder = mediaBuilder ?: return
+        val viewModel = viewModel ?: return
+        if (isLoadingMedia) return
+        isLoadingMedia = true
+        _isLoading.value = true
+        activity.lifecycleScope.launch {
+            try {
+                val castVideo = video ?: withTimeoutOrNull(VIDEO_WAIT) {
+                    viewModel.currentVideo.filterNotNull().first()
+                }
+                if (castVideo == null) {
+                    showLoadErrorToast()
+                    return@launch
+                }
+                val mediaInfo = withTimeoutOrNull(VIDEO_WAIT) { builder.buildMediaInfo(castVideo, castEpisodeInfo()) }
+                if (mediaInfo == null) {
+                    showLoadErrorToast()
+                    return@launch
+                }
+                val currentLocalPosition = (mpv?.getPropertyInt("time-pos") ?: 0).toLong()
+                val loadRequest = MediaLoadRequestData.Builder()
+                    .setMediaInfo(mediaInfo)
+                    .setAutoplay(true)
+                    .setCurrentTime(currentLocalPosition * 1000)
+                    .setPlaybackRate(playerPreferences.castPlaybackSpeed().get().toDouble())
+                    .build()
+                controller.play(loadRequest.toJson().toString())
+                // The phone's player is paused while casting, so the cast controls take its place.
+                DirectCastActivity.open(activity)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                logcat(LogPriority.ERROR, e) { "Direct cast: load failed" }
+                showToast(context.stringResource(TLMR.strings.cast_receiver_error, e.message.orEmpty()))
+            } finally {
+                isLoadingMedia = false
+                _isLoading.value = false
+            }
+        }
+    }
+
+    private fun directCommand(command: suspend (DirectCastSession) -> Unit) {
+        val session = directController?.session?.value ?: return
+        activity.lifecycleScope.launch {
+            try {
+                command(session)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                logcat(LogPriority.WARN, e) { "Direct cast command failed" }
+            }
+        }
+    }
+
+    // endregion
+
+    /** The cast subtitle settings as the receiver's text track style, mapped like the Google Cast path. */
+    private fun SubtitleSettings.toDirectTextStyle(): CastV2Protocol.TextStyle {
+        val edgeType = when (borderStyle) {
+            BorderStyle.OUTLINE -> CastV2Protocol.TextStyle.EdgeType.OUTLINE
+
+            BorderStyle.DROP_SHADOW -> CastV2Protocol.TextStyle.EdgeType.DROP_SHADOW
+
+            BorderStyle.RAISED -> CastV2Protocol.TextStyle.EdgeType.RAISED
+
+            BorderStyle.DEPRESSED -> CastV2Protocol.TextStyle.EdgeType.DEPRESSED
+
+            BorderStyle.NONE -> when {
+                shadowRadius.value <= 0 -> CastV2Protocol.TextStyle.EdgeType.NONE
+                shadowRadius.value <= 3 -> CastV2Protocol.TextStyle.EdgeType.DEPRESSED
+                shadowRadius.value <= 6 -> CastV2Protocol.TextStyle.EdgeType.DROP_SHADOW
+                else -> CastV2Protocol.TextStyle.EdgeType.OUTLINE
+            }
+        }
+        return CastV2Protocol.TextStyle(
+            fontScale = fontSize.value / 20f,
+            foregroundColor = textColor.toArgb(),
+            backgroundColor = backgroundColor.toArgb(),
+            edgeType = edgeType,
+            edgeColor = android.graphics.Color.BLACK,
+            fontGenericFamily = when (fontFamily) {
+                FontFamily.Serif -> CastV2Protocol.TextStyle.FontFamily.SERIF
+                FontFamily.Monospace -> CastV2Protocol.TextStyle.FontFamily.MONOSPACED_SANS_SERIF
+                FontFamily.Cursive -> CastV2Protocol.TextStyle.FontFamily.CURSIVE
+                else -> CastV2Protocol.TextStyle.FontFamily.SANS_SERIF
+            },
+        )
+    }
+
+    private fun showToast(message: String) {
+        activity.runOnUiThread { Toast.makeText(context, message, Toast.LENGTH_LONG).show() }
     }
 
     fun getDefaultSubtitleSettings(): SubtitleSettings {

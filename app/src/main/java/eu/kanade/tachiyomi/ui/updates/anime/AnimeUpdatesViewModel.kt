@@ -6,6 +6,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.util.fastFilter
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.zacsweers.metro.AppScope
@@ -18,11 +19,13 @@ import eu.kanade.core.util.addOrRemove
 import eu.kanade.core.util.insertSeparators
 import eu.kanade.domain.items.episode.interactor.SetSeenStatus
 import eu.kanade.presentation.entries.anime.components.EpisodeDownloadAction
+import eu.kanade.presentation.entries.anime.components.cast.CastEpisode
 import eu.kanade.presentation.updates.anime.AnimeUpdatesUiModel
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadCache
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
 import eu.kanade.tachiyomi.data.library.anime.AnimeLibraryUpdateJob
+import eu.kanade.tachiyomi.ui.player.cache.VideoCacheProxy
 import eu.kanade.tachiyomi.util.lang.toLocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -97,13 +100,22 @@ class AnimeUpdatesViewModel(
 
     private val dialog = MutableStateFlow<Dialog?>(null)
 
-    private val downloadStates = MutableStateFlow(emptyMap<Long, DownloadProgress>())
+    private val downloadStates = MutableStateFlow(emptyMap<Long, AnimeDownload.State>())
+
+    // Progress ticks often, so only the download indicators that read it recompose instead of every tick rebuilding
+    // the list
+    private val downloadProgress = mutableStateMapOf<Long, Int>()
 
     init {
         viewModelScope.launchIO {
-            merge(downloadManager.statusFlow(), downloadManager.progressFlow())
+            downloadManager.statusFlow()
                 .catch { logcat(LogPriority.ERROR, it) }
                 .collect(this@AnimeUpdatesViewModel::updateDownloadState)
+        }
+        viewModelScope.launchIO {
+            downloadManager.progressFlow()
+                .catch { logcat(LogPriority.ERROR, it) }
+                .collect { downloadProgress[it.episode.id] = it.progress }
         }
     }
 
@@ -115,8 +127,13 @@ class AnimeUpdatesViewModel(
             ) {
                 it - episodeId
             } else {
-                it + (episodeId to DownloadProgress(download.status, download.progress))
+                it + (episodeId to download.status)
             }
+        }
+        if (download.status == AnimeDownload.State.DOWNLOADING) {
+            downloadProgress[episodeId] = download.progress
+        } else {
+            downloadProgress.remove(episodeId)
         }
     }
 
@@ -178,19 +195,16 @@ class AnimeUpdatesViewModel(
             isLoading = items == null,
             hasActiveFilters = hasActiveFilters,
             items = items.orEmpty().map { item ->
-                val download = downloads[item.update.episodeId]
+                val downloadState = downloads[item.update.episodeId]
                 item.copy(
                     selected = item.update.episodeId in selectedIds,
-                    downloadStateProvider = if (download != null) {
-                        { download.status }
+                    downloadStateProvider = if (downloadState != null) {
+                        { downloadState }
                     } else {
                         item.downloadStateProvider
                     },
-                    downloadProgressProvider = if (download != null) {
-                        { download.progress }
-                    } else {
-                        item.downloadProgressProvider
-                    },
+                    // A downloaded, deleted or re-downloaded episode's file size is measured again
+                    fileSize = if (downloadState != null) null else item.fileSize,
                 )
             },
             dialog = dialog,
@@ -217,7 +231,7 @@ class AnimeUpdatesViewModel(
                 AnimeUpdatesItem(
                     update = update,
                     downloadStateProvider = { downloadState },
-                    downloadProgressProvider = { activeDownload?.progress ?: 0 },
+                    downloadProgressProvider = { downloadProgress[update.episodeId] ?: 0 },
                     selected = false,
                     // AM (FILE_SIZE) -->
                     fileSize = null,
@@ -285,12 +299,14 @@ class AnimeUpdatesViewModel(
      */
     fun markUpdatesSeen(updates: List<AnimeUpdatesItem>, seen: Boolean) {
         viewModelScope.launchIO {
-            setSeenStatus.await(
-                seen = seen,
-                episodes = updates
-                    .mapNotNull { getEpisode.await(it.update.episodeId) }
-                    .toTypedArray(),
-            )
+            val episodes = updates.mapNotNull { item ->
+                getEpisode.await(item.update.episodeId)?.let { item.update.sourceId to it }
+            }
+            setSeenStatus.await(seen = seen, episodes = episodes.map { it.second }.toTypedArray())
+            if (seen) {
+                episodes.groupBy({ it.first }, { it.second.url })
+                    .forEach { (sourceId, urls) -> VideoCacheProxy.clearFinishedEpisodes(context, sourceId, urls) }
+            }
         }
         toggleAllSelection(false)
     }
@@ -375,6 +391,17 @@ class AnimeUpdatesViewModel(
             )
         }
         toggleAllSelection(false)
+    }
+
+    /** The episodes of [updatesItem] with their anime, oldest update first so a cast queue plays in release order. */
+    suspend fun castEpisodes(updatesItem: List<AnimeUpdatesItem>): List<CastEpisode> {
+        val animeById = updatesItem.map { it.update.animeId }.distinct()
+            .mapNotNull { getAnime.await(it) }
+            .associateBy { it.id }
+        return updatesItem.asReversed().mapNotNull { item ->
+            val anime = animeById[item.update.animeId] ?: return@mapNotNull null
+            getEpisode.await(item.update.episodeId)?.let { CastEpisode(anime, it) }
+        }
     }
 
     fun showConfirmDeleteEpisodes(updatesItem: List<AnimeUpdatesItem>) {

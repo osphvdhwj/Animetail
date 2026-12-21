@@ -3,10 +3,8 @@
 import eu.kanade.presentation.design.DS
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.FilterList
-import androidx.compose.material.icons.outlined.FlipToBack
-import androidx.compose.material.icons.outlined.SelectAll
+import androidx.compose.material.icons.outlined.Cast
+import androidx.compose.material.icons.outlined.CastConnected
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.surfaceColorAtElevation
@@ -17,24 +15,28 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import cafe.adriel.voyager.navigator.LocalNavigator
-import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.AppBarTitle
 import eu.kanade.presentation.components.EntryDownloadDropdownMenu
 import eu.kanade.presentation.entries.DownloadAction
-import eu.kanade.tachiyomi.ui.browse.anime.source.browse.BrowseAnimeSourceScreen
-import eu.kanade.tachiyomi.ui.browse.anime.source.feed.SourceFeedScreen
-import eu.kanade.tachiyomi.ui.entries.anime.AnimeScreen
+import mihon.app.di.appGraph
+import mihon.core.navigation.AnimeRoute
+import mihon.core.navigation.BrowseAnimeSourceRoute
+import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.SourceFeedRoute
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Download
+import mihon.icons.materialsymbols.rounded.FilterList
+import mihon.icons.materialsymbols.rounded.FlipToBack
+import mihon.icons.materialsymbols.rounded.SelectAll
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.active
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 
 @Composable
 fun EntryToolbar(
@@ -51,6 +53,9 @@ fun EntryToolbar(
     onClickSettings: (() -> Unit)?,
     // Anime only
     changeAnimeSkipIntro: (() -> Unit)?,
+    changeAnimeAudioLanguage: (() -> Unit)?,
+    changeAnimeAutoDownload: (() -> Unit)?,
+    onClickDetectOpeningsEndings: (() -> Unit)?,
     // SY -->
     onClickEditInfo: (() -> Unit)?,
     // KMK -->
@@ -66,12 +71,15 @@ fun EntryToolbar(
     backgroundAlphaProvider: () -> Float,
     isManga: Boolean,
     modifier: Modifier = Modifier,
+    castConnected: Boolean = false,
+    onClickCast: (() -> Unit)? = null,
 ) {
     val navigator = LocalNavigator.current
-    fun onHomeClicked() = navigator?.popUntil { screen ->
-        screen is SourceFeedScreen || screen is BrowseAnimeSourceScreen
+    fun onHomeClicked() = navigator.popTo { route ->
+        route is SourceFeedRoute || route is BrowseAnimeSourceRoute
     }
-    val isHomeEnabled = Injekt.get<UiPreferences>().showHomeOnRelatedAnimes.get()
+    val context = LocalContext.current
+    val isHomeEnabled = remember(context) { context.appGraph.uiPreferences.showHomeOnRelatedAnimes.get() }
 
     val isActionMode = actionModeCounter > 0
     AppBar(
@@ -92,12 +100,10 @@ fun EntryToolbar(
             } else {
                 navigateUp()
 
-                if (isHomeEnabled && navigator != null) {
-                    if ((
-                            navigator.size >= 2 &&
-                                navigator.items[navigator.size - 2] is AnimeScreen
-                            ) ||
-                        navigator.size >= 5
+                if (isHomeEnabled) {
+                    val routes = navigator.routes
+                    if ((routes.size >= 2 && routes[routes.size - 2] is AnimeRoute) ||
+                        routes.size >= 5
                     ) {
                         onHomeClicked()
                     }
@@ -124,24 +130,33 @@ fun EntryToolbar(
                         add(
                             AppBar.Action(
                                 title = stringResource(MR.strings.action_select_all),
-                                icon = Icons.Outlined.SelectAll,
+                                icon = MaterialSymbols.Rounded.SelectAll,
                                 onClick = onSelectAll,
                             ),
                         )
                         add(
                             AppBar.Action(
                                 title = stringResource(MR.strings.action_select_inverse),
-                                icon = Icons.Outlined.FlipToBack,
+                                icon = MaterialSymbols.Rounded.FlipToBack,
                                 onClick = onInvertSelection,
                             ),
                         )
                         return@buildList
                     }
+                    if (onClickCast != null) {
+                        add(
+                            AppBar.Action(
+                                title = stringResource(TLMR.strings.action_cast),
+                                icon = if (castConnected) Icons.Outlined.CastConnected else Icons.Outlined.Cast,
+                                onClick = onClickCast,
+                            ),
+                        )
+                    }
                     if (onClickDownload != null) {
                         add(
                             AppBar.Action(
                                 title = stringResource(MR.strings.manga_download),
-                                icon = Icons.Outlined.Download,
+                                icon = MaterialSymbols.Rounded.Download,
                                 onClick = { downloadExpanded = !downloadExpanded },
                             ),
                         )
@@ -149,7 +164,7 @@ fun EntryToolbar(
                     add(
                         AppBar.Action(
                             title = stringResource(MR.strings.action_filter),
-                            icon = Icons.Outlined.FilterList,
+                            icon = MaterialSymbols.Rounded.FilterList,
                             iconTint = filterTint,
                             onClick = onClickFilter,
                         ),
@@ -169,6 +184,30 @@ fun EntryToolbar(
                             AppBar.OverflowAction(
                                 title = stringResource(AYMR.strings.action_change_intro_length),
                                 onClick = changeAnimeSkipIntro,
+                            ),
+                        )
+                    }
+                    if (changeAnimeAudioLanguage != null) {
+                        add(
+                            AppBar.OverflowAction(
+                                title = stringResource(TLMR.strings.action_audio_language),
+                                onClick = changeAnimeAudioLanguage,
+                            ),
+                        )
+                    }
+                    if (changeAnimeAutoDownload != null) {
+                        add(
+                            AppBar.OverflowAction(
+                                title = stringResource(TLMR.strings.action_auto_download_new_episodes),
+                                onClick = changeAnimeAutoDownload,
+                            ),
+                        )
+                    }
+                    if (onClickDetectOpeningsEndings != null) {
+                        add(
+                            AppBar.OverflowAction(
+                                title = stringResource(TLMR.strings.action_detect_op_ed),
+                                onClick = onClickDetectOpeningsEndings,
                             ),
                         )
                     }

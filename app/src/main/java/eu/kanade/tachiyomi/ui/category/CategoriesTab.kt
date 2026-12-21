@@ -13,9 +13,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.platform.LocalContext
-import cafe.adriel.voyager.core.model.rememberScreenModel
-import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
-import cafe.adriel.voyager.navigator.tab.TabOptions
+import androidx.navigation3.runtime.result.ResultEffect
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.components.TabbedScreen
 import eu.kanade.presentation.components.SegmentedPillOption
 import eu.kanade.presentation.components.SegmentedPillSwitcher
@@ -33,32 +32,41 @@ import eu.kanade.tachiyomi.ui.category.manga.mangaCategoryTab
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import tachiyomi.i18n.aniyomi.AYMR
-import tachiyomi.presentation.core.i18n.stringResource
 
-data object CategoriesTab : Tab {
+data object CategoriesShowMangaEvent
 
-    override val options: TabOptions
-        @Composable
-        get() {
-            val isSelected = LocalTabNavigator.current.current.key == key
-            val image = AnimatedImageVector.animatedVectorResource(R.drawable.anim_updates_enter)
-            return TabOptions(
-                index = 7u,
-                title = stringResource(AYMR.strings.general_categories),
-                icon = rememberAnimatedVectorPainter(image, isSelected),
-            )
-        }
+@Composable
+fun CategoriesTab() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
-    private val switchToMangaCategoryTabChannel = Channel<Unit>(1, BufferOverflow.DROP_OLDEST)
+    val animeCategoryScreenModel = metroViewModel<AnimeCategoryScreenModel>()
+    val mangaCategoryScreenModel = metroViewModel<MangaCategoryScreenModel>()
+    // KMK -->
+    val feedScreenModel = metroViewModel<FeedScreenModel>()
+    // KMK <--
 
-    fun showMangaCategory() {
-        switchToMangaCategoryTabChannel.trySend(Unit)
+    val tabs = persistentListOf(
+        animeCategoryTab(),
+        mangaCategoryTab(),
+    )
+
+    val state = rememberPagerState { tabs.size }
+
+    TabbedScreen(
+        titleRes = AYMR.strings.general_categories,
+        tabs = tabs,
+        state = state,
+        // KMK -->
+        feedScreenModel = feedScreenModel,
+        // KMK <--
+    )
+
+    ResultEffect<CategoriesShowMangaEvent> {
+        scope.launch { state.scrollToPage(1) }
     }
 
     @Composable
@@ -126,11 +134,11 @@ data object CategoriesTab : Tab {
                     }
                 }
             }
-            launch {
-                animeCategoryScreenModel.events.collectLatest { event ->
-                    if (event is AnimeCategoryEvent.LocalizedMessage) {
-                        context.toast(event.stringRes)
-                    }
+        }
+        launch {
+            animeCategoryScreenModel.events.collectLatest { event ->
+                if (event is AnimeCategoryEvent.LocalizedMessage) {
+                    context.toast(event.stringRes)
                 }
             }
         }

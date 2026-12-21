@@ -3,13 +3,13 @@ package eu.kanade.tachiyomi.ui.reader
 import android.content.Context
 import android.net.Uri
 import androidx.annotation.ColorInt
-import androidx.annotation.IntRange
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
+import ca.mpreg.imagedecoder.ImageDecoder
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -22,12 +22,12 @@ import eu.kanade.domain.entries.manga.interactor.SetMangaViewerFlags
 import eu.kanade.domain.entries.manga.interactor.UpdateManga
 import eu.kanade.domain.entries.manga.model.readerOrientation
 import eu.kanade.domain.entries.manga.model.readingMode
+import eu.kanade.domain.entries.manga.model.webtoonVerdict
 import eu.kanade.domain.items.chapter.model.toDbChapter
 import eu.kanade.domain.source.manga.interactor.GetMangaIncognitoState
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.track.manga.interactor.TrackChapter
 import eu.kanade.domain.track.service.TrackPreferences
-import eu.kanade.tachiyomi.data.cache.ChapterCache
 import eu.kanade.tachiyomi.data.cache.MangaCoverCache
 import eu.kanade.tachiyomi.data.database.models.manga.toDomainChapter
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadCache
@@ -37,11 +37,13 @@ import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
 import eu.kanade.tachiyomi.data.saver.Image
 import eu.kanade.tachiyomi.data.saver.ImageSaver
 import eu.kanade.tachiyomi.data.saver.Location
+import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.source.MangaSource
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.reader.loader.ChapterLoader
 import eu.kanade.tachiyomi.ui.reader.loader.DownloadPageLoader
+import eu.kanade.tachiyomi.ui.reader.loader.HttpPageLoader
 import eu.kanade.tachiyomi.ui.reader.model.InsertPage
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
@@ -49,9 +51,8 @@ import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
-import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
-import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerViewer
-import eu.kanade.tachiyomi.ui.reader.viewer.pager.R2LPagerViewer
+import eu.kanade.tachiyomi.ui.reader.setting.WebtoonDetection
+import eu.kanade.tachiyomi.ui.reader.setting.WebtoonVerdict
 import eu.kanade.tachiyomi.util.chapter.filterDownloaded
 import eu.kanade.tachiyomi.util.chapter.removeDuplicates
 import eu.kanade.tachiyomi.util.editCover
@@ -59,22 +60,31 @@ import eu.kanade.tachiyomi.util.lang.byteSize
 import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.storage.DiskUtil.MAX_FILE_NAME_BYTES
 import eu.kanade.tachiyomi.util.storage.cacheImageDir
+import eu.kanade.tachiyomi.util.system.activeNetworkState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import logcat.LogPriority
+import mihon.data.cache.ChapterCache
 import tachiyomi.core.common.preference.toggle
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.launchNonCancellable
@@ -97,8 +107,8 @@ import tachiyomi.domain.source.manga.service.MangaSourceManager
 import tachiyomi.source.local.entries.manga.isLocal
 import tachiyomi.source.local.image.manga.LocalMangaCoverManager
 import java.util.Date
-import kotlin.getValue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Presenter used by the activity to perform background operations.
@@ -130,6 +140,7 @@ class ReaderViewModel(
     private val coverCache: MangaCoverCache,
     private val chapterCache: ChapterCache,
     private val downloadCache: MangaDownloadCache,
+    private val networkHelper: NetworkHelper,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -143,7 +154,12 @@ class ReaderViewModel(
         fun create(@Assisted savedState: SavedStateHandle): ReaderViewModel
     }
 
-    private val mutableState = MutableStateFlow(State())
+    private val mutableState = MutableStateFlow(
+        State(
+            ehAutoscrollFreq = readerPreferences.autoscrollInterval.get().toString().removeSuffix(".0"),
+            isAutoScrollEnabled = true,
+        ),
+    )
     val state = mutableState.asStateFlow()
 
     /**
@@ -164,7 +180,13 @@ class ReaderViewModel(
         get() = state.value.manga
 
     val currentSource: MangaSource?
-        get() = manga?.source?.let { sourceManager.getOrStub(it) }
+        get() = state.value.source
+
+    /**
+     * The source of the manga loaded in the reader. Null until it has been resolved.
+     */
+    val source: MangaSource?
+        get() = state.value.source
 
     /**
      * The chapter id of the currently loaded chapter. Used to restore from process kill.
@@ -194,6 +216,14 @@ class ReaderViewModel(
      */
     private var chapterReadStartTime: Long? = null
 
+    // Serializes the progress writes, which outlive the reader, so they are applied in order
+    private val progressWrites = Mutex()
+
+    // Set on Main, flushed from the chapter load too
+    @Volatile
+    private var pendingProgressChapter: ReaderChapter? = null
+    private var pendingProgressSave: Job? = null
+
     private var chapterToDownload: MangaDownload? = null
 
     private val unfilteredChapterList by lazy {
@@ -208,6 +238,13 @@ class ReaderViewModel(
     private val chapterList by lazy {
         val manga = manga!!
         val chapters = runBlocking { getChaptersByMangaId.await(manga.id, applyScanlatorFilter = true) }
+            .let { filtered ->
+                if (filtered.any { it.id == chapterId }) {
+                    filtered
+                } else {
+                    filtered + unfilteredChapterList.filter { it.id == chapterId }
+                }
+            }
 
         val selectedChapter = chapters.find { it.id == chapterId }
             ?: error("Requested chapter of id $chapterId not found in chapter list")
@@ -284,7 +321,8 @@ class ReaderViewModel(
             .map { ReaderChapter(it) }
     }
 
-    val incognitoMode: Boolean by lazy { getMangaIncognitoState.await(manga?.source) }
+    var incognitoMode: Boolean = false
+        private set
     private val downloadAheadAmount = downloadPreferences.autoDownloadWhileReading.get()
 
     init {
@@ -336,12 +374,13 @@ class ReaderViewModel(
     private suspend fun init() {
         withIOContext {
             try {
-                val manga = getManga.await(mangaId) ?: error("Requested manga of id $mangaId not found")
-                sourceManager.isInitialized.first { it }
-                mutableState.update { it.copy(manga = manga) }
+                val storedManga = getManga.await(mangaId) ?: error("Requested manga of id $mangaId not found")
+                val source = sourceManager.getOrStub(storedManga.source)
+                val manga = detectWebtoonFromMetadata(storedManga, source)
+                incognitoMode = getMangaIncognitoState.await(manga.source)
+                mutableState.update { it.copy(manga = manga, source = source) }
                 if (chapterId == -1L) chapterId = initialChapterId
 
-                val source = sourceManager.getOrStub(manga.source)
                 loader = ChapterLoader(
                     context = context,
                     scope = viewModelScope,
@@ -352,6 +391,8 @@ class ReaderViewModel(
                     source = source,
                     readerPreferences = readerPreferences,
                     sourcePreferences = sourcePreferences,
+                    networkHelper = networkHelper,
+                    canLoadAhead = ::canLoadAhead,
                 )
 
                 loadChapter(loader!!, chapterList.first { chapterId == it.chapter.id }, initialPage)
@@ -381,6 +422,7 @@ class ReaderViewModel(
             chapterList.getOrNull(chapterPos - 1),
             chapterList.getOrNull(chapterPos + 1),
         )
+        preloadNextChapterAfter(newChapters)
 
         withUIContext {
             mutableState.update {
@@ -395,6 +437,8 @@ class ReaderViewModel(
                 )
             }
         }
+        // After the chapters are published, so a verdict on pages that are already loaded can remake the viewer
+        detectWebtoonFromPages(newChapters.currChapter)
         return newChapters
     }
 
@@ -445,6 +489,34 @@ class ReaderViewModel(
         }
     }
 
+    private var nextChapterPreloadJob: Job? = null
+
+    /**
+     * Preloads the next chapter of [chapters] once the current one has loaded, so it doesn't take bandwidth from the
+     * pages being read. Skipped when loading ahead isn't allowed on this network.
+     */
+    private fun preloadNextChapterAfter(chapters: ViewerChapters) {
+        val nextChapter = chapters.nextChapter ?: return
+        nextChapterPreloadJob?.cancel()
+        nextChapterPreloadJob = viewModelScope.launchIO {
+            if (!canLoadAhead()) return@launchIO
+            val current = chapters.currChapter
+            // Only online pages load in the background; other loaders load a page once it's shown
+            if (current.pageLoader is HttpPageLoader) {
+                current.pages.orEmpty().forEach { page ->
+                    page.statusFlow.first { it == Page.State.READY || it == Page.State.ERROR }
+                }
+            }
+            preload(nextChapter)
+        }
+    }
+
+    /**
+     * Whether online chapters may load past the pages near the one being read.
+     */
+    private fun canLoadAhead(): Boolean =
+        !readerPreferences.loadAheadOnlyOverWifi.get() || context.activeNetworkState().isWifi
+
     /**
      * Called when the viewers decide it's a good time to preload a [chapter] and improve the UX so
      * that the user doesn't have to wait too long to continue reading.
@@ -457,13 +529,13 @@ class ReaderViewModel(
         if (chapter.pageLoader?.isLocal == false) {
             val manga = manga ?: return
             val dbChapter = chapter.chapter
-            val isDownloaded = downloadManager.isChapterDownloaded(
+            val source = state.value.source ?: return
+            val isDownloaded = downloadManager.isChapterDownloadedOnDisk(
                 dbChapter.name,
                 dbChapter.scanlator,
                 dbChapter.url,
                 manga.title,
-                manga.source,
-                skipCache = true,
+                source,
             )
             if (isDownloaded) {
                 chapter.state = ReaderChapter.State.Wait
@@ -485,12 +557,6 @@ class ReaderViewModel(
             return
         }
         eventChannel.trySend(Event.ReloadViewerChapters)
-    }
-
-    fun onViewerLoaded(viewer: Viewer?) {
-        mutableState.update {
-            it.copy(viewer = viewer)
-        }
     }
 
     /**
@@ -519,9 +585,7 @@ class ReaderViewModel(
         val pages = selectedChapter.pages ?: return
 
         // Save last page read and mark as read if needed
-        viewModelScope.launchNonCancellable {
-            updateChapterProgress(selectedChapter, page)
-        }
+        updateChapterProgress(selectedChapter, page)
 
         if (selectedChapter != getCurrentChapter()) {
             logcat { "Setting ${selectedChapter.chapter.url} as active" }
@@ -616,8 +680,11 @@ class ReaderViewModel(
     /**
      * Saves the chapter progress (last read page and whether it's read)
      * if incognito mode isn't on.
+     *
+     * Completing a chapter is saved right away. Other page changes are saved once the reader settles on a page, or
+     * when [saveChapterProgress] is called, so flipping through pages doesn't write to the database on every page.
      */
-    private suspend fun updateChapterProgress(readerChapter: ReaderChapter, page: Page) {
+    private fun updateChapterProgress(readerChapter: ReaderChapter, page: Page) {
         val pageIndex = page.index
 
         mutableState.update {
@@ -646,14 +713,35 @@ class ReaderViewModel(
             if (tick.markComplete) {
                 updateChapterProgressOnComplete(readerChapter, tick)
             }
+        }
+    }
 
-            updateChapter.await(
-                ChapterUpdate(
-                    id = readerChapter.chapter.id!!,
-                    read = readerChapter.chapter.read,
-                    lastPageRead = readerChapter.chapter.last_page_read.toLong(),
-                ),
-            )
+    /**
+     * Writes the progress of the chapter whose page change hasn't been saved yet.
+     */
+    private fun saveChapterProgress() {
+        val readerChapter = pendingProgressChapter ?: return
+        pendingProgressChapter = null
+        writeChapterProgress(readerChapter, onComplete = false)
+    }
+
+    /**
+     * Writes the progress of [readerChapter] on the app scope, so it's saved even when the reader is closing.
+     */
+    private fun writeChapterProgress(readerChapter: ReaderChapter, onComplete: Boolean) {
+        viewModelScope.launchIO {
+            progressWrites.withLock {
+                if (onComplete) {
+                    updateChapterProgressOnComplete(readerChapter)
+                }
+
+                updateChapter.await(
+                    ChapterUpdate(readerChapter.chapter.id!!) {
+                        read = readerChapter.chapter.read
+                        lastPageRead = readerChapter.chapter.last_page_read.toLong()
+                    },
+                )
+            }
         }
     }
 
@@ -685,7 +773,7 @@ class ReaderViewModel(
                     chapter.isRecognizedNumber &&
                     chapter.chapterNumber.toFloat() == readerChapter.chapter.chapter_number
                 ) {
-                    ChapterUpdate(id = chapter.id, read = true)
+                    ChapterUpdate(chapter.id) { read = true }
                 } else {
                     null
                 }
@@ -707,15 +795,16 @@ class ReaderViewModel(
      * Saves the chapter last read history if incognito mode isn't on.
      */
     suspend fun updateHistory() {
+        saveChapterProgress()
         getCurrentChapter()?.let { readerChapter ->
             if (incognitoMode) return@let
 
             val chapterId = readerChapter.chapter.id!!
             val endTime = Date()
             val sessionReadDuration = chapterReadStartTime?.let { endTime.time - it } ?: 0
+            chapterReadStartTime = null
 
             upsertHistory.await(MangaHistoryUpdate(chapterId, endTime, sessionReadDuration))
-            chapterReadStartTime = null
         }
     }
 
@@ -742,7 +831,7 @@ class ReaderViewModel(
         return state.value.currentChapter
     }
 
-    fun getSource() = manga?.source?.let { sourceManager.getOrStub(it) } as? HttpSource
+    fun getSource() = state.value.source as? HttpSource
 
     fun getChapterUrl(): String? {
         val sChapter = getCurrentChapter()?.chapter ?: return null
@@ -766,10 +855,9 @@ class ReaderViewModel(
 
         viewModelScope.launchNonCancellable {
             updateChapter.await(
-                ChapterUpdate(
-                    id = chapter.id!!,
-                    bookmark = bookmarked,
-                ),
+                ChapterUpdate(chapter.id!!) {
+                    bookmark = bookmarked
+                },
             )
         }
 
@@ -781,15 +869,97 @@ class ReaderViewModel(
     }
 
     /**
-     * Returns the viewer position used by this manga or the default one.
+     * Returns the viewer position used by this manga or the default one, which is long strip for a series
+     * detected as a webtoon.
      */
     fun getMangaReadingMode(resolveDefault: Boolean = true): Int {
         val default = readerPreferences.defaultReadingMode.get()
-        val readingMode = ReadingMode.fromPreference(manga?.readingMode?.toInt())
-        return when {
-            resolveDefault && readingMode == ReadingMode.DEFAULT -> default
-            else -> manga?.readingMode?.toInt() ?: default
+        if (!resolveDefault) return manga?.readingMode?.toInt() ?: default
+        return resolveReadingMode(manga).flagValue
+    }
+
+    private fun resolveReadingMode(manga: Manga?): ReadingMode = WebtoonDetection.resolveReadingMode(
+        seriesMode = ReadingMode.fromPreference(manga?.readingMode?.toInt()),
+        appDefault = ReadingMode.fromPreference(readerPreferences.defaultReadingMode.get()),
+        detectEnabled = readerPreferences.detectWebtoons.get(),
+        verdict = manga?.webtoonVerdict ?: WebtoonVerdict.UNDECIDED,
+    )
+
+    private fun needsWebtoonDetection(manga: Manga): Boolean = WebtoonDetection.needsDetection(
+        seriesMode = ReadingMode.fromPreference(manga.readingMode.toInt()),
+        detectEnabled = readerPreferences.detectWebtoons.get(),
+        verdict = manga.webtoonVerdict,
+    )
+
+    /**
+     * Marks [manga] as a webtoon before the first viewer is made when its genres or source say so, so it
+     * opens in long strip straight away.
+     */
+    private suspend fun detectWebtoonFromMetadata(manga: Manga, source: MangaSource): Manga {
+        if (!needsWebtoonDetection(manga)) return manga
+        val verdict = WebtoonDetection.verdictFromMetadata(manga.genre, source.name)
+        if (verdict == WebtoonVerdict.UNDECIDED) return manga
+        setMangaViewerFlags.awaitSetWebtoonVerdict(manga.id, verdict)
+        return getManga.await(manga.id) ?: manga
+    }
+
+    @Volatile
+    private var webtoonDetectionJob: Job? = null
+
+    // A stored verdict that keeps the viewer is not put in the state, so this stops measuring again
+    @Volatile
+    private var webtoonVerdictSaved = false
+
+    /**
+     * Measures the first pages of [chapter] that finish loading and stores the verdict on the series, so it is
+     * decided once. A series found to be a webtoon switches to long strip right away, on the same page.
+     */
+    private fun detectWebtoonFromPages(chapter: ReaderChapter) {
+        val manga = manga ?: return
+        val pages = chapter.pages ?: return
+        if (webtoonVerdictSaved || pages.isEmpty() || !needsWebtoonDetection(manga)) return
+        webtoonDetectionJob?.cancel()
+        webtoonDetectionJob = viewModelScope.launchIO {
+            val readyPages = pages
+                .map { page ->
+                    flow {
+                        page.statusFlow.first { it == Page.State.READY }
+                        emit(page)
+                    }
+                }
+                .merge()
+            val verdict = WebtoonDetection.verdictFromLoadingPages(readyPages, pages.size, ::readPageSize)
+            // Too few pages could be measured: left undecided, so the next chapter opened tries again
+            if (verdict == WebtoonVerdict.UNDECIDED) return@launchIO
+            saveWebtoonVerdict(manga.id, verdict)
         }
+    }
+
+    private suspend fun saveWebtoonVerdict(mangaId: Long, verdict: WebtoonVerdict) {
+        // The series may have been given a reading mode while the pages were measured
+        val stored = getManga.await(mangaId) ?: return
+        if (!needsWebtoonDetection(stored)) return
+        val modeBefore = resolveReadingMode(stored)
+        setMangaViewerFlags.awaitSetWebtoonVerdict(mangaId, verdict)
+        webtoonVerdictSaved = true
+        val updated = getManga.await(mangaId) ?: return
+        // Only a verdict that changes the mode remakes the viewer
+        if (resolveReadingMode(updated) == modeBefore) return
+        // The new viewer opens on the chapter's requestedPage, which onPageSelected keeps on the page on screen
+        // (last_page_read isn't, in incognito mode or when re-reading a chapter)
+        if (state.value.viewerChapters == null) return
+        mutableState.update { it.copy(manga = updated) }
+        eventChannel.send(Event.ReloadViewerChapters)
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun readPageSize(page: ReaderPage): WebtoonDetection.PageSize? = try {
+        page.stream?.invoke()?.use { stream ->
+            ImageDecoder.open(stream).use { WebtoonDetection.PageSize(it.width, it.height) }
+        }
+    } catch (e: Exception) {
+        logcat(LogPriority.WARN, e) { "Could not measure page ${page.index}" }
+        null
     }
 
     /**
@@ -798,6 +968,8 @@ class ReaderViewModel(
     fun setMangaReadingMode(readingMode: ReadingMode) {
         val manga = manga ?: return
         runBlocking(Dispatchers.IO) {
+            // A detection still running must neither store its verdict over this choice nor remake the viewer
+            webtoonDetectionJob?.cancelAndJoin()
             setMangaViewerFlags.awaitSetReadingMode(manga.id, readingMode.flagValue.toLong())
             val currChapters = state.value.viewerChapters
             if (currChapters != null) {
@@ -898,10 +1070,13 @@ class ReaderViewModel(
     }
 
     fun setAutoScrollFrequency(frequency: String) {
+        val seconds = frequency.toFloatOrNull()?.takeIf { it > 0f }
+        // The reader's scroll loop restarts from this preference, so the typed value must be saved here.
+        seconds?.let(readerPreferences.autoscrollInterval::set)
         mutableState.update {
             it.copy(
                 ehAutoscrollFreq = frequency,
-                isAutoScrollEnabled = frequency.toDoubleOrNull()?.let { parsed -> parsed > 0 } == true,
+                isAutoScrollEnabled = seconds != null,
             )
         }
     }
@@ -922,10 +1097,6 @@ class ReaderViewModel(
         mutableState.update { it.copy(menuVisible = visible) }
     }
 
-    fun showLoadingDialog() {
-        mutableState.update { it.copy(dialog = Dialog.Loading) }
-    }
-
     fun openReadingModeSelectDialog() {
         mutableState.update { it.copy(dialog = Dialog.ReadingModeSelect) }
     }
@@ -944,10 +1115,6 @@ class ReaderViewModel(
 
     fun closeDialog() {
         mutableState.update { it.copy(dialog = null) }
-    }
-
-    fun setBrightnessOverlayValue(value: Int) {
-        mutableState.update { it.copy(brightnessOverlayValue = value) }
     }
 
     /**
@@ -1035,15 +1202,11 @@ class ReaderViewModel(
         }
     }
 
-    fun saveImages() {
+    fun saveImages(isLTR: Boolean, @ColorInt bg: Int) {
         val dialog = state.value.dialog as? Dialog.PageActions ?: return
         val secondPage = dialog.extraPage ?: return
-        val viewer = state.value.viewer as? PagerViewer ?: return
         val manga = manga ?: return
         if (dialog.page.status != Page.State.READY || secondPage.status != Page.State.READY) return
-
-        val isLTR = (viewer !is R2LPagerViewer) xor viewer.config.invertDoublePages
-        val bg = viewer.config.pageCanvasColor
 
         viewModelScope.launchNonCancellable {
             try {
@@ -1062,15 +1225,11 @@ class ReaderViewModel(
         }
     }
 
-    fun shareImages(copyToClipboard: Boolean) {
+    fun shareImages(copyToClipboard: Boolean, isLTR: Boolean, @ColorInt bg: Int) {
         val dialog = state.value.dialog as? Dialog.PageActions ?: return
         val secondPage = dialog.extraPage ?: return
-        val viewer = state.value.viewer as? PagerViewer ?: return
         val manga = manga ?: return
         if (dialog.page.status != Page.State.READY || secondPage.status != Page.State.READY) return
-
-        val isLTR = (viewer !is R2LPagerViewer) xor viewer.config.invertDoublePages
-        val bg = viewer.config.pageCanvasColor
 
         viewModelScope.launchNonCancellable {
             try {
@@ -1201,19 +1360,14 @@ class ReaderViewModel(
     @Immutable
     data class State(
         val manga: Manga? = null,
+        val source: MangaSource? = null,
         val initError: Throwable? = null,
         val viewerChapters: ViewerChapters? = null,
         val bookmarked: Boolean = false,
         val isLoadingAdjacentChapter: Boolean = false,
         val currentPage: Int = -1,
-
-        /**
-         * Viewer used to display the pages (pager, webtoon, ...).
-         */
-        val viewer: Viewer? = null,
         val dialog: Dialog? = null,
         val menuVisible: Boolean = false,
-        @IntRange(from = -100, to = 100) val brightnessOverlayValue: Int = 0,
         val currentPageText: String = "",
         val lastShiftDoubleState: Boolean? = null,
         val ehUtilsVisible: Boolean = false,
@@ -1232,7 +1386,6 @@ class ReaderViewModel(
     }
 
     sealed interface Dialog {
-        data object Loading : Dialog
         data object Settings : Dialog
         data object ReadingModeSelect : Dialog
         data object OrientationModeSelect : Dialog
@@ -1260,3 +1413,5 @@ class ReaderViewModel(
         data class CopyImage(val uri: Uri) : Event
     }
 }
+
+private val PROGRESS_SAVE_DELAY = 2.seconds

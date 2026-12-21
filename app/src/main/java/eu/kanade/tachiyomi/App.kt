@@ -305,6 +305,9 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
     private val disableIncognitoReceiver = DisableIncognitoReceiver()
 
+    // The first ON_START is app launch; later ON_START events are resumes.
+    private var hasStartedOnce = false
+
     @SuppressLint("LaunchActivityFromNotification")
     @Suppress("LongMethod")
     override fun onCreate() {
@@ -696,10 +699,12 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
     override fun onStart(owner: LifecycleOwner) {
         SecureActivityDelegate.onApplicationStart(this)
 
+        val isResume = hasStartedOnce
+        hasStartedOnce = true
         val syncTriggerOpt = syncPreferences.getSyncTriggerOptions()
         if (
             eu.kanade.tachiyomi.rust.RustCoreEngine.evaluateLifecycleSyncTrigger(
-                isStart = true,
+                isStart = isResume,
                 syncEnabled = syncPreferences.isSyncEnabled(),
                 syncOnAppResume = syncTriggerOpt.syncOnAppResume,
                 syncOnAppStart = syncTriggerOpt.syncOnAppStart,
@@ -712,18 +717,6 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
     override fun onStop(owner: LifecycleOwner) {
         SecureActivityDelegate.onApplicationStopped(this)
-
-        val syncTriggerOpt = syncPreferences.getSyncTriggerOptions()
-        if (
-            eu.kanade.tachiyomi.rust.RustCoreEngine.evaluateLifecycleSyncTrigger(
-                isStart = false,
-                syncEnabled = syncPreferences.isSyncEnabled(),
-                syncOnAppResume = syncTriggerOpt.syncOnAppResume,
-                syncOnAppStart = syncTriggerOpt.syncOnAppStart,
-            )
-        ) {
-            SyncDataJob.startNow(this@App)
-        }
 
     }
 

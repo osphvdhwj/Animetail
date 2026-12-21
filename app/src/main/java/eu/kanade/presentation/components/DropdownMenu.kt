@@ -81,7 +81,7 @@ fun DropdownMenu(
             tonalElevation = 0.dp,
             shadowElevation = 3.dp,
         ) {
-            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
                 content()
             }
         }
@@ -138,7 +138,7 @@ fun DropdownMenu(
                             .heightIn(max = 360.dp)
                             .verticalScroll(scrollState),
                     ) {
-                        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+                        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
                             content()
                         }
                     }

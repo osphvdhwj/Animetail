@@ -209,7 +209,7 @@ internal fun TrackerOverviewScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxxs)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs)) {
                         Text("Your library", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(
                             if (entries.isEmpty()) "Start with a title or import a connected account."
@@ -243,7 +243,7 @@ internal fun TrackerOverviewScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxxs)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs)) {
                         Text("Services", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(
                             "$connected connected · ${capabilities.size} available",
@@ -293,7 +293,7 @@ internal fun TrackerOverviewScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxxs)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs)) {
                         Text("Sync center", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(
                             when {
@@ -350,7 +350,7 @@ internal fun TrackerOverviewScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
             ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxxs)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs)) {
                     Text("Bring your lists together", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Text(
                         "Import account libraries into your offline-first Tracker.",

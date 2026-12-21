@@ -88,6 +88,7 @@ import tachiyomi.presentation.core.components.TwoPanelBox
 import tachiyomi.presentation.core.components.VerticalFastScroller
 import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.shouldExpandFAB
@@ -499,7 +500,7 @@ private fun MangaScreenSmallImpl(
                         contentType = EntryScreenItem.DESCRIPTION_WITH_TAG,
                     ) {
                         ExpandableMangaDescription(
-                            defaultExpandState = state.isFromSource,
+                            defaultExpandState = false,
                             description = state.manga.description,
                             tagsProvider = { state.manga.genre },
                             notes = state.manga.notes,
@@ -529,7 +530,7 @@ private fun MangaScreenSmallImpl(
                                             onClick = onRelatedMangasScreenClick,
                                             onLongClick = null,
                                             modifier = Modifier
-                                                .padding(horizontal = DS.Spacing.lg),
+                                                .padding(horizontal = MaterialTheme.padding.medium),
                                         )
                                         RelatedMangasRow(
                                             relatedMangas = state.relatedMangasSorted,
@@ -829,7 +830,7 @@ fun MangaScreenLargeImpl(
                                         onClick = onRelatedMangasScreenClick,
                                         onLongClick = null,
                                         modifier = Modifier
-                                            .padding(horizontal = DS.Spacing.lg),
+                                            .padding(horizontal = MaterialTheme.padding.medium),
                                     )
                                     RelatedMangasRow(
                                         relatedMangas = state.relatedMangasSorted,

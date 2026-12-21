@@ -77,6 +77,7 @@ fun AnimeHistoryScreen(
     sourceNameForId: (Long) -> String = { it.toString() },
     onToggleHideCompleted: () -> Unit = {},
     onSetRelativeDates: (Boolean) -> Unit = {},
+    onSetGroupingMode: (Int) -> Unit = {},
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val list = state.list
@@ -284,6 +285,8 @@ private fun AnimeHistoryScreenContent(
                     onToggleHideCompleted = onToggleHideCompleted,
                     relativeDates = relativeDates,
                     onSetRelativeDates = onSetRelativeDates,
+                    groupingMode = state.groupingMode,
+                    onSelectGroupingMode = onSetGroupingMode,
                     searchActive = searchActive,
                     searchQuery = inlineSearchQuery,
                     onSearchActiveChange = { searchActive = it },
@@ -319,7 +322,7 @@ private fun AnimeHistoryScreenContent(
                             color = MaterialTheme.colorScheme.surface,
                         ) {
                             HistoryDateHeader(
-                                text = historyDateLabel(entry.date, relativeDates),
+                                text = historyGroupLabel(entry.date, entry.groupingMode, relativeDates),
                                 onClick = { onToggleSelectDate(entry.date) },
                             )
                         }
@@ -352,8 +355,14 @@ private fun AnimeHistoryScreenContent(
     }
 }
 
+private fun historyGroupLabel(date: LocalDate, groupingMode: Int, relativeDates: Boolean): String = when (groupingMode) {
+    1 -> "Week of ${historyDateLabel(date, false)}"
+    2 -> listOf("", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")[date.monthNumber] + " " + date.year
+    else -> historyDateLabel(date, relativeDates)
+}
+
 sealed interface AnimeHistoryUiModel {
-    data class Header(val date: LocalDate) : AnimeHistoryUiModel
+    data class Header(val date: LocalDate, val groupingMode: Int = 0) : AnimeHistoryUiModel
     data class Item(val item: AnimeHistoryWithRelations) : AnimeHistoryUiModel
 }
 

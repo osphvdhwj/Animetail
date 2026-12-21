@@ -17,6 +17,7 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.HistorySwipeAction
 import eu.kanade.presentation.history.manga.MangaHistoryUiModel
 import eu.kanade.tachiyomi.util.lang.toLocalDate
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -61,6 +62,12 @@ import tachiyomi.domain.source.manga.service.MangaSourceManager
 import java.util.Date
 import kotlin.time.Duration.Companion.seconds
 
+private fun LocalDate.historyGroupDate(mode: Int): LocalDate = when (mode) {
+    1 -> minus(DatePeriod(days = dayOfWeek.ordinal))
+    2 -> LocalDate(year, monthNumber, 1)
+    else -> this
+}
+
 @Inject
 @ViewModelKey
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
@@ -98,14 +105,14 @@ class MangaHistoryViewModel(
     private val hasError = MutableStateFlow(false)
     private val selectedIds = MutableStateFlow<Set<Long>>(emptySet())
 
-    private val history = combine(searchQuery.debounce(250), sortMode, retryTrigger) { query, sort, _ -> query to sort }
-        .flatMapLatest { (query, sort) ->
+    private val history = combine(searchQuery.debounce(250), sortMode, uiPreferences.historyGroupingMode.changes(), retryTrigger) { query, sort, grouping, _ -> Triple(query, sort, grouping) }
+        .flatMapLatest { (query, sort, grouping) ->
             hasError.value = false
             getHistory.subscribe(query ?: "")
                 .distinctUntilChanged()
                 .map<List<MangaHistoryWithRelations>, List<MangaHistoryUiModel>?> {
                     hasError.value = false
-                    it.toHistoryUiModels(sort)
+                    it.toHistoryUiModels(sort, grouping)
                 }
                 .catch { error ->
                     logcat(LogPriority.ERROR, error)
@@ -133,9 +140,10 @@ class MangaHistoryViewModel(
         combine(
             uiPreferences.historyHideCompleted.changes(),
             uiPreferences.historyRelativeDates.changes(),
-            ::Pair,
+            uiPreferences.historyGroupingMode.changes(),
+            ::Triple,
         ),
-    ) { (triple, sortAndErr), selected, (swipeRight, swipeLeft), (hideCompleted, relativeDates) ->
+    ) { (triple, sortAndErr), selected, (swipeRight, swipeLeft), (hideCompleted, relativeDates, groupingMode) ->
         val validIds = triple.second
             ?.mapNotNull { (it as? MangaHistoryUiModel.Item)?.item?.id }
             ?.toSet()
@@ -151,6 +159,7 @@ class MangaHistoryViewModel(
             swipeLeftAction = swipeLeft,
             hideCompleted = hideCompleted,
             relativeDates = relativeDates,
+            groupingMode = groupingMode.coerceIn(0, 2),
         )
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
@@ -168,13 +177,17 @@ class MangaHistoryViewModel(
         uiPreferences.historyRelativeDates.set(relative)
     }
 
+    fun setGroupingMode(mode: Int) {
+        uiPreferences.historyGroupingMode.set(mode.coerceIn(0, 2))
+    }
+
     fun setSortMode(mode: Int) {
         val coerced = mode.coerceIn(0, 3)
         uiPreferences.historySortMode.set(coerced)
         sortMode.update { coerced }
     }
 
-    private fun List<MangaHistoryWithRelations>.toHistoryUiModels(sortMode: Int): List<MangaHistoryUiModel> {
+    private fun List<MangaHistoryWithRelations>.toHistoryUiModels(sortMode: Int, groupingMode: Int): List<MangaHistoryUiModel> {
         val sorted = when (sortMode) {
             1 -> sortedBy { it.readAt?.time ?: Long.MIN_VALUE }
             2 -> eu.kanade.tachiyomi.rust.RustCoreEngine.naturalSortedBy(
@@ -195,12 +208,10 @@ class MangaHistoryViewModel(
         }
         return sorted.map { MangaHistoryUiModel.Item(it) }
             .insertSeparators { before, after ->
-                val beforeDate = before?.item?.readAt?.time?.toLocalDate()
-                val afterDate = after?.item?.readAt?.time?.toLocalDate()
+                val beforeDate = before?.item?.readAt?.time?.toLocalDate()?.historyGroupDate(groupingMode)
+                val afterDate = after?.item?.readAt?.time?.toLocalDate()?.historyGroupDate(groupingMode)
                 when {
-                    beforeDate != afterDate && afterDate != null -> MangaHistoryUiModel.Header(afterDate)
-
-                    // Return null to avoid adding a separator between two items.
+                    beforeDate != afterDate && afterDate != null -> MangaHistoryUiModel.Header(afterDate, groupingMode)
                     else -> null
                 }
             }
@@ -270,7 +281,7 @@ class MangaHistoryViewModel(
     fun toggleDateSelection(date: LocalDate) {
         val ids = state.value.list
             ?.mapNotNull { (it as? MangaHistoryUiModel.Item)?.item }
-            ?.filter { it.readAt?.time?.toLocalDate() == date }
+            ?.filter { it.readAt?.time?.toLocalDate()?.historyGroupDate(state.value.groupingMode) == date }
             ?.map { it.id }
             ?.toSet()
             .orEmpty()
@@ -556,6 +567,7 @@ class MangaHistoryViewModel(
         val swipeLeftAction: HistorySwipeAction = HistorySwipeAction.DISABLED,
         val hideCompleted: Boolean = false,
         val relativeDates: Boolean = true,
+        val groupingMode: Int = 0,
     ) {
         val selectionMode: Boolean get() = selectedIds.isNotEmpty()
     }

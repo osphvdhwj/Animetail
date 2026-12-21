@@ -175,6 +175,8 @@ internal fun HistoryQuickFilterBar(
     onToggleHideCompleted: () -> Unit = {},
     relativeDates: Boolean = true,
     onSetRelativeDates: (Boolean) -> Unit = {},
+    groupingMode: Int = 0,
+    onSelectGroupingMode: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
  ) {
     var showSortMenu by remember { mutableStateOf(false) }
@@ -356,6 +358,14 @@ internal fun HistoryQuickFilterBar(
                             onToggleHideCompleted()
                         },
                     )
+                    HorizontalDivider()
+                    listOf("Group by day", "Group by week", "Group by month").forEachIndexed { index, label ->
+                        DropdownMenuItem(
+                            text = { Text(label) },
+                            leadingIcon = { Checkbox(checked = groupingMode == index, onCheckedChange = null) },
+                            onClick = { showHistoryMenu = false; onSelectGroupingMode(index) },
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text("Use relative dates") },
                         leadingIcon = { Checkbox(checked = relativeDates, onCheckedChange = null) },

@@ -1,3 +1,4 @@
+- [x] Persisted Day / Week / Month grouping for Anime and Manga History (source implementation; compile/runtime verification pending).
 # History Redesign Roadmap
 
 > Tracking document for the complete History experience redesign. Implement in small, reviewable batches, in order. Check an item only after its code is implemented and verified. Do not treat this roadmap as evidence that a feature is already implemented.

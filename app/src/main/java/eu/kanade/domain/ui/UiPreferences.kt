@@ -118,6 +118,8 @@ class UiPreferences(
     val historySortMode: Preference<Int> = preferenceStore.getInt("history_sort_mode", 0)
     val historyHideCompleted: Preference<Boolean> = preferenceStore.getBoolean("history_hide_completed", false)
     val historyRelativeDates: Preference<Boolean> = preferenceStore.getBoolean("history_relative_dates", true)
+    /** 0 = day, 1 = week, 2 = month. */
+    val historyGroupingMode: Preference<Int> = preferenceStore.getInt("history_grouping_mode", 0)
 
     val historySwipeGesturesEnabled: Preference<Boolean> = preferenceStore.getBoolean("history_swipe_gestures_enabled", false)
 

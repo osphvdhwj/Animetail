@@ -205,7 +205,7 @@ private fun AnimeHistoryScreenContent(
                         Text("Toggle favorite")
                     }
                     TextButton(onClick = onMarkSelected, enabled = selectedItems.isNotEmpty()) {
-                        Text("$mark")
+                        Text("Mark watched")
                     }
                     TextButton(onClick = onRemoveSelected, enabled = selectedItems.isNotEmpty()) {
                         Text("Delete")

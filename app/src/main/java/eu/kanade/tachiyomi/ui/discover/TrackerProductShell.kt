@@ -51,6 +51,10 @@ internal fun TrackerProductShell(screenModel: TrackingScreenModel, navigator: Na
     }
 
     val provider = capabilities.firstOrNull { it.trackerId == providerId }
+
+    // This tab is hosted inside HomeScreen's Scaffold. The outer app-state banner owns the
+    // status-bar inset, while HomeScreen reserves the global bottom-navigation slot. Do not add
+    // local status/navigation-bar padding here: it would double-inset the workspace.
     Column(Modifier.fillMaxSize()) {
         TrackerProductHeader(
             providerName = provider?.name,

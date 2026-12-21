@@ -60,6 +60,7 @@ fun MangaHistoryScreen(
     onMarkRead: (MangaHistoryWithRelations, Boolean) -> Unit,
     onQuickRemove: ((MangaHistoryWithRelations) -> Unit)? = null,
     onToggleFavorite: ((mangaId: Long) -> Unit)? = null,
+    onToggleSelectedFavorites: () -> Unit = {},
     onToggleSelect: ((historyId: Long) -> Unit)? = null,
     onToggleAllSelection: () -> Unit = {},
     onMarkSelected: () -> Unit = {},
@@ -117,6 +118,7 @@ fun MangaHistoryScreen(
                 onClearAll = onClearAll,
                 onQuickRemove = onQuickRemove,
                 onToggleFavorite = onToggleFavorite?.let { handler -> { history -> handler(history.mangaId) } },
+                onToggleSelectedFavorites = onToggleSelectedFavorites,
                 onToggleSelect = onToggleSelect?.let { handler -> { history -> handler(history.id) } },
                 onToggleAllSelection = onToggleAllSelection,
                 onMarkSelected = onMarkSelected,
@@ -154,6 +156,7 @@ private fun MangaHistoryScreenContent(
     onMarkRead: (MangaHistoryWithRelations, Boolean) -> Unit,
     onQuickRemove: ((MangaHistoryWithRelations) -> Unit)?,
     onToggleFavorite: ((MangaHistoryWithRelations) -> Unit)?,
+    onToggleSelectedFavorites: () -> Unit,
     onToggleSelect: ((MangaHistoryWithRelations) -> Unit)?,
     onToggleAllSelection: () -> Unit,
     onMarkSelected: () -> Unit,
@@ -198,7 +201,7 @@ private fun MangaHistoryScreenContent(
                         Text(if (selectedIds.size == history.count { it is MangaHistoryUiModel.Item }) "Deselect all" else "Select all")
                     }
                     TextButton(
-                        onClick = { onToggleFavorite?.let { toggle -> selectedItems.forEach(toggle) } },
+                        onClick = onToggleSelectedFavorites,
                         enabled = selectedItems.isNotEmpty() && onToggleFavorite != null,
                     ) {
                         Text("Toggle favorite")

@@ -364,8 +364,6 @@ private fun ProviderMiniApp(
                 spec = spec,
                 capability = capability,
                 page = libraryFilter,
-                query = query,
-                onQuery = { query = it },
                 entries = pageEntries,
                 actions = actions,
             )
@@ -533,21 +531,33 @@ private fun MiniLibrary(
     spec: MiniSpec,
     capability: TrackerProviderCapabilities,
     page: String,
-    query: String,
-    onQuery: (String) -> Unit,
     entries: List<Pair<LocalTrackerEntry, ProviderTrackingState>>,
     actions: MiniActions,
 ) {
+    var selectedStatus by rememberSaveable(capability.trackerId) { mutableStateOf("ALL") }
+    val visibleEntries = entries.filter { (entry, provider) ->
+        selectedStatus == "ALL" || category(capability.trackerId, entry, provider) == selectedStatus
+    }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.sm)) {
             Text(spec.tabs.firstOrNull { it.key == page }?.label ?: spec.name,
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = spec.accent)
-            Text(entries.size.toString() + " titles in this section",
+            Text(visibleEntries.size.toString() + " titles in this section",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            OutlinedTextField(query, onQuery, Modifier.fillMaxWidth().padding(top = 8.dp),
-                singleLine = true, label = { Text("Search " + spec.name) })
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+            ) {
+                listOf("ALL", "CURRENT", "PLANNING", "COMPLETED", "PAUSED", "DROPPED", "REPEATING").forEach { status ->
+                    FilterChip(
+                        selected = selectedStatus == status,
+                        onClick = { selectedStatus = status },
+                        label = { Text(if (status == "ALL") "All" else status.lowercase().replaceFirstChar { it.uppercase() }) },
+                    )
+                }
+            }
         }
-        if (entries.isEmpty()) {
+        if (visibleEntries.isEmpty()) {
             Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
                 Text("Nothing here yet", style = MaterialTheme.typography.titleMedium)
                 Text(if (capability.importsFullAccountLibrary) "Import your " + spec.name + " account library from Tracker services."
@@ -556,7 +566,7 @@ private fun MiniLibrary(
             }
         } else {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.xs)) {
-                items(entries, key = { it.first.id }) { (entry, provider) ->
+                items(visibleEntries, key = { it.first.id }) { (entry, provider) ->
                     val status = statusLabel(capability.trackerId, entry, provider)
                     val total = provider.totalUnits.takeIf { it > 0L } ?: entry.totalUnits
                     Column(Modifier.fillMaxWidth().padding(vertical = 11.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {

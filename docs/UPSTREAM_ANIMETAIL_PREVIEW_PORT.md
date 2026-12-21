@@ -66,7 +66,7 @@ Status legend: `[ ]` not yet audited/ported; `[~]` audited or partially implemen
 - [ ] FFmpeg 9.1 player/download integration and failure classification, subject to current dependency and ABI compatibility (PRs #614, #633).
 
 ### E. Reader and player refinements
-- [ ] Setting to hide the Reader auto-scroll bar (PR #623).
+- [x] Setting to hide the Reader auto-scroll bar (PR #623); hiding the control also pauses auto-scroll so it cannot remain running without a visible stop control.
 - [ ] Hide Reader menu when tapping to turn a page (PR #624).
 - [ ] Restore Webtoon zoom to page width after pinching near the page width (PR #637).
 - [ ] Keep player orientation correct on tablets and avoid unnecessary activity recreation (PRs #619, #656).
@@ -100,5 +100,6 @@ Status legend: `[ ]` not yet audited/ported; `[~]` audited or partially implemen
 - First port batch: corrected launch-versus-resume sync timing from upstream PR #666 and fixed the fork's Anime seen/open trigger setters, which previously persisted the Manga chapter trigger values. Added lifecycle parity tests.
 - Second port batch: added SyncYomi device-identification headers from upstream PR #664. Uses the app's existing persistent device ID and the installed Aniyomi Plus version.
 - Third port batch: added the one-shot episode completion guard from upstream PR #634, including tests for repeated ticks, same-episode reloads and switching between episodes.
+- Fourth port batch: added the Reader auto-scroll bar visibility setting from upstream PR #623, including the settings toggle and lifecycle-aware stopping of auto-scroll when the bar is hidden.
 - The current target has substantial fork-specific work (including History, Local Video, Rust and Tracker). Preserve it.
 - Next implementation priority: complete a code-level compatibility audit for the Downloads Library and Library update experience, then port them as separate, testable batches.

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- History: repair missing Day/Week/Month grouping-state and setter parameters between the Anime/Manga screen wrappers and their content composables; the grouping menu is now wired through the screen boundary. Source-level fix; compile/runtime verification pending.
 - History: give Anime and Manga tabs independent saveable lazy-list states so scroll position and sticky-date context can be restored when returning to each tab. Source-level implementation; runtime verification pending.
 - History: fix the date-header selection callback in both Anime and Manga History so tapping a date selects the correct date group.
 - History: ensure inline search respects the Hide completed filter in both Anime and Manga tabs.

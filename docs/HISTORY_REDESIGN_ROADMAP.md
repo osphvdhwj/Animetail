@@ -1,6 +1,8 @@
 - [x] Persisted Day / Week / Month grouping for Anime and Manga History (source implementation; compile/runtime verification pending).
 # History Redesign Roadmap
 
+- **Grouping wiring correction:** pass the persisted grouping mode and setter explicitly into both Anime and Manga History content composables. This resolves references that previously reached for out-of-scope `state` and `onSetGroupingMode` values. Source-level review only; compilation remains unverified.
+
 > Tracking document for the complete History experience redesign. Implement in small, reviewable batches, in order. Check an item only after its code is implemented and verified. Do not treat this roadmap as evidence that a feature is already implemented.
 
 ## Goals and guardrails

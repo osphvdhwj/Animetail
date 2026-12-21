@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerEntry
 import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerSnapshot
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerProviderCapabilities
+import eu.kanade.tachiyomi.data.discover.tracking.TrackerCatalogItem
 import eu.kanade.presentation.design.DS
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerSyncReport
 

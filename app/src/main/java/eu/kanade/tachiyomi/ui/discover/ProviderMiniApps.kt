@@ -472,7 +472,7 @@ private fun MiniDiscover(
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
-                "Searches this provider's own catalogue. Results and account actions come from its existing tracker adapter.",
+                "Uses this provider's catalogue search API when its tracker adapter exposes one. No cross-provider fallback is used.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -498,7 +498,11 @@ private fun MiniDiscover(
                                 results = actions.searchCatalog(capability.trackerId, query, isManga)
                             } catch (failure: Throwable) {
                                 if (failure is CancellationException) throw failure
-                                error = failure.message?.takeIf { it.isNotBlank() } ?: "Catalogue search failed."
+                                error = when (failure) {
+                                    is NotImplementedError, is UnsupportedOperationException ->
+                                        "Catalogue search is not exposed by this provider."
+                                    else -> failure.message?.takeIf { it.isNotBlank() } ?: "Catalogue search failed."
+                                }
                             } finally {
                                 searching = false
                             }
@@ -517,7 +521,7 @@ private fun MiniDiscover(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            results.isEmpty() -> Text(
+            results.isEmpty() -> if (error == null) Text(
                 if (query.isBlank()) "Search the provider catalogue to discover titles."
                 else "No catalogue results. Try another title or search again.",
                 modifier = Modifier.padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.sm),
@@ -525,7 +529,7 @@ private fun MiniDiscover(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             else -> LazyColumn(
-                Modifier.fillMaxSize(),
+                Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = PaddingValues(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.xs),
             ) {
                 items(results, key = { it.remoteId }) { item ->

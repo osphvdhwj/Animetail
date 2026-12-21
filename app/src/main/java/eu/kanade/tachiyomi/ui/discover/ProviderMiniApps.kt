@@ -199,43 +199,80 @@ private fun ProviderMiniApp(
             entry.tags.any { it.contains(query, true) }
     }
     val pageEntries = filtered.filter { (entry, provider) -> matchesPage(capability.trackerId, page, entry, provider) }
+    val visibleTabs = spec.tabs.filter { tab ->
+        when (tab.key) {
+            "ANIME", "SHOWS" -> capability.supportsAnime
+            "MANGA", "READING", "WISH", "COMPLETE", "ON_HOLD", "UNFINISHED", "CONSIDERING", "UNREAD" ->
+                capability.supportsManga || capability.trackerId == TrackerManager.JELLYFIN
+            else -> true
+        }
+    } + MiniTab("SYNC", "Sync")
+    val selectedTabIndex = visibleTabs.indexOfFirst { it.key == page }.coerceAtLeast(0)
 
     Column(modifier.fillMaxSize()) {
-        Surface(color = spec.accent.copy(alpha = 0.11f)) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 17.dp),
-                verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Surface(color = spec.accent, shape = MaterialTheme.shapes.large) {
-                        Text(spec.name.take(1), Modifier.padding(horizontal = 17.dp, vertical = 9.dp),
-                            color = Color.White, style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold)
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(spec.name, style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold, color = spec.accent)
-                        Text(if (capability.loggedIn) "ACCOUNT CONNECTED" else "ACCOUNT NOT CONNECTED",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        spec.name,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = spec.accent,
+                    )
+                    Text(spec.tagline, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Text(spec.tagline, style = MaterialTheme.typography.bodyMedium)
-                Text(linked.size.toString() + " linked titles · Independent " + spec.name + " workspace",
-                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = if (capability.loggedIn) MaterialTheme.colorScheme.secondaryContainer
+                        else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = if (capability.loggedIn) MaterialTheme.colorScheme.onSecondaryContainer
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                ) {
+                    Text(
+                        if (capability.loggedIn) "Connected" else "Not connected",
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                    )
+                }
             }
+            Text(
+                "${linked.size} linked titles · ${if (enabled) "Sync enabled" else "Sync paused"} · $pending pending",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            spec.tabs.filter { tab ->
-                when (tab.key) {
-                    "ANIME", "SHOWS" -> capability.supportsAnime
-                    "MANGA", "READING", "WISH", "COMPLETE", "ON_HOLD", "UNFINISHED", "CONSIDERING", "UNREAD" ->
-                        capability.supportsManga || capability.trackerId == TrackerManager.JELLYFIN
-                    else -> true
-                }
-            }.forEach { tab ->
-                FilterChip(selected = page == tab.key, onClick = { page = tab.key }, label = { Text(tab.label) })
+        ScrollableTabRow(
+            selectedTabIndex = selectedTabIndex,
+            modifier = Modifier.fillMaxWidth(),
+            edgePadding = 12.dp,
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            divider = {},
+        ) {
+            visibleTabs.forEach { tab ->
+                Tab(
+                    selected = page == tab.key,
+                    onClick = { page = tab.key },
+                    selectedContentColor = spec.accent,
+                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = {
+                        Text(
+                            tab.label,
+                            maxLines = 1,
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    },
+                )
             }
-            FilterChip(selected = page == "SYNC", onClick = { page = "SYNC" }, label = { Text("Sync") })
         }
         HorizontalDivider()
         when (page) {

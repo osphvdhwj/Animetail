@@ -380,7 +380,7 @@ private fun ProviderMiniApp(
             MiniWorkspacePage.DISCOVER -> MiniDiscover(spec, capability)
             MiniWorkspacePage.PROFILE -> {
                 if (profilePage == "ACCOUNT") {
-                    MiniAccount(spec, capability, linked.size, enabled, pending, actions)
+                    MiniAccount(spec, capability, linked.size, pending, actions)
                 } else {
                     Column(Modifier.fillMaxSize()) {
                         TextButton(
@@ -392,7 +392,7 @@ private fun ProviderMiniApp(
                             "ACTIVITY" -> MiniActivity(spec, history)
                             "SYNC" -> MiniSync(spec, snapshot, capability, actions.sync, actions.retry)
                             "SETTINGS" -> MiniSettings(spec, capability, linked.size, enabled, pending, actions)
-                            else -> MiniAccount(spec, capability, linked.size, enabled, pending, actions)
+                            else -> MiniAccount(spec, capability, linked.size, pending, actions)
                         }
                     }
                 }
@@ -909,7 +909,7 @@ private fun MiniSettings(
         verticalArrangement = Arrangement.spacedBy(DS.Spacing.md),
     ) {
         item {
-            Text("Settings", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(spec.name + " settings", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             Text(
                 "Provider-specific controls exposed by the current integration.",
                 style = MaterialTheme.typography.bodySmall,
@@ -956,14 +956,13 @@ private fun MiniAccount(
     spec: MiniSpec,
     capability: TrackerProviderCapabilities,
     linked: Int,
-    enabled: Boolean,
     pending: Int,
     actions: MiniActions,
 ) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.md), verticalArrangement = Arrangement.spacedBy(DS.Spacing.md)) {
         item {
             Text(spec.name + " account", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = spec.accent)
-            Text("Connection, import and sync settings for this provider only.",
+            Text("Account connection and integration access for this provider.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         item {

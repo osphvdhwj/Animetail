@@ -206,7 +206,7 @@ private fun AnimeHistoryScreenContent(
         val query = inlineSearchQuery.trim()
         if (query.isEmpty()) completionFiltered else buildList {
             var pendingHeader: AnimeHistoryUiModel.Header? = null
-            timeFiltered.forEach { entry ->
+            completionFiltered.forEach { entry ->
                 when (entry) {
                     is AnimeHistoryUiModel.Header -> pendingHeader = entry
                     is AnimeHistoryUiModel.Item -> {

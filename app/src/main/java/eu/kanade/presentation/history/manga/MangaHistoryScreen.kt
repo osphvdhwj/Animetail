@@ -205,7 +205,7 @@ private fun MangaHistoryScreenContent(
         val query = inlineSearchQuery.trim()
         if (query.isEmpty()) completionFiltered else buildList {
             var pendingHeader: MangaHistoryUiModel.Header? = null
-            timeFiltered.forEach { entry ->
+            completionFiltered.forEach { entry ->
                 when (entry) {
                     is MangaHistoryUiModel.Header -> pendingHeader = entry
                     is MangaHistoryUiModel.Item -> {

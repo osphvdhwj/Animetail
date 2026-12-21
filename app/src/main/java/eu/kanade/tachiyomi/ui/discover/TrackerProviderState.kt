@@ -55,7 +55,7 @@ internal fun TrackerProviderStateNotice(
             "Offline · showing saved $providerName data. Changes stay on this device until sync resumes."
         TrackerProviderUiState.UNSUPPORTED -> "$providerName doesn't support this feature."
         TrackerProviderUiState.SYNC_ERROR ->
-            "Sync issue · ${syncError?.takeIf(String::isNotBlank) ?: "the latest update failed"}"
+            "Sync issue · ${syncError?.takeIf { it.isNotBlank() } ?: "the latest update failed"}"
     }
     val color = if (state == TrackerProviderUiState.SYNC_ERROR) {
         MaterialTheme.colorScheme.error

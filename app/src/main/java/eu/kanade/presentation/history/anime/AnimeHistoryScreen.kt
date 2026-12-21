@@ -21,6 +21,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -87,6 +89,8 @@ fun AnimeHistoryScreen(
     onSetTapResumes: (Boolean) -> Unit = {},
     onSetAutoCleanupDays: (Int) -> Unit = {},
     onRestoreRecentlyDeleted: (Long) -> Unit = {},
+    onLoadMore: () -> Unit = {},
+    onUpdateSearchQuery: (String?) -> Unit = {},
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val list = state.list
@@ -152,6 +156,8 @@ fun AnimeHistoryScreen(
                 onSetAutoCleanupDays = onSetAutoCleanupDays,
                 recentlyDeleted = state.recentlyDeleted,
                 onRestoreRecentlyDeleted = onRestoreRecentlyDeleted,
+                onLoadMore = onLoadMore,
+                onUpdateSearchQuery = onUpdateSearchQuery,
                 onExportJson = exportJson,
                 onExportCsv = exportCsv,
                 sortMode = state.sortMode,
@@ -199,6 +205,8 @@ private fun AnimeHistoryScreenContent(
     onSetAutoCleanupDays: (Int) -> Unit,
     recentlyDeleted: List<AnimeHistoryWithRelations>,
     onRestoreRecentlyDeleted: (Long) -> Unit,
+    onLoadMore: () -> Unit,
+    onUpdateSearchQuery: (String?) -> Unit,
     onExportJson: () -> Unit,
     onExportCsv: () -> Unit,
     sortMode: Int,
@@ -239,6 +247,7 @@ private fun AnimeHistoryScreenContent(
     BackHandler(enabled = searchActive) {
         searchActive = false
         inlineSearchQuery = ""
+        onUpdateSearchQuery(null)
     }
     val filteredHistory = remember(history, selectedFilter, inlineSearchQuery, sourceNameForId, hideCompleted, selectedSourceId) {
         val timeFiltered = filterHistoryByTimeRange(
@@ -302,6 +311,14 @@ private fun AnimeHistoryScreenContent(
     val monthlyItems = insightItems.filter { (it.seenAt?.time ?: 0L) >= monthCutoff }
     val monthlyDuration = monthlyItems.sumOf { it.totalSeconds.coerceAtLeast(0L) } / 3600L
     val historyListState = rememberLazyListState()
+    LaunchedEffect(historyListState, filteredHistory.size) {
+        snapshotFlow {
+            val layout = historyListState.layoutInfo
+            (layout.visibleItemsInfo.lastOrNull()?.index ?: -1) to layout.totalItemsCount
+        }.collect { (lastVisible, totalItems) ->
+            if (totalItems > 0 && lastVisible >= totalItems - 8) onLoadMore()
+        }
+    }
     var collapsedGroups by rememberSaveable { mutableStateOf(emptySet<String>()) }
     val groupCounts = remember(filteredHistory) {
         buildMap<String, Int> {
@@ -387,7 +404,7 @@ private fun AnimeHistoryScreenContent(
                     searchActive = searchActive,
                     searchQuery = inlineSearchQuery,
                     onSearchActiveChange = { searchActive = it },
-                    onSearchQueryChange = { inlineSearchQuery = it },
+                    onSearchQueryChange = { inlineSearchQuery = it; onUpdateSearchQuery(it.ifBlank { null }) },
                     sourceOptions = sourceOptions,
                     selectedSourceId = selectedSourceId,
                     onSelectSource = { selectedSourceId = it },

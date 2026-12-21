@@ -63,6 +63,8 @@ import tachiyomi.domain.source.manga.service.MangaSourceManager
 import java.util.Date
 import kotlin.time.Duration.Companion.seconds
 
+private const val HISTORY_PAGE_SIZE = 200
+
 private fun LocalDate.historyGroupDate(mode: Int): LocalDate = when (mode) {
     1 -> minus(DatePeriod(days = dayOfWeek.ordinal))
     2 -> LocalDate(year, monthNumber, 1)
@@ -114,10 +116,22 @@ class MangaHistoryViewModel(
     private val hasError = MutableStateFlow(false)
     private val selectedIds = MutableStateFlow<Set<Long>>(emptySet())
 
+    private val additionalHistory = MutableStateFlow<List<MangaHistoryWithRelations>>(emptyList())
+    private val baseHistoryCount = MutableStateFlow(0)
+    private val hasMoreHistory = MutableStateFlow(true)
+    private val loadingMoreHistory = MutableStateFlow(false)
     private val history = combine(searchQuery.debounce(250), sortMode, uiPreferences.historyGroupingMode.changes(), retryTrigger) { query, sort, grouping, _ -> Triple(query, sort, grouping) }
         .flatMapLatest { (query, sort, grouping) ->
             hasError.value = false
-            getHistory.subscribe(query ?: "")
+            val pageLimit = if (sort >= 2) 100_000L else HISTORY_PAGE_SIZE.toLong()
+            combine(
+                getHistory.subscribePaged(query ?: "", sort.toLong(), pageLimit, 0L),
+                additionalHistory,
+            ) { firstPage, extra ->
+                baseHistoryCount.value = firstPage.size
+                hasMoreHistory.value = sort < 2 && firstPage.size >= HISTORY_PAGE_SIZE
+                (firstPage + extra).distinctBy { it.id }
+            }
                 .distinctUntilChanged()
                 .map<List<MangaHistoryWithRelations>, List<MangaHistoryUiModel>?> {
                     hasError.value = false
@@ -184,6 +198,25 @@ class MangaHistoryViewModel(
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
 
+    fun loadMore() {
+        if (!hasMoreHistory.value || loadingMoreHistory.value || sortMode.value >= 2) return
+        val query = searchQuery.value.orEmpty()
+        val sort = sortMode.value
+        viewModelScope.launchIO {
+            loadingMoreHistory.value = true
+            try {
+                val offset = baseHistoryCount.value + additionalHistory.value.size
+                val page = getHistory.awaitPage(query, sort.toLong(), HISTORY_PAGE_SIZE.toLong(), offset.toLong())
+                if (page.size < HISTORY_PAGE_SIZE) hasMoreHistory.value = false
+                if (page.isNotEmpty()) additionalHistory.update { current -> (current + page).distinctBy { it.id } }
+            } catch (error: Exception) {
+                logcat(LogPriority.ERROR, error)
+                hasMoreHistory.value = false
+            } finally {
+                loadingMoreHistory.value = false
+            }
+        }
+    }
     fun retry() {
         hasError.value = false
         retryTrigger.update { it + 1 }

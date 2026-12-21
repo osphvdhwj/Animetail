@@ -63,6 +63,34 @@ class AnimeHistoryRepositoryImpl(
         }
     }
 
+    override fun getAnimeHistoryPaged(query: String, sortMode: Long, limit: Long, offset: Long): Flow<List<AnimeHistoryWithRelations>> {
+        return handler.subscribeToList {
+            animehistoryViewQueries.animehistoryPaged(query, sortMode, limit, offset) { historyId, animeId, episodeId,
+                title, thumbnailUrl, sourceId, isFavorite, coverLastModified, episodeNumber, episodeName,
+                seen, lastSecondSeen, totalSeconds, seenAt, watchedCount ->
+                AnimeHistoryMapper.mapAnimeHistoryWithRelations(
+                    historyId!!, animeId!!, episodeId!!, title!!, thumbnailUrl, sourceId!!, isFavorite!!,
+                    coverLastModified!!, episodeNumber!!, episodeName!!, seen!!, lastSecondSeen!!,
+                    totalSeconds!!, seenAt, watchedCount!!,
+                )
+            }
+        }
+    }
+
+    override suspend fun getAnimeHistoryPage(query: String, sortMode: Long, limit: Long, offset: Long): List<AnimeHistoryWithRelations> {
+        return handler.awaitList {
+            animehistoryViewQueries.animehistoryPaged(query, sortMode, limit, offset) { historyId, animeId, episodeId,
+                title, thumbnailUrl, sourceId, isFavorite, coverLastModified, episodeNumber, episodeName,
+                seen, lastSecondSeen, totalSeconds, seenAt, watchedCount ->
+                AnimeHistoryMapper.mapAnimeHistoryWithRelations(
+                    historyId!!, animeId!!, episodeId!!, title!!, thumbnailUrl, sourceId!!, isFavorite!!,
+                    coverLastModified!!, episodeNumber!!, episodeName!!, seen!!, lastSecondSeen!!,
+                    totalSeconds!!, seenAt, watchedCount!!,
+                )
+            }
+        }
+    }
+
     override fun getRecentlyDeletedAnimeHistory(): Flow<List<AnimeHistoryWithRelations>> {
         return handler.subscribeToList {
             animehistoryViewQueries.recentlyDeletedAnimeHistory(

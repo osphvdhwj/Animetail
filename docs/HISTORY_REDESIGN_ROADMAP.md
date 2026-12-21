@@ -130,6 +130,8 @@ Work sequentially. Keep each batch focused, update this file's checkboxes only f
 
 ## Execution log
 
+- **Large-history paging source implementation:** Anime and Manga History now query 200-row pages from SQL for newest/oldest chronological sorting and fetch subsequent pages as the lazy list approaches its end. Inline search is forwarded to the database query before paging. A large one-shot window is retained for natural title sorting so global sort order is not broken by page boundaries. Build/performance/device verification pending.
+
 - **Recently deleted recovery:** added separate `deleted_at` fields and schema migrations to both databases, timestamped manual removal operations, added SQL-backed queries for the recovery list, and exposed per-entry Restore actions in the History overflow dialog. Restore uses the existing history upsert path and does not touch Library membership or downloaded files. Build/migration/device verification pending.
 
 - **Automatic cleanup:** added a disabled-by-default 30/60/90-day retention preference, explicit confirmation in the History overflow menu, and SQL deletion scoped to timestamped History rows only. Cleanup runs when the Anime or Manga History screen opens; it does not delete episodes, chapters, downloads, Library entries, or media files. Build/device verification pending.

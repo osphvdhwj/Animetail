@@ -19,5 +19,11 @@ class GetAnimeHistory(
         return repository.getAnimeHistory(query)
     }
 
+    fun subscribePaged(query: String, sortMode: Long, limit: Long, offset: Long): Flow<List<AnimeHistoryWithRelations>> =
+        repository.getAnimeHistoryPaged(query, sortMode, limit, offset)
+
+    suspend fun awaitPage(query: String, sortMode: Long, limit: Long, offset: Long): List<AnimeHistoryWithRelations> =
+        repository.getAnimeHistoryPage(query, sortMode, limit, offset)
+
     fun subscribeRecentlyDeleted(): Flow<List<AnimeHistoryWithRelations>> = repository.getRecentlyDeletedAnimeHistory()
 }

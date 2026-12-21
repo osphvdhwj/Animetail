@@ -67,6 +67,34 @@ class MangaHistoryRepositoryImpl(
             .subscribeToList()
     }
 
+    override fun getMangaHistoryPaged(query: String, sortMode: Long, limit: Long, offset: Long): Flow<List<MangaHistoryWithRelations>> {
+        return database.historyViewQueries
+            .historyPaged(query, sortMode, limit, offset) { historyId, mangaId, chapterId, title, thumbnailUrl,
+                sourceId, isFavorite, coverLastModified, chapterNumber, chapterName, isRead, lastPageRead,
+                readAt, readDuration, readCount ->
+                MangaHistoryMapper.mapMangaHistoryWithRelations(
+                    historyId!!, mangaId!!, chapterId!!, title!!, thumbnailUrl, sourceId!!, isFavorite!!,
+                    coverLastModified!!, chapterNumber!!, chapterName!!, isRead!!, lastPageRead!!,
+                    readAt, readDuration!!, readCount!!,
+                )
+            }
+            .subscribeToList()
+    }
+
+    override suspend fun getMangaHistoryPage(query: String, sortMode: Long, limit: Long, offset: Long): List<MangaHistoryWithRelations> {
+        return database.historyViewQueries
+            .historyPaged(query, sortMode, limit, offset) { historyId, mangaId, chapterId, title, thumbnailUrl,
+                sourceId, isFavorite, coverLastModified, chapterNumber, chapterName, isRead, lastPageRead,
+                readAt, readDuration, readCount ->
+                MangaHistoryMapper.mapMangaHistoryWithRelations(
+                    historyId!!, mangaId!!, chapterId!!, title!!, thumbnailUrl, sourceId!!, isFavorite!!,
+                    coverLastModified!!, chapterNumber!!, chapterName!!, isRead!!, lastPageRead!!,
+                    readAt, readDuration!!, readCount!!,
+                )
+            }
+            .awaitAsList()
+    }
+
     override fun getRecentlyDeletedMangaHistory(): Flow<List<MangaHistoryWithRelations>> {
         return database.historyViewQueries
             .recentlyDeletedHistory(

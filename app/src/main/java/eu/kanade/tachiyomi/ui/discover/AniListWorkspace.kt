@@ -27,6 +27,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import eu.kanade.presentation.design.DS
 import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerEntry
 import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerSnapshot
 import eu.kanade.tachiyomi.data.discover.tracking.ProviderTrackingState
@@ -82,8 +83,8 @@ internal fun AniListWorkspace(capability: TrackerProviderCapabilities, snapshot:
         val filtered = entries.filter { (e,p) -> (e.mediaType == "MANGA") == manga && (query.isBlank() || e.title.contains(query,true)) && (status == "ALL" || p.status.equals(status,true)) }
         when(sort) { AniListSort.TITLE -> filtered.sortedBy { it.first.title.lowercase() }; AniListSort.SCORE -> filtered.sortedByDescending { it.second.score }; AniListSort.PROGRESS -> filtered.sortedByDescending { it.second.progress } }
     }
-    Column(modifier.fillMaxSize().padding(horizontal=16.dp)) {
-        Row(Modifier.fillMaxWidth().padding(vertical=12.dp), verticalAlignment=Alignment.CenterVertically) {
+    Column(modifier.fillMaxSize().padding(horizontal=DS.Spacing.screenHorizontal)) {
+        Row(Modifier.fillMaxWidth().padding(vertical=DS.Spacing.md), verticalAlignment=Alignment.CenterVertically) {
             Text("AniList", style=MaterialTheme.typography.titleLarge, fontWeight=FontWeight.SemiBold, modifier=Modifier.weight(1f))
             if (capability.loggedIn) {
                 TextButton(onClick={showRemoteSearch=true}) { Text("Add from AniList") }
@@ -95,16 +96,16 @@ internal fun AniListWorkspace(capability: TrackerProviderCapabilities, snapshot:
         }
         val displayedLastSync = actions.lastSyncAt ?: entries.map { it.second.lastSyncedAt }.filter { it > 0L }.maxOrNull()
         displayedLastSync?.let {
-            Text("Last sync · " + SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()).format(Date(it)), style=MaterialTheme.typography.labelSmall, color=MaterialTheme.colorScheme.onSurfaceVariant, modifier=Modifier.padding(bottom=8.dp))
+            Text("Last sync · " + SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()).format(Date(it)), style=MaterialTheme.typography.labelSmall, color=MaterialTheme.colorScheme.onSurfaceVariant, modifier=Modifier.padding(bottom=DS.Spacing.sm))
         }
         actions.syncError?.let { error ->
-            Row(Modifier.fillMaxWidth().padding(bottom=8.dp), verticalAlignment=Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(bottom=DS.Spacing.sm), verticalAlignment=Alignment.CenterVertically) {
                 Text("Couldn't sync AniList: $error", Modifier.weight(1f), color=MaterialTheme.colorScheme.error, style=MaterialTheme.typography.bodySmall)
                 TextButton(onClick=actions.refresh, enabled=!actions.isRefreshing) { Text("Retry") }
             }
         }
         if (!capability.loggedIn) {
-            Column(Modifier.fillMaxWidth().padding(vertical=32.dp), horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().padding(vertical=32.dp), horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.spacedBy(DS.Spacing.sm)) {
                 Text("Connect AniList to view and manage your lists.", color=MaterialTheme.colorScheme.onSurfaceVariant)
                 Button(onClick=actions.openTrackingSettings) { Text("Connect AniList") }
             }
@@ -131,11 +132,11 @@ internal fun AniListWorkspace(capability: TrackerProviderCapabilities, snapshot:
                 Box { TextButton(onClick={filterOpen=true}) { Text("Status: "+status) }; DropdownMenu(filterOpen,{filterOpen=false}) { listOf("ALL","CURRENT","COMPLETED","PAUSED","DROPPED","PLANNING","REPEATING").forEach { DropdownMenuItem(text={Text(it)},onClick={status=it;filterOpen=false}) } } }
                 Box { TextButton(onClick={sortOpen=true}) { Text(sort.label) }; DropdownMenu(sortOpen,{sortOpen=false}) { AniListSort.entries.forEach { DropdownMenuItem(text={Text(it.label)},onClick={sort=it;sortOpen=false}) } } }
             }
-            if (visible.isEmpty()) Text("No AniList entries",Modifier.padding(vertical=24.dp)) else LazyColumn(verticalArrangement=Arrangement.spacedBy(4.dp),contentPadding=PaddingValues(bottom=20.dp)) {
+            if (visible.isEmpty()) Text("No AniList entries",Modifier.padding(vertical=DS.Spacing.xxl)) else LazyColumn(verticalArrangement=Arrangement.spacedBy(4.dp),contentPadding=PaddingValues(bottom=DS.Spacing.xl)) {
                 items(visible,key={it.first.id}) { (entry,provider) ->
                     Row(Modifier.fillMaxWidth().clickable { selected=entry }.padding(vertical=6.dp),verticalAlignment=Alignment.CenterVertically) {
                         AsyncImage(entry.coverUrl,null,Modifier.size(48.dp,66.dp))
-                        Spacer(Modifier.width(10.dp))
+                        Spacer(Modifier.width(DS.Spacing.sm))
                         Column(Modifier.weight(1f)) { Text(entry.title,maxLines=1,overflow=TextOverflow.Ellipsis,fontWeight=FontWeight.Medium); Text(provider.status,style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant); Text(provider.progress.toInt().toString()+"/"+provider.totalUnits,style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant) }
                         Text(scoreLabel(scoreForFormat(provider.score,actions.scoreFormat),actions.scoreFormat),style=MaterialTheme.typography.labelMedium)
                     }
@@ -232,7 +233,7 @@ private fun AniListRemoteSearchDialog(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 AsyncImage(result.coverUrl, null, Modifier.size(60.dp, 84.dp))
-                                Spacer(Modifier.width(10.dp))
+                                Spacer(Modifier.width(DS.Spacing.sm))
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(result.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
                                     result.titleEnglish?.let { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall) }
@@ -311,7 +312,7 @@ private fun AniListEditDialog(entry: LocalTrackerEntry, scoreFormat: String, dis
     val anime=entry.mediaType!="MANGA"
     InWindowAlertDialog(onDismissRequest=dismiss,title={Text(entry.title,maxLines=2,overflow=TextOverflow.Ellipsis)},text={
         Column(verticalArrangement=Arrangement.spacedBy(7.dp)) {
-            Row(verticalAlignment=Alignment.CenterVertically) { AsyncImage(entry.coverUrl,null,Modifier.size(48.dp,66.dp)); Spacer(Modifier.width(10.dp)); Column { Text(if(anime) "AniList · Anime" else "AniList · Manga",style=MaterialTheme.typography.labelMedium); Box { TextButton(onClick={menu=true}) { Text(status) }; DropdownMenu(menu,{menu=false}) { listOf("CURRENT","REPEATING","COMPLETED","PAUSED","DROPPED","PLANNING").forEach { DropdownMenuItem(text={Text(it)},onClick={status=it;menu=false}) } } } } }
+            Row(verticalAlignment=Alignment.CenterVertically) { AsyncImage(entry.coverUrl,null,Modifier.size(48.dp,66.dp)); Spacer(Modifier.width(DS.Spacing.sm)); Column { Text(if(anime) "AniList · Anime" else "AniList · Manga",style=MaterialTheme.typography.labelMedium); Box { TextButton(onClick={menu=true}) { Text(status) }; DropdownMenu(menu,{menu=false}) { listOf("CURRENT","REPEATING","COMPLETED","PAUSED","DROPPED","PLANNING").forEach { DropdownMenuItem(text={Text(it)},onClick={status=it;menu=false}) } } } } }
             Row(verticalAlignment=Alignment.CenterVertically) { Text("Progress",Modifier.weight(1f)); TextButton(onClick={progress=((progress.toIntOrNull()?:0)-1).coerceAtLeast(0).toString()}) { Text("−") }; OutlinedTextField(progress,{progress=it.filter(Char::isDigit)},Modifier.width(76.dp),singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number)); TextButton(onClick={progress=((progress.toIntOrNull()?:0)+1).toString()}) { Text("+") } }
             Row(verticalAlignment=Alignment.CenterVertically) { Text("Score",Modifier.weight(1f)); TextButton(onClick={score=(score-scoreStep(scoreFormat)).coerceAtLeast(0f)}) { Text("−") }; Text(scoreLabel(score,scoreFormat),Modifier.width(52.dp)); TextButton(onClick={score=(score+scoreStep(scoreFormat)).coerceAtMost(scoreMax(scoreFormat))}) { Text("+") } }
             OutlinedTextField(start,{start=it},label={Text("Start date YYYY-MM-DD")},singleLine=true)

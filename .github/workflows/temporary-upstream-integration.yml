@@ -9,7 +9,7 @@ permissions:
 jobs:
   format-integration-branch:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - name: Check out integration branch
         uses: actions/checkout@v4
@@ -24,33 +24,51 @@ jobs:
           java-version: '21'
           distribution: temurin
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Apply and verify repository formatting
+      - name: Download pinned KtLint CLI
         run: |
-          ./gradlew spotlessApply
-          ./gradlew spotlessCheck
+          curl --fail --location --silent --show-error https://github.com/pinterest/ktlint/releases/download/1.8.0/ktlint --output /tmp/ktlint
+          chmod +x /tmp/ktlint
+          /tmp/ktlint --version
+
+      - name: Format the two non-converging files and verify with Spotless
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(
+            "app/src/main/java/eu/kanade/tachiyomi/ui/discover/ProviderMiniApps.kt"
+            "app/src/main/java/eu/kanade/tachiyomi/ui/player/controls/PlayerControls.kt"
+          )
+          for file in "${files[@]}"; do
+            echo "Formatting $file"
+            set +e
+            /tmp/ktlint --log-level=debug --format "$file" > /tmp/ktlint-format.log 2>&1
+            result=$?
+            set -e
+            cat /tmp/ktlint-format.log
+            echo "KtLint exit code for $file: $result"
+          done
+          git diff -- "${files[@]}"
+          ./gradlew :app:spotlessKotlinCheck
 
       - name: Commit formatting changes
         shell: bash
         run: |
           set -euo pipefail
           if git diff --quiet; then
-            echo "Spotless made no file changes."
+            echo "KtLint made no file changes."
             exit 0
           fi
           python3 - <<'PY'
           from pathlib import Path
           path = Path("CHANGELOG.md")
           text = path.read_text(encoding="utf-8")
-          entry = "- Formatting: apply upstream Spotless rules to the imported Kotlin changes and the existing Tracker provider Home code.\n"
+          entry = "- Formatting: normalize the two imported Kotlin files that did not converge under the Spotless formatter and verify them against the app Kotlin check.\\n"
           if entry.strip() not in text:
-              marker = "## Unreleased\n"
+              marker = "## Unreleased\\n"
               if marker in text:
                   text = text.replace(marker, marker + entry, 1)
               else:
-                  text = "## Unreleased\n" + entry + "\n" + text
+                  text = "## Unreleased\\n" + entry + "\\n" + text
               path.write_text(text, encoding="utf-8")
           PY
           git add -u
@@ -58,5 +76,5 @@ jobs:
           git diff --cached --stat
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Apply upstream Kotlin formatting"
+          git commit -m "Format imported Kotlin files"
           git push origin HEAD:refs/heads/integration/animetail-preview-r10106

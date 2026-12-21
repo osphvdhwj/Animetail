@@ -52,7 +52,7 @@ internal fun TrackerProviderStateNotice(
         TrackerProviderUiState.DISCONNECTED -> "$providerName isn't connected. Connect it to sync changes."
         TrackerProviderUiState.EMPTY -> "No titles tracked on $providerName yet."
         TrackerProviderUiState.CACHED_OFFLINE ->
-            "Offline · showing saved $providerName data. Changes stay on this device until sync resumes."
+            "Not connected · showing saved $providerName data. Changes stay on this device until you reconnect."
         TrackerProviderUiState.UNSUPPORTED -> "$providerName doesn't support this feature."
         TrackerProviderUiState.SYNC_ERROR ->
             "Sync issue · ${syncError?.takeIf { it.isNotBlank() } ?: "the latest update failed"}"

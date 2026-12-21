@@ -189,9 +189,9 @@ private fun MangaHistoryScreenContent(
                 }
             }
         } else {
-            filteredHistory.forEach { item ->
-                when (item) {
-                    is MangaHistoryUiModel.Header -> stickyHeader(key = "history_date_${item.date}") {
+            filteredHistory.forEach { entry ->
+                when (entry) {
+                    is MangaHistoryUiModel.Header -> stickyHeader(key = "history_date_${entry.date}") {
                         androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surface) {
                             HistoryDateHeader(
                                 text = relativeDateText(item.date),
@@ -199,8 +199,8 @@ private fun MangaHistoryScreenContent(
                             )
                         }
                     }
-                    is MangaHistoryUiModel.Item -> item(key = "item_${item.item.id}", contentType = "item") {
-                        val value = item.item
+                    is MangaHistoryUiModel.Item -> item(key = "item_${entry.item.id}", contentType = "item") {
+                        val value = entry.item
                         MangaHistoryItem(
                             modifier = Modifier.animateItem(),
                             history = value,

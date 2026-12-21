@@ -190,9 +190,9 @@ private fun AnimeHistoryScreenContent(
                 }
             }
         } else {
-            filteredHistory.forEach { item ->
-                when (item) {
-                    is AnimeHistoryUiModel.Header -> stickyHeader(key = "history_date_${item.date}") {
+            filteredHistory.forEach { entry ->
+                when (entry) {
+                    is AnimeHistoryUiModel.Header -> stickyHeader(key = "history_date_${entry.date}") {
                         androidx.compose.material3.Surface(
                             color = MaterialTheme.colorScheme.surface,
                         ) {
@@ -203,8 +203,8 @@ private fun AnimeHistoryScreenContent(
                         }
                     }
 
-                    is AnimeHistoryUiModel.Item -> item(key = "item_${item.item.id}", contentType = "item") {
-                        val value = item.item
+                    is AnimeHistoryUiModel.Item -> item(key = "item_${entry.item.id}", contentType = "item") {
+                        val value = entry.item
                         AnimeHistoryItem(
                             modifier = Modifier.animateItem(),
                             history = value,

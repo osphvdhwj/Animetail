@@ -100,6 +100,7 @@ fun Screen.animeHistoryTab(
                 onMarkSeen = viewModel::markEpisodeSeen,
                 onQuickRemove = viewModel::removeFromHistory,
                 onToggleFavorite = viewModel::toggleFavorite,
+                onToggleSelectedFavorites = viewModel::toggleSelectedFavorites,
                 onToggleSelect = viewModel::toggleSelection,
                 onToggleAllSelection = viewModel::toggleAllSelection,
                 onMarkSelected = viewModel::markSelectedSeen,
@@ -214,6 +215,18 @@ fun Screen.animeHistoryTab(
                                         viewModel.restoreFavorite(e.animeId, e.wasFavorite)
                                     }
                                 }
+                            }
+                        }
+
+                        is AnimeHistoryViewModel.Event.BulkFavoriteChanged -> {
+                            scope.launch {
+                                val result = snackbarHostState.showSnackbar(
+                                    message = "Updated Library status for ${e.previousStates.size} anime",
+                                    actionLabel = "Undo",
+                                    withDismissAction = true,
+                                    duration = androidx.compose.material3.SnackbarDuration.Short,
+                                )
+                                if (result == SnackbarResult.ActionPerformed) viewModel.restoreFavorites(e.previousStates)
                             }
                         }
 

@@ -175,7 +175,7 @@ private fun MangaHistoryScreenContent(
     var compactMode by rememberSaveable { mutableStateOf(false) }
     var searchActive by rememberSaveable { mutableStateOf(false) }
     var inlineSearchQuery by rememberSaveable { mutableStateOf("") }
-    val filteredHistory = remember(history, selectedFilter, inlineSearchQuery, sourceNameForId) {
+    val filteredHistory = remember(history, selectedFilter, inlineSearchQuery, sourceNameForId, hideCompleted) {
         val timeFiltered = filterHistoryByTimeRange(
             entries = history,
             filter = selectedFilter,

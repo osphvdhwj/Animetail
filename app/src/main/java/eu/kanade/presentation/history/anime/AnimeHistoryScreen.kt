@@ -29,7 +29,6 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.ui.model.HistorySwipeAction
-import eu.kanade.presentation.components.relativeDateText
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.history.anime.components.AnimeHistoryItem
 import eu.kanade.presentation.history.components.HistoryDateHeader

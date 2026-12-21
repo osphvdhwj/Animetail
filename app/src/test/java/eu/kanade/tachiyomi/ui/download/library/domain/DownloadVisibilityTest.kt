@@ -24,28 +24,28 @@ class DownloadVisibilityTest {
     private fun titles(vararg entries: Entry) = flowOf(entries.toList())
 
     @Test
-    fun `downloads hide secret entries and their seasons`() {
-        val secretIds = setOf(1L)
+    fun `downloads hide entries in hidden categories and their seasons`() {
+        val hiddenIds = setOf(1L)
 
-        assertFalse(isDownloadVisible(1L, secretIds))
-        assertFalse(isDownloadVisible(2L, secretIds, parentId = 1L))
-        assertTrue(isDownloadVisible(3L, secretIds))
-        assertTrue(isDownloadVisible(4L, secretIds, parentId = 3L))
+        assertFalse(isDownloadVisible(1L, hiddenIds))
+        assertFalse(isDownloadVisible(2L, hiddenIds, parentId = 1L))
+        assertTrue(isDownloadVisible(3L, hiddenIds))
+        assertTrue(isDownloadVisible(4L, hiddenIds, parentId = 3L))
     }
 
     @Test
-    fun `nothing is emitted before the secret ids arrive`() = runTest {
-        val secretIds = MutableSharedFlow<Set<Long>>()
+    fun `nothing is emitted before hidden-category ids arrive`() = runTest {
+        val hiddenIds = MutableSharedFlow<Set<Long>>()
         val emissions = mutableListOf<List<Entry>>()
         val job = launch {
-            visibleDownloads(titles(library, outsideLibrary), flowOf(Unit), secretIds, Entry::id, Entry::parentId)
+            visibleDownloads(titles(library, outsideLibrary), flowOf(Unit), hiddenIds, Entry::id, Entry::parentId)
                 .collect { emissions += it }
         }
         advanceUntilIdle()
 
         assertTrue(emissions.isEmpty())
 
-        secretIds.emit(emptySet())
+        hiddenIds.emit(emptySet())
         advanceUntilIdle()
 
         assertEquals(listOf(listOf(library, outsideLibrary)), emissions)
@@ -53,16 +53,16 @@ class DownloadVisibilityTest {
     }
 
     @Test
-    fun `an entry is hidden as soon as its id becomes secret`() = runTest {
-        val secretIds = MutableStateFlow(emptySet<Long>())
+    fun `an entry is hidden as soon as its id is assigned to a hidden category`() = runTest {
+        val hiddenIds = MutableStateFlow(emptySet<Long>())
         val emissions = mutableListOf<List<Entry>>()
         val job = launch {
-            visibleDownloads(titles(library, outsideLibrary), flowOf(Unit), secretIds, Entry::id, Entry::parentId)
+            visibleDownloads(titles(library, outsideLibrary), flowOf(Unit), hiddenIds, Entry::id, Entry::parentId)
                 .collect { emissions += it }
         }
         advanceUntilIdle()
 
-        secretIds.value = setOf(library.id)
+        hiddenIds.value = setOf(library.id)
         advanceUntilIdle()
 
         assertEquals(listOf(listOf(library, outsideLibrary), listOf(outsideLibrary)), emissions)
@@ -70,16 +70,16 @@ class DownloadVisibilityTest {
     }
 
     @Test
-    fun `a season is hidden when its parent becomes secret`() = runTest {
-        val secretIds = MutableStateFlow(emptySet<Long>())
+    fun `a season is hidden when its parent belongs to a hidden category`() = runTest {
+        val hiddenIds = MutableStateFlow(emptySet<Long>())
         val emissions = mutableListOf<List<Entry>>()
         val job = launch {
-            visibleDownloads(titles(season, outsideLibrary), flowOf(Unit), secretIds, Entry::id, Entry::parentId)
+            visibleDownloads(titles(season, outsideLibrary), flowOf(Unit), hiddenIds, Entry::id, Entry::parentId)
                 .collect { emissions += it }
         }
         advanceUntilIdle()
 
-        secretIds.value = setOf(library.id)
+        hiddenIds.value = setOf(library.id)
         advanceUntilIdle()
 
         assertEquals(listOf(listOf(season, outsideLibrary), listOf(outsideLibrary)), emissions)
@@ -100,19 +100,19 @@ class DownloadVisibilityTest {
     }
 
     @Test
-    fun `a single title is null until the secret ids arrive and once it is secret`() = runTest {
-        val secretIds = MutableSharedFlow<Set<Long>>()
+    fun `a single title is null until hidden-category ids arrive and when its parent is hidden`() = runTest {
+        val hiddenIds = MutableSharedFlow<Set<Long>>()
         val emissions = mutableListOf<Entry?>()
         val job = launch {
-            visibleDownload(flowOf(season), flowOf(Unit), secretIds, Entry::id, Entry::parentId)
+            visibleDownload(flowOf(season), flowOf(Unit), hiddenIds, Entry::id, Entry::parentId)
                 .collect { emissions += it }
         }
         advanceUntilIdle()
 
         assertTrue(emissions.isEmpty())
 
-        secretIds.emit(emptySet())
-        secretIds.emit(setOf(library.id))
+        hiddenIds.emit(emptySet())
+        hiddenIds.emit(setOf(library.id))
         advanceUntilIdle()
 
         assertEquals(listOf(season, null), emissions)

@@ -225,6 +225,8 @@
     <string name="eh_autoscroll_help">Autoscroll help</string>
     <string name="eh_autoscroll_help_message">Automatically scroll to the next page in the specified interval. Interval is specified in seconds.</string>
     <string name="eh_autoscroll_freq_invalid">Invalid frequency</string>
+    <string name="pref_show_auto_scroll_bar">Show auto-scroll bar</string>
+    <string name="pref_show_auto_scroll_bar_summary">Show auto-scroll and retry tools below the chapter title in the reader menu</string>
     <string name="eh_retry_all_help">Retry all help</string>
     <string name="eh_retry_all_help_message">Re-add all failed pages to the download queue.</string>
     <string name="eh_boost_page_help">Boost page help</string>

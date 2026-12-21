@@ -36,7 +36,7 @@ androidx-work = "2.11.2"
 archive = "1.1.6"
 commons-net = "3.13.0"
 coil = "3.5.0"
-composeGrid = "1.2.2"
+composeGrid = "2.0.0"
 composeMaterialMotion = "2.0.1"
 composeRichEditor = "1.2.1"
 composeWebview = "0.33.6"
@@ -166,7 +166,7 @@ google-services-gradle = { module = "com.google.gms:google-services", version.re
 gradleversionsx = { module = "com.github.ben-manes:gradle-versions-plugin", version = "0.51.0" }
 image-decoder = { module = "ca.mpreg:imagedecoder", version.ref = "image-decoder" }
 insetter = { module = "dev.chrisbanes.insetter:insetter", version = "0.6.1" }
-injekt = { module = "uy.kohesive.injekt:injekt-core", version.ref = "injekt" }
+injekt = { module = "com.github.mihonapp:injekt", version.ref = "injekt" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 junrar = { module = "com.github.junrar:junrar", version = "7.5.5" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }

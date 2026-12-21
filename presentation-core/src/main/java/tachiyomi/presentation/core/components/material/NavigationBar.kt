@@ -17,7 +17,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import tachiyomi.presentation.core.design.DS
-import tachiyomi.presentation.core.design.glassSurface
 import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 import tachiyomi.presentation.core.design.appearanceSurface
 
@@ -35,12 +34,14 @@ fun NavigationBar(
     windowInsets: WindowInsets = NavigationBarDefaults.windowInsets,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     androidx.compose.material3.Surface(
+        shape = shape,
         color = Color.Transparent,
         contentColor = contentColor,
         tonalElevation = DS.Spacing.none,
         modifier = modifier.appearanceSurface(
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            shape = shape,
             containerColor = containerColor,
             accentTint = MaterialTheme.colorScheme.primary,
             borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f),

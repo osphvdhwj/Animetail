@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Build: restore the complete insets-aware Scaffold and valid tab layout, add Compose Material and Material Symbols dependencies, and repair lazy-list imports.
+- Build: restore missing category imports and the legacy storage URI migration helper needed by the domain layer.
 - Database: reconcile manga history queries and views with the normalized `manga`/`chapter` schema, retain history read-duration and pagination APIs, add soft-delete timestamps with migration 48, and remove obsolete legacy category SQL and drop its unused table in migration 48.
 - Database: map Anime history soft-delete timestamps as `Date` so repository reset operations match generated SQLDelight parameter types.
 - Build: upgrade the image decoder to API version 18 required by animated-page and HDR decoding calls.

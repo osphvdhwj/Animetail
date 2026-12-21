@@ -34,7 +34,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarItem as M3NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRailItem as M3NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -399,6 +401,13 @@ object HomeScreen : Screen() {
                 )
             },
             alwaysShowLabel = alwaysShowLabel,
+            colors = NavigationBarItemDefaults.colors(
+                selectedIconColor = Color.White,
+                selectedTextColor = Color.White,
+                unselectedIconColor = Color.White,
+                unselectedTextColor = Color.White,
+                indicatorColor = Color.White.copy(alpha = 0.16f),
+            ),
         )
     }
 
@@ -446,6 +455,13 @@ object HomeScreen : Screen() {
                 )
             },
             alwaysShowLabel = alwaysShowLabel,
+            colors = NavigationRailItemDefaults.colors(
+                selectedIconColor = Color.White,
+                selectedTextColor = Color.White,
+                unselectedIconColor = Color.White,
+                unselectedTextColor = Color.White,
+                indicatorColor = Color.White.copy(alpha = 0.16f),
+            ),
         )
     }
 

@@ -12,6 +12,11 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Improved
+- Library: standardize the Anime/Manga mode pill with white icons and labels in both states; the active option retains its animated selected surface and stronger typography.
+- Navigation: keep standard and floating bottom-navigation icons and labels white in selected and unselected states; use a restrained translucent white selected indicator so it does not obscure the content.
+- Library: preserve the existing thumbnail-derived Play/Read action colors, luminance-aware glyph contrast, and theme fallback for missing or unreadable artwork.
+
 ### Fixed
 - Build: handle the optional shared Haze state safely when attaching the navigator backdrop source, fixing the Kotlin type mismatch.
 

@@ -19,6 +19,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AppBar
@@ -218,5 +219,7 @@ fun LibraryMediaSwitcher(
             if (index == 0) onSelectAnime() else onSelectManga()
         },
         modifier = modifier,
+        selectedContentColor = Color.White,
+        unselectedContentColor = Color.White,
     )
 }

@@ -65,7 +65,7 @@ import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 fun FloatingIslandGlassPill(
     modifier: Modifier = Modifier,
     containerColor: Color = DS.Surface.raised(),
-    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    contentColor: Color = Color.White,
     elevation: Dp = DS.elevationNavigation,
     content: @Composable () -> Unit,
 ) {
@@ -92,7 +92,7 @@ fun FloatingIslandGlassPill(
 fun FloatingIslandNavigationBar(
     modifier: Modifier = Modifier,
     containerColor: Color = DS.Surface.raised(),
-    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    contentColor: Color = Color.White,
     elevation: Dp = DS.elevationNavigation,
     density: NavPillDensity = NavPillDensity.STANDARD,
     content: @Composable RowScope.() -> Unit,
@@ -182,7 +182,7 @@ fun RowScope.FloatingIslandNavItem(
 
     val capsuleColor by animateColorAsState(
         targetValue = if (selected) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
+            Color.White.copy(alpha = 0.14f)
         } else {
             Color.Transparent
         },
@@ -191,11 +191,7 @@ fun RowScope.FloatingIslandNavItem(
     )
 
     val contentColor by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
+        targetValue = Color.White,
         animationSpec = DS.Motion.emphasized(),
         label = "island_item_content",
     )
@@ -210,7 +206,7 @@ fun RowScope.FloatingIslandNavItem(
                 if (selected) {
                     Modifier.border(
                         width = DS.strokeHairline,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
+                        color = Color.White.copy(alpha = 0.30f),
                         shape = DS.radiusPill,
                     )
                 } else {

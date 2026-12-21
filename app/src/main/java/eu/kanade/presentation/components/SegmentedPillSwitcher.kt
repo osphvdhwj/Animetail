@@ -48,6 +48,8 @@ fun SegmentedPillSwitcher(
     options: List<SegmentedPillOption>,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    selectedContentColor: Color = MaterialTheme.colorScheme.onPrimary,
+    unselectedContentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     Surface(
         shape = CircleShape,
@@ -76,7 +78,7 @@ fun SegmentedPillSwitcher(
                     label = "pill_container_$index",
                 )
                 val contentColor by animateColorAsState(
-                    targetValue = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    targetValue = if (selected) selectedContentColor else unselectedContentColor,
                     animationSpec = DS.Motion.fast(),
                     label = "pill_content_$index",
                 )

@@ -22,12 +22,17 @@ class FloatingIslandNavigationBarLayoutTest {
     }
 
     @Test
-    fun hiddenLabelsKeepEqualItemWidths() {
-        assertEquals(1f, navPillItemWeight(true, false, NavPillDensity.STANDARD), 0f)
+    fun allNormalItemsGetLabelSpaceWhenLabelsAreEnabled() {
+        assertEquals(1.65f, navPillItemWeight(false, true, NavPillDensity.STANDARD), 0f)
     }
 
     @Test
-    fun unselectedItemsKeepEqualItemWidths() {
-        assertEquals(1f, navPillItemWeight(false, true, NavPillDensity.STANDARD), 0f)
+    fun selectedItemKeepsItsLabelWhenAlwaysShowLabelsIsDisabled() {
+        assertEquals(1.65f, navPillItemWeight(true, false, NavPillDensity.STANDARD), 0f)
+    }
+
+    @Test
+    fun unselectedItemsStayCompactWhenAlwaysShowLabelsIsDisabled() {
+        assertEquals(1f, navPillItemWeight(false, false, NavPillDensity.STANDARD), 0f)
     }
 }

@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- Navigation: add a shared sliding selection capsule to the floating pill, keep it behind white icons/labels, and allocate extra room only to the active labelled destination. Preserve Compact, Normal, and Icons Only modes.
+- Navigation: show every label when bottom-bar labels are enabled, retain only the selected label when disabled, and keep Icons Only strictly icon-only.
 - Navigation: keep standard and floating bars on the same appearance-aware navigation surface so blur follows the enabled/disabled preference and rounded surfaces clip their backgrounds.
 - Navigation: apply the standard bar's rounded top shape to the Material surface itself as well as its appearance layer, preventing rectangular surface bleed at the corners.
 - Menus: route app-bar and Library overflow items through the shared Animetail dropdown-item component.

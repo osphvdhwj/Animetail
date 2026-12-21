@@ -64,7 +64,11 @@ internal fun navPillItemWeight(
     selected: Boolean,
     alwaysShowLabel: Boolean,
     density: NavPillDensity,
-): Float = if (selected && alwaysShowLabel && density != NavPillDensity.ICON_ONLY) 1.65f else 1f
+): Float = when {
+    density == NavPillDensity.ICON_ONLY -> 1f
+    selected || alwaysShowLabel -> 1.65f
+    else -> 1f
+}
 
 /**
  * Floating navigation surface. The selected capsule is a single shared element
@@ -117,6 +121,11 @@ fun FloatingIslandNavigationBar(
     }
     val safeItemCount = itemCount.coerceAtLeast(1)
     val safeSelectedIndex = selectedIndex.coerceIn(0, safeItemCount - 1)
+    val unselectedItemWeight = navPillItemWeight(
+        selected = false,
+        alwaysShowLabel = alwaysShowLabel,
+        density = density,
+    )
     val selectedItemWeight = navPillItemWeight(
         selected = true,
         alwaysShowLabel = alwaysShowLabel,
@@ -150,10 +159,10 @@ fun FloatingIslandNavigationBar(
                     ),
             ) {
                 val totalGaps = DS.Spacing.tight * (safeItemCount - 1)
-                val totalItemWeight = safeItemCount - 1 + selectedItemWeight
+                val totalItemWeight = (safeItemCount - 1) * unselectedItemWeight + selectedItemWeight
                 val unitWidth = (maxWidth - totalGaps).coerceAtLeast(0.dp) / totalItemWeight
                 val indicatorOffset by animateDpAsState(
-                    targetValue = (unitWidth + DS.Spacing.tight) * safeSelectedIndex,
+                    targetValue = (unitWidth * unselectedItemWeight + DS.Spacing.tight) * safeSelectedIndex,
                     animationSpec = DS.Motion.slide(),
                     label = "floating_nav_indicator_offset",
                 )
@@ -217,7 +226,7 @@ fun RowScope.FloatingIslandNavItem(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val haptic = LocalHapticFeedback.current
-    val showLabel = selected && alwaysShowLabel && density != NavPillDensity.ICON_ONLY
+    val showLabel = density != NavPillDensity.ICON_ONLY && (alwaysShowLabel || selected)
     val itemHeight = when (density) {
         NavPillDensity.COMPACT -> DS.Size.navigationItemCompactHeight
         NavPillDensity.ICON_ONLY -> DS.Size.navigationItemIconOnlyHeight

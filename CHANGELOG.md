@@ -13,6 +13,10 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Improved
+- Library: restore the original Animetail Anime/Manga card presentation, including cover proportions, title overlays, badges, grid spacing, and list rows while retaining cover-derived Play/Read action colors.
+- Library: restore the original three-dot overflow dropdown with clearly separated library/category refresh, sync, and random-entry actions.
+- Library: keep the original filter/sort/display/group settings workflow; category tabs retain drag reordering with the original full-width selected indicator.
+- Library: restore the original full-width top app bar layout on Anime and Manga screens instead of the fork's extra header wrapper and unused folding-header logic.
 - Library: standardize the Anime/Manga mode pill with white icons and labels in both states; the active option retains its animated selected surface and stronger typography.
 - Navigation: keep standard and floating bottom-navigation icons and labels white in selected and unselected states; use a restrained translucent white selected indicator so it does not obscure the content.
 - Library: preserve the existing thumbnail-derived Play/Read action colors, luminance-aware glyph contrast, and theme fallback for missing or unreadable artwork.

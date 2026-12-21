@@ -7,31 +7,23 @@ import androidx.compose.animation.graphics.ExperimentalAnimationGraphicsApi
 import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
@@ -44,23 +36,12 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import cafe.adriel.voyager.navigator.tab.TabOptions
 import dev.zacsweers.metrox.viewmodel.metroViewModel
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import kotlin.math.abs
-import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.category.components.ChangeCategoryDialog
 import eu.kanade.presentation.entries.components.LibraryBottomActionMenu
 import eu.kanade.presentation.library.DeleteLibraryEntryDialog
 import eu.kanade.presentation.library.anime.AnimeLibraryContent
 import eu.kanade.presentation.library.anime.AnimeLibrarySettingsDialog
+import eu.kanade.presentation.category.visualName
 import eu.kanade.presentation.library.components.LibraryToolbar
 import eu.kanade.presentation.more.onboarding.GETTING_STARTED_URL
 import eu.kanade.presentation.util.Tab
@@ -72,7 +53,6 @@ import eu.kanade.tachiyomi.ui.category.CategoriesTab
 import eu.kanade.tachiyomi.ui.entries.anime.AnimeScreen
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.main.MainActivity
-import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.channels.Channel
@@ -97,7 +77,6 @@ import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.EmptyScreenAction
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.source.local.entries.anime.isLocal
-import uy.kohesive.injekt.injectLazy
 
 data object AnimeLibraryTab : Tab {
 
@@ -190,96 +169,12 @@ data object AnimeLibraryTab : Tab {
             )
         }
 
-        var isToolbarVisible by remember { mutableStateOf(true) }
-        var isGroupBarVisible by remember { mutableStateOf(true) }
-        var scrollOffsetAccumulator by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
-
-        val density = LocalDensity.current
-        val groupFoldThresholdPx = remember(density) { with(density) { 56.dp.toPx() } }
-        val toolbarFoldThresholdPx = remember(density) { with(density) { 140.dp.toPx() } }
-        val toolbarUnfoldThresholdPx = remember(density) { with(density) { 48.dp.toPx() } }
-        val groupUnfoldThresholdPx = remember(density) { with(density) { 108.dp.toPx() } }
-        val canFoldHeaders by rememberUpdatedState(!state.selectionMode && state.searchQuery == null)
-
-        val topBarScrollConnection = remember(
-            groupFoldThresholdPx,
-            toolbarFoldThresholdPx,
-            toolbarUnfoldThresholdPx,
-            groupUnfoldThresholdPx,
-        ) {
-            object : NestedScrollConnection {
-                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                    if (!canFoldHeaders) return Offset.Zero
-                    if (available.y > 0f && abs(available.y) > abs(available.x)) {
-                        if (!isToolbarVisible || !isGroupBarVisible) {
-                            if (scrollOffsetAccumulator < 0f) scrollOffsetAccumulator = 0f
-                            scrollOffsetAccumulator = (scrollOffsetAccumulator + available.y)
-                                .coerceAtMost(groupUnfoldThresholdPx * 1.5f)
-                            if (scrollOffsetAccumulator >= toolbarUnfoldThresholdPx) {
-                                isToolbarVisible = true
-                            }
-                            if (scrollOffsetAccumulator >= groupUnfoldThresholdPx) {
-                                isGroupBarVisible = true
-                            }
-                        } else if (scrollOffsetAccumulator < 0f) {
-                            scrollOffsetAccumulator = 0f
-                        }
-                    }
-                    return Offset.Zero
-                }
-
-                override fun onPostScroll(
-                    consumed: Offset,
-                    available: Offset,
-                    source: NestedScrollSource,
-                ): Offset {
-                    if (!canFoldHeaders) return Offset.Zero
-                    // Fold only on actual vertical downward movement so short non-scrollable lists
-                    // and horizontal/diagonal category pager swipes never trigger header jitter.
-                    if (consumed.y < 0f && abs(consumed.y) > abs(consumed.x)) {
-                        if (scrollOffsetAccumulator > 0f) scrollOffsetAccumulator = 0f
-                        scrollOffsetAccumulator = (scrollOffsetAccumulator + consumed.y)
-                            .coerceAtLeast(-toolbarFoldThresholdPx * 1.5f)
-                        if (scrollOffsetAccumulator <= -groupFoldThresholdPx) {
-                            isGroupBarVisible = false
-                        }
-                        if (scrollOffsetAccumulator <= -toolbarFoldThresholdPx) {
-                            isToolbarVisible = false
-                        }
-                    }
-                    return Offset.Zero
-                }
-            }
-        }
-
-        LaunchedEffect(state.searchQuery, viewModel.activeCategoryIndex, state.selectionMode) {
-            isToolbarVisible = true
-            isGroupBarVisible = true
-            scrollOffsetAccumulator = 0f
-        }
-
         val defaultTitle = stringResource(AYMR.strings.label_anime_library)
 
         Scaffold(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = { scrollBehavior ->
                 val tabVisible = state.showCategoryTabs && state.categories.size > 1
-                val isOverlapped = !tabVisible && scrollBehavior.state.overlappedFraction > 0.01f
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            if (state.groupType == AnimeLibraryGroup.UNGROUPED && !state.selectionMode) {
-                                MaterialTheme.colorScheme.background
-                            } else {
-                                MaterialTheme.colorScheme.surfaceColorAtElevation(
-                                    elevation = if (state.selectionMode || isOverlapped) 3.dp else 0.dp,
-                                )
-                            },
-                        )
-                        .statusBarsPadding()
-                        .clipToBounds(),
-                ) {
                     val title = state.getToolbarTitle(
                         defaultTitle = defaultTitle,
                         defaultCategoryTitle = stringResource(MR.strings.label_default),
@@ -300,6 +195,7 @@ data object AnimeLibraryTab : Tab {
                                 librarySettingsPage = 0
                                 viewModel.showSettingsDialog()
                             },
+                            categoryName = state.categories.getOrNull(viewModel.activeCategoryIndex)?.visualName,
                             onClickRefresh = {
                                 onClickRefresh(
                                     state.categories[viewModel.activeCategoryIndex],
@@ -331,7 +227,6 @@ data object AnimeLibraryTab : Tab {
                         mediaSwitcher = mediaSwitcher,
                         isUngrouped = state.groupType == AnimeLibraryGroup.UNGROUPED,
                     )
-                }
             },
             bottomBar = {
                 LibraryBottomActionMenu(

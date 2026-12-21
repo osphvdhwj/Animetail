@@ -1,8 +1,7 @@
-﻿package eu.kanade.presentation.library.components
+package eu.kanade.presentation.library.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -43,8 +42,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.appearanceSurface
 import eu.kanade.presentation.entries.components.ItemCover
 import eu.kanade.presentation.library.components.LibraryCoverPalette
 import tachiyomi.i18n.MR
@@ -54,21 +51,21 @@ import tachiyomi.presentation.core.util.selectedBackground
 import tachiyomi.domain.entries.EntryCover as EntryCoverModel
 
 object CommonEntryItemDefaults {
-    val GridHorizontalSpacer = DS.Spacing.xs
-    val GridVerticalSpacer = DS.Spacing.xs
+    val GridHorizontalSpacer = 4.dp
+    val GridVerticalSpacer = 4.dp
 
     @Suppress("ConstPropertyName")
     const val BrowseFavoriteCoverAlpha = 0.34f
 }
 
-private val ContinueViewingButtonSizeSmall = DS.Size.libraryContinueButtonSmall
-private val ContinueViewingButtonSizeLarge = DS.Size.libraryContinueButtonLarge
+private val ContinueViewingButtonSizeSmall = 28.dp
+private val ContinueViewingButtonSizeLarge = 32.dp
 
-private val ContinueViewingButtonIconSizeSmall = DS.Size.libraryContinueIconSmall
-private val ContinueViewingButtonIconSizeLarge = DS.Size.libraryContinueIconLarge
+private val ContinueViewingButtonIconSizeSmall = 16.dp
+private val ContinueViewingButtonIconSizeLarge = 20.dp
 
-private val ContinueViewingButtonGridPadding = DS.Spacing.libraryContinueGridInset
-private val ContinueViewingButtonListSpacing = DS.Spacing.libraryContinueListGap
+private val ContinueViewingButtonGridPadding = 6.dp
+private val ContinueViewingButtonListSpacing = 8.dp
 
 private const val GRID_SELECTED_COVER_ALPHA = 0.76f
 
@@ -102,8 +99,6 @@ fun EntryCompactGridItem(
                         .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
                     data = coverData,
                     onImageSuccess = { LibraryCoverPalette.load(coverData.toString(), it.result.image) },
-
-
                 )
             },
             badgesStart = coverBadgeStart,
@@ -145,7 +140,7 @@ private fun BoxScope.CoverTextOverlay(
 ) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(bottomStart = DS.Spacing.sm, bottomEnd = DS.Spacing.sm))
+            .clip(RoundedCornerShape(bottomStart = 4.dp, bottomEnd = 4.dp))
             .background(
                 Brush.verticalGradient(
                     0f to Color.Transparent,
@@ -163,7 +158,7 @@ private fun BoxScope.CoverTextOverlay(
         GridItemTitle(
             modifier = Modifier
                 .weight(1f)
-                .padding(DS.Spacing.sm),
+                .padding(8.dp),
             title = title,
             style = MaterialTheme.typography.titleSmall.copy(
                 color = Color.White,
@@ -221,7 +216,6 @@ fun EntryComfortableGridItem(
                             .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
                         data = coverData,
                         onImageSuccess = { LibraryCoverPalette.load(coverData.toString(), it.result.image) },
-
                     )
                 },
                 badgesStart = coverBadgeStart,
@@ -242,7 +236,7 @@ fun EntryComfortableGridItem(
                 },
             )
             GridItemTitle(
-                modifier = Modifier.padding(DS.Spacing.xs),
+                modifier = Modifier.padding(4.dp),
                 title = title,
                 style = MaterialTheme.typography.titleSmall,
                 minLines = 2,
@@ -273,7 +267,7 @@ private fun EntryGridCover(
         if (badgesStart != null) {
             BadgeGroup(
                 modifier = Modifier
-                    .padding(DS.Spacing.libraryBadgeInset)
+                    .padding(4.dp)
                     .align(Alignment.TopStart),
                 content = badgesStart,
             )
@@ -282,7 +276,7 @@ private fun EntryGridCover(
         if (badgesEnd != null) {
             BadgeGroup(
                 modifier = Modifier
-                    .padding(DS.Spacing.libraryBadgeInset)
+                    .padding(4.dp)
                     .align(Alignment.TopEnd),
                 content = badgesEnd,
             )
@@ -301,8 +295,8 @@ private fun GridItemTitle(
     Text(
         modifier = modifier,
         text = title,
-        fontSize = DS.TypeScale.libraryGridTitle,
-        lineHeight = DS.TypeScale.libraryGridTitleLineHeight,
+        fontSize = 12.sp,
+        lineHeight = 18.sp,
         minLines = minLines,
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
@@ -323,13 +317,13 @@ private fun GridItemSelectable(
 ) {
     Box(
         modifier = modifier
-            .clip(DS.radiusMedium)
+            .clip(MaterialTheme.shapes.small)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick,
             )
             .selectedOutline(isSelected = isSelected, color = MaterialTheme.colorScheme.secondary)
-            .padding(DS.Spacing.libraryBadgeInset),
+            .padding(4.dp),
     ) {
         val contentColor = if (isSelected) {
             MaterialTheme.colorScheme.onSecondary
@@ -370,16 +364,10 @@ fun EntryListItem(
 ) {
     Row(
         modifier = modifier
-            .then(
-                if (isSelected) Modifier.selectedBackground(true)
-                else Modifier.appearanceSurface(
-                    shape = DS.radiusMedium,
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                ),
-            )
+            .selectedBackground(isSelected)
             .height(
                 when (entries) {
-                    0 -> DS.Size.libraryDefaultListRow
+                    0 -> 76.dp
 
                     else -> {
                         val density = LocalDensity.current
@@ -391,7 +379,7 @@ fun EntryListItem(
                 onClick = onClick,
                 onLongClick = onLongClick,
             )
-            .padding(horizontal = DS.Spacing.libraryListHorizontal, vertical = DS.Spacing.libraryListVertical),
+            .padding(horizontal = 16.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ItemCover.Book(
@@ -404,7 +392,7 @@ fun EntryListItem(
         Text(
             text = title,
             modifier = Modifier
-                .padding(horizontal = DS.Spacing.libraryListHorizontal)
+                .padding(horizontal = 16.dp)
                 .weight(1f),
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyMedium,
@@ -432,7 +420,7 @@ private fun ContinueViewingButton(
     coverKey: String,
     modifier: Modifier = Modifier,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
+    val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val dominantColor = LibraryCoverPalette.colors[coverKey]
     val fallbackContainer = MaterialTheme.colorScheme.primaryContainer
     val containerColor = dominantColor ?: fallbackContainer
@@ -442,7 +430,7 @@ private fun ContinueViewingButton(
         FilledIconButton(
             onClick = onClick,
             interactionSource = interactionSource,
-            shape = DS.radiusMedium,
+            shape = MaterialTheme.shapes.small,
             colors = IconButtonDefaults.filledIconButtonColors(
                 containerColor = containerColor.copy(alpha = 0.92f),
                 contentColor = contentColor,

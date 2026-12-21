@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,7 +40,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.category.visualName
-import eu.kanade.presentation.design.bouncyPress
 import kotlinx.coroutines.launch
 import tachiyomi.domain.category.model.Category
 import tachiyomi.presentation.core.components.material.TabText
@@ -99,7 +97,6 @@ internal fun LibraryTabs(
     ) {
         tabs.forEachIndexed { index, category ->
             key(category.id) {
-            val interactionSource = remember(category.id) { MutableInteractionSource() }
             val isSelected = pagerState.currentPage.coerceIn(0, tabs.lastIndex) == index
             val currentIndex = rememberUpdatedState(index)
             Box(
@@ -162,9 +159,7 @@ internal fun LibraryTabs(
             ) {
                 Tab(
                     modifier = Modifier
-                        .bouncyPress(interactionSource = interactionSource)
-                        .semantics { selected = isSelected },
-                    interactionSource = interactionSource,
+                            .semantics { selected = isSelected },
                     selected = isSelected,
                     onClick = { onTabItemClick(index) },
                     text = {
@@ -173,13 +168,13 @@ internal fun LibraryTabs(
                             badgeCount = getNumberOfItemsForCategory(category),
                         )
                     },
-                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedContentColor = MaterialTheme.colorScheme.onSurface,
                 )
                 if (isSelected) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .width(24.dp)
+                            .fillMaxWidth()
                             .height(3.dp)
                             .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
                             .background(MaterialTheme.colorScheme.primary),

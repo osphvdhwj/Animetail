@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.combine
 
 /** A season is hidden when its parent belongs to a hidden category, so [parentId] is checked too. */
 internal fun isDownloadVisible(id: Long, hiddenIds: Set<Long>, parentId: Long? = null): Boolean =
-    id !in hiddenIds && parentId !in hiddenIds
+    id !in hiddenIds && (parentId == null || parentId !in hiddenIds)
 
 /**
  * Titles that may be shown. Nothing comes out until [hiddenIds] has emitted, so a hidden entry never shows up while

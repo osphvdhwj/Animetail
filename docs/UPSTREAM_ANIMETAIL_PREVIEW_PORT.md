@@ -27,7 +27,7 @@ Status legend: `[ ]` not yet audited/ported; `[~]` audited or partially implemen
 - [ ] Storage usage breakdown, large-download reporting, cached metadata and thumbnail handling.
 - [ ] Downloads mini cast player and tap-to-cast behavior where supported.
 - [ ] Rotation/tablet behavior and minimum card sizing.
-- [ ] Pure domain decisions and tests for filtering, sorting, playback order, tap-to-cast and grid sizing.
+- [~] Pure domain decisions and tests for filtering, sorting, playback order, tap-to-cast, storage accounting, privacy visibility, media metadata and grid sizing (ported; CI verification pending).
 
 ### B. Casting and device playback
 - [ ] DLNA device discovery, connection, playback, controls and auto-advance (PR #661).
@@ -102,4 +102,5 @@ Status legend: `[ ]` not yet audited/ported; `[~]` audited or partially implemen
 - Third port batch: added the one-shot episode completion guard from upstream PR #634, including tests for repeated ticks, same-episode reloads and switching between episodes.
 - Fourth port batch: added the Reader auto-scroll bar visibility setting from upstream PR #623, including the settings toggle and lifecycle-aware stopping of auto-scroll when the bar is hidden.
 - The current target has substantial fork-specific work (including History, Local Video, Rust and Tracker). Preserve it.
-- Next implementation priority: complete a code-level compatibility audit for the Downloads Library and Library update experience, then port them as separate, testable batches.
+- Downloads Library foundation batch: added the upstream domain rules, typed catalog/title/file/state models and focused unit tests for media formatting, playback order, storage usage, secret-category visibility, downloaded-item filters and largest-download selection. This is only the pure foundation; no catalog scanner, UI, routing, cast integration or runtime verification is included yet.
+- Current next batch: adapt the downloaded-media filesystem/catalog scanner to the fork's Anime/Manga download managers, category privacy rules and local metadata stores; do not import upstream controllers or UI until those contracts are checked.

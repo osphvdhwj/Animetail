@@ -6,10 +6,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import eu.kanade.presentation.components.SegmentedPillOption
+import eu.kanade.presentation.components.SegmentedPillSwitcher
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
@@ -167,6 +172,13 @@ private fun GenericProviderApp(c: TrackerProviderCapabilities, s: LocalTrackerSn
         menu("HOME" to "Home", "LIBRARY" to "Library", "ACTIVITY" to "Sync activity", "ACCOUNT" to "Account"),
         "Only operations exposed by the current provider integration are available."))
 
+private enum class MiniWorkspacePage(val label: String) {
+    HOME("Home"),
+    LIBRARY("Library"),
+    DISCOVER("Discover"),
+    PROFILE("Profile"),
+}
+
 @Composable
 private fun ProviderMiniApp(
     capability: TrackerProviderCapabilities,
@@ -175,8 +187,18 @@ private fun ProviderMiniApp(
     modifier: Modifier,
     spec: MiniSpec,
 ) {
-    var page by rememberSaveable(capability.trackerId) { mutableStateOf("HOME") }
+    var page by rememberSaveable(capability.trackerId) { mutableStateOf(MiniWorkspacePage.HOME) }
+    var profilePage by rememberSaveable(capability.trackerId) { mutableStateOf("ACCOUNT") }
+    var libraryFilter by rememberSaveable(capability.trackerId) { mutableStateOf("LIBRARY") }
+    var manga by rememberSaveable(capability.trackerId) {
+        mutableStateOf(capability.supportsManga && !capability.supportsAnime)
+    }
     var query by rememberSaveable(capability.trackerId) { mutableStateOf("") }
+    var searchOpen by rememberSaveable(capability.trackerId) { mutableStateOf(false) }
+    var sortMenuOpen by remember { mutableStateOf(false) }
+    var overflowMenuOpen by remember { mutableStateOf(false) }
+    var sort by rememberSaveable(capability.trackerId) { mutableStateOf("TITLE") }
+
     val linked = snapshot.entries.mapNotNull { entry ->
         entry.providers.firstOrNull { it.trackerId == capability.trackerId }?.let { provider ->
             val queued = snapshot.pendingChanges.firstOrNull {
@@ -194,96 +216,202 @@ private fun ProviderMiniApp(
     val pending = snapshot.pendingChanges.count { it.trackerId == capability.trackerId }
     val history = snapshot.syncHistory.filter { it.trackerId == capability.trackerId }.sortedByDescending { it.occurredAt }
     val enabled = linked.any { it.second.syncEnabled }
-    val filtered = linked.filter { (entry, _) ->
+    val scoped = linked.filter { (entry, _) ->
+        (if (manga) entry.mediaType.equals("MANGA", true) else entry.mediaType.equals("ANIME", true)) ||
+            (capability.supportsAnime && capability.supportsManga && entry.mediaType.equals("MOVIE", true))
+    }
+    val filtered = scoped.filter { (entry, _) ->
         query.isBlank() || entry.title.contains(query, true) ||
             entry.alternateTitles.any { it.contains(query, true) } ||
             entry.tags.any { it.contains(query, true) }
     }
-    val pageEntries = filtered.filter { (entry, provider) -> matchesPage(capability.trackerId, page, entry, provider) }
-    val visibleTabs = spec.tabs.filter { tab ->
-        when (tab.key) {
-            "ANIME", "SHOWS" -> capability.supportsAnime
-            "MANGA", "READING", "WISH", "COMPLETE", "ON_HOLD", "UNFINISHED", "CONSIDERING", "UNREAD" ->
-                capability.supportsManga || capability.trackerId == TrackerManager.JELLYFIN
-            else -> true
+    val pageEntries = filtered.filter { (entry, provider) ->
+        matchesPage(capability.trackerId, libraryFilter, entry, provider)
+    }.let { entries ->
+        when (sort) {
+            "SCORE" -> entries.sortedByDescending { it.second.score }
+            "PROGRESS" -> entries.sortedByDescending { it.second.progress }
+            else -> entries.sortedBy { it.first.title.lowercase() }
         }
-    } + MiniTab("SYNC", "Sync")
-    val selectedTabIndex = visibleTabs.indexOfFirst { it.key == page }.coerceAtLeast(0)
+    }
+    val mediaOptions = when {
+        capability.supportsAnime && capability.supportsManga -> listOf(
+            SegmentedPillOption("Anime", androidx.compose.material.icons.Icons.Outlined.Tv),
+            SegmentedPillOption("Manga", androidx.compose.material.icons.Icons.Outlined.Book),
+        )
+        capability.supportsManga -> listOf(
+            SegmentedPillOption("Manga", androidx.compose.material.icons.Icons.Outlined.Book),
+        )
+        else -> listOf(
+            SegmentedPillOption("Anime", androidx.compose.material.icons.Icons.Outlined.Tv),
+        )
+    }
 
     Column(modifier.fillMaxSize()) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.md),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
+                .padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.xs),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        spec.name,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = spec.accent,
-                    )
-                    Text(spec.tagline, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Surface(
-                    shape = DS.radiusSmall,
-                    color = if (capability.loggedIn) MaterialTheme.colorScheme.secondaryContainer
-                        else MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = if (capability.loggedIn) MaterialTheme.colorScheme.onSecondaryContainer
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                ) {
-                    Text(
-                        if (capability.loggedIn) "Connected" else "Not connected",
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                    )
+            SegmentedPillSwitcher(
+                selectedIndex = if (capability.supportsAnime && capability.supportsManga) {
+                    if (manga) 1 else 0
+                } else {
+                    0
+                },
+                options = mediaOptions,
+                onSelect = { manga = capability.supportsAnime && capability.supportsManga && it == 1 },
+            )
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = { searchOpen = !searchOpen; if (!searchOpen) query = "" }) {
+                Icon(Icons.Outlined.Search, contentDescription = "Search")
+            }
+            Box {
+                TextButton(onClick = { sortMenuOpen = true }) { Text("Sort") }
+                DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
+                    listOf("TITLE" to "Title A–Z", "PROGRESS" to "Progress", "SCORE" to "Score").forEach { (key, label) ->
+                        DropdownMenuItem(
+                            text = { Text(label) },
+                            onClick = { sort = key; sortMenuOpen = false; page = MiniWorkspacePage.LIBRARY },
+                        )
+                    }
                 }
             }
-            Text(
-                "${linked.size} linked titles · ${if (enabled) "Sync enabled" else "Sync paused"} · $pending pending",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Box {
+                IconButton(onClick = { overflowMenuOpen = true }) {
+                    Icon(Icons.Outlined.MoreVert, contentDescription = "More options")
+                }
+                DropdownMenu(expanded = overflowMenuOpen, onDismissRequest = { overflowMenuOpen = false }) {
+                    listOf(
+                        "RATINGS" to "Ratings",
+                        "ACTIVITY" to "Sync activity",
+                        "SYNC" to "Sync queue",
+                        "ACCOUNT" to "Account and settings",
+                    ).forEach { (key, label) ->
+                        DropdownMenuItem(
+                            text = { Text(label) },
+                            onClick = {
+                                profilePage = key
+                                page = MiniWorkspacePage.PROFILE
+                                overflowMenuOpen = false
+                            },
+                        )
+                    }
+                }
+            }
+        }
+        if (searchOpen) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.xxs),
+                singleLine = true,
+                placeholder = { Text("Search ${spec.name}") },
+                trailingIcon = {
+                    if (query.isNotEmpty()) {
+                        TextButton(onClick = { query = "" }) { Text("Clear") }
+                    }
+                },
             )
         }
         ScrollableTabRow(
-            selectedTabIndex = selectedTabIndex,
+            selectedTabIndex = MiniWorkspacePage.entries.indexOf(page),
             modifier = Modifier.fillMaxWidth(),
             edgePadding = DS.Spacing.screenHorizontal,
             containerColor = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface,
             divider = {},
         ) {
-            visibleTabs.forEach { tab ->
+            MiniWorkspacePage.entries.forEach { destination ->
                 Tab(
-                    selected = page == tab.key,
-                    onClick = { page = tab.key },
-                    selectedContentColor = spec.accent,
-                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    text = {
-                        Text(
-                            tab.label,
-                            maxLines = 1,
-                            style = MaterialTheme.typography.labelLarge,
-                        )
+                    selected = page == destination,
+                    onClick = {
+                        page = destination
+                        if (destination == MiniWorkspacePage.LIBRARY) libraryFilter = "LIBRARY"
+                        if (destination == MiniWorkspacePage.PROFILE) profilePage = "ACCOUNT"
                     },
+                    text = { Text(destination.label, maxLines = 1, style = MaterialTheme.typography.labelLarge) },
                 )
             }
         }
         HorizontalDivider()
         when (page) {
-            "HOME" -> MiniHome(spec, capability, linked, pending, history, actions) { page = it }
-            "ACCOUNT" -> MiniAccount(spec, capability, linked.size, enabled, pending, actions)
-            "ACTIVITY" -> MiniActivity(spec, history)
-            "STATS", "SCORES", "RATINGS" -> MiniRatings(spec, filtered)
-            "SYNC" -> MiniSync(spec, snapshot, capability, actions.sync, actions.retry)
-            else -> MiniLibrary(spec, capability, page, query, { query = it }, pageEntries, actions)
+            MiniWorkspacePage.HOME -> MiniHome(
+                spec = spec,
+                capability = capability,
+                linked = filtered,
+                pending = pending,
+                history = history,
+                actions = actions,
+                select = { key ->
+                    when (key) {
+                        "ACCOUNT" -> { profilePage = "ACCOUNT"; page = MiniWorkspacePage.PROFILE }
+                        "ACTIVITY" -> { profilePage = "ACTIVITY"; page = MiniWorkspacePage.PROFILE }
+                        "SYNC" -> { profilePage = "SYNC"; page = MiniWorkspacePage.PROFILE }
+                        "RATINGS", "SCORES", "STATS" -> { profilePage = "RATINGS"; page = MiniWorkspacePage.PROFILE }
+                        else -> {
+                            libraryFilter = key
+                            page = MiniWorkspacePage.LIBRARY
+                        }
+                    }
+                },
+            )
+            MiniWorkspacePage.LIBRARY -> MiniLibrary(
+                spec = spec,
+                capability = capability,
+                page = libraryFilter,
+                query = query,
+                onQuery = { query = it },
+                entries = pageEntries,
+                actions = actions,
+            )
+            MiniWorkspacePage.DISCOVER -> MiniDiscover(spec, capability)
+            MiniWorkspacePage.PROFILE -> {
+                if (profilePage == "ACCOUNT") {
+                    MiniAccount(spec, capability, linked.size, enabled, pending, actions)
+                } else {
+                    Column(Modifier.fillMaxSize()) {
+                        TextButton(
+                            onClick = { profilePage = "ACCOUNT" },
+                            modifier = Modifier.padding(horizontal = DS.Spacing.screenHorizontal),
+                        ) { Text("‹ Profile") }
+                        when (profilePage) {
+                            "RATINGS" -> MiniRatings(spec, filtered)
+                            "ACTIVITY" -> MiniActivity(spec, history)
+                            "SYNC" -> MiniSync(spec, snapshot, capability, actions.sync, actions.retry)
+                            else -> MiniAccount(spec, capability, linked.size, enabled, pending, actions)
+                        }
+                    }
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun MiniDiscover(spec: MiniSpec, capability: TrackerProviderCapabilities) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(DS.Spacing.screenHorizontal),
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+    ) {
+        Text("Discover ${spec.name}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+        Text(
+            capability.limitation
+                ?: "This integration currently exposes account tracking, but no provider catalogue search endpoint in Animetail.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            "Catalogue results and add-to-library actions are hidden until the provider adapter can perform them reliably.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

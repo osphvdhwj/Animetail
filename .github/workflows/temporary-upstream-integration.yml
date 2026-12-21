@@ -4,95 +4,58 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  repair-fork-side-conflicts:
+  diagnose-gradle-configuration:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Check out the imported integration branch
+      - name: Check out corrected integration branch
         uses: actions/checkout@v4
         with:
           ref: integration/animetail-preview-r10106
           fetch-depth: 0
-          persist-credentials: true
 
-      - name: Configure commit identity
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
 
-      - name: Restore fork-side modify-delete decisions from the original parent
+      - name: Validate TOML catalogs
         shell: bash
         run: |
-          set -euo pipefail
-          paths=(
-            "app/src/main/cpp/discord_bridge.cpp"
-            "app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsConnectionsScreen.kt"
-            "app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsDiscordAccountsScreen.kt"
-            "app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsDiscordScreen.kt"
-            "app/src/main/java/eu/kanade/tachiyomi/data/connections/ConnectionsManager.kt"
-            "app/src/main/java/eu/kanade/tachiyomi/data/connections/ConnectionsService.kt"
-            "app/src/main/java/eu/kanade/tachiyomi/data/connections/discord/Discord.kt"
-            "app/src/main/java/eu/kanade/tachiyomi/data/connections/discord/DiscordAccount.kt"
-            "app/src/main/java/eu/kanade/tachiyomi/data/connections/discord/DiscordRPCService.kt"
-            "app/src/main/java/eu/kanade/tachiyomi/data/connections/discord/DiscordRpcManager.kt"
-            "app/src/main/java/eu/kanade/tachiyomi/data/connections/discord/DiscordTokenStore.kt"
-            "app/src/main/java/eu/kanade/tachiyomi/ui/setting/connections/DiscordLoginActivity.kt"
-            "app/src/main/java/eu/kanade/tachiyomi/data/cache/ChapterCache.kt"
-            "app/src/main/java/eu/kanade/tachiyomi/data/track/anilist/dto/ALSearchItem.kt"
-            "app/src/main/java/eu/kanade/tachiyomi/data/track/kitsu/dto/KitsuListSearch.kt"
-            "app/src/main/java/eu/kanade/tachiyomi/ui/download/anime/AnimeDownloadAdapter.kt"
-            "app/src/main/java/eu/kanade/tachiyomi/ui/download/anime/AnimeDownloadHeaderHolder.kt"
-            "app/src/main/java/eu/kanade/tachiyomi/ui/download/anime/AnimeDownloadHeaderItem.kt"
-            "app/src/main/java/eu/kanade/tachiyomi/ui/download/anime/AnimeDownloadHolder.kt"
-            "app/src/main/java/eu/kanade/tachiyomi/ui/download/anime/AnimeDownloadItem.kt"
-            "app/src/main/java/eu/kanade/tachiyomi/ui/download/manga/MangaDownloadAdapter.kt"
-            "app/src/main/java/eu/kanade/tachiyomi/ui/download/manga/MangaDownloadHeaderHolder.kt"
-            "app/src/main/java/eu/kanade/tachiyomi/ui/download/manga/MangaDownloadHeaderItem.kt"
-            "app/src/main/java/eu/kanade/tachiyomi/ui/download/manga/MangaDownloadHolder.kt"
-            "app/src/main/java/eu/kanade/tachiyomi/ui/download/manga/MangaDownloadItem.kt"
-            "app/src/main/java/eu/kanade/tachiyomi/ui/player/cast/components/CastControlSheet.kt"
-            "app/src/main/java/eu/kanade/tachiyomi/ui/player/cast/components/CastPlayerDialog.kt"
-            "app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderNavigationOverlayView.kt"
-            "app/src/main/java/mihon/app/di/injekt/MetroInteropModule.kt"
-            "app/src/main/res/layout/download_header.xml"
-            "app/src/main/res/layout/download_item.xml"
-            "app/src/main/res/menu/download_single.xml"
-            "app/src/main/res/values/dimens.xml"
-            "data/src/main/sqldelight/data/mangas_categories.sq"
-            "gradle/build-logic/src/main/kotlin/mihon/gradle/Commands.kt"
-            "presentation-core/src/main/java/tachiyomi/presentation/core/components/material/NavigationBar.kt"
-            "presentation-core/src/main/java/tachiyomi/presentation/core/components/material/NavigationRail.kt"
-          )
-          git restore --source=HEAD^ --staged --worktree -- "${paths[@]}"
-
           python3 - <<'PY'
-          from pathlib import Path
-          changelog = Path("CHANGELOG.md")
-          text = changelog.read_text(encoding="utf-8")
-          entry = "- Upstream import follow-up: restore all 37 fork-side modify/delete decisions from the pre-import parent, including fork-deleted Discord integration files and fork-modified download, cache, cast, and navigation code.\n"
-          if entry.strip() not in text:
-              marker = "## Unreleased\n"
-              if marker in text:
-                  text = text.replace(marker, marker + entry, 1)
-              else:
-                  text = "## Unreleased\n" + entry + "\n" + text
-              changelog.write_text(text, encoding="utf-8")
+          import pathlib
+          import tomllib
 
-          upstream = Path("UPSTREAM.md")
-          source = upstream.read_text(encoding="utf-8")
-          note = "- Follow-up commit restores the fork side of all 37 upstream modify/delete conflicts from the original pre-import parent.\n"
-          if note.strip() not in source:
-              upstream.write_text(source.rstrip() + "\n" + note, encoding="utf-8")
+          files = sorted(pathlib.Path(".").glob("**/*.toml"))
+          files = [p for p in files if ".git" not in p.parts and "build" not in p.parts]
+          errors = []
+          for path in files:
+              try:
+                  with path.open("rb") as stream:
+                      tomllib.load(stream)
+                  print(f"OK {path}")
+              except Exception as error:
+                  errors.append((path, error))
+                  print(f"INVALID {path}: {error}")
+          if errors:
+              raise SystemExit(f"{len(errors)} TOML file(s) invalid")
+          print(f"Validated {len(files)} TOML files")
           PY
 
-          git add -A
-          git commit -m "Restore fork-side files after upstream snapshot import"
-          echo "Repair commit: $(git rev-parse HEAD)"
-          echo "Restored files:"
-          git status --short
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
 
-      - name: Push corrected integration branch
-        run: git push origin HEAD:refs/heads/integration/animetail-preview-r10106
+      - name: Capture Gradle settings stack trace
+        shell: bash
+        run: |
+          set +e
+          ./gradlew help --stacktrace --no-daemon --info > gradle-settings-diagnostic.log 2>&1
+          result=$?
+          set -e
+          echo "Gradle exit code: $result"
+          tail -n 260 gradle-settings-diagnostic.log
+          exit "$result"

@@ -21,13 +21,14 @@ Status legend: `[ ]` not yet audited/ported; `[~]` audited or partially implemen
 
 ### A. Downloads Library (upstream PR #656)
 - [ ] Dedicated Anime and Manga Downloads Library reachable from More and Browse, including when no sources are installed.
+- [~] Local Anime/Manga downloaded-media adapters backed by the fork's existing download caches and repositories; exclude titles assigned to hidden categories using the existing hidden-category flag. UI catalogue, navigation and empty/error states remain pending.
 - [ ] Downloaded-title catalogue with search, filtering, sorting (title/recent/size/count), media tabs and empty/error states.
 - [ ] Downloaded-title detail pages with episode/chapter lists, artwork, metadata, file information and item actions.
 - [ ] Batch select, play, cast and delete actions with correct episode ordering and safe confirmation behavior.
 - [~] Storage usage breakdown, large-download reporting and downloaded file/media metadata inspection (basic file-size indexing and video metadata fallback are ported; catalog integration, thumbnails and UI remain pending).
 - [ ] Downloads mini cast player and tap-to-cast behavior where supported.
 - [ ] Rotation/tablet behavior and minimum card sizing.
-- [~] Pure domain decisions and tests for filtering, sorting, playback order, tap-to-cast, storage accounting, privacy visibility, media metadata and grid sizing (ported; CI verification pending).
+- [~] Pure domain decisions and tests for filtering, sorting, playback order, storage accounting, hidden-category visibility, media metadata and grid sizing (ported; CI verification pending).
 
 ### B. Casting and device playback
 - [ ] DLNA device discovery, connection, playback, controls and auto-advance (PR #661).
@@ -102,6 +103,7 @@ Status legend: `[ ]` not yet audited/ported; `[~]` audited or partially implemen
 - Third port batch: added the one-shot episode completion guard from upstream PR #634, including tests for repeated ticks, same-episode reloads and switching between episodes.
 - Fourth port batch: added the Reader auto-scroll bar visibility setting from upstream PR #623, including the settings toggle and lifecycle-aware stopping of auto-scroll when the bar is hidden.
 - The current target has substantial fork-specific work (including History, Local Video, Rust and Tracker). Preserve it.
-- Downloads Library foundation batch: added the upstream domain rules, typed catalog/title/file/state models and focused unit tests for media formatting, playback order, storage usage, secret-category visibility, downloaded-item filters and largest-download selection.
+- Downloads Library foundation batch: added the upstream domain rules, typed catalog/title/file/state models and focused unit tests for media formatting, playback order, storage usage, hidden-category visibility, downloaded-item filters and largest-download selection.
 - Downloads Library file-inspection batch: added downloaded-file size/name indexing, temporary-folder exclusion, video/chapter file metadata, MediaExtractor/MediaMetadataRetriever video metadata and Matroska track fallback, with focused tests. These helpers are not yet wired into the catalog adapters or screens.
-- Current next batch: adapt the downloaded-media filesystem/catalog scanner to the fork's Anime/Manga download managers, category privacy rules and local metadata stores; do not import upstream controllers or UI until those contracts are checked.
+- Downloads Library adapter batch: added a shared DownloadedMedia contract, Anime/Manga adapters backed by the existing local download caches and repositories, cache-index waiting, and SQLDelight queries that exclude titles assigned to hidden categories. This deliberately maps upstream secret-category filtering to the fork's existing hidden-category flag; no new category schema or setting is introduced.
+- Current next batch: wire the adapters into a dedicated Downloads Library ViewModel and entry points, then build the catalogue/detail screens and batch actions using the shared Animetail design system. Casting remains a separate integration batch.

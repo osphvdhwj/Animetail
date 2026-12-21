@@ -50,7 +50,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ### Changed
 
-- History: 3-dot overflow menu replaces clean button (filter / favorite-only / clear-all); total-entry count removed; cards compressed; date strip now sticky and updates on scroll.
+- History: 3-dot overflow menu replaces clean button (filter / favorite-only / clear-all); total-entry count removed; cards compressed; date strip stays pinned below the filters and updates on scroll.
+- Add `history_favorite_only` for the History overflow menu.
 - Tracker > AniList Stage 3: stats block (mean score, totals, status distribution, score histogram), airing schedule section, last-sync timestamp, inline error retry, not-logged-in CTA.
 - Tracker > AniList: workspace list/edit sheet plus remote AniList search and add-to-list flow with status selection; results identify entries already in the local AniList list.
 - Tracker: replaced the mixed Discover destination with a dedicated seven-section application shell, provider directory, and local-library statistics.

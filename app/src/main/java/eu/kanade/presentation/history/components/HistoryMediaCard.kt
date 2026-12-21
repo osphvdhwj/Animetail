@@ -270,18 +270,18 @@ internal fun HistoryQuickFilterBar(
         item(key = "history_overflow") {
             Box {
                 IconButton(onClick = { showHistoryMenu = true }) {
-                    Icon(Icons.Outlined.MoreVert, contentDescription = "History options")
+                    Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(MR.strings.history))
                 }
                 DropdownMenu(
                     expanded = showHistoryMenu,
                     onDismissRequest = { showHistoryMenu = false },
                 ) {
                     DropdownMenuItem(
-                        text = { Text("Filter") },
+                        text = { Text(stringResource(MR.strings.action_filter)) },
                         onClick = { showHistoryMenu = false },
                     )
                     DropdownMenuItem(
-                        text = { Text("Favorite only") },
+                        text = { Text(stringResource(MR.strings.history_favorite_only)) },
                         leadingIcon = { Icon(Icons.Outlined.FavoriteBorder, contentDescription = null) },
                         onClick = {
                             showHistoryMenu = false
@@ -289,7 +289,7 @@ internal fun HistoryQuickFilterBar(
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("Clear all") },
+                        text = { Text(stringResource(MR.strings.action_remove_everything)) },
                         leadingIcon = { Icon(Icons.Outlined.DeleteOutline, contentDescription = null) },
                         onClick = {
                             showHistoryMenu = false

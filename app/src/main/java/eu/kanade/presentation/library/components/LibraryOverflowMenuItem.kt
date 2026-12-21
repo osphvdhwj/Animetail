@@ -3,7 +3,7 @@ package eu.kanade.presentation.library.components
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.DropdownMenuItem
+import eu.kanade.presentation.components.AppDropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,7 +19,7 @@ internal fun LibraryOverflowMenuItem(
     summary: String,
     onClick: () -> Unit,
 ) {
-    DropdownMenuItem(
+    AppDropdownMenuItem(
         text = {
             Column(modifier = Modifier.padding(vertical = 6.dp)) {
                 Text(text = title, style = MaterialTheme.typography.bodyLarge)

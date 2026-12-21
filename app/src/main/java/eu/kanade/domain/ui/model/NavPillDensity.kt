@@ -5,6 +5,6 @@ package eu.kanade.domain.ui.model
  */
 enum class NavPillDensity(val label: String) {
     COMPACT("Compact"),
-    STANDARD("Standard"),
+    STANDARD("Normal"),
     ICON_ONLY("Icon only"),
 }

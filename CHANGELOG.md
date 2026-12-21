@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Navigation: add a shared sliding selection capsule to the floating pill, keep it behind white icons/labels, and allocate extra room only to the active labelled destination. Preserve Compact, Normal, and Icons Only modes.
+- Navigation: keep standard and floating bars on the same appearance-aware navigation surface so blur follows the enabled/disabled preference and rounded surfaces clip their backgrounds.
+- Menus: route app-bar and Library overflow items through the shared Animetail dropdown-item component.
+- Sorting: standardize local-media sort choices on the shared checked menu-item presentation while retaining all existing sort orders.
 - Standardize app-bar overflow menus and shared dropdown sizing/item presentation to match original Animetail; preserve existing menu actions and custom workflows.
 - Route the Library overflow menu through the shared Animetail-style dropdown component.
 - Restore the original Animetail three-dot overflow menu presentation on Anime and Manga detail screens while preserving all Aniyomi Plus actions.

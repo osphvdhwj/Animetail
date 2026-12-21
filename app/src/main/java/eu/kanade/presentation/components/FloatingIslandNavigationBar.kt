@@ -1,9 +1,7 @@
 package eu.kanade.presentation.components
 
 import androidx.compose.material3.minimumInteractiveComponentSize
-
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandHorizontally
@@ -17,14 +15,18 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -37,29 +39,37 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import eu.kanade.domain.ui.model.NavPillDensity
 import eu.kanade.presentation.design.DS
-import tachiyomi.presentation.core.design.bouncyPress
-import tachiyomi.presentation.core.design.appearanceSurface
 import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
+import tachiyomi.presentation.core.design.appearanceSurface
+import tachiyomi.presentation.core.design.bouncyPress
 
 /**
- * Compact, flat Material 3 floating pill navigation bar shell.
+ * Gives the selected destination extra room for its label while keeping the other
+ * destinations evenly sized. The same weight is used by the moving indicator.
+ */
+internal fun navPillItemWeight(
+    selected: Boolean,
+    alwaysShowLabel: Boolean,
+    density: NavPillDensity,
+): Float = if (selected && alwaysShowLabel && density != NavPillDensity.ICON_ONLY) 1.65f else 1f
+
+/**
+ * Floating navigation surface. The selected capsule is a single shared element
+ * drawn behind the destinations, so it slides between items instead of appearing
+ * independently inside each item.
  */
 @Composable
 fun FloatingIslandGlassPill(
@@ -90,6 +100,9 @@ fun FloatingIslandGlassPill(
 
 @Composable
 fun FloatingIslandNavigationBar(
+    selectedIndex: Int,
+    itemCount: Int,
+    alwaysShowLabel: Boolean,
     modifier: Modifier = Modifier,
     containerColor: Color = DS.Surface.raised(),
     contentColor: Color = Color.White,
@@ -102,40 +115,93 @@ fun FloatingIslandNavigationBar(
         NavPillDensity.ICON_ONLY -> DS.Size.navigationBarIconOnlyHeight
         NavPillDensity.STANDARD -> DS.Size.navigationBarStandardHeight
     }
+    val safeItemCount = itemCount.coerceAtLeast(1)
+    val safeSelectedIndex = selectedIndex.coerceIn(0, safeItemCount - 1)
+    val selectedItemWeight = navPillItemWeight(
+        selected = true,
+        alwaysShowLabel = alwaysShowLabel,
+        density = density,
+    )
+
     Box(
         modifier = modifier
-            .wrapContentSize()
+            .fillMaxWidth()
             .navigationBarsPadding()
             .padding(horizontal = DS.Spacing.navigationBarHorizontal)
-            .padding(top = DS.Spacing.navigationBarVertical, bottom = DS.Spacing.navigationBarVertical + 8.dp),
+            .padding(
+                top = DS.Spacing.navigationBarVertical,
+                bottom = DS.Spacing.navigationBarVertical + 8.dp,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         FloatingIslandGlassPill(
+            modifier = Modifier.fillMaxWidth(),
             containerColor = containerColor,
             contentColor = contentColor,
             elevation = elevation,
         ) {
-            Row(
+            BoxWithConstraints(
                 modifier = Modifier
+                    .fillMaxWidth()
                     .height(barHeight)
                     .padding(
                         horizontal = DS.Spacing.navigationContentHorizontal,
                         vertical = DS.Spacing.navigationContentVertical,
+                    ),
+            ) {
+                val totalGaps = DS.Spacing.tight * (safeItemCount - 1)
+                val totalItemWeight = safeItemCount - 1 + selectedItemWeight
+                val unitWidth = (maxWidth - totalGaps).coerceAtLeast(0.dp) / totalItemWeight
+                val indicatorOffset by animateDpAsState(
+                    targetValue = (unitWidth + DS.Spacing.tight) * safeSelectedIndex,
+                    animationSpec = DS.Motion.slide(),
+                    label = "floating_nav_indicator_offset",
+                )
+                val indicatorWidth by animateDpAsState(
+                    targetValue = unitWidth * selectedItemWeight,
+                    animationSpec = DS.Motion.slide(),
+                    label = "floating_nav_indicator_width",
+                )
+
+                Box(modifier = Modifier.fillMaxSize()) {
+                    Box(
+                        modifier = Modifier
+                            .offset(x = indicatorOffset)
+                            .width(indicatorWidth)
+                            .height(
+                                when (density) {
+                                    NavPillDensity.COMPACT -> DS.Size.navigationItemCompactHeight
+                                    NavPillDensity.ICON_ONLY -> DS.Size.navigationItemIconOnlyHeight
+                                    NavPillDensity.STANDARD -> DS.Size.navigationItemStandardHeight
+                                },
+                            )
+                            .align(Alignment.CenterStart)
+                            .clip(DS.radiusPill)
+                            .background(Color.White.copy(alpha = 0.14f), DS.radiusPill)
+                            .border(
+                                width = DS.strokeHairline,
+                                color = Color.White.copy(alpha = 0.30f),
+                                shape = DS.radiusPill,
+                            ),
                     )
-                    .selectableGroup(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
-                content = content,
-            )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .selectableGroup(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
+                        content = content,
+                    )
+                }
+            }
         }
     }
 }
 
 /**
- * Pill navigation item: inactive tabs display clean icons, while the active tab
- * expands smoothly horizontally into an inline pill showing icon + label (unless [density]
- * is [NavPillDensity.ICON_ONLY] or [alwaysShowLabel] is false). Supports optional [onLongClick]
- * quick shortcuts with haptic feedback.
+ * Inactive destinations remain icon-only; the selected destination reveals its
+ * label when labels are enabled. The shared parent indicator remains behind this
+ * content throughout the slide animation.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -180,39 +246,11 @@ fun RowScope.FloatingIslandNavItem(
         label = "island_icon_scale",
     )
 
-    val capsuleColor by animateColorAsState(
-        targetValue = if (selected) {
-            Color.White.copy(alpha = 0.14f)
-        } else {
-            Color.Transparent
-        },
-        animationSpec = DS.Motion.emphasized(),
-        label = "island_capsule_color",
-    )
-
-    val contentColor by animateColorAsState(
-        targetValue = Color.White,
-        animationSpec = DS.Motion.emphasized(),
-        label = "island_item_content",
-    )
-
     Box(
         modifier = modifier
             .minimumInteractiveComponentSize()
             .height(itemHeight)
             .clip(DS.radiusPill)
-            .background(capsuleColor, DS.radiusPill)
-            .then(
-                if (selected) {
-                    Modifier.border(
-                        width = DS.strokeHairline,
-                        color = Color.White.copy(alpha = 0.30f),
-                        shape = DS.radiusPill,
-                    )
-                } else {
-                    Modifier
-                },
-            )
             .bouncyPress(interactionSource = interactionSource)
             .combinedClickable(
                 interactionSource = interactionSource,
@@ -229,7 +267,7 @@ fun RowScope.FloatingIslandNavItem(
             .padding(horizontal = horizontalPad),
         contentAlignment = Alignment.Center,
     ) {
-        CompositionLocalProvider(LocalContentColor provides contentColor) {
+        CompositionLocalProvider(LocalContentColor provides Color.White) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
@@ -256,7 +294,7 @@ fun RowScope.FloatingIslandNavItem(
                             style = MaterialTheme.typography.labelMedium,
                             fontSize = DS.TypeScale.compact,
                             fontWeight = FontWeight.SemiBold,
-                            color = contentColor,
+                            color = Color.White,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis,

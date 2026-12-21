@@ -63,6 +63,7 @@ import eu.kanade.domain.ui.model.NavBarStyle
 import eu.kanade.domain.ui.model.StartScreen
 import eu.kanade.presentation.components.FloatingIslandNavItem
 import eu.kanade.presentation.components.FloatingIslandNavigationBar
+import eu.kanade.presentation.components.navPillItemWeight
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.util.Screen
 import eu.kanade.presentation.util.isTabletUi
@@ -213,40 +214,51 @@ object HomeScreen : Screen() {
                                 ) {
                                     val visibleTabs = navStyle.tabs.filter { it.isEnabled() }
                                     if (navBarStyle == NavBarStyle.FLOATING_PILL) {
-                                        FloatingIslandNavigationBar(density = navPillDensity) {
-                                                visibleTabs.forEach { tab ->
-                                                    val tabNavigator = LocalTabNavigator.current
-                                                    val selected = tabNavigator.current::class == tab::class
-                                                    val lastClickTime = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
-                                                    FloatingIslandNavItem(
-                                                        selected = selected,
-                                                        onClick = {
-                                                            val now = System.currentTimeMillis()
-                                                            if (selected && now - lastClickTime.longValue < 350L) {
-                                                                lastClickTime.longValue = 0L
-                                                                scope.launch {
-                                                                    if (tab is eu.kanade.tachiyomi.ui.home.HomeTab) {
-                                                                        eu.kanade.tachiyomi.ui.discover.TrackingTab.onDoubleTapNav()
-                                                                    } else {
-                                                                        tab.onReselect(navigator)
-                                                                    }
-                                                                }
-                                                            } else {
-                                                                lastClickTime.longValue = now
-                                                                if (!selected) {
-                                                                    tabNavigator.current = tab
+                                        val tabNavigator = LocalTabNavigator.current
+                                        val selectedIndex = visibleTabs.indexOfFirst {
+                                            it::class == tabNavigator.current::class
+                                        }.coerceAtLeast(0)
+                                        FloatingIslandNavigationBar(
+                                            selectedIndex = selectedIndex,
+                                            itemCount = visibleTabs.size,
+                                            alwaysShowLabel = alwaysShowLabel,
+                                            density = navPillDensity,
+                                        ) {
+                                            visibleTabs.forEach { tab ->
+                                                val selected = tabNavigator.current::class == tab::class
+                                                val lastClickTime = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+                                                FloatingIslandNavItem(
+                                                    selected = selected,
+                                                    onClick = {
+                                                        val now = System.currentTimeMillis()
+                                                        if (selected && now - lastClickTime.longValue < 350L) {
+                                                            lastClickTime.longValue = 0L
+                                                            scope.launch {
+                                                                if (tab is eu.kanade.tachiyomi.ui.home.HomeTab) {
+                                                                    eu.kanade.tachiyomi.ui.discover.TrackingTab.onDoubleTapNav()
                                                                 } else {
-                                                                    scope.launch { tab.onReselect(navigator) }
+                                                                    tab.onReselect(navigator)
                                                                 }
                                                             }
-                                                        },
-                                                        icon = { NavigationIconItem(tab) },
-                                                        label = tab.options.title,
-                                                        alwaysShowLabel = alwaysShowLabel,
-                                                        density = navPillDensity,
-                                                    )
-                                                }
+                                                        } else {
+                                                            lastClickTime.longValue = now
+                                                            if (!selected) {
+                                                                tabNavigator.current = tab
+                                                            } else {
+                                                                scope.launch { tab.onReselect(navigator) }
+                                                            }
+                                                        }
+                                                    },
+                                                    icon = { NavigationIconItem(tab) },
+                                                    label = tab.options.title,
+                                                    alwaysShowLabel = alwaysShowLabel,
+                                                    density = navPillDensity,
+                                                    modifier = Modifier.weight(
+                                                        navPillItemWeight(selected, alwaysShowLabel, navPillDensity),
+                                                    ),
+                                                )
                                             }
+                                        }
                                     } else {
                                         NavigationBar {
                                             visibleTabs.forEach {

@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.domain.ui.model.HistorySwipeAction
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.components.relativeDateText
 import eu.kanade.presentation.entries.components.ItemCover
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -141,6 +142,14 @@ internal inline fun <T> filterHistoryByTimeRange(
     return List(keptIndices.size) { i -> entries[keptIndices[i]] }
 }
 
+internal fun historyDateLabel(date: LocalDate, relative: Boolean): String {
+    if (relative) return relativeDateText(date)
+    val day = date.dayOfMonth.toString().padStart(2, '0')
+    val month = date.monthNumber.toString().padStart(2, '0')
+    val year = (date.year % 100).toString().padStart(2, '0')
+    return "$day/$month/$year"
+}
+
 private fun historySortLabel(sortMode: Int): String = when (sortMode) {
     1 -> "Oldest"
     2 -> "A–Z"
@@ -164,6 +173,8 @@ internal fun HistoryQuickFilterBar(
     onSearchQueryChange: (String) -> Unit = {},
     hideCompleted: Boolean = false,
     onToggleHideCompleted: () -> Unit = {},
+    relativeDates: Boolean = true,
+    onSetRelativeDates: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
  ) {
     var showSortMenu by remember { mutableStateOf(false) }
@@ -343,6 +354,14 @@ internal fun HistoryQuickFilterBar(
                         onClick = {
                             showHistoryMenu = false
                             onToggleHideCompleted()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Use relative dates") },
+                        leadingIcon = { Checkbox(checked = relativeDates, onCheckedChange = null) },
+                        onClick = {
+                            showHistoryMenu = false
+                            onSetRelativeDates(!relativeDates)
                         },
                     )
                     DropdownMenuItem(

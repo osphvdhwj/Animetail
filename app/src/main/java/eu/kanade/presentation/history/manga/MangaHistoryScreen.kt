@@ -75,6 +75,7 @@ fun MangaHistoryScreen(
     searchQuery: String? = null,
     sourceNameForId: (Long) -> String = { it.toString() },
     onToggleHideCompleted: () -> Unit = {},
+    onSetRelativeDates: (Boolean) -> Unit = {},
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val list = state.list
@@ -113,6 +114,8 @@ fun MangaHistoryScreen(
                 sourceNameForId = sourceNameForId,
                 hideCompleted = state.hideCompleted,
                 onToggleHideCompleted = onToggleHideCompleted,
+                relativeDates = state.relativeDates,
+                onSetRelativeDates = onSetRelativeDates,
                 sortMode = state.sortMode,
                 selectedIds = state.selectedIds,
                 selectionMode = state.selectionMode,
@@ -148,6 +151,8 @@ private fun MangaHistoryScreenContent(
     sourceNameForId: (Long) -> String,
     hideCompleted: Boolean,
     onToggleHideCompleted: () -> Unit,
+    relativeDates: Boolean,
+    onSetRelativeDates: (Boolean) -> Unit,
     sortMode: Int,
     selectedIds: Set<Long>,
     selectionMode: Boolean,
@@ -274,6 +279,8 @@ private fun MangaHistoryScreenContent(
                     onToggleCompactMode = { compactMode = !compactMode },
                     hideCompleted = hideCompleted,
                     onToggleHideCompleted = onToggleHideCompleted,
+                    relativeDates = relativeDates,
+                    onSetRelativeDates = onSetRelativeDates,
                     searchActive = searchActive,
                     searchQuery = inlineSearchQuery,
                     onSearchActiveChange = { searchActive = it },
@@ -306,7 +313,7 @@ private fun MangaHistoryScreenContent(
                     is MangaHistoryUiModel.Header -> stickyHeader(key = "history_date_${entry.date}") {
                         androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surface) {
                             HistoryDateHeader(
-                                text = relativeDateText(entry.date),
+                                text = historyDateLabel(entry.date, relativeDates),
                                 onClick = { onToggleSelectDate(item.date) },
                             )
                         }

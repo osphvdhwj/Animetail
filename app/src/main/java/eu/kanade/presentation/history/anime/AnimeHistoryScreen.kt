@@ -76,6 +76,7 @@ fun AnimeHistoryScreen(
     searchQuery: String? = null,
     sourceNameForId: (Long) -> String = { it.toString() },
     onToggleHideCompleted: () -> Unit = {},
+    onSetRelativeDates: (Boolean) -> Unit = {},
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val list = state.list
@@ -114,6 +115,8 @@ fun AnimeHistoryScreen(
                 sourceNameForId = sourceNameForId,
                 hideCompleted = state.hideCompleted,
                 onToggleHideCompleted = onToggleHideCompleted,
+                relativeDates = state.relativeDates,
+                onSetRelativeDates = onSetRelativeDates,
                 sortMode = state.sortMode,
                 selectedIds = state.selectedIds,
                 selectionMode = state.selectionMode,
@@ -149,6 +152,8 @@ private fun AnimeHistoryScreenContent(
     sourceNameForId: (Long) -> String,
     hideCompleted: Boolean,
     onToggleHideCompleted: () -> Unit,
+    relativeDates: Boolean,
+    onSetRelativeDates: (Boolean) -> Unit,
     sortMode: Int,
     selectedIds: Set<Long>,
     selectionMode: Boolean,
@@ -275,6 +280,8 @@ private fun AnimeHistoryScreenContent(
                     onToggleCompactMode = { compactMode = !compactMode },
                     hideCompleted = hideCompleted,
                     onToggleHideCompleted = onToggleHideCompleted,
+                    relativeDates = relativeDates,
+                    onSetRelativeDates = onSetRelativeDates,
                     searchActive = searchActive,
                     searchQuery = inlineSearchQuery,
                     onSearchActiveChange = { searchActive = it },
@@ -309,7 +316,7 @@ private fun AnimeHistoryScreenContent(
                             color = MaterialTheme.colorScheme.surface,
                         ) {
                             HistoryDateHeader(
-                                text = relativeDateText(entry.date),
+                                text = historyDateLabel(entry.date, relativeDates),
                                 onClick = { onToggleSelectDate(item.date) },
                             )
                         }

@@ -155,6 +155,8 @@ class AnimeHistoryViewModel(
         retryTrigger.update { it + 1 }
     }
 
+    fun getSourceName(sourceId: Long): String = sourceManager.getOrStub(sourceId).name
+
     fun search(query: String?) {
         updateSearchQuery(query)
     }

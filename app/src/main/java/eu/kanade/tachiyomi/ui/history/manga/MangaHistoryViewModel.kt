@@ -411,6 +411,8 @@ class MangaHistoryViewModel(
         }
     }
 
+    fun getSourceName(sourceId: Long): String = sourceManager.getOrStub(sourceId).name
+
     fun updateSearchQuery(query: String?) {
         searchQuery.update { query }
     }

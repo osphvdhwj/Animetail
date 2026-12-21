@@ -1834,23 +1834,23 @@ object RustCoreEngine {
     }
 
     fun evaluateLifecycleSyncTrigger(
-        isStart: Boolean,
+        isResume: Boolean,
         syncEnabled: Boolean,
         syncOnAppResume: Boolean,
         syncOnAppStart: Boolean,
     ): Boolean {
-        return nativeEvaluateLifecycleSyncTrigger(isStart, syncEnabled, syncOnAppResume, syncOnAppStart)
+        return nativeEvaluateLifecycleSyncTrigger(isResume, syncEnabled, syncOnAppResume, syncOnAppStart)
     }
 
     @VisibleForTesting
     internal fun evaluateLifecycleSyncTriggerKotlin(
-        isStart: Boolean,
+        isResume: Boolean,
         syncEnabled: Boolean,
         syncOnAppResume: Boolean,
         syncOnAppStart: Boolean,
     ): Boolean {
         if (!syncEnabled) return false
-        return if (isStart) syncOnAppResume else syncOnAppStart
+        return if (isResume) syncOnAppResume else syncOnAppStart
     }
 
     data class MainIntentResolution(

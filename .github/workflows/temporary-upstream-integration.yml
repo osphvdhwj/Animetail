@@ -39,23 +39,25 @@ jobs:
           merge_status=$?
           set -e
 
-          unresolved="$(git diff --name-only --diff-filter=U)"
-          if [ "$merge_status" -ne 0 ] && [ -z "$unresolved" ]; then
+          mapfile -d '' unresolved_paths < <(git diff --name-only --diff-filter=U -z)
+          if [ "$merge_status" -ne 0 ] && [ "${#unresolved_paths[@]}" -eq 0 ]; then
             echo "::error::Merge failed without a resolvable conflict list."
             git merge --abort || true
             exit 1
           fi
 
-          while IFS= read -r -d '' path; do
+          keep_fork_deletions=()
+          keep_fork_versions=()
+          for path in "${unresolved_paths[@]}"; do
             status="$(git status --porcelain=v1 -- "$path" | cut -c1-2)"
             case "$status" in
               "UD")
                 echo "Keeping fork deletion: $path"
-                git rm -- "$path"
+                keep_fork_deletions+=("$path")
                 ;;
               "DU")
                 echo "Keeping fork version: $path"
-                git add -- "$path"
+                keep_fork_versions+=("$path")
                 ;;
               *)
                 echo "::error::Unexpected unresolved conflict '$status' in $path. Stopping without pushing."
@@ -63,7 +65,14 @@ jobs:
                 exit 1
                 ;;
             esac
-          done < <(git diff --name-only --diff-filter=U -z)
+          done
+
+          if [ "${#keep_fork_deletions[@]}" -gt 0 ]; then
+            git rm -- "${keep_fork_deletions[@]}"
+          fi
+          if [ "${#keep_fork_versions[@]}" -gt 0 ]; then
+            git add -- "${keep_fork_versions[@]}"
+          fi
 
           unresolved="$(git diff --name-only --diff-filter=U)"
           if [ -n "$unresolved" ]; then

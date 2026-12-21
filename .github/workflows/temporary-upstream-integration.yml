@@ -31,18 +31,18 @@ jobs:
           echo "Official Animetail source: $(git rev-parse official-animetail/master)"
           echo "Merge base: $(git merge-base HEAD official-animetail/master)"
 
-      - name: Merge upstream and resolve only modify-delete conflicts in favor of the fork
+      - name: Import upstream snapshot while preserving fork-specific code
         shell: bash
         run: |
           set +e
-          git merge --no-ff --no-edit --no-commit -X ours official-animetail/master
+          git merge --squash -X ours official-animetail/master
           merge_status=$?
           set -e
 
           mapfile -d '' unresolved_paths < <(git diff --name-only --diff-filter=U -z)
           if [ "$merge_status" -ne 0 ] && [ "${#unresolved_paths[@]}" -eq 0 ]; then
-            echo "::error::Merge failed without a resolvable conflict list."
-            git merge --abort || true
+            echo "::error::Upstream snapshot merge failed without a resolvable conflict list."
+            git reset --hard HEAD
             exit 1
           fi
 
@@ -61,7 +61,7 @@ jobs:
                 ;;
               *)
                 echo "::error::Unexpected unresolved conflict '$status' in $path. Stopping without pushing."
-                git merge --abort || true
+                git reset --hard HEAD
                 exit 1
                 ;;
             esac
@@ -78,13 +78,43 @@ jobs:
           if [ -n "$unresolved" ]; then
             echo "::error::Unresolved merge paths remain:"
             printf '%s\\n' "$unresolved"
-            git merge --abort || true
+            git reset --hard HEAD
             exit 1
           fi
 
-          git commit -m "Merge official Animetail upstream through Preview r10106"
-          echo "Merged upstream commit: $(git rev-parse official-animetail/master)"
-          echo "Merge commit: $(git rev-parse HEAD)"
-          echo "Content conflicts used fork-side hunks; modify/delete conflicts kept the fork's delete/modify decision."
+          # Preserve the fork's CI workflows: GITHUB_TOKEN cannot push workflow-file changes.
+          git restore --source=HEAD --staged --worktree -- .github/workflows
+          git clean -fd .github/workflows
+
+          cat > UPSTREAM.md <<'EOF'
+          # Upstream source
+
+          - Preview build: Animetail Nightly r10106
+          - Preview repository: https://github.com/Animetailapp/Animetail-preview
+          - Preview tag commit: b67b872c23cc5060958f86f7b62a975689e04347
+          - Source repository: https://github.com/Animetailapp/Animetail
+          - Imported source branch: master
+          - Imported source commit: 7bee7f162eb3d0fce4f008c7626e44d36d1337d4
+          - Import method: squashed source snapshot; fork-specific conflicting content and CI workflows are retained.
+          EOF
+
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("CHANGELOG.md")
+          text = path.read_text(encoding="utf-8")
+          entry = "- Imported compatible upstream source changes through Animetail Preview r10106 (source commit 7bee7f1), retaining fork-side conflict resolutions and the fork's CI workflows.\\n"
+          if entry.strip() not in text:
+              marker = "## Unreleased\\n"
+              if marker in text:
+                  text = text.replace(marker, marker + entry, 1)
+              else:
+                  text = "## Unreleased\\n" + entry + "\\n" + text
+              path.write_text(text, encoding="utf-8")
+          PY
+
+          git add -A
+          git commit -m "Import Animetail upstream r10106 snapshot"
+          echo "Imported upstream source commit: 7bee7f162eb3d0fce4f008c7626e44d36d1337d4"
+          echo "Snapshot commit: $(git rev-parse HEAD)"
       - name: Push merged history to the isolated integration branch
         run: git push origin HEAD:refs/heads/integration/animetail-preview-r10106

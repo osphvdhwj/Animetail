@@ -92,6 +92,7 @@ fun Screen.animeHistoryTab(
                 state = state,
                 searchQuery = searchQuery,
                 sourceNameForId = viewModel::getSourceName,
+                onToggleHideCompleted = viewModel::setHideCompleted,
                 snackbarHostState = snackbarHostState,
                 contentPadding = contentPadding,
                 onClickCover = { navigator.push(AnimeScreen(it)) },

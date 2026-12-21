@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
@@ -220,6 +221,8 @@ private fun AnimeHistoryScreenContent(
         }
     }
 
+    val historyListState = rememberLazyListState()
+
     Column(modifier = Modifier.fillMaxSize()) {
         if (selectionMode) {
             androidx.compose.material3.Surface(
@@ -290,6 +293,7 @@ private fun AnimeHistoryScreenContent(
         }
         FastScrollLazyColumn(
             modifier = Modifier.weight(1f),
+            state = historyListState,
             contentPadding = contentPadding,
         ) {
         if (filteredHistory.isEmpty()) {

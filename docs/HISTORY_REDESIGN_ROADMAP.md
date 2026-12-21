@@ -44,7 +44,7 @@
 
 - [ ] **Group-by density:** overflow option for Day (current), Week, or Month. Week/Month merge consecutive dates into larger sections for faster navigation. Persist the choice.
 - [ ] **Date format toggle:** Relative (current default) or Absolute (e.g. 19/12/26). Persist the choice.
-- [ ] **Scroll position restore:** restore exact scroll position and sticky date when returning to each History tab, using saveable per-tab state.
+- [x] **Scroll position restore (source implementation):** Anime and Manga History now use independent saveable lazy-list states, preserving the first visible item and offset when their tab composition is restored. Sticky date headers remain part of the same lazy list. Compile/runtime verification pending.
 - [ ] **Collapsible date sections:** tap a date header to collapse/expand its section. A collapsed header shows date and count (e.g. “Yesterday · 4 items”). Persist collapsed state.
 - [ ] **Swipe-to-reveal date timestamp:** swipe left on a date header to reveal relative → absolute date (e.g. “2 days ago → 19/12/26”). Do not persist the reveal state.
 

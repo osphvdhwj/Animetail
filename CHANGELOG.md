@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Tracker: surface connected, disconnected, empty, cached-offline, and sync-error states in provider workspaces; preserve cached lists when a provider is disconnected.
+
 ### Changed
 
 - Tracker: replace the global seven-destination shell with Home, Library, Discover, and Profile; move Services, Sync center, Statistics, and Settings under Profile.

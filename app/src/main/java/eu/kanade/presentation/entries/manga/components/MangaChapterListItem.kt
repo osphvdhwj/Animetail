@@ -1,6 +1,6 @@
 ﻿package eu.kanade.presentation.entries.manga.components
 
-import eu.kanade.presentation.design.bouncyCombinedClickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,7 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.entryDetailsSection
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -86,7 +85,7 @@ fun MangaChapterListItem(
     )
 
     SwipeableActionsBox(
-        modifier = modifier.entryDetailsSection().clipToBounds(),
+        modifier = modifier.clipToBounds(),
         startActions = listOfNotNull(start),
         endActions = listOfNotNull(end),
         swipeThreshold = swipeActionThreshold,
@@ -95,18 +94,18 @@ fun MangaChapterListItem(
         Row(
             modifier = modifier
                 .selectedBackground(selected)
-                .bouncyCombinedClickable(
+                .combinedClickable(
                     onClick = onClick,
                     onLongClick = onLongClick,
                 )
-                .padding(start = DS.Spacing.lg, top = DS.Spacing.md, end = DS.Spacing.sm, bottom = DS.Spacing.md),
+                .padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
         ) {
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(DS.Size.entryEpisodeMetadataGap),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xxs),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                     verticalAlignment = Alignment.CenterVertically,
 
                 ) {
@@ -116,8 +115,8 @@ fun MangaChapterListItem(
                             imageVector = Icons.Filled.Circle,
                             contentDescription = stringResource(MR.strings.unread),
                             modifier = Modifier
-                                .height(DS.Spacing.sm)
-                                .padding(end = DS.Spacing.xs),
+                                .height(8.dp)
+                                .padding(end = 4.dp),
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     }
@@ -126,7 +125,7 @@ fun MangaChapterListItem(
                             imageVector = Icons.Filled.Bookmark,
                             contentDescription = stringResource(MR.strings.action_filter_bookmarked),
                             modifier = Modifier
-                                .sizeIn(maxHeight = with(LocalDensity.current) { textHeight.toDp() - DS.Spacing.xxs }),
+                                .sizeIn(maxHeight = with(LocalDensity.current) { textHeight.toDp() - 2.dp }),
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     }
@@ -178,7 +177,7 @@ fun MangaChapterListItem(
 
             ChapterDownloadIndicator(
                 enabled = downloadIndicatorEnabled,
-                modifier = Modifier.padding(start = DS.Spacing.xs),
+                modifier = Modifier.padding(start = 4.dp),
                 downloadStateProvider = downloadStateProvider,
                 downloadProgressProvider = downloadProgressProvider,
                 onClick = { onDownloadClick?.invoke(it) },
@@ -233,7 +232,7 @@ private fun swipeAction(
     return me.saket.swipe.SwipeAction(
         icon = {
             Icon(
-                modifier = Modifier.padding(DS.Spacing.lg),
+                modifier = Modifier.padding(16.dp),
                 imageVector = icon,
                 tint = contentColorFor(background),
                 contentDescription = null,

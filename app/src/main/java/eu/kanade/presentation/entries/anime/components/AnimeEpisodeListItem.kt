@@ -1,7 +1,7 @@
 package eu.kanade.presentation.entries.anime.components
 
 import androidx.compose.foundation.clickable
-import eu.kanade.presentation.design.bouncyCombinedClickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -45,7 +45,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.entryDetailsSection
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -114,7 +113,7 @@ fun AnimeEpisodeListItem(
     )
 
     SwipeableActionsBox(
-        modifier = modifier.entryDetailsSection().clipToBounds(),
+        modifier = modifier.clipToBounds(),
         startActions = listOfNotNull(start),
         endActions = listOfNotNull(end),
         swipeThreshold = swipeActionThreshold,
@@ -124,11 +123,11 @@ fun AnimeEpisodeListItem(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .bouncyCombinedClickable(
+                    .combinedClickable(
                         onClick = onClick,
                         onLongClick = onLongClick,
                     )
-                    .padding(start = DS.Spacing.lg, top = DS.Spacing.md, end = DS.Spacing.sm, bottom = DS.Spacing.md),
+                    .padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
             ) {
             if (previewUrl.isNullOrBlank() && summary.isNullOrBlank()) {
                 SimpleEpisodeListItemImpl(
@@ -151,7 +150,7 @@ fun AnimeEpisodeListItem(
 
             Column {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xxs),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     EpisodeThumbnail(previewUrl = previewUrl)
@@ -165,7 +164,7 @@ fun AnimeEpisodeListItem(
                             val titleLines = if (previewUrl == null) 1 else 2
                             Text(
                                 text = title,
-                                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = DS.TypeScale.body),
+                                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 14.sp),
                                 modifier = Modifier.weight(1f),
                                 maxLines = titleLines,
                                 minLines = titleLines,
@@ -338,13 +337,13 @@ fun NextEpisodeAiringListItem(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.padding(start = DS.Spacing.lg, top = DS.Spacing.md, end = DS.Spacing.sm, bottom = DS.Spacing.md),
+        modifier = modifier.padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = DS.TypeScale.body),
+                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 14.sp),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.alpha(SECONDARY_ALPHA),
@@ -423,8 +422,8 @@ private fun EpisodeSummary(
             maxLines = if (expandSummary) Int.MAX_VALUE else 3,
             minLines = 3,
             fontWeight = FontWeight.Normal,
-            fontSize = DS.TypeScale.badge,
-            lineHeight = DS.TypeScale.badgeLineHeight,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
             overflow = TextOverflow.Ellipsis,
             color = LocalContentColor.current.copy(
                 alpha = if (seen) DISABLED_ALPHA else SECONDARY_ALPHA,

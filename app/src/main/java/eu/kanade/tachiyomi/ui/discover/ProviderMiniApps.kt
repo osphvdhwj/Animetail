@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.design.DS
 import eu.kanade.tachiyomi.data.discover.tracking.*
 import eu.kanade.tachiyomi.data.track.TrackerManager
 
@@ -213,7 +214,7 @@ private fun ProviderMiniApp(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.md),
             verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             Row(
@@ -231,7 +232,7 @@ private fun ProviderMiniApp(
                     Text(spec.tagline, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Surface(
-                    shape = MaterialTheme.shapes.small,
+                    shape = DS.radiusSmall,
                     color = if (capability.loggedIn) MaterialTheme.colorScheme.secondaryContainer
                         else MaterialTheme.colorScheme.surfaceContainerHigh,
                     contentColor = if (capability.loggedIn) MaterialTheme.colorScheme.onSecondaryContainer
@@ -253,7 +254,7 @@ private fun ProviderMiniApp(
         ScrollableTabRow(
             selectedTabIndex = selectedTabIndex,
             modifier = Modifier.fillMaxWidth(),
-            edgePadding = 12.dp,
+            edgePadding = DS.Spacing.screenHorizontal,
             containerColor = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface,
             divider = {},
@@ -301,11 +302,11 @@ private fun MiniHome(
     val complete = linked.count { category(capability.trackerId, it.first, it.second) == "COMPLETED" }
     val rated = linked.filter { it.second.score > 0.0 }
     val average = rated.map { it.second.score }.average().takeIf { it.isFinite() } ?: 0.0
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp),
-        verticalArrangement = Arrangement.spacedBy(13.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.md)) {
         item {
             when (spec.style) {
-                1 -> Surface(color = spec.accent.copy(alpha = 0.10f), shape = MaterialTheme.shapes.extraLarge) {
+                1 -> Surface(color = spec.accent.copy(alpha = 0.10f), shape = DS.radiusCard) {
                     Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("YOUR ANILIST", color = spec.accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                         Text("Your lists, your pace.", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -339,7 +340,7 @@ private fun MiniHome(
             }
         }
         item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
                 Metric("Titles", linked.size.toString(), Modifier.weight(1f), spec.accent)
                 Metric("Current", current.toString(), Modifier.weight(1f), spec.accent)
                 Metric("Planned", planned.toString(), Modifier.weight(1f), spec.accent)
@@ -348,7 +349,7 @@ private fun MiniHome(
         }
         if (spec.ratings && rated.isNotEmpty()) {
             item {
-                Surface(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f), shape = MaterialTheme.shapes.large) {
+                Surface(color = DS.Surface.container(), shape = DS.radiusMedium) {
                     Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column {
                             Text("Average score", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -364,7 +365,7 @@ private fun MiniHome(
             }
         }
         item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
                 OutlinedButton(onClick = actions.manage, modifier = Modifier.weight(1f)) {
                     Text(if (capability.loggedIn) "Account" else "Connect")
                 }
@@ -394,7 +395,7 @@ private fun MiniHome(
 @Composable
 private fun Metric(label: String, value: String, modifier: Modifier, accent: Color) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = accent)
+        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -410,7 +411,7 @@ private fun MiniLibrary(
     actions: MiniActions,
 ) {
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+        Column(Modifier.padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.sm)) {
             Text(spec.tabs.firstOrNull { it.key == page }?.label ?: spec.name,
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = spec.accent)
             Text(entries.size.toString() + " titles in this section",
@@ -426,7 +427,7 @@ private fun MiniLibrary(
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.xs)) {
                 items(entries, key = { it.first.id }) { (entry, provider) ->
                     val status = statusLabel(capability.trackerId, entry, provider)
                     val total = provider.totalUnits.takeIf { it > 0L } ?: entry.totalUnits
@@ -489,7 +490,7 @@ private fun MiniLibrary(
 private fun MiniRatings(spec: MiniSpec, entries: List<Pair<LocalTrackerEntry, ProviderTrackingState>>) {
     val rated = entries.filter { it.second.score > 0.0 }.sortedByDescending { it.second.score }
     val average = rated.map { it.second.score }.average().takeIf { it.isFinite() } ?: 0.0
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.md), verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
         item {
             Text("Your ratings", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = spec.accent)
             Text(rated.size.toString() + " rated titles · Average " + String.format("%.1f", average) + " / 10",
@@ -512,7 +513,7 @@ private fun MiniRatings(spec: MiniSpec, entries: List<Pair<LocalTrackerEntry, Pr
 
 @Composable
 private fun MiniActivity(spec: MiniSpec, history: List<TrackerSyncHistoryItem>) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.md), verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
         item {
             Text("Animetail sync activity", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = spec.accent)
             Text("This is Animetail's local sync audit trail, not the provider website's social activity feed.",
@@ -547,7 +548,7 @@ private fun MiniSync(
 ) {
     val pending = snapshot.pendingChanges.filter { it.trackerId == capability.trackerId }
     val retryable = pending.count { !it.permanentFailure }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.md), verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
         item {
             Text("Sync queue", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = spec.accent)
             Text(
@@ -593,14 +594,14 @@ private fun MiniAccount(
     pending: Int,
     actions: MiniActions,
 ) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.md), verticalArrangement = Arrangement.spacedBy(DS.Spacing.md)) {
         item {
             Text(spec.name + " account", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = spec.accent)
             Text("Connection, import and sync settings for this provider only.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         item {
-            Surface(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f), shape = MaterialTheme.shapes.large) {
+            Surface(color = DS.Surface.container(), shape = DS.radiusMedium) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text(if (capability.loggedIn) "Connected" else "Not connected", style = MaterialTheme.typography.titleMedium)
                     Text(linked.toString() + " linked titles · " + pending + " pending changes",

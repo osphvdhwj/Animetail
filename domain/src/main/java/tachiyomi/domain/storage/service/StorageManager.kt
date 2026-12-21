@@ -93,6 +93,26 @@ class StorageManager(
             .takeIf { it?.exists() == true }
     }
 
+    private fun migrateLegacyFileUriIfNeeded(uri: String): UniFile? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            return null
+        }
+
+        val parsedUri = uri.toUri()
+        if (parsedUri.scheme != "file") {
+            return null
+        }
+
+        val fallbackDir = folderProvider.directory().apply { mkdirs() }
+        val fallbackUri = folderProvider.path()
+        if (fallbackUri != uri) {
+            storageDirPreference.set(fallbackUri)
+        }
+
+        return UniFile.fromFile(fallbackDir)
+            ?.takeIf { it.exists() || fallbackDir.exists() }
+    }
+
     fun getAutomaticBackupsDirectory(): UniFile? {
         return getBaseDir()?.createDirectory(AUTOMATIC_BACKUPS_PATH)
     }

@@ -43,6 +43,7 @@ import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import eu.kanade.presentation.components.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -161,6 +162,8 @@ internal fun HistoryQuickFilterBar(
     searchQuery: String = "",
     onSearchActiveChange: (Boolean) -> Unit = {},
     onSearchQueryChange: (String) -> Unit = {},
+    hideCompleted: Boolean = false,
+    onToggleHideCompleted: () -> Unit = {},
     modifier: Modifier = Modifier,
  ) {
     var showSortMenu by remember { mutableStateOf(false) }
@@ -333,6 +336,14 @@ internal fun HistoryQuickFilterBar(
                         text = { Text("Search history") },
                         leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                         onClick = { showHistoryMenu = false; onSearchActiveChange(true) },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Hide completed entries") },
+                        leadingIcon = { Checkbox(checked = hideCompleted, onCheckedChange = null) },
+                        onClick = {
+                            showHistoryMenu = false
+                            onToggleHideCompleted()
+                        },
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(MR.strings.history_favorite_only)) },

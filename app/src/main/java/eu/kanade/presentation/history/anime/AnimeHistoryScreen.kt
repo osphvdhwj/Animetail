@@ -74,6 +74,7 @@ fun AnimeHistoryScreen(
     onClearAll: () -> Unit = {},
     searchQuery: String? = null,
     sourceNameForId: (Long) -> String = { it.toString() },
+    onToggleHideCompleted: () -> Unit = {},
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val list = state.list
@@ -110,6 +111,8 @@ fun AnimeHistoryScreen(
             AnimeHistoryScreenContent(
                 history = list,
                 sourceNameForId = sourceNameForId,
+                hideCompleted = state.hideCompleted,
+                onToggleHideCompleted = onToggleHideCompleted,
                 sortMode = state.sortMode,
                 selectedIds = state.selectedIds,
                 selectionMode = state.selectionMode,
@@ -143,6 +146,8 @@ fun AnimeHistoryScreen(
 private fun AnimeHistoryScreenContent(
     history: List<AnimeHistoryUiModel>,
     sourceNameForId: (Long) -> String,
+    hideCompleted: Boolean,
+    onToggleHideCompleted: () -> Unit,
     sortMode: Int,
     selectedIds: Set<Long>,
     selectionMode: Boolean,
@@ -179,8 +184,18 @@ private fun AnimeHistoryScreenContent(
             isFavoriteItem = { (it as? AnimeHistoryUiModel.Item)?.item?.coverData?.isAnimeFavorite == true },
             isCompletedItem = { (it as? AnimeHistoryUiModel.Item)?.item?.seen == true },
         )
+        val completionFiltered = if (hideCompleted) {
+            filterHistoryByTimeRange(
+                entries = timeFiltered,
+                filter = HistoryTimeFilter.IN_PROGRESS,
+                headerDateOrNull = { (it as? AnimeHistoryUiModel.Header)?.date },
+                isCompletedItem = { (it as? AnimeHistoryUiModel.Item)?.item?.seen == true },
+            )
+        } else {
+            timeFiltered
+        }
         val query = inlineSearchQuery.trim()
-        if (query.isEmpty()) timeFiltered else buildList {
+        if (query.isEmpty()) completionFiltered else buildList {
             var pendingHeader: AnimeHistoryUiModel.Header? = null
             timeFiltered.forEach { entry ->
                 when (entry) {
@@ -253,6 +268,8 @@ private fun AnimeHistoryScreenContent(
                     onSelectSortMode = onSetSortMode,
                     compactMode = compactMode,
                     onToggleCompactMode = { compactMode = !compactMode },
+                    hideCompleted = hideCompleted,
+                    onToggleHideCompleted = onToggleHideCompleted,
                     searchActive = searchActive,
                     searchQuery = inlineSearchQuery,
                     onSearchActiveChange = { searchActive = it },

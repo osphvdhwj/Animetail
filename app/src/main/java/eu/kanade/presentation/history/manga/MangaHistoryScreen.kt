@@ -73,6 +73,7 @@ fun MangaHistoryScreen(
     onClearAll: () -> Unit = {},
     searchQuery: String? = null,
     sourceNameForId: (Long) -> String = { it.toString() },
+    onToggleHideCompleted: () -> Unit = {},
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val list = state.list
@@ -109,6 +110,8 @@ fun MangaHistoryScreen(
             MangaHistoryScreenContent(
                 history = list,
                 sourceNameForId = sourceNameForId,
+                hideCompleted = state.hideCompleted,
+                onToggleHideCompleted = onToggleHideCompleted,
                 sortMode = state.sortMode,
                 selectedIds = state.selectedIds,
                 selectionMode = state.selectionMode,
@@ -142,6 +145,8 @@ fun MangaHistoryScreen(
 private fun MangaHistoryScreenContent(
     history: List<MangaHistoryUiModel>,
     sourceNameForId: (Long) -> String,
+    hideCompleted: Boolean,
+    onToggleHideCompleted: () -> Unit,
     sortMode: Int,
     selectedIds: Set<Long>,
     selectionMode: Boolean,
@@ -178,8 +183,18 @@ private fun MangaHistoryScreenContent(
             isFavoriteItem = { (it as? MangaHistoryUiModel.Item)?.item?.coverData?.isMangaFavorite == true },
             isCompletedItem = { (it as? MangaHistoryUiModel.Item)?.item?.isRead == true },
         )
+        val completionFiltered = if (hideCompleted) {
+            filterHistoryByTimeRange(
+                entries = timeFiltered,
+                filter = HistoryTimeFilter.IN_PROGRESS,
+                headerDateOrNull = { (it as? MangaHistoryUiModel.Header)?.date },
+                isCompletedItem = { (it as? MangaHistoryUiModel.Item)?.item?.isRead == true },
+            )
+        } else {
+            timeFiltered
+        }
         val query = inlineSearchQuery.trim()
-        if (query.isEmpty()) timeFiltered else buildList {
+        if (query.isEmpty()) completionFiltered else buildList {
             var pendingHeader: MangaHistoryUiModel.Header? = null
             timeFiltered.forEach { entry ->
                 when (entry) {
@@ -252,6 +267,8 @@ private fun MangaHistoryScreenContent(
                     onSelectSortMode = onSetSortMode,
                     compactMode = compactMode,
                     onToggleCompactMode = { compactMode = !compactMode },
+                    hideCompleted = hideCompleted,
+                    onToggleHideCompleted = onToggleHideCompleted,
                     searchActive = searchActive,
                     searchQuery = inlineSearchQuery,
                     onSearchActiveChange = { searchActive = it },

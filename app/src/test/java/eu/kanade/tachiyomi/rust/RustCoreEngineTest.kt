@@ -9,6 +9,43 @@ import org.junit.jupiter.api.Test
 
 class RustCoreEngineTest {
     @Test
+    fun `lifecycle sync trigger distinguishes launch from resume`() {
+        // On the first process start, app-start owns the trigger.
+        assertTrue(RustCoreEngine.evaluateLifecycleSyncTriggerKotlin(
+            isResume = false,
+            syncEnabled = true,
+            syncOnAppResume = false,
+            syncOnAppStart = true,
+        ))
+        assertFalse(RustCoreEngine.evaluateLifecycleSyncTriggerKotlin(
+            isResume = false,
+            syncEnabled = true,
+            syncOnAppResume = true,
+            syncOnAppStart = false,
+        ))
+
+        // Later ON_START events are resumes and must not replay the launch trigger.
+        assertTrue(RustCoreEngine.evaluateLifecycleSyncTriggerKotlin(
+            isResume = true,
+            syncEnabled = true,
+            syncOnAppResume = true,
+            syncOnAppStart = false,
+        ))
+        assertFalse(RustCoreEngine.evaluateLifecycleSyncTriggerKotlin(
+            isResume = true,
+            syncEnabled = true,
+            syncOnAppResume = false,
+            syncOnAppStart = true,
+        ))
+        assertFalse(RustCoreEngine.evaluateLifecycleSyncTriggerKotlin(
+            isResume = true,
+            syncEnabled = false,
+            syncOnAppResume = true,
+            syncOnAppStart = true,
+        ))
+    }
+
+    @Test
     fun `library format classifiers preserve precedence`() {
         assertEquals(listOf(0, 1, 2, 3, 4), listOf("OVA movie", "OVA", "web special", "especial", "unknown").map { RustCoreEngine.classifyLibraryFormatKotlin(it, true) })
         assertEquals(listOf(5, 6, 7, 8, 9), listOf("light novel webtoon", "manhua novel", "light novel", "one-shot", "unknown").map { RustCoreEngine.classifyLibraryFormatKotlin(it, false) })

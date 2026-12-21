@@ -95,6 +95,7 @@ internal fun AniListWorkspace(
     var manga by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var discoverSearchOpen by rememberSaveable { mutableStateOf(false) }
     var sort by rememberSaveable { mutableStateOf(AniListSort.TITLE) }
     var sortOpen by remember { mutableStateOf(false) }
     var overflowOpen by remember { mutableStateOf(false) }
@@ -116,17 +117,28 @@ internal fun AniListWorkspace(
                 onSelect = { manga = it == 1 },
             )
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = { searchOpen = !searchOpen; if (!searchOpen) query = "" }) {
+            IconButton(
+                onClick = {
+                    if (page == AniListWorkspacePage.DISCOVER) {
+                        discoverSearchOpen = true
+                    } else {
+                        searchOpen = !searchOpen
+                        if (!searchOpen) query = ""
+                    }
+                },
+            ) {
                 Icon(Icons.Outlined.Search, contentDescription = "Search")
             }
-            Box {
-                TextButton(onClick = { sortOpen = true }) { Text("Sort") }
-                DropdownMenu(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
-                    AniListSort.entries.forEach { option ->
-                        DropdownMenuItem(
-                            text = { Text(option.label) },
-                            onClick = { sort = option; sortOpen = false; page = AniListWorkspacePage.LIBRARY },
-                        )
+            if (page == AniListWorkspacePage.LIBRARY) {
+                Box {
+                    TextButton(onClick = { sortOpen = true }) { Text("Sort") }
+                    DropdownMenu(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
+                        AniListSort.entries.forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(option.label) },
+                                onClick = { sort = option; sortOpen = false },
+                            )
+                        }
                     }
                 }
             }
@@ -147,7 +159,7 @@ internal fun AniListWorkspace(
                 }
             }
         }
-        if (searchOpen) {
+        if (searchOpen && page != AniListWorkspacePage.DISCOVER) {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
@@ -201,6 +213,8 @@ internal fun AniListWorkspace(
                 entries = entries,
                 actions = actions,
                 isAnime = !manga,
+                showSearch = discoverSearchOpen,
+                onSearchChange = { discoverSearchOpen = it },
             )
             AniListWorkspacePage.PROFILE -> AniListProfilePage(
                 capability = capability,
@@ -402,8 +416,9 @@ private fun AniListDiscoverPage(
     entries: List<Pair<LocalTrackerEntry, ProviderTrackingState>>,
     actions: AniListActions,
     isAnime: Boolean,
+    showSearch: Boolean,
+    onSearchChange: (Boolean) -> Unit,
 ) {
-    var showSearch by rememberSaveable { mutableStateOf(false) }
     var selected by remember { mutableStateOf<LocalTrackerEntry?>(null) }
     Column(
         Modifier.fillMaxSize().padding(DS.Spacing.screenHorizontal),
@@ -415,7 +430,7 @@ private fun AniListDiscoverPage(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Button(onClick = { showSearch = true }, enabled = capability.loggedIn) {
+        Button(onClick = { onSearchChange(true) }, enabled = capability.loggedIn) {
             Text("Search catalogue")
         }
         if (!capability.loggedIn) {
@@ -428,8 +443,8 @@ private fun AniListDiscoverPage(
             isAnime = isAnime,
             entries = entries,
             actions = actions,
-            onOpenEntry = { selected = it; showSearch = false },
-            onDismiss = { showSearch = false },
+            onOpenEntry = { selected = it; onSearchChange(false) },
+            onDismiss = { onSearchChange(false) },
         )
     }
     selected?.let { entry ->

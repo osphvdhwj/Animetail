@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Sync: trigger app-start sync on the first process start and app-resume sync only on subsequent foreground resumes; do not start an app-start sync when the app stops. Preserve independent Anime seen/open trigger preferences when saving sync settings.
+
 - Tracker: replace the global seven-destination shell with Home, Library, Discover, and Profile; move Services, Sync center, Statistics, and Settings under Profile.
 - Tracker provider workspaces: add the same four primary destinations, provider-scoped Anime/Manga selection, page-aware Search/Sort/overflow actions, provider-specific Library status filters and linked-title detail dialogs. Home surfaces real in-progress/planned entries and local sync activity; Profile contains separate Statistics, Settings, Sync activity and Sync queue subpages.
 - AniList: add provider-specific Home, Library, Discover, and Profile pages; retain real AniList catalogue search/add, list editing, statistics, and airing schedule data. Profile contains separate Statistics and Settings subpages, and the shared toolbar routes Discover search to the real catalogue endpoint.

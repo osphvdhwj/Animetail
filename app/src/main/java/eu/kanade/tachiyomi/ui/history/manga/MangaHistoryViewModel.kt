@@ -130,8 +130,12 @@ class MangaHistoryViewModel(
         },
         selectedIds,
         swipeActions,
-        uiPreferences.historyHideCompleted.changes(),
-    ) { (triple, sortAndErr), selected, (swipeRight, swipeLeft), hideCompleted ->
+        combine(
+            uiPreferences.historyHideCompleted.changes(),
+            uiPreferences.historyRelativeDates.changes(),
+            ::Pair,
+        ),
+    ) { (triple, sortAndErr), selected, (swipeRight, swipeLeft), (hideCompleted, relativeDates) ->
         val validIds = triple.second
             ?.mapNotNull { (it as? MangaHistoryUiModel.Item)?.item?.id }
             ?.toSet()
@@ -146,6 +150,7 @@ class MangaHistoryViewModel(
             swipeRightAction = swipeRight,
             swipeLeftAction = swipeLeft,
             hideCompleted = hideCompleted,
+            relativeDates = relativeDates,
         )
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
@@ -157,6 +162,10 @@ class MangaHistoryViewModel(
 
     fun setHideCompleted(hidden: Boolean) {
         uiPreferences.historyHideCompleted.set(hidden)
+    }
+
+    fun setRelativeDates(relative: Boolean) {
+        uiPreferences.historyRelativeDates.set(relative)
     }
 
     fun setSortMode(mode: Int) {
@@ -546,6 +555,7 @@ class MangaHistoryViewModel(
         val swipeRightAction: HistorySwipeAction = HistorySwipeAction.DISABLED,
         val swipeLeftAction: HistorySwipeAction = HistorySwipeAction.DISABLED,
         val hideCompleted: Boolean = false,
+        val relativeDates: Boolean = true,
     ) {
         val selectionMode: Boolean get() = selectedIds.isNotEmpty()
     }

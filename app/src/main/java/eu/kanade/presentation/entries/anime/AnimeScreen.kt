@@ -116,7 +116,6 @@ import tachiyomi.presentation.core.components.TwoPanelBox
 import tachiyomi.presentation.core.components.material.ExtendedFloatingActionButton
 import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.Scaffold
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.shouldExpandFAB
@@ -570,7 +569,7 @@ private fun AnimeScreenSmallImpl(
                 FastScrollLazyVerticalGrid(
                     modifier = Modifier.fillMaxHeight(),
                     state = itemListState,
-                    columns = if (gridSize == 0) GridCells.Adaptive(128.dp) else GridCells.Fixed(gridSize),
+                    columns = if (gridSize == 0) GridCells.Adaptive(DS.Size.libraryAdaptiveGridCell) else GridCells.Fixed(gridSize),
                     contentPadding = PaddingValues(
                         start = GRID_PADDING + contentPadding.calculateStartPadding(layoutDirection),
                         end = GRID_PADDING + contentPadding.calculateEndPadding(layoutDirection),
@@ -624,7 +623,7 @@ private fun AnimeScreenSmallImpl(
                         span = { GridItemSpan(maxLineSpan) },
                     ) {
                         ExpandableAnimeDescription(
-                            defaultExpandState = false,
+                            defaultExpandState = state.isFromSource,
                             description = state.anime.description,
                             tagsProvider = { state.anime.genre },
                             notes = state.anime.notes,
@@ -680,7 +679,7 @@ private fun AnimeScreenSmallImpl(
                                             onClick = onRelatedAnimesScreenClick,
                                             onLongClick = null,
                                             modifier = Modifier
-                                                .padding(horizontal = MaterialTheme.padding.medium),
+                                                .padding(horizontal = DS.Spacing.lg),
                                         )
                                         RelatedAnimesRow(
                                             relatedAnimes = state.relatedAnimesSorted,
@@ -1101,7 +1100,7 @@ fun AnimeScreenLargeImpl(
                         FastScrollLazyVerticalGrid(
                             modifier = Modifier.fillMaxHeight(),
                             state = itemListState,
-                            columns = if (gridSize == 0) GridCells.Adaptive(128.dp) else GridCells.Fixed(gridSize),
+                            columns = if (gridSize == 0) GridCells.Adaptive(DS.Size.libraryAdaptiveGridCell) else GridCells.Fixed(gridSize),
                             contentPadding = PaddingValues(
                                 start = GRID_PADDING,
                                 end = GRID_PADDING,
@@ -1130,7 +1129,7 @@ fun AnimeScreenLargeImpl(
                                                     onClick = onRelatedAnimesScreenClick,
                                                     onLongClick = null,
                                                     modifier = Modifier
-                                                        .padding(horizontal = MaterialTheme.padding.medium),
+                                                        .padding(horizontal = DS.Spacing.lg),
                                                 )
                                                 RelatedAnimesRow(
                                                     relatedAnimes = state.relatedAnimesSorted,

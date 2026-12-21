@@ -13,6 +13,10 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Improved
+- Anime and Manga detail supporting components: restore original section-header insets, cover corner shape and click treatment, missing-item spacing, and related-title row density. Keep Aniyomi Plus artwork callbacks, source-specific actions, and related-item enhancements.
+
+
+### Improved
 - Anime and Manga entry details: restore the original Animetail information-header layout, spacing, typography, cover backdrop, metadata density, tag presentation, and unclipped title/metadata while retaining Aniyomi Plus source, notes, tracking, playback, and chapter/episode actions.
 - Anime and Manga entry details: restore the original 128 dp adaptive episode grid, source-page description collapse default, and detail content spacing without changing existing list, download, progress, or selection behavior.
 

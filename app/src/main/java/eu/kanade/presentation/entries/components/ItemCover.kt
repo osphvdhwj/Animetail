@@ -1,12 +1,8 @@
 ﻿package eu.kanade.presentation.entries.components
 
 import androidx.compose.foundation.clickable
-import eu.kanade.presentation.design.bouncyPress
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -16,7 +12,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
-import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.util.rememberResourceBitmapPainter
 import eu.kanade.tachiyomi.R
 
@@ -31,11 +26,10 @@ enum class ItemCover(val ratio: Float) {
         data: Any?,
         modifier: Modifier = Modifier,
         contentDescription: String = "",
-        shape: Shape = DS.radiusSmall,
+        shape: Shape = MaterialTheme.shapes.extraSmall,
         onClick: (() -> Unit)? = null,
         onImageSuccess: ((AsyncImagePainter.State.Success) -> Unit)? = null,
     ) {
-        val interactionSource = if (onClick != null) remember { MutableInteractionSource() } else null
         AsyncImage(
             model = data,
             onSuccess = { onImageSuccess?.invoke(it) },
@@ -44,26 +38,16 @@ enum class ItemCover(val ratio: Float) {
             contentDescription = contentDescription,
             modifier = modifier
                 .then(
-                    if (onClick != null && interactionSource != null) {
-                        Modifier
-                            .aspectRatio(ratio)
-                            .clip(shape)
-                            .bouncyPress(interactionSource = interactionSource)
-                            .clickable(
-                                interactionSource = interactionSource,
-                                indication = ripple(bounded = true),
-                                role = Role.Button,
-                                onClick = onClick,
-                            )
-                    } else {
-                        Modifier
-                            .aspectRatio(ratio)
-                            .clip(shape)
-                    },
+                    Modifier
+                        .aspectRatio(ratio)
+                        .clip(shape)
+                        .then(
+                            if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier,
+                        ),
                 ),
             contentScale = ContentScale.Crop,
         )
     }
 }
 
-private val CoverPlaceholderColor = DS.SemanticColor.coverPlaceholder
+private val CoverPlaceholderColor = Color(0x1F888888)

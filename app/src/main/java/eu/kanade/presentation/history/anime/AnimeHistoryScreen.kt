@@ -1,5 +1,6 @@
 ﻿package eu.kanade.presentation.history.anime
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -176,6 +177,10 @@ private fun AnimeHistoryScreenContent(
     var compactMode by rememberSaveable { mutableStateOf(false) }
     var searchActive by rememberSaveable { mutableStateOf(false) }
     var inlineSearchQuery by rememberSaveable { mutableStateOf("") }
+    BackHandler(enabled = searchActive) {
+        searchActive = false
+        inlineSearchQuery = ""
+    }
     val filteredHistory = remember(history, selectedFilter, inlineSearchQuery, sourceNameForId, hideCompleted) {
         val timeFiltered = filterHistoryByTimeRange(
             entries = history,

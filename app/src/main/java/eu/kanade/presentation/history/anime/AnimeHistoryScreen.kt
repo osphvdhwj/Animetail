@@ -187,11 +187,18 @@ private fun AnimeHistoryScreenContent(
     var compactMode by rememberSaveable { mutableStateOf(false) }
     var searchActive by rememberSaveable { mutableStateOf(false) }
     var inlineSearchQuery by rememberSaveable { mutableStateOf("") }
+    var selectedSourceId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val sourceOptions = remember(history, sourceNameForId) {
+        history.filterIsInstance<AnimeHistoryUiModel.Item>()
+            .map { it.item.coverData.sourceId to sourceNameForId(it.item.coverData.sourceId) }
+            .distinctBy { it.first }
+            .sortedBy { it.second.lowercase() }
+    }
     BackHandler(enabled = searchActive) {
         searchActive = false
         inlineSearchQuery = ""
     }
-    val filteredHistory = remember(history, selectedFilter, inlineSearchQuery, sourceNameForId, hideCompleted) {
+    val filteredHistory = remember(history, selectedFilter, inlineSearchQuery, sourceNameForId, hideCompleted, selectedSourceId) {
         val timeFiltered = filterHistoryByTimeRange(
             entries = history,
             filter = selectedFilter,
@@ -209,10 +216,23 @@ private fun AnimeHistoryScreenContent(
         } else {
             timeFiltered
         }
-        val query = inlineSearchQuery.trim()
-        if (query.isEmpty()) completionFiltered else buildList {
+        val sourceFiltered = if (selectedSourceId == null) completionFiltered else buildList {
             var pendingHeader: AnimeHistoryUiModel.Header? = null
             completionFiltered.forEach { entry ->
+                when (entry) {
+                    is AnimeHistoryUiModel.Header -> pendingHeader = entry
+                    is AnimeHistoryUiModel.Item -> if (entry.item.coverData.sourceId == selectedSourceId) {
+                        pendingHeader?.let(::add)
+                        pendingHeader = null
+                        add(entry)
+                    }
+                }
+            }
+        }
+        val query = inlineSearchQuery.trim()
+        if (query.isEmpty()) sourceFiltered else buildList {
+            var pendingHeader: AnimeHistoryUiModel.Header? = null
+            sourceFiltered.forEach { entry ->
                 when (entry) {
                     is AnimeHistoryUiModel.Header -> pendingHeader = entry
                     is AnimeHistoryUiModel.Item -> {
@@ -307,6 +327,9 @@ private fun AnimeHistoryScreenContent(
                     searchQuery = inlineSearchQuery,
                     onSearchActiveChange = { searchActive = it },
                     onSearchQueryChange = { inlineSearchQuery = it },
+                    sourceOptions = sourceOptions,
+                    selectedSourceId = selectedSourceId,
+                    onSelectSource = { selectedSourceId = it },
                 )
             }
         }

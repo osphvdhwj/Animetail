@@ -173,6 +173,9 @@ internal fun HistoryQuickFilterBar(
     searchQuery: String = "",
     onSearchActiveChange: (Boolean) -> Unit = {},
     onSearchQueryChange: (String) -> Unit = {},
+    sourceOptions: List<Pair<Long, String>> = emptyList(),
+    selectedSourceId: Long? = null,
+    onSelectSource: (Long?) -> Unit = {},
     hideCompleted: Boolean = false,
     onToggleHideCompleted: () -> Unit = {},
     relativeDates: Boolean = true,
@@ -352,6 +355,24 @@ internal fun HistoryQuickFilterBar(
                         leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                         onClick = { showHistoryMenu = false; onSearchActiveChange(true) },
                     )
+                    DropdownMenuItem(
+                        text = { Text("Filter by source") },
+                        enabled = false,
+                        onClick = {},
+                    )
+                    DropdownMenuItem(
+                        text = { Text("All sources") },
+                        leadingIcon = { Checkbox(checked = selectedSourceId == null, onCheckedChange = null) },
+                        onClick = { showHistoryMenu = false; onSelectSource(null) },
+                    )
+                    sourceOptions.forEach { (sourceId, sourceName) ->
+                        DropdownMenuItem(
+                            text = { Text(sourceName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            leadingIcon = { Checkbox(checked = selectedSourceId == sourceId, onCheckedChange = null) },
+                            onClick = { showHistoryMenu = false; onSelectSource(sourceId) },
+                        )
+                    }
+                    HorizontalDivider()
                     DropdownMenuItem(
                         text = { Text("Hide completed entries") },
                         leadingIcon = { Checkbox(checked = hideCompleted, onCheckedChange = null) },

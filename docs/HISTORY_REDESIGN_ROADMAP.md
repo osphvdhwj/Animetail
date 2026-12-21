@@ -19,6 +19,8 @@
 
 ## Feature backlog
 
+- **Per-source filter source implementation:** Anime and Manga History overflow menus now filter to All sources or a source represented in the loaded history. It composes with the existing time, completion, and text-search filters. Compile/runtime verification pending.
+
 - **Collapsed group capture follow-up:** capture immutable per-header keys to avoid lazy sticky-header lambdas reading a later group's mutable key. Source-level correction; runtime verification pending.
 
 - **Collapsible group follow-up:** correct active-group scope in both lazy-list builders and opt in to the Foundation combined-click API for date headers. Source-level correction; compile/runtime verification pending.
@@ -79,7 +81,7 @@
 
 ### G. Source filtering, accessibility, and performance
 
-- [ ] **Per-source filtering (additional idea):** allow narrowing history to a specific extension/source.
+- [ ] **Per-source filtering (additional idea):** source implementation added; compile/runtime verification pending. Filter by All sources or an extension represented in the loaded history.
 - [ ] **Accessible swipe alternatives (additional idea):** expose equivalent accessible actions and clear labels; preserve keyboard, TV, and remote-control alternatives where supported.
 - [ ] **Large-history performance (additional idea):** use lazy/paged grouping as appropriate; avoid loading or recomputing the entire history for every search keystroke.
 - [ ] **Time-spent data correctness (additional idea):** define how duration is estimated, handle missing duration data, and label estimates honestly rather than presenting them as exact.

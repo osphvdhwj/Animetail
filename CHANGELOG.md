@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Downloads Library: add the first domain/model foundation for downloaded titles, files, storage usage, privacy filtering, item progress, playback ordering, sorting, and media metadata. Focused unit tests are included; filesystem discovery, screens, and device verification are still pending.
+
 - Reader: add a setting to hide the auto-scroll/retry tools; auto-scroll stops while the control is hidden so it cannot continue without a visible stop action.
 
 - Player/Tracker: update remote tracker progress only once when an episode first crosses the watched threshold; switching to another episode re-arms completion without duplicate requests from later playback ticks.

@@ -227,6 +227,19 @@ private fun AnimeHistoryScreenContent(
     }
 
     val historyListState = rememberLazyListState()
+    var collapsedGroups by rememberSaveable { mutableStateOf(emptySet<String>()) }
+    val groupCounts = remember(filteredHistory) {
+        buildMap<String, Int> {
+            var activeGroup: String? = null
+            var activeGroupKey: String? = null
+            filteredHistory.forEach { entry ->
+                when (entry) {
+                    is AnimeHistoryUiModel.Header -> activeGroup = entry.date.toString()
+                    is AnimeHistoryUiModel.Item -> activeGroup?.let { key -> put(key, (get(key) ?: 0) + 1) }
+                }
+            }
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         if (selectionMode) {
@@ -321,18 +334,24 @@ private fun AnimeHistoryScreenContent(
         } else {
             filteredHistory.forEach { entry ->
                 when (entry) {
-                    is AnimeHistoryUiModel.Header -> stickyHeader(key = "history_date_${entry.date}") {
-                        androidx.compose.material3.Surface(
-                            color = MaterialTheme.colorScheme.surface,
-                        ) {
-                            HistoryDateHeader(
-                                text = historyGroupLabel(entry.date, entry.groupingMode, relativeDates),
-                                onClick = { onToggleSelectDate(entry.date) },
-                            )
+                    is AnimeHistoryUiModel.Header -> {
+                        activeGroupKey = entry.date.toString()
+                        stickyHeader(key = "history_date_${entry.date}") {
+                            val label = historyGroupLabel(entry.date, entry.groupingMode, relativeDates)
+                            val collapsed = activeGroupKey in collapsedGroups
+                            androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surface) {
+                                HistoryDateHeader(
+                                    text = if (collapsed) "$label · ${groupCounts[activeGroupKey] ?: 0} items" else label,
+                                    onClick = {
+                                        val key = entry.date.toString()
+                                        collapsedGroups = if (key in collapsedGroups) collapsedGroups - key else collapsedGroups + key
+                                    },
+                                )
+                            }
                         }
                     }
 
-                    is AnimeHistoryUiModel.Item -> item(key = "item_${entry.item.id}", contentType = "item") {
+                    is AnimeHistoryUiModel.Item -> if (activeGroupKey !in collapsedGroups) item(key = "item_${entry.item.id}", contentType = "item") {
                         val value = entry.item
                         AnimeHistoryItem(
                             modifier = Modifier.animateItem(),

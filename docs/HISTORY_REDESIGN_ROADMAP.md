@@ -19,6 +19,8 @@
 
 ## Feature backlog
 
+- **Collapsible groups source implementation:** Anime and Manga History headers toggle persisted collapse state; collapsed headers show the visible entry count. Compilation/runtime verification pending.
+
 ### A. Row interactions and selection
 
 - [ ] **Swipe actions:** swipe right to favorite/unfavorite; swipe left to delete. Remove per-row heart/trash buttons. Keep long-press selection.
@@ -48,7 +50,7 @@
 - [ ] **Group-by density:** overflow option for Day (current), Week, or Month. Week/Month merge consecutive dates into larger sections for faster navigation. Persist the choice.
 - [ ] **Date format toggle:** Relative (current default) or Absolute (e.g. 19/12/26). Persist the choice.
 - [x] **Scroll position restore (source implementation):** Anime and Manga History now use independent saveable lazy-list states, preserving the first visible item and offset when their tab composition is restored. Sticky date headers remain part of the same lazy list. Compile/runtime verification pending.
-- [ ] **Collapsible date sections:** tap a date header to collapse/expand its section. A collapsed header shows date and count (e.g. “Yesterday · 4 items”). Persist collapsed state.
+- [ ] **Collapsible date sections:** source implementation added; compile/runtime verification pending. Tap a date header to collapse/expand; collapsed headers show date and count.
 - [ ] **Swipe-to-reveal date timestamp:** swipe left on a date header to reveal relative → absolute date (e.g. “2 days ago → 19/12/26”). Do not persist the reveal state.
 
 ### D. Continue-watching and usage insights

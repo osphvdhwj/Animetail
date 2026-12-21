@@ -2,6 +2,10 @@ package eu.kanade.presentation.library.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Label
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.Shuffle
 import eu.kanade.presentation.components.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
@@ -12,11 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.Label
-import mihon.icons.materialsymbols.rounded.MoreVert
-import mihon.icons.materialsymbols.rounded.Refresh
-import mihon.icons.materialsymbols.rounded.Sync
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -38,20 +37,20 @@ internal fun LibraryOverflowMenu(
     Box {
         IconButton(onClick = { expanded = true }) {
             Icon(
-                imageVector = MaterialSymbols.Rounded.MoreVert,
+                imageVector = Icons.Outlined.MoreVert,
                 contentDescription = stringResource(MR.strings.action_menu_overflow_description),
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             LibraryOverflowMenuItem(
-                icon = MaterialSymbols.Rounded.Refresh,
+                icon = Icons.Outlined.Refresh,
                 title = stringResource(MR.strings.action_update_library),
                 summary = "Refresh every title in your library.",
                 onClick = close(onUpdateLibrary),
             )
             if (categoryName != null) {
                 LibraryOverflowMenuItem(
-                    icon = MaterialSymbols.AutoMirroredRounded.Label,
+                    icon = Icons.AutoMirrored.Filled.Label,
                     title = stringResource(MR.strings.action_update_category),
                     summary = "Refresh titles in $categoryName.",
                     onClick = close(onUpdateCategory),
@@ -59,7 +58,7 @@ internal fun LibraryOverflowMenu(
             }
             HorizontalDivider()
             LibraryOverflowMenuItem(
-                icon = MaterialSymbols.Rounded.Sync,
+                icon = Icons.Outlined.Sync,
                 title = stringResource(TLMR.strings.sync_library),
                 summary = "Synchronize your library and tracking data.",
                 onClick = close(onSyncLibrary),

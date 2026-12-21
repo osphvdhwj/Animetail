@@ -4,14 +4,18 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,6 +62,10 @@ fun AnimeHistoryScreen(
     onQuickRemove: ((AnimeHistoryWithRelations) -> Unit)? = null,
     onToggleFavorite: ((animeId: Long) -> Unit)? = null,
     onToggleSelect: ((historyId: Long) -> Unit)? = null,
+    onToggleAllSelection: () -> Unit = {},
+    onMarkSelected: () -> Unit = {},
+    onRemoveSelected: () -> Unit = {},
+    onClearSelection: () -> Unit = {},
     onCycleSortMode: () -> Unit = {},
     onSetSortMode: (Int) -> Unit = {},
     onToggleSelectDate: (LocalDate) -> Unit = {},
@@ -111,6 +119,10 @@ fun AnimeHistoryScreen(
                 onQuickRemove = onQuickRemove,
                 onToggleFavorite = onToggleFavorite?.let { handler -> { history -> handler(history.animeId) } },
                 onToggleSelect = onToggleSelect?.let { handler -> { history -> handler(history.id) } },
+                onToggleAllSelection = onToggleAllSelection,
+                onMarkSelected = onMarkSelected,
+                onRemoveSelected = onRemoveSelected,
+                onClearSelection = onClearSelection,
                 contentPadding = contentPadding + PaddingValues(top = DS.Spacing.xs, bottom = DS.navIslandBottomClearance),
                 onClickCover = { history -> onClickCover(history.animeId) },
                 onClickResume = { history -> onClickResume(history.animeId, history.episodeId) },
@@ -144,6 +156,10 @@ private fun AnimeHistoryScreenContent(
     onQuickRemove: ((AnimeHistoryWithRelations) -> Unit)?,
     onToggleFavorite: ((AnimeHistoryWithRelations) -> Unit)?,
     onToggleSelect: ((AnimeHistoryWithRelations) -> Unit)?,
+    onToggleAllSelection: () -> Unit,
+    onMarkSelected: () -> Unit,
+    onRemoveSelected: () -> Unit,
+    onClearSelection: () -> Unit,
 ) {
     var selectedFilter by rememberSaveable { mutableStateOf(HistoryTimeFilter.ALL) }
     var compactMode by rememberSaveable { mutableStateOf(false) }
@@ -157,20 +173,64 @@ private fun AnimeHistoryScreenContent(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        androidx.compose.material3.Surface(
-            color = MaterialTheme.colorScheme.surface,
-            shadowElevation = DS.elevationSubtle,
-        ) {
-            HistoryQuickFilterBar(
-            selectedFilter = selectedFilter,
-            onSelectFilter = { selectedFilter = it },
-            onClearAll = onClearAll,
-            sortMode = sortMode,
-            onCycleSortMode = onCycleSortMode,
-            onSelectSortMode = onSetSortMode,
-            compactMode = compactMode,
-            onToggleCompactMode = { compactMode = !compactMode },
-            )
+        if (selectionMode) {
+            androidx.compose.material3.Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shadowElevation = DS.elevationSubtle,
+            ) {
+                val selectedItems = history
+                    .filterIsInstance<AnimeHistoryUiModel.Item>()
+                    .map { it.item }
+                    .filter { it.id in selectedIds }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = DS.Spacing.sm, vertical = DS.Spacing.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "${selectedIds.size} selected",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(horizontal = DS.Spacing.xs),
+                    )
+                    TextButton(onClick = onToggleAllSelection) {
+                        Text(if (selectedIds.size == history.count { it is AnimeHistoryUiModel.Item }) "Deselect all" else "Select all")
+                    }
+                    TextButton(
+                        onClick = { onToggleFavorite?.let { toggle -> selectedItems.forEach(toggle) } },
+                        enabled = selectedItems.isNotEmpty() && onToggleFavorite != null,
+                    ) {
+                        Text("Toggle favorite")
+                    }
+                    TextButton(onClick = onMarkSelected, enabled = selectedItems.isNotEmpty()) {
+                        Text("$mark")
+                    }
+                    TextButton(onClick = onRemoveSelected, enabled = selectedItems.isNotEmpty()) {
+                        Text("Delete")
+                    }
+                    TextButton(onClick = onClearSelection) {
+                        Text("Done")
+                    }
+                }
+            }
+        } else {
+            androidx.compose.material3.Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shadowElevation = DS.elevationSubtle,
+            ) {
+                HistoryQuickFilterBar(
+                    selectedFilter = selectedFilter,
+                    onSelectFilter = { selectedFilter = it },
+                    onClearAll = onClearAll,
+                    sortMode = sortMode,
+                    onCycleSortMode = onCycleSortMode,
+                    onSelectSortMode = onSetSortMode,
+                    compactMode = compactMode,
+                    onToggleCompactMode = { compactMode = !compactMode },
+                )
+            }
         }
         FastScrollLazyColumn(
             modifier = Modifier.weight(1f),

@@ -475,35 +475,53 @@ private fun AniListProfilePage(
     entries: List<Pair<LocalTrackerEntry, ProviderTrackingState>>,
     actions: AniListActions,
 ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.md),
+    var profilePage by rememberSaveable { mutableStateOf("OVERVIEW") }
+    Column(
+        Modifier.fillMaxSize().padding(DS.Spacing.screenHorizontal),
         verticalArrangement = Arrangement.spacedBy(DS.Spacing.md),
     ) {
-        item {
-            Text("AniList profile", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            Text(
-                if (capability.loggedIn) "Connected account" else "No AniList account connected",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Button(onClick = actions.openTrackingSettings) {
-                Text(if (capability.loggedIn) "Manage account" else "Connect AniList")
-            }
+        if (profilePage != "OVERVIEW") {
+            TextButton(onClick = { profilePage = "OVERVIEW" }) { Text("‹ Profile") }
         }
-        if (capability.loggedIn) {
-            item { AniListStats(entries, actions.scoreFormat) }
-            item {
+        when (profilePage) {
+            "STATISTICS" -> {
+                Text("AniList statistics", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                if (capability.loggedIn) AniListStats(entries, actions.scoreFormat)
+                else Text("Connect AniList to calculate account statistics.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            "SETTINGS" -> {
+                Text("AniList settings", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                 Text(
-                    actions.lastSyncAt?.let {
-                        "Last sync · " + SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()).format(Date(it))
-                    } ?: "No successful sync recorded yet.",
-                    style = MaterialTheme.typography.bodySmall,
+                    "Authentication and account connection are managed by Animetail's secure Tracker account manager.",
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Button(onClick = actions.openTrackingSettings) { Text("Open Tracker settings") }
+                if (capability.loggedIn) {
+                    OutlinedButton(onClick = actions.refresh, enabled = !actions.isRefreshing) {
+                        Text(if (actions.isRefreshing) "Refreshing…" else "Refresh AniList data")
+                    }
+                }
+            }
+            else -> {
+                Text("AniList profile", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Text(
+                    if (capability.loggedIn) "Connected account" else "No AniList account connected",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(onClick = { profilePage = "STATISTICS" }) { Text("Statistics") }
+                TextButton(onClick = { profilePage = "SETTINGS" }) { Text("Settings") }
+                actions.lastSyncAt?.let {
+                    Text(
+                        "Last sync · " + SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()).format(Date(it)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 actions.syncError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                TextButton(onClick = actions.refresh, enabled = !actions.isRefreshing) {
-                    Text(if (actions.isRefreshing) "Refreshing…" else "Refresh AniList")
+                Button(onClick = actions.openTrackingSettings) {
+                    Text(if (capability.loggedIn) "Manage account" else "Connect AniList")
                 }
             }
         }

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Build logic: keep the upstream provider-based commit metadata extensions and remove the duplicate legacy commit-count/SHA extensions; retain the fork's build-time helper import.
 - Build configuration: restore upstream version aliases for AndroidX Window and Apollo dependencies so imported version-catalog entries resolve during Gradle configuration.
 - Upstream import follow-up: restore all 37 fork-side modify/delete decisions from the pre-import parent, including fork-deleted Discord integration files and fork-modified download, cache, cast, and navigation code.
 - Imported compatible upstream source changes through Animetail Preview r10106 (source commit 7bee7f1), retaining fork-side conflict resolutions and the fork's CI workflows.

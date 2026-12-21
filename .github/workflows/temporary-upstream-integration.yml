@@ -1,0 +1,53 @@
+name: Temporary upstream integration
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  merge-upstream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the isolated integration branch
+        uses: actions/checkout@v4
+        with:
+          ref: integration/animetail-preview-r10106
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Configure merge identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Fetch official Animetail source
+        run: |
+          git remote add official-animetail https://github.com/Animetailapp/Animetail.git
+          git fetch --no-tags official-animetail master
+          echo "Local integration base: $(git rev-parse HEAD)"
+          echo "Official Animetail source: $(git rev-parse official-animetail/master)"
+          echo "Merge base: $(git merge-base HEAD official-animetail/master)"
+
+      - name: Merge upstream without overwriting fork changes
+        shell: bash
+        run: |
+          set +e
+          git merge --no-ff --no-edit --no-commit official-animetail/master
+          merge_status=$?
+          set -e
+          if [ "$merge_status" -ne 0 ]; then
+            echo "::error::Upstream merge has conflicts. No branch update will be pushed."
+            git diff --name-only --diff-filter=U | tee upstream-merge-conflicts.txt
+            if [ ! -s upstream-merge-conflicts.txt ]; then
+              echo "Merge failed without unmerged paths; inspect the preceding Git output."
+            fi
+            git merge --abort || true
+            exit 1
+          fi
+          git commit -m "Merge official Animetail upstream through Preview r10106"
+
+      - name: Push merged history to the isolated integration branch
+        run: git push origin HEAD:refs/heads/integration/animetail-preview-r10106

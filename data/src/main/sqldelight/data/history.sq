@@ -73,3 +73,8 @@ WHERE chapter_id = :chapterId;
 getReadDuration:
 SELECT coalesce(sum(time_read), 0)
 FROM history;
+
+
+removeHistoryBefore:
+DELETE FROM history
+WHERE last_read > 0 AND last_read < :cutoff;

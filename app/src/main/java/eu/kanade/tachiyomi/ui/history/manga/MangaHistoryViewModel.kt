@@ -50,6 +50,7 @@ import tachiyomi.domain.entries.manga.interactor.GetDuplicateLibraryManga
 import tachiyomi.domain.entries.manga.interactor.GetManga
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.history.manga.interactor.GetMangaHistory
+import tachiyomi.domain.history.manga.interactor.CleanupMangaHistory
 import tachiyomi.domain.history.manga.interactor.GetNextChapters
 import tachiyomi.domain.history.manga.interactor.RemoveMangaHistory
 import tachiyomi.domain.history.manga.interactor.UpsertMangaHistory
@@ -76,6 +77,7 @@ class MangaHistoryViewModel(
     private val getCategories: GetMangaCategories,
     private val getDuplicateLibraryManga: GetDuplicateLibraryManga,
     private val getHistory: GetMangaHistory,
+    private val cleanupMangaHistory: CleanupMangaHistory,
     private val getManga: GetManga,
     private val getNextChapters: GetNextChapters,
     private val libraryPreferences: LibraryPreferences,
@@ -90,6 +92,13 @@ class MangaHistoryViewModel(
 ) : ViewModel() {
 
     val snackbarHostState: SnackbarHostState = SnackbarHostState()
+
+    init {
+        val retentionDays = uiPreferences.historyAutoCleanupDays.get()
+        if (retentionDays in setOf(30, 60, 90)) {
+            viewModelScope.launchIO { cleanupMangaHistory.await(retentionDays) }
+        }
+    }
 
     private val _events: Channel<Event> = Channel(Channel.UNLIMITED)
     val events: Flow<Event> = _events.receiveAsFlow()
@@ -142,11 +151,12 @@ class MangaHistoryViewModel(
             uiPreferences.historyRelativeDates.changes(),
             uiPreferences.historyGroupingMode.changes(),
             uiPreferences.historyTapResumes.changes(),
-        ) { hide, relative, grouping, tapResumes ->
-            Triple(hide, relative, grouping) to tapResumes
+            uiPreferences.historyAutoCleanupDays.changes(),
+        ) { hide, relative, grouping, tapResumes, cleanupDays ->
+            Triple(hide, relative, grouping) to (tapResumes to cleanupDays)
         },
         ),
-    ) { (triple, sortAndErr), selected, (swipeRight, swipeLeft), (displayPreferences, tapResumes) ->
+    ) { (triple, sortAndErr), selected, (swipeRight, swipeLeft), (displayPreferences, tapPreferences) ->
         val validIds = triple.second
             ?.mapNotNull { (it as? MangaHistoryUiModel.Item)?.item?.id }
             ?.toSet()
@@ -163,7 +173,8 @@ class MangaHistoryViewModel(
             hideCompleted = displayPreferences.first,
             relativeDates = displayPreferences.second,
             groupingMode = displayPreferences.third.coerceIn(0, 2),
-            tapResumes = tapResumes,
+            tapResumes = tapPreferences.first,
+            autoCleanupDays = tapPreferences.second,
         )
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
@@ -187,6 +198,12 @@ class MangaHistoryViewModel(
 
     fun setTapResumes(enabled: Boolean) {
         uiPreferences.historyTapResumes.set(enabled)
+    }
+
+    fun setAutoCleanupDays(days: Int) {
+        if (days !in setOf(0, 30, 60, 90)) return
+        uiPreferences.historyAutoCleanupDays.set(days)
+        if (days > 0) viewModelScope.launchIO { cleanupMangaHistory.await(days) }
     }
 
     fun setSortMode(mode: Int) {
@@ -577,6 +594,7 @@ class MangaHistoryViewModel(
         val relativeDates: Boolean = true,
         val groupingMode: Int = 0,
         val tapResumes: Boolean = false,
+        val autoCleanupDays: Int = 0,
     ) {
         val selectionMode: Boolean get() = selectedIds.isNotEmpty()
     }

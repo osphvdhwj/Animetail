@@ -43,6 +43,7 @@ import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.tachiyomi.ui.history.manga.MangaHistoryViewModel
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.LocalDate
+import java.util.Calendar
 import org.json.JSONArray
 import org.json.JSONObject
 import tachiyomi.domain.history.manga.model.MangaHistoryWithRelations
@@ -83,6 +84,7 @@ fun MangaHistoryScreen(
     onSetRelativeDates: (Boolean) -> Unit = {},
     onSetGroupingMode: (Int) -> Unit = {},
     onSetTapResumes: (Boolean) -> Unit = {},
+    onSetAutoCleanupDays: (Int) -> Unit = {},
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val list = state.list
@@ -144,6 +146,8 @@ fun MangaHistoryScreen(
                 onSetGroupingMode = onSetGroupingMode,
                 tapResumes = state.tapResumes,
                 onSetTapResumes = onSetTapResumes,
+                autoCleanupDays = state.autoCleanupDays,
+                onSetAutoCleanupDays = onSetAutoCleanupDays,
                 onExportJson = exportJson,
                 onExportCsv = exportCsv,
                 sortMode = state.sortMode,
@@ -187,6 +191,8 @@ private fun MangaHistoryScreenContent(
     onSetGroupingMode: (Int) -> Unit,
     tapResumes: Boolean,
     onSetTapResumes: (Boolean) -> Unit,
+    autoCleanupDays: Int,
+    onSetAutoCleanupDays: (Int) -> Unit,
     onExportJson: () -> Unit,
     onExportCsv: () -> Unit,
     sortMode: Int,
@@ -276,6 +282,19 @@ private fun MangaHistoryScreenContent(
         }
     }
 
+    val insightItems = history.filterIsInstance<MangaHistoryUiModel.Item>().map { it.item }
+    val nowMillis = System.currentTimeMillis()
+    val weekCutoff = nowMillis - 7L * 24 * 60 * 60 * 1000
+    val monthCutoff = Calendar.getInstance().apply {
+        set(Calendar.DAY_OF_MONTH, 1)
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+    val weeklyCount = insightItems.count { (it.readAt?.time ?: 0L) >= weekCutoff }
+    val monthlyItems = insightItems.filter { (it.readAt?.time ?: 0L) >= monthCutoff }
+    val monthlyDuration = monthlyItems.sumOf { it.readDuration.coerceAtLeast(0L) } / 60000L
     val historyListState = rememberLazyListState()
     var collapsedGroups by rememberSaveable { mutableStateOf(emptySet<String>()) }
     val groupCounts = remember(filteredHistory) {
@@ -355,6 +374,8 @@ private fun MangaHistoryScreenContent(
                     onSelectGroupingMode = onSetGroupingMode,
                     tapResumes = tapResumes,
                     onSetTapResumes = onSetTapResumes,
+                    cleanupDays = autoCleanupDays,
+                    onSetAutoCleanupDays = onSetAutoCleanupDays,
                     searchActive = searchActive,
                     searchQuery = inlineSearchQuery,
                     onSearchActiveChange = { searchActive = it },
@@ -372,6 +393,24 @@ private fun MangaHistoryScreenContent(
             state = historyListState,
             contentPadding = contentPadding,
         ) {
+        if (insightItems.isNotEmpty()) {
+            item(key = "history_usage_summary", contentType = "summary") {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.xs),
+                ) {
+                    Text(
+                        text = "This week · $weeklyCount manga titles with activity",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = "This month · ${monthlyItems.size} latest manga entries · $monthlyDuration m recorded duration (latest chapters only)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
         if (filteredHistory.isEmpty()) {
             item(key = "history_filter_empty", contentType = "empty") {
                 Box(

@@ -46,6 +46,10 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Added
+- Added opt-in 30/60/90-day History auto-cleanup for Anime and Manga. Enabling requires an explicit confirmation; cleanup runs when the corresponding History screen opens and only removes history rows older than the selected retention window.
+- Added compact, scroll-away weekly/monthly History activity summaries. These currently summarize the latest visible entry per title; Anime runtime is labelled as an estimate and Manga duration as the duration stored on the latest read chapter.
+
+### Added
 - Added a persisted Anime/Manga History row-tap preference: open entry details (default) or resume the latest episode/chapter. The explicit Resume action remains available in the row action sheet.
 
 ### History

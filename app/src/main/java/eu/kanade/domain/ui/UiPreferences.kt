@@ -121,6 +121,8 @@ class UiPreferences(
     /** 0 = day, 1 = week, 2 = month. */
     val historyGroupingMode: Preference<Int> = preferenceStore.getInt("history_grouping_mode", 0)
     val historyTapResumes: Preference<Boolean> = preferenceStore.getBoolean("history_tap_resumes", false)
+    /** 0 = disabled; supported retention windows are 30, 60, and 90 days. */
+    val historyAutoCleanupDays: Preference<Int> = preferenceStore.getInt("history_auto_cleanup_days", 0)
 
     val historySwipeGesturesEnabled: Preference<Boolean> = preferenceStore.getBoolean("history_swipe_gestures_enabled", false)
 

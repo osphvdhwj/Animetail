@@ -44,6 +44,8 @@ import androidx.compose.material.icons.outlined.ViewStream
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import eu.kanade.presentation.components.DropdownMenu
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -189,10 +191,13 @@ internal fun HistoryQuickFilterBar(
     onSelectGroupingMode: (Int) -> Unit = {},
     tapResumes: Boolean = false,
     onSetTapResumes: (Boolean) -> Unit = {},
+    cleanupDays: Int = 0,
+    onSetAutoCleanupDays: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
  ) {
     var showSortMenu by remember { mutableStateOf(false) }
     var showHistoryMenu by remember { mutableStateOf(false) }
+    var pendingCleanupDays by remember { mutableStateOf<Int?>(null) }
     val searchFocusRequester = remember { FocusRequester() }
     LaunchedEffect(searchActive) {
         if (searchActive) {
@@ -410,6 +415,18 @@ internal fun HistoryQuickFilterBar(
                         leadingIcon = { Checkbox(checked = tapResumes, onCheckedChange = null) },
                         onClick = { showHistoryMenu = false; onSetTapResumes(!tapResumes) },
                     )
+                    listOf(30, 60, 90).forEach { days ->
+                        DropdownMenuItem(
+                            text = { Text("Enable $days-day auto-cleanup") },
+                            leadingIcon = { Checkbox(checked = cleanupDays == days, onCheckedChange = null) },
+                            onClick = { showHistoryMenu = false; pendingCleanupDays = days },
+                        )
+                    }
+                    DropdownMenuItem(
+                        text = { Text("Disable auto-cleanup") },
+                        leadingIcon = { Checkbox(checked = cleanupDays == 0, onCheckedChange = null) },
+                        onClick = { showHistoryMenu = false; onSetAutoCleanupDays(0) },
+                    )
                     DropdownMenuItem(
                         text = { Text("Use relative dates") },
                         leadingIcon = { Checkbox(checked = relativeDates, onCheckedChange = null) },
@@ -437,6 +454,24 @@ internal fun HistoryQuickFilterBar(
                 }
             }
         }
+    }
+    pendingCleanupDays?.let { days ->
+        AlertDialog(
+            onDismissRequest = { pendingCleanupDays = null },
+            title = { Text("Enable automatic History cleanup?") },
+            text = {
+                Text("Anime and Manga History entries older than $days days will be permanently removed when their History screen opens. Downloaded files and Library entries are not deleted. This cannot be undone.")
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onSetAutoCleanupDays(days)
+                    pendingCleanupDays = null
+                }) { Text("Enable") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingCleanupDays = null }) { Text("Cancel") }
+            },
+        )
     }
 }
 

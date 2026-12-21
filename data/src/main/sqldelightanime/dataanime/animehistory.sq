@@ -74,3 +74,7 @@ DO UPDATE
 SET
     last_seen = :seenAt
 WHERE episode_id = :episodeId;
+
+removeHistoryBefore:
+DELETE FROM animehistory
+WHERE last_seen > 0 AND last_seen < :cutoff;

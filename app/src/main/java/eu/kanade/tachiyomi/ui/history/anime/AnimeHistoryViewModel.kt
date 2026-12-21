@@ -53,6 +53,7 @@ import eu.kanade.domain.items.episode.interactor.SetSeenStatus
 import tachiyomi.domain.entries.anime.interactor.GetDuplicateLibraryAnime
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.history.anime.interactor.GetAnimeHistory
+import tachiyomi.domain.history.anime.interactor.CleanupAnimeHistory
 import tachiyomi.domain.history.anime.interactor.GetNextEpisodes
 import tachiyomi.domain.history.anime.interactor.RemoveAnimeHistory
 import tachiyomi.domain.history.anime.interactor.UpsertAnimeHistory
@@ -78,6 +79,7 @@ class AnimeHistoryViewModel(
     private val getCategories: GetAnimeCategories,
     private val getDuplicateLibraryAnime: GetDuplicateLibraryAnime,
     private val getHistory: GetAnimeHistory,
+    private val cleanupAnimeHistory: CleanupAnimeHistory,
     private val getAnime: GetAnime,
     private val getNextEpisodes: GetNextEpisodes,
     private val libraryPreferences: LibraryPreferences,
@@ -92,6 +94,13 @@ class AnimeHistoryViewModel(
 ) : ViewModel() {
 
     val snackbarHostState: SnackbarHostState = SnackbarHostState()
+
+    init {
+        val retentionDays = uiPreferences.historyAutoCleanupDays.get()
+        if (retentionDays in setOf(30, 60, 90)) {
+            viewModelScope.launchIO { cleanupAnimeHistory.await(retentionDays) }
+        }
+    }
 
     private val _events: Channel<Event> = Channel(Channel.UNLIMITED)
     val events: Flow<Event> = _events.receiveAsFlow()
@@ -144,11 +153,12 @@ class AnimeHistoryViewModel(
             uiPreferences.historyRelativeDates.changes(),
             uiPreferences.historyGroupingMode.changes(),
             uiPreferences.historyTapResumes.changes(),
-        ) { hide, relative, grouping, tapResumes ->
-            Triple(hide, relative, grouping) to tapResumes
+            uiPreferences.historyAutoCleanupDays.changes(),
+        ) { hide, relative, grouping, tapResumes, cleanupDays ->
+            Triple(hide, relative, grouping) to (tapResumes to cleanupDays)
         },
         ),
-    ) { (triple, sortAndErr), selected, (swipeRight, swipeLeft), (displayPreferences, tapResumes) ->
+    ) { (triple, sortAndErr), selected, (swipeRight, swipeLeft), (displayPreferences, tapPreferences) ->
         val validIds = triple.second
             ?.mapNotNull { (it as? AnimeHistoryUiModel.Item)?.item?.id }
             ?.toSet()
@@ -165,7 +175,8 @@ class AnimeHistoryViewModel(
             hideCompleted = displayPreferences.first,
             relativeDates = displayPreferences.second,
             groupingMode = displayPreferences.third.coerceIn(0, 2),
-            tapResumes = tapResumes,
+            tapResumes = tapPreferences.first,
+            autoCleanupDays = tapPreferences.second,
         )
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
@@ -199,6 +210,12 @@ class AnimeHistoryViewModel(
 
     fun setTapResumes(enabled: Boolean) {
         uiPreferences.historyTapResumes.set(enabled)
+    }
+
+    fun setAutoCleanupDays(days: Int) {
+        if (days !in setOf(0, 30, 60, 90)) return
+        uiPreferences.historyAutoCleanupDays.set(days)
+        if (days > 0) viewModelScope.launchIO { cleanupAnimeHistory.await(days) }
     }
 
     fun setSortMode(mode: Int) {
@@ -581,6 +598,7 @@ class AnimeHistoryViewModel(
         val relativeDates: Boolean = true,
         val groupingMode: Int = 0,
         val tapResumes: Boolean = false,
+        val autoCleanupDays: Int = 0,
     ) {
         val selectionMode: Boolean get() = selectedIds.isNotEmpty()
     }

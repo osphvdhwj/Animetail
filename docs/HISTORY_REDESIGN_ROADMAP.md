@@ -130,6 +130,9 @@ Work sequentially. Keep each batch focused, update this file's checkboxes only f
 
 ## Execution log
 
+- **Automatic cleanup:** added a disabled-by-default 30/60/90-day retention preference, explicit confirmation in the History overflow menu, and SQL deletion scoped to timestamped History rows only. Cleanup runs when the Anime or Manga History screen opens; it does not delete episodes, chapters, downloads, Library entries, or media files. Build/device verification pending.
+- **Usage summary first pass:** added a compact weekly/monthly title-activity summary as a lazy-list item that scrolls away naturally. Current History queries expose the latest activity row per title, so these are deliberately labelled as title-level summaries, not total episode/chapter counts. Anime runtime is an estimate from latest episode metadata; Manga duration is the stored duration on the latest read chapter. Full date-range aggregate analytics remain pending.
+
 - **History tap behavior:** added a persisted `history_tap_resumes` preference, wired through both History ViewModels and the shared row component. Default is Details; Resume remains explicitly available in the row action sheet. Source-level review only; build/runtime verification pending.
 
 - **Date-header callback correction:** both Anime and Manga History date headers now pass their own `entry.date` to date selection. This fixes an invalid reference in the sticky-header callback. Source-level inspection only; compilation and runtime verification remain pending.

@@ -862,7 +862,7 @@ class TrackerLibraryCoordinator(
                     ProviderTrackingState(
                         trackerId = trackerId,
                         providerName = tracker.name,
-                        remoteId = confirmed.remote_id,
+                        remoteId = confirmed.remote_id.takeIf { it > 0L } ?: item.remoteId,
                         libraryId = confirmed.library_id,
                         trackingUrl = confirmed.tracking_url.ifBlank { item.trackingUrl },
                         status = confirmed.status.toString(),
@@ -918,7 +918,7 @@ class TrackerLibraryCoordinator(
                     ProviderTrackingState(
                         trackerId = trackerId,
                         providerName = tracker.name,
-                        remoteId = confirmed.remote_id,
+                        remoteId = confirmed.remote_id.takeIf { it > 0L } ?: item.remoteId,
                         libraryId = confirmed.library_id,
                         trackingUrl = confirmed.tracking_url.ifBlank { item.trackingUrl },
                         status = confirmed.status.toString(),

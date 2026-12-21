@@ -326,17 +326,24 @@ class MangaHistoryViewModel(
 
     fun toggleFavorite(mangaId: Long) {
         viewModelScope.launchIO {
-            val manga = getManga.await(mangaId) ?: return@launchIO
-            if (manga.favorite) {
-                updateManga.awaitUpdateFavorite(manga.id, false)
+            val $lower = get$kind.await($id) ?: return@launchIO
+            if ($lower.favorite) {
+                val result = $updater.awaitUpdateFavorite($lower.id, false)
+                if (result) _events.send(Event.FavoriteChanged($id = $lower.id, title = $lower.title, wasFavorite = true))
             } else {
-                val duplicate = getDuplicateLibraryManga.await(manga).getOrNull(0)
+                val duplicate = getDuplicateLibrary$kind.await($lower).getOrNull(0)
                 if (duplicate != null) {
-                    dialog.update { Dialog.DuplicateManga(manga, duplicate) }
+                    dialog.update { Dialog.Duplicate$kind($lower, duplicate) }
                     return@launchIO
                 }
-                addFavorite(manga)
+                addFavorite($lower)
             }
+        }
+    }
+
+    fun restoreFavorite($id: Long, favorite: Boolean) {
+        viewModelScope.launchIO {
+            $updater.awaitUpdateFavorite($id, favorite)
         }
     }
 
@@ -382,7 +389,9 @@ class MangaHistoryViewModel(
         if (manga.favorite) return
 
         viewModelScope.launchIO {
-            updateManga.awaitUpdateFavorite(manga.id, true)
+            val result = updateManga.awaitUpdateFavorite(manga.id, true)
+            if (!result) return@launchIO
+            _events.send(Event.FavoriteChanged(mangaId = manga.id, title = manga.title, wasFavorite = false))
         }
     }
 
@@ -417,6 +426,7 @@ class MangaHistoryViewModel(
                 defaultCategory != null -> {
                     val result = updateManga.awaitUpdateFavorite(manga.id, true)
                     if (!result) return@launchIO
+                    _events.send(Event.FavoriteChanged(mangaId = manga.id, title = manga.title, wasFavorite = false))
                     moveMangaToCategory(manga.id, defaultCategory)
                 }
 
@@ -424,6 +434,7 @@ class MangaHistoryViewModel(
                 defaultCategoryId == 0L || categories.isEmpty() -> {
                     val result = updateManga.awaitUpdateFavorite(manga.id, true)
                     if (!result) return@launchIO
+                    _events.send(Event.FavoriteChanged(mangaId = manga.id, title = manga.title, wasFavorite = false))
                     moveMangaToCategory(manga.id, null)
                 }
 
@@ -490,5 +501,6 @@ class MangaHistoryViewModel(
         data object InternalError : Event
         data object HistoryCleared : Event
         data class HistoryRemoved(val items: List<MangaHistoryWithRelations>) : Event
+        data class FavoriteChanged(val mangaId: Long, val title: String, val wasFavorite: Boolean) : Event
     }
 }

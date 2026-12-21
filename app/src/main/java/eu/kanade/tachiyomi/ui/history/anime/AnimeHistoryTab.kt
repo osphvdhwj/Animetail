@@ -201,6 +201,22 @@ fun Screen.animeHistoryTab(
 
                         is AnimeHistoryViewModel.Event.OpenEpisode -> openEpisode(context, e.episode)
 
+                        is AnimeHistoryViewModel.Event.FavoriteChanged -> {
+                            val message = if (e.wasFavorite) "Removed ${e.title} from Library" else "Added ${e.title} to Library"
+                            scope.launch {
+                                with(eu.kanade.presentation.util.DataLossToast) {
+                                    val result = snackbarHostState.showDataLossSnackbar(
+                                        message = message,
+                                        actionLabel = "Undo",
+                                        maxDurationMs = 4_000L,
+                                    )
+                                    if (result == SnackbarResult.ActionPerformed) {
+                                        viewModel.restoreFavorite(e.animeId, e.wasFavorite)
+                                    }
+                                }
+                            }
+                        }
+
                         is AnimeHistoryViewModel.Event.HistoryRemoved -> {
                             val message = if (e.items.size == 1) {
                                 "Removed ${e.items.first().title}"

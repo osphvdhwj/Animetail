@@ -193,6 +193,22 @@ fun Screen.mangaHistoryTab(
 
                         is MangaHistoryViewModel.Event.OpenChapter -> openChapter(context, e.chapter)
 
+                        is MangaHistoryViewModel.Event.FavoriteChanged -> {
+                            val message = if (e.wasFavorite) "Removed ${e.title} from Library" else "Added ${e.title} to Library"
+                            scope.launch {
+                                with(eu.kanade.presentation.util.DataLossToast) {
+                                    val result = snackbarHostState.showDataLossSnackbar(
+                                        message = message,
+                                        actionLabel = "Undo",
+                                        maxDurationMs = 4_000L,
+                                    )
+                                    if (result == SnackbarResult.ActionPerformed) {
+                                        viewModel.restoreFavorite(e.mangaId, e.wasFavorite)
+                                    }
+                                }
+                            }
+                        }
+
                         is MangaHistoryViewModel.Event.HistoryRemoved -> {
                             val message = if (e.items.size == 1) {
                                 "Removed ${e.items.first().title}"

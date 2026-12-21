@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -31,6 +33,8 @@ import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.ViewAgenda
@@ -142,6 +146,10 @@ internal fun HistoryQuickFilterBar(
     onSelectSortMode: (Int) -> Unit = {},
     compactMode: Boolean = false,
     onToggleCompactMode: () -> Unit = {},
+    searchActive: Boolean = false,
+    searchQuery: String = "",
+    onSearchActiveChange: (Boolean) -> Unit = {},
+    onSearchQueryChange: (String) -> Unit = {},
     modifier: Modifier = Modifier,
  ) {
     var showSortMenu by remember { mutableStateOf(false) }
@@ -152,6 +160,34 @@ internal fun HistoryQuickFilterBar(
         horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (searchActive) {
+            item(key = "history_inline_search") {
+                Row(
+                    modifier = Modifier.padding(vertical = DS.Spacing.xs)
+                        .background(MaterialTheme.colorScheme.surfaceContainerLow, DS.radiusSmall)
+                        .padding(horizontal = DS.Spacing.md, vertical = DS.Spacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Outlined.Search, contentDescription = "Search history", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(DS.Size.iconSmallPlus))
+                    BasicTextField(
+                        value = searchQuery,
+                        onValueChange = onSearchQueryChange,
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.labelLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                        decorationBox = { innerTextField ->
+                            Box {
+                                if (searchQuery.isEmpty()) Text("Title, episode, chapter or source", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+                                innerTextField()
+                            }
+                        },
+                        modifier = Modifier.padding(horizontal = DS.Spacing.sm).widthIn(min = 140.dp, max = 220.dp),
+                    )
+                    IconButton(onClick = { onSearchQueryChange(""); onSearchActiveChange(false) }) {
+                        Icon(Icons.Outlined.Close, contentDescription = "Close search")
+                    }
+                }
+            }
+        }
         items(HistoryTimeFilter.entries, key = { it.name }) { filter ->
             val selected = filter == selectedFilter
             Surface(
@@ -277,8 +313,9 @@ internal fun HistoryQuickFilterBar(
                     onDismissRequest = { showHistoryMenu = false },
                 ) {
                     DropdownMenuItem(
-                        text = { Text(stringResource(MR.strings.action_filter)) },
-                        onClick = { showHistoryMenu = false },
+                        text = { Text("Search history") },
+                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                        onClick = { showHistoryMenu = false; onSearchActiveChange(true) },
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(MR.strings.history_favorite_only)) },

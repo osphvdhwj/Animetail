@@ -72,6 +72,7 @@ fun MangaHistoryScreen(
     onRetry: () -> Unit = {},
     onClearAll: () -> Unit = {},
     searchQuery: String? = null,
+    sourceNameForId: (Long) -> String = { it.toString() },
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val list = state.list
@@ -107,6 +108,7 @@ fun MangaHistoryScreen(
         else -> {
             MangaHistoryScreenContent(
                 history = list,
+                sourceNameForId = sourceNameForId,
                 sortMode = state.sortMode,
                 selectedIds = state.selectedIds,
                 selectionMode = state.selectionMode,
@@ -139,6 +141,7 @@ fun MangaHistoryScreen(
 @OptIn(ExperimentalFoundationApi::class)
 private fun MangaHistoryScreenContent(
     history: List<MangaHistoryUiModel>,
+    sourceNameForId: (Long) -> String,
     sortMode: Int,
     selectedIds: Set<Long>,
     selectionMode: Boolean,
@@ -165,13 +168,30 @@ private fun MangaHistoryScreenContent(
 ) {
     var selectedFilter by rememberSaveable { mutableStateOf(HistoryTimeFilter.ALL) }
     var compactMode by rememberSaveable { mutableStateOf(false) }
-    val filteredHistory = remember(history, selectedFilter) {
-        filterHistoryByTimeRange(
+    var searchActive by rememberSaveable { mutableStateOf(false) }
+    var inlineSearchQuery by rememberSaveable { mutableStateOf("") }
+    val filteredHistory = remember(history, selectedFilter, inlineSearchQuery, sourceNameForId) {
+        val timeFiltered = filterHistoryByTimeRange(
             entries = history,
             filter = selectedFilter,
             headerDateOrNull = { (it as? MangaHistoryUiModel.Header)?.date },
             isFavoriteItem = { (it as? MangaHistoryUiModel.Item)?.item?.coverData?.isMangaFavorite == true },
         )
+        val query = inlineSearchQuery.trim()
+        if (query.isEmpty()) timeFiltered else buildList {
+            var pendingHeader: MangaHistoryUiModel.Header? = null
+            timeFiltered.forEach { entry ->
+                when (entry) {
+                    is MangaHistoryUiModel.Header -> pendingHeader = entry
+                    is MangaHistoryUiModel.Item -> {
+                        val item = entry.item
+                        val matches = item.title.contains(query, true) || item.chapterName.contains(query, true) ||
+                            sourceNameForId(item.coverData.sourceId).contains(query, true) || item.coverData.sourceId.toString().contains(query, true)
+                        if (matches) { pendingHeader?.let(::add); pendingHeader = null; add(entry) }
+                    }
+                }
+            }
+        }
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -231,6 +251,10 @@ private fun MangaHistoryScreenContent(
                     onSelectSortMode = onSetSortMode,
                     compactMode = compactMode,
                     onToggleCompactMode = { compactMode = !compactMode },
+                    searchActive = searchActive,
+                    searchQuery = inlineSearchQuery,
+                    onSearchActiveChange = { searchActive = it },
+                    onSearchQueryChange = { inlineSearchQuery = it },
                 )
             }
         }

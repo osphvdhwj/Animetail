@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- History: fix the collapsed-group rendering scope so the active date key is declared in the lazy-list builder, not the group-count calculation. Add explicit Foundation opt-in for the date header's combined click/long-click handling. Source-level correction; compilation remains unverified.
 - History: date headers now support a transient swipe-left reveal of the absolute date and swipe-right dismissal; tapping collapses/expands the group and long-press selects the date group. Source-level implementation; compile/runtime verification pending.
 - History: date headers now reveal the absolute date with a left swipe and hide it with a right swipe; the reveal is transient. Long-pressing a date header selects its group while tapping still collapses/expands it. Source-level implementation; compile/runtime verification pending.
 - History: add persisted collapsible Day/Week/Month groups to Anime and Manga History; collapsed headers show the number of visible entries. Source-level implementation; compile/runtime verification pending.

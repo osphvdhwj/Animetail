@@ -398,6 +398,7 @@ internal fun HistoryQuickFilterBar(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HistoryDateHeader(
     text: String,

@@ -230,7 +230,6 @@ private fun MangaHistoryScreenContent(
     val groupCounts = remember(filteredHistory) {
         buildMap<String, Int> {
             var activeGroup: String? = null
-            var activeGroupKey: String? = null
             filteredHistory.forEach { entry ->
                 when (entry) {
                     is MangaHistoryUiModel.Header -> activeGroup = entry.date.toString()
@@ -331,6 +330,7 @@ private fun MangaHistoryScreenContent(
                 }
             }
         } else {
+            var activeGroupKey: String? = null
             filteredHistory.forEach { entry ->
                 when (entry) {
                     is MangaHistoryUiModel.Header -> {

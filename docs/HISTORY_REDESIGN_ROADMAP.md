@@ -20,9 +20,9 @@
 
 - [ ] **Swipe actions:** swipe right to favorite/unfavorite; swipe left to delete. Remove per-row heart/trash buttons. Keep long-press selection.
 - [ ] **Undo delete:** show a snackbar with an **Undo** action for about 4 seconds after single or bulk deletion.
-- [ ] **Bulk selection mode:** long-press enters multi-select; show an action bar matching Library selection UI with Delete, Favorite, Mark watched/read, and Select all. Back exits selection mode.
+- [ ] **Bulk selection mode:** long-press enters multi-select; show an action bar matching Library selection UI with Delete, Favorite, Mark watched/read, and Select all. Back exits selection mode. Bulk favorite now uses one batched operation and one aggregate Undo event; verification is pending.
 - [ ] **Continue-watching pinned row:** pin a compact horizontal row of the last 3–5 in-progress entries above date sections; one-tap resume; hide when no in-progress entries exist.
-- [ ] **Library remove/favorite undo:** provide the same short Undo snackbar when removing an item from Library or changing its favorite state, wherever the underlying operation can be safely reversed.
+- [ ] **Library remove/favorite undo:** History swipe-to-Library has single-item Undo and bulk History favorite has aggregate Undo. Library-screen removal Undo remains deferred because its existing delete dialog can also delete downloaded media or local entries; a distinct non-destructive removal action is needed.
 
 ### B. Search and quick filters
 
@@ -64,6 +64,13 @@
 - [ ] **Accessible swipe alternatives (additional idea):** expose equivalent accessible actions and clear labels; preserve keyboard, TV, and remote-control alternatives where supported.
 - [ ] **Large-history performance (additional idea):** use lazy/paged grouping as appropriate; avoid loading or recomputing the entire history for every search keystroke.
 - [ ] **Time-spent data correctness (additional idea):** define how duration is estimated, handle missing duration data, and label estimates honestly rather than presenting them as exact.
+
+## Batch 2 implementation log
+
+- Added one batched Anime/Manga bulk favorite operation with a single aggregate Undo event, restoring each entry's exact previous favorite flag.
+- Bulk additions honor the configured default category; duplicate matches and entries requiring manual category selection are skipped rather than silently assigned to an unintended category.
+- Library-screen delete Undo is intentionally not attached to the destructive dialog path because it can remove downloaded media/local entries. A separate non-destructive remove-from-Library action is required first.
+- Verification status: source edits committed; no Gradle build, tests, device run, APK, or CI verification performed.
 
 ## Suggested implementation batches
 

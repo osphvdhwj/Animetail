@@ -28,7 +28,7 @@
 - [ ] **Swipe actions:** swipe right to favorite/unfavorite; swipe left to delete. Remove per-row heart/trash buttons. Keep long-press selection.
 - [ ] **Undo delete:** show a snackbar with an **Undo** action for about 4 seconds after single or bulk deletion.
 - [ ] **Bulk selection mode:** long-press enters multi-select; show an action bar matching Library selection UI with Delete, Favorite, Mark watched/read, and Select all. Back exits selection mode. Bulk favorite now uses one batched operation and one aggregate Undo event; verification is pending.
-- [ ] **Continue-watching pinned row:** pin a compact horizontal row of the last 3–5 in-progress entries above date sections; one-tap resume; hide when no in-progress entries exist.
+- [x] **Continue-watching pinned row:** intentionally discarded at the user's request. No separate pinned section; the standard History list remains newest-first.
 - [ ] **Library remove/favorite undo:** History swipe-to-Library has single-item Undo and bulk History favorite has aggregate Undo. Library-screen removal Undo remains deferred because its existing delete dialog can also delete downloaded media or local entries; a distinct non-destructive removal action is needed.
 
 ### B. Search and quick filters
@@ -55,12 +55,12 @@
 - [ ] **Collapsible date sections:** source implementation added; compile/runtime verification pending. Tap a date header to collapse/expand; collapsed headers show date and count.
 - [ ] **Swipe-to-reveal date timestamp:** source implementation added; compile/runtime verification pending. Swipe left reveals the absolute date; swipe right hides it. Reveal state is transient.
 
-### D. Continue-watching and usage insights
+### D. Usage insights
 
 - [ ] **This week stats chip:** between Older sections, show “X episodes · Y hours this week”, calculated from the last 7 days. Hide when data is missing.
 - [ ] **Time-spent summary header:** compact line below filter chips, e.g. “Total: 142 episodes · 38h this month”; collapse away while scrolling.
 - [ ] **Resume context (additional idea):** show the last watched episode/read chapter and a small progress indicator on each row.
-- [ ] **Smart continue-watching ordering (additional idea):** prioritize recently active items while excluding completed or unavailable entries.
+- [x] **Smart continue-watching ordering:** discarded together with the separate Continue Watching section; standard History ordering remains unchanged.
 
 ### E. Tap behavior
 
@@ -100,8 +100,7 @@ Work sequentially. Keep each batch focused, update this file's checkboxes only f
 3. **Batch 3 — Search and quick filtering:** overflow search, title/episode/source matching, No matches state, In progress and Completed chips, and Hide completed preference.
 4. **Batch 4 — Grouping and date presentation:** Day/Week/Month grouping, Relative/Absolute dates, collapsible sections, and timestamp reveal gesture.
 5. **Batch 5 — Scroll restoration:** save and restore each tab's scroll position and sticky date, including navigation away and process recreation where supported.
-6. **Batch 6 — Continue-watching row:** last 3–5 eligible in-progress items, one-tap resume, correct empty-state hiding, and ordering rules.
-7. **Batch 7 — Usage insights:** this-week stats chip, monthly time-spent summary, duration estimation rules, and graceful handling of missing data.
+6. **Batch 6 — Usage insights:** this-week stats chip, monthly time-spent summary, duration estimation rules, and graceful handling of missing data.
 8. **Batch 8 — Tap behavior:** persisted Details vs Resume preference, preserving the current Details default.
 9. **Batch 9 — Export:** JSON/CSV formats, SAF destination picker, schema/version marker, privacy review, and export error handling.
 10. **Batch 10 — Automatic cleanup:** opt-in 30/60/90-day retention, explicit confirmation, safe scheduling, and tests proving it stays disabled by default.

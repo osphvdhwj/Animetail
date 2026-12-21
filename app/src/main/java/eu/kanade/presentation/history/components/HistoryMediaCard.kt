@@ -289,7 +289,7 @@ internal fun HistoryQuickFilterBar(
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text(stringResource(MR.strings.action_remove_everything)) },
+                        text = { Text(stringResource(MR.strings.history_clear_all)) },
                         leadingIcon = { Icon(Icons.Outlined.DeleteOutline, contentDescription = null) },
                         onClick = {
                             showHistoryMenu = false

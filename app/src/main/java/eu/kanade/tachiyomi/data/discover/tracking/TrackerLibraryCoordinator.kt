@@ -42,7 +42,34 @@ data class TrackerProviderCapabilities(
     val supportsQueuedUpdates: Boolean,
     val loggedIn: Boolean,
     val limitation: String? = null,
+    val supportsCatalogSearch: Boolean = false,
+    val supportsCatalogAdd: Boolean = false,
 )
+
+/** Catalogue operations are enabled only for adapters with real search/add implementations. */
+internal data class TrackerCatalogSupport(
+    val supportsSearch: Boolean,
+    val supportsAdd: Boolean,
+)
+
+internal fun trackerCatalogSupport(trackerId: Long): TrackerCatalogSupport = when (trackerId) {
+    TrackerManager.MYANIMELIST,
+    TrackerManager.ANILIST,
+    TrackerManager.KITSU,
+    TrackerManager.SHIKIMORI,
+    TrackerManager.BANGUMI,
+    7L, // MangaUpdates
+    10L, // Hikka
+    TrackerManager.MANGABAKA,
+    TrackerManager.SIMKL,
+    200L, // TMDB
+        -> TrackerCatalogSupport(supportsSearch = true, supportsAdd = true)
+
+    TrackerManager.TRAKT ->
+        TrackerCatalogSupport(supportsSearch = true, supportsAdd = false)
+
+    else -> TrackerCatalogSupport(supportsSearch = false, supportsAdd = false)
+}
 
 /** Metadata returned by a provider's own catalogue search endpoint. */
 data class TrackerCatalogItem(
@@ -94,6 +121,7 @@ class TrackerLibraryCoordinator(
             val supportsAnime = tracker is AnimeTracker
             val supportsManga = tracker is MangaTracker
             val fullImport = tracker.id in setOf(TrackerManager.ANILIST, TrackerManager.MYANIMELIST, TrackerManager.KITSU, TrackerManager.SHIKIMORI, TrackerManager.BANGUMI, TrackerManager.SIMKL, TrackerManager.MANGABAKA, trackerManager.hikka.id)
+            val catalogSupport = trackerCatalogSupport(tracker.id)
             val limitation = when {
                 fullImport -> null
                 tracker.id == TrackerManager.TRAKT ->
@@ -111,6 +139,8 @@ class TrackerLibraryCoordinator(
                 supportsQueuedUpdates = fullImport || supportsAnime || supportsManga,
                 loggedIn = tracker.isLoggedIn,
                 limitation = limitation,
+                supportsCatalogSearch = catalogSupport.supportsSearch,
+                supportsCatalogAdd = catalogSupport.supportsAdd,
             )
         }
 
@@ -820,6 +850,9 @@ class TrackerLibraryCoordinator(
         require(item.title.isNotBlank()) { "This catalogue result has no title." }
         val tracker = trackerManager.get(trackerId)
             ?: throw IllegalArgumentException("The selected tracking provider is unavailable.")
+        check(trackerCatalogSupport(trackerId).supportsAdd) {
+            "Adding catalogue titles is not supported by this provider adapter."
+        }
         check(tracker.isLoggedIn) { "Connect ${tracker.name} before adding titles to its account." }
 
         val entry = if (isManga) {

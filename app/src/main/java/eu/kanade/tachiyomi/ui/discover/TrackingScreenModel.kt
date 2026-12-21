@@ -15,6 +15,7 @@ import eu.kanade.tachiyomi.data.discover.tracking.TrackerLibraryCoordinator
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerProviderCapabilities
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerSyncReport
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerCatalogItem
+import eu.kanade.tachiyomi.data.discover.tracking.trackerCatalogSupport
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.AnimeTracker
 import eu.kanade.tachiyomi.data.track.MangaTracker
@@ -335,6 +336,9 @@ class TrackingScreenModel(
     ): List<TrackerCatalogItem> {
         val normalizedQuery = query.trim()
         if (normalizedQuery.isBlank()) return emptyList()
+        check(trackerCatalogSupport(trackerId).supportsSearch) {
+            "Catalogue search is not exposed by this provider adapter."
+        }
         val tracker = trackerManager.get(trackerId)
             ?: throw IllegalArgumentException("The selected tracking provider is unavailable.")
 

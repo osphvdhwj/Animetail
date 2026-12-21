@@ -454,6 +454,25 @@ private fun MiniDiscover(
     var error by remember { mutableStateOf<String?>(null) }
     var addError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    if (!capability.supportsCatalogSearch) {
+        Column(
+            Modifier.fillMaxSize().padding(DS.Spacing.screenHorizontal),
+            verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+        ) {
+            Text("Discover ${spec.name}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Catalogue search is not exposed by this provider's current tracker adapter.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                "This page will stay limited to features the integration can actually perform.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        return
+    }
     val linkedIds = remember(linked, isManga) {
         linked.asSequence()
             .filter { it.first.mediaType.equals(if (isManga) "MANGA" else "ANIME", true) }
@@ -472,7 +491,7 @@ private fun MiniDiscover(
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
-                "Uses this provider's catalogue search API when its tracker adapter exposes one. No cross-provider fallback is used.",
+                "Searches this provider's own catalogue. No cross-provider fallback is used.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -587,6 +606,13 @@ private fun MiniDiscover(
                     ).joinToString(" · ")
                     if (metadata.isNotBlank()) Text(metadata, style = MaterialTheme.typography.bodySmall)
                     if (alreadyLinked) Text("This title is already linked to this provider account.", color = MaterialTheme.colorScheme.primary)
+                    if (!capability.supportsCatalogAdd && !alreadyLinked) {
+                        Text(
+                            "This adapter supports catalogue search but does not expose an account add action. Use Open provider instead.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     addError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                     if (!capability.loggedIn && !alreadyLinked) Text("Connect your ${spec.name} account before adding this title.", style = MaterialTheme.typography.bodySmall)
                 }
@@ -594,6 +620,7 @@ private fun MiniDiscover(
             confirmButton = {
                 when {
                     alreadyLinked -> TextButton(onClick = { selected = null }) { Text("In library") }
+                    !capability.supportsCatalogAdd -> Text("Add unavailable", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     !capability.loggedIn -> TextButton(onClick = actions.manage) { Text("Connect account") }
                     else -> Button(
                         onClick = {

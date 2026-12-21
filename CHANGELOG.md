@@ -1,6 +1,37 @@
 # Changelog
 
 ## Unreleased
+- History: expose accessible custom actions for Open details, Resume, Library membership, mark watched/read, and remove from history on each history row. These provide non-swipe alternatives for assistive-technology users while preserving the existing row click and long-press behavior. Source-level implementation; verification pending.
+- History: add JSON and CSV export for Anime and Manga history through Android's Storage Access Framework. Users choose the destination; JSON includes schema version and media type. Exported fields are limited to history IDs, title, episode/chapter details, source ID, timestamp, and completion state. Source-level implementation; compile/runtime verification pending.
+- History: add a session-only per-source filter to the Anime and Manga History overflow menu. It offers All sources and the sources present in the current history result, and composes with time, completion, and text-search filters. Source-level implementation; compile/runtime verification pending.
+- History: capture each date group's immutable key in its sticky-header content lambda so collapse state and counts remain associated with the correct section during lazy composition. Source-level correction; runtime verification pending.
+- History: fix the collapsed-group rendering scope so the active date key is declared in the lazy-list builder, not the group-count calculation. Add explicit Foundation opt-in for the date header's combined click/long-click handling. Source-level correction; compilation remains unverified.
+- History: date headers now support a transient swipe-left reveal of the absolute date and swipe-right dismissal; tapping collapses/expands the group and long-press selects the date group. Source-level implementation; compile/runtime verification pending.
+- History: date headers now reveal the absolute date with a left swipe and hide it with a right swipe; the reveal is transient. Long-pressing a date header selects its group while tapping still collapses/expands it. Source-level implementation; compile/runtime verification pending.
+- History: add persisted collapsible Day/Week/Month groups to Anime and Manga History; collapsed headers show the number of visible entries. Source-level implementation; compile/runtime verification pending.
+- History: repair missing Day/Week/Month grouping-state and setter parameters between the Anime/Manga screen wrappers and their content composables; the grouping menu is now wired through the screen boundary. Source-level fix; compile/runtime verification pending.
+- History: give Anime and Manga tabs independent saveable lazy-list states so scroll position and sticky-date context can be restored when returning to each tab. Source-level implementation; runtime verification pending.
+- History: fix the date-header selection callback in both Anime and Manga History so tapping a date selects the correct date group.
+- History: ensure inline search respects the Hide completed filter in both Anime and Manga tabs.
+- History: add a persisted Relative/Absolute date display toggle; absolute dates use dd/MM/yy formatting.
+- History: add a persisted Hide completed entries toggle for Anime/Manga history, based on the watched/read state of individual history entries.
+- History: add In progress and Completed quick filters based on the watched/read state of each history episode/chapter, alongside existing time and Library filters.
+- History: add inline session-only search from the History overflow menu; filter by Anime/Manga title, episode/chapter name, source name, or source ID, with the existing no-results state.
+- History: bulk favorite result snackbars now report skipped Anime/Manga entries and only show Undo when at least one change succeeded.
+- Library: add a separate non-destructive Remove from Library action for selected Anime/Manga, with a 4-second Undo. It changes only Library membership and leaves downloads, local files, entry metadata, and history untouched.
+- History: bulk favorite results now report skipped Anime/Manga entries (duplicates, missing entries, failed updates, or manual category selection required); Undo appears only when at least one change succeeded.
+- History: bulk Anime/Manga favorite changes now run as one operation and show one aggregate Undo action restoring each item's previous Library membership. Duplicate matches and entries requiring manual category selection are skipped.
+- History: show a 4-second Undo snackbar when a swipe changes an entry's Library membership; restore its previous favorite state when Undo is selected.
+- History: add a Library-style bulk-selection action bar for Anime and Manga with select all, favorite toggle, mark watched/read, bulk delete, selected count, and Done/clear-selection action.
+- History: replace per-row favorite/delete buttons with swipe-right favorite and swipe-left delete; keep long-press selection and shorten the existing Undo snackbar to 4 seconds.
+- Navigation: show every label when bottom-bar labels are enabled, retain only the selected label when disabled, and keep Icons Only strictly icon-only.
+- Navigation: keep standard and floating bars on the same appearance-aware navigation surface so blur follows the enabled/disabled preference and rounded surfaces clip their backgrounds.
+- Navigation: apply the standard bar's rounded top shape to the Material surface itself as well as its appearance layer, preventing rectangular surface bleed at the corners.
+- Menus: route app-bar and Library overflow items through the shared Animetail dropdown-item component.
+- Sorting: standardize local-media sort choices on the shared checked menu-item presentation while retaining all existing sort orders.
+- Standardize app-bar overflow menus and shared dropdown sizing/item presentation to match original Animetail; preserve existing menu actions and custom workflows.
+- Route the Library overflow menu through the shared Animetail-style dropdown component.
+- Restore the original Animetail three-dot overflow menu presentation on Anime and Manga detail screens while preserving all Aniyomi Plus actions.
 
 ### Added
 
@@ -34,28 +65,6 @@
 - UI: formalize original Animetail as the single app-wide design language; Tracker provider workspaces now consume shared Animetail spacing, shape, and semantic surface tokens instead of defining a separate visual system. This is a progressive migration, not a claim that every legacy screen has already been converted.
 - Tracker provider workspaces: replace oversized tinted headers and filter chips with compact provider identity, live connection/sync metadata, and a native horizontally scrollable section tab bar while preserving each provider's existing sections and backend actions.
 - Tracker: replace the filter-chip page switcher with a native scrollable section tab bar and refine the Overview into a compact dashboard for local library totals, connected services, offline-first sync status, conflicts, and import actions.
-- History: give Anime and Manga tabs independent saveable lazy-list states so scroll position and sticky-date context can be restored when returning to each tab. Source-level implementation; runtime verification pending.
-- History: fix the date-header selection callback in both Anime and Manga History so tapping a date selects the correct date group.
-- History: ensure inline search respects the Hide completed filter in both Anime and Manga tabs.
-- History: add a persisted Relative/Absolute date display toggle; absolute dates use dd/MM/yy formatting.
-- History: add a persisted Hide completed entries toggle for Anime/Manga history, based on the watched/read state of individual history entries.
-- History: add In progress and Completed quick filters based on the watched/read state of each history episode/chapter, alongside existing time and Library filters.
-- History: add inline session-only search from the History overflow menu; filter by Anime/Manga title, episode/chapter name, source name, or source ID, with the existing no-results state.
-- History: bulk favorite result snackbars now report skipped Anime/Manga entries and only show Undo when at least one change succeeded.
-- Library: add a separate non-destructive Remove from Library action for selected Anime/Manga, with a 4-second Undo. It changes only Library membership and leaves downloads, local files, entry metadata, and history untouched.
-- History: bulk favorite results now report skipped Anime/Manga entries (duplicates, missing entries, failed updates, or manual category selection required); Undo appears only when at least one change succeeded.
-- History: bulk Anime/Manga favorite changes now run as one operation and show one aggregate Undo action restoring each item's previous Library membership. Duplicate matches and entries requiring manual category selection are skipped.
-- History: show a 4-second Undo snackbar when a swipe changes an entry's Library membership; restore its previous favorite state when Undo is selected.
-- History: add a Library-style bulk-selection action bar for Anime and Manga with select all, favorite toggle, mark watched/read, bulk delete, selected count, and Done/clear-selection action.
-- History: replace per-row favorite/delete buttons with swipe-right favorite and swipe-left delete; keep long-press selection and shorten the existing Undo snackbar to 4 seconds.
-- Navigation: show every label when bottom-bar labels are enabled, retain only the selected label when disabled, and keep Icons Only strictly icon-only.
-- Navigation: keep standard and floating bars on the same appearance-aware navigation surface so blur follows the enabled/disabled preference and rounded surfaces clip their backgrounds.
-- Navigation: apply the standard bar's rounded top shape to the Material surface itself as well as its appearance layer, preventing rectangular surface bleed at the corners.
-- Menus: route app-bar and Library overflow items through the shared Animetail dropdown-item component.
-- Sorting: standardize local-media sort choices on the shared checked menu-item presentation while retaining all existing sort orders.
-- Standardize app-bar overflow menus and shared dropdown sizing/item presentation to match original Animetail; preserve existing menu actions and custom workflows.
-- Route the Library overflow menu through the shared Animetail-style dropdown component.
-- Restore the original Animetail three-dot overflow menu presentation on Anime and Manga detail screens while preserving all Aniyomi Plus actions.
 
 All notable changes to this project will be documented in this file.
 

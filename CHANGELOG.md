@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- History: add a persisted Hide completed entries toggle for Anime/Manga history, based on the watched/read state of individual history entries.
 - History: add In progress and Completed quick filters based on the watched/read state of each history episode/chapter, alongside existing time and Library filters.
 - History: add inline session-only search from the History overflow menu; filter by Anime/Manga title, episode/chapter name, source name, or source ID, with the existing no-results state.
 - History: bulk favorite result snackbars now report skipped Anime/Manga entries and only show Undo when at least one change succeeded.

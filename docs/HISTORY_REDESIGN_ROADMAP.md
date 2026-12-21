@@ -26,6 +26,8 @@
 
 ### B. Search and quick filters
 
+- Added a persisted **Hide completed entries** overflow toggle for both Anime and Manga History. It hides individual episodes/chapters marked watched/read; it does not hide an entire series based on series completion metadata. Source-level verification only; compile/runtime verification pending.
+
 - Batch 3 source implementation: added **In progress** and **Completed** quick filters alongside the existing time and Library filters. These classify individual history entries by whether the episode/chapter itself is marked watched/read; they do not claim that the entire series is finished. Source-level verification only; compile/runtime verification pending.
 
 - Batch 3 source implementation: added an overflow Search history action and an inline, session-only field. It filters Anime/Manga history by title, episode/chapter name, source display name, or source ID. Existing filtered-empty state displays “No results found”. Source-level verification only; compile/runtime verification pending.

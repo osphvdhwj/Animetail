@@ -182,9 +182,11 @@ class MangaHistoryViewModel(
         ) { hide, relative, grouping, tapResumes, cleanupDays ->
             Triple(hide, relative, grouping) to (tapResumes to cleanupDays)
         },
-        recentlyDeletedHistory,
-        combine(weeklyUsageStats, monthlyUsageStats) { weekly, monthly -> weekly to monthly },
-    ) { (triple, sortAndErr), selected, (swipeRight, swipeLeft), (displayPreferences, tapPreferences), deletedItems, usageStats ->
+        combine(
+            recentlyDeletedHistory,
+            combine(weeklyUsageStats, monthlyUsageStats) { weekly, monthly -> weekly to monthly },
+        ) { deleted, stats -> deleted to stats },
+    ) { (triple, sortAndErr), selected, (swipeRight, swipeLeft), (displayPreferences, tapPreferences), deletedAndUsage ->
         val validIds = triple.second
             ?.mapNotNull { (it as? MangaHistoryUiModel.Item)?.item?.id }
             ?.toSet()
@@ -203,9 +205,9 @@ class MangaHistoryViewModel(
             groupingMode = displayPreferences.third.coerceIn(0, 2),
             tapResumes = tapPreferences.first,
             autoCleanupDays = tapPreferences.second,
-            recentlyDeleted = deletedItems,
-            weeklyUsageStats = usageStats.first,
-            monthlyUsageStats = usageStats.second,
+            recentlyDeleted = deletedAndUsage.first,
+            weeklyUsageStats = deletedAndUsage.second.first,
+            monthlyUsageStats = deletedAndUsage.second.second,
         )
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())

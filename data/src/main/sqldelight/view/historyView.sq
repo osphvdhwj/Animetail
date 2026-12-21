@@ -56,6 +56,7 @@ AND (
     lower(historyView.title) LIKE ('%' || :query || '%')
     OR lower(chapters.name) LIKE ('%' || :query || '%')
     OR CAST(historyView.chapterNumber AS TEXT) LIKE ('%' || :query || '%')
+    OR CAST(historyView.source AS TEXT) LIKE ('%' || :query || '%')
 )
 ORDER BY historyView.readAt DESC;
 

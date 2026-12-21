@@ -92,27 +92,65 @@ private fun TrackerProductHeader(
     onAccounts: () -> Unit,
     onPageSelected: (TrackerDestination) -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.sm)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Column(Modifier.weight(1f)) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.sm),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxxs),
+            ) {
                 Text(
-                    if (providerName == null) "TRACKER" else providerName.uppercase(),
+                    if (providerName == null) "TRACKER" else "TRACKING SERVICE",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
                 )
-                Text(providerName ?: page.label, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(
+                    providerName ?: page.label,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                )
+                Text(
+                    if (providerName == null) {
+                        "Your library and services, together."
+                    } else {
+                        "Your $providerName workspace"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
             }
-            OutlinedButton(onClick = onAccounts) {
+            TextButton(onClick = onAccounts) {
                 Text(if (providerName != null) "Services" else "Accounts")
             }
         }
         if (providerName == null) {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                TrackerDestination.entries.forEach { destination ->
-                    FilterChip(
+            val destinations = TrackerDestination.entries
+            ScrollableTabRow(
+                selectedTabIndex = destinations.indexOf(page).coerceAtLeast(0),
+                modifier = Modifier.fillMaxWidth(),
+                edgePadding = DS.Spacing.screenHorizontal,
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                divider = {},
+            ) {
+                destinations.forEach { destination ->
+                    Tab(
                         selected = page == destination,
                         onClick = { onPageSelected(destination) },
-                        label = { Text(destination.label) },
+                        text = {
+                            Text(
+                                destination.label,
+                                maxLines = 1,
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                        },
                     )
                 }
             }

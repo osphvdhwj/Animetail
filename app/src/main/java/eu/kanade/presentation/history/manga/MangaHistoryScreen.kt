@@ -1,6 +1,8 @@
 package eu.kanade.presentation.history.manga
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
@@ -40,6 +43,8 @@ import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.tachiyomi.ui.history.manga.MangaHistoryViewModel
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.LocalDate
+import org.json.JSONArray
+import org.json.JSONObject
 import tachiyomi.domain.history.manga.model.MangaHistoryWithRelations
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
@@ -80,6 +85,23 @@ fun MangaHistoryScreen(
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val list = state.list
+    val context = LocalContext.current
+    var pendingJson by remember { mutableStateOf("") }
+    var pendingCsv by remember { mutableStateOf("") }
+    val jsonExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(pendingJson) }
+    }
+    val csvExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(pendingCsv) }
+    }
+    val exportJson = {
+        pendingJson = buildMangaHistoryJson(list.orEmpty())
+        jsonExportLauncher.launch("manga-history.json")
+    }
+    val exportCsv = {
+        pendingCsv = buildMangaHistoryCsv(list.orEmpty())
+        csvExportLauncher.launch("manga-history.csv")
+    }
     when {
         state.hasError -> {
             EmptyScreen(
@@ -119,6 +141,8 @@ fun MangaHistoryScreen(
                 onSetRelativeDates = onSetRelativeDates,
                 groupingMode = state.groupingMode,
                 onSetGroupingMode = onSetGroupingMode,
+                onExportJson = exportJson,
+                onExportCsv = exportCsv,
                 sortMode = state.sortMode,
                 selectedIds = state.selectedIds,
                 selectionMode = state.selectionMode,
@@ -158,6 +182,8 @@ private fun MangaHistoryScreenContent(
     onSetRelativeDates: (Boolean) -> Unit,
     groupingMode: Int,
     onSetGroupingMode: (Int) -> Unit,
+    onExportJson: () -> Unit,
+    onExportCsv: () -> Unit,
     sortMode: Int,
     selectedIds: Set<Long>,
     selectionMode: Boolean,
@@ -329,6 +355,8 @@ private fun MangaHistoryScreenContent(
                     sourceOptions = sourceOptions,
                     selectedSourceId = selectedSourceId,
                     onSelectSource = { selectedSourceId = it },
+                    onExportJson = onExportJson,
+                    onExportCsv = onExportCsv,
                 )
             }
         }
@@ -431,3 +459,37 @@ internal fun HistoryScreenPreviews(
         )
     }
 }
+
+private fun buildMangaHistoryJson(entries: List<MangaHistoryUiModel>): String {
+    val items = JSONArray()
+    entries.filterIsInstance<MangaHistoryUiModel.Item>().forEach { row ->
+        val item = row.item
+        items.put(
+            JSONObject()
+                .put("id", item.id)
+                .put("mangaId", item.mangaId)
+                .put("chapterId", item.chapterId)
+                .put("title", item.title)
+                .put("chapterNumber", item.chapterNumber)
+                .put("chapterName", item.chapterName)
+                .put("sourceId", item.coverData.sourceId)
+                .put("timestamp", item.readAt?.time ?: 0L)
+                .put("completed", item.isRead),
+        )
+    }
+    return JSONObject().put("version", 1).put("mediaType", "manga").put("items", items).toString(2)
+}
+
+private fun buildMangaHistoryCsv(entries: List<MangaHistoryUiModel>): String = buildString {
+    appendLine("id,mangaId,title,chapterId,chapterNumber,chapterName,sourceId,timestamp,completed")
+    entries.filterIsInstance<MangaHistoryUiModel.Item>().forEach { row ->
+        val item = row.item
+        append(item.id).append(',').append(item.mangaId).append(',')
+        append(item.title.toHistoryCsvField()).append(',').append(item.chapterId).append(',')
+        append(item.chapterNumber).append(',').append(item.chapterName.toHistoryCsvField()).append(',')
+        append(item.coverData.sourceId).append(',').append(item.readAt?.time ?: 0L).append(',')
+        appendLine(item.isRead)
+    }
+}
+
+private fun String.toHistoryCsvField(): String = "\"" + replace("\"", "\"\"") + "\""

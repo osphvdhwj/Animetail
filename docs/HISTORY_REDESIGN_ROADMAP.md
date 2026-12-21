@@ -19,6 +19,8 @@
 
 ## Feature backlog
 
+- **History export source implementation:** JSON and CSV actions use Android SAF Create Document pickers. Export schema is limited to history IDs, title, episode/chapter details, source ID, timestamp, and completion state; JSON includes schema version 1 and media type. Compile/runtime verification pending.
+
 - **Per-source filter source implementation:** Anime and Manga History overflow menus now filter to All sources or a source represented in the loaded history. It composes with the existing time, completion, and text-search filters. Compile/runtime verification pending.
 
 - **Collapsed group capture follow-up:** capture immutable per-header keys to avoid lazy sticky-header lambdas reading a later group's mutable key. Source-level correction; runtime verification pending.
@@ -75,7 +77,7 @@
 ### F. Cleanup, export, and recovery
 
 - [ ] **Auto-cleanup older than N days:** optional automatic deletion of history older than 30/60/90 days. Disabled by default; require confirmation when enabling.
-- [ ] **History export:** one-shot JSON/CSV export through Android SAF to a user-chosen destination. No preference or state needs to persist after export.
+- [ ] **History export:** source implementation added; compile/runtime verification pending. One-shot JSON/CSV export through Android SAF to a user-chosen destination.
 - [ ] **Recently deleted recovery (additional idea):** consider a short-retention recovery area if it can be implemented safely without duplicating the database or creating conflicting history records.
 - [ ] **Export privacy and versioning (additional idea):** export only fields needed for backup and include an explicit schema/version marker.
 

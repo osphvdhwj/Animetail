@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- History: add JSON and CSV export for Anime and Manga history through Android's Storage Access Framework. Users choose the destination; JSON includes schema version and media type. Exported fields are limited to history IDs, title, episode/chapter details, source ID, timestamp, and completion state. Source-level implementation; compile/runtime verification pending.
 - History: add a session-only per-source filter to the Anime and Manga History overflow menu. It offers All sources and the sources present in the current history result, and composes with time, completion, and text-search filters. Source-level implementation; compile/runtime verification pending.
 - History: capture each date group's immutable key in its sticky-header content lambda so collapse state and counts remain associated with the correct section during lazy composition. Source-level correction; runtime verification pending.
 - History: fix the collapsed-group rendering scope so the active date key is declared in the lazy-list builder, not the group-count calculation. Add explicit Foundation opt-in for the date header's combined click/long-click handling. Source-level correction; compilation remains unverified.

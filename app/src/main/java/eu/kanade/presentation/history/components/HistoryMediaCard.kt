@@ -176,6 +176,8 @@ internal fun HistoryQuickFilterBar(
     sourceOptions: List<Pair<Long, String>> = emptyList(),
     selectedSourceId: Long? = null,
     onSelectSource: (Long?) -> Unit = {},
+    onExportJson: () -> Unit = {},
+    onExportCsv: () -> Unit = {},
     hideCompleted: Boolean = false,
     onToggleHideCompleted: () -> Unit = {},
     relativeDates: Boolean = true,
@@ -355,6 +357,15 @@ internal fun HistoryQuickFilterBar(
                         leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                         onClick = { showHistoryMenu = false; onSearchActiveChange(true) },
                     )
+                    DropdownMenuItem(
+                        text = { Text("Export JSON") },
+                        onClick = { showHistoryMenu = false; onExportJson() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Export CSV") },
+                        onClick = { showHistoryMenu = false; onExportCsv() },
+                    )
+                    HorizontalDivider()
                     DropdownMenuItem(
                         text = { Text("Filter by source") },
                         enabled = false,

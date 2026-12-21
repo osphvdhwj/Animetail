@@ -1,6 +1,8 @@
 package eu.kanade.presentation.history.anime
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
@@ -40,6 +43,8 @@ import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.tachiyomi.ui.history.anime.AnimeHistoryViewModel
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.LocalDate
+import org.json.JSONArray
+import org.json.JSONObject
 import tachiyomi.domain.history.anime.model.AnimeHistoryWithRelations
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
@@ -81,6 +86,23 @@ fun AnimeHistoryScreen(
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val list = state.list
+    val context = LocalContext.current
+    var pendingJson by remember { mutableStateOf("") }
+    var pendingCsv by remember { mutableStateOf("") }
+    val jsonExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(pendingJson) }
+    }
+    val csvExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(pendingCsv) }
+    }
+    val exportJson = {
+        pendingJson = buildAnimeHistoryJson(list.orEmpty())
+        jsonExportLauncher.launch("anime-history.json")
+    }
+    val exportCsv = {
+        pendingCsv = buildAnimeHistoryCsv(list.orEmpty())
+        csvExportLauncher.launch("anime-history.csv")
+    }
     when {
         state.hasError -> {
             EmptyScreen(
@@ -120,6 +142,8 @@ fun AnimeHistoryScreen(
                 onSetRelativeDates = onSetRelativeDates,
                 groupingMode = state.groupingMode,
                 onSetGroupingMode = onSetGroupingMode,
+                onExportJson = exportJson,
+                onExportCsv = exportCsv,
                 sortMode = state.sortMode,
                 selectedIds = state.selectedIds,
                 selectionMode = state.selectionMode,
@@ -159,6 +183,8 @@ private fun AnimeHistoryScreenContent(
     onSetRelativeDates: (Boolean) -> Unit,
     groupingMode: Int,
     onSetGroupingMode: (Int) -> Unit,
+    onExportJson: () -> Unit,
+    onExportCsv: () -> Unit,
     sortMode: Int,
     selectedIds: Set<Long>,
     selectionMode: Boolean,
@@ -330,6 +356,8 @@ private fun AnimeHistoryScreenContent(
                     sourceOptions = sourceOptions,
                     selectedSourceId = selectedSourceId,
                     onSelectSource = { selectedSourceId = it },
+                    onExportJson = onExportJson,
+                    onExportCsv = onExportCsv,
                 )
             }
         }
@@ -433,3 +461,37 @@ internal fun HistoryScreenPreviews(
         )
     }
 }
+
+private fun buildAnimeHistoryJson(entries: List<AnimeHistoryUiModel>): String {
+    val items = JSONArray()
+    entries.filterIsInstance<AnimeHistoryUiModel.Item>().forEach { row ->
+        val item = row.item
+        items.put(
+            JSONObject()
+                .put("id", item.id)
+                .put("animeId", item.animeId)
+                .put("episodeId", item.episodeId)
+                .put("title", item.title)
+                .put("episodeNumber", item.episodeNumber)
+                .put("episodeName", item.episodeName)
+                .put("sourceId", item.coverData.sourceId)
+                .put("timestamp", item.seenAt?.time ?: 0L)
+                .put("completed", item.seen),
+        )
+    }
+    return JSONObject().put("version", 1).put("mediaType", "anime").put("items", items).toString(2)
+}
+
+private fun buildAnimeHistoryCsv(entries: List<AnimeHistoryUiModel>): String = buildString {
+    appendLine("id,animeId,title,episodeId,episodeNumber,episodeName,sourceId,timestamp,completed")
+    entries.filterIsInstance<AnimeHistoryUiModel.Item>().forEach { row ->
+        val item = row.item
+        append(item.id).append(',').append(item.animeId).append(',')
+        append(item.title.toHistoryCsvField()).append(',').append(item.episodeId).append(',')
+        append(item.episodeNumber).append(',').append(item.episodeName.toHistoryCsvField()).append(',')
+        append(item.coverData.sourceId).append(',').append(item.seenAt?.time ?: 0L).append(',')
+        appendLine(item.seen)
+    }
+}
+
+private fun String.toHistoryCsvField(): String = "\"" + replace("\"", "\"\"") + "\""

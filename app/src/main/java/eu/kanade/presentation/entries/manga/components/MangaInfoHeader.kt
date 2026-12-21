@@ -127,7 +127,7 @@ fun MangaInfoBox(
     doSearch: (query: String, global: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier.entryDetailsSection()) {
+    Box(modifier = modifier) {
         // Backdrop
         val backdropGradientColors = listOf(
             Color.Transparent,
@@ -148,7 +148,7 @@ fun MangaInfoBox(
                         brush = Brush.verticalGradient(colors = backdropGradientColors),
                     )
                 }
-                .blur(DS.Spacing.xs)
+                .blur(4.dp)
                 .alpha(0.2f),
         )
 
@@ -204,8 +204,8 @@ fun MangaActionRow(
     }
 
     Row(
-        modifier = modifier.entryDetailsSection()
-            .padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.sm),
+        modifier = modifier
+            .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         MangaActionButton(
             title = if (favorite) {
@@ -267,7 +267,7 @@ fun ExpandableMangaDescription(
     onEditNotes: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.entryDetailsSection()) {
+    Column(modifier = modifier) {
         val (expanded, onExpanded) = rememberSaveable {
             mutableStateOf(defaultExpandState)
         }
@@ -281,16 +281,16 @@ fun ExpandableMangaDescription(
             notes = notes,
             onEditNotesClicked = onEditNotes,
             modifier = Modifier
-                .padding(top = DS.Spacing.sm)
-                .padding(horizontal = DS.Spacing.lg)
-                .bouncyPress().clickableNoIndication { onExpanded(!expanded) },
+                .padding(top = 8.dp)
+                .padding(horizontal = 16.dp)
+                .clickableNoIndication { onExpanded(!expanded) },
         )
         val tags = tagsProvider()
         if (!tags.isNullOrEmpty()) {
             Box(
                 modifier = Modifier
-                    .padding(top = DS.Spacing.sm)
-                    .padding(vertical = DS.Spacing.md)
+                    .padding(top = 8.dp)
+                    .padding(vertical = 12.dp)
                     .animateContentSize(animationSpec = DS.Motion.fold())
                     .fillMaxWidth(),
             ) {
@@ -317,8 +317,8 @@ fun ExpandableMangaDescription(
                 }
                 if (expanded) {
                     FlowRow(
-                        modifier = Modifier.padding(horizontal = DS.Spacing.lg),
-                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         tags.forEach {
                             TagsChip(
@@ -333,8 +333,8 @@ fun ExpandableMangaDescription(
                     }
                 } else {
                     LazyRow(
-                        contentPadding = PaddingValues(horizontal = DS.Spacing.lg),
-                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         items(items = tags) {
                             TagsChip(
@@ -371,7 +371,7 @@ private fun MangaAndSourceTitlesLarge(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = DS.Spacing.lg, top = appBarPadding + DS.Spacing.lg, end = DS.Spacing.lg),
+            .padding(start = 16.dp, top = appBarPadding + 16.dp, end = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // KMK -->
@@ -397,7 +397,7 @@ private fun MangaAndSourceTitlesLarge(
                 onClick = onCoverClick,
             )
         }
-        Spacer(modifier = Modifier.height(DS.Spacing.lg))
+        Spacer(modifier = Modifier.height(16.dp))
         MangaContentInfo(
             title = manga.title,
             author = manga.author,
@@ -430,7 +430,7 @@ private fun MangaAndSourceTitlesSmall(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = DS.Spacing.lg, top = appBarPadding + DS.Spacing.lg, end = DS.Spacing.lg),
+            .padding(start = 16.dp, top = appBarPadding + 16.dp, end = 16.dp),
     ) {
         // KMK -->
         if (usePanoramaCover) {
@@ -445,13 +445,13 @@ private fun MangaAndSourceTitlesSmall(
                 contentDescription = stringResource(MR.strings.manga_cover),
                 onClick = onCoverClick,
             )
-            Spacer(modifier = Modifier.height(DS.Spacing.lg))
+            Spacer(modifier = Modifier.height(16.dp))
         }
         // KMK <--
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.lg),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // KMK -->
@@ -459,7 +459,7 @@ private fun MangaAndSourceTitlesSmall(
                 // KMK <--
                 ItemCover.Book(
                     modifier = Modifier
-                        .sizeIn(maxWidth = DS.Size.entryHeaderMaxWidth)
+                        .sizeIn(maxWidth = 100.dp)
                         .align(if (topAlignCover) Alignment.Top else Alignment.CenterVertically),
                     data = ImageRequest.Builder(LocalContext.current)
                         .data(manga)
@@ -470,7 +470,7 @@ private fun MangaAndSourceTitlesSmall(
                 )
             }
             Column(
-                verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 MangaContentInfo(
                     title = manga.title,
@@ -501,7 +501,7 @@ private fun ColumnScope.MangaContentInfo(
     Text(
         text = title.ifBlank { stringResource(MR.strings.unknown_title) },
         style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
-        modifier = Modifier.bouncyPress().clickableNoIndication(
+        modifier = Modifier.clickableNoIndication(
             onLongClick = {
                 if (title.isNotBlank()) {
                     context.copyToClipboard(
@@ -513,21 +513,20 @@ private fun ColumnScope.MangaContentInfo(
             onClick = { if (title.isNotBlank()) doSearch(title, true) },
         ),
         textAlign = textAlign,
-        maxLines = 3,
-        overflow = TextOverflow.Ellipsis,
+        
     )
 
-    Spacer(modifier = Modifier.height(DS.Spacing.xxs))
+    Spacer(modifier = Modifier.height(2.dp))
 
     Row(
         modifier = Modifier.secondaryItemAlpha(),
-        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             imageVector = Icons.Filled.PersonOutline,
             contentDescription = null,
-            modifier = Modifier.size(DS.Size.iconSmall),
+            modifier = Modifier.size(16.dp),
         )
         Text(
             text = author?.takeIf { it.isNotBlank() }
@@ -535,7 +534,7 @@ private fun ColumnScope.MangaContentInfo(
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier
                 .weight(1f)
-                .bouncyPress().clickableNoIndication(
+                .clickableNoIndication(
                     onLongClick = {
                         if (!author.isNullOrBlank()) {
                             context.copyToClipboard(
@@ -555,19 +554,19 @@ private fun ColumnScope.MangaContentInfo(
     if (!artist.isNullOrBlank() && author != artist) {
         Row(
             modifier = Modifier.secondaryItemAlpha(),
-            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 imageVector = Icons.Filled.Brush,
                 contentDescription = null,
-                modifier = Modifier.size(DS.Size.iconSmall),
+                modifier = Modifier.size(16.dp),
             )
             Text(
                 text = artist,
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier
-                    .bouncyPress().clickableNoIndication(
+                    .clickableNoIndication(
                         onLongClick = { context.copyToClipboard(artist, artist) },
                         onClick = { doSearch(artist, true) },
                     ),
@@ -576,7 +575,7 @@ private fun ColumnScope.MangaContentInfo(
         }
     }
 
-    Spacer(modifier = Modifier.height(DS.Spacing.xxs))
+    Spacer(modifier = Modifier.height(2.dp))
 
     Row(
         modifier = Modifier.secondaryItemAlpha(),
@@ -594,8 +593,8 @@ private fun ColumnScope.MangaContentInfo(
             },
             contentDescription = null,
             modifier = Modifier
-                .padding(end = DS.Spacing.xs)
-                .size(DS.Size.iconSmall),
+                .padding(end = 4.dp)
+                .size(16.dp),
         )
         ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
             Text(
@@ -617,14 +616,14 @@ private fun ColumnScope.MangaContentInfo(
                     imageVector = Icons.Filled.Warning,
                     contentDescription = null,
                     modifier = Modifier
-                        .padding(end = DS.Spacing.xs)
-                        .size(DS.Size.iconSmall),
+                        .padding(end = 4.dp)
+                        .size(16.dp),
                     tint = MaterialTheme.colorScheme.error,
                 )
             }
             Text(
                 text = sourceName,
-                modifier = Modifier.bouncyPress().clickableNoIndication {
+                modifier = Modifier.clickableNoIndication {
                     doSearch(
                         sourceName,
                         false,
@@ -753,7 +752,7 @@ private fun MangaSummary(
             .measure(constraints)
             .height
         val heightDelta = infoHeight - shrunkHeight
-        val scrimHeight = DS.Size.entryHeaderScrimHeight.roundToPx()
+        val scrimHeight = 24.dp.roundToPx()
 
         val actualPlaceable = actual.single()
             .measure(constraints)
@@ -770,7 +769,7 @@ private fun MangaSummary(
     }
 }
 
-private val DefaultTagChipModifier = Modifier.padding(vertical = DS.Spacing.xs)
+private val DefaultTagChipModifier = Modifier.padding(vertical = 4.dp)
 
 @Composable
 private fun TagsChip(
@@ -808,13 +807,13 @@ private fun RowScope.MangaActionButton(
                 imageVector = icon,
                 contentDescription = null,
                 tint = color,
-                modifier = Modifier.size(DS.Size.iconMedium),
+                modifier = Modifier.size(20.dp),
             )
-            Spacer(Modifier.height(DS.Spacing.xs))
+            Spacer(Modifier.height(4.dp))
             Text(
                 text = title,
                 color = color,
-                fontSize = DS.TypeScale.compact,
+                fontSize = 12.sp,
                 textAlign = TextAlign.Center,
             )
         }

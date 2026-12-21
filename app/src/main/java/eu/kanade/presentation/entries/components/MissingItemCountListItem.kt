@@ -1,6 +1,5 @@
 ﻿package eu.kanade.presentation.entries.components
 
-import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -11,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import tachiyomi.presentation.core.components.material.padding
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import tachiyomi.i18n.aniyomi.AYMR
@@ -25,12 +25,12 @@ fun MissingItemCountListItem(
     Row(
         modifier = modifier
             .padding(
-                horizontal = DS.Spacing.lg,
-                vertical = DS.Spacing.sm,
+                horizontal = MaterialTheme.padding.medium,
+                vertical = MaterialTheme.padding.small,
             )
             .secondaryItemAlpha(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.lg),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
     ) {
         HorizontalDivider(modifier = Modifier.weight(1f))
         Text(

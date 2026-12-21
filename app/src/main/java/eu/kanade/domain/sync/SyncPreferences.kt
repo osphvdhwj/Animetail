@@ -115,8 +115,8 @@ class SyncPreferences(
 
         // Anime
         preferenceStore.getBoolean("sync_on_episode_seen", false)
-            .set(syncTriggerOptions.syncOnChapterRead)
+            .set(syncTriggerOptions.syncOnEpisodeSeen)
         preferenceStore.getBoolean("sync_on_episode_open", false)
-            .set(syncTriggerOptions.syncOnChapterOpen)
+            .set(syncTriggerOptions.syncOnEpisodeOpen)
     }
 }

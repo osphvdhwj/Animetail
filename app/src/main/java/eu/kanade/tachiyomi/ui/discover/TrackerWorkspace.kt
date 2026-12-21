@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -39,15 +40,15 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerEntry
 import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerSnapshot
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerProviderCapabilities
+import eu.kanade.tachiyomi.data.discover.tracking.TrackerCatalogItem
 import eu.kanade.presentation.design.DS
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerSyncReport
 
 internal enum class TrackerWorkspacePage(val label: String) {
-    OVERVIEW("Overview"),
+    HOME("Home"),
     LIBRARY("Library"),
-    DISCOVER("Tracker"),
-    SERVICES("Services"),
-    SYNC("Sync"),
+    DISCOVER("Discover"),
+    PROFILE("Profile"),
 }
 
 @Composable
@@ -156,85 +157,169 @@ internal fun TrackerOverviewScreen(
             it.status.equals("WATCHING", true) ||
             it.status.equals("READING", true)
     }
-    val planned = entries.count { it.status.equals("PLANNING", true) }
+    val planned = entries.count {
+        it.status.equals("PLANNING", true) ||
+            it.status.equals("PLAN_TO_WATCH", true) ||
+            it.status.equals("PLAN_TO_READ", true)
+    }
     val completed = entries.count { it.status.equals("COMPLETED", true) }
     val connected = capabilities.count { it.loggedIn }
     val pending = snapshot.pendingChanges.size
+    val conflicts = snapshot.syncConflicts.size
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = DS.Spacing.sm),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            horizontal = DS.Spacing.screenHorizontal,
+            vertical = DS.Spacing.md,
+        ),
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.md),
     ) {
         item {
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.md),
-                verticalArrangement = Arrangement.spacedBy(DS.Spacing.inline),
-            ) {
-                Text("Your tracking", style = MaterialTheme.typography.titleLarge)
+            Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs)) {
                 Text(
-                    "Anime and manga lists from your connected services, with a local library that stays available offline.",
+                    "Your tracking, at a glance",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    "One local library for anime, manga and the services you use. Your progress stays available offline.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
         item {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.md),
-                horizontalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                TrackerMetric("Titles", entries.size.toString(), Modifier.weight(1f))
-                TrackerMetric("In progress", current.toString(), Modifier.weight(1f))
-                TrackerMetric("Planned", planned.toString(), Modifier.weight(1f))
-                TrackerMetric("Completed", completed.toString(), Modifier.weight(1f))
-            }
-        }
-        item { HorizontalDivider() }
-        item {
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.screenHorizontal, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(DS.Spacing.inline),
-            ) {
-                Text("Sync", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "$connected of ${capabilities.size} services connected · $pending pending changes",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
-                    TextButton(onClick = onOpenSync) { Text("View queue") }
-                    TextButton(onClick = onSync, enabled = pending > 0) { Text("Sync now") }
+            Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+                ) {
+                    TrackerMetric("Titles", entries.size.toString(), Modifier.weight(1f))
+                    TrackerMetric("In progress", current.toString(), Modifier.weight(1f))
+                    TrackerMetric("Planned", planned.toString(), Modifier.weight(1f))
+                    TrackerMetric("Completed", completed.toString(), Modifier.weight(1f))
                 }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
         }
-        item { HorizontalDivider() }
         item {
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.screenHorizontal, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(DS.Spacing.inline),
-            ) {
-                Text("Get started", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "Import lists from connected accounts or add a title to your offline library.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
-                    TextButton(onClick = onImport, enabled = !isImporting) {
-                        Text(if (isImporting) "Importing…" else "Import accounts")
+            Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs)) {
+                        Text("Your library", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            if (entries.isEmpty()) "Start with a title or import a connected account."
+                            else "${entries.size} saved titles across your tracking services",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                     TextButton(onClick = onOpenLibrary) { Text("Open library") }
                 }
-                if (syncReport.importedEntries > 0) {
+                if (entries.isEmpty()) {
                     Text(
-                        "Last import: ${syncReport.importedEntries} entries added or updated.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        "Nothing here yet",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    Row(horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
+                        Button(onClick = onOpenServices) { Text("Connect a service") }
+                        TextButton(onClick = onImport, enabled = !isImporting) {
+                            Text(if (isImporting) "Importing…" else "Import lists")
+                        }
+                    }
                 }
-                if (syncReport.failed > 0 && syncReport.providerErrors.isEmpty()) {
+            }
+        }
+        item {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs)) {
+                        Text("Services", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "$connected connected · ${capabilities.size} available",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    TextButton(onClick = onOpenServices) { Text("Manage") }
+                }
+                if (capabilities.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+                    ) {
+                        capabilities.filter { it.loggedIn }.forEach { service ->
+                            Surface(
+                                shape = DS.radiusPill,
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            ) {
+                                Text(
+                                    service.name,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    modifier = Modifier.padding(
+                                        horizontal = DS.Spacing.pillHorizontal,
+                                        vertical = DS.Spacing.pillVertical,
+                                    ),
+                                )
+                            }
+                        }
+                        if (connected == 0) {
+                            Text(
+                                "No services connected",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs)) {
+                        Text("Sync center", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            when {
+                                conflicts > 0 -> "$pending pending · $conflicts conflicts need review"
+                                pending > 0 -> "$pending changes waiting to sync"
+                                else -> "Everything is up to date"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (conflicts > 0) MaterialTheme.colorScheme.error
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    TextButton(onClick = onOpenSync) { Text("View queue") }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
+                    FilledTonalButton(onClick = onSync, enabled = pending > 0) {
+                        Text("Sync now")
+                    }
+                    if (pending > 0 || conflicts > 0) {
+                        TextButton(onClick = onOpenSync) { Text("Review changes") }
+                    }
+                }
+                if (syncReport.failed > 0) {
                     Text(
-                        "${syncReport.failed} provider update(s) failed. They remain in the sync queue.",
+                        "${syncReport.failed} update(s) failed. Changes remain saved locally and can be retried.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -250,15 +335,34 @@ internal fun TrackerOverviewScreen(
                 }
             }
         }
-        item { HorizontalDivider() }
+        if (syncReport.importedEntries > 0) {
+            item {
+                Text(
+                    "Last import: ${syncReport.importedEntries} entries added or updated.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
         item {
-            androidx.compose.material3.ListItem(
-                headlineContent = { Text("Tracking services") },
-                supportingContent = {
-                    Text("Connect accounts and review which features each service supports.")
-                },
-                trailingContent = { TextButton(onClick = onOpenServices) { Text("Manage") } },
-            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs)) {
+                    Text("Bring your lists together", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Import account libraries into your offline-first Tracker.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                TextButton(onClick = onImport, enabled = !isImporting) {
+                    Text(if (isImporting) "Importing…" else "Import")
+                }
+            }
         }
     }
 }
@@ -1325,6 +1429,8 @@ internal fun TrackerProviderWorkspaceScreen(
     onOpenTrackingUrl: (String) -> Unit,
     onUpdateEntry: (String, Double, String, Double, Long) -> Unit,
     onRetryChange: (String) -> Unit,
+    onSearchCatalog: suspend (Long, String, Boolean) -> List<TrackerCatalogItem>,
+    onAddCatalogEntry: suspend (Long, TrackerCatalogItem, Boolean) -> Unit,
     aniListActions: AniListActions,
     modifier: Modifier = Modifier,
 ) {
@@ -1337,6 +1443,8 @@ internal fun TrackerProviderWorkspaceScreen(
         onOpenTrackingUrl = onOpenTrackingUrl,
         onUpdateEntry = onUpdateEntry,
         onRetryChange = onRetryChange,
+        onSearchCatalog = onSearchCatalog,
+        onAddCatalogEntry = onAddCatalogEntry,
         aniListActions = aniListActions,
         modifier = modifier,
     )

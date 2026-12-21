@@ -14,7 +14,11 @@ import eu.kanade.tachiyomi.data.discover.tracking.ProviderTrackingState
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerLibraryCoordinator
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerProviderCapabilities
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerSyncReport
+import eu.kanade.tachiyomi.data.discover.tracking.TrackerCatalogItem
+import eu.kanade.tachiyomi.data.discover.tracking.trackerCatalogSupport
 import eu.kanade.tachiyomi.data.track.TrackerManager
+import eu.kanade.tachiyomi.data.track.AnimeTracker
+import eu.kanade.tachiyomi.data.track.MangaTracker
 import eu.kanade.tachiyomi.data.track.anilist.Anilist
 import tachiyomi.domain.track.anime.interactor.GetAnimeTracks
 import tachiyomi.domain.track.manga.interactor.GetMangaTracks
@@ -323,6 +327,68 @@ class TrackingScreenModel(
                 AniListSearchResult(item.remote_id.toInt(), item.title, null, item.cover_url, item.publishing_type, null, item.total_chapters.takeIf { it > 0 }?.toInt(), item.start_date.substringBefore('-').toIntOrNull(), item.publishing_status)
             }
         }
+    }
+
+    suspend fun searchProviderCatalog(
+        trackerId: Long,
+        query: String,
+        isManga: Boolean,
+    ): List<TrackerCatalogItem> {
+        val normalizedQuery = query.trim()
+        if (normalizedQuery.isBlank()) return emptyList()
+        check(trackerCatalogSupport(trackerId).supportsSearch) {
+            "Catalogue search is not exposed by this provider adapter."
+        }
+        val tracker = trackerManager.get(trackerId)
+            ?: throw IllegalArgumentException("The selected tracking provider is unavailable.")
+
+        val results = if (isManga) {
+            val adapter = tracker as? MangaTracker
+                ?: throw UnsupportedOperationException("${tracker.name} does not support manga.")
+            adapter.searchManga(normalizedQuery).map { result ->
+                TrackerCatalogItem(
+                    remoteId = result.remote_id,
+                    title = result.title,
+                    coverUrl = result.cover_url.takeIf { it.isNotBlank() },
+                    summary = result.summary,
+                    authors = result.authors,
+                    artists = result.artists,
+                    totalUnits = result.total_chapters,
+                    publishingStatus = result.publishing_status,
+                    publishingType = result.publishing_type,
+                    startDate = result.start_date,
+                    trackingUrl = result.tracking_url,
+                )
+            }
+        } else {
+            val adapter = tracker as? AnimeTracker
+                ?: throw UnsupportedOperationException("${tracker.name} does not support anime.")
+            adapter.searchAnime(normalizedQuery).map { result ->
+                TrackerCatalogItem(
+                    remoteId = result.remote_id,
+                    title = result.title,
+                    coverUrl = result.cover_url.takeIf { it.isNotBlank() },
+                    summary = result.summary,
+                    authors = result.authors,
+                    artists = result.artists,
+                    totalUnits = result.total_episodes,
+                    publishingStatus = result.publishing_status,
+                    publishingType = result.publishing_type,
+                    startDate = result.start_date,
+                    trackingUrl = result.tracking_url,
+                )
+            }
+        }
+        return results.filter { it.remoteId > 0L && it.title.isNotBlank() }.distinctBy { it.remoteId }
+    }
+
+    suspend fun addProviderCatalogEntry(
+        trackerId: Long,
+        item: TrackerCatalogItem,
+        isManga: Boolean,
+    ) {
+        trackerLibrary.addCatalogEntry(trackerId, item, isManga)
+        trackerLibrary.snapshot()
     }
 
     fun addAniListEntry(mediaId: Int, isAnime: Boolean, status: String) {

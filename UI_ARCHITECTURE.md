@@ -67,3 +67,20 @@ Migrate duplicated styling whenever a screen is already being changed. Avoid bli
 - No remote theme downloads or runtime code injection.
 - No replacement of feature modules, navigation, data sources, or Rust engine.
 - No forced animation, blur, or surface effect on screens that do not need it.
+
+## App-wide Animetail language contract
+
+Animetail is the single visual and interaction language for the entire application. This applies to every feature surface, including Tracker, Library, Browse, Anime and Manga details, History, Player, Reader, Settings, dialogs, sheets, menus, and future screens. The app may retain its Aniyomi Plus product identity; that does not create a second UI language.
+
+All new and updated UI must extend the existing foundation rather than introduce a parallel token set or component library:
+
+- Use `:presentation-core` `DS` as the canonical source for semantic spacing, sizing, shape, surface, opacity, elevation, and motion values.
+- Use the `:app` `eu.kanade.presentation.design.DS` facade from app features. The facade forwards to core and must not define independent values.
+- Use `MaterialTheme.colorScheme` and semantic `DS.Surface` roles for surfaces, text, borders, and selected states. Avoid hardcoded palette values.
+- Reuse shared components from `:presentation-core` before creating feature-local controls. A feature-local component is acceptable only when its behavior is genuinely unique; its visual treatment must still use Animetail tokens.
+- Keep provider/source colors as restrained identity accents. Do not use them to recolor whole page headers, large cards, or ordinary text.
+- Preserve the compact, flat, content-first Animetail character. Do not introduce oversized hero cards, decorative bento layouts, or forced blur/gradients as a feature-specific visual system.
+- Route global appearance changes through the shared tokens, components, and appearance configuration so one update can affect the whole app consistently.
+- Migrate existing screens progressively when they are touched. Do not perform blind repository-wide replacements that can alter interaction semantics or feature behavior.
+
+This contract is a rule for all future UI work, not a claim that every legacy screen has already completed migration.

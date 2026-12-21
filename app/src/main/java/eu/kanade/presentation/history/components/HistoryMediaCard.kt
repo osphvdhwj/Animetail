@@ -153,6 +153,7 @@ internal inline fun <T> filterHistoryByTimeRange(
     return List(keptIndices.size) { i -> entries[keptIndices[i]] }
 }
 
+@Composable
 internal fun historyDateLabel(date: LocalDate, relative: Boolean): String {
     if (relative) return relativeDateText(date)
     val day = date.dayOfMonth.toString().padStart(2, '0')

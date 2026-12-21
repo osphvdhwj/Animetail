@@ -40,6 +40,7 @@ import eu.kanade.presentation.history.components.HistoryDateHeader
 import eu.kanade.presentation.history.components.HistoryQuickFilterBar
 import eu.kanade.presentation.history.components.HistoryTimeFilter
 import eu.kanade.presentation.history.components.filterHistoryByTimeRange
+import eu.kanade.presentation.history.components.historyDateLabel
 import eu.kanade.presentation.history.manga.components.MangaHistoryItem
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.tachiyomi.ui.history.manga.MangaHistoryViewModel

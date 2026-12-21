@@ -10,6 +10,8 @@ import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -17,6 +19,7 @@ import eu.kanade.presentation.components.AlertDialog as InWindowAlertDialog
 import eu.kanade.presentation.components.SegmentedPillOption
 import eu.kanade.presentation.components.SegmentedPillSwitcher
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -27,6 +30,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import eu.kanade.presentation.design.DS
 import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerEntry
 import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerSnapshot
 import eu.kanade.tachiyomi.data.discover.tracking.ProviderTrackingState
@@ -66,58 +70,51 @@ data class AniListSearchResult(
 
 private enum class AniListSort(val label: String) { TITLE("Title A–Z"), SCORE("Score high → low"), PROGRESS("Progress high → low") }
 
+private enum class AniListWorkspacePage(val label: String) {
+    HOME("Home"),
+    LIBRARY("Library"),
+    DISCOVER("Discover"),
+    PROFILE("Profile"),
+}
+
 @Composable
-internal fun AniListWorkspace(capability: TrackerProviderCapabilities, snapshot: LocalTrackerSnapshot, actions: AniListActions, modifier: Modifier = Modifier) {
-    LaunchedEffect(capability.loggedIn) { if (capability.loggedIn) actions.refresh() }
-    val entries = remember(snapshot.entries) { snapshot.entries.mapNotNull { e -> e.providers.firstOrNull { it.trackerId == TrackerManager.ANILIST }?.let { e to it } } }
-    var manga by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
-    var status by remember { mutableStateOf("ALL") }
-    var sort by remember { mutableStateOf(AniListSort.TITLE) }
-    var filterOpen by remember { mutableStateOf(false) }
-    var sortOpen by remember { mutableStateOf(false) }
-    var selected by remember { mutableStateOf<LocalTrackerEntry?>(null) }
-    var showRemoteSearch by remember { mutableStateOf(false) }
-    val visible = remember(entries, manga, query, status, sort) {
-        val filtered = entries.filter { (e,p) -> (e.mediaType == "MANGA") == manga && (query.isBlank() || e.title.contains(query,true)) && (status == "ALL" || p.status.equals(status,true)) }
-        when(sort) { AniListSort.TITLE -> filtered.sortedBy { it.first.title.lowercase() }; AniListSort.SCORE -> filtered.sortedByDescending { it.second.score }; AniListSort.PROGRESS -> filtered.sortedByDescending { it.second.progress } }
+internal fun AniListWorkspace(
+    capability: TrackerProviderCapabilities,
+    snapshot: LocalTrackerSnapshot,
+    actions: AniListActions,
+    modifier: Modifier = Modifier,
+) {
+    LaunchedEffect(capability.loggedIn) {
+        if (capability.loggedIn) actions.refresh()
     }
-    Column(modifier.fillMaxSize().padding(horizontal=16.dp)) {
-        Row(Modifier.fillMaxWidth().padding(vertical=12.dp), verticalAlignment=Alignment.CenterVertically) {
-            Text("AniList", style=MaterialTheme.typography.titleLarge, fontWeight=FontWeight.SemiBold, modifier=Modifier.weight(1f))
-            if (capability.loggedIn) {
-                TextButton(onClick={showRemoteSearch=true}) { Text("Add from AniList") }
-                TextButton(onClick=actions.refresh, enabled=!actions.isRefreshing) {
-                    if (actions.isRefreshing) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth=2.dp)
-                    else Text("Refresh")
-                }
-            }
+    val entries = remember(snapshot.entries) {
+        snapshot.entries.mapNotNull { entry ->
+            entry.providers.firstOrNull { it.trackerId == TrackerManager.ANILIST }?.let { entry to it }
         }
-        val displayedLastSync = actions.lastSyncAt ?: entries.map { it.second.lastSyncedAt }.filter { it > 0L }.maxOrNull()
-        displayedLastSync?.let {
-            Text("Last sync · " + SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()).format(Date(it)), style=MaterialTheme.typography.labelSmall, color=MaterialTheme.colorScheme.onSurfaceVariant, modifier=Modifier.padding(bottom=8.dp))
-        }
-        actions.syncError?.let { error ->
-            Row(Modifier.fillMaxWidth().padding(bottom=8.dp), verticalAlignment=Alignment.CenterVertically) {
-                Text("Couldn't sync AniList: $error", Modifier.weight(1f), color=MaterialTheme.colorScheme.error, style=MaterialTheme.typography.bodySmall)
-                TextButton(onClick=actions.refresh, enabled=!actions.isRefreshing) { Text("Retry") }
-            }
-        }
-        if (!capability.loggedIn) {
-            Column(Modifier.fillMaxWidth().padding(vertical=32.dp), horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                Text("Connect AniList to view and manage your lists.", color=MaterialTheme.colorScheme.onSurfaceVariant)
-                Button(onClick=actions.openTrackingSettings) { Text("Connect AniList") }
-            }
-        } else {
-            AniListStats(entries, actions.scoreFormat)
-            if (!manga) {
-                val currentIds = remember(entries) { entries.filter { (entry, provider) -> entry.mediaType != "MANGA" && isAniListCurrent(provider.status) }.map { it.second.remoteId }.toSet() }
-                val upcoming = remember(actions.airingSchedule, currentIds) {
-                    val cutoff = System.currentTimeMillis() / 1000L - 1800L
-                    actions.airingSchedule.filter { it.mediaId in currentIds && it.airingAt >= cutoff }.distinctBy { it.mediaId }.sortedBy { it.airingAt }.take(8)
-                }
-                if (upcoming.isNotEmpty()) AniListAiringSection(upcoming)
-            }
+    }
+    val providerUiState = resolveTrackerProviderUiState(
+        isSupported = true,
+        isLoggedIn = capability.loggedIn,
+        hasEntries = entries.isNotEmpty(),
+        syncError = actions.syncError,
+    )
+    var page by rememberSaveable { mutableStateOf(AniListWorkspacePage.HOME) }
+    var manga by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var discoverSearchOpen by rememberSaveable { mutableStateOf(false) }
+    var sort by rememberSaveable { mutableStateOf(AniListSort.TITLE) }
+    var sortOpen by remember { mutableStateOf(false) }
+    var overflowOpen by remember { mutableStateOf(false) }
+
+    Column(modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+        ) {
             SegmentedPillSwitcher(
                 selectedIndex = if (manga) 1 else 0,
                 options = listOf(
@@ -126,35 +123,419 @@ internal fun AniListWorkspace(capability: TrackerProviderCapabilities, snapshot:
                 ),
                 onSelect = { manga = it == 1 },
             )
-            OutlinedTextField(query,{query=it},Modifier.fillMaxWidth(),singleLine=true,label={Text("Search loaded list")})
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) {
-                Box { TextButton(onClick={filterOpen=true}) { Text("Status: "+status) }; DropdownMenu(filterOpen,{filterOpen=false}) { listOf("ALL","CURRENT","COMPLETED","PAUSED","DROPPED","PLANNING","REPEATING").forEach { DropdownMenuItem(text={Text(it)},onClick={status=it;filterOpen=false}) } } }
-                Box { TextButton(onClick={sortOpen=true}) { Text(sort.label) }; DropdownMenu(sortOpen,{sortOpen=false}) { AniListSort.entries.forEach { DropdownMenuItem(text={Text(it.label)},onClick={sort=it;sortOpen=false}) } } }
+            Spacer(Modifier.weight(1f))
+            if (page != AniListWorkspacePage.PROFILE) {
+                IconButton(
+                    onClick = {
+                        if (page == AniListWorkspacePage.DISCOVER) {
+                            discoverSearchOpen = true
+                        } else {
+                            searchOpen = !searchOpen
+                            if (!searchOpen) query = ""
+                        }
+                    },
+                ) {
+                    Icon(Icons.Outlined.Search, contentDescription = "Search")
+                }
             }
-            if (visible.isEmpty()) Text("No AniList entries",Modifier.padding(vertical=24.dp)) else LazyColumn(verticalArrangement=Arrangement.spacedBy(4.dp),contentPadding=PaddingValues(bottom=20.dp)) {
-                items(visible,key={it.first.id}) { (entry,provider) ->
-                    Row(Modifier.fillMaxWidth().clickable { selected=entry }.padding(vertical=6.dp),verticalAlignment=Alignment.CenterVertically) {
-                        AsyncImage(entry.coverUrl,null,Modifier.size(48.dp,66.dp))
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) { Text(entry.title,maxLines=1,overflow=TextOverflow.Ellipsis,fontWeight=FontWeight.Medium); Text(provider.status,style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant); Text(provider.progress.toInt().toString()+"/"+provider.totalUnits,style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant) }
-                        Text(scoreLabel(scoreForFormat(provider.score,actions.scoreFormat),actions.scoreFormat),style=MaterialTheme.typography.labelMedium)
+            if (page == AniListWorkspacePage.LIBRARY) {
+                Box {
+                    TextButton(onClick = { sortOpen = true }) { Text("Sort") }
+                    DropdownMenu(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
+                        AniListSort.entries.forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(option.label) },
+                                onClick = { sort = option; sortOpen = false },
+                            )
+                        }
                     }
-                    HorizontalDivider(color=MaterialTheme.colorScheme.outlineVariant.copy(alpha=.45f))
+                }
+            }
+            Box {
+                IconButton(onClick = { overflowOpen = true }) {
+                    Icon(Icons.Outlined.MoreVert, contentDescription = "More options")
+                }
+                DropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Refresh AniList") },
+                        onClick = { actions.refresh(); overflowOpen = false },
+                        enabled = capability.loggedIn && !actions.isRefreshing,
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Account and statistics") },
+                        onClick = { page = AniListWorkspacePage.PROFILE; overflowOpen = false },
+                    )
+                }
+            }
+        }
+        if (searchOpen && (page == AniListWorkspacePage.HOME || page == AniListWorkspacePage.LIBRARY)) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.xxs),
+                singleLine = true,
+                placeholder = { Text("Search AniList library") },
+                trailingIcon = {
+                    if (query.isNotEmpty()) {
+                        TextButton(onClick = { query = "" }) { Text("Clear") }
+                    }
+                },
+            )
+        }
+        ScrollableTabRow(
+            selectedTabIndex = AniListWorkspacePage.entries.indexOf(page),
+            modifier = Modifier.fillMaxWidth(),
+            edgePadding = DS.Spacing.screenHorizontal,
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            divider = {},
+        ) {
+            AniListWorkspacePage.entries.forEach { destination ->
+                Tab(
+                    selected = page == destination,
+                    onClick = { page = destination },
+                    text = { Text(destination.label, maxLines = 1, style = MaterialTheme.typography.labelLarge) },
+                )
+            }
+        }
+        HorizontalDivider()
+        TrackerProviderStateNotice(
+            state = providerUiState,
+            providerName = "AniList",
+            syncError = actions.syncError,
+        )
+        when (page) {
+            AniListWorkspacePage.HOME -> AniListHomePage(
+                capability = capability,
+                entries = entries.filter { (entry, _) -> (entry.mediaType == "MANGA") == manga }
+                    .filter { (entry, _) -> query.isBlank() || entry.title.contains(query, true) },
+                actions = actions,
+                isAnime = !manga,
+            )
+            AniListWorkspacePage.LIBRARY -> AniListLibraryWorkspace(
+                capability = capability,
+                entries = entries,
+                actions = actions,
+                manga = manga,
+                query = query,
+                sort = sort,
+            )
+            AniListWorkspacePage.DISCOVER -> AniListDiscoverPage(
+                capability = capability,
+                entries = entries,
+                actions = actions,
+                isAnime = !manga,
+                showSearch = discoverSearchOpen,
+                onSearchChange = { discoverSearchOpen = it },
+            )
+            AniListWorkspacePage.PROFILE -> AniListProfilePage(
+                capability = capability,
+                entries = entries,
+                actions = actions,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AniListHomePage(
+    capability: TrackerProviderCapabilities,
+    entries: List<Pair<LocalTrackerEntry, ProviderTrackingState>>,
+    actions: AniListActions,
+    isAnime: Boolean,
+) {
+    if (!capability.loggedIn) {
+        Column(
+            Modifier.fillMaxSize().padding(DS.Spacing.screenHorizontal),
+            verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
+        ) {
+            Text("Connect AniList to see your provider home.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Button(onClick = actions.openTrackingSettings) { Text("Connect AniList") }
+        }
+        return
+    }
+    val currentIds = remember(entries) {
+        entries.filter { (entry, provider) ->
+            entry.mediaType != "MANGA" && isAniListCurrent(provider.status)
+        }.map { it.second.remoteId }.toSet()
+    }
+    val upcoming = remember(actions.airingSchedule, currentIds) {
+        val cutoff = System.currentTimeMillis() / 1000L - 1800L
+        actions.airingSchedule.filter { it.mediaId in currentIds && it.airingAt >= cutoff }
+            .distinctBy { it.mediaId }
+            .sortedBy { it.airingAt }
+            .take(8)
+    }
+    val inProgress = entries.filter { (_, provider) -> isAniListCurrent(provider.status) }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.md),
+    ) {
+        item {
+            Text(
+                if (isAnime) "AniList anime" else "AniList manga",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                "Your provider library and current progress.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        item { AniListStats(entries, actions.scoreFormat) }
+        if (isAnime && upcoming.isNotEmpty()) item { AniListAiringSection(upcoming) }
+        item {
+            Text("In progress", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        }
+        if (inProgress.isEmpty()) {
+            item { Text("No titles currently in progress.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        } else {
+            items(inProgress.take(12), key = { it.first.id }) { (entry, provider) ->
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = DS.Spacing.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AsyncImage(entry.coverUrl, null, Modifier.size(42.dp, 58.dp))
+                    Spacer(Modifier.width(DS.Spacing.sm))
+                    Column(Modifier.weight(1f)) {
+                        Text(entry.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+                        Text(
+                            "${provider.status} · ${provider.progress.toInt()} / ${provider.totalUnits}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+            }
+        }
+        if (actions.syncError != null) {
+            item { Text("Sync issue: ${actions.syncError}", color = MaterialTheme.colorScheme.error) }
+        }
+    }
+}
+
+@Composable
+private fun AniListLibraryWorkspace(
+    capability: TrackerProviderCapabilities,
+    entries: List<Pair<LocalTrackerEntry, ProviderTrackingState>>,
+    actions: AniListActions,
+    manga: Boolean,
+    query: String,
+    sort: AniListSort,
+) {
+    var status by rememberSaveable { mutableStateOf("ALL") }
+    var filterOpen by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf<LocalTrackerEntry?>(null) }
+    val visible = remember(entries, manga, query, status, sort) {
+        val filtered = entries.filter { (entry, provider) ->
+            (entry.mediaType == "MANGA") == manga &&
+                (query.isBlank() || entry.title.contains(query, true)) &&
+                (status == "ALL" || provider.status.equals(status, true))
+        }
+        when (sort) {
+            AniListSort.TITLE -> filtered.sortedBy { it.first.title.lowercase() }
+            AniListSort.SCORE -> filtered.sortedByDescending { it.second.score }
+            AniListSort.PROGRESS -> filtered.sortedByDescending { it.second.progress }
+        }
+    }
+    Column(Modifier.fillMaxSize().padding(horizontal = DS.Spacing.screenHorizontal)) {
+        actions.syncError?.let { error ->
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = DS.Spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Couldn't sync AniList: $error", Modifier.weight(1f), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = actions.refresh, enabled = !actions.isRefreshing) { Text("Retry") }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            Box {
+                TextButton(onClick = { filterOpen = true }) { Text("Status: $status") }
+                DropdownMenu(filterOpen, { filterOpen = false }) {
+                    listOf("ALL", "CURRENT", "COMPLETED", "PAUSED", "DROPPED", "PLANNING", "REPEATING").forEach { value ->
+                        DropdownMenuItem(
+                            text = { Text(value) },
+                            onClick = { status = value; filterOpen = false },
+                        )
+                    }
+                }
+            }
+        }
+        if (!capability.loggedIn) {
+            Column(
+                Modifier.fillMaxSize().padding(vertical = DS.Spacing.xl),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
+            ) {
+                Text("Connect AniList to view and manage your lists.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Button(onClick = actions.openTrackingSettings) { Text("Connect AniList") }
+            }
+        } else if (visible.isEmpty()) {
+            Text("No AniList entries", Modifier.padding(vertical = DS.Spacing.xxl))
+        } else {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                contentPadding = PaddingValues(bottom = DS.Spacing.xl),
+            ) {
+                items(visible, key = { it.first.id }) { (entry, provider) ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { selected = entry }.padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AsyncImage(entry.coverUrl, null, Modifier.size(48.dp, 66.dp))
+                        Spacer(Modifier.width(DS.Spacing.sm))
+                        Column(Modifier.weight(1f)) {
+                            Text(entry.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+                            Text(provider.status, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                "${provider.progress.toInt()} / ${provider.totalUnits}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Text(scoreLabel(scoreForFormat(provider.score, actions.scoreFormat), actions.scoreFormat), style = MaterialTheme.typography.labelMedium)
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
                 }
             }
         }
     }
-    if (showRemoteSearch && capability.loggedIn) {
-        AniListRemoteSearchDialog(
-            isAnime = !manga,
-            entries = entries,
-            actions = actions,
-            onOpenEntry = { entry -> selected = entry; showRemoteSearch = false },
-            onDismiss = { showRemoteSearch = false },
+    selected?.let { entry ->
+        AniListEditDialog(
+            entry,
+            actions.scoreFormat,
+            { selected = null },
+            { status, progress, score, started, finished, isPrivate ->
+                val id = entry.providers.first { it.trackerId == TrackerManager.ANILIST }.remoteId.toInt()
+                actions.updateEntry(id, entry.mediaType != "MANGA", status, progress, score, started, finished, isPrivate)
+                selected = null
+            },
+            {
+                val id = entry.providers.first { it.trackerId == TrackerManager.ANILIST }.remoteId.toInt()
+                actions.deleteEntry(id, entry.mediaType != "MANGA")
+                selected = null
+            },
         )
     }
-    selected?.let { e ->
-        AniListEditDialog(e,actions.scoreFormat,{selected=null},{s,p,sc,st,en,priv -> val id=e.providers.first { it.trackerId==TrackerManager.ANILIST }.remoteId.toInt(); actions.updateEntry(id,e.mediaType!="MANGA",s,p,sc,st,en,priv); selected=null },{ val id=e.providers.first { it.trackerId==TrackerManager.ANILIST }.remoteId.toInt(); actions.deleteEntry(id,e.mediaType!="MANGA"); selected=null })
+}
+
+@Composable
+private fun AniListDiscoverPage(
+    capability: TrackerProviderCapabilities,
+    entries: List<Pair<LocalTrackerEntry, ProviderTrackingState>>,
+    actions: AniListActions,
+    isAnime: Boolean,
+    showSearch: Boolean,
+    onSearchChange: (Boolean) -> Unit,
+) {
+    var selected by remember { mutableStateOf<LocalTrackerEntry?>(null) }
+    Column(
+        Modifier.fillMaxSize().padding(DS.Spacing.screenHorizontal),
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
+    ) {
+        Text("Discover on AniList", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+        Text(
+            "Search AniList's catalogue and add a result to this account's list.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Button(onClick = { onSearchChange(true) }, enabled = capability.loggedIn) {
+            Text("Search catalogue")
+        }
+        if (!capability.loggedIn) {
+            Text("Connect AniList to search its catalogue.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(onClick = actions.openTrackingSettings) { Text("Connect AniList") }
+        }
+    }
+    if (showSearch) {
+        AniListRemoteSearchDialog(
+            isAnime = isAnime,
+            entries = entries,
+            actions = actions,
+            onOpenEntry = { selected = it; onSearchChange(false) },
+            onDismiss = { onSearchChange(false) },
+        )
+    }
+    selected?.let { entry ->
+        AniListEditDialog(
+            entry,
+            actions.scoreFormat,
+            { selected = null },
+            { status, progress, score, started, finished, isPrivate ->
+                val id = entry.providers.first { it.trackerId == TrackerManager.ANILIST }.remoteId.toInt()
+                actions.updateEntry(id, entry.mediaType != "MANGA", status, progress, score, started, finished, isPrivate)
+                selected = null
+            },
+            {
+                val id = entry.providers.first { it.trackerId == TrackerManager.ANILIST }.remoteId.toInt()
+                actions.deleteEntry(id, entry.mediaType != "MANGA")
+                selected = null
+            },
+        )
+    }
+}
+
+@Composable
+private fun AniListProfilePage(
+    capability: TrackerProviderCapabilities,
+    entries: List<Pair<LocalTrackerEntry, ProviderTrackingState>>,
+    actions: AniListActions,
+) {
+    var profilePage by rememberSaveable { mutableStateOf("OVERVIEW") }
+    Column(
+        Modifier.fillMaxSize().padding(DS.Spacing.screenHorizontal),
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.md),
+    ) {
+        if (profilePage != "OVERVIEW") {
+            TextButton(onClick = { profilePage = "OVERVIEW" }) { Text("‹ Profile") }
+        }
+        when (profilePage) {
+            "STATISTICS" -> {
+                Text("AniList statistics", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                if (capability.loggedIn) AniListStats(entries, actions.scoreFormat)
+                else Text("Connect AniList to calculate account statistics.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            "SETTINGS" -> {
+                Text("AniList settings", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Authentication and account connection are managed by Animetail's secure Tracker account manager.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Button(onClick = actions.openTrackingSettings) { Text("Open Tracker settings") }
+                if (capability.loggedIn) {
+                    OutlinedButton(onClick = actions.refresh, enabled = !actions.isRefreshing) {
+                        Text(if (actions.isRefreshing) "Refreshing…" else "Refresh AniList data")
+                    }
+                }
+            }
+            else -> {
+                Text("AniList profile", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Text(
+                    if (capability.loggedIn) "Connected account" else "No AniList account connected",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(onClick = { profilePage = "STATISTICS" }) { Text("Statistics") }
+                TextButton(onClick = { profilePage = "SETTINGS" }) { Text("Settings") }
+                actions.lastSyncAt?.let {
+                    Text(
+                        "Last sync · " + SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()).format(Date(it)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                actions.syncError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                Button(onClick = actions.openTrackingSettings) {
+                    Text(if (capability.loggedIn) "Manage account" else "Connect AniList")
+                }
+            }
+        }
     }
 }
 
@@ -232,7 +613,7 @@ private fun AniListRemoteSearchDialog(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 AsyncImage(result.coverUrl, null, Modifier.size(60.dp, 84.dp))
-                                Spacer(Modifier.width(10.dp))
+                                Spacer(Modifier.width(DS.Spacing.sm))
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(result.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
                                     result.titleEnglish?.let { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall) }
@@ -311,7 +692,7 @@ private fun AniListEditDialog(entry: LocalTrackerEntry, scoreFormat: String, dis
     val anime=entry.mediaType!="MANGA"
     InWindowAlertDialog(onDismissRequest=dismiss,title={Text(entry.title,maxLines=2,overflow=TextOverflow.Ellipsis)},text={
         Column(verticalArrangement=Arrangement.spacedBy(7.dp)) {
-            Row(verticalAlignment=Alignment.CenterVertically) { AsyncImage(entry.coverUrl,null,Modifier.size(48.dp,66.dp)); Spacer(Modifier.width(10.dp)); Column { Text(if(anime) "AniList · Anime" else "AniList · Manga",style=MaterialTheme.typography.labelMedium); Box { TextButton(onClick={menu=true}) { Text(status) }; DropdownMenu(menu,{menu=false}) { listOf("CURRENT","REPEATING","COMPLETED","PAUSED","DROPPED","PLANNING").forEach { DropdownMenuItem(text={Text(it)},onClick={status=it;menu=false}) } } } } }
+            Row(verticalAlignment=Alignment.CenterVertically) { AsyncImage(entry.coverUrl,null,Modifier.size(48.dp,66.dp)); Spacer(Modifier.width(DS.Spacing.sm)); Column { Text(if(anime) "AniList · Anime" else "AniList · Manga",style=MaterialTheme.typography.labelMedium); Box { TextButton(onClick={menu=true}) { Text(status) }; DropdownMenu(menu,{menu=false}) { listOf("CURRENT","REPEATING","COMPLETED","PAUSED","DROPPED","PLANNING").forEach { DropdownMenuItem(text={Text(it)},onClick={status=it;menu=false}) } } } } }
             Row(verticalAlignment=Alignment.CenterVertically) { Text("Progress",Modifier.weight(1f)); TextButton(onClick={progress=((progress.toIntOrNull()?:0)-1).coerceAtLeast(0).toString()}) { Text("−") }; OutlinedTextField(progress,{progress=it.filter(Char::isDigit)},Modifier.width(76.dp),singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number)); TextButton(onClick={progress=((progress.toIntOrNull()?:0)+1).toString()}) { Text("+") } }
             Row(verticalAlignment=Alignment.CenterVertically) { Text("Score",Modifier.weight(1f)); TextButton(onClick={score=(score-scoreStep(scoreFormat)).coerceAtLeast(0f)}) { Text("−") }; Text(scoreLabel(score,scoreFormat),Modifier.width(52.dp)); TextButton(onClick={score=(score+scoreStep(scoreFormat)).coerceAtMost(scoreMax(scoreFormat))}) { Text("+") } }
             OutlinedTextField(start,{start=it},label={Text("Start date YYYY-MM-DD")},singleLine=true)

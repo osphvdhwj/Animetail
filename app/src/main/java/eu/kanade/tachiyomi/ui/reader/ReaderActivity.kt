@@ -432,6 +432,7 @@ class ReaderActivity : BaseActivity() {
             )
             val verticalNavigatorOnLeft by readerPreferences.verticalNavigatorOnLeft.collectAsState()
             val verticalNavigatorHeight by readerPreferences.verticalNavigatorHeight.collectAsState()
+            val showAutoScrollBar by readerPreferences.showAutoScrollBar.collectAsState()
 
             ReaderContentOverlay(
                 brightness = state.brightnessOverlayValue,
@@ -497,6 +498,7 @@ class ReaderActivity : BaseActivity() {
                 },
                 onClickSettings = viewModel::openSettingsDialog,
                 // SY -->
+                showExhTools = showAutoScrollBar,
                 isExhToolsVisible = state.ehUtilsVisible,
                 onSetExhUtilsVisibility = viewModel::showEhUtils,
                 isAutoScroll = state.autoScroll,
@@ -667,37 +669,40 @@ class ReaderActivity : BaseActivity() {
     }
 
     private fun enableExhAutoScroll() {
-        readerPreferences.autoscrollInterval.changes()
-            .combine(viewModel.state.map { it.autoScroll }.distinctUntilChanged()) { interval, enabled ->
-                interval.toDouble() to enabled
-            }.mapLatest { (intervalFloat, enabled) ->
-                if (enabled) {
-                    repeatOnLifecycle(Lifecycle.State.STARTED) {
-                        val interval = intervalFloat.seconds
-                        while (true) {
-                            if (!viewModel.state.value.menuVisible) {
-                                viewModel.state.value.viewer.let { v ->
-                                    when (v) {
-                                        is PagerViewer -> v.moveToNext()
+        combine(
+            readerPreferences.autoscrollInterval.changes(),
+            viewModel.state.map { it.autoScroll }.distinctUntilChanged(),
+            readerPreferences.showAutoScrollBar.changes(),
+        ) { interval, enabled, barShown ->
+            // A hidden bar cannot turn auto-scroll off, so it stops with the control.
+            interval.toDouble() to (enabled && barShown)
+        }.mapLatest { (intervalFloat, enabled) ->
+            if (enabled) {
+                repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    val interval = intervalFloat.seconds
+                    while (true) {
+                        if (!viewModel.state.value.menuVisible) {
+                            viewModel.state.value.viewer.let { v ->
+                                when (v) {
+                                    is PagerViewer -> v.moveToNext()
 
-                                        is WebtoonViewer -> {
-                                            if (readerPreferences.smoothAutoScroll.get()) {
-                                                v.linearScroll(interval)
-                                            } else {
-                                                v.scrollDown()
-                                            }
+                                    is WebtoonViewer -> {
+                                        if (readerPreferences.smoothAutoScroll.get()) {
+                                            v.linearScroll(interval)
+                                        } else {
+                                            v.scrollDown()
                                         }
                                     }
                                 }
-                                delay(interval)
-                            } else {
-                                delay(100)
                             }
+                            delay(interval)
+                        } else {
+                            delay(100)
                         }
                     }
                 }
             }
-            .launchIn(lifecycleScope)
+        }.launchIn(lifecycleScope)
     }
 
     private fun exhRetryAll() {

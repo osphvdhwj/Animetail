@@ -92,7 +92,7 @@ fun Screen.animeHistoryTab(
                 state = state,
                 searchQuery = searchQuery,
                 sourceNameForId = viewModel::getSourceName,
-                onToggleHideCompleted = viewModel::setHideCompleted,
+                onToggleHideCompleted = { viewModel.setHideCompleted(!state.hideCompleted) },
                 onSetRelativeDates = viewModel::setRelativeDates,
                 onSetGroupingMode = viewModel::setGroupingMode,
                 onSetTapResumes = viewModel::setTapResumes,

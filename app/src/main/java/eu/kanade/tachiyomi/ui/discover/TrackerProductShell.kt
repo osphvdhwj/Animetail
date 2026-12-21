@@ -1,11 +1,9 @@
 package eu.kanade.tachiyomi.ui.discover
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -19,8 +17,7 @@ import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerProviderCapabilities
 
 private enum class TrackerDestination(val label: String) {
-    OVERVIEW("Overview"), LIBRARY("Library"), DISCOVER("Discover"), SERVICES("Services"),
-    SYNC("Sync center"), STATISTICS("Statistics"), SETTINGS("Settings")
+    HOME("Home"), LIBRARY("Library"), DISCOVER("Discover"), PROFILE("Profile")
 }
 
 @Composable
@@ -29,35 +26,50 @@ internal fun TrackerProductShell(screenModel: TrackingScreenModel, navigator: Na
     val capabilities by screenModel.trackerProviderCapabilities.collectAsState()
     val report by screenModel.trackerSyncReport.collectAsState()
     val importing by screenModel.isImportingTrackerAccounts.collectAsState()
-    var page by rememberSaveable { mutableStateOf(TrackerDestination.OVERVIEW) }
+    var page by rememberSaveable { mutableStateOf(TrackerDestination.HOME) }
+    var profilePage by rememberSaveable { mutableStateOf("MENU") }
     var providerId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(Unit) {
         screenModel.loadTrackerLibrary()
         TrackingTab.onNavReselectEvent.collect {
             providerId = null
-            page = TrackerDestination.OVERVIEW
+            page = TrackerDestination.HOME
+            profilePage = "MENU"
         }
     }
-    BackHandler(providerId != null || page != TrackerDestination.OVERVIEW) {
+    BackHandler(providerId != null || page != TrackerDestination.HOME || profilePage != "MENU") {
         if (providerId != null) {
             providerId = null
-            page = TrackerDestination.SERVICES
+            page = TrackerDestination.PROFILE
+            profilePage = "SERVICES"
+        } else if (page == TrackerDestination.PROFILE && profilePage != "MENU") {
+            profilePage = "MENU"
         } else {
-            page = TrackerDestination.OVERVIEW
+            page = TrackerDestination.HOME
         }
     }
 
     val provider = capabilities.firstOrNull { it.trackerId == providerId }
+
+    // This tab is hosted inside HomeScreen's Scaffold. The outer app-state banner owns the
+    // status-bar inset, while HomeScreen reserves the global bottom-navigation slot. Do not add
+    // local status/navigation-bar padding here: it would double-inset the workspace.
     Column(Modifier.fillMaxSize()) {
         TrackerProductHeader(
             providerName = provider?.name,
             page = page,
             onAccounts = {
                 if (provider != null) providerId = null
-                else navigator.push(SettingsTrackingScreen)
+                else {
+                    page = TrackerDestination.PROFILE
+                    profilePage = "SERVICES"
+                }
             },
-            onPageSelected = { page = it },
+            onPageSelected = {
+                page = it
+                if (it == TrackerDestination.PROFILE) profilePage = "MENU"
+            },
         )
         HorizontalDivider()
         if (provider != null) {
@@ -71,6 +83,8 @@ internal fun TrackerProductShell(screenModel: TrackingScreenModel, navigator: Na
         } else {
             TrackerDestinationContent(
                 page = page,
+                profilePage = profilePage,
+                onProfilePageSelected = { profilePage = it },
                 screenModel = screenModel,
                 navigator = navigator,
                 snapshot = snapshot,
@@ -78,7 +92,11 @@ internal fun TrackerProductShell(screenModel: TrackingScreenModel, navigator: Na
                 report = report,
                 importing = importing,
                 onOpenProvider = { providerId = it },
-                onPageSelected = { page = it },
+                onPageSelected = {
+                    page = it
+                    if (it == TrackerDestination.PROFILE) profilePage = "MENU"
+                },
+                onOpenProfilePage = { profilePage = it; page = TrackerDestination.PROFILE },
                 modifier = Modifier.weight(1f),
             )
         }
@@ -92,27 +110,65 @@ private fun TrackerProductHeader(
     onAccounts: () -> Unit,
     onPageSelected: (TrackerDestination) -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.sm)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Column(Modifier.weight(1f)) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.sm),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs),
+            ) {
                 Text(
-                    if (providerName == null) "TRACKER" else providerName.uppercase(),
+                    if (providerName == null) "TRACKER" else "TRACKING SERVICE",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
                 )
-                Text(providerName ?: page.label, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(
+                    providerName ?: page.label,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                )
+                Text(
+                    if (providerName == null) {
+                        "Your library and services, together."
+                    } else {
+                        "Your $providerName workspace"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
             }
-            OutlinedButton(onClick = onAccounts) {
+            TextButton(onClick = onAccounts) {
                 Text(if (providerName != null) "Services" else "Accounts")
             }
         }
         if (providerName == null) {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                TrackerDestination.entries.forEach { destination ->
-                    FilterChip(
+            val destinations = TrackerDestination.entries
+            ScrollableTabRow(
+                selectedTabIndex = destinations.indexOf(page).coerceAtLeast(0),
+                modifier = Modifier.fillMaxWidth(),
+                edgePadding = DS.Spacing.screenHorizontal,
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                divider = {},
+            ) {
+                destinations.forEach { destination ->
+                    Tab(
                         selected = page == destination,
                         onClick = { onPageSelected(destination) },
-                        label = { Text(destination.label) },
+                        text = {
+                            Text(
+                                destination.label,
+                                maxLines = 1,
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                        },
                     )
                 }
             }
@@ -158,6 +214,8 @@ private fun TrackerProviderWorkspaceHost(
             screenModel.updateOfflineTrackerEntry(id, progress, status, score, targetTrackerIds = setOf(trackerId))
         },
         onRetryChange = screenModel::retryTrackerFailure,
+        onSearchCatalog = screenModel::searchProviderCatalog,
+        onAddCatalogEntry = screenModel::addProviderCatalogEntry,
         aniListActions = actions,
         modifier = modifier,
     )
@@ -166,6 +224,8 @@ private fun TrackerProviderWorkspaceHost(
 @Composable
 private fun TrackerDestinationContent(
     page: TrackerDestination,
+    profilePage: String,
+    onProfilePageSelected: (String) -> Unit,
     screenModel: TrackingScreenModel,
     navigator: Navigator,
     snapshot: eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerSnapshot,
@@ -174,14 +234,15 @@ private fun TrackerDestinationContent(
     importing: Boolean,
     onOpenProvider: (Long) -> Unit,
     onPageSelected: (TrackerDestination) -> Unit,
+    onOpenProfilePage: (String) -> Unit,
     modifier: Modifier,
 ) {
     when (page) {
-        TrackerDestination.OVERVIEW -> TrackerOverviewScreen(
+        TrackerDestination.HOME -> TrackerOverviewScreen(
             snapshot, capabilities, report, importing,
             { onPageSelected(TrackerDestination.LIBRARY) },
-            { onPageSelected(TrackerDestination.SERVICES) },
-            { onPageSelected(TrackerDestination.SYNC) },
+            { onOpenProfilePage("SERVICES") },
+            { onOpenProfilePage("SYNC") },
             screenModel::importAllTrackerAccounts,
             screenModel::syncPendingTrackerChanges,
             modifier,
@@ -204,37 +265,115 @@ private fun TrackerDestinationContent(
             modifier,
         )
         TrackerDestination.DISCOVER -> TrackerProviderDirectory(capabilities, onOpenProvider, modifier)
-        TrackerDestination.SERVICES -> TrackerServicesScreen(
-            capabilities, snapshot,
-            { navigator.push(SettingsTrackingScreen) },
-            screenModel::setTrackerProviderSyncEnabled,
-            onOpenProvider,
-            modifier,
+        TrackerDestination.PROFILE -> TrackerProfileContent(
+            profilePage = profilePage,
+            onPageSelected = onProfilePageSelected,
+            capabilities = capabilities,
+            snapshot = snapshot,
+            navigator = navigator,
+            screenModel = screenModel,
+            onOpenProvider = onOpenProvider,
+            modifier = modifier,
         )
-        TrackerDestination.SYNC -> TrackerSyncScreen(
-            snapshot,
-            screenModel::syncPendingTrackerChanges,
-            screenModel::retryTrackerFailure,
-            screenModel::retryPermanentTrackerFailure,
-            screenModel::keepLocalTrackerConflict,
-            screenModel::acceptRemoteTrackerConflict,
-            modifier,
-        )
-        TrackerDestination.STATISTICS -> TrackerStatistics(snapshot, capabilities, modifier)
-        TrackerDestination.SETTINGS -> TrackerSettings(capabilities, { navigator.push(SettingsTrackingScreen) }, modifier)
+    }
+}
+
+@Composable
+private fun TrackerProfileContent(
+    profilePage: String,
+    onPageSelected: (String) -> Unit,
+    capabilities: List<TrackerProviderCapabilities>,
+    snapshot: eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerSnapshot,
+    navigator: Navigator,
+    screenModel: TrackingScreenModel,
+    onOpenProvider: (Long) -> Unit,
+    modifier: Modifier,
+) {
+    if (profilePage == "MENU") {
+        LazyColumn(
+            modifier = modifier.fillMaxSize().padding(horizontal = DS.Spacing.screenHorizontal),
+            verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+            contentPadding = PaddingValues(vertical = DS.Spacing.md),
+        ) {
+            item {
+                Text("Tracker profile", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Manage connected services, local sync, statistics and Tracker preferences.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            items(
+                listOf(
+                    "SERVICES" to "Connected services",
+                    "SYNC" to "Sync center",
+                    "STATISTICS" to "Statistics",
+                    "SETTINGS" to "Settings",
+                ),
+            ) { (key, label) ->
+                Surface(
+                    onClick = { onPageSelected(key) },
+                    color = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = DS.Spacing.md),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    ) {
+                        Text(label, style = MaterialTheme.typography.titleSmall)
+                        Text("›", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
+        }
+    } else {
+        Column(modifier.fillMaxSize()) {
+            TextButton(
+                onClick = { onPageSelected("MENU") },
+                modifier = Modifier.padding(horizontal = DS.Spacing.screenHorizontal),
+            ) { Text("‹ Profile") }
+            when (profilePage) {
+                "SERVICES" -> TrackerServicesScreen(
+                    capabilities,
+                    snapshot,
+                    { navigator.push(SettingsTrackingScreen) },
+                    screenModel::setTrackerProviderSyncEnabled,
+                    onOpenProvider,
+                    Modifier.weight(1f),
+                )
+                "SYNC" -> TrackerSyncScreen(
+                    snapshot,
+                    screenModel::syncPendingTrackerChanges,
+                    screenModel::retryTrackerFailure,
+                    screenModel::retryPermanentTrackerFailure,
+                    screenModel::keepLocalTrackerConflict,
+                    screenModel::acceptRemoteTrackerConflict,
+                    Modifier.weight(1f),
+                )
+                "STATISTICS" -> TrackerStatistics(snapshot, capabilities, Modifier.weight(1f))
+                "SETTINGS" -> TrackerSettings(
+                    capabilities,
+                    { navigator.push(SettingsTrackingScreen) },
+                    Modifier.weight(1f),
+                )
+                else -> Unit
+            }
+        }
     }
 }
 
 @Composable
 private fun TrackerProviderDirectory(providers: List<TrackerProviderCapabilities>, onOpen: (Long) -> Unit, modifier: Modifier = Modifier) {
-    LazyColumn(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 10.dp)) {
+    LazyColumn(modifier.fillMaxSize().padding(DS.Spacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm), contentPadding = PaddingValues(vertical = DS.Spacing.sm)) {
         item {
             Text("Explore tracking services", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text("Open a provider workspace. Catalogue and account features depend on the provider's real API capabilities.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         items(providers, key = { it.trackerId }) { item ->
             Surface(onClick = { onOpen(item.trackerId) }, color = MaterialTheme.colorScheme.surfaceContainer, shape = DS.radiusHero) {
-                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(DS.Spacing.screenHorizontal)) {
                     Text(item.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text((if (item.loggedIn) "Connected" else "Not connected") + " · " +
                         (if (item.supportsAnime) "Anime " else "") + (if (item.supportsManga) "Manga" else ""),
@@ -257,7 +396,7 @@ private fun TrackerStatistics(snapshot: eu.kanade.tachiyomi.data.discover.tracki
         "Paused" to entries.count { it.status.equals("PAUSED", true) },
         "Dropped" to entries.count { it.status.equals("DROPPED", true) },
     )
-    Column(modifier.fillMaxSize().padding(16.dp)) {
+    Column(modifier.fillMaxSize().padding(DS.Spacing.screenHorizontal)) {
         Text("Your statistics", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text(entries.size.toString() + " titles · " + providers.count { it.loggedIn } + " connected services")
         HorizontalDivider(Modifier.padding(vertical = 12.dp))
@@ -276,7 +415,7 @@ private fun TrackerStatistics(snapshot: eu.kanade.tachiyomi.data.discover.tracki
 
 @Composable
 private fun TrackerSettings(providers: List<TrackerProviderCapabilities>, openAccounts: () -> Unit, modifier: Modifier) {
-    LazyColumn(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(modifier.fillMaxSize().padding(DS.Spacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
         item {
             Text("Tracker settings", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text("Authentication remains in Animetail's secure account manager. Provider sync and capability controls are managed from Services.")

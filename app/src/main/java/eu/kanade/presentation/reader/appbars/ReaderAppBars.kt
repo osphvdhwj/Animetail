@@ -89,6 +89,7 @@ fun ReaderAppBars(
     onClickCropBorder: () -> Unit,
     onClickSettings: () -> Unit,
     // SY -->
+    showExhTools: Boolean,
     isExhToolsVisible: Boolean,
     onSetExhUtilsVisibility: (Boolean) -> Unit,
     isAutoScroll: Boolean,
@@ -197,19 +198,21 @@ fun ReaderAppBars(
                             )
                         },
                     )
-                    ExhUtils(
-                        isVisible = isExhToolsVisible,
-                        onSetExhUtilsVisibility = onSetExhUtilsVisibility,
-                        backgroundColor = Color.Transparent,
-                        isAutoScroll = isAutoScroll,
-                        isAutoScrollEnabled = isAutoScrollEnabled,
-                        onToggleAutoscroll = onToggleAutoscroll,
-                        autoScrollFrequency = autoScrollFrequency,
-                        onSetAutoScrollFrequency = onSetAutoScrollFrequency,
-                        onClickAutoScrollHelp = onClickAutoScrollHelp,
-                        onClickRetryAll = onClickRetryAll,
-                        onClickRetryAllHelp = onClickRetryAllHelp,
-                    )
+                    if (showExhTools) {
+                        ExhUtils(
+                            isVisible = isExhToolsVisible,
+                            onSetExhUtilsVisibility = onSetExhUtilsVisibility,
+                            backgroundColor = Color.Transparent,
+                            isAutoScroll = isAutoScroll,
+                            isAutoScrollEnabled = isAutoScrollEnabled,
+                            onToggleAutoscroll = onToggleAutoscroll,
+                            autoScrollFrequency = autoScrollFrequency,
+                            onSetAutoScrollFrequency = onSetAutoScrollFrequency,
+                            onClickAutoScrollHelp = onClickAutoScrollHelp,
+                            onClickRetryAll = onClickRetryAll,
+                            onClickRetryAllHelp = onClickRetryAllHelp,
+                        )
+                    }
                 }
             }
         }

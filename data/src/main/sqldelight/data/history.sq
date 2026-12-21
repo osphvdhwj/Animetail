@@ -37,12 +37,12 @@ LIMIT 1;
 
 resetHistoryById:
 UPDATE history
-SET last_read = 0
+SET last_read = 0, deleted_at = :deletedAt
 WHERE _id = :historyId;
 
 resetHistoryByMangaId:
 UPDATE history
-SET last_read = 0
+SET last_read = 0, deleted_at = :deletedAt
 WHERE _id IN (
     SELECT H._id
     FROM mangas M
@@ -58,7 +58,7 @@ DELETE FROM history;
 
 removeResettedHistory:
 DELETE FROM history
-WHERE last_read = 0;
+WHERE last_read = 0 AND deleted_at IS NULL;
 
 upsert:
 INSERT INTO history(chapter_id, last_read, time_read)
@@ -67,9 +67,28 @@ ON CONFLICT(chapter_id)
 DO UPDATE
 SET
     last_read = :readAt,
+    deleted_at = NULL,
     time_read = time_read + :time_read
 WHERE chapter_id = :chapterId;
 
 getReadDuration:
 SELECT coalesce(sum(time_read), 0)
 FROM history;
+
+
+removeHistoryBefore:
+DELETE FROM history
+WHERE last_read > 0 AND last_read < :cutoff;
+
+
+purgeDeletedHistoryBefore:
+DELETE FROM history
+WHERE deleted_at > 0 AND deleted_at < :cutoff;
+
+
+getHistoryUsageStatsSince:
+SELECT
+    COUNT(*) AS entryCount,
+    COALESCE(SUM(time_read), 0) AS duration
+FROM history
+WHERE last_read > 0 AND last_read >= :cutoff;

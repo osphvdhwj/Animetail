@@ -12,6 +12,8 @@ import tachiyomi.domain.history.anime.model.AnimeHistory
 import tachiyomi.domain.history.anime.model.AnimeHistoryUpdate
 import tachiyomi.domain.history.anime.model.AnimeHistoryWithRelations
 import tachiyomi.domain.history.anime.repository.AnimeHistoryRepository
+import java.util.Date
+import tachiyomi.domain.history.model.HistoryUsageStats
 
 @Inject
 @SingleIn(AppScope::class)
@@ -59,6 +61,52 @@ class AnimeHistoryRepositoryImpl(
                         watchedCount!!,
                     )
             })
+        }
+    }
+
+    override fun getAnimeHistoryPaged(query: String, sortMode: Long, limit: Long, offset: Long): Flow<List<AnimeHistoryWithRelations>> {
+        return handler.subscribeToList {
+            animehistoryViewQueries.animehistoryPaged(query, sortMode, limit, offset) { historyId, animeId, episodeId,
+                title, thumbnailUrl, sourceId, isFavorite, coverLastModified, episodeNumber, episodeName,
+                seen, lastSecondSeen, totalSeconds, seenAt, watchedCount ->
+                AnimeHistoryMapper.mapAnimeHistoryWithRelations(
+                    historyId!!, animeId!!, episodeId!!, title!!, thumbnailUrl, sourceId!!, isFavorite!!,
+                    coverLastModified!!, episodeNumber!!, episodeName!!, seen!!, lastSecondSeen!!,
+                    totalSeconds!!, seenAt, watchedCount!!,
+                )
+            }
+        }
+    }
+
+    override suspend fun getAnimeHistoryPage(query: String, sortMode: Long, limit: Long, offset: Long): List<AnimeHistoryWithRelations> {
+        return handler.awaitList {
+            animehistoryViewQueries.animehistoryPaged(query, sortMode, limit, offset) { historyId, animeId, episodeId,
+                title, thumbnailUrl, sourceId, isFavorite, coverLastModified, episodeNumber, episodeName,
+                seen, lastSecondSeen, totalSeconds, seenAt, watchedCount ->
+                AnimeHistoryMapper.mapAnimeHistoryWithRelations(
+                    historyId!!, animeId!!, episodeId!!, title!!, thumbnailUrl, sourceId!!, isFavorite!!,
+                    coverLastModified!!, episodeNumber!!, episodeName!!, seen!!, lastSecondSeen!!,
+                    totalSeconds!!, seenAt, watchedCount!!,
+                )
+            }
+        }
+    }
+
+    override fun getRecentlyDeletedAnimeHistory(): Flow<List<AnimeHistoryWithRelations>> {
+        return handler.subscribeToList {
+            animehistoryViewQueries.recentlyDeletedAnimeHistory(
+                {
+                    historyId, animeId, episodeId, title, thumbnailUrl, sourceId, isFavorite,
+                    coverLastModified, episodeNumber, episodeName, seen, lastSecondSeen,
+                    totalSeconds, seenAt, watchedCount,
+                ->
+                    AnimeHistoryMapper.mapAnimeHistoryWithRelations(
+                        historyId!!, animeId!!, episodeId!!, title!!, thumbnailUrl,
+                        sourceId!!, isFavorite!!, coverLastModified!!, episodeNumber!!,
+                        episodeName!!, seen!!, lastSecondSeen!!, totalSeconds!!, seenAt, watchedCount!!,
+                    )
+                },
+            )
         }
     }
 
@@ -114,7 +162,7 @@ class AnimeHistoryRepositoryImpl(
 
     override suspend fun resetAnimeHistory(historyId: Long) {
         try {
-            handler.await { animehistoryQueries.resetAnimeHistoryById(historyId) }
+            handler.await { animehistoryQueries.resetAnimeHistoryById(Date(), historyId) }
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
         }
@@ -122,7 +170,7 @@ class AnimeHistoryRepositoryImpl(
 
     override suspend fun resetHistoryByAnimeId(animeId: Long) {
         try {
-            handler.await { animehistoryQueries.resetHistoryByAnimeId(animeId) }
+            handler.await { animehistoryQueries.resetHistoryByAnimeId(Date(), animeId) }
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
         }
@@ -135,6 +183,22 @@ class AnimeHistoryRepositoryImpl(
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
             false
+        }
+    }
+
+    override suspend fun getAnimeHistoryUsageStatsSince(cutoff: Date): HistoryUsageStats {
+        return handler.awaitOne {
+            animehistoryQueries.getHistoryUsageStatsSince(cutoff) { entryCount, duration ->
+                HistoryUsageStats(entryCount, duration)
+            }
+        }
+    }
+
+    override suspend fun deleteAnimeHistoryBefore(cutoff: Date) {
+        try {
+            handler.await { animehistoryQueries.removeHistoryBefore(cutoff) }
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR, throwable = e)
         }
     }
 

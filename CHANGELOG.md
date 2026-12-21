@@ -78,6 +78,18 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Added
+- Added SQL-backed History pagination for Anime and Manga chronological views. The list loads 200 entries per page as the user scrolls; inline search is applied in the database query so matches beyond the first page can be found.
+- Added opt-in 30/60/90-day History auto-cleanup for Anime and Manga. Enabling requires an explicit confirmation; cleanup runs when the corresponding History screen opens and only removes history rows older than the selected retention window.
+- Added a database-backed Recently deleted recovery area for manually removed Anime and Manga History entries. Restoring an entry clears its deleted marker and returns it to the active History list; downloaded media and Library membership are untouched.
+- Added SQL-aggregated weekly/monthly History insights: Anime episode counts with clearly labelled estimated episode runtime, and Manga chapter counts with recorded reading duration. The summary scrolls away with the History list.
+
+### Added
+- Added a persisted Anime/Manga History row-tap preference: open entry details (default) or resume the latest episode/chapter. The explicit Resume action remains available in the row action sheet.
+
+### History
+- Add persisted Day / Week / Month grouping to Anime and Manga History, with period-aware section selection.
+
 ### Improved
 
 - Anime and Manga entry details: restore the original Animetail information-header layout, spacing, typography, cover backdrop, metadata density, tag presentation, and unclipped title/metadata while retaining Aniyomi Plus source, notes, tracking, playback, and chapter/episode actions.

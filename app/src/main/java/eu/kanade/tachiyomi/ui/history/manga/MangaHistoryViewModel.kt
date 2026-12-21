@@ -17,6 +17,7 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.HistorySwipeAction
 import eu.kanade.presentation.history.manga.MangaHistoryUiModel
 import eu.kanade.tachiyomi.util.lang.toLocalDate
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -49,6 +51,7 @@ import tachiyomi.domain.entries.manga.interactor.GetDuplicateLibraryManga
 import tachiyomi.domain.entries.manga.interactor.GetManga
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.history.manga.interactor.GetMangaHistory
+import tachiyomi.domain.history.manga.interactor.CleanupMangaHistory
 import tachiyomi.domain.history.manga.interactor.GetNextChapters
 import tachiyomi.domain.history.manga.interactor.RemoveMangaHistory
 import tachiyomi.domain.history.manga.interactor.UpsertMangaHistory
@@ -59,7 +62,17 @@ import tachiyomi.domain.items.chapter.model.Chapter
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.source.manga.service.MangaSourceManager
 import java.util.Date
+import java.util.Calendar
+import tachiyomi.domain.history.model.HistoryUsageStats
 import kotlin.time.Duration.Companion.seconds
+
+private const val HISTORY_PAGE_SIZE = 200
+
+private fun LocalDate.historyGroupDate(mode: Int): LocalDate = when (mode) {
+    1 -> minus(DatePeriod(days = dayOfWeek.ordinal))
+    2 -> LocalDate(year, monthNumber, 1)
+    else -> this
+}
 
 @Inject
 @ViewModelKey
@@ -69,6 +82,7 @@ class MangaHistoryViewModel(
     private val getCategories: GetMangaCategories,
     private val getDuplicateLibraryManga: GetDuplicateLibraryManga,
     private val getHistory: GetMangaHistory,
+    private val cleanupMangaHistory: CleanupMangaHistory,
     private val getManga: GetManga,
     private val getNextChapters: GetNextChapters,
     private val libraryPreferences: LibraryPreferences,
@@ -84,6 +98,13 @@ class MangaHistoryViewModel(
 
     val snackbarHostState: SnackbarHostState = SnackbarHostState()
 
+    init {
+        val retentionDays = uiPreferences.historyAutoCleanupDays.get()
+        if (retentionDays in setOf(30, 60, 90)) {
+            viewModelScope.launchIO { cleanupMangaHistory.await(retentionDays) }
+        }
+    }
+
     private val _events: Channel<Event> = Channel(Channel.UNLIMITED)
     val events: Flow<Event> = _events.receiveAsFlow()
 
@@ -98,14 +119,32 @@ class MangaHistoryViewModel(
     private val hasError = MutableStateFlow(false)
     private val selectedIds = MutableStateFlow<Set<Long>>(emptySet())
 
-    private val history = combine(searchQuery.debounce(250), sortMode, retryTrigger) { query, sort, _ -> query to sort }
-        .flatMapLatest { (query, sort) ->
+    private val additionalHistory = MutableStateFlow<List<MangaHistoryWithRelations>>(emptyList())
+    private val baseHistoryCount = MutableStateFlow(0)
+    private val hasMoreHistory = MutableStateFlow(true)
+    private val loadingMoreHistory = MutableStateFlow(false)
+    private val weeklyUsageStats = MutableStateFlow(HistoryUsageStats())
+    private val monthlyUsageStats = MutableStateFlow(HistoryUsageStats())
+
+    init {
+        refreshUsageStats()
+    }
+    private val history = combine(searchQuery.debounce(250), sortMode, uiPreferences.historyGroupingMode.changes(), retryTrigger) { query, sort, grouping, _ -> Triple(query, sort, grouping) }
+        .flatMapLatest { (query, sort, grouping) ->
             hasError.value = false
-            getHistory.subscribe(query ?: "")
+            val pageLimit = if (sort >= 2) 100_000L else HISTORY_PAGE_SIZE.toLong()
+            combine(
+                getHistory.subscribePaged(query ?: "", sort.toLong(), pageLimit, 0L).onEach { refreshUsageStats() },
+                additionalHistory,
+            ) { firstPage, extra ->
+                baseHistoryCount.value = firstPage.size
+                hasMoreHistory.value = sort < 2 && firstPage.size >= HISTORY_PAGE_SIZE
+                (firstPage + extra).distinctBy { it.id }
+            }
                 .distinctUntilChanged()
                 .map<List<MangaHistoryWithRelations>, List<MangaHistoryUiModel>?> {
                     hasError.value = false
-                    it.toHistoryUiModels(sort)
+                    it.toHistoryUiModels(sort, grouping)
                 }
                 .catch { error ->
                     logcat(LogPriority.ERROR, error)
@@ -115,6 +154,10 @@ class MangaHistoryViewModel(
                 .flowOn(Dispatchers.IO)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
+
+    private val recentlyDeletedHistory = getHistory.subscribeRecentlyDeleted()
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), emptyList())
 
     private val swipeActions = combine(
         uiPreferences.historySwipeGesturesEnabled.changes(),
@@ -133,9 +176,17 @@ class MangaHistoryViewModel(
         combine(
             uiPreferences.historyHideCompleted.changes(),
             uiPreferences.historyRelativeDates.changes(),
-            ::Pair,
-        ),
-    ) { (triple, sortAndErr), selected, (swipeRight, swipeLeft), (hideCompleted, relativeDates) ->
+            uiPreferences.historyGroupingMode.changes(),
+            uiPreferences.historyTapResumes.changes(),
+            uiPreferences.historyAutoCleanupDays.changes(),
+        ) { hide, relative, grouping, tapResumes, cleanupDays ->
+            Triple(hide, relative, grouping) to (tapResumes to cleanupDays)
+        },
+        combine(
+            recentlyDeletedHistory,
+            combine(weeklyUsageStats, monthlyUsageStats) { weekly, monthly -> weekly to monthly },
+        ) { deleted, stats -> deleted to stats },
+    ) { (triple, sortAndErr), selected, (swipeRight, swipeLeft), (displayPreferences, tapPreferences), deletedAndUsage ->
         val validIds = triple.second
             ?.mapNotNull { (it as? MangaHistoryUiModel.Item)?.item?.id }
             ?.toSet()
@@ -149,12 +200,52 @@ class MangaHistoryViewModel(
             selectedIds = prunedSelected,
             swipeRightAction = swipeRight,
             swipeLeftAction = swipeLeft,
-            hideCompleted = hideCompleted,
-            relativeDates = relativeDates,
+            hideCompleted = displayPreferences.first,
+            relativeDates = displayPreferences.second,
+            groupingMode = displayPreferences.third.coerceIn(0, 2),
+            tapResumes = tapPreferences.first,
+            autoCleanupDays = tapPreferences.second,
+            recentlyDeleted = deletedAndUsage.first,
+            weeklyUsageStats = deletedAndUsage.second.first,
+            monthlyUsageStats = deletedAndUsage.second.second,
         )
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
 
+    fun refreshUsageStats() {
+        val now = System.currentTimeMillis()
+        val weekCutoff = Date(now - 7L * 24 * 60 * 60 * 1000)
+        val monthCutoff = Calendar.getInstance().apply {
+            set(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.time
+        viewModelScope.launchIO {
+            weeklyUsageStats.value = getHistory.awaitUsageStatsSince(weekCutoff)
+            monthlyUsageStats.value = getHistory.awaitUsageStatsSince(monthCutoff)
+        }
+    }
+    fun loadMore() {
+        if (!hasMoreHistory.value || loadingMoreHistory.value || sortMode.value >= 2) return
+        val query = searchQuery.value.orEmpty()
+        val sort = sortMode.value
+        viewModelScope.launchIO {
+            loadingMoreHistory.value = true
+            try {
+                val offset = baseHistoryCount.value + additionalHistory.value.size
+                val page = getHistory.awaitPage(query, sort.toLong(), HISTORY_PAGE_SIZE.toLong(), offset.toLong())
+                if (page.size < HISTORY_PAGE_SIZE) hasMoreHistory.value = false
+                if (page.isNotEmpty()) additionalHistory.update { current -> (current + page).distinctBy { it.id } }
+            } catch (error: Exception) {
+                logcat(LogPriority.ERROR, error)
+                hasMoreHistory.value = false
+            } finally {
+                loadingMoreHistory.value = false
+            }
+        }
+    }
     fun retry() {
         hasError.value = false
         retryTrigger.update { it + 1 }
@@ -168,13 +259,27 @@ class MangaHistoryViewModel(
         uiPreferences.historyRelativeDates.set(relative)
     }
 
+    fun setGroupingMode(mode: Int) {
+        uiPreferences.historyGroupingMode.set(mode.coerceIn(0, 2))
+    }
+
+    fun setTapResumes(enabled: Boolean) {
+        uiPreferences.historyTapResumes.set(enabled)
+    }
+
+    fun setAutoCleanupDays(days: Int) {
+        if (days !in setOf(0, 30, 60, 90)) return
+        uiPreferences.historyAutoCleanupDays.set(days)
+        if (days > 0) viewModelScope.launchIO { cleanupMangaHistory.await(days) }
+    }
+
     fun setSortMode(mode: Int) {
         val coerced = mode.coerceIn(0, 3)
         uiPreferences.historySortMode.set(coerced)
         sortMode.update { coerced }
     }
 
-    private fun List<MangaHistoryWithRelations>.toHistoryUiModels(sortMode: Int): List<MangaHistoryUiModel> {
+    private fun List<MangaHistoryWithRelations>.toHistoryUiModels(sortMode: Int, groupingMode: Int): List<MangaHistoryUiModel> {
         val sorted = when (sortMode) {
             1 -> sortedBy { it.readAt?.time ?: Long.MIN_VALUE }
             2 -> eu.kanade.tachiyomi.rust.RustCoreEngine.naturalSortedBy(
@@ -195,12 +300,10 @@ class MangaHistoryViewModel(
         }
         return sorted.map { MangaHistoryUiModel.Item(it) }
             .insertSeparators { before, after ->
-                val beforeDate = before?.item?.readAt?.time?.toLocalDate()
-                val afterDate = after?.item?.readAt?.time?.toLocalDate()
+                val beforeDate = before?.item?.readAt?.time?.toLocalDate()?.historyGroupDate(groupingMode)
+                val afterDate = after?.item?.readAt?.time?.toLocalDate()?.historyGroupDate(groupingMode)
                 when {
-                    beforeDate != afterDate && afterDate != null -> MangaHistoryUiModel.Header(afterDate)
-
-                    // Return null to avoid adding a separator between two items.
+                    beforeDate != afterDate && afterDate != null -> MangaHistoryUiModel.Header(afterDate, groupingMode)
                     else -> null
                 }
             }
@@ -252,6 +355,19 @@ class MangaHistoryViewModel(
         }
     }
 
+    fun restoreRecentlyDeleted(historyId: Long) {
+        val item = state.value.recentlyDeleted.firstOrNull { it.id == historyId } ?: return
+        viewModelScope.launchIO {
+            upsertHistory.await(
+                MangaHistoryUpdate(
+                    chapterId = item.chapterId,
+                    readAt = Date(),
+                    sessionReadDuration = 0L,
+                )
+            )
+        }
+    }
+
     fun restoreHistory(items: List<MangaHistoryWithRelations>) {
         if (items.isEmpty()) return
         viewModelScope.launchIO {
@@ -270,7 +386,7 @@ class MangaHistoryViewModel(
     fun toggleDateSelection(date: LocalDate) {
         val ids = state.value.list
             ?.mapNotNull { (it as? MangaHistoryUiModel.Item)?.item }
-            ?.filter { it.readAt?.time?.toLocalDate() == date }
+            ?.filter { it.readAt?.time?.toLocalDate()?.historyGroupDate(state.value.groupingMode) == date }
             ?.map { it.id }
             ?.toSet()
             .orEmpty()
@@ -556,6 +672,12 @@ class MangaHistoryViewModel(
         val swipeLeftAction: HistorySwipeAction = HistorySwipeAction.DISABLED,
         val hideCompleted: Boolean = false,
         val relativeDates: Boolean = true,
+        val groupingMode: Int = 0,
+        val tapResumes: Boolean = false,
+        val autoCleanupDays: Int = 0,
+        val recentlyDeleted: List<MangaHistoryWithRelations> = emptyList(),
+        val weeklyUsageStats: HistoryUsageStats = HistoryUsageStats(),
+        val monthlyUsageStats: HistoryUsageStats = HistoryUsageStats(),
     ) {
         val selectionMode: Boolean get() = selectedIds.isNotEmpty()
     }

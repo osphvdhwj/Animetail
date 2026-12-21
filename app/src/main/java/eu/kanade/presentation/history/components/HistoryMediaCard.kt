@@ -4,8 +4,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import eu.kanade.presentation.design.bouncyClickable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +22,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -42,6 +48,8 @@ import androidx.compose.material.icons.outlined.ViewStream
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import eu.kanade.presentation.components.DropdownMenu
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,6 +74,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -172,14 +183,29 @@ internal fun HistoryQuickFilterBar(
     searchQuery: String = "",
     onSearchActiveChange: (Boolean) -> Unit = {},
     onSearchQueryChange: (String) -> Unit = {},
+    sourceOptions: List<Pair<Long, String>> = emptyList(),
+    selectedSourceId: Long? = null,
+    onSelectSource: (Long?) -> Unit = {},
+    onExportJson: () -> Unit = {},
+    onExportCsv: () -> Unit = {},
     hideCompleted: Boolean = false,
     onToggleHideCompleted: () -> Unit = {},
     relativeDates: Boolean = true,
     onSetRelativeDates: (Boolean) -> Unit = {},
+    groupingMode: Int = 0,
+    onSelectGroupingMode: (Int) -> Unit = {},
+    tapResumes: Boolean = false,
+    onSetTapResumes: (Boolean) -> Unit = {},
+    cleanupDays: Int = 0,
+    onSetAutoCleanupDays: (Int) -> Unit = {},
+    recentlyDeletedItems: List<Pair<Long, String>> = emptyList(),
+    onRestoreRecentlyDeleted: (Long) -> Unit = {},
     modifier: Modifier = Modifier,
  ) {
     var showSortMenu by remember { mutableStateOf(false) }
     var showHistoryMenu by remember { mutableStateOf(false) }
+    var pendingCleanupDays by remember { mutableStateOf<Int?>(null) }
+    var showRecentlyDeleted by remember { mutableStateOf(false) }
     val searchFocusRequester = remember { FocusRequester() }
     LaunchedEffect(searchActive) {
         if (searchActive) {
@@ -350,12 +376,68 @@ internal fun HistoryQuickFilterBar(
                         onClick = { showHistoryMenu = false; onSearchActiveChange(true) },
                     )
                     DropdownMenuItem(
+                        text = { Text("Export JSON") },
+                        onClick = { showHistoryMenu = false; onExportJson() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Export CSV") },
+                        onClick = { showHistoryMenu = false; onExportCsv() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Recently deleted (${recentlyDeletedItems.size})") },
+                        onClick = { showHistoryMenu = false; showRecentlyDeleted = true },
+                    )
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        text = { Text("Filter by source") },
+                        enabled = false,
+                        onClick = {},
+                    )
+                    DropdownMenuItem(
+                        text = { Text("All sources") },
+                        leadingIcon = { Checkbox(checked = selectedSourceId == null, onCheckedChange = null) },
+                        onClick = { showHistoryMenu = false; onSelectSource(null) },
+                    )
+                    sourceOptions.forEach { (sourceId, sourceName) ->
+                        DropdownMenuItem(
+                            text = { Text(sourceName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            leadingIcon = { Checkbox(checked = selectedSourceId == sourceId, onCheckedChange = null) },
+                            onClick = { showHistoryMenu = false; onSelectSource(sourceId) },
+                        )
+                    }
+                    HorizontalDivider()
+                    DropdownMenuItem(
                         text = { Text("Hide completed entries") },
                         leadingIcon = { Checkbox(checked = hideCompleted, onCheckedChange = null) },
                         onClick = {
                             showHistoryMenu = false
                             onToggleHideCompleted()
                         },
+                    )
+                    HorizontalDivider()
+                    listOf("Group by day", "Group by week", "Group by month").forEachIndexed { index, label ->
+                        DropdownMenuItem(
+                            text = { Text(label) },
+                            leadingIcon = { Checkbox(checked = groupingMode == index, onCheckedChange = null) },
+                            onClick = { showHistoryMenu = false; onSelectGroupingMode(index) },
+                        )
+                    }
+                    DropdownMenuItem(
+                        text = { Text(if (tapResumes) "Tap rows to resume" else "Tap rows to open details") },
+                        leadingIcon = { Checkbox(checked = tapResumes, onCheckedChange = null) },
+                        onClick = { showHistoryMenu = false; onSetTapResumes(!tapResumes) },
+                    )
+                    listOf(30, 60, 90).forEach { days ->
+                        DropdownMenuItem(
+                            text = { Text("Enable $days-day auto-cleanup") },
+                            leadingIcon = { Checkbox(checked = cleanupDays == days, onCheckedChange = null) },
+                            onClick = { showHistoryMenu = false; pendingCleanupDays = days },
+                        )
+                    }
+                    DropdownMenuItem(
+                        text = { Text("Disable auto-cleanup") },
+                        leadingIcon = { Checkbox(checked = cleanupDays == 0, onCheckedChange = null) },
+                        onClick = { showHistoryMenu = false; onSetAutoCleanupDays(0) },
                     )
                     DropdownMenuItem(
                         text = { Text("Use relative dates") },
@@ -385,22 +467,96 @@ internal fun HistoryQuickFilterBar(
             }
         }
     }
+    if (showRecentlyDeleted) {
+        AlertDialog(
+            onDismissRequest = { showRecentlyDeleted = false },
+            title = { Text("Recently deleted") },
+            text = {
+                if (recentlyDeletedItems.isEmpty()) {
+                    Text("Nothing to recover.")
+                } else {
+                    Column(
+                        modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+                    ) {
+                        recentlyDeletedItems.forEach { (historyId, label) ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = label,
+                                    modifier = Modifier.weight(1f),
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                TextButton(onClick = { onRestoreRecentlyDeleted(historyId) }) {
+                                    Text("Restore")
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showRecentlyDeleted = false }) { Text("Close") }
+            },
+        )
+    }
+    pendingCleanupDays?.let { days ->
+        AlertDialog(
+            onDismissRequest = { pendingCleanupDays = null },
+            title = { Text("Enable automatic History cleanup?") },
+            text = {
+                Text("Anime and Manga History entries older than $days days will be permanently removed when their History screen opens. Downloaded files and Library entries are not deleted. This cannot be undone.")
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onSetAutoCleanupDays(days)
+                    pendingCleanupDays = null
+                }) { Text("Enable") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingCleanupDays = null }) { Text("Cancel") }
+            },
+        )
+    }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HistoryDateHeader(
     text: String,
     onClick: (() -> Unit)? = null,
+    alternateText: String? = null,
+    onLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
+    var revealAlternate by remember(text) { mutableStateOf(false) }
     Text(
-        text = text,
+        text = if (revealAlternate && alternateText != null) "$text → $alternateText" else text,
         style = MaterialTheme.typography.bodyMedium,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.bouncyClickable(onClick = onClick) else Modifier)
+            .pointerInput(text, alternateText) {
+                var dragDistance = 0f
+                detectHorizontalDragGestures(
+                    onHorizontalDrag = { _, amount -> dragDistance += amount },
+                    onDragEnd = {
+                        if (alternateText != null && dragDistance < -48f) revealAlternate = true
+                        if (dragDistance > 48f) revealAlternate = false
+                        dragDistance = 0f
+                    },
+                )
+            }
+            .then(
+                if (onClick != null || onLongClick != null) {
+                    Modifier.combinedClickable(onClick = { onClick?.invoke() }, onLongClick = onLongClick)
+                } else Modifier,
+            )
             .padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.sm),
     )
 }
@@ -424,6 +580,7 @@ internal fun HistoryMediaCard(
     markActionCompleted: Boolean,
     onClickCover: () -> Unit,
     onClickResume: () -> Unit,
+    tapResumes: Boolean = false,
     onClickDelete: () -> Unit,
     onClickFavorite: () -> Unit,
     onMarkToggle: (() -> Unit)?,
@@ -563,12 +720,27 @@ internal fun HistoryMediaCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(if (selected) Modifier.background(rowBackground, ROW_SHAPE) else Modifier)
+                    .semantics {
+                        customActions = buildList {
+                            add(CustomAccessibilityAction("Open details") { onClickCover(); true })
+                            add(CustomAccessibilityAction("Resume") { onClickResume(); true })
+                            onToggleFavorite?.let { action ->
+                                add(CustomAccessibilityAction("Toggle Library membership") { action(); true })
+                            }
+                            onMarkToggle?.let { action ->
+                                add(CustomAccessibilityAction(markActionLabel ?: "Mark watched or read") { action(); true })
+                            }
+                            onQuickRemove?.let { action ->
+                                add(CustomAccessibilityAction("Remove from history") { action(); true })
+                            }
+                        }
+                    }
                     .combinedClickable(
                         onClick = {
                             if (selectionMode) {
                                 onLongPress?.invoke()
                             } else {
-                                onClickResume()
+                                if (tapResumes) onClickResume() else onClickCover()
                             }
                         },
                         onLongClick = {

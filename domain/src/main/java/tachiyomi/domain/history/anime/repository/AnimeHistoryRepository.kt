@@ -4,10 +4,18 @@ import kotlinx.coroutines.flow.Flow
 import tachiyomi.domain.history.anime.model.AnimeHistory
 import tachiyomi.domain.history.anime.model.AnimeHistoryUpdate
 import tachiyomi.domain.history.anime.model.AnimeHistoryWithRelations
+import java.util.Date
+import tachiyomi.domain.history.model.HistoryUsageStats
 
 interface AnimeHistoryRepository {
 
     fun getAnimeHistory(query: String): Flow<List<AnimeHistoryWithRelations>>
+
+    fun getAnimeHistoryPaged(query: String, sortMode: Long, limit: Long, offset: Long): Flow<List<AnimeHistoryWithRelations>>
+
+    suspend fun getAnimeHistoryPage(query: String, sortMode: Long, limit: Long, offset: Long): List<AnimeHistoryWithRelations>
+
+    fun getRecentlyDeletedAnimeHistory(): Flow<List<AnimeHistoryWithRelations>>
 
     suspend fun getLastAnimeHistory(): AnimeHistoryWithRelations?
 
@@ -18,6 +26,10 @@ interface AnimeHistoryRepository {
     suspend fun resetHistoryByAnimeId(animeId: Long)
 
     suspend fun deleteAllAnimeHistory(): Boolean
+
+    suspend fun getAnimeHistoryUsageStatsSince(cutoff: Date): HistoryUsageStats
+
+    suspend fun deleteAnimeHistoryBefore(cutoff: Date)
 
     suspend fun upsertAnimeHistory(historyUpdate: AnimeHistoryUpdate)
 }

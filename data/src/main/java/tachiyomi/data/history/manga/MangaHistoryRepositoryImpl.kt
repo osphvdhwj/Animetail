@@ -16,6 +16,8 @@ import tachiyomi.domain.history.manga.model.MangaHistory
 import tachiyomi.domain.history.manga.model.MangaHistoryUpdate
 import tachiyomi.domain.history.manga.model.MangaHistoryWithRelations
 import tachiyomi.domain.history.manga.repository.MangaHistoryRepository
+import java.util.Date
+import tachiyomi.domain.history.model.HistoryUsageStats
 
 @Inject
 @SingleIn(AppScope::class)
@@ -63,6 +65,50 @@ class MangaHistoryRepositoryImpl(
                         readCount!!,
                     )
             })
+            .subscribeToList()
+    }
+
+    override fun getMangaHistoryPaged(query: String, sortMode: Long, limit: Long, offset: Long): Flow<List<MangaHistoryWithRelations>> {
+        return database.historyViewQueries
+            .historyPaged(query, sortMode, limit, offset) { historyId, mangaId, chapterId, title, thumbnailUrl,
+                sourceId, isFavorite, coverLastModified, chapterNumber, chapterName, isRead, lastPageRead,
+                readAt, readDuration, readCount ->
+                MangaHistoryMapper.mapMangaHistoryWithRelations(
+                    historyId!!, mangaId!!, chapterId!!, title!!, thumbnailUrl, sourceId!!, isFavorite!!,
+                    coverLastModified!!, chapterNumber!!, chapterName!!, isRead!!, lastPageRead!!,
+                    readAt, readDuration!!, readCount!!,
+                )
+            }
+            .subscribeToList()
+    }
+
+    override suspend fun getMangaHistoryPage(query: String, sortMode: Long, limit: Long, offset: Long): List<MangaHistoryWithRelations> {
+        return database.historyViewQueries
+            .historyPaged(query, sortMode, limit, offset) { historyId, mangaId, chapterId, title, thumbnailUrl,
+                sourceId, isFavorite, coverLastModified, chapterNumber, chapterName, isRead, lastPageRead,
+                readAt, readDuration, readCount ->
+                MangaHistoryMapper.mapMangaHistoryWithRelations(
+                    historyId!!, mangaId!!, chapterId!!, title!!, thumbnailUrl, sourceId!!, isFavorite!!,
+                    coverLastModified!!, chapterNumber!!, chapterName!!, isRead!!, lastPageRead!!,
+                    readAt, readDuration!!, readCount!!,
+                )
+            }
+            .awaitAsList()
+    }
+
+    override fun getRecentlyDeletedMangaHistory(): Flow<List<MangaHistoryWithRelations>> {
+        return database.historyViewQueries
+            .recentlyDeletedHistory(
+                { historyId, mangaId, chapterId, title, thumbnailUrl, sourceId, isFavorite,
+                    coverLastModified, chapterNumber, chapterName, isRead, lastPageRead,
+                    readAt, readDuration, readCount ->
+                    MangaHistoryMapper.mapMangaHistoryWithRelations(
+                        historyId!!, mangaId!!, chapterId!!, title!!, thumbnailUrl,
+                        sourceId!!, isFavorite!!, coverLastModified!!, chapterNumber!!,
+                        chapterName!!, isRead!!, lastPageRead!!, readAt, readDuration!!, readCount!!,
+                    )
+                },
+            )
             .subscribeToList()
     }
 
@@ -121,7 +167,7 @@ class MangaHistoryRepositoryImpl(
 
     override suspend fun resetMangaHistory(historyId: Long) {
         try {
-            database.historyQueries.resetHistoryById(historyId)
+            database.historyQueries.resetHistoryById(Date(), historyId)
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
         }
@@ -129,7 +175,7 @@ class MangaHistoryRepositoryImpl(
 
     override suspend fun resetHistoryByMangaId(mangaId: Long) {
         try {
-            database.historyQueries.resetHistoryByMangaId(mangaId)
+            database.historyQueries.resetHistoryByMangaId(Date(), mangaId)
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
         }
@@ -142,6 +188,22 @@ class MangaHistoryRepositoryImpl(
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
             false
+        }
+    }
+
+    override suspend fun getMangaHistoryUsageStatsSince(cutoff: Date): HistoryUsageStats {
+        return database.historyQueries
+            .getHistoryUsageStatsSince(cutoff) { entryCount, duration ->
+                HistoryUsageStats(entryCount, duration)
+            }
+            .awaitAsOne()
+    }
+
+    override suspend fun deleteMangaHistoryBefore(cutoff: Date) {
+        try {
+            database.historyQueries.removeHistoryBefore(cutoff)
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR, throwable = e)
         }
     }
 

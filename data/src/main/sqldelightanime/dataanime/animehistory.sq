@@ -43,12 +43,12 @@ LIMIT 1;
 
 resetAnimeHistoryById:
 UPDATE animehistory
-SET last_seen = 0
+SET last_seen = 0, deleted_at = :deletedAt
 WHERE _id = :historyId;
 
 resetHistoryByAnimeId:
 UPDATE animehistory
-SET last_seen = 0
+SET last_seen = 0, deleted_at = :deletedAt
 WHERE _id IN (
     SELECT H._id
     FROM animes M
@@ -64,7 +64,7 @@ DELETE FROM animehistory;
 
 removeResettedHistory:
 DELETE FROM animehistory
-WHERE last_seen = 0;
+WHERE last_seen = 0 AND deleted_at IS NULL;
 
 upsert:
 INSERT INTO animehistory(episode_id, last_seen)
@@ -72,5 +72,24 @@ VALUES (:episodeId, :seenAt)
 ON CONFLICT(episode_id)
 DO UPDATE
 SET
-    last_seen = :seenAt
+    last_seen = :seenAt,
+    deleted_at = NULL
 WHERE episode_id = :episodeId;
+
+removeHistoryBefore:
+DELETE FROM animehistory
+WHERE last_seen > 0 AND last_seen < :cutoff;
+
+
+purgeDeletedHistoryBefore:
+DELETE FROM animehistory
+WHERE deleted_at > 0 AND deleted_at < :cutoff;
+
+
+getHistoryUsageStatsSince:
+SELECT
+    COUNT(*) AS entryCount,
+    COALESCE(SUM(episodes.total_seconds), 0) AS duration
+FROM animehistory
+JOIN episodes ON animehistory.episode_id = episodes._id
+WHERE animehistory.last_seen > 0 AND animehistory.last_seen >= :cutoff;

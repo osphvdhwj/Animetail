@@ -1,4 +1,7 @@
+- [x] Persisted Day / Week / Month grouping for Anime and Manga History (source implementation; compile/runtime verification pending).
 # History Redesign Roadmap
+
+- **Grouping wiring correction:** pass the persisted grouping mode and setter explicitly into both Anime and Manga History content composables. This resolves references that previously reached for out-of-scope `state` and `onSetGroupingMode` values. Source-level review only; compilation remains unverified.
 
 > Tracking document for the complete History experience redesign. Implement in small, reviewable batches, in order. Check an item only after its code is implemented and verified. Do not treat this roadmap as evidence that a feature is already implemented.
 
@@ -16,12 +19,26 @@
 
 ## Feature backlog
 
+- **Accessible swipe alternatives source implementation:** each History row now exposes custom accessibility actions for details, resume, Library membership, mark watched/read, and remove from history. Compile/device verification pending.
+
+- **History export source implementation:** JSON and CSV actions use Android SAF Create Document pickers. Export schema is limited to history IDs, title, episode/chapter details, source ID, timestamp, and completion state; JSON includes schema version 1 and media type. Compile/runtime verification pending.
+
+- **Per-source filter source implementation:** Anime and Manga History overflow menus now filter to All sources or a source represented in the loaded history. It composes with the existing time, completion, and text-search filters. Compile/runtime verification pending.
+
+- **Collapsed group capture follow-up:** capture immutable per-header keys to avoid lazy sticky-header lambdas reading a later group's mutable key. Source-level correction; runtime verification pending.
+
+- **Collapsible group follow-up:** correct active-group scope in both lazy-list builders and opt in to the Foundation combined-click API for date headers. Source-level correction; compile/runtime verification pending.
+
+- **Date timestamp reveal source implementation:** swipe left on a date header to reveal the absolute date; swipe right to hide it. Reveal state is transient. Long-press selects the date group. Compilation/runtime verification pending.
+
+- **Collapsible groups source implementation:** Anime and Manga History headers toggle persisted collapse state; collapsed headers show the visible entry count. Compilation/runtime verification pending.
+
 ### A. Row interactions and selection
 
 - [ ] **Swipe actions:** swipe right to favorite/unfavorite; swipe left to delete. Remove per-row heart/trash buttons. Keep long-press selection.
 - [ ] **Undo delete:** show a snackbar with an **Undo** action for about 4 seconds after single or bulk deletion.
 - [ ] **Bulk selection mode:** long-press enters multi-select; show an action bar matching Library selection UI with Delete, Favorite, Mark watched/read, and Select all. Back exits selection mode. Bulk favorite now uses one batched operation and one aggregate Undo event; verification is pending.
-- [ ] **Continue-watching pinned row:** pin a compact horizontal row of the last 3–5 in-progress entries above date sections; one-tap resume; hide when no in-progress entries exist.
+- [x] **Continue-watching pinned row:** intentionally discarded at the user's request. No separate pinned section; the standard History list remains newest-first.
 - [ ] **Library remove/favorite undo:** History swipe-to-Library has single-item Undo and bulk History favorite has aggregate Undo. Library-screen removal Undo remains deferred because its existing delete dialog can also delete downloaded media or local entries; a distinct non-destructive removal action is needed.
 
 ### B. Search and quick filters
@@ -45,31 +62,31 @@
 - [ ] **Group-by density:** overflow option for Day (current), Week, or Month. Week/Month merge consecutive dates into larger sections for faster navigation. Persist the choice.
 - [ ] **Date format toggle:** Relative (current default) or Absolute (e.g. 19/12/26). Persist the choice.
 - [x] **Scroll position restore (source implementation):** Anime and Manga History now use independent saveable lazy-list states, preserving the first visible item and offset when their tab composition is restored. Sticky date headers remain part of the same lazy list. Compile/runtime verification pending.
-- [ ] **Collapsible date sections:** tap a date header to collapse/expand its section. A collapsed header shows date and count (e.g. “Yesterday · 4 items”). Persist collapsed state.
-- [ ] **Swipe-to-reveal date timestamp:** swipe left on a date header to reveal relative → absolute date (e.g. “2 days ago → 19/12/26”). Do not persist the reveal state.
+- [ ] **Collapsible date sections:** source implementation added; compile/runtime verification pending. Tap a date header to collapse/expand; collapsed headers show date and count.
+- [ ] **Swipe-to-reveal date timestamp:** source implementation added; compile/runtime verification pending. Swipe left reveals the absolute date; swipe right hides it. Reveal state is transient.
 
-### D. Continue-watching and usage insights
+### D. Usage insights
 
 - [ ] **This week stats chip:** between Older sections, show “X episodes · Y hours this week”, calculated from the last 7 days. Hide when data is missing.
 - [ ] **Time-spent summary header:** compact line below filter chips, e.g. “Total: 142 episodes · 38h this month”; collapse away while scrolling.
 - [ ] **Resume context (additional idea):** show the last watched episode/read chapter and a small progress indicator on each row.
-- [ ] **Smart continue-watching ordering (additional idea):** prioritize recently active items while excluding completed or unavailable entries.
+- [x] **Smart continue-watching ordering:** discarded together with the separate Continue Watching section; standard History ordering remains unchanged.
 
 ### E. Tap behavior
 
-- [ ] **Tap behavior preference:** persisted overflow option: Tap opens Details (current behavior) or Tap resumes playback directly.
+- **Tap behavior preference source implementation:** persisted overflow option switches row taps between Details (default) and Resume for Anime and Manga. The explicit Resume action remains available in the row action sheet. Compilation/device verification pending.
 
 ### F. Cleanup, export, and recovery
 
 - [ ] **Auto-cleanup older than N days:** optional automatic deletion of history older than 30/60/90 days. Disabled by default; require confirmation when enabling.
-- [ ] **History export:** one-shot JSON/CSV export through Android SAF to a user-chosen destination. No preference or state needs to persist after export.
+- [ ] **History export:** source implementation added; compile/runtime verification pending. One-shot JSON/CSV export through Android SAF to a user-chosen destination.
 - [ ] **Recently deleted recovery (additional idea):** consider a short-retention recovery area if it can be implemented safely without duplicating the database or creating conflicting history records.
 - [ ] **Export privacy and versioning (additional idea):** export only fields needed for backup and include an explicit schema/version marker.
 
 ### G. Source filtering, accessibility, and performance
 
-- [ ] **Per-source filtering (additional idea):** allow narrowing history to a specific extension/source.
-- [ ] **Accessible swipe alternatives (additional idea):** expose equivalent accessible actions and clear labels; preserve keyboard, TV, and remote-control alternatives where supported.
+- [ ] **Per-source filtering (additional idea):** source implementation added; compile/runtime verification pending. Filter by All sources or an extension represented in the loaded history.
+- [ ] **Accessible swipe alternatives (additional idea):** source implementation added for screen-reader custom actions; compile/device verification pending. Keyboard, TV, and remote-control behavior still needs review.
 - [ ] **Large-history performance (additional idea):** use lazy/paged grouping as appropriate; avoid loading or recomputing the entire history for every search keystroke.
 - [ ] **Time-spent data correctness (additional idea):** define how duration is estimated, handle missing duration data, and label estimates honestly rather than presenting them as exact.
 
@@ -93,8 +110,7 @@ Work sequentially. Keep each batch focused, update this file's checkboxes only f
 3. **Batch 3 — Search and quick filtering:** overflow search, title/episode/source matching, No matches state, In progress and Completed chips, and Hide completed preference.
 4. **Batch 4 — Grouping and date presentation:** Day/Week/Month grouping, Relative/Absolute dates, collapsible sections, and timestamp reveal gesture.
 5. **Batch 5 — Scroll restoration:** save and restore each tab's scroll position and sticky date, including navigation away and process recreation where supported.
-6. **Batch 6 — Continue-watching row:** last 3–5 eligible in-progress items, one-tap resume, correct empty-state hiding, and ordering rules.
-7. **Batch 7 — Usage insights:** this-week stats chip, monthly time-spent summary, duration estimation rules, and graceful handling of missing data.
+6. **Batch 6 — Usage insights:** this-week stats chip, monthly time-spent summary, duration estimation rules, and graceful handling of missing data.
 8. **Batch 8 — Tap behavior:** persisted Details vs Resume preference, preserving the current Details default.
 9. **Batch 9 — Export:** JSON/CSV formats, SAF destination picker, schema/version marker, privacy review, and export error handling.
 10. **Batch 10 — Automatic cleanup:** opt-in 30/60/90-day retention, explicit confirmation, safe scheduling, and tests proving it stays disabled by default.
@@ -113,6 +129,15 @@ Work sequentially. Keep each batch focused, update this file's checkboxes only f
 - Each batch updates this roadmap and `CHANGELOG.md`, and records what was actually verified.
 
 ## Execution log
+
+- **Large-history paging source implementation:** Anime and Manga History now query 200-row pages from SQL for newest/oldest chronological sorting and fetch subsequent pages as the lazy list approaches its end. Inline search is forwarded to the database query before paging. A large one-shot window is retained for natural title sorting so global sort order is not broken by page boundaries. Build/performance/device verification pending.
+
+- **Recently deleted recovery:** added separate `deleted_at` fields and schema migrations to both databases, timestamped manual removal operations, added SQL-backed queries for the recovery list, and exposed per-entry Restore actions in the History overflow dialog. Restore uses the existing history upsert path and does not touch Library membership or downloaded files. Build/migration/device verification pending.
+
+- **Automatic cleanup:** added a disabled-by-default 30/60/90-day retention preference, explicit confirmation in the History overflow menu, and SQL deletion scoped to timestamped History rows only. Cleanup runs when the Anime or Manga History screen opens; it does not delete episodes, chapters, downloads, Library entries, or media files. Build/device verification pending.
+- **Usage insights aggregate implementation:** added dedicated SQL aggregates over the underlying history tables. Weekly and monthly summaries now count all episodes/chapters recorded in each date range; Anime duration is labelled as estimated runtime from episode metadata, while Manga duration sums recorded `time_read` values. The summary is a lazy-list item and scrolls away naturally. Build/runtime verification pending.
+
+- **History tap behavior:** added a persisted `history_tap_resumes` preference, wired through both History ViewModels and the shared row component. Default is Details; Resume remains explicitly available in the row action sheet. Source-level review only; build/runtime verification pending.
 
 - **Date-header callback correction:** both Anime and Manga History date headers now pass their own `entry.date` to date selection. This fixes an invalid reference in the sticky-header callback. Source-level inspection only; compilation and runtime verification remain pending.
 

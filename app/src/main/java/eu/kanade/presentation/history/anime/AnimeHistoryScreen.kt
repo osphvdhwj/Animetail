@@ -1,6 +1,8 @@
 package eu.kanade.presentation.history.anime
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +21,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
@@ -41,7 +46,10 @@ import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.tachiyomi.ui.history.anime.AnimeHistoryViewModel
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.LocalDate
+import org.json.JSONArray
+import org.json.JSONObject
 import tachiyomi.domain.history.anime.model.AnimeHistoryWithRelations
+import tachiyomi.domain.history.model.HistoryUsageStats
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
@@ -78,9 +86,32 @@ fun AnimeHistoryScreen(
     sourceNameForId: (Long) -> String = { it.toString() },
     onToggleHideCompleted: () -> Unit = {},
     onSetRelativeDates: (Boolean) -> Unit = {},
+    onSetGroupingMode: (Int) -> Unit = {},
+    onSetTapResumes: (Boolean) -> Unit = {},
+    onSetAutoCleanupDays: (Int) -> Unit = {},
+    onRestoreRecentlyDeleted: (Long) -> Unit = {},
+    onLoadMore: () -> Unit = {},
+    onUpdateSearchQuery: (String?) -> Unit = {},
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val list = state.list
+    val context = LocalContext.current
+    var pendingJson by remember { mutableStateOf("") }
+    var pendingCsv by remember { mutableStateOf("") }
+    val jsonExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(pendingJson) }
+    }
+    val csvExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(pendingCsv) }
+    }
+    val exportJson = {
+        pendingJson = buildAnimeHistoryJson(list.orEmpty())
+        jsonExportLauncher.launch("anime-history.json")
+    }
+    val exportCsv = {
+        pendingCsv = buildAnimeHistoryCsv(list.orEmpty())
+        csvExportLauncher.launch("anime-history.csv")
+    }
     when {
         state.hasError -> {
             EmptyScreen(
@@ -118,6 +149,20 @@ fun AnimeHistoryScreen(
                 onToggleHideCompleted = onToggleHideCompleted,
                 relativeDates = state.relativeDates,
                 onSetRelativeDates = onSetRelativeDates,
+                groupingMode = state.groupingMode,
+                onSetGroupingMode = onSetGroupingMode,
+                tapResumes = state.tapResumes,
+                onSetTapResumes = onSetTapResumes,
+                autoCleanupDays = state.autoCleanupDays,
+                onSetAutoCleanupDays = onSetAutoCleanupDays,
+                recentlyDeleted = state.recentlyDeleted,
+                weeklyUsageStats = state.weeklyUsageStats,
+                monthlyUsageStats = state.monthlyUsageStats,
+                onRestoreRecentlyDeleted = onRestoreRecentlyDeleted,
+                onLoadMore = onLoadMore,
+                onUpdateSearchQuery = onUpdateSearchQuery,
+                onExportJson = exportJson,
+                onExportCsv = exportCsv,
                 sortMode = state.sortMode,
                 selectedIds = state.selectedIds,
                 selectionMode = state.selectionMode,
@@ -155,6 +200,20 @@ private fun AnimeHistoryScreenContent(
     onToggleHideCompleted: () -> Unit,
     relativeDates: Boolean,
     onSetRelativeDates: (Boolean) -> Unit,
+    groupingMode: Int,
+    onSetGroupingMode: (Int) -> Unit,
+    tapResumes: Boolean,
+    onSetTapResumes: (Boolean) -> Unit,
+    autoCleanupDays: Int,
+    onSetAutoCleanupDays: (Int) -> Unit,
+    recentlyDeleted: List<AnimeHistoryWithRelations>,
+    weeklyUsageStats: HistoryUsageStats,
+    monthlyUsageStats: HistoryUsageStats,
+    onRestoreRecentlyDeleted: (Long) -> Unit,
+    onLoadMore: () -> Unit,
+    onUpdateSearchQuery: (String?) -> Unit,
+    onExportJson: () -> Unit,
+    onExportCsv: () -> Unit,
     sortMode: Int,
     selectedIds: Set<Long>,
     selectionMode: Boolean,
@@ -183,11 +242,19 @@ private fun AnimeHistoryScreenContent(
     var compactMode by rememberSaveable { mutableStateOf(false) }
     var searchActive by rememberSaveable { mutableStateOf(false) }
     var inlineSearchQuery by rememberSaveable { mutableStateOf("") }
+    var selectedSourceId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val sourceOptions = remember(history, sourceNameForId) {
+        history.filterIsInstance<AnimeHistoryUiModel.Item>()
+            .map { it.item.coverData.sourceId to sourceNameForId(it.item.coverData.sourceId) }
+            .distinctBy { it.first }
+            .sortedBy { it.second.lowercase() }
+    }
     BackHandler(enabled = searchActive) {
         searchActive = false
         inlineSearchQuery = ""
+        onUpdateSearchQuery(null)
     }
-    val filteredHistory = remember(history, selectedFilter, inlineSearchQuery, sourceNameForId, hideCompleted) {
+    val filteredHistory = remember(history, selectedFilter, inlineSearchQuery, sourceNameForId, hideCompleted, selectedSourceId) {
         val timeFiltered = filterHistoryByTimeRange(
             entries = history,
             filter = selectedFilter,
@@ -205,10 +272,23 @@ private fun AnimeHistoryScreenContent(
         } else {
             timeFiltered
         }
-        val query = inlineSearchQuery.trim()
-        if (query.isEmpty()) completionFiltered else buildList {
+        val sourceFiltered = if (selectedSourceId == null) completionFiltered else buildList {
             var pendingHeader: AnimeHistoryUiModel.Header? = null
             completionFiltered.forEach { entry ->
+                when (entry) {
+                    is AnimeHistoryUiModel.Header -> pendingHeader = entry
+                    is AnimeHistoryUiModel.Item -> if (entry.item.coverData.sourceId == selectedSourceId) {
+                        pendingHeader?.let(::add)
+                        pendingHeader = null
+                        add(entry)
+                    }
+                }
+            }
+        }
+        val query = inlineSearchQuery.trim()
+        if (query.isEmpty()) sourceFiltered else buildList {
+            var pendingHeader: AnimeHistoryUiModel.Header? = null
+            sourceFiltered.forEach { entry ->
                 when (entry) {
                     is AnimeHistoryUiModel.Header -> pendingHeader = entry
                     is AnimeHistoryUiModel.Item -> {
@@ -223,6 +303,26 @@ private fun AnimeHistoryScreenContent(
     }
 
     val historyListState = rememberLazyListState()
+    LaunchedEffect(historyListState, filteredHistory.size) {
+        snapshotFlow {
+            val layout = historyListState.layoutInfo
+            (layout.visibleItemsInfo.lastOrNull()?.index ?: -1) to layout.totalItemsCount
+        }.collect { (lastVisible, totalItems) ->
+            if (totalItems > 0 && lastVisible >= totalItems - 8) onLoadMore()
+        }
+    }
+    var collapsedGroups by rememberSaveable { mutableStateOf(emptySet<String>()) }
+    val groupCounts = remember(filteredHistory) {
+        buildMap<String, Int> {
+            var activeGroup: String? = null
+            filteredHistory.forEach { entry ->
+                when (entry) {
+                    is AnimeHistoryUiModel.Header -> activeGroup = entry.date.toString()
+                    is AnimeHistoryUiModel.Item -> activeGroup?.let { key -> put(key, (get(key) ?: 0) + 1) }
+                }
+            }
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         if (selectionMode) {
@@ -285,10 +385,23 @@ private fun AnimeHistoryScreenContent(
                     onToggleHideCompleted = onToggleHideCompleted,
                     relativeDates = relativeDates,
                     onSetRelativeDates = onSetRelativeDates,
+                    groupingMode = groupingMode,
+                    onSelectGroupingMode = onSetGroupingMode,
+                    tapResumes = tapResumes,
+                    onSetTapResumes = onSetTapResumes,
+                    cleanupDays = autoCleanupDays,
+                    onSetAutoCleanupDays = onSetAutoCleanupDays,
+                    recentlyDeletedItems = recentlyDeleted.map { it.id to "${it.title} · Episode ${it.episodeNumber}" },
+                    onRestoreRecentlyDeleted = onRestoreRecentlyDeleted,
                     searchActive = searchActive,
                     searchQuery = inlineSearchQuery,
                     onSearchActiveChange = { searchActive = it },
-                    onSearchQueryChange = { inlineSearchQuery = it },
+                    onSearchQueryChange = { inlineSearchQuery = it; onUpdateSearchQuery(it.ifBlank { null }) },
+                    sourceOptions = sourceOptions,
+                    selectedSourceId = selectedSourceId,
+                    onSelectSource = { selectedSourceId = it },
+                    onExportJson = onExportJson,
+                    onExportCsv = onExportCsv,
                 )
             }
         }
@@ -297,6 +410,24 @@ private fun AnimeHistoryScreenContent(
             state = historyListState,
             contentPadding = contentPadding,
         ) {
+        if (weeklyUsageStats.entryCount > 0 || monthlyUsageStats.entryCount > 0) {
+            item(key = "history_usage_summary", contentType = "summary") {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.xs),
+                ) {
+                    Text(
+                        text = "This week · ${weeklyUsageStats.entryCount} episodes",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = "This month · ${monthlyUsageStats.entryCount} episodes · ${monthlyUsageStats.duration / 3600L}h estimated episode runtime",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
         if (filteredHistory.isEmpty()) {
             item(key = "history_filter_empty", contentType = "empty") {
                 Box(
@@ -313,20 +444,29 @@ private fun AnimeHistoryScreenContent(
                 }
             }
         } else {
+            var activeGroupKey: String? = null
             filteredHistory.forEach { entry ->
                 when (entry) {
-                    is AnimeHistoryUiModel.Header -> stickyHeader(key = "history_date_${entry.date}") {
-                        androidx.compose.material3.Surface(
-                            color = MaterialTheme.colorScheme.surface,
-                        ) {
-                            HistoryDateHeader(
-                                text = historyDateLabel(entry.date, relativeDates),
-                                onClick = { onToggleSelectDate(entry.date) },
-                            )
+                    is AnimeHistoryUiModel.Header -> {
+                        val groupKey = entry.date.toString()
+                        activeGroupKey = groupKey
+                        stickyHeader(key = "history_date_${entry.date}") {
+                            val label = historyGroupLabel(entry.date, entry.groupingMode, relativeDates)
+                            val collapsed = groupKey in collapsedGroups
+                            androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surface) {
+                                HistoryDateHeader(
+                                    text = if (collapsed) "$label · ${groupCounts[groupKey] ?: 0} items" else label,
+                                    onClick = {
+                                        collapsedGroups = if (groupKey in collapsedGroups) collapsedGroups - groupKey else collapsedGroups + groupKey
+                                    },
+                                    alternateText = historyDateLabel(entry.date, false),
+                                    onLongClick = { onToggleSelectDate(entry.date) },
+                                )
+                            }
                         }
                     }
 
-                    is AnimeHistoryUiModel.Item -> item(key = "item_${entry.item.id}", contentType = "item") {
+                    is AnimeHistoryUiModel.Item -> if (activeGroupKey !in collapsedGroups) item(key = "item_${entry.item.id}", contentType = "item") {
                         val value = entry.item
                         AnimeHistoryItem(
                             modifier = Modifier.animateItem(),
@@ -340,6 +480,7 @@ private fun AnimeHistoryScreenContent(
                             onToggleFavorite = onToggleFavorite?.let { handler -> { handler(value) } },
                             onClickCover = { onClickCover(value) },
                             onClickResume = { onClickResume(value) },
+                            tapResumes = tapResumes,
                             onClickDelete = { onClickDelete(value) },
                             onClickFavorite = { onClickFavorite(value) },
                             onMarkSeen = { onMarkSeen(value, it) },
@@ -353,8 +494,14 @@ private fun AnimeHistoryScreenContent(
     }
 }
 
+private fun historyGroupLabel(date: LocalDate, groupingMode: Int, relativeDates: Boolean): String = when (groupingMode) {
+    1 -> "Week of ${historyDateLabel(date, false)}"
+    2 -> listOf("", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")[date.monthNumber] + " " + date.year
+    else -> historyDateLabel(date, relativeDates)
+}
+
 sealed interface AnimeHistoryUiModel {
-    data class Header(val date: LocalDate) : AnimeHistoryUiModel
+    data class Header(val date: LocalDate, val groupingMode: Int = 0) : AnimeHistoryUiModel
     data class Item(val item: AnimeHistoryWithRelations) : AnimeHistoryUiModel
 }
 
@@ -377,3 +524,37 @@ internal fun HistoryScreenPreviews(
         )
     }
 }
+
+private fun buildAnimeHistoryJson(entries: List<AnimeHistoryUiModel>): String {
+    val items = JSONArray()
+    entries.filterIsInstance<AnimeHistoryUiModel.Item>().forEach { row ->
+        val item = row.item
+        items.put(
+            JSONObject()
+                .put("id", item.id)
+                .put("animeId", item.animeId)
+                .put("episodeId", item.episodeId)
+                .put("title", item.title)
+                .put("episodeNumber", item.episodeNumber)
+                .put("episodeName", item.episodeName)
+                .put("sourceId", item.coverData.sourceId)
+                .put("timestamp", item.seenAt?.time ?: 0L)
+                .put("completed", item.seen),
+        )
+    }
+    return JSONObject().put("version", 1).put("mediaType", "anime").put("items", items).toString(2)
+}
+
+private fun buildAnimeHistoryCsv(entries: List<AnimeHistoryUiModel>): String = buildString {
+    appendLine("id,animeId,title,episodeId,episodeNumber,episodeName,sourceId,timestamp,completed")
+    entries.filterIsInstance<AnimeHistoryUiModel.Item>().forEach { row ->
+        val item = row.item
+        append(item.id).append(',').append(item.animeId).append(',')
+        append(item.title.toHistoryCsvField()).append(',').append(item.episodeId).append(',')
+        append(item.episodeNumber).append(',').append(item.episodeName.toHistoryCsvField()).append(',')
+        append(item.coverData.sourceId).append(',').append(item.seenAt?.time ?: 0L).append(',')
+        appendLine(item.seen)
+    }
+}
+
+private fun String.toHistoryCsvField(): String = "\"" + replace("\"", "\"\"") + "\""

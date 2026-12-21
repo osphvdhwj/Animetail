@@ -1,6 +1,8 @@
 package eu.kanade.presentation.history.manga
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +21,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
@@ -41,7 +46,10 @@ import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.tachiyomi.ui.history.manga.MangaHistoryViewModel
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.LocalDate
+import org.json.JSONArray
+import org.json.JSONObject
 import tachiyomi.domain.history.manga.model.MangaHistoryWithRelations
+import tachiyomi.domain.history.model.HistoryUsageStats
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.i18n.stringResource
@@ -77,9 +85,32 @@ fun MangaHistoryScreen(
     sourceNameForId: (Long) -> String = { it.toString() },
     onToggleHideCompleted: () -> Unit = {},
     onSetRelativeDates: (Boolean) -> Unit = {},
+    onSetGroupingMode: (Int) -> Unit = {},
+    onSetTapResumes: (Boolean) -> Unit = {},
+    onSetAutoCleanupDays: (Int) -> Unit = {},
+    onRestoreRecentlyDeleted: (Long) -> Unit = {},
+    onLoadMore: () -> Unit = {},
+    onUpdateSearchQuery: (String?) -> Unit = {},
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val list = state.list
+    val context = LocalContext.current
+    var pendingJson by remember { mutableStateOf("") }
+    var pendingCsv by remember { mutableStateOf("") }
+    val jsonExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(pendingJson) }
+    }
+    val csvExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(pendingCsv) }
+    }
+    val exportJson = {
+        pendingJson = buildMangaHistoryJson(list.orEmpty())
+        jsonExportLauncher.launch("manga-history.json")
+    }
+    val exportCsv = {
+        pendingCsv = buildMangaHistoryCsv(list.orEmpty())
+        csvExportLauncher.launch("manga-history.csv")
+    }
     when {
         state.hasError -> {
             EmptyScreen(
@@ -117,6 +148,20 @@ fun MangaHistoryScreen(
                 onToggleHideCompleted = onToggleHideCompleted,
                 relativeDates = state.relativeDates,
                 onSetRelativeDates = onSetRelativeDates,
+                groupingMode = state.groupingMode,
+                onSetGroupingMode = onSetGroupingMode,
+                tapResumes = state.tapResumes,
+                onSetTapResumes = onSetTapResumes,
+                autoCleanupDays = state.autoCleanupDays,
+                onSetAutoCleanupDays = onSetAutoCleanupDays,
+                recentlyDeleted = state.recentlyDeleted,
+                weeklyUsageStats = state.weeklyUsageStats,
+                monthlyUsageStats = state.monthlyUsageStats,
+                onRestoreRecentlyDeleted = onRestoreRecentlyDeleted,
+                onLoadMore = onLoadMore,
+                onUpdateSearchQuery = onUpdateSearchQuery,
+                onExportJson = exportJson,
+                onExportCsv = exportCsv,
                 sortMode = state.sortMode,
                 selectedIds = state.selectedIds,
                 selectionMode = state.selectionMode,
@@ -154,6 +199,20 @@ private fun MangaHistoryScreenContent(
     onToggleHideCompleted: () -> Unit,
     relativeDates: Boolean,
     onSetRelativeDates: (Boolean) -> Unit,
+    groupingMode: Int,
+    onSetGroupingMode: (Int) -> Unit,
+    tapResumes: Boolean,
+    onSetTapResumes: (Boolean) -> Unit,
+    autoCleanupDays: Int,
+    onSetAutoCleanupDays: (Int) -> Unit,
+    recentlyDeleted: List<MangaHistoryWithRelations>,
+    weeklyUsageStats: HistoryUsageStats,
+    monthlyUsageStats: HistoryUsageStats,
+    onRestoreRecentlyDeleted: (Long) -> Unit,
+    onLoadMore: () -> Unit,
+    onUpdateSearchQuery: (String?) -> Unit,
+    onExportJson: () -> Unit,
+    onExportCsv: () -> Unit,
     sortMode: Int,
     selectedIds: Set<Long>,
     selectionMode: Boolean,
@@ -182,11 +241,19 @@ private fun MangaHistoryScreenContent(
     var compactMode by rememberSaveable { mutableStateOf(false) }
     var searchActive by rememberSaveable { mutableStateOf(false) }
     var inlineSearchQuery by rememberSaveable { mutableStateOf("") }
+    var selectedSourceId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val sourceOptions = remember(history, sourceNameForId) {
+        history.filterIsInstance<MangaHistoryUiModel.Item>()
+            .map { it.item.coverData.sourceId to sourceNameForId(it.item.coverData.sourceId) }
+            .distinctBy { it.first }
+            .sortedBy { it.second.lowercase() }
+    }
     BackHandler(enabled = searchActive) {
         searchActive = false
         inlineSearchQuery = ""
+        onUpdateSearchQuery(null)
     }
-    val filteredHistory = remember(history, selectedFilter, inlineSearchQuery, sourceNameForId, hideCompleted) {
+    val filteredHistory = remember(history, selectedFilter, inlineSearchQuery, sourceNameForId, hideCompleted, selectedSourceId) {
         val timeFiltered = filterHistoryByTimeRange(
             entries = history,
             filter = selectedFilter,
@@ -204,10 +271,23 @@ private fun MangaHistoryScreenContent(
         } else {
             timeFiltered
         }
-        val query = inlineSearchQuery.trim()
-        if (query.isEmpty()) completionFiltered else buildList {
+        val sourceFiltered = if (selectedSourceId == null) completionFiltered else buildList {
             var pendingHeader: MangaHistoryUiModel.Header? = null
             completionFiltered.forEach { entry ->
+                when (entry) {
+                    is MangaHistoryUiModel.Header -> pendingHeader = entry
+                    is MangaHistoryUiModel.Item -> if (entry.item.coverData.sourceId == selectedSourceId) {
+                        pendingHeader?.let(::add)
+                        pendingHeader = null
+                        add(entry)
+                    }
+                }
+            }
+        }
+        val query = inlineSearchQuery.trim()
+        if (query.isEmpty()) sourceFiltered else buildList {
+            var pendingHeader: MangaHistoryUiModel.Header? = null
+            sourceFiltered.forEach { entry ->
                 when (entry) {
                     is MangaHistoryUiModel.Header -> pendingHeader = entry
                     is MangaHistoryUiModel.Item -> {
@@ -222,6 +302,26 @@ private fun MangaHistoryScreenContent(
     }
 
     val historyListState = rememberLazyListState()
+    LaunchedEffect(historyListState, filteredHistory.size) {
+        snapshotFlow {
+            val layout = historyListState.layoutInfo
+            (layout.visibleItemsInfo.lastOrNull()?.index ?: -1) to layout.totalItemsCount
+        }.collect { (lastVisible, totalItems) ->
+            if (totalItems > 0 && lastVisible >= totalItems - 8) onLoadMore()
+        }
+    }
+    var collapsedGroups by rememberSaveable { mutableStateOf(emptySet<String>()) }
+    val groupCounts = remember(filteredHistory) {
+        buildMap<String, Int> {
+            var activeGroup: String? = null
+            filteredHistory.forEach { entry ->
+                when (entry) {
+                    is MangaHistoryUiModel.Header -> activeGroup = entry.date.toString()
+                    is MangaHistoryUiModel.Item -> activeGroup?.let { key -> put(key, (get(key) ?: 0) + 1) }
+                }
+            }
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         if (selectionMode) {
@@ -284,10 +384,23 @@ private fun MangaHistoryScreenContent(
                     onToggleHideCompleted = onToggleHideCompleted,
                     relativeDates = relativeDates,
                     onSetRelativeDates = onSetRelativeDates,
+                    groupingMode = groupingMode,
+                    onSelectGroupingMode = onSetGroupingMode,
+                    tapResumes = tapResumes,
+                    onSetTapResumes = onSetTapResumes,
+                    cleanupDays = autoCleanupDays,
+                    onSetAutoCleanupDays = onSetAutoCleanupDays,
+                    recentlyDeletedItems = recentlyDeleted.map { it.id to "${it.title} · Chapter ${it.chapterNumber}" },
+                    onRestoreRecentlyDeleted = onRestoreRecentlyDeleted,
                     searchActive = searchActive,
                     searchQuery = inlineSearchQuery,
                     onSearchActiveChange = { searchActive = it },
-                    onSearchQueryChange = { inlineSearchQuery = it },
+                    onSearchQueryChange = { inlineSearchQuery = it; onUpdateSearchQuery(it.ifBlank { null }) },
+                    sourceOptions = sourceOptions,
+                    selectedSourceId = selectedSourceId,
+                    onSelectSource = { selectedSourceId = it },
+                    onExportJson = onExportJson,
+                    onExportCsv = onExportCsv,
                 )
             }
         }
@@ -296,6 +409,24 @@ private fun MangaHistoryScreenContent(
             state = historyListState,
             contentPadding = contentPadding,
         ) {
+        if (weeklyUsageStats.entryCount > 0 || monthlyUsageStats.entryCount > 0) {
+            item(key = "history_usage_summary", contentType = "summary") {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.xs),
+                ) {
+                    Text(
+                        text = "This week · ${weeklyUsageStats.entryCount} chapters",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = "This month · ${monthlyUsageStats.entryCount} chapters · ${monthlyUsageStats.duration / 60000L}m recorded reading time",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
         if (filteredHistory.isEmpty()) {
             item(key = "history_filter_empty", contentType = "empty") {
                 Box(
@@ -312,17 +443,28 @@ private fun MangaHistoryScreenContent(
                 }
             }
         } else {
+            var activeGroupKey: String? = null
             filteredHistory.forEach { entry ->
                 when (entry) {
-                    is MangaHistoryUiModel.Header -> stickyHeader(key = "history_date_${entry.date}") {
-                        androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surface) {
-                            HistoryDateHeader(
-                                text = historyDateLabel(entry.date, relativeDates),
-                                onClick = { onToggleSelectDate(entry.date) },
-                            )
+                    is MangaHistoryUiModel.Header -> {
+                        val groupKey = entry.date.toString()
+                        activeGroupKey = groupKey
+                        stickyHeader(key = "history_date_${entry.date}") {
+                            val label = historyGroupLabel(entry.date, entry.groupingMode, relativeDates)
+                            val collapsed = groupKey in collapsedGroups
+                            androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surface) {
+                                HistoryDateHeader(
+                                    text = if (collapsed) "$label · ${groupCounts[groupKey] ?: 0} items" else label,
+                                    onClick = {
+                                        collapsedGroups = if (groupKey in collapsedGroups) collapsedGroups - groupKey else collapsedGroups + groupKey
+                                    },
+                                    alternateText = historyDateLabel(entry.date, false),
+                                    onLongClick = { onToggleSelectDate(entry.date) },
+                                )
+                            }
                         }
                     }
-                    is MangaHistoryUiModel.Item -> item(key = "item_${entry.item.id}", contentType = "item") {
+                    is MangaHistoryUiModel.Item -> if (activeGroupKey !in collapsedGroups) item(key = "item_${entry.item.id}", contentType = "item") {
                         val value = entry.item
                         MangaHistoryItem(
                             modifier = Modifier.animateItem(),
@@ -336,6 +478,7 @@ private fun MangaHistoryScreenContent(
                             onToggleFavorite = onToggleFavorite?.let { handler -> { handler(value) } },
                             onClickCover = { onClickCover(value) },
                             onClickResume = { onClickResume(value) },
+                            tapResumes = tapResumes,
                             onClickDelete = { onClickDelete(value) },
                             onClickFavorite = { onClickFavorite(value) },
                             onMarkRead = { onMarkRead(value, it) },
@@ -349,8 +492,14 @@ private fun MangaHistoryScreenContent(
     }
 }
 
+private fun historyGroupLabel(date: LocalDate, groupingMode: Int, relativeDates: Boolean): String = when (groupingMode) {
+    1 -> "Week of ${historyDateLabel(date, false)}"
+    2 -> listOf("", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")[date.monthNumber] + " " + date.year
+    else -> historyDateLabel(date, relativeDates)
+}
+
 sealed interface MangaHistoryUiModel {
-    data class Header(val date: LocalDate) : MangaHistoryUiModel
+    data class Header(val date: LocalDate, val groupingMode: Int = 0) : MangaHistoryUiModel
     data class Item(val item: MangaHistoryWithRelations) : MangaHistoryUiModel
 }
 
@@ -373,3 +522,37 @@ internal fun HistoryScreenPreviews(
         )
     }
 }
+
+private fun buildMangaHistoryJson(entries: List<MangaHistoryUiModel>): String {
+    val items = JSONArray()
+    entries.filterIsInstance<MangaHistoryUiModel.Item>().forEach { row ->
+        val item = row.item
+        items.put(
+            JSONObject()
+                .put("id", item.id)
+                .put("mangaId", item.mangaId)
+                .put("chapterId", item.chapterId)
+                .put("title", item.title)
+                .put("chapterNumber", item.chapterNumber)
+                .put("chapterName", item.chapterName)
+                .put("sourceId", item.coverData.sourceId)
+                .put("timestamp", item.readAt?.time ?: 0L)
+                .put("completed", item.isRead),
+        )
+    }
+    return JSONObject().put("version", 1).put("mediaType", "manga").put("items", items).toString(2)
+}
+
+private fun buildMangaHistoryCsv(entries: List<MangaHistoryUiModel>): String = buildString {
+    appendLine("id,mangaId,title,chapterId,chapterNumber,chapterName,sourceId,timestamp,completed")
+    entries.filterIsInstance<MangaHistoryUiModel.Item>().forEach { row ->
+        val item = row.item
+        append(item.id).append(',').append(item.mangaId).append(',')
+        append(item.title.toHistoryCsvField()).append(',').append(item.chapterId).append(',')
+        append(item.chapterNumber).append(',').append(item.chapterName.toHistoryCsvField()).append(',')
+        append(item.coverData.sourceId).append(',').append(item.readAt?.time ?: 0L).append(',')
+        appendLine(item.isRead)
+    }
+}
+
+private fun String.toHistoryCsvField(): String = "\"" + replace("\"", "\"\"") + "\""

@@ -4,18 +4,19 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  diagnose-gradle-configuration:
+  format-integration-branch:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
-      - name: Check out corrected integration branch
+      - name: Check out integration branch
         uses: actions/checkout@v4
         with:
           ref: integration/animetail-preview-r10106
           fetch-depth: 0
+          persist-credentials: true
 
       - name: Set up JDK
         uses: actions/setup-java@v4
@@ -23,65 +24,39 @@ jobs:
           java-version: '21'
           distribution: temurin
 
-      - name: Validate TOML catalogs and version references
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          import pathlib
-          import tomllib
-
-          files = sorted(pathlib.Path("gradle").rglob("*.toml"))
-          errors = []
-          for path in files:
-              try:
-                  with path.open("rb") as stream:
-                      data = tomllib.load(stream)
-              except Exception as error:
-                  errors.append(f"TOML syntax: {path}: {error}")
-                  continue
-
-              versions = data.get("versions", {})
-              for section in ("libraries", "plugins"):
-                  for alias, spec in data.get(section, {}).items():
-                      if not isinstance(spec, dict):
-                          continue
-                      version = spec.get("version")
-                      if isinstance(version, dict) and "ref" in version:
-                          ref = version["ref"]
-                          if ref not in versions:
-                              errors.append(
-                                  f"Missing version ref: {path} [{section}] {alias} -> {ref}"
-                              )
-              for bundle, aliases in data.get("bundles", {}).items():
-                  for alias in aliases:
-                      if alias not in data.get("libraries", {}):
-                          errors.append(
-                              f"Missing bundle library: {path} [bundles] {bundle} -> {alias}"
-                          )
-
-          for error in errors:
-              print("INVALID:", error)
-          if errors:
-              print(f"Found {len(errors)} catalog reference problem(s)")
-          else:
-              print(f"Validated {len(files)} Gradle TOML catalog(s); no missing version or bundle references")
-          PY
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Capture Gradle settings stack trace
+      - name: Apply and verify repository formatting
+        run: |
+          ./gradlew spotlessApply
+          ./gradlew spotlessCheck
+
+      - name: Commit formatting changes
         shell: bash
         run: |
-          set +e
-          ./gradlew help --stacktrace --no-daemon --info > gradle-settings-diagnostic.log 2>&1
-          result=$?
-          set -e
-          echo "Gradle exit code: $result"
-          echo "=== Gradle diagnostic header ==="
-          head -n 180 gradle-settings-diagnostic.log
-          echo "=== Gradle error markers ==="
-          grep -n -B 4 -A 8 -E 'FAILURE:|What went wrong|e: |error:|Unresolved reference|Conflicting overloads|Could not|Caused by:' gradle-settings-diagnostic.log || true
-          echo "=== Gradle diagnostic tail ==="
-          tail -n 100 gradle-settings-diagnostic.log
-          exit "$result"
+          set -euo pipefail
+          if git diff --quiet; then
+            echo "Spotless made no file changes."
+            exit 0
+          fi
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("CHANGELOG.md")
+          text = path.read_text(encoding="utf-8")
+          entry = "- Formatting: apply upstream Spotless rules to the imported Kotlin changes and the existing Tracker provider Home code.\\n"
+          if entry.strip() not in text:
+              marker = "## Unreleased\\n"
+              if marker in text:
+                  text = text.replace(marker, marker + entry, 1)
+              else:
+                  text = "## Unreleased\\n" + entry + "\\n" + text
+              path.write_text(text, encoding="utf-8")
+          PY
+          git add -u
+          git add CHANGELOG.md
+          git diff --cached --stat
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Apply upstream Kotlin formatting"
+          git push origin HEAD:refs/heads/integration/animetail-preview-r10106

@@ -53,8 +53,8 @@ DELETE FROM history
 WHERE read_at = 0 AND deleted_at IS NULL;
 
 upsert:
-INSERT INTO history(chapter_id, read_at, read_duration)
-VALUES (:chapterId, :readAt, :readDuration)
+INSERT INTO history(manga_id, chapter_id, read_at, read_duration)
+VALUES ((SELECT manga_id FROM chapter WHERE id = :chapterId), :chapterId, :readAt, :readDuration)
 ON CONFLICT(chapter_id)
 DO UPDATE
 SET

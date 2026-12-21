@@ -118,17 +118,19 @@ internal fun AniListWorkspace(
                 onSelect = { manga = it == 1 },
             )
             Spacer(Modifier.weight(1f))
-            IconButton(
-                onClick = {
-                    if (page == AniListWorkspacePage.DISCOVER) {
-                        discoverSearchOpen = true
-                    } else {
-                        searchOpen = !searchOpen
-                        if (!searchOpen) query = ""
-                    }
-                },
-            ) {
-                Icon(Icons.Outlined.Search, contentDescription = "Search")
+            if (page != AniListWorkspacePage.PROFILE) {
+                IconButton(
+                    onClick = {
+                        if (page == AniListWorkspacePage.DISCOVER) {
+                            discoverSearchOpen = true
+                        } else {
+                            searchOpen = !searchOpen
+                            if (!searchOpen) query = ""
+                        }
+                    },
+                ) {
+                    Icon(Icons.Outlined.Search, contentDescription = "Search")
+                }
             }
             if (page == AniListWorkspacePage.LIBRARY) {
                 Box {
@@ -160,7 +162,7 @@ internal fun AniListWorkspace(
                 }
             }
         }
-        if (searchOpen && page != AniListWorkspacePage.DISCOVER) {
+        if (searchOpen && (page == AniListWorkspacePage.HOME || page == AniListWorkspacePage.LIBRARY)) {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },

@@ -4,9 +4,9 @@
 
 ### Changed
 
-- Downloads Library: add filesystem inspection for downloaded video/chapter files, size accounting, video duration/track metadata, Matroska track fallback, and focused file-index/Matroska tests. This is still an internal foundation; it is not yet connected to a Downloads Library screen.
+- Build: fix Tracker/History/Library compile errors by restoring missing Compose unit imports, making the history date label composable, using an explicit Hide completed toggle callback, and replacing unavailable MaterialSymbols imports with existing Compose Material icons.
 
-- Downloads Library: add the first domain/model foundation for downloaded titles, files, storage usage, privacy filtering, item progress, playback ordering, sorting, and media metadata. Focused unit tests are included; filesystem discovery, screens, and device verification are still pending.
+- Downloads Library: add typed title/file/catalog/state models, tested filtering/sorting/playback/storage rules, downloaded-file indexing, video and Matroska metadata extraction, and local Anime/Manga adapters backed by the existing download caches and repositories. Titles assigned to hidden categories are excluded using the fork's existing hidden-category flag. The adapters are not yet connected to a Downloads Library screen; casting and device verification remain pending.
 
 - Reader: add a setting to hide the auto-scroll/retry tools; auto-scroll stops while the control is hidden so it cannot continue without a visible stop action.
 

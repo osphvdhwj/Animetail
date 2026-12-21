@@ -118,6 +118,7 @@ fun EntryToolbar(
 
             val filterTint = if (hasFilters) MaterialTheme.colorScheme.active else LocalContentColor.current
             AppBarActions(
+                useAnimetailOverflowStyle = true,
                 actions = buildList {
                     if (isActionMode) {
                         add(

@@ -1,5 +1,8 @@
 package eu.kanade.tachiyomi.ui.discover
 
+import eu.kanade.tachiyomi.data.discover.tracking.TrackerCatalogSupport
+import eu.kanade.tachiyomi.data.discover.tracking.trackerCatalogSupport
+import eu.kanade.tachiyomi.data.track.TrackerManager
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -63,5 +66,48 @@ class TrackerProviderStateTest {
             TrackerProviderUiState.CONNECTED,
             resolveTrackerProviderUiState(true, true, true, "  "),
         )
+    }
+
+    @Test
+    fun `Trakt exposes catalogue search but not account add`() {
+        assertEquals(
+            TrackerCatalogSupport(supportsSearch = true, supportsAdd = false),
+            trackerCatalogSupport(TrackerManager.TRAKT),
+        )
+    }
+
+    @Test
+    fun `list providers expose catalogue search and account add`() {
+        val supportedProviders = listOf(
+            TrackerManager.MYANIMELIST,
+            TrackerManager.ANILIST,
+            TrackerManager.KITSU,
+            TrackerManager.SHIKIMORI,
+            TrackerManager.BANGUMI,
+            7L, // MangaUpdates
+            10L, // Hikka
+            TrackerManager.MANGABAKA,
+            TrackerManager.SIMKL,
+            200L, // TMDB
+        )
+
+        supportedProviders.forEach { trackerId ->
+            assertEquals(
+                TrackerCatalogSupport(supportsSearch = true, supportsAdd = true),
+                trackerCatalogSupport(trackerId),
+                "Unexpected catalogue capability for tracker $trackerId",
+            )
+        }
+    }
+
+    @Test
+    fun `self hosted server trackers do not expose catalogue search or account add`() {
+        listOf(6L, TrackerManager.KAVITA, 9L, TrackerManager.JELLYFIN).forEach { trackerId ->
+            assertEquals(
+                TrackerCatalogSupport(supportsSearch = false, supportsAdd = false),
+                trackerCatalogSupport(trackerId),
+                "Unexpected catalogue capability for tracker $trackerId",
+            )
+        }
     }
 }

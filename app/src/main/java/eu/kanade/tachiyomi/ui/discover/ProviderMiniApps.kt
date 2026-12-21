@@ -523,7 +523,11 @@ private fun MiniHome(
                     Column(Modifier.weight(1f)) {
                         Text(entry.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1)
                         Text(
-                            if (provider.totalUnits > 0L) "${provider.progress.toInt()} / ${provider.totalUnits}" else "${provider.progress.toInt()} completed",
+                            if ((provider.totalUnits.takeIf { it > 0L } ?: entry.totalUnits) > 0L) {
+                                "${provider.progress.toInt()} / ${(provider.totalUnits.takeIf { it > 0L } ?: entry.totalUnits)}"
+                            } else {
+                                "${provider.progress.toInt()} progress"
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -764,22 +768,64 @@ private fun MiniLibrary(
                 }
             },
             confirmButton = {
-                Row {
-                    if (provider.trackingUrl.isNotBlank()) {
-                        TextButton(onClick = { actions.open(provider.trackingUrl); selectedEntry = null }) {
-                            Text("Open provider")
+                Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs)) {
+                    if (capability.supportsQueuedUpdates && provider.syncEnabled && total > 0L) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xxs),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        ) {
+                            TextButton(
+                                onClick = {
+                                    val next = (provider.progress - 1.0).coerceAtLeast(0.0)
+                                    actions.edit(
+                                        entry.id,
+                                        next,
+                                        if (next == 0.0) "PLANNING" else "CURRENT",
+                                        provider.score,
+                                        capability.trackerId,
+                                    )
+                                },
+                                enabled = provider.progress > 0.0,
+                            ) { Text("−1") }
+                            TextButton(
+                                onClick = {
+                                    val next = (provider.progress + 1.0).coerceAtMost(total.toDouble())
+                                    actions.edit(
+                                        entry.id,
+                                        next,
+                                        if (next >= total) "COMPLETED" else "CURRENT",
+                                        provider.score,
+                                        capability.trackerId,
+                                    )
+                                },
+                                enabled = provider.progress < total,
+                            ) { Text("+1") }
+                            TextButton(
+                                onClick = {
+                                    actions.edit(
+                                        entry.id,
+                                        total.toDouble(),
+                                        "COMPLETED",
+                                        provider.score,
+                                        capability.trackerId,
+                                    )
+                                },
+                                enabled = provider.progress < total ||
+                                    category(capability.trackerId, entry, provider) != "COMPLETED",
+                            ) { Text("Mark complete") }
                         }
                     }
-                    if (capability.supportsQueuedUpdates && provider.syncEnabled && total > 0L) {
-                        TextButton(
-                            onClick = {
-                                actions.edit(entry.id, total.toDouble(), "COMPLETED", provider.score, capability.trackerId)
-                                selectedEntry = null
-                            },
-                        ) { Text("Mark complete") }
+                    Row(horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xxs)) {
+                        if (provider.trackingUrl.isNotBlank()) {
+                            TextButton(onClick = { actions.open(provider.trackingUrl); selectedEntry = null }) {
+                                Text("Open provider")
+                            }
+                        }
+                        TextButton(onClick = { selectedEntry = null }) { Text("Close") }
                     }
                 }
             },
+            dismissButton = {},
             dismissButton = {
                 TextButton(onClick = { selectedEntry = null }) { Text("Close") }
             },

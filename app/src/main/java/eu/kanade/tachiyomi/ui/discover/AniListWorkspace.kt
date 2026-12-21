@@ -92,6 +92,12 @@ internal fun AniListWorkspace(
             entry.providers.firstOrNull { it.trackerId == TrackerManager.ANILIST }?.let { entry to it }
         }
     }
+    val providerUiState = resolveTrackerProviderUiState(
+        isSupported = true,
+        isLoggedIn = capability.loggedIn,
+        hasEntries = entries.isNotEmpty(),
+        syncError = actions.syncError,
+    )
     var page by rememberSaveable { mutableStateOf(AniListWorkspacePage.HOME) }
     var manga by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -195,6 +201,11 @@ internal fun AniListWorkspace(
             }
         }
         HorizontalDivider()
+        TrackerProviderStateNotice(
+            state = providerUiState,
+            providerName = "AniList",
+            syncError = actions.syncError,
+        )
         when (page) {
             AniListWorkspacePage.HOME -> AniListHomePage(
                 capability = capability,

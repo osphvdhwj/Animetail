@@ -92,3 +92,7 @@ Work sequentially. Keep each batch focused, update this file's checkboxes only f
 - Export uses SAF and handles cancellation, permission errors, and write failures safely.
 - Time-spent values are clearly identified as estimates when exact duration data is unavailable.
 - Each batch updates this roadmap and `CHANGELOG.md`, and records what was actually verified.
+
+## Execution log
+
+- **Batch 1 implementation started:** row swipe directions are fixed to favorite (right) and delete (left), per-row heart/trash controls are removed, long-press selection affordance is retained, and the existing single/bulk removal Undo snackbar is shortened to 4 seconds. **Verification pending**; backlog checkboxes remain unchecked until compile/tests or runtime checks are completed.

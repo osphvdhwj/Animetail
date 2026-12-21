@@ -200,7 +200,7 @@ fun Screen.mangaHistoryTab(
                                     val result = snackbarHostState.showDataLossSnackbar(
                                         message = message,
                                         actionLabel = "Undo",
-                                        maxDurationMs = 5_000L,
+                                        maxDurationMs = 4_000L,
                                     )
                                     if (result == SnackbarResult.ActionPerformed) {
                                         viewModel.restoreHistory(e.items)

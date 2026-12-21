@@ -599,7 +599,7 @@ internal fun HistoryMediaCard(
 
                 Spacer(modifier = Modifier.width(DS.Spacing.md + DS.Spacing.xxs))
 
-                // Selection indicator in multi-select mode, or Delete / Options trigger
+                // Keep the selection affordance; row actions are exposed through swipe gestures.
                 if (selectionMode) {
                     Icon(
                         imageVector = if (selected) {
@@ -617,38 +617,6 @@ internal fun HistoryMediaCard(
                             .padding(end = DS.Spacing.compact)
                             .size(DS.Size.historyActionIconSize),
                     )
-                } else {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xxs),
-                    ) {
-                        IconButton(
-                            onClick = onToggleFavorite ?: onClickFavorite,
-                            modifier = Modifier
-                                .size(DS.Size.historyActionButtonSize)
-                                .clip(CircleShape),
-                        ) {
-                            Icon(
-                                imageVector = if (isFavorite) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
-                                contentDescription = if (isFavorite) "Remove from library" else "Add to library",
-                                tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(DS.Spacing.xl),
-                            )
-                        }
-                        IconButton(
-                            onClick = onClickDelete,
-                            modifier = Modifier
-                                .size(DS.Size.historyActionButtonSize)
-                                .clip(CircleShape),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.DeleteOutline,
-                                contentDescription = stringResource(MR.strings.action_delete),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(DS.Spacing.xl),
-                            )
-                        }
-                    }
                 }
             }
         }

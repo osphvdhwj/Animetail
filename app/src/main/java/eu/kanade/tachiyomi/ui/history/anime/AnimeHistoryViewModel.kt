@@ -132,7 +132,8 @@ class AnimeHistoryViewModel(
         },
         selectedIds,
         swipeActions,
-    ) { (triple, sortAndErr), selected, (swipeRight, swipeLeft) ->
+        uiPreferences.historyHideCompleted.changes(),
+    ) { (triple, sortAndErr), selected, (swipeRight, swipeLeft), hideCompleted ->
         val validIds = triple.second
             ?.mapNotNull { (it as? AnimeHistoryUiModel.Item)?.item?.id }
             ?.toSet()
@@ -146,6 +147,7 @@ class AnimeHistoryViewModel(
             selectedIds = prunedSelected,
             swipeRightAction = swipeRight,
             swipeLeftAction = swipeLeft,
+            hideCompleted = hideCompleted,
         )
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
@@ -163,6 +165,10 @@ class AnimeHistoryViewModel(
 
     fun updateSearchQuery(query: String?) {
         searchQuery.update { query }
+    }
+
+    fun setHideCompleted(hidden: Boolean) {
+        uiPreferences.historyHideCompleted.set(hidden)
     }
 
     fun setSortMode(mode: Int) {
@@ -543,6 +549,7 @@ class AnimeHistoryViewModel(
         val selectedIds: Set<Long> = emptySet(),
         val swipeRightAction: HistorySwipeAction = HistorySwipeAction.DISABLED,
         val swipeLeftAction: HistorySwipeAction = HistorySwipeAction.DISABLED,
+        val hideCompleted: Boolean = false,
     ) {
         val selectionMode: Boolean get() = selectedIds.isNotEmpty()
     }

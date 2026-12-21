@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Build: upgrade the image decoder to API version 18 required by animated-page and HDR decoding calls.
+- Database: add the missing nullable `animehistory.deleted_at` column to the AnimeDatabase schema and migration 150, enabling soft-delete history queries.
 - Build: correct the Injekt JitPack coordinate and use Compose Grid 2.0.0, which matches the current `com.cheonjaeung.compose.grid` group; fixes dependency resolution for release variants.
 - Build configuration: restore upstream variant metadata providers and the ApplicationVariant buildConfigField adapter while preserving Aniyomi Plus signing and package configuration.
 - Build logic: keep the upstream provider-based commit metadata extensions and remove the duplicate legacy commit-count/SHA extensions; retain the fork's build-time helper import.

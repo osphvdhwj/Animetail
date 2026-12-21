@@ -185,7 +185,7 @@ private fun MangaHistoryScreenContent(
                     is MangaHistoryUiModel.Header -> pendingHeader = entry
                     is MangaHistoryUiModel.Item -> {
                         val item = entry.item
-                        val matches = item.title.contains(query, true) || item.chapterName.contains(query, true) ||
+                        val matches = item.title.contains(query, true) || item.chapterName.contains(query, true) || item.chapterNumber.toString().contains(query, true) ||
                             sourceNameForId(item.coverData.sourceId).contains(query, true) || item.coverData.sourceId.toString().contains(query, true)
                         if (matches) { pendingHeader?.let(::add); pendingHeader = null; add(entry) }
                     }

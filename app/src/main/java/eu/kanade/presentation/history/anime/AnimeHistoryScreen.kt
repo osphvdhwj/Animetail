@@ -186,7 +186,7 @@ private fun AnimeHistoryScreenContent(
                     is AnimeHistoryUiModel.Header -> pendingHeader = entry
                     is AnimeHistoryUiModel.Item -> {
                         val item = entry.item
-                        val matches = item.title.contains(query, true) || item.episodeName.contains(query, true) ||
+                        val matches = item.title.contains(query, true) || item.episodeName.contains(query, true) || item.episodeNumber.toString().contains(query, true) ||
                             sourceNameForId(item.coverData.sourceId).contains(query, true) || item.coverData.sourceId.toString().contains(query, true)
                         if (matches) { pendingHeader?.let(::add); pendingHeader = null; add(entry) }
                     }

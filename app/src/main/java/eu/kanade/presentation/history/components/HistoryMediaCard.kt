@@ -62,6 +62,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -154,6 +157,14 @@ internal fun HistoryQuickFilterBar(
  ) {
     var showSortMenu by remember { mutableStateOf(false) }
     var showHistoryMenu by remember { mutableStateOf(false) }
+    val searchFocusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+    LaunchedEffect(searchActive) {
+        if (searchActive) {
+            searchFocusRequester.requestFocus()
+            keyboardController?.show()
+        }
+    }
     LazyRow(
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = DS.Spacing.lg, vertical = DS.Spacing.compact),
@@ -180,7 +191,7 @@ internal fun HistoryQuickFilterBar(
                                 innerTextField()
                             }
                         },
-                        modifier = Modifier.padding(horizontal = DS.Spacing.sm).widthIn(min = 140.dp, max = 220.dp),
+                        modifier = Modifier.padding(horizontal = DS.Spacing.sm).widthIn(min = 140.dp, max = 220.dp).focusRequester(searchFocusRequester),
                     )
                     IconButton(onClick = { onSearchQueryChange(""); onSearchActiveChange(false) }) {
                         Icon(Icons.Outlined.Close, contentDescription = "Close search")

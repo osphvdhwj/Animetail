@@ -265,17 +265,21 @@ private fun ProviderMiniApp(
                 onSelect = { manga = capability.supportsAnime && capability.supportsManga && it == 1 },
             )
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = { searchOpen = !searchOpen; if (!searchOpen) query = "" }) {
-                Icon(Icons.Outlined.Search, contentDescription = "Search")
+            if (page == MiniWorkspacePage.HOME || page == MiniWorkspacePage.LIBRARY) {
+                IconButton(onClick = { searchOpen = !searchOpen; if (!searchOpen) query = "" }) {
+                    Icon(Icons.Outlined.Search, contentDescription = "Search")
+                }
             }
-            Box {
-                TextButton(onClick = { sortMenuOpen = true }) { Text("Sort") }
-                DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
-                    listOf("TITLE" to "Title A–Z", "PROGRESS" to "Progress", "SCORE" to "Score").forEach { (key, label) ->
-                        DropdownMenuItem(
-                            text = { Text(label) },
-                            onClick = { sort = key; sortMenuOpen = false; page = MiniWorkspacePage.LIBRARY },
-                        )
+            if (page == MiniWorkspacePage.LIBRARY) {
+                Box {
+                    TextButton(onClick = { sortMenuOpen = true }) { Text("Sort") }
+                    DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
+                        listOf("TITLE" to "Title A–Z", "PROGRESS" to "Progress", "SCORE" to "Score").forEach { (key, label) ->
+                            DropdownMenuItem(
+                                text = { Text(label) },
+                                onClick = { sort = key; sortMenuOpen = false },
+                            )
+                        }
                     }
                 }
             }
@@ -302,7 +306,7 @@ private fun ProviderMiniApp(
                 }
             }
         }
-        if (searchOpen) {
+        if (searchOpen && (page == MiniWorkspacePage.HOME || page == MiniWorkspacePage.LIBRARY)) {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
@@ -559,10 +563,20 @@ private fun MiniLibrary(
         }
         if (visibleEntries.isEmpty()) {
             Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
-                Text("Nothing here yet", style = MaterialTheme.typography.titleMedium)
-                Text(if (capability.importsFullAccountLibrary) "Import your " + spec.name + " account library from Tracker services."
-                    else "Only titles linked in Animetail are shown. Full account-library import is not exposed by this integration.",
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    if (entries.isEmpty()) "Nothing here yet" else "No titles match this status",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    if (entries.isEmpty()) {
+                        if (capability.importsFullAccountLibrary) "Import your " + spec.name + " account library from Tracker services."
+                        else "Only titles linked in Animetail are shown. Full account-library import is not exposed by this integration."
+                    } else {
+                        "Choose All or another status to see more titles."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         } else {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.xs)) {

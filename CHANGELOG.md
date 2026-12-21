@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Upstream import follow-up: restore all 37 fork-side modify/delete decisions from the pre-import parent, including fork-deleted Discord integration files and fork-modified download, cache, cast, and navigation code.
 - Imported compatible upstream source changes through Animetail Preview r10106 (source commit 7bee7f1), retaining fork-side conflict resolutions and the fork's CI workflows.
 - Tracker provider Home: keep In progress and planned entries alphabetically ordered, stop treating provider sync time as a recent-title recommendation, and base Recently changed on local modification time. Recently completed now requires a completed provider status.
 - Tracker provider Home: add focused tests for alphabetical ordering, local-change recency, completed-state filtering, and provider-score ranking.

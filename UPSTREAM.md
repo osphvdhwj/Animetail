@@ -7,3 +7,4 @@
 - Imported source branch: master
 - Imported source commit: 7bee7f162eb3d0fce4f008c7626e44d36d1337d4
 - Import method: squashed source snapshot; fork-specific conflicting content and CI workflows are retained.
+- Follow-up commit restores the fork side of all 37 upstream modify/delete conflicts from the original pre-import parent.

@@ -354,6 +354,7 @@ private fun ProviderMiniApp(
                 linked = filtered,
                 pending = pending,
                 history = history,
+                isManga = manga,
                 actions = actions,
                 select = { key ->
                     when (key) {
@@ -428,6 +429,7 @@ private fun MiniHome(
     linked: List<Pair<LocalTrackerEntry, ProviderTrackingState>>,
     pending: Int,
     history: List<TrackerSyncHistoryItem>,
+    isManga: Boolean,
     actions: MiniActions,
     select: (String) -> Unit,
 ) {
@@ -436,6 +438,13 @@ private fun MiniHome(
     val complete = linked.count { category(capability.trackerId, it.first, it.second) == "COMPLETED" }
     val rated = linked.filter { it.second.score > 0.0 }
     val average = rated.map { it.second.score }.average().takeIf { it.isFinite() } ?: 0.0
+    val currentEntries = linked
+        .filter { category(capability.trackerId, it.first, it.second) == "CURRENT" }
+        .sortedByDescending { it.second.lastSyncedAt }
+        .take(6)
+    val plannedEntries = linked
+        .filter { category(capability.trackerId, it.first, it.second) == "PLANNING" }
+        .take(6)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.md),
         verticalArrangement = Arrangement.spacedBy(DS.Spacing.md)) {
         item {
@@ -479,6 +488,75 @@ private fun MiniHome(
                 Metric("Current", current.toString(), Modifier.weight(1f), spec.accent)
                 Metric("Planned", planned.toString(), Modifier.weight(1f), spec.accent)
                 Metric("Done", complete.toString(), Modifier.weight(1f), spec.accent)
+            }
+        }
+        if (currentEntries.isNotEmpty()) {
+            item {
+                Text(
+                    if (isManga) "Continue reading" else "Continue watching",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            items(currentEntries, key = { "current_${it.first.id}" }) { (entry, provider) ->
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = DS.Spacing.xs),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(entry.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1)
+                        Text(
+                            if (provider.totalUnits > 0L) "${provider.progress.toInt()} / ${provider.totalUnits}" else "${provider.progress.toInt()} completed",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (provider.trackingUrl.isNotBlank()) {
+                        TextButton(onClick = { actions.open(provider.trackingUrl) }) { Text("Open") }
+                    }
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+            }
+        }
+        if (plannedEntries.isNotEmpty()) {
+            item {
+                Text(
+                    if (isManga) "Plan to read" else "Plan to watch",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            items(plannedEntries, key = { "planned_${it.first.id}" }) { (entry, provider) ->
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = DS.Spacing.xs),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    Text(entry.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                    Text(statusLabel(capability.trackerId, entry, provider), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        if (history.isNotEmpty()) {
+            item {
+                Text("Recent sync activity", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            }
+            items(history.take(4), key = { "sync_${it.id}" }) { event ->
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = DS.Spacing.xs),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(event.title, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                        Text(event.status + " · " + event.progress.toInt(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text(
+                        event.outcome,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (event.outcome == "SUCCESS") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                    )
+                }
             }
         }
         if (spec.ratings && rated.isNotEmpty()) {

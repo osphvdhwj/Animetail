@@ -665,21 +665,12 @@ private fun MiniHome(
     val complete = linked.count { category(capability.trackerId, it.first, it.second) == "COMPLETED" }
     val rated = linked.filter { it.second.score > 0.0 }
     val average = rated.map { it.second.score }.average().takeIf { it.isFinite() } ?: 0.0
-    val currentEntries = linked
-        .filter { category(capability.trackerId, it.first, it.second) == "CURRENT" }
-        .sortedBy { it.first.title.lowercase() }
-        .take(6)
-    val plannedEntries = linked
-        .filter { category(capability.trackerId, it.first, it.second) == "PLANNING" }
-        .take(6)
-    val recentlyUpdated = linked
-        .sortedByDescending { maxOf(it.first.modifiedAt, it.second.lastSyncedAt) }
-        .take(5)
-    val topRated = rated.sortedByDescending { it.second.score }.take(5)
-    val recentlyCompleted = linked
-        .filter { it.second.finishedAt > 0L }
-        .sortedByDescending { it.second.finishedAt }
-        .take(5)
+    val homeFeed = buildProviderHomeFeed(capability.trackerId, linked)
+    val currentEntries = homeFeed.inProgress.take(6)
+    val plannedEntries = homeFeed.planned.take(6)
+    val recentlyChanged = homeFeed.recentlyChanged
+    val topRated = homeFeed.topRated
+    val recentlyCompleted = homeFeed.recentlyCompleted
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.md),
         verticalArrangement = Arrangement.spacedBy(DS.Spacing.md)) {
         item {
@@ -702,7 +693,7 @@ private fun MiniHome(
                     Text(spec.intro, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 5 -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Continue your watchlist", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text("Your tracking dashboard", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text(spec.intro, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 6 -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -774,9 +765,9 @@ private fun MiniHome(
                 }
             }
         }
-        if (recentlyUpdated.isNotEmpty()) {
-            item { Text("Recently updated", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
-            items(recentlyUpdated, key = { "updated_${it.first.id}" }) { (entry, provider) ->
+        if (recentlyChanged.isNotEmpty()) {
+            item { Text("Recently changed", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+            items(recentlyChanged, key = { "changed_${it.first.id}" }) { (entry, provider) ->
                 Row(
                     Modifier.fillMaxWidth().padding(vertical = DS.Spacing.xs),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -1380,6 +1371,56 @@ private fun category(id: Long, entry: LocalTrackerEntry, provider: ProviderTrack
         200L -> when (code) { 11L -> "CURRENT"; 15L -> "PLANNING"; 2L -> "COMPLETED"; 3L -> "PAUSED"; 4L -> "DROPPED"; 16L -> "REPEATING"; else -> "UNKNOWN" }
         else -> entry.status.uppercase()
     }
+}
+
+internal data class ProviderHomeFeed(
+    val inProgress: List<Pair<LocalTrackerEntry, ProviderTrackingState>>,
+    val planned: List<Pair<LocalTrackerEntry, ProviderTrackingState>>,
+    val recentlyChanged: List<Pair<LocalTrackerEntry, ProviderTrackingState>>,
+    val topRated: List<Pair<LocalTrackerEntry, ProviderTrackingState>>,
+    val recentlyCompleted: List<Pair<LocalTrackerEntry, ProviderTrackingState>>,
+)
+
+/**
+ * Builds provider Home sections from imported account data.
+ *
+ * Sync timestamps are deliberately excluded from "Recently changed": syncing an old title
+ * must not make it look like new provider activity or promote it above the alphabetical
+ * In progress list.
+ */
+internal fun buildProviderHomeFeed(
+    trackerId: Long,
+    linked: List<Pair<LocalTrackerEntry, ProviderTrackingState>>,
+): ProviderHomeFeed {
+    val byTitle = compareBy<Pair<LocalTrackerEntry, ProviderTrackingState>> { it.first.title.lowercase() }
+    return ProviderHomeFeed(
+        inProgress = linked
+            .filter { category(trackerId, it.first, it.second) == "CURRENT" }
+            .sortedWith(byTitle),
+        planned = linked
+            .filter { category(trackerId, it.first, it.second) == "PLANNING" }
+            .sortedWith(byTitle),
+        recentlyChanged = linked
+            .sortedWith(
+                compareByDescending<Pair<LocalTrackerEntry, ProviderTrackingState>> { it.first.modifiedAt }
+                    .thenBy { it.first.title.lowercase() },
+            )
+            .take(5),
+        topRated = linked
+            .filter { it.second.score > 0.0 }
+            .sortedWith(
+                compareByDescending<Pair<LocalTrackerEntry, ProviderTrackingState>> { it.second.score }
+                    .thenBy { it.first.title.lowercase() },
+            )
+            .take(5),
+        recentlyCompleted = linked
+            .filter { category(trackerId, it.first, it.second) == "COMPLETED" && it.second.finishedAt > 0L }
+            .sortedWith(
+                compareByDescending<Pair<LocalTrackerEntry, ProviderTrackingState>> { it.second.finishedAt }
+                    .thenBy { it.first.title.lowercase() },
+            )
+            .take(5),
+    )
 }
 
 private fun statusLabel(id: Long, entry: LocalTrackerEntry, provider: ProviderTrackingState): String =

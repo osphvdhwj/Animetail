@@ -1,4 +1,5 @@
 ## Unreleased
+- Build: restore ReaderActivity from the matching Animetail source, remove malformed duplicated Compose declarations, and retain the in-window AlertDialog wrapper without reintroducing Discord.
 - Build: update Metro to 1.6.1 for the latest Kotlin compiler-plugin fixes and remove a duplicate Kitsu API client declaration that blocked clean compilation.
 - Build: repair the reader app-bar Compose block and restore the draggable-card foreground color resource required by download layouts.
 

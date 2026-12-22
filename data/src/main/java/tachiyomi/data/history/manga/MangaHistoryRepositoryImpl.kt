@@ -203,7 +203,7 @@ class MangaHistoryRepositoryImpl(
     override suspend fun getMangaHistoryUsageStatsSince(cutoff: Date): HistoryUsageStats {
         return database.historyQueries
             .getHistoryUsageStatsSince(cutoff) { entryCount, duration ->
-                HistoryUsageStats(entryCount, duration)
+                HistoryUsageStats(entryCount, duration ?: 0L)
             }
             .awaitAsOne()
     }

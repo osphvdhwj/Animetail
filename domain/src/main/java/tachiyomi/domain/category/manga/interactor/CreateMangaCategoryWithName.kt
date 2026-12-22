@@ -5,7 +5,6 @@ import logcat.LogPriority
 import tachiyomi.core.common.util.lang.withNonCancellableContext
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.category.manga.repository.MangaCategoryRepository
-import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.category.model.NewCategory
 import tachiyomi.domain.library.service.LibraryPreferences
 
@@ -42,14 +41,7 @@ class CreateMangaCategoryWithName(
                 if (trimmed.isEmpty() || existingNames.contains(trimmed.lowercase())) {
                     continue
                 }
-                val newCategory = Category(
-                    id = 0,
-                    name = trimmed,
-                    order = nextOrder++,
-                    flags = initialFlags,
-                    hidden = false,
-                )
-                categoryRepository.insertMangaCategory(newCategory)
+                categoryRepository.insertMangaCategory(NewCategory(name = trimmed, flags = initialFlags))
             }
             Result.Success
         } catch (e: Exception) {

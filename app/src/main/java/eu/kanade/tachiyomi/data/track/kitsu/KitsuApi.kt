@@ -925,7 +925,6 @@ class KitsuApi(
                 logcat(LogPriority.ERROR, e) { "DailyAL: Failed to retrieve user profile statistics from Kitsu" }
             }
         }
-    }
 
     private fun parseKitsuDeepMediaDetails(
         data: JsonObject,
@@ -1078,7 +1077,6 @@ class KitsuApi(
         )
     }
 
-    }
 
     companion object {
         private const val CLIENT_ID = "dd031b32d2f56c990b1425efe6c42ad847e7fe3ab46bf1299f05ecd856bdb7dd"

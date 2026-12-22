@@ -1,4 +1,4 @@
-﻿package eu.kanade.presentation.more.settings.screen.player.custombutton
+package eu.kanade.presentation.more.settings.screen.player.custombutton
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,66 +46,23 @@ fun PlayerSettingsCustomButtonScreen() {
         navigateUp = navigator::pop,
     )
 
-        val successState = state as CustomButtonScreenState.Success
+    when (val dialog = successState.dialog) {
+        null -> {}
 
-        CustomButtonScreen(
-            state = successState,
-            onClickFAQ = { uriHandler.openUri("https://aniyomi.org/docs/guides/player-settings/custom-buttons") },
-            onClickCreate = { screenModel.showDialog(CustomButtonDialog.Create) },
-            onClickPrimary = { screenModel.togglePrimaryButton(it) },
-            onClickEdit = { screenModel.showDialog(CustomButtonDialog.Edit(it)) },
-            onClickDelete = { screenModel.showDialog(CustomButtonDialog.Delete(it)) },
-            onChangeOrder = screenModel::changeOrder,
-            navigateUp = navigator::pop,
-        )
+        CustomButtonDialog.Create -> {
+            CustomButtonCreateDialog(
+                onDismissRequest = screenModel::dismissDialog,
+                onCreate = screenModel::createCustomButton,
+                buttonNames = successState.customButtons.fastMap { it.name }.toImmutableList(),
+            )
+        }
 
-        when (val dialog = successState.dialog) {
-            null -> {}
-
-            CustomButtonDialog.Create -> {
-                CustomButtonCreateDialog(
-                    onDismissRequest = screenModel::dismissDialog,
-                    onCreate = screenModel::createCustomButton,
-                    buttonNames = successState.customButtons.fastMap { it.name }.toImmutableList(),
-                )
-            }
-
-            is CustomButtonDialog.Delete -> {
-                val context = androidx.compose.ui.platform.LocalContext.current
-                CustomButtonDeleteDialog(
-                    onDismissRequest = screenModel::dismissDialog,
-                    onDelete = {
-                        screenModel.deleteCustomButton(dialog.customButton)
-                        eu.kanade.presentation.util.DataLossToast.show(
-                            context,
-                            "Deleted button \"${dialog.customButton.name}\"",
-                        )
-                    },
-                    buttonTitle = dialog.customButton.name,
-                )
-            }
-
-            is CustomButtonDialog.Edit -> {
-                CustomButtonEditDialog(
-                    onDismissRequest = screenModel::dismissDialog,
-                    onEdit = { title, content, longPressContent, onStartup ->
-                        screenModel.editCustomButton(
-                            CustomButtonUpdate(
-                                id = dialog.customButton.id,
-                                name = title,
-                                sortIndex = dialog.customButton.sortIndex,
-                                content = content,
-                                longPressContent = longPressContent,
-                                onStartup = onStartup,
-                            ),
-                        )
-                    },
-                    buttonNames = (successState.customButtons - dialog.customButton).fastMap {
-                        it.name
-                    }.toImmutableList(),
-                    initialState = dialog.customButton,
-                )
-            }
+        is CustomButtonDialog.Delete -> {
+            CustomButtonDeleteDialog(
+                onDismissRequest = screenModel::dismissDialog,
+                onDelete = { screenModel.deleteCustomButton(dialog.customButton) },
+                buttonTitle = dialog.customButton.name,
+            )
         }
 
         is CustomButtonDialog.Edit -> {

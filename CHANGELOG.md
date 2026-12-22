@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Build: align batch category creation with the current NewCategory repository contract and use Compose Material icon vectors supported by presentation-core.
 - Build: restore the complete insets-aware Scaffold and valid tab layout, add Compose Material and Material Symbols dependencies, and repair lazy-list imports.
 - Build: restore missing category imports and the legacy storage URI migration helper needed by the domain layer.
 - Database: reconcile manga history queries and views with the normalized `manga`/`chapter` schema, retain history read-duration and pagination APIs, add soft-delete timestamps with migration 48, and remove obsolete legacy category SQL and drop its unused table in migration 48.

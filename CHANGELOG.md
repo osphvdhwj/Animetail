@@ -1,4 +1,5 @@
 ## Unreleased
+- Build: update Metro to 1.6.1 for the latest Kotlin compiler-plugin fixes and remove a duplicate Kitsu API client declaration that blocked clean compilation.
 - Build: repair the reader app-bar Compose block and restore the draggable-card foreground color resource required by download layouts.
 
 - Fixed SQLDelight adapters for deleted history timestamps and safely handled nullable history-duration aggregates during compilation.

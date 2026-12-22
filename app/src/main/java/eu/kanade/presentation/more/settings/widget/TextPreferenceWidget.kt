@@ -16,6 +16,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Preview
 import tachiyomi.presentation.core.util.secondaryItemAlpha
 
 @Composable
@@ -26,6 +28,7 @@ fun TextPreferenceWidget(
     icon: ImageVector? = null,
     iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     widget: @Composable (() -> Unit)? = null,
+    enabled: Boolean = true,
     onPreferenceClick: (() -> Unit)? = null,
 ) {
     BasePreferenceWidget(
@@ -59,6 +62,7 @@ fun TextPreferenceWidget(
         },
         onClick = onPreferenceClick,
         widget = widget,
+        enabled = enabled,
     )
 }
 
@@ -71,7 +75,7 @@ private fun TextPreferenceWidgetPreview() {
                 TextPreferenceWidget(
                     title = "Text preference with icon",
                     subtitle = "Text preference summary",
-                    icon = Icons.Filled.Preview,
+                    icon = MaterialSymbols.Rounded.Preview,
                     onPreferenceClick = {},
                 )
                 TextPreferenceWidget(

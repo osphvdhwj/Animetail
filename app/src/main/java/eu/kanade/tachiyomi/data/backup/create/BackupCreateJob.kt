@@ -19,6 +19,7 @@ import com.hippo.unifile.UniFile
 import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.data.backup.BackupNotifier
 import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreJob
+import eu.kanade.tachiyomi.data.library.LibraryJobProgress
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.isRunning
@@ -30,7 +31,6 @@ import mihon.app.di.appGraph
 import mihon.core.metro.metroGraph
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.storage.service.StorageManager
-import uy.kohesive.injekt.api.get
 import java.util.concurrent.TimeUnit
 
 class BackupCreateJob(private val context: Context, workerParams: WorkerParameters) :
@@ -45,6 +45,8 @@ class BackupCreateJob(private val context: Context, workerParams: WorkerParamete
     private lateinit var storageManager: StorageManager
 
     @Inject private lateinit var notifier: BackupNotifier
+
+    @Inject private lateinit var libraryJobProgress: LibraryJobProgress
 
     override suspend fun doWork(): Result {
         graph.inject(this)
@@ -62,6 +64,7 @@ class BackupCreateJob(private val context: Context, workerParams: WorkerParamete
         val options = inputData.getBooleanArray(OPTIONS_KEY)?.let { BackupOptions.fromBooleanArray(it) }
             ?: BackupOptions()
 
+        libraryJobProgress.startBackup()
         return try {
             val location = backupCreatorFactory.create(isAutoBackup = isAutoBackup).backup(uri, options)
             if (!isAutoBackup) {
@@ -84,6 +87,7 @@ class BackupCreateJob(private val context: Context, workerParams: WorkerParamete
             Result.failure()
         } finally {
             context.cancelNotification(Notifications.ID_BACKUP_PROGRESS)
+            libraryJobProgress.finishBackup()
         }
     }
 

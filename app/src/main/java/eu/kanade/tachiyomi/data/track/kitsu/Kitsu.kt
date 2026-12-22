@@ -2,6 +2,9 @@ package eu.kanade.tachiyomi.data.track.kitsu
 
 import android.graphics.Color
 import dev.icerock.moko.resources.StringResource
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.database.models.anime.AnimeTrack
 import eu.kanade.tachiyomi.data.database.models.manga.MangaTrack
@@ -10,6 +13,8 @@ import eu.kanade.tachiyomi.data.track.BaseTracker
 import eu.kanade.tachiyomi.data.track.DeletableAnimeTracker
 import eu.kanade.tachiyomi.data.track.DeletableMangaTracker
 import eu.kanade.tachiyomi.data.track.MangaTracker
+import eu.kanade.tachiyomi.data.track.TrackerDependencies
+import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.kitsu.dto.KitsuOAuth
 import eu.kanade.tachiyomi.rust.RustCoreEngine
 import eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch
@@ -19,19 +24,25 @@ import eu.kanade.tachiyomi.data.track.model.TrackMangaMetadata
 import eu.kanade.tachiyomi.ui.discover.DailyALUserListEntry
 import kotlinx.serialization.json.Json
 import logcat.LogPriority
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
-import uy.kohesive.injekt.injectLazy
+import tachiyomi.i18n.tail.TLMR
 import java.text.DecimalFormat
 import tachiyomi.domain.track.anime.model.AnimeTrack as DomainAnimeTrack
 import tachiyomi.domain.track.manga.model.MangaTrack as DomainMangaTrack
 
-class Kitsu(id: Long) :
-    BaseTracker(
-        id,
-        "Kitsu",
-    ),
+@Inject
+@SingleIn(AppScope::class)
+class Kitsu(
+    dependencies: TrackerDependencies,
+    private val json: Json,
+) : BaseTracker(
+    TrackerManager.KITSU,
+    "Kitsu",
+    dependencies,
+),
     AnimeTracker,
     MangaTracker,
     DeletableMangaTracker,
@@ -41,7 +52,11 @@ class Kitsu(id: Long) :
         val name: String,
         val scoreList: List<String>,
         val twentyScale: List<Int>,
-    )
+        /** Lowest score shown as each entry of [scoreList] after the unset one. */
+        val displayFrom: List<Int> = twentyScale,
+    ) {
+        fun display(score: Double): String = scoreList[displayFrom.indexOfLast { it <= score } + 1]
+    }
 
     companion object {
         const val READING = 1L
@@ -56,12 +71,25 @@ class Kitsu(id: Long) :
         const val RATING_REGULAR = "regular"
         const val RATING_ADVANCED = "advanced"
 
-        private val ratingSystems = mapOf(
+        private const val SEARCH_ID_PREFIX = "id:"
+    }
+
+    private val ratingSystems by lazy {
+        mapOf(
             // Smileys
             RATING_SIMPLE to RatingSystem(
                 name = RATING_SIMPLE,
-                scoreList = listOf("-", "😡", "😐", "😊", "😀"),
+                // Kitsu names its faces; a bare emoji is hard to tell apart from its neighbours
+                scoreList = listOf(
+                    "-",
+                    "😡 ${context.stringResource(TLMR.strings.kitsu_rating_awful)}",
+                    "😐 ${context.stringResource(TLMR.strings.kitsu_rating_meh)}",
+                    "😊 ${context.stringResource(TLMR.strings.kitsu_rating_good)}",
+                    "😀 ${context.stringResource(TLMR.strings.kitsu_rating_great)}",
+                ),
                 twentyScale = (2..20 step 6).toList(), // 2, 8, 14, 20
+                // Kitsu shows scores rated on other scales with the face of their range: 2-5, 6-9, 10-15, 16-20
+                displayFrom = listOf(2, 6, 10, 16),
             ),
             // DecimalFormatter is not thread safe, so new formatters for each map instead of extracted val attribute
             // to not incite reuse
@@ -78,19 +106,15 @@ class Kitsu(id: Long) :
                 twentyScale = (2..20).toList(), // 2, 3, ..., 19, 20
             ),
         )
-
-        private const val SEARCH_ID_PREFIX = "id:"
     }
 
     override val supportsReadingDates: Boolean = true
 
     override val supportsPrivateTracking: Boolean = true
 
-    private val json: Json by injectLazy()
+    private val interceptor by lazy { KitsuInterceptor(this, json) }
 
-    private val interceptor by lazy { KitsuInterceptor(this) }
-
-    private val api by lazy { KitsuApi(client, interceptor) }
+    private val api by lazy { KitsuApi(id, client, interceptor, json) }
 
     private val scorePreference by lazy { trackPreferences.kitsuScoreType }
 
@@ -135,7 +159,7 @@ class Kitsu(id: Long) :
     override fun getCompletionStatus(): Long = COMPLETED
 
     private fun getCurrentRatingSystem(): RatingSystem {
-        val ratingSystem = scorePreference.get()
+        val ratingSystem = scorePreference.get().lowercase()
         return ratingSystems[ratingSystem] ?: throw Exception("Unknown score type $ratingSystem")
     }
 
@@ -156,24 +180,21 @@ class Kitsu(id: Long) :
     }
 
     override fun displayScore(track: DomainMangaTrack): String {
-        val ratingSystem = getCurrentRatingSystem()
-        // Since Kitsu's valid score range is 2-20, unset values of -1.0 or 0.0 will both return -1 from indexOfLast
-        // which is turned into index 0 of the scoreList, giving us the "unset" display score (- or 0).
+        // Since Kitsu's valid score range is 2-20, unset values of -1.0 or 0.0 give the "unset" display score (- or 0).
         // Proper scores are "rounded down" to the nearest value of the scale (also what Kitsu's website does)
         return ratingSystem.scoreList[RustCoreEngine.kitsuDisplayScoreIndex(track.score, ratingSystem.name)]
     }
 
     override fun displayScore(track: DomainAnimeTrack): String {
-        val ratingSystem = getCurrentRatingSystem()
-        return ratingSystem.scoreList[ratingSystem.twentyScale.indexOfLast { it <= track.score } + 1]
+        return getCurrentRatingSystem().display(track.score)
     }
 
     private suspend fun add(track: MangaTrack): MangaTrack {
-        return api.addLibManga(track, getUserId())
+        return api.addLibManga(track)
     }
 
     private suspend fun add(track: AnimeTrack): AnimeTrack {
-        return api.addLibAnime(track, getUserId())
+        return api.addLibAnime(track)
     }
 
     override suspend fun update(track: MangaTrack, didReadChapter: Boolean): MangaTrack {
@@ -221,10 +242,11 @@ class Kitsu(id: Long) :
     }
 
     override suspend fun bind(track: MangaTrack, hasReadChapters: Boolean): MangaTrack {
-        val remoteTrack = api.findLibManga(track, getUserId())
+        val remoteTrack = api.findLibManga(track)
         return if (remoteTrack != null) {
             track.copyPersonalFrom(remoteTrack, copyRemotePrivate = false)
             track.remote_id = remoteTrack.remote_id
+            track.library_id = remoteTrack.library_id
 
             if (track.status != COMPLETED) {
                 track.status = if (hasReadChapters) READING else track.status
@@ -239,10 +261,11 @@ class Kitsu(id: Long) :
     }
 
     override suspend fun bind(track: AnimeTrack, hasSeenEpisodes: Boolean): AnimeTrack {
-        val remoteTrack = api.findLibAnime(track, getUserId())
+        val remoteTrack = api.findLibAnime(track)
         return if (remoteTrack != null) {
             track.copyPersonalFrom(remoteTrack, copyRemotePrivate = false)
             track.remote_id = remoteTrack.remote_id
+            track.library_id = remoteTrack.library_id
 
             if (track.status != COMPLETED) {
                 track.status = if (hasSeenEpisodes) WATCHING else track.status
@@ -262,7 +285,7 @@ class Kitsu(id: Long) :
 
     override suspend fun searchManga(query: String): List<MangaTrackSearch> {
         if (query.startsWith(SEARCH_ID_PREFIX)) {
-            query.substringAfter(SEARCH_ID_PREFIX).trim().toIntOrNull()?.let { id ->
+            query.substringAfter(SEARCH_ID_PREFIX).trim().let { id ->
                 return api.getMangaDetails(id)?.let { listOf(it) } ?: emptyList()
             }
         }
@@ -272,7 +295,7 @@ class Kitsu(id: Long) :
 
     override suspend fun searchAnime(query: String): List<AnimeTrackSearch> {
         if (query.startsWith(SEARCH_ID_PREFIX)) {
-            query.substringAfter(SEARCH_ID_PREFIX).trim().toIntOrNull()?.let { id ->
+            query.substringAfter(SEARCH_ID_PREFIX).trim().let { id ->
                 return api.getAnimeDetails(id)?.let { listOf(it) } ?: emptyList()
             }
         }
@@ -288,14 +311,14 @@ class Kitsu(id: Long) :
     }
 
     override suspend fun refresh(track: MangaTrack): MangaTrack {
-        val remoteTrack = api.getLibManga(track)
+        val remoteTrack = api.findLibManga(track) ?: throw Exception("Could not find manga")
         track.copyPersonalFrom(remoteTrack)
         track.total_chapters = remoteTrack.total_chapters
         return track
     }
 
     override suspend fun refresh(track: AnimeTrack): AnimeTrack {
-        val remoteTrack = api.getLibAnime(track)
+        val remoteTrack = api.findLibAnime(track) ?: throw Exception("Could not find anime")
         track.copyPersonalFrom(remoteTrack)
         track.total_episodes = remoteTrack.total_episodes
         return track
@@ -306,24 +329,33 @@ class Kitsu(id: Long) :
         interceptor.newAuth(token)
         val currentUser = api.getCurrentUser()
 
-        val ratingSystem = currentUser.attributes.ratingSystem
-        if (ratingSystem in listOf(RATING_SIMPLE, RATING_REGULAR, RATING_ADVANCED)) {
+        val ratingSystem = currentUser.ratingSystem
+        if (ratingSystem.lowercase() in listOf(RATING_SIMPLE, RATING_REGULAR, RATING_ADVANCED)) {
             scorePreference.set(ratingSystem)
         } else {
             logcat(LogPriority.ERROR) { "Unsupported Kitsu score type: $ratingSystem" }
             scorePreference.set(RATING_ADVANCED)
         }
-        saveDisplayUsername(currentUser.attributes.name)
+        saveDisplayUsername(currentUser.name)
         saveCredentials(username, currentUser.id)
+    }
+
+    override suspend fun updateUserConfig() {
+        val currentUser = api.getCurrentUser()
+
+        val ratingSystem = currentUser.ratingSystem
+        if (ratingSystem.lowercase() in listOf(RATING_SIMPLE, RATING_REGULAR, RATING_ADVANCED)) {
+            scorePreference.set(ratingSystem.lowercase())
+        } else {
+            logcat(LogPriority.ERROR) { "Unsupported Kitsu score type: $ratingSystem" }
+            scorePreference.set(RATING_ADVANCED)
+        }
+        saveDisplayUsername(currentUser.name)
     }
 
     override fun logout() {
         super.logout()
         interceptor.newAuth(null)
-    }
-
-    private fun getUserId(): String {
-        return getPassword()
     }
 
     fun saveToken(oauth: KitsuOAuth?) {

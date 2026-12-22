@@ -24,12 +24,12 @@ import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.entries.anime.components.EpisodeDownloadAction
 import eu.kanade.presentation.entries.components.EntryBottomActionMenu
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
-import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import eu.kanade.tachiyomi.ui.updates.anime.AnimeUpdatesItem
 import eu.kanade.tachiyomi.ui.updates.anime.AnimeUpdatesViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
+import mihon.app.di.appGraph
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.material.PullRefresh
@@ -71,6 +71,7 @@ fun AnimeUpdateScreen(
                 onMultiMarkAsSeenClicked = onMultiMarkAsSeenClicked,
                 onMultiDeleteClicked = onMultiDeleteClicked,
                 onOpenEpisode = onOpenEpisode,
+                onCastClicked = onCastClicked,
             )
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -117,8 +118,10 @@ private fun AnimeUpdatesBottomBar(
     onMultiMarkAsSeenClicked: (List<AnimeUpdatesItem>, seen: Boolean) -> Unit,
     onMultiDeleteClicked: (List<AnimeUpdatesItem>) -> Unit,
     onOpenEpisode: (AnimeUpdatesItem, altPlayer: Boolean) -> Unit,
+    onCastClicked: ((List<AnimeUpdatesItem>) -> Unit)?,
 ) {
-    val playerPreferences: PlayerPreferences = Injekt.get()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val playerPreferences = remember(context) { context.appGraph.playerPreferences }
     EntryBottomActionMenu(
         visible = selected.isNotEmpty(),
         modifier = Modifier.fillMaxWidth(),
@@ -154,6 +157,7 @@ private fun AnimeUpdatesBottomBar(
         onInternalClicked = {
             onOpenEpisode(selected[0], true)
         }.takeIf { playerPreferences.alwaysUseExternalPlayer().get() && selected.size == 1 },
+        onCastClicked = onCastClicked?.let { { it(selected) } },
         isManga = false,
     )
 }

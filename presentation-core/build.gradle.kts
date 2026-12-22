@@ -25,6 +25,7 @@ kotlin {
 
 dependencies {
     api(projects.core.common)
+    implementation(projects.icons.materialSymbols)
     api(projects.i18n)
     // TAIL -->
     api(projects.i18nTail)
@@ -36,6 +37,7 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.materialIcons)
+    api(libs.androidx.compose.material3NavSuite)
     implementation(libs.androidx.compose.animation)
     implementation(libs.androidx.compose.animationGraphics)
     debugImplementation(libs.androidx.compose.uiTooling)

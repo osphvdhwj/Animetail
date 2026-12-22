@@ -3,6 +3,9 @@ run-name: Build test APK (${{ github.sha }})
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - integration/animetail-preview-r10106
 
 permissions:
   contents: read

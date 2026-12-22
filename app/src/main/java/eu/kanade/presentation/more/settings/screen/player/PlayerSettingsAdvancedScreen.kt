@@ -7,14 +7,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.SearchableSettings
-import eu.kanade.presentation.util.Screen
-import eu.kanade.tachiyomi.ui.player.settings.AdvancedPlayerPreferences
+import kotlinx.serialization.Serializable
+import mihon.app.di.appGraph
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 
-object PlayerSettingsAdvancedScreen : Screen(), SearchableSettings {
+@Serializable
+data object PlayerSettingsAdvancedScreen : SearchableSettings {
 
     @ReadOnlyComposable
     @Composable
@@ -22,13 +22,14 @@ object PlayerSettingsAdvancedScreen : Screen(), SearchableSettings {
 
     @Composable
     override fun getPreferences(): List<Preference> {
-        val advancedPlayerPreferences = remember { Injekt.get<AdvancedPlayerPreferences>() }
-        val scope = rememberCoroutineScope()
         val context = LocalContext.current
+        val advancedPlayerPreferences = remember { context.appGraph.advancedPlayerPreferences }
+        val scope = rememberCoroutineScope()
 
         val enableUserFiles = advancedPlayerPreferences.mpvUserFiles()
         val mpvConf = advancedPlayerPreferences.mpvConf()
         val mpvInput = advancedPlayerPreferences.mpvInput()
+        val detectOpeningsEndings = advancedPlayerPreferences.detectOpeningsEndings()
 
         return listOf(
             Preference.PreferenceItem.SwitchPreference(
@@ -49,6 +50,11 @@ object PlayerSettingsAdvancedScreen : Screen(), SearchableSettings {
                 context = context,
                 fileName = "input.conf",
                 title = stringResource(AYMR.strings.pref_mpv_input),
+            ),
+            Preference.PreferenceItem.SwitchPreference(
+                preference = detectOpeningsEndings,
+                title = stringResource(TLMR.strings.pref_detect_op_ed),
+                subtitle = stringResource(TLMR.strings.pref_detect_op_ed_summary),
             ),
         )
     }

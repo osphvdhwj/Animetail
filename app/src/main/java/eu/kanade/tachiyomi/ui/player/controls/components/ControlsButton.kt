@@ -242,7 +242,7 @@ fun ControlsButton(
 fun FilledControlsButton(
     text: String,
     onClick: () -> Unit,
-    onLongClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val clickEvent = LocalPlayerButtonsClickEvent.current
@@ -257,6 +257,7 @@ fun FilledControlsButton(
             onLongClick()
         },
         modifier = modifier.padding(end = MaterialTheme.padding.small),
+        onLongClick = onLongClick,
     ) {
         Text(text = text)
     }

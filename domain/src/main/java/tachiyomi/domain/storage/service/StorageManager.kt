@@ -27,7 +27,7 @@ import java.io.File
 @SingleIn(AppScope::class)
 class StorageManager(
     private val context: Context,
-    scope: CoroutineScope,
+    @mihon.core.metro.AppCoroutineScope private val scope: CoroutineScope,
     storagePreferences: StoragePreferences,
     private val folderProvider: FolderProvider,
 ) {
@@ -122,11 +122,11 @@ class StorageManager(
     }
 
     fun getLocalMangaSourceDirectory(): UniFile? {
-        return getLocalSourceDirectory(LOCAL_SOURCE_PATH)
+        return baseDir?.createDirectory(LOCAL_SOURCE_PATH)
     }
 
     fun getLocalAnimeSourceDirectory(): UniFile? {
-        return getLocalSourceDirectory(LOCAL_ANIMESOURCE_PATH)
+        return baseDir?.createDirectory(LOCAL_ANIMESOURCE_PATH)
     }
 
     fun getFontsDirectory(): UniFile? {

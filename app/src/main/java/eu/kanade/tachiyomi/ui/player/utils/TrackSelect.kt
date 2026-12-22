@@ -18,7 +18,7 @@ class TrackSelect(
         if (tracks.isEmpty()) return null
 
         val prefLangs = if (subtitle) {
-            subtitlePreferences.preferredSubLanguages().get()
+            subtitlePreferences.preferredSubLanguages().get().split(",")
         } else {
             audioPreferences.preferredAudioLanguages().get()
         }.split(",").map(String::trim).filter(String::isNotEmpty)

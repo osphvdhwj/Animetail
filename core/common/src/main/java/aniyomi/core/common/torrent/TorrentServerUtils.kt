@@ -1,9 +1,12 @@
 package aniyomi.core.common.torrent
 
+import aniyomi.core.common.torrent.model.FileStats
 import aniyomi.core.common.torrent.model.Torrent
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import xyz.secozzi.torrserver.TorrServer
 import java.io.File
 import java.net.URLEncoder
@@ -32,4 +35,10 @@ class TorrentServerUtils(
     }
 
     private fun String.urlEncode(): String = URLEncoder.encode(this, "utf8")
+
+    private companion object {
+        // TorrServer gives up on a torrent's metadata after about as long.
+        const val FILE_LIST_TIMEOUT_MS = 30_000L
+        const val FILE_LIST_POLL_MS = 500L
+    }
 }

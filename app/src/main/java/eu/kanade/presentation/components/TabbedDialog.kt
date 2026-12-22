@@ -36,6 +36,8 @@ import androidx.compose.ui.util.fastForEachIndexed
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.bouncyPress
 import kotlinx.coroutines.launch
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.MoreVert
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.TabText
 import tachiyomi.presentation.core.i18n.stringResource

@@ -12,7 +12,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.okio.decodeFromBufferedSource
 import kotlinx.serialization.protobuf.ProtoBuf
 import logcat.LogPriority
-import mihon.data.extension.model.NetworkExtensionStore
+import mihon.data.extension.model.NetworkAnimeExtensionStore
 import mihon.data.extension.model.NetworkLegacyExtension
 import mihon.data.extension.model.NetworkLegacyExtensionRepo
 import mihon.data.extension.model.NetworkV1ExtensionStore
@@ -21,6 +21,7 @@ import okio.buffer
 import okio.gzip
 import tachiyomi.core.common.util.system.logcat
 import kotlin.coroutines.cancellation.CancellationException
+import mihon.domain.extension.model.ContentWarning as DomainContentWarning
 
 @Inject
 @SingleIn(AppScope::class)
@@ -58,7 +59,7 @@ class AnimeExtensionStoreService(
                     0x7B.toByte() -> try {
                         json.decodeFromBufferedSource<NetworkLegacyExtensionRepo>(source.peek())
                     } catch (_: Exception) {
-                        json.decodeFromBufferedSource<NetworkExtensionStore>(source)
+                        json.decodeFromBufferedSource<NetworkAnimeExtensionStore>(source)
                     }
 
                     else -> {
@@ -99,7 +100,7 @@ class AnimeExtensionStoreService(
                     source.stripBom()
                     when (source.peek().readByte()) {
                         // "{..."
-                        0x7B.toByte() -> json.decodeFromBufferedSource<NetworkExtensionStore.ExtensionList>(source)
+                        0x7B.toByte() -> json.decodeFromBufferedSource<NetworkAnimeExtensionStore.ExtensionList>(source)
 
                         else -> {
                             val bytes = source.readByteArray()
@@ -119,7 +120,7 @@ class AnimeExtensionStoreService(
                     source.stripBom()
                     val netStore = when (source.peek().readByte()) {
                         // "{..."
-                        0x7B.toByte() -> json.decodeFromBufferedSource<NetworkExtensionStore>(source)
+                        0x7B.toByte() -> json.decodeFromBufferedSource<NetworkAnimeExtensionStore>(source)
 
                         else -> {
                             val bytes = source.readByteArray()
@@ -143,6 +144,7 @@ class AnimeExtensionStoreService(
                 response.body.source().use { source ->
                     source.stripBom()
                     json.decodeFromBufferedSource<List<NetworkLegacyExtension>>(source)
+                        .filter { isAnimePackage(it.pkg) }
                         .map { toAvailableExtension(it, store, storeBaseUrl) }
                 }
             }
@@ -155,35 +157,44 @@ class AnimeExtensionStoreService(
     }
 
     private fun toAvailableExtensions(
-        extensionList: NetworkExtensionStore.ExtensionList,
+        extensionList: NetworkAnimeExtensionStore.ExtensionList,
         store: ExtensionStore,
     ): List<AnimeExtension.Available> {
-        return extensionList.extensions.map { extension ->
-            val lang = extension.sources.map { it.language }.toSet()
-            AnimeExtension.Available(
-                name = extension.name,
-                pkgName = extension.packageName,
-                apkUrl = extension.resources.apkUrl,
-                iconUrl = extension.resources.iconUrl,
-                libVersion = extension.extensionLib.toDouble(),
-                versionCode = extension.versionCode,
-                versionName = extension.versionName,
-                lang = if (lang.size == 1) lang.first() else "all",
-                isNsfw = extension.contentWarning >= NetworkExtensionStore.ContentWarning.MIXED,
-                isTorrent = false,
-                sources = extension.sources.map { source ->
-                    AnimeExtension.Available.AnimeSource(
-                        id = source.id,
-                        name = source.name,
-                        lang = source.language,
-                        baseUrl = source.homeUrl,
-                    )
-                },
-                store = store,
-                signatureHash = "NO_SIGNING_KEY",
-                repoName = store.name,
-            )
-        }
+        return extensionList.extensions
+            .filter { isAnimePackage(it.packageName) }
+            .map { extension ->
+                val lang = extension.sources.map { it.language }.toSet()
+                AnimeExtension.Available(
+                    name = extension.name.substringAfter(
+                        "Aniyomi: ",
+                    ).substringAfter("Animetail: ").substringAfter("Tachiyomi: "),
+                    pkgName = extension.packageName,
+                    apkUrl = extension.resources.apkUrl,
+                    iconUrl = extension.resources.iconUrl,
+                    libVersion = extension.extensionLib.toDoubleOrNull() ?: 0.0,
+                    versionCode = extension.versionCode,
+                    versionName = extension.versionName,
+                    lang = if (lang.size == 1) lang.first() else "all",
+                    contentWarning = when (extension.contentWarning) {
+                        NetworkAnimeExtensionStore.ContentWarning.SAFE -> DomainContentWarning.SAFE
+                        NetworkAnimeExtensionStore.ContentWarning.MIXED -> DomainContentWarning.MIXED
+                        NetworkAnimeExtensionStore.ContentWarning.NSFW -> DomainContentWarning.NSFW
+                        else -> DomainContentWarning.SAFE
+                    },
+                    isTorrent = extension.isTorrent,
+                    sources = extension.sources.map { source ->
+                        AnimeExtension.Available.AnimeSource(
+                            id = source.id,
+                            name = source.name,
+                            lang = source.language,
+                            baseUrl = source.homeUrl,
+                        )
+                    },
+                    store = store,
+                    signatureHash = "NO_SIGNING_KEY",
+                    repoName = store.name,
+                )
+            }
     }
 
     private fun toAvailableExtension(
@@ -192,16 +203,18 @@ class AnimeExtensionStoreService(
         storeBaseUrl: String,
     ): AnimeExtension.Available {
         return AnimeExtension.Available(
-            name = netExt.name.substringAfter("Tachiyomi: "),
+            name = netExt.name.substringAfter("Aniyomi: ").substringAfter("Animetail: ").substringAfter("Tachiyomi: "),
             pkgName = netExt.pkg,
             apkUrl = "$storeBaseUrl/apk/${netExt.apk}",
             iconUrl = "$storeBaseUrl/icon/${netExt.pkg}.png",
-            libVersion = netExt.version.substringBeforeLast('.').toDouble(),
+            libVersion = runCatching { netExt.version.substringBeforeLast('.').toDouble() }.getOrElse {
+                runCatching { netExt.version.substringBefore('.').toDouble() }.getOrDefault(0.0)
+            },
             versionCode = netExt.code,
             versionName = netExt.version,
             lang = netExt.lang,
-            isNsfw = netExt.nsfw == 1,
-            isTorrent = false,
+            contentWarning = if (netExt.nsfw == 1) DomainContentWarning.NSFW else DomainContentWarning.SAFE,
+            isTorrent = netExt.torrent == 1,
             sources = run {
                 val sources = netExt.sources
                 if (sources.isNullOrEmpty()) {
@@ -228,6 +241,10 @@ class AnimeExtensionStoreService(
             signatureHash = "NO_SIGNING_KEY",
             repoName = store.name,
         )
+    }
+
+    private fun isAnimePackage(pkgName: String): Boolean {
+        return pkgName.contains("animeextension") || pkgName.contains(".anime.")
     }
 }
 

@@ -2,7 +2,7 @@
 <resources>
 
 
-    <string name="app_cast_id" translatable="false">F033F567</string>
+    <string name="app_cast_id" translatable="false">CC1AD845</string>
     <string name="media_route_menu_title">EXTEND</string>
 
 
@@ -176,6 +176,8 @@
     <string name="sync_on_episode_open">Sync on Episode Open</string>
     <string name="sync_on_app_start">Sync on App Start</string>
     <string name="sync_on_app_resume">Sync on App Resume</string>
+    <string name="sync_on_library_update">Sync before library update</string>
+    <string name="sync_after_library_update">Sync after library update</string>
     <string name="sync_library">Sync library</string>
 
 
@@ -189,6 +191,10 @@
 
 
     <string name="select_tracker">Select a tracker</string>
+    <string name="kitsu_rating_awful">Awful</string>
+    <string name="kitsu_rating_meh">Meh</string>
+    <string name="kitsu_rating_good">Good</string>
+    <string name="kitsu_rating_great">Great</string>
     <string name="entry_not_tracked">Entry is not tracked.</string>
     <string name="fill_from_tracker">Fill from tracker</string>
 
@@ -213,10 +219,15 @@
     <string name="cast_not_connected">Cast not connected</string>
     <string name="cast_video_added_to_queue">Video added to queue</string>
     <string name="cast_error_loading">Error loading video from Cast</string>
-    <string name="server_local_notification_casting">The local server is running. Tap to stop it.</string>
+    <string name="server_local_notification_serving">Serving downloaded episodes to the cast device</string>
     <string name="server_local_notification_channel_description">Local server notification channel</string>
     <string name="pref_category_castserver">Cast Server</string>
     <string name="pref_cast_server_port">Cast Server Port</string>
+    <string name="pref_cast_server_status">Local server</string>
+    <string name="pref_cast_server_running">Running on port %1$s. Tap to stop it</string>
+    <string name="pref_cast_server_stopped">Stopped. It starts when a downloaded episode is cast, or tap to start it</string>
+    <string name="pref_cast_server_auto_stop">Stop the local server when unused</string>
+    <string name="pref_cast_server_auto_stop_summary">Saves battery: it stops after 5 minutes without streaming and with no cast device connected</string>
 
 
     <string name="eh_autoscroll">Autoscroll</string>
@@ -306,6 +317,9 @@
     <string name="cast_subtitles">Subtitles</string>
     <string name="cast_audio_tracks">Audio Tracks</string>
     <string name="cast_no_subtitles">No Subtitles</string>
+    <string name="cast_send_again">Send the video again</string>
+    <string name="pref_show_cast_bubble">Floating cast button</string>
+    <string name="pref_show_cast_bubble_summary">Shows a button to open the cast controls anywhere in the app while a device is connected</string>
     <string name="cast_close">Close</string>
     <string name="cast_subtitle_font_family">Font Family</string>
     <string name="cast_subtitle_border_style">Border Style</string>
@@ -316,6 +330,18 @@
     <string name="cast_subtitle_border_raised">Raised</string>
     <string name="cast_subtitle_border_depressed">Depressed</string>
     <string name="cast_connection_error">Connection Error</string>
+    <string name="pref_cast_backend">Casting backend</string>
+    <string name="pref_cast_backend_summary">Direct casting talks to Chromecasts without Google Play services, for devices where Google Cast does not work</string>
+    <string name="cast_backend_auto">Automatic</string>
+    <string name="cast_backend_google">Google Cast (Play services)</string>
+    <string name="cast_backend_direct">Direct (no Play services)</string>
+    <string name="cast_searching_devices">Searching for cast devices…</string>
+    <string name="cast_no_devices_found">No cast devices found</string>
+    <string name="cast_add_device_by_ip">Add device by IP</string>
+    <string name="cast_device_ip_hint">IP address, e.g. 192.168.1.20</string>
+    <string name="cast_device_not_found">No cast device answered at %1$s</string>
+    <string name="cast_google_failed_try_direct">Google Cast could not connect. Try Settings > Player > Casting backend > Direct.</string>
+    <string name="cast_receiver_error">The TV could not play this video: %1$s</string>
     <string name="login_failed">Failed to login</string>
     <string name="action_move_up">Move Up</string>
     <string name="action_move_down">Move Down</string>
@@ -370,12 +396,28 @@
     <string name="pref_show_cast_summary">Show cast information on anime details page</string>
     <string name="pref_source_related_animes">Suggestions</string>
     <string name="pref_source_related_animes_summary">Show source-website's Suggestions while viewing entry</string>
+    <string name="pref_source_relations">Relations</string>
+    <string name="pref_source_relations_summary">Show the source\'s related entries, such as sequels, at the end of the expanded description</string>
+    <string name="pref_source_recommendations">Recommendations</string>
+    <string name="pref_source_recommendations_summary">Show the entries the source recommends at the end of the expanded description</string>
     <string name="pref_source_navigation">Replace latest button</string>
     <string name="pref_source_navigation_summery">Replace latest button with a custom browse view that includes both latest and browse</string>
     <string name="pref_sync_api_key">API key</string>
     <string name="pref_sync_api_key_summ">Enter the API key to synchronize your library</string>
     <string name="login_error">Login error</string>
     <string name="save">Save</string>
+    <!-- Log viewer -->
+    <string name="pref_log_viewer">Log viewer</string>
+    <string name="pref_log_viewer_summary">Read the app log without leaving the app</string>
+    <string name="log_viewer_filter_errors">Errors</string>
+    <string name="log_viewer_filter_downloads">Downloads</string>
+    <string name="log_viewer_filter_cast">Cast</string>
+    <string name="log_viewer_filter_player">Player</string>
+    <string name="log_viewer_filter_network">Network</string>
+    <string name="log_viewer_empty">No log entries</string>
+    <string name="log_viewer_action_clear">Clear log</string>
+    <string name="log_viewer_clear_confirm">Delete all entries from the app log?</string>
+    <string name="log_viewer_scroll_to_bottom">Scroll to newest</string>
     <!-- Doh Custom -->
     <string name="pref_doh_custom_url">Custom DoH URL</string>
     <string name="pref_doh_custom_url_summary">Example: https://dns.example/dns-query</string>

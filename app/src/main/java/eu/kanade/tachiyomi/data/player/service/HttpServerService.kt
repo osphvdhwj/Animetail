@@ -8,7 +8,6 @@ import android.graphics.BitmapFactory
 import android.os.Build
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.R
-import eu.kanade.tachiyomi.animesource.model.HttpServer
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.util.system.notificationBuilder
@@ -16,17 +15,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import logcat.LogPriority
+import mihon.app.di.appGraph
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
-import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
-import uy.kohesive.injekt.injectLazy
 
 class HttpServerService : Service() {
 
-    private var httpServer: HttpServer? = null
-    private val sourceManager: AnimeSourceManager by injectLazy()
+    private val sourceManager by lazy { applicationContext.appGraph.animeSourceManager }
 
     override fun onBind(intent: Intent?) = null
 
@@ -36,27 +33,16 @@ class HttpServerService : Service() {
             return START_NOT_STICKY
         }
 
-        httpServer?.stop()
-        httpServer = null
-
         val sourceId = intent?.getLongExtra(EXTRA_SOURCE_ID, -1L) ?: -1L
         val server = (sourceManager.get(sourceId) as? AnimeHttpSource)?.createHttpServer()
-
-        if (server == null) {
-            stopSelf()
-            return START_NOT_STICKY
-        } else {
-            httpServer = server
-        }
-
-        try {
-            httpServer?.start()
-            port = httpServer?.listeningPort ?: 0
-        } catch (e: Exception) {
-            logcat(LogPriority.ERROR, e) { "Failed to start http server" }
+        val serverPort = server?.let { SourceServerLeases.acquire(this, it) }
+        if (serverPort == null) {
+            if (server != null) logcat(LogPriority.ERROR) { "Failed to start http server" }
+            SourceServerLeases.release(this)
             stopSelf()
             return START_NOT_STICKY
         }
+        port = serverPort
 
         _isRunning.update { _ -> true }
         val stopIntent = Intent(this, HttpServerService::class.java).apply {
@@ -98,7 +84,7 @@ class HttpServerService : Service() {
 
     override fun onDestroy() {
         _isRunning.update { _ -> false }
-        httpServer?.stop()
+        SourceServerLeases.release(this)
         super.onDestroy()
     }
 

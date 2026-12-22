@@ -1,6 +1,5 @@
 ﻿package eu.kanade.tachiyomi.ui.download.manga
 
-import android.view.MenuItem
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.zacsweers.metro.AppScope
@@ -8,7 +7,6 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
-import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
 import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
 import eu.kanade.tachiyomi.databinding.DownloadListBinding
@@ -26,8 +24,6 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 @Inject
@@ -36,16 +32,11 @@ import kotlin.time.Duration.Companion.seconds
 class MangaDownloadQueueViewModel(
     private val downloadManager: MangaDownloadManager,
 ) : ViewModel() {
-
-    val state: StateFlow<List<MangaDownloadHeaderItem>> = downloadManager.queueState
+    val composeState: StateFlow<List<DownloadQueueSection>> = downloadManager.queueState
         .map { downloads ->
-            downloads
-                .groupBy { it.source }
-                .map { entry ->
-                    MangaDownloadHeaderItem(entry.key.id, entry.key.name, entry.value.size).apply {
-                        addSubItems(0, entry.value.map { MangaDownloadItem(it, this) })
-                    }
-                }
+            downloads.groupBy { it.source }.map { (source, entries) ->
+                DownloadQueueSection(source.id, source.name, entries.map(DownloadQueueEntry::Manga))
+            }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), emptyList())
 
@@ -214,20 +205,11 @@ class MangaDownloadQueueViewModel(
     val isDownloaderRunning = downloadManager.isDownloaderRunning
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), false)
 
-    fun getDownloadStatusFlow() = downloadManager.statusFlow()
-    fun getDownloadProgressFlow() = downloadManager.progressFlow()
+    fun startDownloads() = downloadManager.startDownloads()
 
-    fun startDownloads() {
-        downloadManager.startDownloads()
-    }
+    fun pauseDownloads() = downloadManager.pauseDownloads()
 
-    fun pauseDownloads() {
-        downloadManager.pauseDownloads()
-    }
-
-    fun clearQueue() {
-        downloadManager.clearQueue()
-    }
+    fun clearQueue() = downloadManager.clearQueue()
 
     fun clearCompletedDownloads() {
         downloadManager.clearCompletedDownloads()
@@ -238,119 +220,38 @@ class MangaDownloadQueueViewModel(
     }
 
     fun reorder(downloads: List<MangaDownload>) {
-        downloadManager.reorderQueue(downloads)
+        val current = downloadManager.queueState.value
+        val reordered = reconcileQueueOrder(downloads, current) { it.chapter.id }
+        if (reordered != current) downloadManager.reorderQueue(reordered)
     }
 
-    fun cancel(downloads: List<MangaDownload>) {
-        downloadManager.cancelQueuedDownloads(downloads)
-    }
+    fun cancel(downloads: List<MangaDownload>) = downloadManager.cancelQueuedDownloads(downloads)
 
-    fun <R : Comparable<R>> reorderQueue(
-        selector: (MangaDownloadItem) -> R,
-        reverse: Boolean = false,
-    ) {
-        val adapter = adapter ?: return
-        val newDownloads = mutableListOf<MangaDownload>()
-        adapter.headerItems.forEach { headerItem ->
-            headerItem as MangaDownloadHeaderItem
-            headerItem.subItems = headerItem.subItems.sortedBy(selector).toMutableList().apply {
-                if (reverse) {
-                    reverse()
-                }
-            }
-            newDownloads.addAll(headerItem.subItems.map { it.download })
+    fun move(download: MangaDownload, toTop: Boolean) {
+        val sections = composeState.value.map { section ->
+            section.downloads.map { (it as DownloadQueueEntry.Manga).download }
         }
-        reorder(newDownloads)
+        reorder(moveToEdge(sections, download, toTop))
     }
 
-    /**
-     * Called when the status of a download changes.
-     *
-     * @param download the download whose status has changed.
-     */
-    fun onStatusChange(download: MangaDownload) {
-        when (download.status) {
-            MangaDownload.State.DOWNLOADING -> {
-                launchProgressJob(download)
-                // Initial update of the downloaded pages
-                onUpdateDownloadedPages(download)
-            }
-
-            MangaDownload.State.DOWNLOADED -> {
-                cancelProgressJob(download)
-                onUpdateProgress(download)
-                onUpdateDownloadedPages(download)
-            }
-
-            MangaDownload.State.ERROR -> cancelProgressJob(download)
-
-            else -> {
-                /* unused */
-            }
-        }
+    fun moveSeries(download: MangaDownload, toTop: Boolean) {
+        val (selected, others) = composeState.value.flatMap { section ->
+            section.downloads.map { (it as DownloadQueueEntry.Manga).download }
+        }.partition { it.manga.id == download.manga.id }
+        reorder(if (toTop) selected + others else others + selected)
     }
 
-    /**
-     * Observe the progress of a download and notify the view.
-     *
-     * @param download the download to observe its progress.
-     */
-    private fun launchProgressJob(download: MangaDownload) {
-        val job = viewModelScope.launch {
-            while (download.pages == null) {
-                delay(50.milliseconds)
-            }
-
-            val progressFlows = download.pages!!.map(Page::progressFlow)
-            combine(progressFlows, Array<Int>::sum)
-                .distinctUntilChanged()
-                .debounce(50.milliseconds)
-                .collectLatest {
-                    onUpdateProgress(download)
-                }
-        }
-
-        // Avoid leaking jobs
-        progressJobs.remove(download)?.cancel()
-
-        progressJobs[download] = job
+    fun cancelSeries(download: MangaDownload) {
+        cancel(downloadManager.queueState.value.filter { it.manga.id == download.manga.id })
     }
 
-    /**
-     * Unsubscribes the given download from the progress subscriptions.
-     *
-     * @param download the download to unsubscribe.
-     */
-    private fun cancelProgressJob(download: MangaDownload) {
-        progressJobs.remove(download)?.cancel()
-    }
-
-    /**
-     * Called when the progress of a download changes.
-     *
-     * @param download the download whose progress has changed.
-     */
-    private fun onUpdateProgress(download: MangaDownload) {
-        getHolder(download)?.notifyProgress()
-    }
-
-    /**
-     * Called when a page of a download is downloaded.
-     *
-     * @param download the download whose page has been downloaded.
-     */
-    fun onUpdateDownloadedPages(download: MangaDownload) {
-        getHolder(download)?.notifyDownloadedPages()
-    }
-
-    /**
-     * Returns the holder for the given download.
-     *
-     * @param download the download to find.
-     * @return the holder of the download or null if it's not bound.
-     */
-    private fun getHolder(download: MangaDownload): MangaDownloadHolder? {
-        return controllerBinding.root.findViewHolderForItemId(download.chapter.id) as? MangaDownloadHolder
+    fun <R : Comparable<R>> reorderComposeQueue(selector: (MangaDownload) -> R, reverse: Boolean = false) {
+        reorder(
+            composeState.value.flatMap { section ->
+                section.downloads.map { (it as DownloadQueueEntry.Manga).download }
+                    .sortedBy(selector).let { if (reverse) it.reversed() else it }
+            },
+        )
     }
 }
 

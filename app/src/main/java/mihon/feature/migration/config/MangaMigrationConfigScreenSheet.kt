@@ -9,9 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -30,27 +27,29 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.util.fastForEach
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.design.bouncyClickable
 import mihon.domain.migration.models.MigrationFlag
 import mihon.feature.common.utils.getLabel
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Check
+import mihon.icons.materialsymbols.rounded.Warning
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.active
 import tachiyomi.presentation.core.util.collectAsState
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 
 @Composable
 fun MangaMigrationConfigScreenSheet(
     onDismissRequest: () -> Unit,
     onStartMigration: (extraSearchQuery: String?) -> Unit,
 ) {
-    val preferences: SourcePreferences = Injekt.get()
+    val preferences = LocalContext.current.appGraph.sourcePreferences
     var extraSearchQuery by rememberSaveable { mutableStateOf("") }
     val migrationFlagsBit by preferences.migrationFlags.collectAsState()
     val migrationFlags = remember(migrationFlagsBit) { MigrationFlag.fromBit(migrationFlagsBit) }
@@ -99,7 +98,7 @@ fun MangaMigrationConfigScreenSheet(
                                 leadingIcon = {
                                     if (selected) {
                                         Icon(
-                                            imageVector = Icons.Outlined.Check,
+                                            imageVector = MaterialSymbols.Rounded.Check,
                                             contentDescription = null,
                                         )
                                     }
@@ -230,7 +229,7 @@ private fun MigrationSheetWarningItem(
     ListItem(
         leadingContent = {
             Icon(
-                imageVector = Icons.Outlined.Warning,
+                imageVector = MaterialSymbols.Rounded.Warning,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.active,
             )

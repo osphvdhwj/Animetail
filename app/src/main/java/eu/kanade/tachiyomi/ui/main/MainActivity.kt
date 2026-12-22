@@ -9,6 +9,7 @@ import android.app.assist.AssistContent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -53,6 +54,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -76,11 +78,14 @@ import androidx.core.util.Consumer
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.interpolator.view.animation.LinearOutSlowInInterpolator
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.runtime.result.ResultEventBus
+import androidx.navigation3.runtime.result.rememberResultEventBus
+import androidx.navigation3.runtime.result.rememberResultEventBusNavEntryDecorator
 import animetail.feature.mpvfiles.MpvConfig
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.Navigator
-import cafe.adriel.voyager.navigator.NavigatorDisposeBehavior
-import cafe.adriel.voyager.navigator.currentOrThrow
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.source.anime.interactor.GetAnimeIncognitoState
@@ -90,10 +95,10 @@ import eu.kanade.presentation.components.AppStateBanners
 import eu.kanade.presentation.components.DownloadedOnlyBannerBackgroundColor
 import eu.kanade.presentation.components.IncognitoModeBannerBackgroundColor
 import eu.kanade.presentation.components.IndexingBannerBackgroundColor
-import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
-import eu.kanade.presentation.more.settings.screen.data.RestoreBackupScreen
-import eu.kanade.presentation.util.AssistContentScreen
-import eu.kanade.presentation.util.DefaultNavigatorScreenTransition
+import eu.kanade.presentation.components.libraryprogress.LibraryProgressBannerBackgroundColor
+import eu.kanade.presentation.more.AppMigratingScreen
+import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoreDeepLinkEvent
+import eu.kanade.presentation.more.settings.screen.openSettings
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.animesource.model.Hoster
 import eu.kanade.tachiyomi.animesource.model.Video
@@ -102,34 +107,32 @@ import eu.kanade.tachiyomi.core.common.Constants
 import eu.kanade.tachiyomi.data.cache.ChapterCache
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadCache
+import eu.kanade.tachiyomi.data.library.LibraryJobCanceller
+import eu.kanade.tachiyomi.data.library.LibraryJobProgress
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.player.service.HttpServerService
 import eu.kanade.tachiyomi.data.updater.AppUpdateChecker
 import eu.kanade.tachiyomi.data.updater.RELEASE_URL
-import eu.kanade.tachiyomi.extension.anime.api.AnimeExtensionApi
-import eu.kanade.tachiyomi.extension.manga.api.MangaExtensionApi
+import eu.kanade.tachiyomi.extension.anime.AnimeExtensionManager
+import eu.kanade.tachiyomi.extension.manga.MangaExtensionManager
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
-import eu.kanade.tachiyomi.ui.browse.anime.source.browse.BrowseAnimeSourceScreen
-import eu.kanade.tachiyomi.ui.browse.anime.source.globalsearch.GlobalAnimeSearchScreen
-import eu.kanade.tachiyomi.ui.browse.manga.source.browse.BrowseMangaSourceScreen
-import eu.kanade.tachiyomi.ui.browse.manga.source.globalsearch.GlobalMangaSearchScreen
 import eu.kanade.tachiyomi.ui.deeplink.DeepLinkScreenType
-import eu.kanade.tachiyomi.ui.deeplink.anime.DeepLinkAnimeScreen
-import eu.kanade.tachiyomi.ui.deeplink.manga.DeepLinkMangaScreen
-import eu.kanade.tachiyomi.ui.entries.anime.AnimeScreen
-import eu.kanade.tachiyomi.ui.entries.manga.MangaScreen
-import eu.kanade.tachiyomi.ui.home.HomeScreen
-import eu.kanade.tachiyomi.ui.more.NewUpdateScreen
-import eu.kanade.tachiyomi.ui.more.OnboardingScreen
+import eu.kanade.tachiyomi.ui.home.TabEvent
 import eu.kanade.tachiyomi.ui.player.ExternalIntents
 import eu.kanade.tachiyomi.ui.player.PlayerActivity
+import eu.kanade.tachiyomi.ui.player.cast.CastProgressSync
+import eu.kanade.tachiyomi.ui.player.cast.components.CastBubble
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.isNavigationBarNeedsScrim
 import eu.kanade.tachiyomi.util.system.openInBrowser
+import eu.kanade.tachiyomi.util.system.requiresTabletUi
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.updaterEnabled
 import eu.kanade.tachiyomi.util.view.setComposeContent
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
@@ -144,7 +147,41 @@ import mihon.app.di.AppGraph
 import mihon.app.di.appGraph
 import mihon.core.metro.metroGraph
 import mihon.core.migration.Migrator
-import mihon.feature.support.SupportUsScreen
+import mihon.core.navigation.AnimeRoute
+import mihon.core.navigation.AnimeTrackInfoDialogRoute
+import mihon.core.navigation.AssistContentManager
+import mihon.core.navigation.BrowseAnimeSourceRoute
+import mihon.core.navigation.BrowseMangaSourceRoute
+import mihon.core.navigation.DeepLinkAnimeRoute
+import mihon.core.navigation.DeepLinkMangaRoute
+import mihon.core.navigation.EpisodeOptionsDialogRoute
+import mihon.core.navigation.ExtensionStoresRoute
+import mihon.core.navigation.GlobalAnimeSearchRoute
+import mihon.core.navigation.GlobalMangaSearchRoute
+import mihon.core.navigation.HomeRoute
+import mihon.core.navigation.LocalAssistContentManager
+import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.MangaRoute
+import mihon.core.navigation.MangaTrackInfoDialogRoute
+import mihon.core.navigation.Navigator
+import mihon.core.navigation.NavigatorDisplay
+import mihon.core.navigation.NewUpdateRoute
+import mihon.core.navigation.OnboardingRoute
+import mihon.core.navigation.RestoreBackupRoute
+import mihon.core.navigation.StorageRoute
+import mihon.core.navigation.SupportUsRoute
+import mihon.core.navigation.appEntries
+import mihon.core.navigation.rememberNavigator
+import mihon.core.navigation.rememberOverlaySheetSceneStrategy
+import mihon.core.navigation.rememberTwoPaneSettingsSceneStrategy
+import mihon.data.cache.ChapterCache
+import mihon.domain.database.repository.DatabaseRepository
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.automirroredrounded.OpenInNew
+import mihon.icons.materialsymbols.rounded.VolunteerActivism
+import mihon.presentation.core.util.isTabletUi
+import soup.compose.material.motion.animation.materialSharedAxisX
+import soup.compose.material.motion.animation.rememberSlideDistance
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.withUIContext
@@ -155,6 +192,7 @@ import tachiyomi.domain.release.interactor.GetApplicationRelease
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.util.collectAsState
@@ -163,13 +201,33 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlin.time.TimeSource
 import kotlin.time.times
 
 class MainActivity : BaseActivity() {
 
     private val graph: AppGraph by lazy { metroGraph() }
 
+    private var tabletUiLayout = false
+
+    override fun attachBaseContext(newBase: Context) {
+        tabletUiLayout = newBase.resources.configuration.requiresTabletUi(newBase.appGraph.uiPreferences)
+        super.attachBaseContext(newBase)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // The tablet layout is fixed in the base context when the activity attaches, so a rotation
+        // that flips it would leave the wrong one. Recreating only then keeps a plain rotation (like
+        // coming back from the landscape player) from rebuilding the whole screen.
+        if (newConfig.requiresTabletUi(appGraph.uiPreferences) != tabletUiLayout) {
+            recreate()
+        }
+    }
+
     @Inject lateinit var libraryPreferences: LibraryPreferences
+
+    @Inject lateinit var libraryJobProgress: LibraryJobProgress
 
     @Inject lateinit var preferences: BasePreferences
 
@@ -179,13 +237,18 @@ class MainActivity : BaseActivity() {
 
     @Inject lateinit var chapterCache: ChapterCache
 
+    @Inject lateinit var databaseRepository: DatabaseRepository
+
+    private val isAppMigrating = MutableStateFlow(Migrator.isRunning)
+    private val didMigration = MutableStateFlow(false)
+
     @Inject lateinit var getAnimeIncognitoState: GetAnimeIncognitoState
 
     @Inject lateinit var getMangaIncognitoState: GetMangaIncognitoState
 
-    @Inject lateinit var animeExtensionApi: AnimeExtensionApi
+    @Inject lateinit var animeExtensionManager: AnimeExtensionManager
 
-    @Inject lateinit var mangaExtensionApi: MangaExtensionApi
+    @Inject lateinit var mangaExtensionManager: MangaExtensionManager
 
     // To be checked by splash screen. If true then splash screen will be removed.
     var ready = false
@@ -216,7 +279,13 @@ class MainActivity : BaseActivity() {
             window.isNavigationBarContrastEnforced = false
         }
 
-        val didMigration = Migrator.awaitAndRelease()
+        lifecycleScope.launch {
+            didMigration.value = Migrator.awaitAndRelease()
+            isAppMigrating.value = false
+        }
+        // Uncaught on purpose: a failed database migration otherwise leaves the migrating screen up for good,
+        // while the crash screen tells what went wrong and lets the logs be shared
+        lifecycleScope.launch { databaseRepository.awaitOpen() }
 
         // Do not let the launcher create a new activity http://stackoverflow.com/questions/16283079
         if (!isTaskRoot) {
@@ -230,14 +299,20 @@ class MainActivity : BaseActivity() {
             }
             val context = LocalContext.current
 
-            var incognito by remember { mutableStateOf(getMangaIncognitoState.await(null)) }
-            var incognitoAnime by remember { mutableStateOf(getAnimeIncognitoState.await(null)) }
+            var incognito by remember { mutableStateOf(false) }
+            var incognitoAnime by remember { mutableStateOf(false) }
             val downloadOnly by preferences.downloadedOnly.collectAsState()
             val indexing by downloadCache.isInitializing.collectAsState()
             val indexingAnime by animeDownloadCache.isInitializing.collectAsState()
+            val showProgressBanner by libraryPreferences.showProgressBanner.collectAsState()
+            val progressBannerStyle by libraryPreferences.progressBannerStyle.collectAsState()
+            val progressBannerExpanded by libraryPreferences.progressBannerExpanded.collectAsState()
+            val libraryJobs by libraryJobProgress.state.collectAsState()
+            val progressBannerVisible = showProgressBanner && !libraryJobs.isIdle
 
             val isLightSurface = MaterialTheme.colorScheme.surface.luminance() > 0.5f
             val statusBarBackgroundColor = when {
+                progressBannerVisible -> LibraryProgressBannerBackgroundColor
                 indexing || indexingAnime -> IndexingBannerBackgroundColor
                 downloadOnly -> DownloadedOnlyBannerBackgroundColor
                 incognito || incognitoAnime -> IncognitoModeBannerBackgroundColor
@@ -256,33 +331,39 @@ class MainActivity : BaseActivity() {
                 }
             }
 
-            Navigator(
-                screen = HomeScreen,
-                disposeBehavior = NavigatorDisposeBehavior(
-                    disposeNestedNavigators = false,
-                    disposeSteps = true,
-                ),
-            ) { navigator ->
+            val navigator = rememberNavigator(HomeRoute)
+            val twoPaneStrategy = rememberTwoPaneSettingsSceneStrategy<NavKey>()
+            val overlaySheetSceneStrategy = rememberOverlaySheetSceneStrategy<NavKey>()
+            val resultEventBus = rememberResultEventBus()
+            val resultEventBusNavEntryDecorator = rememberResultEventBusNavEntryDecorator<NavKey>(
+                resultEventBus = resultEventBus,
+            )
 
+            CompositionLocalProvider(
+                LocalNavigator provides navigator,
+                LocalAssistContentManager provides assistContentManager,
+            ) {
                 LaunchedEffect(navigator) {
                     this@MainActivity.navigator = navigator
 
                     if (isLaunch) {
                         // Set start screen
-                        handleIntentAction(intent, navigator)
+                        handleIntentAction(intent, navigator, resultEventBus)
 
                         // Reset Incognito Mode on relaunch
                         preferences.incognitoMode.set(false)
                     }
                 }
-                LaunchedEffect(navigator.lastItem) {
-                    (navigator.lastItem as? BrowseMangaSourceScreen)?.sourceId
+
+                val currentRoute = navigator.current
+                LaunchedEffect(currentRoute) {
+                    (currentRoute as? BrowseMangaSourceRoute)?.sourceId
                         .let(getMangaIncognitoState::subscribe)
                         .collectLatest { incognito = it }
                 }
 
-                LaunchedEffect(navigator.lastItem) {
-                    (navigator.lastItem as? BrowseAnimeSourceScreen)?.sourceId
+                LaunchedEffect(currentRoute) {
+                    (currentRoute as? BrowseAnimeSourceRoute)?.sourceId
                         .let(getAnimeIncognitoState::subscribe)
                         .collectLatest { incognitoAnime = it }
                 }
@@ -295,6 +376,13 @@ class MainActivity : BaseActivity() {
                             downloadedOnlyMode = downloadOnly,
                             incognitoMode = incognito || incognitoAnime,
                             indexing = indexing || indexingAnime,
+                            libraryJobs = libraryJobs.takeIf { showProgressBanner },
+                            progressBannerStyle = progressBannerStyle,
+                            progressBannerExpanded = progressBannerExpanded,
+                            onProgressBannerExpandedChange = libraryPreferences.progressBannerExpanded::set,
+                            onCancelLibraryJobs = {
+                                lifecycleScope.launchIO { LibraryJobCanceller.cancelUpdatesAndSync(applicationContext) }
+                            },
                             modifier = Modifier.windowInsetsPadding(scaffoldInsets),
                         )
                     },
@@ -302,9 +390,23 @@ class MainActivity : BaseActivity() {
                 ) { contentPadding ->
                     // Consume insets already used by app state banners
                     Box {
-                        // Shows current screen
-                        DefaultNavigatorScreenTransition(
+                        val slideDistance = rememberSlideDistance()
+                        NavigatorDisplay(
                             navigator = navigator,
+                            sceneStrategies = listOf(twoPaneStrategy, overlaySheetSceneStrategy),
+                            transitionSpec = { materialSharedAxisX(forward = true, slideDistance = slideDistance) },
+                            popTransitionSpec = { materialSharedAxisX(forward = false, slideDistance = slideDistance) },
+                            predictivePopTransitionSpec = {
+                                materialSharedAxisX(forward = false, slideDistance = slideDistance)
+                            },
+                            entryDecorators = listOf(
+                                rememberSaveableStateHolderNavEntryDecorator(),
+                                rememberViewModelStoreNavEntryDecorator(),
+                                resultEventBusNavEntryDecorator,
+                            ),
+                            entryProvider = entryProvider {
+                                appEntries()
+                            },
                             modifier = Modifier
                                 .padding(contentPadding)
                                 .consumeWindowInsets(contentPadding)
@@ -325,33 +427,42 @@ class MainActivity : BaseActivity() {
                                     .background(MaterialTheme.colorScheme.surfaceContainer),
                             )
                         }
+                        CastBubble(
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .padding(end = 8.dp),
+                        )
                     }
                 }
 
-                // Pop source-related screens when incognito mode is turned off
+                // Pop source-related routes when incognito mode is turned off
                 LaunchedEffect(Unit) {
                     preferences.incognitoMode.changes()
                         .drop(1)
                         .filter { !it }
                         .onEach {
-                            val currentScreen = navigator.lastItem
+                            val route = navigator.current
                             if ((
-                                    currentScreen is BrowseMangaSourceScreen ||
-                                        (currentScreen is MangaScreen && currentScreen.fromSource)
+                                    route is BrowseMangaSourceRoute ||
+                                        (route is MangaRoute && route.fromSource)
                                     ) ||
                                 (
-                                    currentScreen is BrowseAnimeSourceScreen ||
-                                        (currentScreen is AnimeScreen && currentScreen.fromSource)
+                                    route is BrowseAnimeSourceRoute ||
+                                        (route is AnimeRoute && route.fromSource)
                                     )
                             ) {
-                                navigator.popUntilRoot()
+                                navigator.popToRoot()
                             }
                         }
                         .launchIn(this)
 
                 }
 
-                HandleOnNewIntent(context = context, navigator = navigator)
+                HandleOnNewIntent(
+                    context = context,
+                    navigator = navigator,
+                    resultEventBus = resultEventBus,
+                )
 
                 if (isLaunch) {
                     CheckForUpdates()
@@ -464,17 +575,33 @@ class MainActivity : BaseActivity() {
         }
     }
 
-    override fun onProvideAssistContent(outContent: AssistContent) {
-        super.onProvideAssistContent(outContent)
-        when (val screen = navigator?.lastItem) {
-            is AssistContentScreen -> {
-                screen.onProvideAssistUrl()?.let { outContent.webUri = it.toUri() }
-            }
+    override fun reportFullyDrawn() {
+        try {
+            super.reportFullyDrawn()
+        } catch (e: SecurityException) {
+            // Some Samsung Android 9 to 11 builds deny the platform's fully drawn broadcast
+            // and the report only feeds startup metrics, so it shouldn't crash the app
+            logcat(LogPriority.WARN, e)
         }
     }
 
+    override fun onProvideAssistContent(outContent: AssistContent) {
+        super.onProvideAssistContent(outContent)
+        val navigator = navigator ?: return
+        val route = navigator.routes.lastOrNull {
+            it !is MangaTrackInfoDialogRoute &&
+                it !is AnimeTrackInfoDialogRoute &&
+                it !is EpisodeOptionsDialogRoute
+        } ?: return
+        assistContentManager.urlFor(route, navigator.routes)?.let { outContent.webUri = it.toUri() }
+    }
+
     @Composable
-    private fun HandleOnNewIntent(context: Context, navigator: Navigator) {
+    private fun HandleOnNewIntent(
+        context: Context,
+        navigator: Navigator,
+        resultEventBus: ResultEventBus,
+    ) {
         LaunchedEffect(Unit) {
             callbackFlow {
                 val componentActivity = context as ComponentActivity
@@ -482,28 +609,31 @@ class MainActivity : BaseActivity() {
                 componentActivity.addOnNewIntentListener(consumer)
                 awaitClose { componentActivity.removeOnNewIntentListener(consumer) }
             }
-                .collectLatest { handleIntentAction(it, navigator) }
+                .collectLatest { handleIntentAction(it, navigator, resultEventBus) }
         }
     }
 
     @Composable
     private fun CheckForUpdates() {
         val context = LocalContext.current
-        val navigator = LocalNavigator.currentOrThrow
+        val navigator = LocalNavigator.current
 
         // App updates
         LaunchedEffect(Unit) {
             if (updaterEnabled) {
                 try {
                     val result = context.appGraph.updateChecker.checkForUpdate()
-                    if (result is GetApplicationRelease.Result.NewUpdate) {
-                        val updateScreen = NewUpdateScreen(
+                    if (
+                        result is GetApplicationRelease.Result.NewUpdate &&
+                        navigator.routes.none { it is NewUpdateRoute }
+                    ) {
+                        val updateRoute = NewUpdateRoute(
                             versionName = result.release.version,
                             changelogInfo = result.release.info,
                             releaseLink = result.release.releaseLink,
                             downloadLink = result.release.downloadLink,
                         )
-                        navigator.push(updateScreen)
+                        navigator.push(updateRoute)
                     }
                 } catch (e: Exception) {
                     logcat(LogPriority.ERROR, e)
@@ -513,22 +643,18 @@ class MainActivity : BaseActivity() {
 
         // Extensions updates
         LaunchedEffect(Unit) {
-            try {
-                animeExtensionApi.checkForUpdates(context)
-                mangaExtensionApi.checkForUpdates(context)
-            } catch (e: Exception) {
-                logcat(LogPriority.ERROR, e)
-            }
+            animeExtensionManager.checkForUpdates()
+            mangaExtensionManager.checkForUpdates()
         }
     }
 
     @Composable
     private fun ShowOnboarding() {
-        val navigator = LocalNavigator.currentOrThrow
+        val navigator = LocalNavigator.current
 
         LaunchedEffect(Unit) {
-            if (!preferences.shownOnboardingFlow.get() && navigator.lastItem !is OnboardingScreen) {
-                navigator.push(OnboardingScreen())
+            if (!preferences.shownOnboardingFlow.get() && OnboardingRoute !in navigator.routes) {
+                navigator.push(OnboardingRoute)
             }
         }
     }
@@ -745,7 +871,7 @@ class MainActivity : BaseActivity() {
         }
 
         if (tabToOpen != null) {
-            lifecycleScope.launch { HomeScreen.openTab(tabToOpen) }
+            resultEventBus.sendResult<TabEvent>(tabToOpen)
         }
 
         ready = true
@@ -755,10 +881,10 @@ class MainActivity : BaseActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
 
-        ExternalIntents.externalIntents.animeId?.let {
+        ExternalIntents.externalIntents(this).animeId?.let {
             outState.putLong(SAVED_STATE_ANIME_KEY, it)
         }
-        ExternalIntents.externalIntents.episodeId?.let {
+        ExternalIntents.externalIntents(this).episodeId?.let {
             outState.putLong(SAVED_STATE_EPISODE_KEY, it)
         }
     }
@@ -796,24 +922,11 @@ class MainActivity : BaseActivity() {
             hosterList: List<Hoster>? = null,
         ) {
             if (extPlayer) {
-                var extVideo = video
-                if (extVideo != null && extVideo.usesHttpServer()) {
-                    val sourceId = sourceId ?: (context.appGraph.getAnime.await(animeId)?.source ?: -1L)
-                    val (success, port) = startHttpServerService(context, sourceId)
-                    if (!success) {
-                        withUIContext { context.toast(AYMR.strings.http_server_start_failure) }
-                        return
-                    }
-                    extVideo = extVideo.copyHttpServer(port)
+                // Resolving the link can take seconds; the dialogs that call this close right away
+                // and would cancel the launch with them.
+                withContext(NonCancellable) {
+                    startExternalPlayer(context, animeId, episodeId, sourceId, video)
                 }
-                val intent = try {
-                    ExternalIntents.newIntent(context, animeId, episodeId, extVideo)
-                } catch (e: Exception) {
-                    logcat(LogPriority.ERROR, e)
-                    withUIContext { context.toast(e.message) }
-                    null
-                } ?: return
-                externalPlayerResult?.launch(intent) ?: return
             } else {
                 context.startActivity(
                     PlayerActivity.newIntent(
@@ -826,6 +939,34 @@ class MainActivity : BaseActivity() {
                     ),
                 )
             }
+        }
+
+        private suspend fun startExternalPlayer(
+            context: Context,
+            animeId: Long,
+            episodeId: Long,
+            sourceId: Long?,
+            video: Video?,
+        ) {
+            withUIContext { context.toast(TLMR.strings.opening_external_player) }
+            var extVideo = video
+            if (extVideo != null && extVideo.usesHttpServer()) {
+                val sourceId = sourceId ?: (context.appGraph.getAnime.await(animeId)?.source ?: -1L)
+                val (success, port) = startHttpServerService(context, sourceId)
+                if (!success) {
+                    withUIContext { context.toast(AYMR.strings.http_server_start_failure) }
+                    return
+                }
+                extVideo = extVideo.copyHttpServer(port)
+            }
+            val intent = try {
+                ExternalIntents.newIntent(context, animeId, episodeId, extVideo)
+            } catch (e: Exception) {
+                logcat(LogPriority.ERROR, e)
+                withUIContext { context.toast(e.message) }
+                null
+            } ?: return
+            externalPlayerResult?.launch(intent) ?: return
         }
 
         suspend fun startHttpServerService(
@@ -911,3 +1052,5 @@ class MainActivity : BaseActivity() {
 
 // Splash screen
 private const val SPLASH_EXIT_ANIM_DURATION = 400L // ms
+
+private val MIGRATING_SCREEN_MIN_DURATION = 1.seconds

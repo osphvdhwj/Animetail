@@ -8,26 +8,6 @@ import java.time.format.DateTimeFormatter
 
 private val BUILD_TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss'Z'")
 
-// Git is needed in your system PATH for these commands to work.
-// If it's not installed, you can return a random value as a workaround
-fun Project.getLatestCommitCount(): String {
-    val count = try {
-        exec("git rev-list --count HEAD")
-    } catch (e: Exception) {
-        ""
-    }
-    return count.ifBlank { "136" }
-}
-
-fun Project.getLatestCommitSha(): String {
-    val sha = try {
-        exec("git rev-parse --short HEAD")
-    } catch (e: Exception) {
-        ""
-    }
-    return sha.ifBlank { "custom" }
-}
-
 /**
  * @param useLatestCommitTime If `true`, the build time is based on the timestamp of the last Git commit;
  *                          otherwise, the current time is used. Both are in UTC.

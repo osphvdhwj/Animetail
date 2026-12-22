@@ -31,6 +31,8 @@ object Notifications {
     const val CHANNEL_LIBRARY_PROGRESS = "library_progress_channel"
     const val ID_LIBRARY_PROGRESS = -101
     const val ID_LIBRARY_SIZE_WARNING = -103
+    const val ID_MANGA_LIBRARY_SKIPPED = -104
+    const val ID_ANIME_LIBRARY_SKIPPED = -1104
     const val CHANNEL_LIBRARY_ERROR = "library_errors_channel"
     const val ID_LIBRARY_ERROR = -102
 
@@ -44,6 +46,8 @@ object Notifications {
     const val CHANNEL_DOWNLOADER_ERROR = "downloader_error_channel"
     const val ID_DOWNLOAD_CHAPTER_ERROR = -202
     const val ID_DOWNLOAD_EPISODE_ERROR = -204
+    const val ID_DOWNLOAD_EPISODE_AUTOMATIC_COMPLETE = -205
+    const val ID_DOWNLOAD_EPISODE_LOW_STORAGE = -207
 
     /**
      * Notification channel and ids used by the library updater.
@@ -96,6 +100,7 @@ object Notifications {
     private const val GROUP_APK_UPDATES = "group_apk_updates"
     const val CHANNEL_EXTENSIONS_UPDATE = "ext_apk_update_channel"
     const val ID_UPDATES_TO_EXTS = -401
+    const val ID_UPDATES_TO_ANIME_EXTS = -1401
     const val ID_EXTENSION_INSTALLER = -402
 
     private val deprecatedChannels = listOf(

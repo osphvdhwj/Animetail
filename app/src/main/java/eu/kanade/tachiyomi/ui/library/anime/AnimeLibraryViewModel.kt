@@ -1,5 +1,6 @@
 ﻿package eu.kanade.tachiyomi.ui.library.anime
 
+import android.content.Context
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -37,6 +38,7 @@ import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.rust.RustCoreEngine
 import eu.kanade.tachiyomi.source.anime.getNameForAnimeInfo
 import eu.kanade.tachiyomi.util.episode.getNextUnseen
+import eu.kanade.tachiyomi.util.episode.getUnseenInWatchOrder
 import eu.kanade.tachiyomi.util.removeBackgrounds
 import eu.kanade.tachiyomi.util.removeCovers
 import kotlinx.collections.immutable.ImmutableList
@@ -51,6 +53,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -110,6 +113,7 @@ typealias AnimeLibraryMap = Map<Category, List<AnimeLibraryItem>>
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 @Suppress("LargeClass")
 class AnimeLibraryViewModel(
+    private val context: Context,
     private val getLibraryAnime: GetLibraryAnime,
     private val getAllCategories: GetAnimeCategories,
     private val getCategories: GetVisibleAnimeCategories,
@@ -141,6 +145,21 @@ class AnimeLibraryViewModel(
     var activeCategoryIndex: Int by libraryPreferences.lastUsedAnimeCategory.asState(
         viewModelScope,
     )
+
+    var activeCategoryIndex: Int
+        get() {
+            val state = state.value
+            return state.secretCategoryPage.get(savedPage = savedCategoryIndex, pageCount = state.categories.size)
+        }
+        set(value) {
+            var save = false
+            state.update { state ->
+                val page = state.secretCategoryPage.withPage(value)
+                save = page == null
+                if (page == null) state else state.copy(secretCategoryPage = page)
+            }
+            if (save) savedCategoryIndex = value
+        }
 
     init {
         viewModelScope.launchIO {
@@ -179,6 +198,9 @@ class AnimeLibraryViewModel(
                             filterAndRankBySearchQuery(searchQuery, value)
                         } else {
                             value
+                        } else {
+                            val queryNode = QueryNode.from(searchQuery)
+                            value.filter { queryNode.matches(it) }
                         }
                     }
             }
@@ -187,10 +209,19 @@ class AnimeLibraryViewModel(
                         state.copy(
                             isLoading = false,
                             library = it,
+                            secretCategoriesShown = it.keys.any(Category::secret),
+                            // Along with the categories it indexes
+                            secretCategoryPage = state.secretCategoryPage.onCategoriesChanged(it.keys.toList()),
                         )
                     }
                 }
         }
+
+        // A selection or a dialog about it would stay open over the locked library, showing secret entries
+        SecretCategoryLock.unlocked
+            .filter { !it }
+            .onEach { state.update { it.withoutSelection() } }
+            .launchIn(viewModelScope)
 
         combine(
             libraryPreferences.categoryTabs.changes(),
@@ -573,19 +604,23 @@ class AnimeLibraryViewModel(
      * Get the categories and all its anime from the database.
      */
     private fun getLibraryFlow(): Flow<AnimeLibraryMap> {
-        val animelibAnimesFlow = combine<List<LibraryAnime>, ItemPreferences, Unit, Map<Long, List<AnimeLibraryItem>>>(
+        val animelibAnimesFlow = combine(
             getLibraryAnime.subscribe(),
             getAnimelibItemPreferencesFlow(),
             downloadCache.changes,
-        ) { animelibAnimeList, prefs, _ ->
+            sourceManager.sources,
+        ) { animelibAnimeList, prefs, _, _ ->
             animelibAnimeList
                 .map { animelibAnime ->
+                    val source = sourceManager.getOrStub(animelibAnime.anime.source)
                     // Display mode based on user preference: take it from global library setting or category
                     AnimeLibraryItem(
                         libraryAnime = animelibAnime,
                         downloadCount = downloadManager.getDownloadCount(animelibAnime.anime),
                         unseenCount = animelibAnime.unseenCount,
                         isLocal = animelibAnime.anime.isLocal(),
+                        sourceName = source.name.lowercase(),
+                        sourceLanguage = source.lang,
                         badges = AnimeLibraryItem.Badges(
                             downloadCount = if (prefs.downloadBadge) {
                                 downloadManager.getDownloadCount(animelibAnime.anime)
@@ -603,7 +638,7 @@ class AnimeLibraryViewModel(
                                 false
                             },
                             sourceLanguage = if (prefs.languageBadge) {
-                                sourceManager.getOrStub(animelibAnime.anime.source).lang
+                                source.lang
                             } else {
                                 ""
                             },
@@ -613,10 +648,17 @@ class AnimeLibraryViewModel(
                 .groupBy { it.libraryAnime.category }
         }
 
-        return combine<List<Category>, Map<Long, List<AnimeLibraryItem>>, AnimeLibraryMap>(
-            getCategories.subscribe(),
+        return combine(
+            getAllCategories.subscribe(),
             animelibAnimesFlow,
-        ) { categories, animelibAnime ->
+            SecretCategoryLock.unlocked,
+        ) { allCategories, allAnimelibAnime, secretUnlocked ->
+            val (categories, animelibAnime) = SecretCategoryFilter.apply(
+                allCategories = allCategories,
+                entriesByCategoryId = allAnimelibAnime,
+                entryId = { it.libraryAnime.anime.id },
+                unlocked = secretUnlocked,
+            )
             val displayCategories = if (animelibAnime.isNotEmpty() && !animelibAnime.containsKey(0)) {
                 categories.fastFilterNot { it.isSystemCategory }
             } else {
@@ -690,8 +732,17 @@ class AnimeLibraryViewModel(
     }
 
     suspend fun getNextUnseenEpisode(anime: Anime): Episode? {
-        return getEpisodesByAnimeId.await(anime.id).getNextUnseen(anime, downloadManager)
+        return getEpisodesByAnimeId.await(anime.id)
+            .getNextUnseen(anime, preferences.downloadedOnly.get(), downloadManager)
     }
+
+    /** Every episode left to watch of each selected anime, anime in selection order. */
+    suspend fun unseenEpisodesOfSelection(): List<Pair<Anime, Episode>> =
+        state.value.selection.flatMap { item ->
+            getEpisodesByAnimeId.await(item.anime.id)
+                .getUnseenInWatchOrder(item.anime, preferences.downloadedOnly.get(), downloadManager)
+                .map { item.anime to it }
+        }
 
     /**
      * Returns the mix (non-common) categories for the given list of anime.
@@ -776,6 +827,10 @@ class AnimeLibraryViewModel(
                     anime = anime.anime,
                     seen = seen,
                 )
+                if (seen) {
+                    val episodeUrls = getEpisodesByAnimeId.await(anime.anime.id).map { it.url }
+                    VideoCacheProxy.clearFinishedEpisodes(context, anime.anime.source, episodeUrls)
+                }
             }
         }
         clearSelection()
@@ -884,6 +939,14 @@ class AnimeLibraryViewModel(
                 .getAnimelibItemsByCategoryId(state.value.categories[activeCategoryIndex].id)
                 ?.randomOrNull()
         }
+    }
+
+    suspend fun hasSecretCategories(): Boolean {
+        return getAllCategories.await().any(Category::secret)
+    }
+
+    fun unlockSecretCategories() {
+        SecretCategoryLock.unlock()
     }
 
     fun showSettingsDialog() {
@@ -1217,6 +1280,8 @@ class AnimeLibraryViewModel(
         // SY -->
         val groupType: Int = AnimeLibraryGroup.BY_DEFAULT,
         // SY <--
+        val secretCategoriesShown: Boolean = false,
+        val secretCategoryPage: SecretCategoryPage = SecretCategoryPage(),
     ) {
         val libraryCount by lazy {
             library.values

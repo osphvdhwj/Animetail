@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.ui.webview
 import android.content.Context
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -15,7 +16,12 @@ import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.toShareIntent
+import eu.kanade.tachiyomi.util.system.toWebViewHeaders
 import eu.kanade.tachiyomi.util.system.toast
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import logcat.LogPriority
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import tachiyomi.core.common.util.system.logcat
@@ -37,21 +43,20 @@ class WebViewViewModel(
         fun create(sourceId: Long?): WebViewViewModel
     }
 
-    var headers = emptyMap<String, String>()
+    /** Null until the source it belongs to has been resolved. */
+    val headers: StateFlow<Map<String, String>?>
+        field = MutableStateFlow<Map<String, String>?>(null)
 
     init {
-        sourceId?.let { mangaSourceManager.get(it) as? HttpSource }?.let { mangasource ->
-            try {
-                headers = mangasource.headers.toMultimap().mapValues { it.value.getOrNull(0) ?: "" }
+        viewModelScope.launch(Dispatchers.IO) {
+            val mangaSource = sourceId?.let { mangaSourceManager.get(it) as? HttpSource }
+            val animeSource = sourceId?.let { animeSourceManager.get(it) as? AnimeHttpSource }
+            headers.value = try {
+                mangaSource?.headers?.toWebViewHeaders()
+                    ?: animeSource?.headers?.toWebViewHeaders().orEmpty()
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e) { "Failed to build headers" }
-            }
-        }
-        sourceId?.let { animeSourceManager.get(it) as? AnimeHttpSource }?.let { animesource ->
-            try {
-                headers = animesource.headers.toMultimap().mapValues { it.value.getOrNull(0) ?: "" }
-            } catch (e: Exception) {
-                logcat(LogPriority.ERROR, e) { "Failed to build headers" }
+                emptyMap()
             }
         }
     }

@@ -20,9 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.core.graphics.ColorUtils
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.Navigator
-import cafe.adriel.voyager.navigator.currentOrThrow
+import androidx.navigation3.runtime.NavKey
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
@@ -35,6 +33,13 @@ import eu.kanade.presentation.more.settings.screen.player.editor.PlayerSettingsE
 import eu.kanade.presentation.util.LocalBackPress
 import eu.kanade.presentation.util.Screen
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.serialization.Serializable
+import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.Navigator
+import mihon.core.navigation.PlayerSettingsCustomButtonRoute
+import mihon.core.navigation.PlayerSettingsEditorRoute
+import mihon.core.navigation.SettingsSearchRoute
+import mihon.presentation.core.util.isTabletUi
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
@@ -42,7 +47,6 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.icons.CustomIcons
 import tachiyomi.presentation.core.icons.Magnet
-import cafe.adriel.voyager.core.screen.Screen as VoyagerScreen
 
 class PlayerSettingsMainScreen(private val mainSettings: Boolean) : Screen() {
     @Composable
@@ -97,14 +101,17 @@ class PlayerSettingsMainScreen(private val mainSettings: Boolean) : Screen() {
                     title = stringResource(
                         if (mainSettings) AYMR.strings.label_player else AYMR.strings.label_player_settings,
                     ),
-                    navigateUp = backPress::invoke,
+                    navigateUp = {
+                        navigator.popTo { it == this }
+                        navigator.pop()
+                    },
                     actions = {
                         AppBarActions(
                             persistentListOf(
                                 AppBar.Action(
                                     title = stringResource(MR.strings.action_search),
                                     icon = Icons.Outlined.Search,
-                                    onClick = { navigator.navigate(SettingsSearchScreen(true), twoPane) },
+                                    onClick = { navigator.navigate(SettingsSearchRoute(isPlayer = true), twoPane) },
                                 ),
                             ),
                         )
@@ -150,7 +157,7 @@ class PlayerSettingsMainScreen(private val mainSettings: Boolean) : Screen() {
             val subtitleRes: StringResource? = null,
             val formatSubtitle: @Composable () -> String? = { subtitleRes?.let { stringResource(it) } },
             val icon: ImageVector,
-            val screen: VoyagerScreen,
+            val screen: NavKey,
         )
 
         data class SectionGroup(
@@ -241,4 +248,18 @@ class PlayerSettingsMainScreen(private val mainSettings: Boolean) : Screen() {
             ),
         )
     }
+}
+
+/**
+ * Opens player settings at [screen], or at the main player settings screen if null. In two panes, reuses open
+ * player settings as the list pane and shows internal player settings when no [screen] is given.
+ */
+fun Navigator.openPlayerSettings(mainSettings: Boolean, screen: NavKey? = null, twoPane: Boolean) {
+    if (!twoPane) {
+        push(screen ?: PlayerSettingsMainScreen(mainSettings))
+        return
+    }
+    val target = PlayerSettingsMainScreen(mainSettings)
+    if (!popTo { it == target }) push(target)
+    push(screen ?: PlayerSettingsPlayerScreen)
 }

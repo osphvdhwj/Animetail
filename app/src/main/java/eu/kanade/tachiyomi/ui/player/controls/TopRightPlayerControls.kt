@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.MoreVert
@@ -15,7 +16,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.mediarouter.app.MediaRouteButton
+import com.google.android.gms.cast.framework.CastButtonFactory
 import eu.kanade.tachiyomi.ui.player.CastManager
+import eu.kanade.tachiyomi.ui.player.cast.CustomCastThemeFactory
 import eu.kanade.tachiyomi.ui.player.cast.components.CastButton
 import eu.kanade.tachiyomi.ui.player.controls.components.AutoPlaySwitch
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
@@ -48,6 +53,10 @@ fun TopRightPlayerControls(
     castState: CastManager.CastState,
     onCastClick: () -> Unit,
     isCastEnabled: () -> Boolean,
+    /** The Cast SDK's own route button and dialog, when the user prefers them to the cast sheet. */
+    useGoogleCastButton: Boolean,
+    onSendToCastClick: () -> Unit,
+    isSendingToCast: Boolean,
 
     modifier: Modifier = Modifier,
     buttonSize: Dp = DS.Size.playerControlButton,
@@ -90,6 +99,26 @@ fun TopRightPlayerControls(
                 castState = castState,
                 onClick = onCastClick,
             )
+        } else if (isCastEnabled()) {
+            AndroidView(
+                factory = { ctx ->
+                    MediaRouteButton(ctx).apply {
+                        CastButtonFactory.setUpMediaRouteButton(ctx, this)
+                        dialogFactory = CustomCastThemeFactory()
+                    }
+                },
+                modifier = Modifier
+                    .padding(vertical = MaterialTheme.padding.medium, horizontal = MaterialTheme.padding.mediumSmall),
+            )
+            // The SDK's dialog has no way to resend, unlike the cast sheet.
+            if (castState == CastManager.CastState.CONNECTED) {
+                ControlsButton(
+                    icon = Icons.AutoMirrored.Filled.Send,
+                    onClick = onSendToCastClick,
+                    horizontalSpacing = MaterialTheme.padding.mediumSmall,
+                    enabled = !isSendingToCast,
+                )
+            }
         }
         ControlsButton(
             icon = Icons.Default.Audiotrack,

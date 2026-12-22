@@ -62,6 +62,7 @@ class AnimeSourcesViewModel(
         .catch {
             logcat(LogPriority.ERROR, it)
             _events.send(Event.FailedFetchingSources)
+            emit(emptyList())
         }
         
 
@@ -171,7 +172,7 @@ class AnimeSourcesViewModel(
         val nsfwOnly: Boolean = false,
         // KMK <--
     ) {
-        val isEmpty = items.isEmpty()
+        val isEmpty = items.none { it is AnimeSourceUiModel.Item }
     }
 
     companion object {

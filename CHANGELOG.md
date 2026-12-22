@@ -1,6 +1,24 @@
+## Unreleased
+- Build: update Metro to 1.6.1 for the latest Kotlin compiler-plugin fixes and remove a duplicate Kitsu API client declaration that blocked clean compilation.
+- Build: repair the reader app-bar Compose block and restore the draggable-card foreground color resource required by download layouts.
+
+- Fixed SQLDelight adapters for deleted history timestamps and safely handled nullable history-duration aggregates during compilation.
 # Changelog
 
 ## Unreleased
+- Build: align batch category creation with the current NewCategory repository contract and use Compose Material icon vectors supported by presentation-core.
+- Build: restore the complete insets-aware Scaffold and valid tab layout, add Compose Material and Material Symbols dependencies, and repair lazy-list imports.
+- Build: restore missing category imports and the legacy storage URI migration helper needed by the domain layer.
+- Database: reconcile manga history queries and views with the normalized `manga`/`chapter` schema, retain history read-duration and pagination APIs, add soft-delete timestamps with migration 48, and remove obsolete legacy category SQL and drop its unused table in migration 48.
+- Database: map Anime history soft-delete timestamps as `Date` so repository reset operations match generated SQLDelight parameter types.
+- Build: upgrade the image decoder to API version 18 required by animated-page and HDR decoding calls.
+- Database: add the missing nullable `animehistory.deleted_at` column to the AnimeDatabase schema and migration 150, enabling soft-delete history queries.
+- Build: correct the Injekt JitPack coordinate and use Compose Grid 2.0.0, which matches the current `com.cheonjaeung.compose.grid` group; fixes dependency resolution for release variants.
+- Build configuration: restore upstream variant metadata providers and the ApplicationVariant buildConfigField adapter while preserving Aniyomi Plus signing and package configuration.
+- Build logic: keep the upstream provider-based commit metadata extensions and remove the duplicate legacy commit-count/SHA extensions; retain the fork's build-time helper import.
+- Build configuration: restore upstream version aliases for AndroidX Window and Apollo dependencies so imported version-catalog entries resolve during Gradle configuration.
+- Upstream import follow-up: restore all 37 fork-side modify/delete decisions from the pre-import parent, including fork-deleted Discord integration files and fork-modified download, cache, cast, and navigation code.
+- Imported compatible upstream source changes through Animetail Preview r10106 (source commit 7bee7f1), retaining fork-side conflict resolutions and the fork's CI workflows.
 - Tracker provider Home: keep In progress and planned entries alphabetically ordered, stop treating provider sync time as a recent-title recommendation, and base Recently changed on local modification time. Recently completed now requires a completed provider status.
 - Tracker provider Home: add focused tests for alphabetical ordering, local-change recency, completed-state filtering, and provider-score ranking.
 - History: expose accessible custom actions for Open details, Resume, Library membership, mark watched/read, and remove from history on each history row. These provide non-swipe alternatives for assistive-technology users while preserving the existing row click and long-press behavior. Source-level implementation; verification pending.
@@ -437,16 +455,25 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Added support for thumbnail preview when seeking ([@Secozzi](https://github.com/Secozzi)) ([#2343](https://github.com/aniyomiorg/aniyomi/pull/2343))
 - Add torrent streaming support ([@Secozzi](https://github.com/Secozzi)) ([#2346](https://github.com/aniyomiorg/aniyomi/pull/2346))
 - Add `id:` prefix search to remaining trackers (AniList, Bangumi, Kitsu, MangaUpdates, Shikimori, and Hikka) ([@MajorTanya](https://github.com/MajorTanya)) ([#3776](https://github.com/mihonapp/mihon/pull/3776))
+  - Allow `id:` to search for slugs on Kitsu ([@MajorTanya](https://github.com/MajorTanya)) ([#3792](https://github.com/mihonapp/mihon/pull/3792))
+- Add support for using the user's chosen rating system for Kitsu ([@MajorTanya](https://github.com/MajorTanya)) ([#3818](https://github.com/mihonapp/mihon/pull/3818))
+- Add support for the Year, Month, and Day fields in ComicInfo.xml files for chapter dating ([@MajorTanya](https://github.com/MajorTanya)) ([#3967](https://github.com/mihonapp/mihon/pull/3967))
+- Add refresh buttons to trackers in Settings to update displayed usernames (all trackers) & rating systems (where supported) ([@MajorTanya](https://github.com/MajorTanya)) ([#3828](https://github.com/mihonapp/mihon/pull/3828))
 
 ### Improved
 - Show updates and upcoming filter icon as active for categories ([@Secozzi](https://github.com/Secozzi)) ([#3772](https://github.com/mihonapp/mihon/pull/3772))
 - Show scores in MangaUpdates search results (and authors for `id:` prefix searches) ([@MajorTanya](https://github.com/MajorTanya)) ([#3795](https://github.com/mihonapp/mihon/pull/3795))
 - Remove whitespace from MAL and MB `id:` prefix search inputs before searching ([@MajorTanya](https://github.com/MajorTanya)) ([#3793](https://github.com/mihonapp/mihon/pull/3793))
+- Show a helpful error message for expired AniList credentials ([@MajorTanya](https://github.com/MajorTanya)) ([#3888](https://github.com/mihonapp/mihon/pull/3888))
 
 ### Fixed
 - Fixed app and extension update check running again on configuration change ([@AntsyLich](https://github.com/AntsyLich)) ([#3708](https://github.com/mihonapp/mihon/pull/3708))
 - Fixed MangaBaka user start/finish dates drifting in negative offset timezones ([@MajorTanya](https://github.com/MajorTanya)) ([#3711](https://github.com/mihonapp/mihon/pull/3711))
 - Fixed MangaBaka scores being wrong when score step size was set to > 1 ([@MajorTanya](https://github.com/MajorTanya)) ([#3740](https://github.com/mihonapp/mihon/pull/3740))
+- Fixed default category and manga sometimes not getting their category set when restoring a backup ([@Secozzi](https://github.com/Secozzi)) ([#3891](https://github.com/mihonapp/mihon/pull/3891))
+- Fixed AniList rate limit ([@MajorTanya](https://github.com/MajorTanya)) ([#3942](https://github.com/mihonapp/mihon/pull/3942))
+- Fixed library search when clicking source name in manga info screen ([@choppeh](https://github.com/choppeh)) ([#4002](https://github.com/mihonapp/mihon/pull/4002))
+- Fixed entries being incorrectly marked as duplicates when tracked with some trackers ([@Secozzi](https://github.com/Secozzi)) ([#4008](https://github.com/mihonapp/mihon/pull/4008))
 
 ## [v0.20.4] - 2026-08-05
 ### Fixed

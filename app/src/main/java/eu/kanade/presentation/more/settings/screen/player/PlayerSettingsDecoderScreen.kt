@@ -4,14 +4,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.SearchableSettings
-import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.ui.player.Debanding
 import eu.kanade.tachiyomi.ui.player.Decoder
 import eu.kanade.tachiyomi.ui.player.settings.DecoderPreferences
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableMap
+import kotlinx.serialization.Serializable
+import mihon.app.di.appGraph
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -19,7 +21,8 @@ import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
-object PlayerSettingsDecoderScreen : Screen(), SearchableSettings {
+@Serializable
+data object PlayerSettingsDecoderScreen : SearchableSettings {
 
     @ReadOnlyComposable
     @Composable
@@ -27,7 +30,8 @@ object PlayerSettingsDecoderScreen : Screen(), SearchableSettings {
 
     @Composable
     override fun getPreferences(): List<Preference> {
-        val decoderPreferences = remember { Injekt.get<DecoderPreferences>() }
+        val context = LocalContext.current
+        val decoderPreferences = remember { context.appGraph.decoderPreferences }
 
         val tryHw = decoderPreferences.tryHWDecoding()
         val tryHwEnabled by tryHw.collectAsState()

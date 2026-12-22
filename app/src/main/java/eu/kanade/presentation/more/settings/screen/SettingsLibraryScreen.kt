@@ -32,6 +32,7 @@ import tachiyomi.domain.library.service.LibraryPreferences.Companion.MARK_DUPLIC
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.MARK_DUPLICATE_CHAPTER_READ_NEW
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.MARK_DUPLICATE_EPISODE_SEEN_EXISTING
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.MARK_DUPLICATE_EPISODE_SEEN_NEW
+import tachiyomi.domain.library.service.LibraryPreferences.ProgressBannerStyle
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
@@ -39,7 +40,8 @@ import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 
-object SettingsLibraryScreen : SearchableSettings {
+@Serializable
+data object SettingsLibraryScreen : SearchableSettings {
 
     @Composable
     @ReadOnlyComposable
@@ -67,7 +69,6 @@ object SettingsLibraryScreen : SearchableSettings {
 
     @Composable
     private fun getCategoriesGroup(
-        navigator: Navigator,
         allCategories: List<Category>,
         allAnimeCategories: List<Category>,
     ): Preference.PreferenceGroup {
@@ -83,7 +84,7 @@ object SettingsLibraryScreen : SearchableSettings {
                         count = count,
                         count,
                     ),
-                    onClick = { navigator.push(CategoriesTab) },
+                    onClick = { navigator.push(CategoryRoute) },
                 ),
             ),
         )
@@ -96,7 +97,9 @@ object SettingsLibraryScreen : SearchableSettings {
         val context = LocalContext.current
 
         val autoUpdateIntervalPref = libraryPreferences.autoUpdateInterval
+        val autoUpdateRestrictions by libraryPreferences.autoUpdateMangaRestrictions.collectAsState()
         val autoUpdateInterval by autoUpdateIntervalPref.collectAsState()
+        val showProgressBanner by libraryPreferences.showProgressBanner.collectAsState()
 
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_library_update),
@@ -192,8 +195,39 @@ object SettingsLibraryScreen : SearchableSettings {
                     title = stringResource(MR.strings.pref_library_update_smart_update),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
+                    preference = libraryPreferences.useTrackerAiringTime,
+                    title = stringResource(TLMR.strings.pref_use_tracker_airing_time),
+                    subtitle = stringResource(TLMR.strings.pref_use_tracker_airing_time_summary),
+                    enabled = ENTRY_OUTSIDE_RELEASE_PERIOD in autoUpdateRestrictions,
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = libraryPreferences.manualUpdateIgnoresReleasePeriod,
+                    title = stringResource(TLMR.strings.pref_manual_update_ignores_release_period),
+                    subtitle = stringResource(TLMR.strings.pref_manual_update_ignores_release_period_summary),
+                    enabled = ENTRY_OUTSIDE_RELEASE_PERIOD in autoUpdateRestrictions,
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = libraryPreferences.notifySkippedUpdates,
+                    title = stringResource(TLMR.strings.pref_notify_skipped_updates),
+                    subtitle = stringResource(TLMR.strings.pref_notify_skipped_updates_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
                     preference = libraryPreferences.newShowUpdatesCount,
                     title = stringResource(AYMR.strings.pref_library_update_show_tab_badge),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = libraryPreferences.showProgressBanner,
+                    title = stringResource(TLMR.strings.pref_library_progress_banner),
+                    subtitle = stringResource(TLMR.strings.pref_library_progress_banner_summary),
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = libraryPreferences.progressBannerStyle,
+                    entries = mapOf(
+                        ProgressBannerStyle.SIMPLE to stringResource(TLMR.strings.progress_banner_simple),
+                        ProgressBannerStyle.DETAILED to stringResource(TLMR.strings.progress_banner_detailed),
+                    ),
+                    title = stringResource(TLMR.strings.pref_library_progress_banner_style),
+                    enabled = showProgressBanner,
                 ),
             ),
         )

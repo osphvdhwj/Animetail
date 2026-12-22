@@ -5,11 +5,8 @@ import android.content.Context
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.data.cache.AnimeBackgroundCache
 import eu.kanade.tachiyomi.data.cache.AnimeCoverCache
-import mihon.app.di.appGraph
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.entries.anime.model.Anime
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 
 // TODO: move these into the domain model
 fun Anime.downloadedFilter(downloadedOnly: Boolean): TriState {
@@ -119,14 +116,10 @@ fun SAnime.toDomainAnime(sourceId: Long): Anime {
     )
 }
 
-fun Anime.hasCustomCover(
-    coverCache: AnimeCoverCache = Injekt.get<Context>().appGraph.animeCoverCache,
-): Boolean {
+fun Anime.hasCustomCover(coverCache: AnimeCoverCache): Boolean {
     return coverCache.getCustomCoverFile(id).exists()
 }
 
-fun Anime.hasCustomBackground(
-    backgroundCache: AnimeBackgroundCache = Injekt.get<Context>().appGraph.animeBackgroundCache,
-): Boolean {
+fun Anime.hasCustomBackground(backgroundCache: AnimeBackgroundCache): Boolean {
     return backgroundCache.getCustomBackgroundFile(id).exists()
 }

@@ -15,8 +15,6 @@ import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.items.chapter.interactor.GetChapter
 import tachiyomi.domain.items.chapter.model.Chapter
 import tachiyomi.domain.source.manga.service.MangaSourceManager
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 import kotlin.time.Duration.Companion.milliseconds
 
 data class MangaDownload(
@@ -25,7 +23,16 @@ data class MangaDownload(
     val chapter: Chapter,
 ) {
 
-    var pages: List<Page>? = null
+    @Transient
+    private val _pagesFlow = MutableStateFlow<List<Page>?>(null)
+
+    @Transient
+    val pagesFlow = _pagesFlow.asStateFlow()
+    var pages: List<Page>?
+        get() = _pagesFlow.value
+        set(value) {
+            _pagesFlow.value = value
+        }
 
     val totalProgress: Int
         get() = pages?.sumOf(Page::progress) ?: 0
@@ -76,9 +83,9 @@ data class MangaDownload(
     companion object {
         suspend fun fromChapterId(
             chapterId: Long,
-            getChapter: GetChapter = Injekt.get(),
-            getManga: GetManga = Injekt.get(),
-            sourceManager: MangaSourceManager = Injekt.get(),
+            getChapter: GetChapter,
+            getManga: GetManga,
+            sourceManager: MangaSourceManager,
         ): MangaDownload? {
             val chapter = getChapter.await(chapterId) ?: return null
             val manga = getManga.await(chapter.mangaId) ?: return null

@@ -26,14 +26,26 @@ class DownloadPreferences(
         "",
     )
 
+    val downloadedEpisodeColumns: Preference<Int> = preferenceStore.getInt("downloaded_episode_columns", 1)
+
+    val downloadedEpisodeCardOverlay: Preference<Boolean> = preferenceStore.getBoolean(
+        "downloaded_episode_card_overlay",
+        true,
+    )
+
+    val downloadedChapterColumns: Preference<Int> = preferenceStore.getInt("downloaded_chapter_columns", 1)
+
+    val downloadedChapterCardOverlay: Preference<Boolean> = preferenceStore.getBoolean(
+        "downloaded_chapter_card_overlay",
+        true,
+    )
+
     val saveChaptersAsCBZ: Preference<Boolean> = preferenceStore.getBoolean("save_chapter_as_cbz", true)
 
     val includeHashInDownloadFilenames: Preference<Boolean> = preferenceStore.getBoolean(
         "pref_download_filename_hash_key",
         true,
     )
-
-    val splitTallImages: Preference<Boolean> = preferenceStore.getBoolean("split_tall_images", true)
 
     val autoDownloadWhileReading: Preference<Int> = preferenceStore.getInt("auto_download_while_reading", 0)
     val autoDownloadWhileWatching: Preference<Int> = preferenceStore.getInt("auto_download_while_watching", 0)
@@ -79,7 +91,32 @@ class DownloadPreferences(
         emptySet(),
     )
 
+    /**
+     * When episodes queued by the library update may download, on top of [downloadOnlyOverWifi]:
+     * [tachiyomi.domain.library.service.LibraryPreferences.DEVICE_NETWORK_NOT_METERED] and/or
+     * [tachiyomi.domain.library.service.LibraryPreferences.DEVICE_CHARGING].
+     */
+    val autoDownloadDeviceRestrictions: Preference<Set<String>> = preferenceStore.getStringSet(
+        "auto_download_device_restrictions",
+        emptySet(),
+    )
+
     val numberOfDownloads: Preference<Int> = preferenceStore.getInt("download_slots", 1)
+    val parallelDownloadsAnySource: Preference<Boolean> = preferenceStore.getBoolean(
+        "download_parallel_any_source",
+        true,
+    )
+
+    val retryWithFreshLink: Preference<Boolean> = preferenceStore.getBoolean(
+        "download_retry_fresh_link",
+        true,
+    )
+
+    val downloadReadAhead: Preference<Boolean> = preferenceStore.getBoolean(
+        "download_read_ahead",
+        true,
+    )
+
     val downloadSpeedLimit: Preference<Int> = preferenceStore.getInt("download_speed_limit", 0)
 
     val downloadRetryCount: Preference<Int> = preferenceStore.getInt("pref_download_retry_count", 1)
@@ -95,6 +132,7 @@ class DownloadPreferences(
         "download_new_unread_episodes_only",
         false,
     )
+
     companion object {
         private const val REMOVE_EXCLUDE_MANGA_CATEGORIES_PREF_KEY = "remove_exclude_categories"
         private const val REMOVE_EXCLUDE_ANIME_CATEGORIES_PREF_KEY = "remove_exclude_anime_categories"

@@ -46,6 +46,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import kotlinx.coroutines.flow.collectLatest
@@ -62,6 +63,7 @@ fun AdaptiveSheet(
     enableImplicitDismiss: Boolean,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
+    swipeDismissThreshold: Dp? = null,
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -131,6 +133,7 @@ fun AdaptiveSheet(
         val anchoredDraggableState = rememberSaveable(saver = AnchoredDraggableState.Saver()) {
             AnchoredDraggableState(initialValue = 1)
         }
+        val dismissThresholdPx = swipeDismissThreshold?.let { with(density) { it.toPx() } }
         val flingBehavior = AnchoredDraggableDefaults.flingBehavior(
             state = anchoredDraggableState,
             positionalThreshold = { _: Float -> with(density) { DS.Size.touchTarget.toPx() } },
@@ -169,9 +172,16 @@ fun AdaptiveSheet(
                     .then(
                         if (enableImplicitDismiss) {
                             Modifier.nestedScroll(
-                                remember(anchoredDraggableState) {
-                                    anchoredDraggableState.preUpPostDownNestedScrollConnection {
-                                        scope.launch { anchoredDraggableState.settle(sheetAnimationSpec) }
+                                remember(anchoredDraggableState, dismissThresholdPx) {
+                                    anchoredDraggableState.preUpPostDownNestedScrollConnection { velocity ->
+                                        if (dismissThresholdPx == null) {
+                                            scope.launch { anchoredDraggableState.settle(sheetAnimationSpec) }
+                                        } else {
+                                            val dismiss = velocity >= 0f &&
+                                                anchoredDraggableState.offset >= dismissThresholdPx
+                                            val target = if (dismiss) 1 else 0
+                                            anchoredDraggableState.animateTo(target, sheetAnimationSpec)
+                                        }
                                     }
                                 },
                             )
@@ -253,7 +263,7 @@ fun AdaptiveSheet(
 }
 
 private fun <T> AnchoredDraggableState<T>.preUpPostDownNestedScrollConnection(
-    onFling: (velocity: Float) -> Unit,
+    onFling: suspend (velocity: Float) -> Unit,
 ) = object : NestedScrollConnection {
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
         val delta = available.toFloat()

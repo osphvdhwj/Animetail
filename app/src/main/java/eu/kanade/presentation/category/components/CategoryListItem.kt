@@ -38,6 +38,7 @@ fun ReorderableCollectionItemScope.CategoryListItem(
     category: Category,
     onRename: () -> Unit,
     onHide: () -> Unit,
+    onToggleSecret: () -> Unit,
     onDelete: () -> Unit,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
@@ -104,7 +105,7 @@ fun ReorderableCollectionItemScope.CategoryListItem(
             }
             if (!selected && !protected) IconButton(onClick = onRename) {
                 Icon(
-                    imageVector = Icons.Outlined.Edit,
+                    imageVector = MaterialSymbols.Rounded.Edit,
                     contentDescription = stringResource(MR.strings.action_rename_category),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -118,7 +119,7 @@ fun ReorderableCollectionItemScope.CategoryListItem(
             }
             if (!selected && !protected) IconButton(onClick = onDelete) {
                 Icon(
-                    imageVector = Icons.Outlined.Delete,
+                    imageVector = MaterialSymbols.Rounded.Delete,
                     contentDescription = stringResource(MR.strings.action_delete),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

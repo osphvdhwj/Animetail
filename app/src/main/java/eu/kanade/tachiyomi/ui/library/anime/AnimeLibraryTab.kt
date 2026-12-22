@@ -20,6 +20,8 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -32,44 +34,49 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastAll
 import androidx.compose.ui.util.fastAny
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.Navigator
-import cafe.adriel.voyager.navigator.currentOrThrow
-import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
-import cafe.adriel.voyager.navigator.tab.TabOptions
+import androidx.navigation3.runtime.result.LocalResultEventBus
+import androidx.navigation3.runtime.result.ResultEffect
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.category.components.ChangeCategoryDialog
+import eu.kanade.presentation.category.visualName
+import eu.kanade.presentation.components.SwipeableSnackbar
+import eu.kanade.presentation.entries.anime.components.cast.CastEpisode
 import eu.kanade.presentation.entries.components.LibraryBottomActionMenu
 import eu.kanade.presentation.library.DeleteLibraryEntryDialog
 import eu.kanade.presentation.library.anime.AnimeLibraryContent
 import eu.kanade.presentation.library.anime.AnimeLibrarySettingsDialog
 import eu.kanade.presentation.category.visualName
 import eu.kanade.presentation.library.components.LibraryToolbar
+import eu.kanade.presentation.library.components.NothingDueSnackbarEffect
 import eu.kanade.presentation.more.onboarding.GETTING_STARTED_URL
 import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.library.anime.AnimeLibraryUpdateJob
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
-import eu.kanade.tachiyomi.ui.browse.anime.source.globalsearch.GlobalAnimeSearchScreen
-import eu.kanade.tachiyomi.ui.category.CategoriesTab
-import eu.kanade.tachiyomi.ui.entries.anime.AnimeScreen
-import eu.kanade.tachiyomi.ui.home.HomeScreen
+import eu.kanade.tachiyomi.ui.entries.anime.cast.AnimeCastDialogs
+import eu.kanade.tachiyomi.ui.entries.anime.cast.rememberAnimeCastController
+import eu.kanade.tachiyomi.ui.home.ShowBottomNavEvent
+import eu.kanade.tachiyomi.ui.home.TopLevelRoute
+import eu.kanade.tachiyomi.ui.library.requestSecretCategoryUnlock
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
-import mihon.feature.migration.config.AnimeMigrationConfigScreen
+import mihon.core.navigation.AnimeMigrationConfigRoute
+import mihon.core.navigation.AnimeRoute
+import mihon.core.navigation.CategoryRoute
+import mihon.core.navigation.GlobalAnimeSearchRoute
+import mihon.core.navigation.LocalNavigator
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
+import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.domain.library.anime.LibraryAnime
 import tachiyomi.domain.library.anime.model.AnimeLibraryGroup
+import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_OUTSIDE_RELEASE_PERIOD
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
@@ -78,28 +85,66 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.EmptyScreenAction
 import tachiyomi.presentation.core.screens.LoadingScreen
+import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.source.local.entries.anime.isLocal
 
-data object AnimeLibraryTab : Tab {
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AnimeLibraryTab() {
+    val navigator = LocalNavigator.current
+    val context = LocalContext.current
+    val resultEventBus = LocalResultEventBus.current
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
 
-    @OptIn(ExperimentalAnimationGraphicsApi::class)
-    override val options: TabOptions
-        @Composable
-        get() {
-            val title = AYMR.strings.label_anime_library
-            val isSelected = LocalTabNavigator.current.current.key == key
-            val image = AnimatedImageVector.animatedVectorResource(
-                R.drawable.anim_animelibrary_leave,
-            )
-            return TabOptions(
-                index = 0u,
-                title = stringResource(title),
-                icon = rememberAnimatedVectorPainter(image, isSelected),
-            )
+    val viewModel = metroViewModel<AnimeLibraryViewModel>()
+    val settingsViewModel = metroViewModel<AnimeLibrarySettingsViewModel>()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    val cast = rememberAnimeCastController()
+
+    val libraryPreferences = context.appGraph.libraryPreferences
+    val updateRestrictions by libraryPreferences.autoUpdateMangaRestrictions.collectAsState()
+    val manualUpdateChecksEverything by libraryPreferences.manualUpdateIgnoresReleasePeriod.collectAsState()
+
+    var lastUpdatedCategory by remember { mutableStateOf<Category?>(null) }
+
+    fun startUpdate(category: Category?, checkEveryEntry: Boolean): Boolean {
+        lastUpdatedCategory = category
+        // SY -->
+        val started = AnimeLibraryUpdateJob.startNow(
+            context = context,
+            category = if (state.groupType == AnimeLibraryGroup.BY_DEFAULT) category else null,
+            group = state.groupType,
+            groupExtra = when (state.groupType) {
+                AnimeLibraryGroup.BY_DEFAULT -> null
+
+                AnimeLibraryGroup.BY_SOURCE, AnimeLibraryGroup.BY_TRACK_STATUS,
+                AnimeLibraryGroup.BY_TAG,
+                -> category?.id?.toString()
+
+                AnimeLibraryGroup.BY_STATUS -> category?.id?.minus(1)?.toString()
+
+                else -> null
+            },
+            checkEveryEntry = checkEveryEntry,
+        )
+        // SY <--
+        scope.launch {
+            val msgRes = when {
+                !started -> MR.strings.update_already_running
+                category == null -> MR.strings.updating_library
+                else -> MR.strings.updating_category
+            }
+            snackbarHostState.showSnackbar(context.stringResource(msgRes))
         }
+        return started
+    }
+    val onClickRefresh: (Category?) -> Boolean = { startUpdate(it, checkEveryEntry = false) }
 
-    override suspend fun onReselect(navigator: Navigator) {
-        requestOpenSettingsSheet()
+    NothingDueSnackbarEffect(LibraryUpdateKind.ANIME, snackbarHostState) {
+        startUpdate(lastUpdatedCategory, checkEveryEntry = true)
     }
 
     // SY -->
@@ -157,17 +202,17 @@ data object AnimeLibraryTab : Tab {
                 val msgRes = if (started) MR.strings.updating_category else MR.strings.update_already_running
                 snackbarHostState.showSnackbar(context.stringResource(msgRes))
             }
-            started
         }
+    }
 
-        suspend fun openEpisode(episode: Episode) {
-            val playerPreferences = context.appGraph.playerPreferences
-            val extPlayer = playerPreferences.alwaysUseExternalPlayer().get()
-            MainActivity.startPlayerActivity(
-                context,
-                episode.animeId,
-                episode.id,
-                extPlayer,
+    val defaultTitle = stringResource(AYMR.strings.label_anime_library)
+
+    Scaffold(
+        topBar = { scrollBehavior ->
+            val title = state.getToolbarTitle(
+                defaultTitle = defaultTitle,
+                defaultCategoryTitle = stringResource(MR.strings.label_default),
+                page = viewModel.activeCategoryIndex,
             )
         }
 
@@ -288,8 +333,9 @@ data object AnimeLibraryTab : Tab {
                                 onClick = { handler.openUri(GETTING_STARTED_URL) },
                             ),
                         ),
-                    )
-                }
+                    ),
+                )
+            }
 
                 else -> {
                     AnimeLibraryContent(
@@ -359,9 +405,11 @@ data object AnimeLibraryTab : Tab {
                         viewModel.clearSelection()
                         navigator.push(CategoriesTab)
                     },
-                    onConfirm = { include, exclude ->
-                        viewModel.clearSelection()
-                        viewModel.setAnimeCategories(dialog.anime, include, exclude)
+                    onRefresh = onClickRefresh,
+                    onGlobalSearchClicked = {
+                        navigator.push(
+                            GlobalAnimeSearchRoute(viewModel.state.value.searchQuery ?: ""),
+                        )
                     },
                 )
             }
@@ -381,8 +429,7 @@ data object AnimeLibraryTab : Tab {
                         }
                         viewModel.clearSelection()
                     },
-                    isManga = false,
-                )
+                ) { state.getAnimelibItemsByPage(it) }
             }
 
             null -> {}
@@ -411,11 +458,79 @@ data object AnimeLibraryTab : Tab {
         }
     }
 
-    // For invoking search from other screen
-    private val queryEvent = Channel<String>()
-    suspend fun search(query: String) = queryEvent.send(query)
+    AnimeCastDialogs(cast)
 
-    // For opening settings sheet in LibraryController
-    private val requestSettingsSheetEvent = Channel<Unit>()
-    private suspend fun requestOpenSettingsSheet() = requestSettingsSheetEvent.send(Unit)
+    val onDismissRequest = viewModel::closeDialog
+    when (val dialog = state.dialog) {
+        is AnimeLibraryViewModel.Dialog.SettingsSheet -> run {
+            val category = state.categories.getOrNull(viewModel.activeCategoryIndex)
+            AnimeLibrarySettingsDialog(
+                onDismissRequest = onDismissRequest,
+                screenModel = settingsViewModel,
+                category = category,
+                // SY -->
+                hasCategories = state.categories.fastAny { !it.isSystemCategory },
+                // SY <--
+            )
+        }
+
+        is AnimeLibraryViewModel.Dialog.ChangeCategory -> {
+            ChangeCategoryDialog(
+                initialSelection = dialog.initialSelection,
+                onDismissRequest = onDismissRequest,
+                onEditCategories = {
+                    viewModel.clearSelection()
+                    navigator.push(CategoryRoute)
+                },
+                onConfirm = { include, exclude ->
+                    viewModel.clearSelection()
+                    viewModel.setAnimeCategories(dialog.anime, include, exclude)
+                },
+            )
+        }
+
+        is AnimeLibraryViewModel.Dialog.DeleteAnime -> {
+            DeleteLibraryEntryDialog(
+                containsLocalEntry = dialog.anime.any(Anime::isLocal),
+                onDismissRequest = onDismissRequest,
+                onConfirm = { deleteAnime, deleteEpisode ->
+                    viewModel.removeAnimes(dialog.anime, deleteAnime, deleteEpisode)
+                    viewModel.clearSelection()
+                },
+                isManga = false,
+            )
+        }
+
+        null -> {}
+    }
+
+    BackHandler(enabled = state.selectionMode || state.searchQuery != null) {
+        when {
+            state.selectionMode -> viewModel.clearSelection()
+            state.searchQuery != null -> viewModel.search(null)
+        }
+    }
+
+    LaunchedEffect(state.selectionMode, state.dialog) {
+        resultEventBus.sendResult(result = ShowBottomNavEvent(!state.selectionMode))
+    }
+
+    LaunchedEffect(state.isLoading) {
+        if (!state.isLoading) {
+            (context as? MainActivity)?.ready = true
+            // AM (DISCORD) -->
+            DiscordRPCService.setScreen(context, DiscordScreen.LIBRARY)
+            // <-- AM (DISCORD)
+        }
+    }
+
+    ResultEffect<AnimeLibrarySearchEvent> {
+        viewModel.search(it.query)
+    }
+
+    ResultEffect<Unit>(resultKey = TopLevelRoute.AnimeLibrary.reselectEventKey) {
+        viewModel.showSettingsDialog()
+    }
 }
+
+data class AnimeLibrarySearchEvent(val query: String)

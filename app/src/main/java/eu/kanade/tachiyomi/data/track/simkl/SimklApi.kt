@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.data.track.simkl
 
 import android.net.Uri
 import androidx.core.net.toUri
+import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.data.database.models.anime.AnimeTrack
 import eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch
 import eu.kanade.tachiyomi.data.track.model.TrackAnimeMetadata
@@ -57,9 +58,17 @@ import tachiyomi.core.common.util.system.logcat
 import uy.kohesive.injekt.injectLazy
 import tachiyomi.domain.track.anime.model.AnimeTrack as DomainAnimeTrack
 
-class SimklApi(private val client: OkHttpClient, interceptor: SimklInterceptor) {
-
-    private val json: Json by injectLazy()
+class SimklApi internal constructor(
+    private val client: OkHttpClient,
+    interceptor: SimklInterceptor,
+    private val json: Json,
+    private val apiUrl: String,
+) {
+    constructor(
+        client: OkHttpClient,
+        interceptor: SimklInterceptor,
+        json: Json,
+    ) : this(client, interceptor, json, API_URL)
 
     private val authClient = client.newBuilder().addInterceptor(interceptor).build()
 
@@ -115,7 +124,7 @@ class SimklApi(private val client: OkHttpClient, interceptor: SimklInterceptor) 
             }
         }.toString().toRequestBody(jsonMime)
         authClient.newCall(
-            POST("$API_URL/sync/add-to-list", body = payload),
+            POST("$apiUrl/sync/add-to-list", body = payload),
         ).awaitSuccess()
     }
 
@@ -133,49 +142,27 @@ class SimklApi(private val client: OkHttpClient, interceptor: SimklInterceptor) 
 
         if (track.score == 0.0) {
             authClient.newCall(
-                POST("$API_URL/sync/ratings/remove", body = payload),
+                POST("$apiUrl/sync/ratings/remove", body = payload),
             ).awaitSuccess()
         } else {
             authClient.newCall(
-                POST("$API_URL/sync/ratings", body = payload),
+                POST("$apiUrl/sync/ratings", body = payload),
             ).awaitSuccess()
         }
     }
 
-    private suspend fun updateProgress(track: AnimeTrack) {
-        // first remove
-        authClient.newCall(
-            POST("$API_URL/sync/history/remove", body = buildProgressObject(track, false)),
-        ).awaitSuccess()
-        // then add again
-        authClient.newCall(
-            POST("$API_URL/sync/history", body = buildProgressObject(track, true)),
-        ).awaitSuccess()
-    }
-
-    private fun buildProgressObject(track: AnimeTrack, add: Boolean = true) = buildJsonObject {
-        putJsonArray("shows") {
-            addJsonObject {
-                putJsonObject("ids") {
-                    put("simkl", track.remote_id)
-                }
-                putJsonArray("seasons") {
-                    addJsonObject {
-                        put("number", 1)
-                        if (add) {
-                            putJsonArray("episodes") {
-                                for (epNum in 1..track.last_episode_seen.toInt()) {
-                                    addJsonObject {
-                                        put("number", epNum)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+    private suspend fun updateProgress(track: AnimeTrack, currentSeen: Int) {
+        val update = computeProgressUpdate(
+            currentSeen = currentSeen,
+            targetSeen = track.last_episode_seen.toInt(),
+        ) ?: return
+        val endpoint = when (update) {
+            is ProgressUpdate.Add -> "$apiUrl/sync/history"
+            is ProgressUpdate.Remove -> "$apiUrl/sync/history/remove"
         }
-    }.toString().toRequestBody(jsonMime)
+        val body = buildProgressJson(track.remote_id, update.episodes).toRequestBody(jsonMime)
+        authClient.newCall(POST(endpoint, body = body)).awaitSuccess()
+    }
 
     suspend fun updateLibAnime(track: AnimeTrack): AnimeTrack {
         return withIOContext {
@@ -186,7 +173,8 @@ class SimklApi(private val client: OkHttpClient, interceptor: SimklInterceptor) 
             val mediaType = if (type == "movies") "movies" else "shows"
             // update progress only for shows
             if (type != "movies") {
-                updateProgress(track)
+                val currentSeen = findLibAnime(track)?.last_episode_seen?.toInt() ?: 0
+                updateProgress(track, currentSeen)
             }
             // add to correct list
             addToList(track, mediaType)
@@ -199,13 +187,13 @@ class SimklApi(private val client: OkHttpClient, interceptor: SimklInterceptor) 
 
     suspend fun searchAnime(search: String, type: String): List<AnimeTrackSearch> {
         return withIOContext {
-            val searchUrl = "$API_URL/search/$type".toUri().buildUpon()
-                .appendQueryParameter("q", search)
-                .appendQueryParameter("extended", "full")
-                .appendQueryParameter("client_id", CLIENT_ID)
+            val searchUrl = "$apiUrl/search/$type".toHttpUrl().newBuilder()
+                .addQueryParameter("q", search)
+                .addQueryParameter("extended", "full")
+                .addQueryParameter("client_id", CLIENT_ID)
                 .build()
             with(json) {
-                client.newCall(GET(searchUrl.toString()))
+                authClient.newCall(GET(searchUrl.toString()))
                     .awaitSuccess()
                     .parseAs<List<SimklSearchResult>>()
                     .map { it.toTrackSearch(type) }
@@ -215,14 +203,14 @@ class SimklApi(private val client: OkHttpClient, interceptor: SimklInterceptor) 
 
     suspend fun getAnimeDetails(id: Long): AnimeTrackSearch? {
         return withIOContext {
-            val searchUrl = "$API_URL/search/id".toUri().buildUpon()
-                .appendQueryParameter("simkl", id.toString())
-                .appendQueryParameter("extended", "full")
-                .appendQueryParameter("client_id", CLIENT_ID)
+            val searchUrl = "$apiUrl/search/id".toHttpUrl().newBuilder()
+                .addQueryParameter("simkl", id.toString())
+                .addQueryParameter("extended", "full")
+                .addQueryParameter("client_id", CLIENT_ID)
                 .build()
             with(json) {
                 try {
-                    client.newCall(GET(searchUrl.toString()))
+                    authClient.newCall(GET(searchUrl.toString()))
                         .awaitSuccess()
                         .parseAs<List<SimklSearchResult>>()
                         .firstOrNull()
@@ -303,7 +291,7 @@ class SimklApi(private val client: OkHttpClient, interceptor: SimklInterceptor) 
             }.toString().toRequestBody(jsonMime)
             val foundAnime = with(json) {
                 authClient.newCall(
-                    POST("$API_URL/sync/watched", body = payload),
+                    POST("$apiUrl/sync/watched", body = payload),
                 )
                     .awaitSuccess()
                     .parseAs<List<SimklSyncWatched>>()
@@ -317,8 +305,8 @@ class SimklApi(private val client: OkHttpClient, interceptor: SimklInterceptor) 
                 .substringAfter("/")
                 .substringBefore("/")
             val queryType = if (type == "tv") "shows" else type
-            val url = "$API_URL/sync/all-items/$queryType/$status".toUri().buildUpon()
-                .appendQueryParameter("date_from", lastWatched)
+            val url = "$apiUrl/sync/all-items/$queryType/$status".toHttpUrl().newBuilder()
+                .addQueryParameter("date_from", lastWatched)
                 .build()
 
             val typeName = if (type == "movies") "movie" else "show"
@@ -338,7 +326,7 @@ class SimklApi(private val client: OkHttpClient, interceptor: SimklInterceptor) 
     fun getCurrentUser(): Int {
         return runBlocking {
             with(json) {
-                authClient.newCall(GET("$API_URL/users/settings"))
+                authClient.newCall(GET("$apiUrl/users/settings"))
                     .awaitSuccess()
                     .parseAs<SimklUser>()
                     .account.id
@@ -350,7 +338,7 @@ class SimklApi(private val client: OkHttpClient, interceptor: SimklInterceptor) 
             val type = track.remoteUrl
                 .substringAfter("/")
                 .substringBefore("/")
-            val url = "$API_URL/$type/${track.remoteId}?extended=full&client_id=$CLIENT_ID"
+            val url = "$apiUrl/$type/${track.remoteId}?extended=full&client_id=$CLIENT_ID"
 
             with(json) {
                 authClient.newCall(GET(url))
@@ -370,10 +358,10 @@ class SimklApi(private val client: OkHttpClient, interceptor: SimklInterceptor) 
         }
     }
 
-    suspend fun accessToken(code: String): SimklOAuth {
+    suspend fun accessToken(code: String, codeVerifier: String): SimklOAuth {
         return withIOContext {
             with(json) {
-                client.newCall(accessTokenRequest(code))
+                client.newCall(accessTokenRequest(code, codeVerifier))
                     .awaitSuccess()
                     .parseAs()
             }
@@ -588,23 +576,57 @@ class SimklApi(private val client: OkHttpClient, interceptor: SimklInterceptor) 
     }
 
     companion object {
-        const val CLIENT_ID = "125476f936eaf8029970919c3c77b63b9ecb1aa5d34f55c9255602e52042f5c2"
-        private const val CLIENT_SECRET = "2f8200f7ec4c3743bd9efbb7f004a53d0d2f8551d7668750e37bbb88b8c4069c"
+        const val CLIENT_ID = "481dd45c9ae20a6140c8370ab8551d11e28a6e209ea60ecbaaf3f026e5b65722"
 
         private const val BASE_URL = "https://simkl.com"
         private const val API_URL = "https://api.simkl.com"
-        private const val OAUTH_URL = "$API_URL/oauth/token"
-        private const val LOGIN_URL = "$BASE_URL/oauth/authorize"
+        private const val OAUTH_URL = "$API_URL/oauth2/token"
+        private const val LOGIN_URL = "$BASE_URL/oauth2/authorize"
+        private const val SCOPES = "media:read media:write"
         const val POSTERS_URL = "https://simkl.in/posters/"
 
         private const val REDIRECT_URL = "animetail://simkl-auth"
+        const val APP_NAME = "animetail"
+        val APP_VERSION: String = BuildConfig.VERSION_NAME
+        val USER_AGENT = "Animetail/${BuildConfig.VERSION_NAME}"
 
-        fun authUrl(): Uri =
-            LOGIN_URL.toUri().buildUpon()
+        fun authUrl(codeChallenge: String, state: String): Uri {
+            return LOGIN_URL.toUri().buildUpon()
                 .appendQueryParameter("response_type", "code")
                 .appendQueryParameter("client_id", CLIENT_ID)
                 .appendQueryParameter("redirect_uri", REDIRECT_URL)
+                .appendQueryParameter("scope", SCOPES)
+                .appendQueryParameter("state", state)
+                .appendQueryParameter("code_challenge", codeChallenge)
+                .appendQueryParameter("code_challenge_method", "S256")
                 .build()
+        }
+
+        internal fun accessTokenRequest(code: String, verifier: String) = POST(
+            OAUTH_URL,
+            headers = Headers.Builder()
+                .add("User-Agent", USER_AGENT)
+                .build(),
+            body = FormBody.Builder()
+                .add("grant_type", "authorization_code")
+                .add("client_id", CLIENT_ID)
+                .add("code", code)
+                .add("redirect_uri", REDIRECT_URL)
+                .add("code_verifier", verifier)
+                .build(),
+        )
+
+        fun refreshTokenRequest(refreshToken: String) = POST(
+            OAUTH_URL,
+            headers = Headers.Builder()
+                .add("User-Agent", USER_AGENT)
+                .build(),
+            body = FormBody.Builder()
+                .add("grant_type", "refresh_token")
+                .add("client_id", CLIENT_ID)
+                .add("refresh_token", refreshToken)
+                .build(),
+        )
     }
 }
 

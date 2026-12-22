@@ -12,12 +12,14 @@ import eu.kanade.presentation.history.components.HistoryMediaCard
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.presentation.util.formatEpisodeNumber
 import eu.kanade.tachiyomi.util.lang.toTimestampString
+import mihon.app.di.appGraph
 import tachiyomi.domain.history.anime.model.AnimeHistoryWithRelations
 import java.util.concurrent.TimeUnit
 
 @Composable
 fun AnimeHistoryItem(
     history: AnimeHistoryWithRelations,
+    timeFormatter: DateTimeFormatter,
     onClickCover: () -> Unit,
     onClickResume: () -> Unit,
     tapResumes: Boolean = false,
@@ -125,6 +127,7 @@ private fun HistoryItemPreviews(
         Surface {
             AnimeHistoryItem(
                 history = historyWithRelations,
+                timeFormatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT),
                 onClickCover = {},
                 onClickResume = {},
                 onClickDelete = {},

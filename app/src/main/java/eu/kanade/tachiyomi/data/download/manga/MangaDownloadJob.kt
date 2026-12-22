@@ -12,32 +12,28 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import dev.zacsweers.metro.Inject
-import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.notification.Notifications
-import eu.kanade.tachiyomi.util.system.NetworkState
 import eu.kanade.tachiyomi.util.system.activeNetworkState
-import eu.kanade.tachiyomi.util.system.networkStateFlow
 import eu.kanade.tachiyomi.util.system.notificationBuilder
 import eu.kanade.tachiyomi.util.system.setForegroundSafely
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combineTransform
-import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import mihon.app.di.AppGraph
 import mihon.core.metro.metroGraph
 import tachiyomi.domain.download.service.DownloadPreferences
+import tachiyomi.i18n.R
+import kotlin.time.Duration.Companion.seconds
 
 /**
- * This worker is used to manage the downloader. The system can decide to stop the worker, in
- * which case the downloader is also stopped. It's also stopped while there's no network available.
+ * This worker owns the lifecycle of the downloader: it starts the downloader and stops it when the
+ * worker is stopped by the system or there's no suitable network available.
  */
 class MangaDownloadJob(context: Context, workerParams: WorkerParameters) : CoroutineWorker(context, workerParams) {
 
     private val graph: AppGraph = context.metroGraph()
 
-    @Inject private lateinit var downloadManager: MangaDownloadManager
+    @Inject private lateinit var downloader: MangaDownloader
 
     @Inject private lateinit var downloadPreferences: DownloadPreferences
 
@@ -62,53 +58,73 @@ class MangaDownloadJob(context: Context, workerParams: WorkerParameters) : Corou
     }
 
     override suspend fun doWork(): Result {
-        var networkCheck = checkNetworkState(
-            applicationContext.activeNetworkState(),
-            downloadPreferences.downloadOnlyOverWifi.get(),
-        )
-        var active = networkCheck && downloadManager.downloaderStart()
+        // After the app is updated or killed, WorkManager runs this job again before the queue is
+        // restored. Starting with the queue still empty would end the job and leave it paused.
+        downloader.awaitQueueRestored()
 
-        if (!active) {
+        var networkIssue = networkIssue()
+        if (networkIssue != null) {
+            downloader.stop(networkIssue)
             return Result.failure()
         }
 
-        setForegroundSafely()
-
-        coroutineScope {
-            combineTransform(
-                applicationContext.networkStateFlow(),
-                downloadPreferences.downloadOnlyOverWifi.changes(),
-                transform = { a, b -> emit(checkNetworkState(a, b)) },
-            )
-                .onEach { networkCheck = it }
-                .launchIn(this)
+        // Attached before starting, so a start requested meanwhile is left to this worker instead of replacing it
+        val lease = supervision.attach()
+        if (!downloader.startOrAdopt()) {
+            supervision.detach(lease)
+            return Result.failure()
         }
 
-        // Keep the worker running when needed
-        while (active) {
-            active = !isStopped && downloadManager.isRunning && networkCheck
+        try {
+            setForegroundSafely()
+
+            do {
+                while (networkIssue == null && downloader.isRunning) {
+                    delay(1.seconds)
+                    networkIssue = networkIssue()
+                }
+            } while (networkIssue == null && !supervision.detachIfIdle(lease) { downloader.isRunning })
+        } finally {
+            // Once let go, the downloader may belong to the worker that replaced this one
+            val stillSupervising = supervision.detach(lease)
+            if (stillSupervising && downloader.isRunning && (networkIssue != null || isStopped)) {
+                downloader.stop(networkIssue)
+            }
         }
 
         return Result.success()
     }
 
-    private fun checkNetworkState(state: NetworkState, requireWifi: Boolean): Boolean {
-        return if (state.isOnline) {
-            val noWifi = requireWifi && !state.isWifi
-            if (noWifi) {
-                downloadManager.downloaderStop(
-                    applicationContext.getString(R.string.download_notifier_text_only_wifi),
-                )
-            }
-            !noWifi
-        } else {
-            downloadManager.downloaderStop(applicationContext.getString(R.string.download_notifier_no_network))
-            false
+    private fun networkIssue(): String? {
+        val state = applicationContext.activeNetworkState()
+        return when {
+            !state.isOnline -> applicationContext.getString(R.string.download_notifier_no_network)
+
+            downloadPreferences.downloadOnlyOverWifi.get() && !state.isWifi ->
+                applicationContext.getString(R.string.download_notifier_text_only_wifi)
+
+            else -> null
         }
     }
 
     companion object {
+        /**
+         * Starts the downloader, or takes over one that [MangaDownloadManager.startDownloads] started while this
+         * worker was still starting up. Failing in that case would leave a running downloader without a worker.
+         */
+        internal fun MangaDownloader.startOrAdopt(): Boolean = start() || isRunning
+
         private const val TAG = "MangaDownloader"
+
+        private val supervision = DownloadWorkerSupervision()
+
+        /**
+         * Starts [downloader] under the running worker, or enqueues a worker to start it. Replacing a worker that's
+         * still supervising would let it stop the downloader the new one started.
+         */
+        fun start(context: Context, downloader: MangaDownloader) {
+            if (!supervision.startSupervised { downloader.start() }) start(context)
+        }
 
         fun start(context: Context) {
             val request = OneTimeWorkRequestBuilder<MangaDownloadJob>()

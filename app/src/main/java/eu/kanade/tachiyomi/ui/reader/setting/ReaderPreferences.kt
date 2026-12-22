@@ -7,10 +7,13 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerConfig
+import eu.kanade.tachiyomi.ui.reader.viewer.webgpu.WebGpuShader
+import eu.kanade.tachiyomi.ui.reader.viewer.webgpu.WebGpuShaders
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.getEnum
 import tachiyomi.core.common.preference.getEnumSet
+import tachiyomi.core.common.preference.getObjectFromString
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 
@@ -35,6 +38,11 @@ class ReaderPreferences(
     // SY <--
 
     val pageTransitions: Preference<Boolean> = preferenceStore.getBoolean("pref_enable_transitions_key", true)
+
+    val loadAheadOnlyOverWifi: Preference<Boolean> = preferenceStore.getBoolean(
+        "pref_reader_load_ahead_only_over_wifi",
+        true,
+    )
 
     val flashOnPageChange: Preference<Boolean> = preferenceStore.getBoolean("pref_reader_flash", false)
 
@@ -75,6 +83,8 @@ class ReaderPreferences(
         "pref_default_reading_mode_key",
         ReadingMode.RIGHT_TO_LEFT.flagValue,
     )
+
+    val detectWebtoons: Preference<Boolean> = preferenceStore.getBoolean("pref_detect_webtoons", true)
 
     val defaultOrientationType: Preference<Int> = preferenceStore.getInt(
         "pref_default_orientation_type_key",
@@ -244,9 +254,59 @@ class ReaderPreferences(
     // region WebGpu
 
     val transitionAnimation: Preference<TransitionAnimation> =
-        preferenceStore.getEnum("webgpu_transition_animation", TransitionAnimation.DEFAULT)
+        preferenceStore.getEnum("webgpu_transition_animation", TransitionAnimation.BASIC)
+
+    val transitionAnimationDual: Preference<TransitionAnimation> =
+        preferenceStore.getEnum("webgpu_dual_transition_animation", TransitionAnimation.BASIC)
 
     val cutoutMode: Preference<CutoutMode> = preferenceStore.getEnum("webgpu_cutout_mode", CutoutMode.AVOID)
+
+    val cutoutModeDual: Preference<CutoutMode> = preferenceStore.getEnum("webgpu_dual_cutout_mode", CutoutMode.IGNORE)
+
+    val continuousMinWidth: Preference<Int> = preferenceStore.getInt("webgpu_continuous_minwidth", 100)
+
+    val continuousGap: Preference<Int> = preferenceStore.getInt("webgpu_continuous_gap", 10)
+
+    val fastRenderingOnly: Preference<Boolean> = preferenceStore.getBoolean("webgpu_fast_rendering_only", false)
+
+    val holdUntilFinal: Preference<Boolean> = preferenceStore.getBoolean("webgpu_hold_until_final", false)
+
+    val cropInsteadOfZoom: Preference<Boolean> = preferenceStore.getBoolean("webgpu_crop_instead_of_zoom", false)
+
+    val disableDoubleTapGestures: Preference<Boolean> =
+        preferenceStore.getBoolean("webgpu_disable_double_tap_gestures", false)
+
+    /** In run order. */
+    val imageFilters: Preference<List<WebGpuShader>> = preferenceStore.getObjectFromString(
+        "webgpu_image_filters",
+        emptyList(),
+        WebGpuShaders::serialize,
+        WebGpuShaders::deserialize,
+    )
+
+    /** In run order. */
+    val tileFilters: Preference<List<WebGpuShader>> = preferenceStore.getObjectFromString(
+        "webgpu_tile_filters",
+        emptyList(),
+        WebGpuShaders::serialize,
+        WebGpuShaders::deserialize,
+    )
+
+    /** At most one; none for the default. */
+    val upscaler: Preference<List<WebGpuShader>> = preferenceStore.getObjectFromString(
+        "webgpu_upscaler",
+        emptyList(),
+        WebGpuShaders::serialize,
+        WebGpuShaders::deserialize,
+    )
+
+    /** At most one; none for the default. */
+    val downscaler: Preference<List<WebGpuShader>> = preferenceStore.getObjectFromString(
+        "webgpu_downscaler",
+        emptyList(),
+        WebGpuShaders::serialize,
+        WebGpuShaders::deserialize,
+    )
 
     // endregion
 
@@ -273,6 +333,70 @@ class ReaderPreferences(
         BOTH(MR.strings.tapping_inverted_both, shouldInvertHorizontal = true, shouldInvertVertical = true),
     }
 
+    /**
+     * The [readerTheme] preference, stored as its [value].
+     */
+    enum class ReaderTheme(val value: Int) {
+        WHITE(0),
+        BLACK(1),
+        GRAY(2),
+        AUTOMATIC(3),
+        ;
+
+        companion object {
+            fun fromValue(value: Int) = entries.find { it.value == value } ?: BLACK
+        }
+    }
+
+    /**
+     * The [imageScaleType] preference, stored as its [value], which is also the scale type the image view takes.
+     */
+    enum class ScaleType(val value: Int) {
+        FIT_SCREEN(1),
+        STRETCH(2),
+        FIT_WIDTH(3),
+        FIT_HEIGHT(4),
+        ORIGINAL_SIZE(5),
+        SMART_FIT(6),
+        ;
+
+        companion object {
+            fun fromValue(value: Int) = entries.find { it.value == value } ?: FIT_SCREEN
+        }
+    }
+
+    /**
+     * The [zoomStart] preference, stored as its [value].
+     */
+    enum class ZoomStartType(val value: Int) {
+        AUTOMATIC(1),
+        LEFT(2),
+        RIGHT(3),
+        CENTER(4),
+        ;
+
+        companion object {
+            fun fromValue(value: Int) = entries.find { it.value == value } ?: CENTER
+        }
+    }
+
+    /**
+     * The [navigationModePager] and [navigationModeWebtoon] preferences, stored as their [value].
+     */
+    enum class NavigationMode(val value: Int) {
+        DEFAULT(0),
+        L_SHAPED(1),
+        KINDLISH(2),
+        EDGE(3),
+        RIGHT_AND_LEFT(4),
+        DISABLED(5),
+        ;
+
+        companion object {
+            fun fromValue(value: Int) = entries.find { it.value == value } ?: DEFAULT
+        }
+    }
+
     enum class ReaderHideThreshold(val threshold: Int) {
         HIGHEST(5),
         HIGH(13),
@@ -281,7 +405,8 @@ class ReaderPreferences(
     }
 
     enum class TransitionAnimation(val titleRes: StringResource) {
-        DEFAULT(MR.strings.transition_animation_default),
+        BASIC(MR.strings.transition_animation_basic),
+        FLIP(MR.strings.transition_animation_flip),
         FLIP_LEFT(MR.strings.transition_animation_flip_left),
         FLIP_RIGHT(
             MR.strings.transition_animation_flip_right,
@@ -301,6 +426,7 @@ class ReaderPreferences(
         FADE_WHITE(
             MR.strings.transition_animation_fade_white,
         ),
+        NONE(MR.strings.transition_animation_none),
     }
 
     enum class CutoutMode(val titleRes: StringResource) {
@@ -339,6 +465,13 @@ class ReaderPreferences(
             MR.strings.scale_type_fit_height,
             MR.strings.scale_type_original_size,
             MR.strings.scale_type_smart_fit,
+        )
+
+        val ImageScaleTypeWebGpuViewer = listOf(
+            MR.strings.scale_type_fit_screen,
+            MR.strings.scale_type_fit_width,
+            MR.strings.scale_type_fit_height,
+            MR.strings.scale_type_original_size,
         )
 
         val ZoomStart = listOf(

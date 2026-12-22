@@ -67,6 +67,7 @@ fun AnimeSourcesScreen(
     state: AnimeSourcesViewModel.State,
     contentPadding: PaddingValues,
     onClickItem: (AnimeSource, Listing) -> Unit,
+    onClickDownloads: () -> Unit,
     onClickPin: (AnimeSource) -> Unit,
     onLongClickItem: (AnimeSource) -> Unit,
     onGlobalSearchClick: (() -> Unit)? = null,
@@ -317,6 +318,7 @@ fun AnimeSourceOptionsDialog(
 }
 
 sealed interface AnimeSourceUiModel {
+    data object Downloads : AnimeSourceUiModel
     data class Item(val source: AnimeSource) : AnimeSourceUiModel
     data class Header(val language: String, val isCategory: Boolean) : AnimeSourceUiModel
 }

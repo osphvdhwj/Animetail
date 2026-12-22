@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.BrightnessHigh
 import androidx.compose.material.icons.filled.BrightnessLow
 import androidx.compose.material.icons.filled.BrightnessMedium
 import androidx.compose.material.icons.filled.ModeNight
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -58,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.glassSurface
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.i18n.stringResource
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 
@@ -294,6 +296,33 @@ fun VolumeSlider(
                 modifier = Modifier.size(22.dp),
             )
         }
+    }
+}
+
+@Composable
+fun SpeedSlider(
+    speed: Float,
+    range: ClosedFloatingPointRange<Float>,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+    ) {
+        Text(
+            text = stringResource(AYMR.strings.player_speed, speed),
+            style = MaterialTheme.typography.bodySmall,
+            textAlign = TextAlign.Center,
+        )
+        VerticalSlider(
+            value = speed.coerceIn(range),
+            range = range,
+        )
+        Icon(
+            imageVector = Icons.Default.Speed,
+            contentDescription = null,
+        )
     }
 }
 

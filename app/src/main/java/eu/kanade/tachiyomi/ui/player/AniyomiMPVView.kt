@@ -23,6 +23,8 @@ import android.os.Environment
 import android.util.AttributeSet
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
+import android.view.SurfaceHolder
+import animetail.feature.mpvfiles.MpvConfig
 import eu.kanade.tachiyomi.network.NetworkPreferences
 import eu.kanade.tachiyomi.rust.RustCoreEngine
 import eu.kanade.tachiyomi.ui.player.controls.components.panels.toColorHexString
@@ -32,21 +34,24 @@ import eu.kanade.tachiyomi.ui.player.settings.DecoderPreferences
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import eu.kanade.tachiyomi.ui.player.settings.SubtitleAssOverride
 import eu.kanade.tachiyomi.ui.player.settings.SubtitlePreferences
+import eu.kanade.tachiyomi.ui.player.utils.LanguageTags
+import eu.kanade.tachiyomi.ui.player.utils.applyVideoAspect
 import `is`.xyz.mpv.BaseMPVView
 import `is`.xyz.mpv.KeyMapping
 import `is`.xyz.mpv.MPV
 import logcat.LogPriority
 import logcat.logcat
-import uy.kohesive.injekt.injectLazy
+import mihon.app.di.appGraph
 
 class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(context, attributes) {
 
-    private val playerPreferences: PlayerPreferences by injectLazy()
-    private val decoderPreferences: DecoderPreferences by injectLazy()
-    private val subtitlePreferences: SubtitlePreferences by injectLazy()
-    private val audioPreferences: AudioPreferences by injectLazy()
-    private val advancedPreferences: AdvancedPlayerPreferences by injectLazy()
-    private val networkPreferences: NetworkPreferences by injectLazy()
+    private val appGraph by lazy { context.appGraph }
+    private val playerPreferences get() = appGraph.playerPreferences
+    private val decoderPreferences get() = appGraph.decoderPreferences
+    private val subtitlePreferences get() = appGraph.subtitlePreferences
+    private val audioPreferences get() = appGraph.audioPreferences
+    private val advancedPreferences get() = appGraph.advancedPlayerPreferences
+    private val networkPreferences get() = appGraph.networkPreferences
 
     var isExiting = false
 
@@ -111,7 +116,7 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
 
         mpv?.setOptionString("idle", "yes")
         mpv?.setOptionString("ytdl", "no")
-        setSafeOptionString("tls-verify", "yes")
+        setSafeOptionString("tls-verify", "no")
         setSafeOptionString("tls-ca-file", "${context.filesDir.path}/${PlayerActivity.MPV_DIR}/cacert.pem")
 
         // Snappy seeking, low-overhead threading, and broad streaming resilience
@@ -140,6 +145,31 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
         setSafeOptionString("demuxer-max-bytes", "${cacheMegs * 1024 * 1024}")
         setSafeOptionString("demuxer-max-back-bytes", "${backMegs * 1024 * 1024}")
 
+        // A connection that drops or stalls in the middle of an HLS segment otherwise loses the rest of
+        // that segment, so playback jumps ahead a few seconds (or freezes until mpv's 60s timeout).
+        // FFmpeg's HLS demuxer doesn't pass `reconnect` on to segment requests, but mpv propagates
+        // demuxer-lavf-o to them, so the segment resumes from where it was cut with a Range request.
+        setSafeOptionString("network-timeout", "10")
+        setSafeOptionString(
+            "demuxer-lavf-o",
+            if (playerPreferences.retryFailedVideoParts().get()) {
+                // The HLS demuxer skips a segment it can't open (seg_max_retry defaults to 0), and a
+                // segment cut short leaves the decoder without reference frames until the next
+                // keyframe: playback jumps and the picture breaks up. Waiting longer is better.
+                "reconnect=1,reconnect_on_network_error=1,reconnect_on_http_error=5xx," +
+                    "reconnect_delay_max=15,seg_max_retry=10,$HLS_SEGMENT_NAMES"
+            } else {
+                "reconnect=1,reconnect_on_network_error=1,reconnect_delay_max=5,$HLS_SEGMENT_NAMES"
+            },
+        )
+
+        // By default ffmpeg analyzes up to 5 MB or 5 seconds before playing. On HLS that downloads
+        // the first segments of the video even when playback resumes much later in it.
+        if (playerPreferences.fastVideoStart().get()) {
+            setSafeOptionString("demuxer-lavf-probesize", "${FAST_START_PROBE_BYTES}")
+            setSafeOptionString("demuxer-lavf-analyzeduration", "$FAST_START_ANALYZE_SECONDS")
+        }
+
         val screenshotDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
         screenshotDir.mkdirs()
         mpv?.setOptionString("screenshot-directory", screenshotDir.path)
@@ -156,6 +186,17 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
         setupSubtitlesOptions()
         setupAudioOptions()
         observeProperties()
+    }
+
+    /**
+     * Shows [mpvInst], which [init] already set up for the view of an activity that was recreated.
+     * Setting it up again would restart its video output while no surface is attached, which
+     * leaves the video black.
+     */
+    fun attach(mpvInst: MPV) {
+        // Before mpv is set, this only picks the video output to start once the surface is attached
+        setVo(videoOutput)
+        this.mpv = mpvInst
     }
 
     fun observeProperties() {
@@ -244,6 +285,7 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
         "hwdec-current" to MPV.mpvFormat.MPV_FORMAT_STRING,
 
         "user-data/aniyomi/show_text" to MPV.mpvFormat.MPV_FORMAT_STRING,
+        "user-data/aniyomi/button_error" to MPV.mpvFormat.MPV_FORMAT_STRING,
         "user-data/aniyomi/toggle_ui" to MPV.mpvFormat.MPV_FORMAT_STRING,
         "user-data/aniyomi/show_panel" to MPV.mpvFormat.MPV_FORMAT_STRING,
         "user-data/aniyomi/software_keyboard" to MPV.mpvFormat.MPV_FORMAT_STRING,
@@ -276,6 +318,10 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
             (subtitlePreferences.subtitlesSecondaryDelay().get() / 1000.0).toString(),
         )
 
+        val fontsDir = context.filesDir.resolve(PlayerActivity.MPV_DIR).resolve(MpvConfig.MPV_FONTS_DIR).path
+        setSafeOptionString("sub-fonts-dir", fontsDir)
+        setSafeOptionString("osd-fonts-dir", fontsDir)
+
         val font = subtitlePreferences.subtitleFont().get().let {
             if (it == "Sans Serif") "sans-serif" else it
         }
@@ -303,3 +349,11 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
         mpv?.setOptionString("sub-scale", subtitlePreferences.subtitleFontScale().get().toString())
     }
 }
+
+// Enough to read the codec setup of a couple of seconds of 1080p video.
+private const val FAST_START_PROBE_BYTES = 2 * 1024 * 1024
+private const val FAST_START_ANALYZE_SECONDS = 2
+
+// Some hosts name their HLS segments after fonts or images. The proxy renames them, but without it
+// FFmpeg refuses any segment whose extension doesn't match its format.
+private const val HLS_SEGMENT_NAMES = "extension_picky=0"

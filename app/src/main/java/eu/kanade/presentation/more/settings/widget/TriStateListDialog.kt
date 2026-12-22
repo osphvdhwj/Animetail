@@ -106,9 +106,9 @@ fun <T> TriStateListDialog(
                                 Icon(
                                     modifier = Modifier.padding(end = DS.Spacing.xl),
                                     imageVector = when (state) {
-                                        State.UNCHECKED -> Icons.Rounded.CheckBoxOutlineBlank
-                                        State.CHECKED -> Icons.Rounded.CheckBox
-                                        State.INVERSED -> Icons.Rounded.DisabledByDefault
+                                        State.UNCHECKED -> MaterialSymbols.Rounded.CheckBoxOutlineBlank
+                                        State.CHECKED -> MaterialSymbols.RoundedFilled.CheckBox
+                                        State.INVERSED -> MaterialSymbols.RoundedFilled.DisabledByDefault
                                     },
                                     tint = if (state == State.UNCHECKED) {
                                         LocalContentColor.current

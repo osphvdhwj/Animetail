@@ -61,6 +61,7 @@ class MangaSourcesViewModel(
         .catch {
             logcat(LogPriority.ERROR, it)
             _events.send(Event.FailedFetchingSources)
+            emit(emptyList())
         }
         
 
@@ -166,6 +167,6 @@ class MangaSourcesViewModel(
         val dataSaverEnabled: Boolean = false,
         // SY <--
     ) {
-        val isEmpty = items.isEmpty()
+        val isEmpty = items.none { it is MangaSourceUiModel.Item }
     }
 }

@@ -7,6 +7,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.util.fastAny
 import androidx.lifecycle.Lifecycle
@@ -98,6 +99,7 @@ import tachiyomi.domain.entries.manga.interactor.SetCustomMangaInfo
 import tachiyomi.domain.entries.manga.interactor.SetMangaChapterFlags
 import tachiyomi.domain.entries.manga.model.CustomMangaInfo
 import tachiyomi.domain.entries.manga.model.Manga
+import tachiyomi.domain.entries.manga.model.MangaRemoteUpdate
 import tachiyomi.domain.entries.manga.model.MangaUpdate
 import tachiyomi.domain.entries.manga.repository.MangaRepository
 import tachiyomi.domain.items.chapter.interactor.SetMangaDefaultChapterFlags
@@ -204,6 +206,10 @@ class MangaViewModel(
     private val selectedPositions: Array<Int> = arrayOf(-1, -1) // first and last selected index in list
     private val selectedChapterIds: HashSet<Long> = HashSet()
 
+    // Declared before init: observeDownloads() is called from init and its collectors run on
+    // another thread, so they can write to it before the rest of the constructor has run.
+    private val downloadProgress = mutableStateMapOf<Long, Int>()
+
     internal var isFromChangeCategory: Boolean = false
 
     internal val autoOpenTrack: Boolean
@@ -235,12 +241,15 @@ class MangaViewModel(
                 getMangaAndChapters.subscribe(mangaId, applyScanlatorFilter = true).distinctUntilChanged(),
                 downloadCache.changes,
                 downloadManager.queueState,
-            ) { mangaAndChapters, _, _ -> mangaAndChapters }
-                .collectLatest { (manga, chapters) ->
+                basePreferences.downloadedOnly.changes(),
+            ) { mangaAndChapters, _, _, downloadedOnly -> mangaAndChapters to downloadedOnly }
+                .collectLatest { (mangaAndChapters, downloadedOnly) ->
+                    val (manga, chapters) = mangaAndChapters
                     updateSuccessState {
                         it.copy(
                             manga = manga,
                             chapters = chapters.toChapterListItems(manga),
+                            downloadedOnly = downloadedOnly,
                         )
                     }
                 }
@@ -292,6 +301,7 @@ class MangaViewModel(
                     excludedScanlators = getExcludedScanlators.await(mangaId),
                     isRefreshingData = needRefreshInfo || needRefreshChapter,
                     dialog = null,
+                    downloadedOnly = basePreferences.downloadedOnly.get(),
                 )
             }
 
@@ -507,19 +517,24 @@ class MangaViewModel(
                 ogStatus = status ?: 0,
                 lastUpdate = manga.lastUpdate + 1,
             )
-            (sourceManager.get(LocalMangaSource.ID) as LocalMangaSource).updateMangaInfo(
-                manga.toSManga(),
-            )
             viewModelScope.launchNonCancellable {
+                (sourceManager.get(LocalMangaSource.ID) as? LocalMangaSource)?.updateMangaInfo(
+                    manga.toSManga(),
+                )
                 updateManga.await(
-                    MangaUpdate(
-                        manga.id,
+                    MangaRemoteUpdate(
+                        id = manga.id,
                         title = newTitle,
                         author = newAuthor,
                         artist = newArtist,
                         description = newDesc,
                         genre = tags,
-                        status = status,
+                        status = status ?: 0,
+                        thumbnailUrl = manga.thumbnailUrl,
+                        updateStrategy = manga.updateStrategy,
+                        memo = manga.memo,
+                        initialized = manga.initialized,
+                        coverLastModified = manga.coverLastModified,
                     ),
                 )
             }
@@ -581,10 +596,7 @@ class MangaViewModel(
             if (isFavorited) {
                 // Remove from library
                 if (updateManga.awaitUpdateFavorite(manga.id, false)) {
-                    // Remove covers and update last modified in db
-                    if (manga.removeCovers(coverCache) != manga) {
-                        updateManga.awaitUpdateCoverLastModified(manga.id)
-                    }
+                    manga.removeCovers(coverCache)
                     withUIContext { onRemoved() }
                 }
             } else {
@@ -663,12 +675,7 @@ class MangaViewModel(
 
     fun setFetchInterval(manga: Manga, interval: Int) {
         viewModelScope.launchIO {
-            if (
-                updateManga.awaitUpdateFetchInterval(
-                    // Custom intervals are negative
-                    manga.copy(fetchInterval = -interval),
-                )
-            ) {
+            if (updateManga.awaitSetCustomFetchInterval(manga, interval)) {
                 val updatedManga = mangaRepository.getMangaById(manga.id)
                 updateSuccessState { it.copy(manga = updatedManga) }
             }
@@ -749,10 +756,14 @@ class MangaViewModel(
 
     // Chapters list - start
 
+    fun getDownloadProgress(chapterId: Long): Int {
+        return downloadProgress[chapterId] ?: 0
+    }
+
     private fun observeDownloads() {
         viewModelScope.launchIO {
             downloadManager.statusFlow()
-                .filter { it.manga.id == successState?.manga?.id }
+                .filter { it.manga.id == mangaId }
                 .catch { error -> logcat(LogPriority.ERROR, error) }
                 .collect {
                     withUIContext {
@@ -763,24 +774,27 @@ class MangaViewModel(
 
         viewModelScope.launchIO {
             downloadManager.progressFlow()
-                .filter { it.manga.id == successState?.manga?.id }
+                .filter { it.manga.id == mangaId }
                 .catch { error -> logcat(LogPriority.ERROR, error) }
                 .collect {
-                    withUIContext {
-                        updateDownloadState(it)
-                    }
+                    downloadProgress[it.chapter.id] = it.progress
                 }
         }
     }
 
     private fun updateDownloadState(download: MangaDownload) {
+        if (download.status == MangaDownload.State.DOWNLOADING) {
+            downloadProgress[download.chapter.id] = download.progress
+        } else {
+            downloadProgress.remove(download.chapter.id)
+        }
         updateSuccessState { successState ->
             val modifiedIndex = successState.chapters.indexOfFirst { it.id == download.chapter.id }
             if (modifiedIndex < 0) return@updateSuccessState successState
 
             val newChapters = successState.chapters.toMutableList().apply {
                 val item = removeAt(modifiedIndex)
-                    .copy(downloadState = download.status, downloadProgress = download.progress)
+                    .copy(downloadState = download.status)
                 add(modifiedIndex, item)
             }
             successState.copy(chapters = newChapters)
@@ -918,7 +932,7 @@ class MangaViewModel(
      */
     fun getNextUnreadChapter(): Chapter? {
         val successState = successState ?: return null
-        return successState.chapters.getNextUnread(successState.manga)
+        return successState.chapters.getNextUnread(successState.manga, successState.downloadedOnly)
     }
 
     private fun getUnreadChapters(): List<Chapter> {
@@ -1098,7 +1112,7 @@ class MangaViewModel(
      * Downloads the given list of chapters with the manager.
      * @param chapters the list of chapters to download.
      */
-    private fun downloadChapters(chapters: List<Chapter>) {
+    private suspend fun downloadChapters(chapters: List<Chapter>) {
         val manga = successState?.manga ?: return
         downloadManager.downloadChapters(manga, chapters)
         toggleAllSelection(false)
@@ -1115,7 +1129,7 @@ class MangaViewModel(
     fun setChapterDateOverride(chapters: List<Chapter>, dateOverride: Long) {
         viewModelScope.launchIO {
             chapters
-                .map { ChapterUpdate(id = it.id, dateUploadOverride = dateOverride) }
+                .map { ChapterUpdate(it.id) { dateUploadOverride = dateOverride } }
                 .let { updateChapter.awaitAll(it) }
         }
         toggleAllSelection(false)
@@ -1125,7 +1139,7 @@ class MangaViewModel(
         viewModelScope.launchIO {
             chapters
                 .filterNot { it.bookmark == bookmarked }
-                .map { ChapterUpdate(id = it.id, bookmark = bookmarked) }
+                .map { ChapterUpdate(it.id) { bookmark = bookmarked } }
                 .let { updateChapter.awaitAll(it) }
         }
         toggleAllSelection(false)
@@ -1372,6 +1386,7 @@ class MangaViewModel(
         // SY <--
         data class Migrate(val newManga: Manga, val oldManga: Manga) : Dialog
         data class SetMangaFetchInterval(val manga: Manga) : Dialog
+        data object RemoveFromLibrary : Dialog
         data object SettingsSheet : Dialog
         data object TrackSheet : Dialog
         data object FullCover : Dialog
@@ -1379,6 +1394,12 @@ class MangaViewModel(
 
     fun dismissDialog() {
         updateSuccessState { it.copy(dialog = null) }
+    }
+
+    fun showRemoveFromLibraryDialog() {
+        if (successState?.manga?.favorite == true) {
+            updateSuccessState { it.copy(dialog = Dialog.RemoveFromLibrary) }
+        }
     }
 
     fun showDeleteChapterDialog(chapters: List<Chapter>) {
@@ -1438,6 +1459,7 @@ class MangaViewModel(
             val isRelatedMangasFetched: Boolean? = null,
             val relatedMangaCollection: List<RelatedManga>? = null,
             // KMK <--
+            val downloadedOnly: Boolean = false,
         ) : State {
             val processedChapters by lazy {
                 chapters.applyFilters(manga, downloadedOnly).toList()

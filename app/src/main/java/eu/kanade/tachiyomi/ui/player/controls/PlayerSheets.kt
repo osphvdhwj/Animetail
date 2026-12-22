@@ -31,12 +31,17 @@ import eu.kanade.tachiyomi.ui.player.PlayerViewModel.VideoTrack
 import eu.kanade.tachiyomi.ui.player.Sheets
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.AudioTracksSheet
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.ChaptersSheet
+import eu.kanade.tachiyomi.ui.player.controls.components.sheets.HosterPrioritySheet
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.HosterState
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.MoreSheet
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.PlaybackSpeedSheet
+import eu.kanade.tachiyomi.ui.player.controls.components.sheets.PriorityChoice
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.QualitySheet
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.ScreenshotSheet
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.SubtitlesSheet
+import eu.kanade.tachiyomi.ui.player.controls.components.sheets.VideoDownloadState
+import eu.kanade.tachiyomi.ui.player.controls.components.sheets.priorityNames
+import eu.kanade.tachiyomi.ui.player.controls.components.sheets.videoOptionNames
 import `is`.xyz.mpv.MPV
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -67,6 +72,15 @@ fun PlayerSheets(
     selectedVideoIndex: Pair<Int, Int>,
     onClickHoster: (Int) -> Unit,
     onClickVideo: (Int, Int) -> Unit,
+    onDownloadVideo: (Int, Int) -> Unit,
+    videoDownload: VideoDownloadState?,
+    onCancelDownload: () -> Unit,
+    onReloadHosters: () -> Unit,
+    onEditHosterPriority: () -> Unit,
+    disabledHosters: Set<String>,
+    videoOptionOrder: List<String>,
+    disabledVideoOptions: Set<String>,
+    onSaveHosterPriority: (PriorityChoice) -> Unit,
     displayHosters: Pair<Boolean, Boolean>,
 
     // chapters sheet
@@ -161,7 +175,26 @@ fun PlayerSheets(
                 selectedVideoIndex = selectedVideoIndex,
                 onClickHoster = onClickHoster,
                 onClickVideo = onClickVideo,
+                onDownloadVideo = onDownloadVideo,
+                videoDownload = videoDownload,
+                onCancelDownload = onCancelDownload,
+                onReload = onReloadHosters,
+                onEditPriority = onEditHosterPriority,
                 displayHosters = displayHosters,
+                onDismissRequest = onDismissRequest,
+                dismissSheet = dismissSheet,
+            )
+        }
+
+        Sheets.HosterPriority -> {
+            HosterPrioritySheet(
+                initial = PriorityChoice(
+                    hosters = hosterState.priorityNames(),
+                    disabledHosters = disabledHosters,
+                    options = hosterState.videoOptionNames(videoOptionOrder),
+                    disabledOptions = disabledVideoOptions,
+                ),
+                onSave = onSaveHosterPriority,
                 onDismissRequest = onDismissRequest,
                 dismissSheet = dismissSheet,
             )

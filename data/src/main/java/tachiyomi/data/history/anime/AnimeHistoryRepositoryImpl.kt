@@ -160,6 +160,15 @@ class AnimeHistoryRepositoryImpl(
         }
     }
 
+    override suspend fun getHistoryByAnimeIds(animeIds: List<Long>): Map<Long, List<AnimeHistory>> {
+        return handler.awaitList {
+            animehistoryQueries.getHistoryByAnimeIds(animeIds) { animeId, id, episodeId, lastSeen ->
+                animeId to AnimeHistoryMapper.mapAnimeHistory(id, episodeId, lastSeen)
+            }
+        }
+            .groupBy({ it.first }, { it.second })
+    }
+
     override suspend fun resetAnimeHistory(historyId: Long) {
         try {
             handler.await { animehistoryQueries.resetAnimeHistoryById(Date(), historyId) }
@@ -189,7 +198,7 @@ class AnimeHistoryRepositoryImpl(
     override suspend fun getAnimeHistoryUsageStatsSince(cutoff: Date): HistoryUsageStats {
         return handler.awaitOne {
             animehistoryQueries.getHistoryUsageStatsSince(cutoff) { entryCount, duration ->
-                HistoryUsageStats(entryCount, duration)
+                HistoryUsageStats(entryCount, duration ?: 0L)
             }
         }
     }

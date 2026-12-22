@@ -80,6 +80,7 @@ object DatabaseBindings {
             driver = driver,
             historyAdapter = History.Adapter(
                 read_atAdapter = DateColumnAdapter,
+                deleted_atAdapter = DateColumnAdapter,
             ),
             mangaAdapter = Manga.Adapter(
                 remote_genreAdapter = StringListColumnAdapter,
@@ -125,6 +126,7 @@ object DatabaseBindings {
             driver = driver,
             animehistoryAdapter = Animehistory.Adapter(
                 last_seenAdapter = DateColumnAdapter,
+                deleted_atAdapter = DateColumnAdapter,
             ),
             animesAdapter = Animes.Adapter(
                 genreAdapter = StringListColumnAdapter,

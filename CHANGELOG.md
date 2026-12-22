@@ -1,3 +1,5 @@
+## Unreleased
+- Build: repair the reader app-bar Compose block and restore the draggable-card foreground color resource required by download layouts.
 
 - Fixed SQLDelight adapters for deleted history timestamps and safely handled nullable history-duration aggregates during compilation.
 # Changelog

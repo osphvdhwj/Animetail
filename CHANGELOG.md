@@ -1,3 +1,5 @@
+
+- Fixed SQLDelight adapters for deleted history timestamps and safely handled nullable history-duration aggregates during compilation.
 # Changelog
 
 ## Unreleased

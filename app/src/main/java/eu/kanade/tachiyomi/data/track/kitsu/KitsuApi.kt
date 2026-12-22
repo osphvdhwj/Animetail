@@ -70,7 +70,6 @@ class KitsuApi(
         .rateLimit(permits = 8, period = 15.seconds)
         .build()
 
-    private val authClient = client.newBuilder().addInterceptor(interceptor).build()
 
     private val kitsuRateLimiter = Mutex()
     private var lastKitsuTimestamp = 0L

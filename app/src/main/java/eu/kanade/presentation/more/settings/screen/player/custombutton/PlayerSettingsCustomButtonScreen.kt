@@ -46,17 +46,6 @@ fun PlayerSettingsCustomButtonScreen() {
         navigateUp = navigator::pop,
     )
 
-    when (val dialog = successState.dialog) {
-        null -> {}
-
-        CustomButtonDialog.Create -> {
-            CustomButtonCreateDialog(
-                onDismissRequest = screenModel::dismissDialog,
-                onCreate = screenModel::createCustomButton,
-                buttonNames = successState.customButtons.fastMap { it.name }.toImmutableList(),
-            )
-        }
-
         val successState = state as CustomButtonScreenState.Success
 
         CustomButtonScreen(

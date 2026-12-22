@@ -116,23 +116,24 @@ import kotlin.time.Clock
 import tachiyomi.domain.track.anime.model.AnimeTrack as DbAnimeTrack
 
 /**
- * Modal dialog / bottom sheet surface for AnimeTrackInfoDialog.
- *
- * Encapsulates modal options, user selections, and dismissible lifecycle state.
+ * Navigation screen wrapper for the anime tracker details surface.
  */
 data class AnimeTrackInfoDialogHomeScreen(
     private val animeId: Long,
     private val animeTitle: String,
     private val sourceId: Long,
-    // AM -->
     private val isSeason: Boolean = false,
-    // <-- AM
 ) : Screen() {
     @Composable
     override fun Content() {
-        val navigator = LocalNavigator.currentOrThrow
-        val context = LocalContext.current
-        val screenModel = rememberScreenModel { Model(animeId, sourceId, isSeason = isSeason) }
+        AnimeTrackInfoDialogHomeScreen(
+            animeId = animeId,
+            animeTitle = animeTitle,
+            sourceId = sourceId,
+            isSeason = isSeason,
+        )
+    }
+}
 
 @Composable
 private fun AnimeTrackInfoDialogHomeScreen(

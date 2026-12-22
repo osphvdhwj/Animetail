@@ -83,13 +83,6 @@ fun NetworkStreamScreen() {
     var userAgent by rememberSaveable { mutableStateOf("") }
     var headersRaw by rememberSaveable { mutableStateOf("") }
 
-        var url by rememberSaveable { mutableStateOf("") }
-        var title by rememberSaveable { mutableStateOf("") }
-        var subtitleUrl by rememberSaveable { mutableStateOf("") }
-        var subtitleLabel by rememberSaveable { mutableStateOf("") }
-        var referer by rememberSaveable { mutableStateOf("") }
-        var userAgent by rememberSaveable { mutableStateOf("") }
-        var headersRaw by rememberSaveable { mutableStateOf("") }
 
         val isUrlValid = remember(url) { url.isValidStreamUrl() }
         val isSubtitleValid = remember(subtitleUrl) {
@@ -508,6 +501,9 @@ fun NetworkStreamScreen() {
             }
         }
     }
+}
+
+}
 }
 
 private fun String.isValidStreamUrl(): Boolean {

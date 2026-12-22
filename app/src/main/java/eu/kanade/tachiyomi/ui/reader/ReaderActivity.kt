@@ -1,4 +1,4 @@
-﻿package eu.kanade.tachiyomi.ui.reader
+package eu.kanade.tachiyomi.ui.reader
 
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -22,6 +22,12 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import eu.kanade.presentation.components.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
@@ -116,7 +122,6 @@ import eu.kanade.tachiyomi.util.system.readerBackgroundColor
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.view.setComposeContent
-import eu.kanade.tachiyomi.util.view.setComposeContentWithOverlayHost
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.Dispatchers
@@ -173,9 +178,6 @@ class ReaderActivity : BaseActivity() {
     @Inject private lateinit var readerPreferences: ReaderPreferences
 
     @Inject private lateinit var preferences: BasePreferences
-
-
-    lateinit var binding: ReaderActivityBinding
 
     val viewModel by viewModels<ReaderViewModel> { graph.viewModelFactory }
     val settingsViewModel by viewModels<ReaderSettingsViewModel> {
@@ -388,7 +390,7 @@ class ReaderActivity : BaseActivity() {
             .launchIn(lifecycleScope)
 
         lifecycleScope.launchUI {
-                    }
+}
     }
 
     /**
@@ -399,7 +401,7 @@ class ReaderActivity : BaseActivity() {
         viewer?.destroy()
         menuToggleToast?.cancel()
         readingModeToast?.cancel()
-            }
+}
 
     override fun onPause() {
         viewModel.flushReadTimer()
@@ -476,20 +478,34 @@ class ReaderActivity : BaseActivity() {
         }
     }
 
-        binding.dialogRoot.setComposeContentWithOverlayHost {
-            val state by viewModel.state.collectAsState()
-            val settingsViewModel = remember {
-                ReaderSettingsViewModel(
-                    readerState = viewModel.state,
-                    hasDisplayCutout = hasCutout,
-                    onChangeReadingMode = viewModel::setMangaReadingMode,
-                    onChangeOrientation = viewModel::setMangaOrientationType,
-                    preferences = readerPreferences,
+    /**
+     * Handles a key [event] before anything else in the reader. Movement happens on key up.
+     */
+    private fun onKeyEvent(event: KeyEvent): Boolean {
+        val viewer = viewer ?: return false
+        val navigation = settingsViewModel.navigation.value ?: return false
+        val isUp = event.type == KeyEventType.KeyUp
+        val action = when (event.key) {
+            Key.VolumeDown, Key.VolumeUp -> {
+                val general = settingsViewModel.general.value
+                if (!general.volumeKeysEnabled || viewModel.state.value.menuVisible) return false
+                if ((event.key == Key.VolumeDown) != general.volumeKeysInverted) Action.FORWARD else Action.BACKWARD
+            }
+
+            Key.DirectionRight -> if (event.isCtrlPressed) {
+                Action.FORWARD
+            } else {
+                navigation.actionOf(
+                    NavigationRegion.RIGHT,
                 )
             }
 
-            if (!ifMangaSourcesLoaded()) {
-                return@setComposeContentWithOverlayHost
+            Key.DirectionLeft -> if (event.isCtrlPressed) {
+                Action.BACKWARD
+            } else {
+                navigation.actionOf(
+                    NavigationRegion.LEFT,
+                )
             }
 
             Key.DirectionDown, Key.PageDown -> Action.FORWARD
@@ -569,6 +585,7 @@ class ReaderActivity : BaseActivity() {
         ReaderAppBars(
             visible = state.menuVisible,
             fullscreen = isFullscreen,
+
             mangaTitle = state.manga?.title,
             chapterTitle = state.currentChapter?.chapter?.name,
             navigateUp = onBackPressedDispatcher::onBackPressed,
@@ -578,16 +595,19 @@ class ReaderActivity : BaseActivity() {
             onOpenInWebView = ::openChapterInWebView.takeIf { isHttpSource },
             onOpenInBrowser = ::openChapterInBrowser.takeIf { isHttpSource },
             onShare = ::shareChapter.takeIf { isHttpSource },
+
             chapterNavigatorType = if (!verticalNavigator) {
                 if (currentViewer is R2LPagerViewer || (currentViewer as? WebGpuViewer)?.isReversed ?: false) {
                     ChapterNavigatorType.HORIZONTAL_RTL
                 } else {
                     ChapterNavigatorType.HORIZONTAL_LTR
                 }
-            } else if (verticalNavigatorOnLeft) {
-                ChapterNavigatorType.VERTICAL_LEFT
             } else {
-                ChapterNavigatorType.VERTICAL_RIGHT
+                if (verticalNavigatorOnLeft) {
+                    ChapterNavigatorType.VERTICAL_LEFT
+                } else {
+                    ChapterNavigatorType.VERTICAL_RIGHT
+                }
             },
             verticalNavigatorHeight = verticalNavigatorHeight / 100f,
             onNextChapter = ::loadNextChapter,
@@ -600,7 +620,10 @@ class ReaderActivity : BaseActivity() {
                 isScrollingThroughPages = true
                 moveToPageIndex(it)
             },
-            onPageIndexChangeFinished = { isScrollingThroughPages = false },
+            onPageIndexChangeFinished = {
+                isScrollingThroughPages = false
+            },
+
             readingMode = ReadingMode.fromPreference(
                 viewModel.getMangaReadingMode(resolveDefault = false),
             ),
@@ -616,6 +639,7 @@ class ReaderActivity : BaseActivity() {
                 menuToggleToast = toast(if (enabled) MR.strings.on else MR.strings.off)
             },
             onClickSettings = viewModel::openSettingsDialog,
+            // SY -->
             showExhTools = showAutoScrollBar,
             isExhToolsVisible = state.ehUtilsVisible,
             onSetExhUtilsVisibility = viewModel::showEhUtils,
@@ -633,7 +657,7 @@ class ReaderActivity : BaseActivity() {
             doublePages = state.doublePages,
             onClickPageLayout = {
                 if (readerPreferences.pageLayout.get() == PagerConfig.PageLayout.AUTOMATIC) {
-                    (viewModel.state.value.viewer as? PagerViewer)?.config?.let { config ->
+                    (viewer as? PagerViewer)?.config?.let { config ->
                         config.doublePages = !config.doublePages
                         reloadChapters(config.doublePages, true)
                     }
@@ -642,7 +666,31 @@ class ReaderActivity : BaseActivity() {
                 }
             },
             onClickShiftPage = ::shiftDoublePages,
+            // SY <--
         )
+
+        if (flashOnPageChange) {
+            DisplayRefreshHost(
+                hostState = displayRefreshHost,
+            )
+        }
+
+        val onDismissRequest = viewModel::closeDialog
+        if (state.isLoadingAdjacentChapter) {
+            AlertDialog(
+                onDismissRequest = {},
+                confirmButton = {},
+                text = {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CircularProgressIndicator()
+                        Text(stringResource(MR.strings.loading))
+                    }
+                },
+            )
+        }
         when (state.dialog) {
             is ReaderViewModel.Dialog.Settings -> {
                 ReaderSettingsDialog(
@@ -755,7 +803,7 @@ class ReaderActivity : BaseActivity() {
             viewModel.state.map { it.autoScroll }.distinctUntilChanged(),
             readerPreferences.showAutoScrollBar.changes(),
         ) { interval, enabled, barShown ->
-            // A hidden bar cannot turn auto-scroll off, so it stops with the control.
+            // A hidden bar can't turn auto-scroll off, so it stops with it
             interval.toDouble() to (enabled && barShown)
         }.mapLatest { (intervalFloat, enabled) ->
             if (enabled) {
@@ -763,18 +811,12 @@ class ReaderActivity : BaseActivity() {
                     val interval = intervalFloat.seconds
                     while (true) {
                         if (!viewModel.state.value.menuVisible) {
-                            viewModel.state.value.viewer.let { v ->
-                                when (v) {
-                                    is PagerViewer -> v.moveToNext()
-
-                                    is WebtoonViewer -> {
-                                        if (readerPreferences.smoothAutoScroll.get()) {
-                                            v.linearScroll(interval)
-                                        } else {
-                                            v.scrollDown()
-                                        }
-                                    }
-                                }
+                            val v = viewer
+                            if (v is WebtoonViewer && readerPreferences.smoothAutoScroll.get()) {
+                                v.linearScroll(interval)
+                            } else {
+                                // The high quality renderer's viewers only move a page at a time
+                                v?.moveForward()
                             }
                             delay(interval)
                         } else {
@@ -783,7 +825,8 @@ class ReaderActivity : BaseActivity() {
                     }
                 }
             }
-        }.launchIn(lifecycleScope)
+        }
+            .launchIn(lifecycleScope)
     }
 
     private fun exhRetryAll() {
@@ -836,7 +879,7 @@ class ReaderActivity : BaseActivity() {
         viewModel.state.value.viewerChapters?.let {
             viewer.setChaptersDoubleShift(it)
         }
-            }
+}
 
     private fun setDoublePageMode(viewer: PagerViewer) {
         val currentOrientation = resources.configuration.orientation
@@ -898,11 +941,8 @@ class ReaderActivity : BaseActivity() {
             showReadingModeToast(viewModel.getMangaReadingMode())
         }
 
-        loadingIndicator = ReaderProgressIndicator(this)
-        binding.readerContainer.addView(loadingIndicator)
-
-        startPostponedEnterTransition()
-            }
+        isLoadingViewer = true
+}
 
     private fun openMangaScreen() {
         viewModel.manga?.id?.let { id ->
@@ -983,7 +1023,7 @@ class ReaderActivity : BaseActivity() {
                 assistUrl = url
             }
         }
-            }
+}
 
     /**
      * Called from the presenter if the initial load couldn't load the pages of the chapter. In
@@ -994,20 +1034,6 @@ class ReaderActivity : BaseActivity() {
         finish()
         toast(error.message)
     }
-
-    /**
-     * Called from the presenter whenever it's loading the next or previous chapter. It shows or
-     * dismisses a non-cancellable dialog to prevent user interaction according to the value of
-     * [show]. This is only used when the next/previous buttons on the toolbar are clicked; the
-     * other cases are handled with chapter transitions on the viewers and chapter preloading.
-     */
-    private fun setProgressDialog(show: Boolean) {
-        if (show) {
-            viewModel.showLoadingDialog()
-        } else {
-            viewModel.closeDialog()
-        }
-            }
 
     /**
      * Moves the viewer to the given page [index]. It does nothing if the viewer is null or the
@@ -1028,7 +1054,7 @@ class ReaderActivity : BaseActivity() {
         lifecycleScope.launch {
             viewModel.loadNextChapter()
             moveToPageIndex(0)
-                    }
+}
     }
 
     /**
@@ -1039,7 +1065,7 @@ class ReaderActivity : BaseActivity() {
         lifecycleScope.launch {
             viewModel.loadPreviousChapter()
             moveToPageIndex(0)
-                    }
+}
     }
 
     /**
@@ -1061,8 +1087,7 @@ class ReaderActivity : BaseActivity() {
         }
         viewModel.onPageSelected(page, currentPageText, hasExtraPage)
         // SY <--
-
-            }
+}
 
     /**
      * Called from the viewer whenever a [page] is long clicked. A bottom sheet with a list of
@@ -1200,169 +1225,44 @@ class ReaderActivity : BaseActivity() {
             }
         }
     }
-
-    /**
-     * Class that handles the user preferences of the reader.
+/**
+     * Sets the brightness of the screen. Range is [-75, 100].
+     * From -75 to -1 the minimum brightness is used, and the overlay darkens further.
+     * From 1 to 100 it sets that value as brightness.
+     * 0 sets system brightness.
      */
-    private inner class ReaderConfig {
-
-        private fun getCombinedPaint(grayscale: Boolean, invertedColors: Boolean): Paint {
-            return Paint().apply {
-                colorFilter = ColorMatrixColorFilter(
-                    ColorMatrix().apply {
-                        if (grayscale) {
-                            setSaturation(0f)
-                        }
-                        if (invertedColors) {
-                            postConcat(
-                                ColorMatrix(
-                                    floatArrayOf(
-                                        -1f, 0f, 0f, 0f, 255f,
-                                        0f, -1f, 0f, 0f, 255f,
-                                        0f, 0f, -1f, 0f, 255f,
-                                        0f, 0f, 0f, 1f, 0f,
-                                    ),
-                                ),
-                            )
-                        }
-                    },
-                )
-            }
-        }
-
-        /*
-         * Initializes the reader subscriptions.
-         */
-        init {
-            readerPreferences.readerTheme.changes()
-                .onEach { theme ->
-                    binding.readerContainer.setBackgroundColor(baseContext.readerBackgroundColor(theme))
-                }
-                .launchIn(lifecycleScope)
-
-            readerPreferences.drawUnderCutout.changes()
-                .onEach(::setCutoutShort)
-                .launchIn(lifecycleScope)
-            readerPreferences.keepScreenOn.changes()
-                .onEach(::setKeepScreenOn)
-                .launchIn(lifecycleScope)
-
-            readerPreferences.customBrightness.changes()
-                .onEach(::setCustomBrightness)
-                .launchIn(lifecycleScope)
-
-            merge(readerPreferences.grayscale.changes(), readerPreferences.invertedColors.changes())
-                .onEach { setLayerPaint(readerPreferences.grayscale.get(), readerPreferences.invertedColors.get()) }
-                .launchIn(lifecycleScope)
-
-            readerPreferences.fullscreen.changes()
-                .onEach {
-                    WindowCompat.setDecorFitsSystemWindows(window, !it)
-                    updateViewerInset(it)
-                }
-                .launchIn(lifecycleScope)
-
-            // SY -->
-            readerPreferences.pageLayout.changes()
-                .drop(1)
-                .onEach {
-                    viewModel.setDoublePages(
-                        (viewModel.state.value.viewer as? PagerViewer)
-                            ?.config
-                            ?.doublePages
-                            ?: false,
-                    )
-                }
-                .launchIn(lifecycleScope)
-
-            readerPreferences.dualPageSplitPaged.changes()
-                .drop(1)
-                .onEach {
-                    if (viewModel.state.value.viewer !is PagerViewer) return@onEach
-                    reloadChapters(
-                        !it &&
-                            when (readerPreferences.pageLayout.get()) {
-                                PagerConfig.PageLayout.DOUBLE_PAGES -> true
-
-                                PagerConfig.PageLayout.AUTOMATIC ->
-                                    resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-
-                                else -> false
-                            },
-                        true,
-                    )
-                }
-                .launchIn(lifecycleScope)
-            // SY <--
-        }
-
-        private fun setCutoutShort(enabled: Boolean) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
-
-            window.attributes.layoutInDisplayCutoutMode = when (enabled) {
-                true -> WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-                false -> WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER
+    private fun setWindowBrightness(value: Int) {
+        // Calculate and set reader brightness.
+        val readerBrightness = when {
+            value > 0 -> {
+                value / 100f
             }
 
-            // Trigger relayout
-            setMenuVisibility(viewModel.state.value.menuVisible)
-            // SY -->
-            enableExhAutoScroll()
-            // SY <--
-        }
-
-        /**
-         * Sets the keep screen on mode according to [enabled].
-         */
-        private fun setKeepScreenOn(enabled: Boolean) {
-            if (enabled) {
-                window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            } else {
-                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            value < 0 -> {
+                0.01f
             }
+
+            else -> WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
         }
-
-        /**
-         * Sets the custom brightness overlay according to [enabled].
-         */
-        private fun setCustomBrightness(enabled: Boolean) {
-            if (enabled) {
-                readerPreferences.customBrightnessValue.changes()
-                    .sample(0.1.seconds)
-                    .onEach(::setCustomBrightnessValue)
-                    .launchIn(lifecycleScope)
-            } else {
-                setCustomBrightnessValue(0)
-            }
-        }
-
-        /**
-         * Sets the brightness of the screen. Range is [-75, 100].
-         * From -75 to -1 a semi-transparent black view is overlaid with the minimum brightness.
-         * From 1 to 100 it sets that value as brightness.
-         * 0 sets system brightness and hides the overlay.
-         */
-        private fun setCustomBrightnessValue(value: Int) {
-            // Calculate and set reader brightness.
-            val readerBrightness = when {
-                value > 0 -> {
-                    value / 100f
-                }
-
-                value < 0 -> {
-                    0.01f
-                }
-
-                else -> WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
-            }
-            window.attributes = window.attributes.apply { screenBrightness = readerBrightness }
-
-            viewModel.setBrightnessOverlayValue(value)
-        }
-        private fun setLayerPaint(grayscale: Boolean, invertedColors: Boolean) {
-            val paint = if (grayscale || invertedColors) getCombinedPaint(grayscale, invertedColors) else null
-            binding.viewerContainer.setLayerType(LAYER_TYPE_HARDWARE, paint)
-        }
+        window.attributes = window.attributes.apply { screenBrightness = readerBrightness }
     }
+}
 
+private fun viewerColorFilter(grayscale: Boolean, invertedColors: Boolean): ColorFilter? {
+    if (!grayscale && !invertedColors) return null
+    val matrix = ColorMatrix()
+    if (invertedColors) {
+        matrix *= ColorMatrix(
+            floatArrayOf(
+                -1f, 0f, 0f, 0f, 255f,
+                0f, -1f, 0f, 0f, 255f,
+                0f, 0f, -1f, 0f, 255f,
+                0f, 0f, 0f, 1f, 0f,
+            ),
+        )
     }
+    if (grayscale) {
+        matrix *= ColorMatrix().apply { setToSaturation(0f) }
+    }
+    return ColorFilter.colorMatrix(matrix)
+}

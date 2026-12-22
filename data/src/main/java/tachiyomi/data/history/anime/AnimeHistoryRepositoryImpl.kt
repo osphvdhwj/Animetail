@@ -198,7 +198,7 @@ class AnimeHistoryRepositoryImpl(
     override suspend fun getAnimeHistoryUsageStatsSince(cutoff: Date): HistoryUsageStats {
         return handler.awaitOne {
             animehistoryQueries.getHistoryUsageStatsSince(cutoff) { entryCount, duration ->
-                HistoryUsageStats(entryCount, duration)
+                HistoryUsageStats(entryCount, duration ?: 0L)
             }
         }
     }

@@ -1,9 +1,5 @@
-﻿package eu.kanade.tachiyomi.ui.updates
+package eu.kanade.tachiyomi.ui.updates
 
-import androidx.compose.animation.graphics.res.animatedVectorResource
-import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
-import androidx.compose.animation.graphics.vector.AnimatedImageVector
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
@@ -12,17 +8,14 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.domain.ui.model.NavStyle
 import eu.kanade.domain.ui.model.currentNavigationStyle
 import eu.kanade.presentation.components.TabbedScreen
-import eu.kanade.presentation.library.components.LibraryMediaSwitcher
-import eu.kanade.presentation.util.Tab
-import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.browse.feed.FeedScreenModel
 import eu.kanade.tachiyomi.ui.home.TopLevelRoute
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.updates.anime.animeUpdatesTab
 import eu.kanade.tachiyomi.ui.updates.manga.mangaUpdatesTab
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.launch
-import mihon.app.di.appGraph
+import mihon.core.navigation.DownloadQueueRoute
+import mihon.core.navigation.LocalNavigator
 import tachiyomi.i18n.MR
 
 @Composable
@@ -47,48 +40,7 @@ fun UpdatesTab() {
         navigator.push(DownloadQueueRoute)
     }
 
-    // SY -->
-    @Composable
-    override fun isEnabled(): Boolean {
-        val context = LocalContext.current
-        val scope = rememberCoroutineScope()
-        return remember {
-            context.appGraph.uiPreferences.showNavUpdates.asState(scope)
-        }.value
-    }
-    // SY <--
-
-    @Composable
-    override fun Content() {
-        val context = LocalContext.current
-        val fromMore = currentNavigationStyle() == NavStyle.MOVE_UPDATES_TO_MORE
-        // KMK -->
-        val feedScreenModel = rememberScreenModel { FeedScreenModel() }
-        // KMK <--
-
-        val scope = rememberCoroutineScope()
-        val pagerState = rememberPagerState { 2 }
-
-        TabbedScreen(
-            titleRes = MR.strings.label_recent_updates,
-            state = pagerState,
-            tabs = persistentListOf(
-                animeUpdatesTab(context, fromMore),
-                mangaUpdatesTab(context, fromMore),
-            ),
-            feedScreenModel = feedScreenModel,
-            titleContent = {
-                LibraryMediaSwitcher(
-                    isAnime = pagerState.currentPage == 0,
-                    onSelectAnime = { scope.launch { pagerState.animateScrollToPage(0) } },
-                    onSelectManga = { scope.launch { pagerState.animateScrollToPage(1) } },
-                )
-            },
-            showTabRow = false,
-        )
-
-        LaunchedEffect(Unit) {
-            (context as? MainActivity)?.ready = true
-        }
+    LaunchedEffect(Unit) {
+        (context as? MainActivity)?.ready = true
     }
 }

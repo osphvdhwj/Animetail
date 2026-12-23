@@ -1,4 +1,4 @@
-﻿package eu.kanade.tachiyomi.ui.entries.anime.track
+package eu.kanade.tachiyomi.ui.entries.anime.track
 
 import android.content.Context
 import androidx.compose.animation.SizeTransform
@@ -18,7 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import eu.kanade.presentation.components.AlertDialog
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -115,25 +115,13 @@ import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.time.Clock
 import tachiyomi.domain.track.anime.model.AnimeTrack as DbAnimeTrack
 
-/**
- * Navigation screen wrapper for the anime tracker details surface.
- */
-data class AnimeTrackInfoDialogHomeScreen(
-    private val animeId: Long,
-    private val animeTitle: String,
-    private val sourceId: Long,
-    private val isSeason: Boolean = false,
-) : Screen() {
-    @Composable
-    override fun Content() {
-        AnimeTrackInfoDialogHomeScreen(
-            animeId = animeId,
-            animeTitle = animeTitle,
-            sourceId = sourceId,
-            isSeason = isSeason,
-        )
-    }
-}
+@Serializable
+private data class AnimeTrackInfoDialogHomeRoute(
+    val animeId: Long,
+    val animeTitle: String,
+    val sourceId: Long,
+    val isSeason: Boolean = false,
+) : NavKey
 
 @Composable
 private fun AnimeTrackInfoDialogHomeScreen(
@@ -1210,298 +1198,7 @@ fun AnimeTrackInfoDialog(
     }
 }
 
-data class TrackServiceSearchScreen(
-    private val animeId: Long,
-    private val initialQuery: String,
-    private val currentUrl: String?,
-    private val serviceId: Long,
-) : Screen() {
-
-    @Composable
-    override fun Content() {
-        val navigator = LocalNavigator.currentOrThrow
-        val screenModel = rememberScreenModel {
-            Model(
-                animeId = animeId,
-                currentUrl = currentUrl,
-                initialQuery = initialQuery,
-                tracker = Injekt.get<TrackerManager>().get(serviceId)!!,
-            )
-        }
-
-        val state by screenModel.state.collectAsState()
-
-        // Navigate back when the model signals that registration is complete.
-        val navigateBack = state.navigateBack
-        LaunchedEffect(navigateBack) {
-            if (navigateBack) navigator.pop()
-        }
-
-        val textFieldState = rememberTextFieldState(initialQuery)
-        AnimeTrackerSearch(
-            state = textFieldState,
-            onDispatchQuery = { screenModel.trackingSearch(textFieldState.text.toString()) },
-            queryResult = state.queryResult,
-            selected = state.selected,
-            onSelectedChange = screenModel::updateSelection,
-            onConfirmSelection = f@{ private: Boolean ->
-                val selected = state.selected ?: return@f
-                selected.private = private
-                screenModel.requestSeasonPickerOrRegister(selected, private)
-            },
-            onDismissRequest = navigator::pop,
-            supportsPrivateTracking = screenModel.supportsPrivateTracking,
-        )
-
-        // Show Trakt season picker when the model requests it.
-        val seasonData = state.seasonPickerData
-        if (seasonData != null) {
-            TraktSeasonPickerDialog(
-                seasons = seasonData.seasons,
-                isLoading = seasonData.isLoading,
-                onSeasonSelected = screenModel::confirmSeasonSelection,
-                onDismissRequest = screenModel::dismissSeasonPicker,
-            )
-        }
-    }
-
-    private class Model(
-        private val animeId: Long,
-        private val currentUrl: String? = null,
-        initialQuery: String,
-        private val tracker: Tracker,
-    ) : StateScreenModel<Model.State>(State()) {
-
-        val supportsPrivateTracking = tracker.supportsPrivateTracking
-
-        init {
-            // Run search on first launch
-            if (initialQuery.isNotBlank()) {
-                trackingSearch(initialQuery)
-            }
-        }
-
-        fun trackingSearch(query: String) {
-            screenModelScope.launch {
-                // To show loading state
-                mutableState.update { it.copy(queryResult = null, selected = null) }
-
-                val result = withIOContext {
-                    try {
-                        val results = eu.kanade.tachiyomi.rust.RustCoreEngine.dedupeAndRankRemoteResults(
-                            query = query,
-                            items = tracker.animeService.searchAnime(query),
-                            remoteIdSelector = { it.remote_id },
-                            titleSelector = { it.title },
-                        )
-                        Result.success(results)
-                    } catch (e: Throwable) {
-                        Result.failure(e)
-                    }
-                }
-                mutableState.update { oldState ->
-                    oldState.copy(
-                        queryResult = result,
-                        selected = result.getOrNull()?.find { it.tracking_url == currentUrl },
-                    )
-                }
-            }
-        }
-
-        fun registerTracking(item: AnimeTrackSearch) {
-            screenModelScope.launchNonCancellable {
-                // AM -->
-                val anime = Injekt.get<GetAnime>().await(animeId) ?: return@launchNonCancellable
-                tracker.animeService.register(item, anime)
-                // <-- AM
-            }
-        }
-
-        /**
-         * For Trakt shows, fetches available seasons and shows the season picker.
-         * For other trackers or Trakt movies, registers immediately and signals navigation.
-         */
-        fun requestSeasonPickerOrRegister(item: AnimeTrackSearch, @Suppress("UNUSED_PARAMETER") isPrivate: Boolean) {
-            val traktTracker = tracker as? Trakt
-            if (traktTracker == null || item.total_episodes == 1L) {
-                // Not Trakt or it's a movie — register directly and navigate back.
-                registerTracking(item)
-                mutableState.update { it.copy(navigateBack = true) }
-                return
-            }
-            val traktId = item.remote_id
-            if (traktId == 0L) {
-                registerTracking(item)
-                mutableState.update { it.copy(navigateBack = true) }
-                return
-            }
-            // Show loading state in the season picker dialog while fetching seasons.
-            mutableState.update { it.copy(seasonPickerData = SeasonPickerData(pendingTrack = item, isLoading = true)) }
-            screenModelScope.launch {
-                val seasons = withIOContext {
-                    try {
-                        traktTracker.fetchShowSeasons(traktId)
-                    } catch (_: Exception) {
-                        emptyList()
-                    }
-                }
-                if (seasons.size <= 1) {
-                    // Only one (or zero) seasons available — set episode count and register without picker.
-                    val singleSeason = seasons.firstOrNull()
-                    if (singleSeason != null) {
-                        item.total_episodes = singleSeason.second.toLong()
-                    }
-                    registerTracking(item)
-                    mutableState.update { it.copy(seasonPickerData = null, navigateBack = true) }
-                } else {
-                    mutableState.update {
-                        it.copy(seasonPickerData = it.seasonPickerData?.copy(seasons = seasons, isLoading = false))
-                    }
-                }
-            }
-        }
-
-        /** Called when the user picks a season from the Trakt season picker dialog. */
-        fun confirmSeasonSelection(seasonNumber: Int?, episodeCount: Int) {
-            val pendingTrack = mutableState.value.seasonPickerData?.pendingTrack ?: return
-            val baseUrl = pendingTrack.tracking_url.substringBefore("?")
-            pendingTrack.tracking_url = if (seasonNumber != null) {
-                "$baseUrl?season=$seasonNumber"
-            } else {
-                baseUrl
-            }
-            pendingTrack.total_episodes = episodeCount.toLong()
-            registerTracking(pendingTrack)
-            mutableState.update { it.copy(seasonPickerData = null, navigateBack = true) }
-        }
-
-        fun dismissSeasonPicker() {
-            mutableState.update { it.copy(seasonPickerData = null) }
-        }
-
-        fun updateSelection(selected: AnimeTrackSearch) {
-            mutableState.update { it.copy(selected = selected) }
-        }
-
-        data class SeasonPickerData(
-            val pendingTrack: AnimeTrackSearch,
-            val seasons: List<Pair<Int, Int>> = emptyList(),
-            val isLoading: Boolean = false,
-        )
-
-        @Immutable
-        data class State(
-            val queryResult: Result<List<AnimeTrackSearch>>? = null,
-            val selected: AnimeTrackSearch? = null,
-            val seasonPickerData: SeasonPickerData? = null,
-            val navigateBack: Boolean = false,
-        )
-    }
-}
-
-private data class TrackerAnimeRemoveScreen(
-    private val animeId: Long,
-    private val track: AnimeTrack,
-    private val serviceId: Long,
-) : Screen() {
-
-    @Composable
-    override fun Content() {
-        val navigator = LocalNavigator.currentOrThrow
-        val screenModel = rememberScreenModel {
-            Model(
-                animeId = animeId,
-                track = track,
-                tracker = Injekt.get<TrackerManager>().get(serviceId)!!,
-            )
-        }
-        val serviceName = screenModel.getName()
-        var removeRemoteTrack by remember { mutableStateOf(false) }
-        AlertDialogContent(
-            modifier = Modifier.windowInsetsPadding(WindowInsets.systemBars),
-            icon = {
-                Icon(
-                    imageVector = Icons.Default.Delete,
-                    contentDescription = null,
-                )
-            },
-            title = {
-                Text(
-                    text = stringResource(MR.strings.track_delete_title, serviceName),
-                    textAlign = TextAlign.Center,
-                )
-            },
-            text = {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-                ) {
-                    Text(
-                        text = stringResource(MR.strings.track_delete_text, serviceName),
-                    )
-                    if (screenModel.isDeletable()) {
-                        LabeledCheckbox(
-                            label = stringResource(MR.strings.track_delete_remote_text, serviceName),
-                            checked = removeRemoteTrack,
-                            onCheckedChange = { removeRemoteTrack = it },
-                        )
-                    }
-                }
-            },
-            buttons = {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(
-                        MaterialTheme.padding.small,
-                        Alignment.End,
-                    ),
-                ) {
-                    TextButton(onClick = navigator::pop) {
-                        Text(text = stringResource(MR.strings.action_cancel))
-                    }
-                    FilledTonalButton(
-                        onClick = {
-                            screenModel.unregisterTracking(serviceId)
-                            if (removeRemoteTrack) screenModel.deleteAnimeFromService()
-                            navigator.pop()
-                        },
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer,
-                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                        ),
-                    ) {
-                        Text(text = stringResource(MR.strings.action_ok))
-                    }
-                }
-            },
-        )
-    }
-
-    private class Model(
-        private val animeId: Long,
-        private val track: AnimeTrack,
-        private val tracker: Tracker,
-        private val deleteTrack: DeleteAnimeTrack = Injekt.get(),
-    ) : ScreenModel {
-
-        fun getName() = tracker.name
-
-        fun isDeletable() = tracker is DeletableAnimeTracker
-
-        fun deleteAnimeFromService() {
-            screenModelScope.launchNonCancellable {
-                try {
-                    (tracker as DeletableAnimeTracker).delete(track)
-                } catch (e: Exception) {
-                    logcat(LogPriority.ERROR, e) { "Failed to delete anime entry from service" }
-                }
-            }
-        }
-
-        fun unregisterTracking(serviceId: Long) {
-            screenModelScope.launchNonCancellable { deleteTrack.await(animeId, serviceId) }
-        }
-    }
-}
+private val fade = fadeIn(tween(220, delayMillis = 90)) togetherWith fadeOut(tween(90))
 
 /**
  * Dialog that lets users pick a specific Trakt season when tracking a multi-season show.

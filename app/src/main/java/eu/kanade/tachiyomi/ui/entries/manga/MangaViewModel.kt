@@ -1,4 +1,4 @@
-﻿package eu.kanade.tachiyomi.ui.entries.manga
+package eu.kanade.tachiyomi.ui.entries.manga
 
 import android.content.Context
 import androidx.compose.material3.SnackbarDuration
@@ -229,14 +229,6 @@ class MangaViewModel(
 
     init {
         viewModelScope.launchIO {
-            basePreferences.downloadedOnly.changes()
-                .distinctUntilChanged()
-                .collectLatest { downloadedOnly ->
-                    updateSuccessState { it.copy(downloadedOnly = downloadedOnly) }
-                }
-        }
-
-        viewModelScope.launchIO {
             combine(
                 getMangaAndChapters.subscribe(mangaId, applyScanlatorFilter = true).distinctUntilChanged(),
                 downloadCache.changes,
@@ -296,7 +288,6 @@ class MangaViewModel(
                     source = sourceManager.getOrStub(manga.source),
                     isFromSource = isFromSource,
                     chapters = chapters,
-                    downloadedOnly = basePreferences.downloadedOnly.get(),
                     availableScanlators = getAvailableScanlators.await(mangaId),
                     excludedScanlators = getExcludedScanlators.await(mangaId),
                     isRefreshingData = needRefreshInfo || needRefreshChapter,
@@ -1287,25 +1278,49 @@ class MangaViewModel(
                 val selectedItem = get(selectedIndex)
                 if ((selectedItem.selected && selected) || (!selectedItem.selected && !selected)) return@apply
 
-                val itemIds = LongArray(size) { get(it).id }
-                val currentlySelectedIds = filter { it.selected }.map { it.id }.toLongArray()
-                val res = eu.kanade.tachiyomi.rust.RustCoreEngine.computeShiftSelectionRange(
-                    itemIds = itemIds,
-                    selectedIds = currentlySelectedIds,
-                    selectedIndex = selectedIndex,
-                    selected = selected,
-                    fromLongPress = fromLongPress,
-                    startPos = selectedPositions[0],
-                    endPos = selectedPositions[1],
-                )
-                selectedPositions[0] = res.newStartPos
-                selectedPositions[1] = res.newEndPos
-                for (i in indices) {
-                    val cur = get(i)
-                    val nextSel = cur.id in res.selectedIds
-                    if (cur.selected != nextSel) {
-                        set(i, cur.copy(selected = nextSel))
-                        selectedChapterIds.addOrRemove(cur.id, nextSel)
+                val firstSelection = none { it.selected }
+                set(selectedIndex, selectedItem.copy(selected = selected))
+                selectedChapterIds.addOrRemove(item.id, selected)
+
+                if (selected && fromLongPress) {
+                    if (firstSelection) {
+                        selectedPositions[0] = selectedIndex
+                        selectedPositions[1] = selectedIndex
+                    } else {
+                        // Try to select the items in-between when possible
+                        val range: IntRange
+                        if (selectedIndex < selectedPositions[0]) {
+                            range = selectedIndex + 1..<selectedPositions[0]
+                            selectedPositions[0] = selectedIndex
+                        } else if (selectedIndex > selectedPositions[1]) {
+                            range = (selectedPositions[1] + 1)..<selectedIndex
+                            selectedPositions[1] = selectedIndex
+                        } else {
+                            // Just select itself
+                            range = IntRange.EMPTY
+                        }
+
+                        range.forEach {
+                            val inbetweenItem = get(it)
+                            if (!inbetweenItem.selected) {
+                                selectedChapterIds.add(inbetweenItem.id)
+                                set(it, inbetweenItem.copy(selected = true))
+                            }
+                        }
+                    }
+                } else if (!fromLongPress) {
+                    if (!selected) {
+                        if (selectedIndex == selectedPositions[0]) {
+                            selectedPositions[0] = indexOfFirst { it.selected }
+                        } else if (selectedIndex == selectedPositions[1]) {
+                            selectedPositions[1] = indexOfLast { it.selected }
+                        }
+                    } else {
+                        if (selectedIndex < selectedPositions[0]) {
+                            selectedPositions[0] = selectedIndex
+                        } else if (selectedIndex > selectedPositions[1]) {
+                            selectedPositions[1] = selectedIndex
+                        }
                     }
                 }
             }
@@ -1447,7 +1462,6 @@ class MangaViewModel(
             val source: MangaSource,
             val isFromSource: Boolean,
             val chapters: List<ChapterList.Item>,
-            val downloadedOnly: Boolean = false,
             val availableScanlators: Set<String>,
             val excludedScanlators: Set<String>,
             val trackingCount: Int = 0,
@@ -1462,7 +1476,7 @@ class MangaViewModel(
             val downloadedOnly: Boolean = false,
         ) : State {
             val processedChapters by lazy {
-                chapters.applyFilters(manga, downloadedOnly).toList()
+                chapters.applyFilters(manga).toList()
             }
 
             // KMK -->
@@ -1518,10 +1532,7 @@ class MangaViewModel(
              * Applies the view filters to the list of chapters obtained from the database.
              * @return an observable of the list of chapters filtered and sorted.
              */
-            private fun List<ChapterList.Item>.applyFilters(
-                manga: Manga,
-                downloadedOnly: Boolean,
-            ): Sequence<ChapterList.Item> {
+            private fun List<ChapterList.Item>.applyFilters(manga: Manga): Sequence<ChapterList.Item> {
                 val isLocalManga = manga.isLocal()
                 val unreadFilter = manga.unreadFilter
                 val downloadedFilter = manga.downloadedFilter(downloadedOnly)

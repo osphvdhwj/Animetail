@@ -1,4 +1,4 @@
-﻿package eu.kanade.tachiyomi.ui.entries.manga.track
+package eu.kanade.tachiyomi.ui.entries.manga.track
 
 import android.content.Context
 import androidx.compose.animation.SizeTransform
@@ -107,23 +107,12 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import tachiyomi.domain.track.manga.model.MangaTrack as DbMangaTrack
 
-/**
- * Navigation screen wrapper for the manga tracker details surface.
- */
-data class MangaTrackInfoDialogHomeScreen(
-    private val mangaId: Long,
-    private val mangaTitle: String,
-    private val sourceId: Long,
-) : Screen() {
-    @Composable
-    override fun Content() {
-        TrackInfoDialogHomeScreen(
-            mangaId = mangaId,
-            mangaTitle = mangaTitle,
-            sourceId = sourceId,
-        )
-    }
-}
+@Serializable
+private data class MangaTrackInfoDialogHomeRoute(
+    val mangaId: Long,
+    val mangaTitle: String,
+    val sourceId: Long,
+) : NavKey
 
 @Composable
 private fun TrackInfoDialogHomeScreen(
@@ -574,20 +563,25 @@ private fun TrackDateSelectorScreen(
             override fun isSelectableDate(utcTimeMillis: Long): Boolean {
                 val targetDate = Instant.fromEpochMilliseconds(utcTimeMillis).toLocalDateTime(TimeZone.UTC)
 
+                // Disallow future dates
                 if (targetDate > Clock.System.now().toLocalDateTime(TimeZone.UTC)) return false
 
                 return when {
+                    // Disallow setting start date after finish date
                     start && track.finishDate > 0 -> {
                         val finishDate = Instant.fromEpochMilliseconds(track.finishDate).toLocalDateTime(TimeZone.UTC)
                         targetDate <= finishDate
                     }
 
+                    // Disallow setting finish date before start date
                     !start && track.startDate > 0 -> {
                         val startDate = Instant.fromEpochMilliseconds(track.startDate).toLocalDateTime(TimeZone.UTC)
                         startDate <= targetDate
                     }
 
-                    else -> true
+                    else -> {
+                        true
+                    }
                 }
             }
 

@@ -535,3 +535,4 @@ class PlayerActivity : BaseActivity() {
         }
         castManager.cleanup()
 }
+}

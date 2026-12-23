@@ -105,7 +105,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Fixed
-- Tracker screen model now uses the AndroidX ViewModel coroutine scope and current AniList user score-format field; restored missing tracker ID constants and AniList Discover DTO definitions needed by the existing feature.
+- Tracker screen model now uses the AndroidX ViewModel coroutine scope and current AniList user score-format field; restored missing tracker ID constants and AniList Discover DTO definitions. Added authenticated AniList GraphQL operations for profile stats, user lists, activity, catalogue filters, media details, progress updates, and list-entry deletion.
 
 ### Added
 - Added SQL-backed History pagination for Anime and Manga chronological views. The list loads 200 entries per page as the user scrolls; inline search is applied in the database query so matches beyond the first page can be found.

@@ -9,6 +9,27 @@ import eu.kanade.tachiyomi.animesource.model.Credit
 import eu.kanade.tachiyomi.data.database.models.anime.AnimeTrack
 import eu.kanade.tachiyomi.data.database.models.manga.MangaTrack
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALUser
+import eu.kanade.tachiyomi.ui.discover.DailyALActivityEntry
+import eu.kanade.tachiyomi.ui.discover.DailyALMediaDetails
+import eu.kanade.tachiyomi.ui.discover.DailyALProfileStats
+import eu.kanade.tachiyomi.ui.discover.DailyALUserListEntry
+import eu.kanade.tachiyomi.ui.discover.DailyALFilterState
+import eu.kanade.tachiyomi.data.track.anilist.dto.ALAnime
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.doubleOrNull
+import okhttp3.Request
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch
 import eu.kanade.tachiyomi.data.track.model.MangaTrackSearch
 import eu.kanade.tachiyomi.data.track.model.TrackAnimeMetadata
@@ -513,6 +534,337 @@ class AnilistApi(
                 credits.ifEmpty { null }
             }
     }
+
+
+    /**
+     * Executes authenticated GraphQL operations for Discover's richer AniList workspace.
+     */
+    private suspend fun executeDiscoverQuery(
+        query: String,
+        variables: JsonObject = buildJsonObject {},
+    ): JsonObject = withContext(Dispatchers.IO) {
+        val payload = buildJsonObject {
+            put("query", query)
+            put("variables", variables)
+        }
+        val request = Request.Builder()
+            .url(API_URL)
+            .post(payload.toString().toRequestBody("application/json".toMediaType()))
+            .build()
+        authClient.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (!response.isSuccessful) {
+                throw IllegalStateException("AniList request failed (\${response.code})")
+            }
+            val root = Json.parseToJsonElement(body).jsonObject
+            val error = root["errors"]?.jsonArray?.firstOrNull()?.jsonObject
+                ?.get("message")?.jsonPrimitive?.contentOrNull
+            if (error != null) throw IllegalStateException(error)
+            root["data"]?.jsonObject ?: throw IllegalStateException("AniList returned no data")
+        }
+    }
+
+    private fun JsonObject.value(name: String) = this[name]?.jsonPrimitive
+    private fun JsonObject.string(name: String, fallback: String = "") =
+        value(name)?.contentOrNull ?: fallback
+    private fun JsonObject.long(name: String, fallback: Long = 0L) =
+        value(name)?.longOrNull ?: fallback
+    private fun JsonObject.int(name: String, fallback: Int = 0) =
+        value(name)?.intOrNull ?: fallback
+    private fun JsonObject.double(name: String, fallback: Double = 0.0) =
+        value(name)?.doubleOrNull ?: fallback
+    private fun JsonObject.obj(name: String) = this[name]?.jsonObject
+    private fun JsonObject.array(name: String) = this[name]?.jsonArray ?: JsonArray(emptyList())
+
+    private fun JsonObject.toUserListEntry(isManga: Boolean): DailyALUserListEntry {
+        val media = obj("media") ?: JsonObject(emptyMap())
+        val titleObject = media.obj("title")
+        val title = titleObject?.string("userPreferred")
+            ?: titleObject?.string("romaji")
+            ?: "Unknown"
+        val mediaId = media.long("id")
+        return DailyALUserListEntry(
+            entryId = long("id"),
+            mediaId = mediaId,
+            title = title,
+            coverUrl = media.obj("coverImage")?.string("large")?.ifBlank { null },
+            scoreRaw = (double("score") * 10).toInt(),
+            progress = int("progress"),
+            status = string("status", "CURRENT"),
+            format = media.string("format").ifBlank { null },
+            mediaStatus = media.string("status").ifBlank { null },
+            averageScore = media.int("averageScore", -1),
+            totalEpisodes = if (isManga) media.int("chapters") else media.int("episodes"),
+            isManga = isManga,
+            trackingUrl = if (isManga) mangaUrl(mediaId) else animeUrl(mediaId),
+            isPrivate = value("private")?.contentOrNull?.toBooleanStrictOrNull() ?: false,
+        )
+    }
+
+    private suspend fun getUserList(status: String, isManga: Boolean): Result<List<DailyALUserListEntry>> =
+        runCatching {
+            val userId = getCurrentUser().id
+            val type = if (isManga) "MANGA" else "ANIME"
+            val data = executeDiscoverQuery(
+                """
+                query UserMediaList(\$userId: Int!, \$type: MediaType!, \$status: MediaListStatus) {
+                  Page(perPage: 50) {
+                    mediaList(userId: \$userId, type: \$type, status: \$status, sort: UPDATED_TIME_DESC) {
+                      id status score progress private
+                      media { id title { userPreferred romaji } coverImage { large }
+                        format status averageScore episodes chapters }
+                    }
+                  }
+                }
+                """.trimIndent(),
+                buildJsonObject {
+                    put("userId", userId)
+                    put("type", type)
+                    put("status", status)
+                },
+            )
+            data.obj("Page")?.array("mediaList").orEmpty()
+                .mapNotNull { it.jsonObjectOrNull() }
+                .map { it.toUserListEntry(isManga) }
+        }
+
+    suspend fun getUserAnimeList(status: String): Result<List<DailyALUserListEntry>> =
+        getUserList(status, isManga = false)
+
+    suspend fun getUserMangaList(status: String): Result<List<DailyALUserListEntry>> =
+        getUserList(status, isManga = true)
+
+    suspend fun updateMediaProgress(
+        mediaId: Long,
+        progress: Int,
+        status: String? = null,
+        score: Int? = null,
+        startDate: String? = null,
+        endDate: String? = null,
+        isPrivate: Boolean? = null,
+    ): Result<Unit> = runCatching {
+        val start = startDate?.takeIf { it.isNotBlank() }?.split("-")
+        val end = endDate?.takeIf { it.isNotBlank() }?.split("-")
+        val query = """
+            mutation UpdateMediaProgress(
+              \$mediaId: Int!, \$progress: Int, \$status: MediaListStatus, \$score: Int,
+              \$startedAt: FuzzyDateInput, \$completedAt: FuzzyDateInput, \$private: Boolean
+            ) {
+              SaveMediaListEntry(
+                mediaId: \$mediaId, progress: \$progress, status: \$status, score: \$score,
+                startedAt: \$startedAt, completedAt: \$completedAt, private: \$private
+              ) { id }
+            }
+        """.trimIndent()
+        executeDiscoverQuery(query, buildJsonObject {
+            put("mediaId", mediaId.toInt())
+            put("progress", progress)
+            status?.let { put("status", it) }
+            score?.let { put("score", it) }
+            isPrivate?.let { put("private", it) }
+            start?.let { parts ->
+                put("startedAt", buildJsonObject {
+                    parts.getOrNull(0)?.toIntOrNull()?.let { put("year", it) }
+                    parts.getOrNull(1)?.toIntOrNull()?.let { put("month", it) }
+                    parts.getOrNull(2)?.toIntOrNull()?.let { put("day", it) }
+                })
+            }
+            end?.let { parts ->
+                put("completedAt", buildJsonObject {
+                    parts.getOrNull(0)?.toIntOrNull()?.let { put("year", it) }
+                    parts.getOrNull(1)?.toIntOrNull()?.let { put("month", it) }
+                    parts.getOrNull(2)?.toIntOrNull()?.let { put("day", it) }
+                })
+            }
+        })
+    }
+
+    suspend fun deleteMediaListEntry(entryId: Long): Result<Unit> = runCatching {
+        executeDiscoverQuery(
+            """
+            mutation DeleteMediaListEntry(\$id: Int!) {
+              DeleteMediaListEntry(id: \$id) { deleted }
+            }
+            """.trimIndent(),
+            buildJsonObject { put("id", entryId.toInt()) },
+        )
+    }
+
+    suspend fun getUserProfileStats(): Result<DailyALProfileStats> = runCatching {
+        val data = executeDiscoverQuery(
+            """
+            query AniListProfileStats {
+              Viewer {
+                name avatar { large } bannerImage
+                statistics {
+                  anime {
+                    count episodesWatched minutesWatched meanScore
+                    statuses { status count }
+                    scores { score count }
+                  }
+                }
+              }
+            }
+            """.trimIndent(),
+        )
+        val viewer = data.obj("Viewer") ?: JsonObject(emptyMap())
+        val anime = viewer.obj("statistics")?.obj("anime") ?: JsonObject(emptyMap())
+        val statuses = anime.array("statuses").mapNotNull { it.jsonObjectOrNull() }
+            .associate { it.string("status") to it.int("count") }
+        val scores = anime.array("scores").mapNotNull { it.jsonObjectOrNull() }
+            .associate { it.int("score") to it.int("count") }
+        DailyALProfileStats(
+            userName = viewer.string("name"),
+            avatarUrl = viewer.obj("avatar")?.string("large")?.ifBlank { null },
+            bannerUrl = viewer.string("bannerImage").ifBlank { null },
+            animeDaysWatched = anime.int("minutesWatched") / 1440.0,
+            meanScore = anime.double("meanScore"),
+            totalEpisodes = anime.int("episodesWatched"),
+            totalEntries = anime.int("count"),
+            statusDistribution = statuses,
+            scoreDistribution = scores,
+        )
+    }
+
+    suspend fun getUserActivityFeed(): Result<List<DailyALActivityEntry>> = runCatching {
+        val userId = getCurrentUser().id
+        val data = executeDiscoverQuery(
+            """
+            query AniListActivity(\$userId: Int!) {
+              Page(perPage: 30) {
+                activities(userId: \$userId, sort: ID_DESC) {
+                  ... on ListActivity {
+                    status progress createdAt
+                    media { id title { userPreferred } coverImage { large } }
+                  }
+                }
+              }
+            }
+            """.trimIndent(),
+            buildJsonObject { put("userId", userId) },
+        )
+        data.obj("Page")?.array("activities").orEmpty()
+            .mapNotNull { it.jsonObjectOrNull() }
+            .mapNotNull { activity ->
+                val media = activity.obj("media") ?: return@mapNotNull null
+                DailyALActivityEntry(
+                    mediaId = media.long("id"),
+                    mediaTitle = media.obj("title")?.string("userPreferred") ?: "Unknown",
+                    mediaCoverUrl = media.obj("coverImage")?.string("large")?.ifBlank { null },
+                    status = activity.string("status"),
+                    progress = activity.string("progress"),
+                    createdAt = activity.long("createdAt"),
+                )
+            }
+    }
+
+    suspend fun searchAdvanced(filter: DailyALFilterState): Result<List<ALAnime>> = runCatching {
+        val data = executeDiscoverQuery(
+            """
+            query AniListAdvancedSearch(
+              \$search: String, \$genres: [String], \$excludedGenres: [String],
+              \$format: MediaFormat, \$status: MediaStatus, \$season: MediaSeason,
+              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+            ) {
+              Page(perPage: 50) {
+                media(
+                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
+                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
+                  averageScore_greater: \$minScore, sort: \$sort
+                ) {
+                  id title { userPreferred } coverImage { large } description format status
+                  startDate { year month day } episodes averageScore
+                  studios(isMain: true) { edges { isMain node { name } } }
+                }
+              }
+            }
+            """.trimIndent(),
+            buildJsonObject {
+                filter.query.takeIf { it.isNotBlank() }?.let { put("search", it) }
+                if (filter.includedGenres.isNotEmpty()) put("genres", JsonArray(filter.includedGenres.map { kotlinx.serialization.json.JsonPrimitive(it) }))
+                if (filter.excludedGenres.isNotEmpty()) put("excludedGenres", JsonArray(filter.excludedGenres.map { kotlinx.serialization.json.JsonPrimitive(it) }))
+                filter.format?.let { put("format", it) }
+                filter.status?.let { put("status", it) }
+                filter.season?.let { put("season", it) }
+                filter.seasonYear?.let { put("seasonYear", it) }
+                filter.minScore?.let { put("minScore", it) }
+                put("sort", JsonArray(listOf(kotlinx.serialization.json.JsonPrimitive(filter.sortBy))))
+            },
+        )
+        data.obj("Page")?.array("media").orEmpty()
+            .mapNotNull { it.jsonObjectOrNull() }
+            .map { media ->
+                val title = media.obj("title")?.string("userPreferred") ?: "Unknown"
+                val date = media.obj("startDate") ?: JsonObject(emptyMap())
+                val studios = media.obj("studios")?.array("edges").orEmpty()
+                    .mapNotNull { it.jsonObjectOrNull() }
+                    .mapNotNull { it.obj("node")?.string("name")?.takeIf(String::isNotBlank) }
+                    .map { eu.kanade.tachiyomi.data.track.anilist.dto.ALStudiosEdge(true, eu.kanade.tachiyomi.data.track.anilist.dto.ALStudiosNode(it)) }
+                ALAnime(
+                    remoteId = media.long("id"),
+                    title = title,
+                    imageUrl = media.obj("coverImage")?.string("large") ?: "",
+                    description = media.string("description").ifBlank { null },
+                    format = media.string("format"),
+                    publishingStatus = media.string("status"),
+                    startDateFuzzy = runCatching {
+                        java.time.LocalDate.of(date.int("year"), date.int("month", 1), date.int("day", 1))
+                            .atStartOfDay().toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
+                    }.getOrDefault(0L),
+                    totalEpisodes = media.long("episodes"),
+                    averageScore = media.int("averageScore", -1),
+                    studios = eu.kanade.tachiyomi.data.track.anilist.dto.ALStudios(studios),
+                )
+            }
+    }
+
+    suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
+        val data = executeDiscoverQuery(
+            """
+            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
+              Media(id: \$id, type: \$type) {
+                id title { userPreferred romaji native } coverImage { large } bannerImage
+                format episodes duration status season seasonYear meanScore popularity description
+                genres tags { name } trailer { site id }
+              }
+            }
+            """.trimIndent(),
+            buildJsonObject {
+                put("id", mediaId.toInt())
+                put("type", if (isAnime) "ANIME" else "MANGA")
+            },
+        )
+        val media = data.obj("Media") ?: throw IllegalStateException("AniList media not found")
+        val title = media.obj("title") ?: JsonObject(emptyMap())
+        val trailer = media.obj("trailer")
+        DailyALMediaDetails(
+            id = media.long("id"),
+            title = title.string("userPreferred", title.string("romaji", "Unknown")),
+            romajiTitle = title.string("romaji").ifBlank { null },
+            nativeTitle = title.string("native").ifBlank { null },
+            coverUrl = media.obj("coverImage")?.string("large")?.ifBlank { null },
+            bannerUrl = media.string("bannerImage").ifBlank { null },
+            format = media.string("format").ifBlank { null },
+            episodes = media.int("episodes").takeIf { it > 0 },
+            duration = media.int("duration").takeIf { it > 0 },
+            status = media.string("status").ifBlank { null },
+            season = media.string("season").ifBlank { null },
+            seasonYear = media.int("seasonYear").takeIf { it > 0 },
+            meanScore = media.int("meanScore").takeIf { it > 0 },
+            popularity = media.int("popularity").takeIf { it > 0 },
+            synopsis = media.string("description").ifBlank { null },
+            genres = media.array("genres").mapNotNull { it.jsonPrimitive.contentOrNull },
+            tags = media.array("tags").mapNotNull { it.jsonObjectOrNull()?.string("name")?.ifBlank { null } },
+            trailerUrl = when (trailer?.string("site")) {
+                "youtube" -> "https://www.youtube.com/watch?v=\${trailer.string("id")}"
+                else -> trailer?.string("id")?.ifBlank { null }
+            },
+        )
+    }
+
+    private fun kotlinx.serialization.json.JsonElement.jsonObjectOrNull(): JsonObject? =
+        runCatching { jsonObject }.getOrNull()
+
 
     private fun createFuzzyDate(dateValue: Long): FuzzyDateInput {
         // all absent/null

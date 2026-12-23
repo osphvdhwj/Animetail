@@ -56,30 +56,26 @@ jobs:
       - name: Build release APK
         env:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
-        run: ./gradlew --max-workers=2 assembleRelease -Penable-updater --build-cache
+        run: ./gradlew --max-workers=2 assembleStandardRelease -Penable-updater --build-cache
 
-      - name: Prepare APK artifact
+      - name: Prepare test APK
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p release_apk
-          for variant in standard custom; do
-            APK_PATH="$(find "app/build/outputs/apk/$variant/release" -type f -name '*.apk' -print -quit)"
-            if [[ -z "$APK_PATH" ]]; then
-              echo "::error::No $variant release APK was produced"
-              find app/build/outputs -maxdepth 6 -type f -print || true
-              exit 1
-            fi
-            cp "$APK_PATH" "release_apk/Aniyomi-Plus-arm64-v8a-$variant.apk"
-            echo "Prepared $variant APK: $APK_PATH"
-          done
-          sha256sum release_apk/*.apk > release_apk/SHA256SUMS.txt
+          APK_PATH="$(find app/build/outputs/apk/standard/release -type f -name '*.apk' -print -quit)"
+          if [[ -z "$APK_PATH" ]]; then
+            echo "::error::No standard arm64 release APK was produced"
+            find app/build/outputs -maxdepth 6 -type f -print || true
+            exit 1
+          fi
+          cp "$APK_PATH" "release_apk/Aniyomi-Plus-arm64-v8a-test.apk"
           ls -lh release_apk/
 
       - name: Upload installable test APK
         uses: actions/upload-artifact@v4
         with:
           name: Aniyomi-Plus-arm64-v8a-test-${{ github.sha }}
-          path: release_apk/*
+          path: release_apk/Aniyomi-Plus-arm64-v8a-test.apk
           if-no-files-found: error
           retention-days: 30

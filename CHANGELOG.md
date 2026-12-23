@@ -103,6 +103,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+- Download queue: restore the transfer/active state contract shared by the anime downloader and queue UI, and add the missing per-source concurrency preference consumed by the manga downloader.
 
 ### Fixed
 - Tracker screen model now uses the AndroidX ViewModel coroutine scope and current AniList user score-format field; restored missing tracker ID constants and AniList Discover DTO definitions. Added authenticated AniList GraphQL operations for profile stats, user lists, activity, catalogue filters, media details, progress updates, and list-entry deletion.

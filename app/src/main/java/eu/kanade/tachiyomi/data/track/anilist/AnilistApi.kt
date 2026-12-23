@@ -608,7 +608,7 @@ class AnilistApi(
             val type = if (isManga) "MANGA" else "ANIME"
             val data = executeDiscoverQuery(
                 """
-                query UserMediaList(${'
+                query UserMediaList(${'$'}userId: Int!, ${'$'}type: MediaType!, ${'$'}status: MediaListStatus) {
                   Page(perPage: 50) {
                     mediaList(userId: ${'$'}userId, type: ${'$'}type, status: ${'$'}status, sort: UPDATED_TIME_DESC) {
                       id status score progress private

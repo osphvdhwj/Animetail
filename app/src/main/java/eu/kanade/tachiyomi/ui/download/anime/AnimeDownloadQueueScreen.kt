@@ -1,8 +1,4 @@
-﻿package eu.kanade.tachiyomi.ui.download.anime
-
-import androidx.compose.material.icons.outlined.Download
-
-import androidx.compose.ui.unit.dp
+package eu.kanade.tachiyomi.ui.download.anime
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -22,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,64 +39,21 @@ fun AnimeDownloadQueueScreen(
     downloadList: List<DownloadQueueSection>,
     nestedScrollConnection: NestedScrollConnection,
 ) {
-    Scaffold(containerColor = Color.Transparent) {
-        if (downloadList.isEmpty()) {
-            androidx.compose.foundation.layout.Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(contentPadding)
-                    .padding(horizontal = 16.dp, vertical = 24.dp),
-                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-                verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
-            ) {
-                androidx.compose.material3.Icon(
-                    imageVector = androidx.compose.material.icons.Icons.Outlined.Download,
-                    contentDescription = null,
-                    tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 12.dp),
-                )
-                androidx.compose.material3.Text(
-                    text = "No downloads",
-                    style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
-                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            return@Scaffold
-        }
-
-        val density = LocalDensity.current
-        val layoutDirection = LocalLayoutDirection.current
-        val left = with(density) { contentPadding.calculateLeftPadding(layoutDirection).toPx().roundToInt() }
-        val top = with(density) { contentPadding.calculateTopPadding().toPx().roundToInt() }
-        val right = with(density) { contentPadding.calculateRightPadding(layoutDirection).toPx().roundToInt() }
-        val bottom = with(density) { contentPadding.calculateBottomPadding().toPx().roundToInt() }
-
-        Box(modifier = Modifier.nestedScroll(nestedScrollConnection)) {
-            AndroidView(
-                modifier = Modifier.fillMaxWidth(),
-                factory = { context ->
-                    viewModel.controllerBinding = DownloadListBinding.inflate(
-                        LayoutInflater.from(context),
-                    )
-                    viewModel.adapter = AnimeDownloadAdapter(viewModel.listener)
-                    viewModel.controllerBinding.root.adapter = viewModel.adapter
-                    viewModel.adapter?.isHandleDragEnabled = true
-                    viewModel.controllerBinding.root.layoutManager = LinearLayoutManager(
-                        context,
-                    )
-
-                    ViewCompat.setNestedScrollingEnabled(viewModel.controllerBinding.root, true)
-
-                    scope.launchUI {
-                        viewModel.getDownloadStatusFlow()
-                            .collect(viewModel::onStatusChange)
-                    }
-                    scope.launchUI {
-                        viewModel.getDownloadProgressFlow()
-                            .collect(viewModel::onUpdateDownloadedPages)
-                    }
-
-                    viewModel.controllerBinding.root
+    if (downloadList.isEmpty()) {
+        EmptyScreen(
+            stringRes = MR.strings.information_no_downloads,
+            modifier = Modifier.padding(contentPadding),
+        )
+    } else {
+        val queueProgress by viewModel.queueProgress.collectAsStateWithLifecycle()
+        Column {
+            queueProgress.summary?.let { AnimeDownloadQueueSummaryCard(it) }
+            DownloadQueueList(
+                sections = downloadList,
+                lazyListState = rememberLazyListState(),
+                contentPadding = contentPadding,
+                onReorder = { entries ->
+                    viewModel.reorder(entries.map { (it as DownloadQueueEntry.Anime).download })
                 },
                 onMove = { entry, toTop -> viewModel.move((entry as DownloadQueueEntry.Anime).download, toTop) },
                 onMoveSeries = { entry, toTop ->

@@ -279,7 +279,7 @@ fun FeedAddDialog(
                             supportsLatest = option.source.supportsLatest,
                             isStub = false,
                         )
-                        AnimeSourceIcon(source = source)
+                        AnimeSourceIcon(source = source, preferences = sourcePreferences)
                         Spacer(modifier = Modifier.width(DS.Spacing.xs))
                         Text(text = option.source.getNameForAnimeInfo())
                     }
@@ -291,7 +291,7 @@ fun FeedAddDialog(
                             supportsLatest = option.source.supportsLatest,
                             isStub = false,
                         )
-                        MangaSourceIcon(source = source)
+                        MangaSourceIcon(source = source, preferences = sourcePreferences)
                         Spacer(modifier = Modifier.width(DS.Spacing.xs))
                         Text(text = option.source.getNameForMangaInfo())
                     }

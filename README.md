@@ -1,6 +1,6 @@
-# Animetail
+# Aniyomi Plus
 
-Animetail is an open-source Android app for discovering, organizing, reading, and watching anime and manga. It combines source-based browsing, a local library, a built-in media player and reader, discovery tools, and integrations with supported tracking services.
+Aniyomi Plus is an open-source Android app for discovering, organizing, reading, and watching anime and manga. It combines source-based browsing, a local library, a built-in media player and reader, discovery tools, and integrations with supported tracking services.
 
 > **Status: pre-release / beta preparation.** The project is under active development. Features and provider integrations may be incomplete, change between builds, or behave differently depending on the source or service. Do not treat beta builds as stable releases.
 
@@ -14,7 +14,7 @@ Animetail is an open-source Android app for discovering, organizing, reading, an
 
 </div>
 
-## What Animetail offers
+## What Aniyomi Plus offers
 
 - **Anime and manga library** — organize titles and keep track of your local reading and watching progress.
 - **Source-based browsing** — browse and search content through supported extensions/sources. Availability and reliability depend on each third-party source.
@@ -76,7 +76,7 @@ See [BETA_TESTING.md](BETA_TESTING.md) for the one-time signing-secret setup and
 
 ## Architecture and AI-assisted development
 
-Animetail is being organized around a shared, extensible architecture so future contributors and AI coding agents can implement app-wide changes without creating isolated, inconsistent implementations.
+Aniyomi Plus uses the shared Animetail design language and is being organized around a shared, extensible architecture so future contributors and AI coding agents can implement app-wide changes without creating isolated, inconsistent implementations.
 
 Before changing code, read the repository-level [`AGENTS.md`](AGENTS.md) and the relevant guides:
 
@@ -103,8 +103,8 @@ These guides describe the target conventions and current known foundations. They
 
 ## Third-party content and services
 
-Animetail is a client application. Sources, extensions, metadata services, tracking providers, and media servers may be operated by third parties and are not necessarily affiliated with or maintained by this project. Their availability, terms, content, and privacy practices are controlled by their respective operators. Users are responsible for complying with applicable laws and the terms of services they use.
+Aniyomi Plus is a client application. Sources, extensions, metadata services, tracking providers, and media servers may be operated by third parties and are not necessarily affiliated with or maintained by this project. Their availability, terms, content, and privacy practices are controlled by their respective operators. Users are responsible for complying with applicable laws and the terms of services they use.
 
 ## License
 
-Animetail is distributed under the [Apache License 2.0](LICENSE), unless otherwise noted for individual components or bundled third-party assets. See the relevant component notices and licenses for details.
+Aniyomi Plus is distributed under the [Apache License 2.0](LICENSE), unless otherwise noted for individual components or bundled third-party assets. See the relevant component notices and licenses for details.

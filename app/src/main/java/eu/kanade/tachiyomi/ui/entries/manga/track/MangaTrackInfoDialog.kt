@@ -108,9 +108,7 @@ import kotlin.time.Instant
 import tachiyomi.domain.track.manga.model.MangaTrack as DbMangaTrack
 
 /**
- * Modal dialog / bottom sheet surface for MangaTrackInfoDialog.
- *
- * Encapsulates modal options, user selections, and dismissible lifecycle state.
+ * Navigation screen wrapper for the manga tracker details surface.
  */
 data class MangaTrackInfoDialogHomeScreen(
     private val mangaId: Long,
@@ -119,9 +117,13 @@ data class MangaTrackInfoDialogHomeScreen(
 ) : Screen() {
     @Composable
     override fun Content() {
-        val navigator = LocalNavigator.currentOrThrow
-        val context = LocalContext.current
-        val viewModel = assistedMetroViewModel<Model, Model.Factory> { create(mangaId = mangaId, sourceId = sourceId) }
+        TrackInfoDialogHomeScreen(
+            mangaId = mangaId,
+            mangaTitle = mangaTitle,
+            sourceId = sourceId,
+        )
+    }
+}
 
 @Composable
 private fun TrackInfoDialogHomeScreen(
@@ -572,18 +574,20 @@ private fun TrackDateSelectorScreen(
             override fun isSelectableDate(utcTimeMillis: Long): Boolean {
                 val targetDate = Instant.fromEpochMilliseconds(utcTimeMillis).toLocalDateTime(TimeZone.UTC)
 
-                val result = withIOContext {
-                    try {
-                        val results = eu.kanade.tachiyomi.rust.RustCoreEngine.dedupeAndRankRemoteResults(
-                            query = query,
-                            items = tracker.mangaService.searchManga(query),
-                            remoteIdSelector = { it.remote_id },
-                            titleSelector = { it.title },
-                        )
-                        Result.success(results)
-                    } catch (e: Throwable) {
-                        Result.failure(e)
+                if (targetDate > Clock.System.now().toLocalDateTime(TimeZone.UTC)) return false
+
+                return when {
+                    start && track.finishDate > 0 -> {
+                        val finishDate = Instant.fromEpochMilliseconds(track.finishDate).toLocalDateTime(TimeZone.UTC)
+                        targetDate <= finishDate
                     }
+
+                    !start && track.startDate > 0 -> {
+                        val startDate = Instant.fromEpochMilliseconds(track.startDate).toLocalDateTime(TimeZone.UTC)
+                        startDate <= targetDate
+                    }
+
+                    else -> true
                 }
             }
 

@@ -31,6 +31,7 @@ androidx-viewPager = "1.1.0"
 androidx-webkit = "1.17.0"
 apollo = "5.2.0"
 apollo-adapters = "0.8.0"
+conscrypt = "2.9.0"
 androidx-window = "1.5.1"
 androidx-work = "2.11.2"
 archive = "1.1.6"
@@ -141,6 +142,7 @@ androidx-window = { module = "androidx.window:window", version.ref = "androidx-w
 androidx-work = { module = "androidx.work:work-runtime", version.ref = "androidx-work" }
 apollo = { module = "com.apollographql.apollo:apollo-runtime", version.ref = "apollo" }
 apollo-adapters = { module = "com.apollographql.adapters:apollo-adapters-core", version.ref = "apollo-adapters" }
+conscrypt = { module = "org.conscrypt:conscrypt-android", version.ref = "conscrypt" }
 archive = { module = "me.zhanghai.android.libarchive:library", version.ref = "archive" }
 cast-play-services = { module = "com.google.android.gms:play-services-cast-framework", version = "22.0.0" }
 commons-net = { module = "commons-net:commons-net", version.ref = "commons-net" }
@@ -222,6 +224,7 @@ sqldelight-coroutines = { module = "app.cash.sqldelight:coroutines-extensions", 
 sqldelight-sqliteDialect338 = { module = "app.cash.sqldelight:sqlite-3-38-dialect", version.ref = "sqldelight" }
 stringSimilarity = { module = "com.aallam.similarity:string-similarity-kotlin", version.ref = "stringSimilarity" }
 smbj = { module = "com.hierynomus:smbj", version.ref = "smbj" }
+torrentserver = { module = "com.github.Diegopyl1209:torrentserver-aniyomi", version = "c18f58e51b" }
 subsamplingScaleImageView = { module = "com.github.mihonapp:subsampling-scale-image-view", version.ref = "subsamplingScaleImageView" }
 swipe = { module = "me.saket.swipe:swipe", version.ref = "swipe" }
 tapmoc-gradle = { module = "com.gradleup.tapmoc:tapmoc-gradle-plugin", version.ref = "tapmoc" }

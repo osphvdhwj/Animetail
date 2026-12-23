@@ -1,4 +1,9 @@
 ## Unreleased
+- Tracker: fix duplicate TrackerManager provider declarations and initialize the Comick provider.
+- Support: remove Discord-only community links; keep the app free of Discord integrations.
+- Build compatibility: sync current navigation, settings, and resource definitions with Animetail; retain Aniyomi Plus-only Network Stream, Tracker, and local media strings.
+- Build: restore malformed core screens from the exact imported Animetail source snapshot, strip Discord-only hooks, and repair the custom Kitsu, tracker-dialog, network-stream, and player-button syntax.
+- Reader: use the shared `AppAlertDialog` wrapper so reader help and loading dialogs follow the app's in-window overlay implementation when a host is available.
 - Build: restore ReaderActivity from the matching Animetail source, remove malformed duplicated Compose declarations, and retain the in-window AlertDialog wrapper without reintroducing Discord.
 - Build: update Metro to 1.6.1 for the latest Kotlin compiler-plugin fixes and remove a duplicate Kitsu API client declaration that blocked clean compilation.
 - Build: repair the reader app-bar Compose block and restore the draggable-card foreground color resource required by download layouts.

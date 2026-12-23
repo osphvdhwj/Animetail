@@ -3,13 +3,10 @@ package mihon.core.navigation
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import eu.kanade.presentation.entries.anime.EpisodeOptionsDialogScreen
-import eu.kanade.presentation.more.settings.screen.DiscordAccountsScreen
 import eu.kanade.presentation.more.settings.screen.SettingsAdvancedScreen
 import eu.kanade.presentation.more.settings.screen.SettingsAppearanceScreen
 import eu.kanade.presentation.more.settings.screen.SettingsBrowseScreen
-import eu.kanade.presentation.more.settings.screen.SettingsConnectionsScreen
 import eu.kanade.presentation.more.settings.screen.SettingsDataScreen
-import eu.kanade.presentation.more.settings.screen.SettingsDiscordScreen
 import eu.kanade.presentation.more.settings.screen.SettingsDownloadScreen
 import eu.kanade.presentation.more.settings.screen.SettingsLibraryScreen
 import eu.kanade.presentation.more.settings.screen.SettingsMainScreen
@@ -368,9 +365,6 @@ fun EntryProviderScope<NavKey>.appEntries() {
     entry<SyncTriggerOptionsRoute> {
         SyncTriggerOptionsScreen()
     }
-    entry<SettingsDiscordAccountsRoute> {
-        DiscordAccountsScreen()
-    }
     entry<PlayerSettingsCustomButtonRoute> {
         PlayerSettingsCustomButtonScreen()
     }
@@ -389,12 +383,6 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
     entry<SettingsBrowseScreen> {
         SettingsBrowseScreen.Content()
-    }
-    entry<SettingsConnectionsScreen> {
-        SettingsConnectionsScreen.Content()
-    }
-    entry<SettingsDiscordScreen> {
-        SettingsDiscordScreen.Content()
     }
     entry<SettingsDataScreen> {
         SettingsDataScreen.Content()

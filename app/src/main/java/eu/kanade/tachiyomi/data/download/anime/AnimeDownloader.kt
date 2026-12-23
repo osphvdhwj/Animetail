@@ -344,26 +344,26 @@ class AnimeDownloader(
                 DownloadSelection(queue, holds, slots, sameSource)
             }.transformLatest { (queue, holds, slots, sameSource) ->
                 while (true) {
-                    val sourceIds = LongArray(queue.size) { queue[it].source.id }
-                    val statuses = IntArray(queue.size) { queue[it].status.value }
-                    val activeIndices = eu.kanade.tachiyomi.rust.RustCoreEngine.selectActiveDownloadIndices(
-                        sourceIds = sourceIds,
-                        statuses = statuses,
-                        maxActiveStatus = AnimeDownload.State.DOWNLOADING.value,
-                        maxSources = 3,
-                        maxPerSource = preferences.numberOfDownloads.get(),
+                    val activeDownloads = selectConcurrentDownloads(
+                        queue = queue,
+                        slots = slots,
+                        anySource = sameSource,
+                        // Ignore completed downloads and leave held ones queued
+                        isRunnable = {
+                            it.status.value <= AnimeDownload.State.DOWNLOADING.value && holds.of(it.automatic) == null
+                        },
+                        source = { it.source },
                     )
-                    val activeDownloads = activeIndices.map { queue[it] }
                     emit(activeDownloads)
 
                     if (activeDownloads.isEmpty()) break
 
-                    // Suspend until any active download completes (DOWNLOADED) or fails (ERROR)
-                    val activeDownloadsTerminalFlow =
+                    // Suspend until a download enters the ERROR state
+                    val activeDownloadsErroredFlow =
                         combine(activeDownloads.map(AnimeDownload::statusFlow)) { states ->
-                            states.any { it == AnimeDownload.State.ERROR || it == AnimeDownload.State.DOWNLOADED }
+                            states.contains(AnimeDownload.State.ERROR)
                         }.filter { it }
-                    activeDownloadsTerminalFlow.first()
+                    activeDownloadsErroredFlow.first()
                 }
 
                 synchronized(retryLock) {
@@ -401,15 +401,26 @@ class AnimeDownloader(
     private fun CoroutineScope.launchDownloadJob(download: AnimeDownload) = launchIO {
         // This try-catch manages the job cancellation
         try {
-            for (attempt in 0..preferences.downloadRetryCount.get()) {
-                downloadEpisode(download)
-                if (download.status != AnimeDownload.State.ERROR || attempt == preferences.downloadRetryCount.get()) break
-                download.status = AnimeDownload.State.QUEUE
-                delay(750)
+            // A cancelled job (paused, moved down the queue) can still be stopping FFmpeg or saving
+            // its video when the episode starts again; the new job waits for it instead of sharing
+            // the episode's files with it.
+            episodeLocks.computeIfAbsent(download.episode.id) { Mutex() }.withLock {
+                // Set under the lock, so a cancelled job that is still ending can't clear it
+                download.active = true
+                try {
+                    downloadEpisode(download)
+                } finally {
+                    // Also when cancelled (paused, reordered): the next run reports from the start
+                    download.active = false
+                    download.transfer = null
+                }
             }
-            // Keep successful downloads in queue for UI visibility, and stop service when queue drains.
-            if (areAllAnimeDownloadsFinished()) {
-                stop()
+
+            // Remove successful download from queue
+            if (download.status == AnimeDownload.State.DOWNLOADED) {
+                if (download.automatic) synchronized(automaticDownloaded) { automaticDownloaded += download }
+                removeFromQueue(download)
+                OpeningEndingDetectionJob.onEpisodeDownloaded(context, download.anime.id)
             }
         } catch (e: Throwable) {
             if (e is CancellationException) throw e
@@ -990,17 +1001,11 @@ class AnimeDownloader(
                 val probeCommand = "${SourceProbe.FFPROBE_ARGS} $inputOptions \"${relay.relayUrl(video.videoUrl)}\""
                 runFFprobe(FFmpegKitConfig.parseArguments(probeCommand))
             }
-
-            if (s.bitrate > 0) {
-                val speedKbps = s.bitrate / 8.0 / 1000.0
-                download.speed = if (speedKbps > 1000) {
-                    String.format(java.util.Locale.US, "%.2f MB/s", speedKbps / 1000.0)
-                } else {
-                    String.format(java.util.Locale.US, "%.0f KB/s", speedKbps)
-                }
-            } else {
-                download.speed = ""
-            }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            logcat(LogPriority.WARN) { "${download.episode.name}: ffprobe failed: ${e.message}" }
+            // The probe runs quietly, so it has no reason to give
+            throw FFmpegFailedException(context.stringResource(TLMR.strings.download_video_unreadable))
         }
         val probe = SourceProbe.parse(probeOutput)
         duration = probe.durationSeconds?.toLong() ?: 0L
@@ -1128,14 +1133,8 @@ class AnimeDownloader(
     ): Array<String> {
         // Subtitle tracks aren't probed
         fun formatInputs(tracks: List<Track>) = tracks.joinToString(" ", postfix = " ") {
-            buildList {
-                if (it.url.startsWith("http")) {
-                    add(headerOptions)
-                    add("-reconnect 1 -reconnect_at_eof 1 -reconnect_streamed 1 -reconnect_delay_max 5")
-                }
-                add("-i")
-                add("\"${it.url}\"")
-            }.joinToString(" ")
+            val isHls = it.url in hlsAudioUrls || ".m3u8" in it.url
+            "${HlsSegmentNames.inputOptions(isHls)} -i \"${relay.relayUrl(it.url)}\"".trimStart()
         }
 
         fun formatMaps(tracks: List<Track>, type: String, offset: Int = 0) = tracks.indices.joinToString(" ") {
@@ -1162,11 +1161,6 @@ class AnimeDownloader(
         }
 
         val videoInput = buildList {
-            if (video.videoUrl.startsWith("http")) {
-                add("-reconnect 1 -reconnect_at_eof 1 -reconnect_streamed 1 -reconnect_delay_max 2")
-                add(headerOptions)
-                add("-reconnect 1 -reconnect_at_eof 1 -reconnect_streamed 1 -reconnect_delay_max 5")
-            }
             add(sourceStreamOptions)
             add(HlsSegmentNames.inputOptions(probe.isHls))
             add("-i")
@@ -1307,10 +1301,7 @@ class AnimeDownloader(
                             data = video.videoUrl.toUri()
 
                             putExtra("extra_filename", "$filename.mkv")
-                            putExtra("extra_path", tmpDir.filePath!!.substringBeforeLast("_"))
-                            putExtra("download_path", tmpDir.filePath!!.substringBeforeLast("_"))
                             putExtra("extra_headers", bundle)
-                            putExtra("force_editor", true)
                         }
                     }
 
@@ -1342,6 +1333,11 @@ class AnimeDownloader(
                         tmpDir.delete()
                         queueState.value.find { anime -> anime.video == video }?.let { download ->
                             download.status = AnimeDownload.State.DOWNLOADED
+                            // Delete successful downloads from queue
+                            if (download.status == AnimeDownload.State.DOWNLOADED) {
+                                // Remove downloaded episode from queue
+                                removeFromQueue(download)
+                            }
                             if (areAllAnimeDownloadsFinished()) {
                                 stop()
                             }
@@ -1477,14 +1473,11 @@ class AnimeDownloader(
         }
     }
 
-    fun clearCompletedDownloads() {
-        removeFromQueueIf { it.status == AnimeDownload.State.DOWNLOADED }
-    }
-
-    fun clearErrorDownloads() {
-        removeFromQueueIf { it.status == AnimeDownload.State.ERROR }
-    }
-
+    /**
+     * Replaces the queue with [downloads], e.g. reordered or with some removed. The downloader isn't
+     * paused: the selection of active downloads follows the queue, so only the downloads that leave
+     * it or lose their slot to a download moved ahead of them are stopped, and the others keep going.
+     */
     fun updateQueue(downloads: List<AnimeDownload>) {
         if (queueState.value == downloads) return
 

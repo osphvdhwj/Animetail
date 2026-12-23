@@ -10,12 +10,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.vectorResource
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.R
-import eu.kanade.tachiyomi.ui.browse.BrowseTab
-import eu.kanade.tachiyomi.ui.history.HistoriesTab
-import eu.kanade.tachiyomi.ui.library.LibraryTab
-import eu.kanade.tachiyomi.ui.more.MoreTab
-import eu.kanade.tachiyomi.ui.updates.UpdatesTab
-import eu.kanade.tachiyomi.ui.discover.TrackingTab
+import eu.kanade.tachiyomi.ui.home.TopLevelRoute
+import mihon.app.di.appGraph
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.util.collectAsState
 
@@ -26,10 +22,10 @@ enum class NavStyle(
     val titleRes: StringResource,
     val moreTab: TopLevelRoute,
 ) {
-    MOVE_MANGA_TO_MORE(titleRes = AYMR.strings.pref_bottom_nav_no_manga, moreTab = LibraryTab),
-    MOVE_UPDATES_TO_MORE(titleRes = AYMR.strings.pref_bottom_nav_no_updates, moreTab = UpdatesTab),
-    MOVE_HISTORY_TO_MORE(titleRes = AYMR.strings.pref_bottom_nav_no_history, moreTab = HistoriesTab),
-    MOVE_BROWSE_TO_MORE(titleRes = AYMR.strings.pref_bottom_nav_no_browse, moreTab = BrowseTab),
+    MOVE_MANGA_TO_MORE(titleRes = AYMR.strings.pref_bottom_nav_no_manga, moreTab = TopLevelRoute.MangaLibrary),
+    MOVE_UPDATES_TO_MORE(titleRes = AYMR.strings.pref_bottom_nav_no_updates, moreTab = TopLevelRoute.Updates),
+    MOVE_HISTORY_TO_MORE(titleRes = AYMR.strings.pref_bottom_nav_no_history, moreTab = TopLevelRoute.History),
+    MOVE_BROWSE_TO_MORE(titleRes = AYMR.strings.pref_bottom_nav_no_browse, moreTab = TopLevelRoute.Browse),
     ;
 
     val moreIcon: ImageVector
@@ -44,14 +40,13 @@ enum class NavStyle(
     val tabs: List<TopLevelRoute>
         get() {
             return mutableListOf(
-                eu.kanade.tachiyomi.ui.home.HomeTab,
-                LibraryTab,
-                UpdatesTab,
-                HistoriesTab,
-                TrackingTab,
-                BrowseTab,
-                MoreTab,
+                TopLevelRoute.Home,
+                TopLevelRoute.AnimeLibrary,
+                TopLevelRoute.MangaLibrary,
+                TopLevelRoute.Updates,
+                TopLevelRoute.History,
+                TopLevelRoute.Browse,
+                TopLevelRoute.More,
             ).apply { remove(this@NavStyle.moreTab) }
         }
 }
-

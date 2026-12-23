@@ -1,0 +1,36 @@
+name: Clean up consolidated branches
+
+on:
+  pull_request:
+    types:
+      - closed
+    branches:
+      - master
+
+permissions:
+  contents: write
+
+jobs:
+  delete-obsolete-branches:
+    if: github.event.pull_request.merged == true && github.event.pull_request.number == 20
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete consolidated non-master branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for branch in \
+            integration/animetail-preview-r10106 \
+            migration/anime-manga-detail-ui \
+            ci/verify-master-build
+          do
+            encoded_branch="${branch//\//%2F}"
+            if gh api --silent --method DELETE "repos/${GITHUB_REPOSITORY}/git/refs/heads/${encoded_branch}"; then
+              echo "Deleted branch: ${branch}"
+            else
+              echo "::warning::Branch could not be deleted (it may already be absent): ${branch}"
+            fi
+          done

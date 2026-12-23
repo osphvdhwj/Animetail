@@ -28,7 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import eu.kanade.presentation.components.AlertDialog
+import eu.kanade.presentation.components.AppAlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -677,7 +677,7 @@ class ReaderActivity : BaseActivity() {
 
         val onDismissRequest = viewModel::closeDialog
         if (state.isLoadingAdjacentChapter) {
-            AlertDialog(
+            AppAlertDialog(
                 onDismissRequest = {},
                 confirmButton = {},
                 text = {
@@ -738,7 +738,7 @@ class ReaderActivity : BaseActivity() {
             }
 
             // SY -->
-            ReaderViewModel.Dialog.AutoScrollHelp -> AlertDialog(
+            ReaderViewModel.Dialog.AutoScrollHelp -> AppAlertDialog(
                 onDismissRequest = onDismissRequest,
                 confirmButton = {
                     TextButton(onClick = onDismissRequest) {
@@ -749,7 +749,7 @@ class ReaderActivity : BaseActivity() {
                 text = { Text(text = stringResource(TLMR.strings.eh_autoscroll_help_message)) },
             )
 
-            ReaderViewModel.Dialog.BoostPageHelp -> AlertDialog(
+            ReaderViewModel.Dialog.BoostPageHelp -> AppAlertDialog(
                 onDismissRequest = onDismissRequest,
                 confirmButton = {
                     TextButton(onClick = onDismissRequest) {
@@ -760,7 +760,7 @@ class ReaderActivity : BaseActivity() {
                 text = { Text(text = stringResource(TLMR.strings.eh_boost_page_help_message)) },
             )
 
-            ReaderViewModel.Dialog.RetryAllHelp -> AlertDialog(
+            ReaderViewModel.Dialog.RetryAllHelp -> AppAlertDialog(
                 onDismissRequest = onDismissRequest,
                 confirmButton = {
                     TextButton(onClick = onDismissRequest) {

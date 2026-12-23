@@ -1,6 +1,7 @@
 package eu.kanade.presentation.player.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,12 +33,14 @@ fun HosterPriorityList(
     onDisabledChange: (Set<String>) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
+    supportingText: Map<String, String> = emptyMap(),
 ) {
     // Items are not keyed: with keys the list scrolls along with a row moved to the top.
     LazyColumn(modifier = modifier, contentPadding = contentPadding) {
         itemsIndexed(order) { index, name ->
             HosterPriorityRow(
                 name = name,
+                supportingText = supportingText[name.lowercase()],
                 enabled = name !in disabled,
                 canMoveUp = index > 0,
                 canMoveDown = index < order.lastIndex,
@@ -52,6 +55,7 @@ fun HosterPriorityList(
 @Composable
 private fun HosterPriorityRow(
     name: String,
+    supportingText: String?,
     enabled: Boolean,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
@@ -65,14 +69,24 @@ private fun HosterPriorityRow(
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
     ) {
         Checkbox(checked = enabled, onCheckedChange = { onToggle() })
-        Text(
-            text = name,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = name,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            supportingText?.takeIf { it.isNotBlank() }?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
         IconButton(onClick = onMoveUp, enabled = canMoveUp) {
             Icon(Icons.Outlined.ArrowUpward, contentDescription = null)
         }

@@ -23,24 +23,7 @@ import kotlinx.coroutines.flow.combine
 
 @Inject
 @SingleIn(AppScope::class)
-class TrackerManager(
-    val myAnimeList: MyAnimeList,
-    val aniList: Anilist,
-    val kitsu: Kitsu,
-    val shikimori: Shikimori,
-    val bangumi: Bangumi,
-    val komga: Komga,
-    val mangaUpdates: MangaUpdates,
-    val kavita: Kavita,
-    val suwayomi: Suwayomi,
-    val simkl: Simkl,
-    val jellyfin: Jellyfin,
-    val tmdb: Tmdb,
-    val trakt: Trakt,
-    val hikka: Hikka,
-    val mangaBaka: MangaBaka,
-    val comick: Comick,
-) {
+class TrackerManager {
 
     companion object {
         const val MYANIMELIST = 1L
@@ -71,6 +54,7 @@ class TrackerManager(
     val trakt = Trakt(TRAKT)
     val hikka = Hikka(10L)
     val mangaBaka = MangaBaka(MANGABAKA)
+    val comick = Comick(COMICK)
 
     val trackers = listOf(
         myAnimeList, aniList, kitsu, shikimori, bangumi,

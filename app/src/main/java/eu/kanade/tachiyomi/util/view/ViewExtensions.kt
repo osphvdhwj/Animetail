@@ -26,8 +26,9 @@ import androidx.core.view.inputmethod.EditorInfoCompat
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.theme.TachiyomiTheme
-import tachiyomi.presentation.core.components.InWindowOverlayRoot
-import eu.kanade.tachiyomi.R
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import mihon.app.di.appGraph
 
 inline fun ComponentActivity.setComposeContent(
@@ -36,14 +37,12 @@ inline fun ComponentActivity.setComposeContent(
 ) {
     setContent(parent) {
         TachiyomiTheme {
-            InWindowOverlayRoot {
-                CompositionLocalProvider(
-                    LocalTextStyle provides MaterialTheme.typography.bodySmall,
-                    LocalContentColor provides MaterialTheme.colorScheme.onBackground,
-                    LocalMetroViewModelFactory provides appGraph.viewModelFactory,
-                ) {
-                    content()
-                }
+            CompositionLocalProvider(
+                LocalTextStyle provides MaterialTheme.typography.bodySmall,
+                LocalContentColor provides MaterialTheme.colorScheme.onBackground,
+                LocalMetroViewModelFactory provides appGraph.viewModelFactory,
+            ) {
+                content()
             }
         }
     }
@@ -61,25 +60,6 @@ fun ComposeView.setComposeContent(
                 LocalMetroViewModelFactory provides context.appGraph.viewModelFactory,
             ) {
                 content()
-            }
-        }
-    }
-}
-
-fun ComposeView.setComposeContentWithOverlayHost(
-    content: @Composable () -> Unit,
-) {
-    setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-    setContent {
-        TachiyomiTheme {
-            InWindowOverlayRoot {
-                CompositionLocalProvider(
-                    LocalTextStyle provides MaterialTheme.typography.bodySmall,
-                    LocalContentColor provides MaterialTheme.colorScheme.onBackground,
-                    LocalMetroViewModelFactory provides context.appGraph.viewModelFactory,
-                ) {
-                    content()
-                }
             }
         }
     }

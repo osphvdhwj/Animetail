@@ -11,7 +11,6 @@ import dev.zacsweers.metro.Provides
 import dev.zacsweers.metrox.viewmodel.MetroViewModelFactory
 import dev.zacsweers.metrox.viewmodel.ViewModelGraph
 import eu.kanade.domain.base.BasePreferences
-import eu.kanade.domain.connections.service.ConnectionsPreferences
 import eu.kanade.domain.entries.anime.interactor.GetAnimeAudioLanguage
 import eu.kanade.domain.entries.anime.interactor.SetAnimeAudioLanguage
 import eu.kanade.domain.entries.anime.interactor.SetAnimeViewerFlags
@@ -76,7 +75,6 @@ import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreJob
 import eu.kanade.tachiyomi.data.cache.AnimeBackgroundCache
 import eu.kanade.tachiyomi.data.cache.AnimeCoverCache
 import eu.kanade.tachiyomi.data.cache.MangaCoverCache
-import eu.kanade.tachiyomi.data.connections.ConnectionsManager
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadCache
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadJob
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
@@ -285,7 +283,6 @@ interface AppGraph : ViewModelGraph {
     val audioPreferences: AudioPreferences
     val subtitlePreferences: SubtitlePreferences
     val torrentPreferences: TorrentPreferences
-    val connectionsPreferences: ConnectionsPreferences
     val syncPreferences: SyncPreferences
     val networkPreferences: NetworkPreferences
     val libraryPreferences: LibraryPreferences
@@ -323,7 +320,6 @@ interface AppGraph : ViewModelGraph {
     val mangaSourceManager: MangaSourceManager
     val animeSourceManager: AnimeSourceManager
     val trackerManager: TrackerManager
-    val connectionsManager: ConnectionsManager
     val mangaExtensionManager: MangaExtensionManager
     val animeExtensionManager: AnimeExtensionManager
     val chapterCache: ChapterCache

@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.browse.anime.components.AnimeSourceIcon
 import eu.kanade.presentation.browse.components.GlobalSearchCardRow
@@ -250,6 +251,7 @@ fun FeedItem(
 @Composable
 fun FeedAddDialog(
     sources: ImmutableList<FeedSourceOption>,
+    preferences: SourcePreferences,
     onDismiss: () -> Unit,
     onClickAdd: (FeedSourceOption?) -> Unit,
 ) {
@@ -279,7 +281,7 @@ fun FeedAddDialog(
                         )
                         AnimeSourceIcon(source = source)
                         Spacer(modifier = Modifier.width(DS.Spacing.xs))
-                        Text(text = option.source.getNameForAnimeInfo())
+                        Text(text = option.source.getNameForAnimeInfo(preferences))
                     }
                     is FeedSourceOption.Manga -> {
                         val source = DomainMangaSource(
@@ -291,7 +293,7 @@ fun FeedAddDialog(
                         )
                         MangaSourceIcon(source = source)
                         Spacer(modifier = Modifier.width(DS.Spacing.xs))
-                        Text(text = option.source.getNameForMangaInfo())
+                        Text(text = option.source.getNameForMangaInfo(preferences))
                     }
                 }
             }

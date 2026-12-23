@@ -75,7 +75,7 @@ class SyncChaptersWithSource(
         val dbChaptersByUrl = dbChapters.associateBy { it.url }
 
         val newChapters = mutableListOf<Chapter>()
-        val updatedChapters = mutableListOf<Chapter>()
+        val updatedChapters = mutableListOf<ChapterRemoteUpdate>()
 
         // Used to not set upload date of older chapters
         // to a higher value than newer chapters

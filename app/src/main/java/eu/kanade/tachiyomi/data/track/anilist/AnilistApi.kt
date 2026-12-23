@@ -549,7 +549,7 @@ class AnilistApi(
             put("variables", variables)
         }
         val request = Request.Builder()
-            .url(API_URL)
+            .url("https://graphql.anilist.co")
             .post(payload.toString().toRequestBody("application/json".toMediaType()))
             .build()
         authClient.newCall(request).execute().use { response ->

@@ -183,6 +183,7 @@ fun feedTab(
                     is FeedScreenModel.Dialog.AddFeed -> {
                         FeedAddDialog(
                             sources = dialog.options,
+                            preferences = screenModel.sourcePreferences,
                             onDismiss = onDismissRequest,
                             onClickAdd = {
                                 if (it != null) {

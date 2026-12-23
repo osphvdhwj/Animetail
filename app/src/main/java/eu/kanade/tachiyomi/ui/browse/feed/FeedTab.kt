@@ -1,4 +1,4 @@
-﻿package eu.kanade.tachiyomi.ui.browse.feed
+package eu.kanade.tachiyomi.ui.browse.feed
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
@@ -15,9 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import cafe.adriel.voyager.core.stack.StackEvent
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
+import androidx.compose.ui.platform.LocalHapticFeedback
 import eu.kanade.presentation.browse.FeedAddDialog
 import eu.kanade.presentation.browse.FeedAddSearchDialog
 import eu.kanade.presentation.browse.FeedOrderScreen
@@ -27,10 +25,6 @@ import eu.kanade.presentation.browse.components.FeedSortAlphabeticallyDialog
 import eu.kanade.presentation.browse.components.SourceFeedDeleteDialog
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
-import eu.kanade.tachiyomi.ui.browse.anime.source.browse.BrowseAnimeSourceScreen
-import eu.kanade.tachiyomi.ui.browse.manga.source.browse.BrowseMangaSourceScreen
-import eu.kanade.tachiyomi.ui.entries.anime.AnimeScreen
-import eu.kanade.tachiyomi.ui.entries.manga.MangaScreen
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -40,7 +34,6 @@ import mihon.core.navigation.HomeRoute
 import mihon.core.navigation.LocalNavigator
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.domain.source.anime.interactor.GetRemoteAnime
-import tachiyomi.domain.source.manga.interactor.GetRemoteManga
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -50,7 +43,6 @@ fun feedTab(
     // KMK -->
     screenModel: FeedScreenModel,
     // KMK <--
-    isAnime: Boolean? = null,
 ): TabContent {
     val navigator = LocalNavigator.current
     val state by screenModel.state.collectAsState()
@@ -59,8 +51,12 @@ fun feedTab(
     val scope = rememberCoroutineScope()
     val showingFeedOrderScreen = rememberSaveable { mutableStateOf(false) }
 
+    val haptic = LocalHapticFeedback.current
+
     BackHandler(enabled = showingFeedOrderScreen.value) {
-        showingFeedOrderScreen.value = false
+        when {
+            showingFeedOrderScreen.value -> showingFeedOrderScreen.value = false
+        }
     }
     // KMK <--
 
@@ -76,16 +72,6 @@ fun feedTab(
                 screenModel.pushed = false
             }
         }
-    }
-
-    val filteredState = if (isAnime == null) {
-        state
-    } else {
-        state.copy(
-            items = state.items?.filter { item ->
-                if (isAnime) item.source != null else item.mangaSource != null
-            },
-        )
     }
 
     return TabContent(
@@ -112,7 +98,7 @@ fun feedTab(
                     title = stringResource(MR.strings.action_add),
                     icon = Icons.Outlined.Add,
                     onClick = {
-                        screenModel.openAddDialog(isAnime)
+                        screenModel.openAddDialog()
                     },
                 ),
                 // KMK -->
@@ -129,10 +115,10 @@ fun feedTab(
             Crossfade(
                 targetState = showingFeedOrderScreen.value,
                 label = "feed_order_crossfade",
-            ) { showingOrder ->
-                if (showingOrder) {
+            ) { showingFeedOrderScreen ->
+                if (showingFeedOrderScreen) {
                     FeedOrderScreen(
-                        state = filteredState,
+                        state = state,
                         onClickDelete = screenModel::openDeleteDialog,
                         onClickMoveUp = screenModel::moveUp,
                         onClickMoveDown = screenModel::moveDown,
@@ -140,7 +126,7 @@ fun feedTab(
                 } else {
                     // KMK <--
                     FeedScreen(
-                        state = filteredState,
+                        state = state,
                         contentPadding = contentPadding,
                         onClickSavedSearch = { savedSearch, source ->
                             screenModel.sourcePreferences.lastUsedSource.set(savedSearch.source)
@@ -172,56 +158,21 @@ fun feedTab(
                         onClickManga = {
                             // KMK -->
                             scope.launchIO {
-                                val anime = screenModel.networkToLocalAnime.getLocal(it)
+                                val manga = screenModel.networkToLocalAnime.getLocal(it)
                                 // KMK <--
-                                navigator.push(AnimeScreen(anime.id, true))
+                                navigator.push(AnimeRoute(manga.id, true))
                             }
                         },
                         // KMK -->
                         onLongClickManga = {
                             scope.launchIO {
-                                val anime = screenModel.networkToLocalAnime.getLocal(it)
-                                navigator.push(AnimeScreen(anime.id, true))
+                                val manga = screenModel.networkToLocalAnime.getLocal(it)
+                                navigator.push(AnimeRoute(manga.id, true))
                             }
                         },
                         // KMK <--
                         onRefresh = screenModel::init,
                         getAnimeState = { anime -> screenModel.getManga(initialanime = anime) },
-                        onClickSavedMangaSearch = { savedSearch, source ->
-                            screenModel.sourcePreferences.lastUsedSource.set(savedSearch.source)
-                            navigator.push(
-                                BrowseMangaSourceScreen(
-                                    source.id,
-                                    listingQuery = null,
-                                ),
-                            )
-                        },
-                        onClickMangaSource = { source ->
-                            screenModel.sourcePreferences.lastUsedSource.set(source.id)
-                            navigator.push(
-                                BrowseMangaSourceScreen(
-                                    source.id,
-                                    listingQuery = if (!source.supportsLatest) {
-                                        GetRemoteManga.QUERY_POPULAR
-                                    } else {
-                                        GetRemoteManga.QUERY_LATEST
-                                    },
-                                ),
-                            )
-                        },
-                        onClickMangaEntry = {
-                            scope.launchIO {
-                                val manga = screenModel.networkToLocalManga.getLocal(it)
-                                navigator.push(MangaScreen(manga.id, true))
-                            }
-                        },
-                        onLongClickMangaEntry = {
-                            scope.launchIO {
-                                val manga = screenModel.networkToLocalManga.getLocal(it)
-                                navigator.push(MangaScreen(manga.id, true))
-                            }
-                        },
-                        getMangaEntryState = { manga -> screenModel.getMangaEntry(initialManga = manga) },
                     )
                 }
             }

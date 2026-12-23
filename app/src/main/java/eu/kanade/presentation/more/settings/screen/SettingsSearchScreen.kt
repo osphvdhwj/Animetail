@@ -1,4 +1,4 @@
-﻿package eu.kanade.presentation.more.settings.screen
+package eu.kanade.presentation.more.settings.screen
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.clickable
@@ -44,10 +44,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
+import androidx.compose.ui.unit.dp
+import androidx.navigation3.runtime.NavKey
 import eu.kanade.presentation.components.UpIcon
-import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsAdvancedScreen
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsAudioScreen
@@ -259,7 +258,7 @@ private fun SearchResult(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { onItemClick(item) }
-                                .padding(horizontal = DS.Spacing.xl, vertical = DS.Spacing.sm),
+                                .padding(horizontal = 24.dp, vertical = 14.dp),
                         ) {
                             Text(
                                 text = item.title,
@@ -270,7 +269,7 @@ private fun SearchResult(
                             )
                             Text(
                                 text = item.breadcrumbs,
-                                modifier = Modifier.paddingFromBaseline(top = DS.Spacing.md),
+                                modifier = Modifier.paddingFromBaseline(top = 16.dp),
                                 maxLines = 1,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.bodySmall,
@@ -332,6 +331,9 @@ private val settingScreens: List<SearchableSettings> = listOf(
     SettingsReaderScreen,
     SettingsDownloadScreen,
     SettingsTrackingScreen,
+    // AM (CONNECTIONS) -->
+    SettingsConnectionsScreen,
+    // <-- AM (CONNECTIONS)
     SettingsBrowseScreen,
     SettingsDataScreen,
     SettingsSecurityScreen,

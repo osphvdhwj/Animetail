@@ -4,19 +4,33 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.util.fastMap
 import androidx.core.content.ContextCompat
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.Navigator
-import cafe.adriel.voyager.navigator.currentOrThrow
-import eu.kanade.domain.ui.UiPreferences
-import eu.kanade.domain.ui.model.HistorySwipeAction
+import androidx.fragment.app.FragmentActivity
+import androidx.navigation3.runtime.result.LocalResultEventBus
+import eu.kanade.presentation.category.visualName
 import eu.kanade.presentation.more.settings.Preference
+import eu.kanade.presentation.more.settings.widget.TriStateListDialog
 import eu.kanade.tachiyomi.data.library.anime.AnimeLibraryUpdateJob
 import eu.kanade.tachiyomi.data.library.manga.MangaLibraryUpdateJob
-import eu.kanade.tachiyomi.ui.category.CategoriesTab
+import eu.kanade.tachiyomi.ui.category.CategoriesShowMangaEvent
+import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.authenticate
+import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.isAuthenticationSupported
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
+import mihon.core.navigation.CategoryRoute
+import mihon.core.navigation.LocalNavigator
+import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.domain.category.anime.interactor.GetAnimeCategories
+import tachiyomi.domain.category.manga.interactor.GetMangaCategories
+import tachiyomi.domain.category.manga.interactor.ResetMangaCategoryFlags
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.library.anime.model.AnimeGroupLibraryMode
 import tachiyomi.domain.library.manga.model.MangaGroupLibraryMode
@@ -55,15 +69,17 @@ data object SettingsLibraryScreen : SearchableSettings {
         val getAnimeCategories = remember { context.appGraph.getAnimeCategories }
         val allAnimeCategories by getAnimeCategories.subscribe().collectAsState(initial = emptyList())
         val libraryPreferences = remember { context.appGraph.libraryPreferences }
-        val uiPreferences = remember { context.appGraph.uiPreferences }
 
         return listOf(
-            getCategoriesGroup(LocalNavigator.currentOrThrow, allCategories, allAnimeCategories),
-            getGlobalUpdateGroup(libraryPreferences),
+            getCategoriesGroup(
+                allCategories,
+                allAnimeCategories,
+                libraryPreferences,
+            ),
+            getGlobalUpdateGroup(allCategories, allAnimeCategories, libraryPreferences),
             getSeasonBehaviorGroup(libraryPreferences),
             getAnimeBehaviorGroup(libraryPreferences),
             getBehaviorGroup(libraryPreferences),
-            getHistoryBehaviorGroup(uiPreferences),
         )
     }
 
@@ -71,27 +87,98 @@ data object SettingsLibraryScreen : SearchableSettings {
     private fun getCategoriesGroup(
         allCategories: List<Category>,
         allAnimeCategories: List<Category>,
+        libraryPreferences: LibraryPreferences,
     ): Preference.PreferenceGroup {
-        val count = allCategories.filterNot(Category::isSystemCategory).size +
-            allAnimeCategories.filterNot(Category::isSystemCategory).size
+        val context = LocalContext.current
+        val navigator = LocalNavigator.current
+        val resultEventBus = LocalResultEventBus.current
+        val scope = rememberCoroutineScope()
+        val userCategoriesCount = allCategories.filterNot(Category::isSystemCategory).size
+        val userAnimeCategoriesCount = allAnimeCategories.filterNot(Category::isSystemCategory).size
+
+        // For default category
+        val mangaIds = listOf(libraryPreferences.defaultCategory.defaultValue()) +
+            allCategories.fastMap { it.id.toInt() }
+        val animeIds = listOf(libraryPreferences.defaultAnimeCategory.defaultValue()) +
+            allAnimeCategories.fastMap { it.id.toInt() }
+
+        val mangaLabels = listOf(stringResource(MR.strings.default_category_summary)) +
+            allCategories.fastMap { it.visualName }
+        val animeLabels = listOf(stringResource(MR.strings.default_category_summary)) +
+            allAnimeCategories.fastMap { it.visualName }
+
         return Preference.PreferenceGroup(
             title = stringResource(AYMR.strings.general_categories),
             preferenceItems = listOf(
                 Preference.PreferenceItem.TextPreference(
-                    title = stringResource(MR.strings.categories),
+                    title = stringResource(AYMR.strings.action_edit_anime_categories),
                     subtitle = pluralStringResource(
                         MR.plurals.num_categories,
-                        count = count,
-                        count,
+                        count = userAnimeCategoriesCount,
+                        userAnimeCategoriesCount,
                     ),
                     onClick = { navigator.push(CategoryRoute) },
                 ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = libraryPreferences.defaultAnimeCategory,
+                    entries = animeIds.zip(animeLabels).toMap().toMap(),
+                    title = stringResource(AYMR.strings.default_anime_category),
+                ),
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(AYMR.strings.action_edit_manga_categories),
+                    subtitle = pluralStringResource(
+                        MR.plurals.num_categories,
+                        count = userCategoriesCount,
+                        userCategoriesCount,
+                    ),
+                    onClick = {
+                        navigator.push(CategoryRoute)
+                        resultEventBus.sendResult(CategoriesShowMangaEvent)
+                    },
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = libraryPreferences.defaultCategory,
+                    entries = mangaIds.zip(mangaLabels).toMap().toMap(),
+                    title = stringResource(AYMR.strings.default_manga_category),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = libraryPreferences.categorizedDisplaySettings,
+                    title = stringResource(MR.strings.categorized_display_settings),
+                    onValueChanged = {
+                        if (!it) {
+                            scope.launch {
+                                context.appGraph.resetMangaCategoryFlags.await()
+                            }
+                        }
+                        true
+                    },
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = libraryPreferences.hideHiddenCategoriesSettings,
+                    title = stringResource(AYMR.strings.pref_category_hide_hidden),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = libraryPreferences.secretCategoriesRequireAuth,
+                    title = stringResource(TLMR.strings.pref_secret_categories_require_auth),
+                    subtitle = stringResource(TLMR.strings.pref_secret_categories_require_auth_summary),
+                    enabled = remember { context.isAuthenticationSupported() },
+                    onValueChanged = { newValue ->
+                        // Turning the check off needs the same screen lock it protects
+                        newValue ||
+                            (context as FragmentActivity).authenticate(
+                                title = context.stringResource(TLMR.strings.pref_secret_categories_require_auth),
+                            )
+                    },
+                ),
+                Preference.PreferenceItem.InfoPreference(stringResource(TLMR.strings.secret_categories_info)),
             ),
         )
     }
 
     @Composable
     private fun getGlobalUpdateGroup(
+        allMangaCategories: List<Category>,
+        allAnimeCategories: List<Category>,
         libraryPreferences: LibraryPreferences,
     ): Preference.PreferenceGroup {
         val context = LocalContext.current
@@ -100,6 +187,60 @@ data object SettingsLibraryScreen : SearchableSettings {
         val autoUpdateRestrictions by libraryPreferences.autoUpdateMangaRestrictions.collectAsState()
         val autoUpdateInterval by autoUpdateIntervalPref.collectAsState()
         val showProgressBanner by libraryPreferences.showProgressBanner.collectAsState()
+
+        val animeAutoUpdateCategoriesPref = libraryPreferences.animeUpdateCategories
+        val animeAutoUpdateCategoriesExcludePref =
+            libraryPreferences.animeUpdateCategoriesExclude
+
+        val includedAnime by animeAutoUpdateCategoriesPref.collectAsState()
+        val excludedAnime by animeAutoUpdateCategoriesExcludePref.collectAsState()
+        var showAnimeCategoriesDialog by rememberSaveable { mutableStateOf(false) }
+        if (showAnimeCategoriesDialog) {
+            TriStateListDialog(
+                title = stringResource(AYMR.strings.anime_categories),
+                message = stringResource(AYMR.strings.pref_anime_library_update_categories_details),
+                items = allAnimeCategories,
+                initialChecked = includedAnime.mapNotNull { id -> allAnimeCategories.find { it.id.toString() == id } },
+                initialInversed = excludedAnime.mapNotNull { id -> allAnimeCategories.find { it.id.toString() == id } },
+                itemLabel = { it.visualName },
+                onDismissRequest = { showAnimeCategoriesDialog = false },
+                onValueChanged = { newIncluded, newExcluded ->
+                    animeAutoUpdateCategoriesPref.set(newIncluded.map { it.id.toString() }.toSet())
+                    animeAutoUpdateCategoriesExcludePref.set(
+                        newExcluded.map { it.id.toString() }
+                            .toSet(),
+                    )
+                    showAnimeCategoriesDialog = false
+                },
+            )
+        }
+
+        val autoUpdateCategoriesPref = libraryPreferences.updateCategories
+        val autoUpdateCategoriesExcludePref =
+            libraryPreferences.updateCategoriesExclude
+
+        val includedManga by autoUpdateCategoriesPref.collectAsState()
+        val excludedManga by autoUpdateCategoriesExcludePref.collectAsState()
+        var showMangaCategoriesDialog by rememberSaveable { mutableStateOf(false) }
+        if (showMangaCategoriesDialog) {
+            TriStateListDialog(
+                title = stringResource(AYMR.strings.manga_categories),
+                message = stringResource(AYMR.strings.pref_manga_library_update_categories_details),
+                items = allMangaCategories,
+                initialChecked = includedManga.mapNotNull { id -> allMangaCategories.find { it.id.toString() == id } },
+                initialInversed = excludedManga.mapNotNull { id -> allMangaCategories.find { it.id.toString() == id } },
+                itemLabel = { it.visualName },
+                onDismissRequest = { showMangaCategoriesDialog = false },
+                onValueChanged = { newIncluded, newExcluded ->
+                    autoUpdateCategoriesPref.set(newIncluded.map { it.id.toString() }.toSet())
+                    autoUpdateCategoriesExcludePref.set(
+                        newExcluded.map { it.id.toString() }
+                            .toSet(),
+                    )
+                    showMangaCategoriesDialog = false
+                },
+            )
+        }
 
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_library_update),
@@ -140,6 +281,24 @@ data object SettingsLibraryScreen : SearchableSettings {
                         true
                     },
                 ),
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(AYMR.strings.anime_categories),
+                    subtitle = getCategoriesLabel(
+                        allCategories = allAnimeCategories,
+                        included = includedAnime,
+                        excluded = excludedAnime,
+                    ),
+                    onClick = { showAnimeCategoriesDialog = true },
+                ),
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(AYMR.strings.manga_categories),
+                    subtitle = getCategoriesLabel(
+                        allCategories = allMangaCategories,
+                        included = includedManga,
+                        excluded = excludedManga,
+                    ),
+                    onClick = { showMangaCategoriesDialog = true },
+                ),
                 // SY -->
                 Preference.PreferenceItem.ListPreference(
                     preference = libraryPreferences.groupAnimeLibraryUpdateType,
@@ -177,13 +336,6 @@ data object SettingsLibraryScreen : SearchableSettings {
                     title = stringResource(MR.strings.pref_library_update_refresh_metadata),
                     subtitle = stringResource(MR.strings.pref_library_update_refresh_metadata_summary),
                 ),
-                // AM (AIRING NOTIFICATIONS) -->
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = libraryPreferences.airingNotificationsEnabled,
-                    title = stringResource(TLMR.strings.airing_notifications_title),
-                    subtitle = stringResource(TLMR.strings.airing_notifications_summary),
-                ),
-                // <-- AM (AIRING NOTIFICATIONS)
                 Preference.PreferenceItem.MultiSelectListPreference(
                     preference = libraryPreferences.autoUpdateMangaRestrictions,
                     entries = mapOf(
@@ -353,35 +505,6 @@ data object SettingsLibraryScreen : SearchableSettings {
                             stringResource(AYMR.strings.pref_mark_duplicate_seen_episode_seen_new),
                     ),
                     title = stringResource(AYMR.strings.pref_mark_duplicate_seen_episode_seen),
-                ),
-            ),
-        )
-    }
-
-    @Composable
-    private fun getHistoryBehaviorGroup(
-        uiPreferences: UiPreferences,
-    ): Preference.PreferenceGroup {
-        val swipeEntries = remember {
-            HistorySwipeAction.entries.associateWith { it.label }
-        }
-        return Preference.PreferenceGroup(
-            title = stringResource(MR.strings.history),
-            preferenceItems = listOf(
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = uiPreferences.historySwipeGesturesEnabled,
-                    title = "Enable history swipe gestures",
-                    subtitle = "Swipe actions are off by default. Turn this on to use the actions below.",
-                ),
-                Preference.PreferenceItem.ListPreference(
-                    preference = uiPreferences.historySwipeRightAction,
-                    entries = swipeEntries,
-                    title = "Swipe right action",
-                ),
-                Preference.PreferenceItem.ListPreference(
-                    preference = uiPreferences.historySwipeLeftAction,
-                    entries = swipeEntries,
-                    title = "Swipe left action",
                 ),
             ),
         )

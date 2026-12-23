@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright 2024 Abdallah Mehiz
  * https://github.com/abdallahmehiz/mpvKt
  *
@@ -21,17 +21,14 @@
  */
 package eu.kanade.tachiyomi.ui.player
 
-import android.app.ActivityManager
 import android.app.Application
 import android.content.Context
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.media.AudioManager
-import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.Settings
 import android.util.DisplayMetrics
-import android.util.LruCache
 import android.view.inputmethod.InputMethodManager
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
@@ -89,15 +86,13 @@ import eu.kanade.tachiyomi.data.saver.Location
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.anilist.Anilist
 import eu.kanade.tachiyomi.data.track.myanimelist.MyAnimeList
-import eu.kanade.tachiyomi.ui.more.LocalVideoRecentHistoryPolicy
-import eu.kanade.tachiyomi.ui.more.LocalVideoResumePolicy
+import eu.kanade.tachiyomi.ui.player.cache.VideoCacheProxy
 import eu.kanade.tachiyomi.ui.player.controls.components.IndexedSegment
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.HosterState
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.PriorityChoice
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.VideoDownloadState
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.getChangedAt
 import eu.kanade.tachiyomi.ui.player.loader.EpisodeLoader
-import eu.kanade.tachiyomi.ui.player.loader.EpisodeStreamCache
 import eu.kanade.tachiyomi.ui.player.loader.HosterLoader
 import eu.kanade.tachiyomi.ui.player.loader.HosterPriority
 import eu.kanade.tachiyomi.ui.player.loader.HosterStateWriter
@@ -109,15 +104,23 @@ import eu.kanade.tachiyomi.ui.player.loader.RememberedTracks
 import eu.kanade.tachiyomi.ui.player.loader.RememberedTracksStore
 import eu.kanade.tachiyomi.ui.player.network.NetworkStreamRequest
 import eu.kanade.tachiyomi.ui.player.network.NetworkStreamSource
-import eu.kanade.tachiyomi.ui.player.settings.DecoderPreferences
 import eu.kanade.tachiyomi.ui.player.settings.GesturePreferences
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import eu.kanade.tachiyomi.ui.player.utils.AniSkipApi
-import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils.Companion.chapterTypeFromRustCode
+import eu.kanade.tachiyomi.ui.player.utils.AudioLanguageTarget
+import eu.kanade.tachiyomi.ui.player.utils.ChapterSkipMode
+import eu.kanade.tachiyomi.ui.player.utils.ChapterSkipPlanner
 import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils.Companion.getStringRes
-import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils.Companion.toRustCode
 import eu.kanade.tachiyomi.ui.player.utils.EpisodeCompletionTracker
+import eu.kanade.tachiyomi.ui.player.utils.EpisodeProgressSaver
+import eu.kanade.tachiyomi.ui.player.utils.LanguageTags
+import eu.kanade.tachiyomi.ui.player.utils.PartialSubtitles
+import eu.kanade.tachiyomi.ui.player.utils.PlaybackEarlyEndDetector
+import eu.kanade.tachiyomi.ui.player.utils.PlaybackStallDetector
+import eu.kanade.tachiyomi.ui.player.utils.RememberedTrack
+import eu.kanade.tachiyomi.ui.player.utils.SubtitlesForAudio
 import eu.kanade.tachiyomi.ui.player.utils.TrackSelect
+import eu.kanade.tachiyomi.ui.player.utils.VerticalVideoMemory
 import eu.kanade.tachiyomi.ui.player.utils.applyVideoAspect
 import eu.kanade.tachiyomi.ui.reader.SaveImageNotifier
 import eu.kanade.tachiyomi.util.editBackground
@@ -141,7 +144,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -151,8 +156,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -193,9 +196,7 @@ import java.io.InputStream
 import java.util.Date
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.math.abs
-import kotlin.math.log2
-import kotlin.math.pow
+import kotlin.math.ceil
 import kotlin.time.Duration.Companion.seconds
 private const val NETWORK_STREAM_ANIME_ID = Long.MIN_VALUE + 101
 private const val NETWORK_STREAM_EPISODE_ID = Long.MIN_VALUE + 102
@@ -234,7 +235,6 @@ class PlayerViewModel(
     private val setAnimeAudioLanguage: SetAnimeAudioLanguage,
     internal val playerPreferences: PlayerPreferences,
     internal val gesturePreferences: GesturePreferences,
-    internal val decoderPreferences: DecoderPreferences,
     private val basePreferences: BasePreferences,
     private val getCustomButtons: GetCustomButtons,
     private val trackSelect: TrackSelect,
@@ -278,7 +278,15 @@ class PlayerViewModel(
         it.setOptionString("keep-open", "yes")
     }
 
-    private val eventChannel = Channel<Event>(capacity = 64)
+    // Playback opened through the video cache proxy; if it fails, it's retried once without it. Kept
+    // here so a recreated activity still knows which playback to retry.
+    @Volatile
+    var videoCachePlaybackId = -1
+
+    /** Whether a player view has set up [mpv]; a recreated activity only attaches to it. */
+    var isMpvSetUp = false
+
+    private val eventChannel = Channel<Event>(Channel.UNLIMITED)
     val eventFlow = eventChannel.receiveAsFlow()
 
     private val trackChoiceWrites = Channel<() -> Unit>(Channel.UNLIMITED).also { writes ->
@@ -327,19 +335,6 @@ class PlayerViewModel(
 
     val isLoading = MutableStateFlow(true)
     val playbackSpeed = MutableStateFlow(playerPreferences.playerSpeed().get())
-    val isHoldingSpeed = MutableStateFlow(false)
-    val isHoldSpeedLocked = MutableStateFlow(false)
-    private var preHoldSpeed: Float? = null
-
-    val videoZoomScale = MutableStateFlow(1f)
-    private var videoPanX: Double = 0.0
-    private var videoPanY: Double = 0.0
-
-    val loopFileEnabled = MutableStateFlow(false)
-    val mirrorHorizontal = MutableStateFlow(false)
-    val flipVertical = MutableStateFlow(false)
-    val nightModeEnabled = MutableStateFlow(false)
-    private val mpvClosed = AtomicBoolean(false)
 
     private val _subtitleTracks = MutableStateFlow<List<VideoTrack>>(emptyList())
     val subtitleTracks = _subtitleTracks.asStateFlow()
@@ -388,8 +383,6 @@ class PlayerViewModel(
 
     private val _pos = MutableStateFlow(0f)
     val pos = _pos.asStateFlow()
-    private var lastEmittedAt = 0L
-    private var lastEmittedPos = 0f
 
     private var castProgressJob: Job? = null
     private val _seekPosition = MutableStateFlow(0f)
@@ -402,30 +395,11 @@ class PlayerViewModel(
     val thumbnailImage = _thumbnailImage.asStateFlow()
 
     private val thumbnailInfo = MutableStateFlow<ThumbnailInfo?>(null)
-    private val memoryClassMb = (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).memoryClass
-    private val thumbnailTileCacheSizeBytes = minOf(24, memoryClassMb / 8).coerceAtLeast(4) * 1024 * 1024
-    private val liveFrameCacheSizeBytes = minOf(16, memoryClassMb / 16).coerceAtLeast(4) * 1024 * 1024
-    // Thread-safe byte-bounded cache sized to the app's device memory class.
-    private val thumbnailTileCache = object : LruCache<Int, Bitmap>(thumbnailTileCacheSizeBytes) {
-        override fun sizeOf(key: Int, value: Bitmap): Int = value.allocationByteCount.coerceAtLeast(1)
-    }
-    // Real frames are cached separately from source-provided trickplay sprite sheets.
-    private val liveFrameCache = object : LruCache<Long, Bitmap>(liveFrameCacheSizeBytes) {
-        override fun sizeOf(key: Long, value: Bitmap): Int = value.allocationByteCount.coerceAtLeast(1)
-    }
-    private var liveFrameFetchJob: Job? = null
-    // A retriever call is blocking and may outlive coroutine cancellation.
-    // Serialize extraction so rapid scrubbing never starts parallel decoders.
-    private val liveFrameExtractionMutex = Mutex()
-    private var lastLiveFrameBucket = Long.MIN_VALUE
-    private var liveFrameRenderedForBucket = Long.MIN_VALUE
-    @Volatile
-    private var liveFrameRequestId = 0L
+    private val thumbnailTileCache =
+        object : LinkedHashMap<Int, Bitmap>(4, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, Bitmap>?) = size > 3
+        }
     private var thumbnailFetchJob: Job? = null
-    @Volatile
-    private var inFlightThumbnailTileIndex: Int? = null
-    @Volatile
-    private var lastRenderedThumbnailKey: Long = -1L
 
     val duration = MutableStateFlow(0f)
 
@@ -441,7 +415,7 @@ class PlayerViewModel(
 
     private val _controlsShown = MutableStateFlow(!playerPreferences.hideControls().get())
     val controlsShown = _controlsShown.asStateFlow()
-    private val _seekBarShown = MutableStateFlow(false)
+    private val _seekBarShown = MutableStateFlow(!playerPreferences.hideControls().get())
     val seekBarShown = _seekBarShown.asStateFlow()
     private val _areControlsLocked = MutableStateFlow(false)
     val areControlsLocked = _areControlsLocked.asStateFlow()
@@ -479,13 +453,9 @@ class PlayerViewModel(
     private val _isSeekingForwards = MutableStateFlow(false)
     val isSeekingForwards = _isSeekingForwards.asStateFlow()
 
-    private var rustSessionId: Long = -1L
     private var timerJob: Job? = null
     private val _remainingTime = MutableStateFlow(0)
     val remainingTime = _remainingTime.asStateFlow()
-
-    private val _abLoopState = MutableStateFlow(ABLoopState())
-    val abLoopState = _abLoopState.asStateFlow()
 
     private val _customButtons = MutableStateFlow<CustomButtonFetchState>(CustomButtonFetchState.Loading)
     val customButtons = _customButtons.asStateFlow()
@@ -513,57 +483,16 @@ class PlayerViewModel(
      */
     fun startTimer(seconds: Int) {
         timerJob?.cancel()
-        eu.kanade.tachiyomi.rust.RustCoreEngine.stepPlayerSleepTimer(rustSessionId, seconds.coerceAtLeast(0))
         _remainingTime.value = seconds
         if (seconds < 1) return
         timerJob = viewModelScope.launch {
             for (time in seconds downTo 0) {
                 _remainingTime.value = time
-                if (time > 0) {
-                    delay(1000)
-                    eu.kanade.tachiyomi.rust.RustCoreEngine.stepPlayerSleepTimer(rustSessionId, -1)
-                }
+                delay(1000)
             }
             pause()
             withUIContext { context.toast(AYMR.strings.toast_sleep_timer_ended) }
         }
-    }
-
-    /**
-     * Cycles the MPV A-B loop: first call marks the loop start (A) at the current
-     * position, second call marks the end (B) and starts looping, third call clears it.
-     */
-    fun toggleABLoop() {
-        val current = _abLoopState.value
-        val position = runCatching { mpv.getPropertyDouble("time-pos") }.getOrNull() ?: return
-        val decision = eu.kanade.tachiyomi.rust.RustCoreEngine.toggleABLoopSession(rustSessionId, position)
-            ?: eu.kanade.tachiyomi.rust.RustCoreEngine.evaluateABLoopToggle(current.pointA, current.pointB, position)
-        when (decision.action) {
-            1 -> {
-                val nextA = decision.nextA ?: return
-                runCatching { mpv.setPropertyDouble("ab-loop-a", nextA) }
-                    .onSuccess { _abLoopState.value = ABLoopState(pointA = nextA) }
-            }
-            2 -> {
-                val nextB = decision.nextB ?: return
-                runCatching {
-                    mpv.setPropertyDouble("ab-loop-b", nextB)
-                    // Loop indefinitely once both points are set
-                    mpv.setPropertyString("ab-loop-count", "inf")
-                }.onSuccess { _abLoopState.value = ABLoopState(pointA = decision.nextA, pointB = nextB) }
-            }
-            3 -> clearABLoop()
-        }
-    }
-
-    fun clearABLoop() {
-        eu.kanade.tachiyomi.rust.RustCoreEngine.clearABLoopSession(rustSessionId)
-        runCatching {
-            mpv.setPropertyString("ab-loop-a", "no")
-            mpv.setPropertyString("ab-loop-b", "no")
-            mpv.setPropertyString("ab-loop-count", "0")
-        }
-        _abLoopState.value = ABLoopState()
     }
 
     fun isEpisodeOnline(): Boolean? {
@@ -587,21 +516,11 @@ class PlayerViewModel(
     }
 
     fun getDecoder() {
-        val current = mpv.getPropertyString("hwdec-current") ?: mpv.getPropertyString("hwdec") ?: ""
-        _currentDecoder.update { getDecoderFromValue(current) }
+        _currentDecoder.update { getDecoderFromValue(mpv.getPropertyString("hwdec-current") ?: "") }
     }
 
-    fun updateDecoder(decoder: Decoder, persist: Boolean = true) {
+    fun updateDecoder(decoder: Decoder) {
         mpv.setPropertyString("hwdec", decoder.value)
-        _currentDecoder.update { decoder }
-        if (persist) {
-            if (decoder == Decoder.SW) {
-                decoderPreferences.tryHWDecoding().set(false)
-            } else {
-                decoderPreferences.tryHWDecoding().set(true)
-                decoderPreferences.preferredDecoder().set(decoder)
-            }
-        }
     }
 
     val getTrackLanguage: (Int) -> String = {
@@ -728,32 +647,16 @@ class PlayerViewModel(
     )
 
     fun loadChapters() {
+        val chapters = mutableListOf<IndexedSegment>()
         val count = mpv.getPropertyInt("chapter-list/count") ?: 0
-        if (count <= 0) {
-            updateChapters(emptyList())
-            return
-        }
-        val rawTitles = ArrayList<String>(count)
-        val rawTimes = IntArray(count)
         for (i in 0 until count) {
-            rawTitles.add(mpv.getPropertyString("chapter-list/$i/title") ?: "")
-            rawTimes[i] = mpv.getPropertyInt("chapter-list/$i/time") ?: 0
-        }
-        val types = eu.kanade.tachiyomi.rust.RustCoreEngine.classifyChapterTypes(rawTitles)
-        val chapters = ArrayList<IndexedSegment>(count)
-        for (i in 0 until count) {
-            val chapterType = chapterTypeFromRustCode(types.getOrElse(i) { 0 })
+            val title = mpv.getPropertyString("chapter-list/$i/title") ?: ""
+            val time = mpv.getPropertyInt("chapter-list/$i/time") ?: 0
             chapters.add(
                 IndexedSegment(
-                    name = rawTitles[i],
-                    start = rawTimes[i].toFloat(),
-                    color = if (chapterType == ChapterType.Other) {
-                        androidx.compose.ui.graphics.Color.Unspecified
-                    } else {
-                        androidx.compose.ui.graphics.Color(0xFFD8BBDF)
-                    },
+                    name = title,
+                    start = time.toFloat(),
                     index = 0,
-                    chapterType = chapterType,
                 ),
             )
         }
@@ -886,241 +789,55 @@ class PlayerViewModel(
         _selectedSubtitles.update { Pair(sid, secondarySid) }
     }
 
-    private var lastLocalResumeWriteAt = 0L
-    private var lastLocalResumeUri: String? = null
-    private var lastLocalResumePosition = Long.MIN_VALUE
-    private var lastRecentLocalVideoUri: String? = null
-    private var historyRecordedEpisodeId: Long? = null
-    private var loadedEpisodeId: Long? = null
-    private val episodeCompletion = EpisodeCompletionTracker()
-
-    fun recordLocalVideoPlaybackStarted(uri: Uri) {
-        val encodedUri = Uri.encode(uri.toString())
-        if (encodedUri == lastRecentLocalVideoUri) return
-        val preference = playerPreferences.localVideoRecentHistory()
-        preference.set(
-            LocalVideoRecentHistoryPolicy.record(
-                existing = preference.get(),
-                encodedUri = encodedUri,
-                encodedTitle = Uri.encode(
-                    uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() } ?: "Local Video",
-                ),
-                timestampSeconds = System.currentTimeMillis() / 1000,
-            ),
-        )
-        lastRecentLocalVideoUri = encodedUri
+    /** Returns false when [pos] is a jump mpv made by itself, which isn't watched time. */
+    fun updatePlayBackPos(pos: Float): Boolean {
+        stallDetector.onPosition(pos)
+        val videoDuration = duration.value
+        if (!earlyEndDetector.onPosition(pos, videoDuration)) return false
+        onSecondReached(pos.toInt(), videoDuration.toInt())
+        _pos.update { pos }
+        return true
     }
 
-    fun onVideoFileLoaded() {
-        loadedEpisodeId = currentEpisode.value?.id
-    }
-
-    fun onPlaybackStarted() {
-        if (isNetworkStreamSession) return
-        val episode = currentEpisode.value ?: return
-        val id = episode.id ?: return
-        if (loadedEpisodeId != id || historyRecordedEpisodeId == id) return
-        historyRecordedEpisodeId = id
-        viewModelScope.launchNonCancellable {
-            saveEpisodeHistory(episode)
-        }
-    }
-
-    fun getLocalVideoResumePosition(uri: String): Long =
-        LocalVideoResumePolicy.read(playerPreferences.localVideoResumePositions().get(), Uri.encode(uri))
-
-    fun clearLocalVideoResumePosition(uri: String) {
-        val encodedUri = Uri.encode(uri)
-        playerPreferences.localVideoResumePositions().set(
-            LocalVideoResumePolicy.remove(playerPreferences.localVideoResumePositions().get(), encodedUri).joinToString("\n"),
-        )
-        if (lastLocalResumeUri == uri) {
-            lastLocalResumeUri = null
-            lastLocalResumeWriteAt = 0L
-            lastLocalResumePosition = Long.MIN_VALUE
-        }
-    }
-
-    private fun saveLocalVideoResumePosition(uri: String, positionSeconds: Long) {
-        playerPreferences.localVideoResumePositions().set(
-            LocalVideoResumePolicy.upsert(playerPreferences.localVideoResumePositions().get(), Uri.encode(uri), positionSeconds).joinToString("\n"),
-        )
-    }
-
-    private fun persistLocalVideoResumePosition(uri: String, positionSeconds: Long, now: Long = System.currentTimeMillis()) {
-        if (uri == lastLocalResumeUri && positionSeconds == lastLocalResumePosition) return
-        saveLocalVideoResumePosition(uri, positionSeconds)
-        lastLocalResumeUri = uri
-        lastLocalResumeWriteAt = now
-        lastLocalResumePosition = positionSeconds
-    }
-
-    /**
-     * Persists the current local video's position immediately for pause/stop/exit events.
-     */
-    fun persistCurrentLocalVideoResumePosition() {
-        val uri = currentVideo.value?.videoUrl ?: return
-        if (!uri.startsWith("content://", ignoreCase = true) && !uri.startsWith("file://", ignoreCase = true)) return
-        val position = runCatching { mpv.getPropertyDouble("time-pos")?.toFloat() }.getOrNull() ?: _pos.value
-        val safePosition = LocalVideoResumePolicy.safePosition(position, duration.value)
-        persistLocalVideoResumePosition(uri, safePosition)
-    }
-
-    fun updatePlayBackPos(pos: Float) {
-        val safePosition = LocalVideoResumePolicy.safePosition(pos, duration.value)
-        onSecondReached(safePosition.toInt(), duration.value.toInt())
-        val now = System.currentTimeMillis()
-        if (now - lastEmittedAt >= 150L || abs(safePosition - lastEmittedPos) > 2f) {
-            lastEmittedAt = now
-            lastEmittedPos = safePosition.toFloat()
-            _pos.value = safePosition.toFloat()
-        }
-        val uri = currentVideo.value?.videoUrl ?: return
-        if (!uri.startsWith("content://", ignoreCase = true) && !uri.startsWith("file://", ignoreCase = true)) return
-        val changedByAtLeastFiveSeconds =
-            lastLocalResumePosition == Long.MIN_VALUE || abs(safePosition - lastLocalResumePosition) >= 5L
-        val isNewUri = uri != lastLocalResumeUri
-        val minimumIntervalElapsed = now - lastLocalResumeWriteAt >= 30_000L
-        if (isNewUri || (changedByAtLeastFiveSeconds && minimumIntervalElapsed)) {
-            persistLocalVideoResumePosition(uri, safePosition, now)
-        }
-    }
+    private var lastThumbnailFetch = 0L
 
     fun updateSeekPos(pos: Float) {
-        val safePosition = pos.coerceAtLeast(0f)
-        _seekPosition.update { safePosition }
+        _seekPosition.update { _ -> pos }
 
-        // Extract a preview frame every half-second while scrubbing for responsive previews.
-        // The separate retriever never moves the active MPV playback position.
-        val frameBucket = (safePosition / 0.5f).toLong()
-        if (frameBucket != lastLiveFrameBucket) {
-            lastLiveFrameBucket = frameBucket
-            liveFrameRenderedForBucket = Long.MIN_VALUE
-            lastRenderedThumbnailKey = -1L
-            val requestId = ++liveFrameRequestId
-            val cachedFrame = liveFrameCache.get(frameBucket)
-            if (cachedFrame != null && !cachedFrame.isRecycled) {
-                liveFrameRenderedForBucket = frameBucket
-                _thumbnailImage.update { cachedFrame.asImageBitmap() }
+        val thumbInfo = thumbnailInfo.value ?: return
+        val info = thumbInfo.tileInfo.lastOrNull { it.timeMs <= pos * 1000L }
+        if (info != null) {
+            val tileBitmap = thumbnailTileCache[info.imageIndex]
+            if (tileBitmap != null) {
+                createThumbnail(tileBitmap, info)
             } else {
-                liveFrameFetchJob?.cancel()
-                val video = currentVideo.value
-                if (video != null) {
-                    liveFrameFetchJob = viewModelScope.launchIO {
-                        liveFrameExtractionMutex.withLock {
-                            if (requestId != liveFrameRequestId) return@withLock
-                            val frame = extractSeekPreviewFrame(video, safePosition)
-                            if (frame != null && requestId == liveFrameRequestId) {
-                                liveFrameCache.put(frameBucket, frame)
-                                withUIContext {
-                                    if (requestId == liveFrameRequestId && _isSeeking.value) {
-                                        liveFrameRenderedForBucket = frameBucket
-                                        _thumbnailImage.update { frame.asImageBitmap() }
-                                    }
-                                }
+                val now = System.currentTimeMillis()
+                if (now - lastThumbnailFetch < 2.seconds.inWholeMilliseconds) return
+                lastThumbnailFetch = now
+
+                thumbnailFetchJob?.cancel()
+                thumbnailFetchJob = viewModelScope.launchIO {
+                    val source = currentSource.value as? AnimeHttpSource ?: return@launchIO
+
+                    try {
+                        val tileUrl = thumbInfo.imageTileUrls[info.imageIndex]
+                        val bitmap = source.getImageTile(tileUrl)
+                        if (bitmap != null) {
+                            withUIContext {
+                                thumbnailTileCache[info.imageIndex] = bitmap
+                                createThumbnail(bitmap, info)
                             }
                         }
+                    } catch (e: Exception) {
+                        if (e is CancellationException) throw e
+                        logcat(LogPriority.ERROR, e) { "Failed to fetch thumbnails tiles" }
                     }
                 }
             }
-        }
-
-        // Keep source-provided trickplay thumbnails as a fallback for streams
-        // that MediaMetadataRetriever cannot decode (for example protected/HLS sources).
-        val thumbInfo = thumbnailInfo.value ?: return
-        if (thumbInfo.tileInfo.isEmpty()) return
-        val sortedTimesMs = LongArray(thumbInfo.tileInfo.size) { thumbInfo.tileInfo[it].timeMs }
-        val tileIdx = eu.kanade.tachiyomi.rust.RustCoreEngine.findThumbnailTileIndex(
-            sortedTimesMs = sortedTimesMs,
-            targetMs = (safePosition * 1000L).toLong(),
-        )
-        val info = thumbInfo.tileInfo.getOrNull(tileIdx) ?: return
-        val tileBitmap = thumbnailTileCache.get(info.imageIndex)
-        if (tileBitmap != null && !tileBitmap.isRecycled) {
-            createThumbnail(tileBitmap, info)
-        } else if (inFlightThumbnailTileIndex != info.imageIndex) {
-            inFlightThumbnailTileIndex = info.imageIndex
-            thumbnailFetchJob?.cancel()
-            thumbnailFetchJob = viewModelScope.launchIO {
-                val source = currentSource.value as? AnimeHttpSource ?: return@launchIO
-                try {
-                    val tileUrl = thumbInfo.imageTileUrls.getOrNull(info.imageIndex) ?: return@launchIO
-                    val bitmap = source.getImageTile(tileUrl)
-                    if (bitmap != null) {
-                        thumbnailTileCache.put(info.imageIndex, bitmap)
-                        withUIContext {
-                            createThumbnail(bitmap, info)
-                        }
-                    }
-                } catch (e: Exception) {
-                    if (e is CancellationException) throw e
-                    logcat(LogPriority.ERROR, e) { "Failed to fetch thumbnails tiles" }
-                } finally {
-                    if (inFlightThumbnailTileIndex == info.imageIndex) {
-                        inFlightThumbnailTileIndex = null
-                    }
-                }
-            }
-        }
-    }
-
-    private fun extractSeekPreviewFrame(video: Video, positionSeconds: Float): Bitmap? {
-        val retriever = MediaMetadataRetriever()
-        return try {
-            val sourceUrl = video.videoUrl
-            when {
-                sourceUrl.startsWith("http://", ignoreCase = true) ||
-                    sourceUrl.startsWith("https://", ignoreCase = true) -> {
-                    val requestHeaders = video.headers?.toMultimap()
-                        ?.mapValues { (_, values) -> values.joinToString("; ") }
-                        ?: emptyMap()
-                    retriever.setDataSource(sourceUrl, requestHeaders)
-                }
-                sourceUrl.startsWith("content://", ignoreCase = true) -> {
-                    retriever.setDataSource(context, Uri.parse(sourceUrl))
-                }
-                sourceUrl.startsWith("file://", ignoreCase = true) -> {
-                    val path = Uri.parse(sourceUrl).path ?: return null
-                    retriever.setDataSource(path)
-                }
-                sourceUrl.isNotBlank() && sourceUrl != "null" -> retriever.setDataSource(sourceUrl)
-                else -> return null
-            }
-
-            val frame = retriever.getFrameAtTime(
-                (positionSeconds * 1_000_000L).toLong().coerceAtLeast(0L),
-                MediaMetadataRetriever.OPTION_CLOSEST,
-            ) ?: return null
-            val scale = minOf(1f, 480f / frame.width.coerceAtLeast(1))
-            val targetWidth = (frame.width * scale).toInt().coerceAtLeast(1)
-            val targetHeight = (frame.height * scale).toInt().coerceAtLeast(1)
-            if (targetWidth == frame.width && targetHeight == frame.height) {
-                frame
-            } else {
-                Bitmap.createScaledBitmap(frame, targetWidth, targetHeight, true).also {
-                    if (it !== frame) frame.recycle()
-                }
-            }
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
-            null
-        } finally {
-            runCatching { retriever.release() }
         }
     }
 
     private fun createThumbnail(tileBitmap: Bitmap, tileInfo: TileInfo) {
-        if (liveFrameRenderedForBucket == lastLiveFrameBucket) return
-        val key = (tileInfo.imageIndex.toLong() shl 40) or
-            (tileInfo.x.toLong() shl 20) or
-            tileInfo.y.toLong()
-        if (key == lastRenderedThumbnailKey && _thumbnailImage.value != null) return
-        if (tileInfo.x + tileInfo.width > tileBitmap.width ||
-            tileInfo.y + tileInfo.height > tileBitmap.height
-        ) {
-            return
-        }
-        lastRenderedThumbnailKey = key
         val thumbnail = Bitmap.createBitmap(tileBitmap, tileInfo.x, tileInfo.y, tileInfo.width, tileInfo.height)
         _thumbnailImage.update { _ -> thumbnail.asImageBitmap() }
     }
@@ -1128,12 +845,6 @@ class PlayerViewModel(
     fun updateIsSeeking(value: Boolean) {
         _isSeeking.update { _ -> value }
         if (!value) {
-            liveFrameRequestId++
-            liveFrameFetchJob?.cancel()
-            liveFrameFetchJob = null
-            lastLiveFrameBucket = Long.MIN_VALUE
-            liveFrameRenderedForBucket = Long.MIN_VALUE
-            lastRenderedThumbnailKey = -1L
             _thumbnailImage.update { _ -> null }
         }
     }
@@ -1169,7 +880,6 @@ class PlayerViewModel(
     }
 
     fun pause() {
-        persistCurrentLocalVideoResumePosition()
         mpv.setPropertyBoolean("pause", true)
         _paused.update { true }
     }
@@ -1191,7 +901,6 @@ class PlayerViewModel(
 
     fun hideControls() {
         _controlsShown.update { false }
-        _seekBarShown.update { false }
     }
 
     fun hideSeekBar() {
@@ -1204,184 +913,11 @@ class PlayerViewModel(
     }
 
     fun lockControls() {
-        clearGestureStates()
         _areControlsLocked.update { true }
     }
 
     fun unlockControls() {
         _areControlsLocked.update { false }
-    }
-
-    /** Clears transient gesture overlays, speed boosts, and seek previews safely. */
-    fun clearGestureStates() {
-        stopHoldSpeed(force = true)
-        isHoldSpeedLocked.update { false }
-        gestureSeekAmount.update { null }
-        updateIsSeeking(false)
-        hideSeekBar()
-        isBrightnessSliderShown.update { false }
-        isVolumeSliderShown.update { false }
-        if (playerUpdate.value is PlayerUpdates.DoubleSpeed) {
-            playerUpdate.update { PlayerUpdates.None }
-        }
-    }
-
-    fun onMpvSpeedChanged(newSpeed: Float) {
-        if (!isHoldingSpeed.value) {
-            playbackSpeed.update { newSpeed }
-        }
-    }
-
-    fun startHoldSpeed(holdSpeed: Float) {
-        if (isHoldingSpeed.value) return
-        isHoldSpeedLocked.update { false }
-        preHoldSpeed = playbackSpeed.value
-        isHoldingSpeed.update { true }
-        val clamped = holdSpeed.coerceIn(0.25f, 5.0f)
-        mpv.setPropertyDouble("speed", clamped.toDouble())
-        playerUpdate.update { PlayerUpdates.DoubleSpeed(clamped.toDouble()) }
-    }
-
-    fun updateHoldSpeed(holdSpeed: Float) {
-        if (!isHoldingSpeed.value) return
-        val clamped = holdSpeed.coerceIn(0.25f, 5.0f)
-        mpv.setPropertyDouble("speed", clamped.toDouble())
-        playerUpdate.update { PlayerUpdates.DoubleSpeed(clamped.toDouble()) }
-    }
-
-    fun lockHoldSpeed() {
-        if (isHoldingSpeed.value) isHoldSpeedLocked.update { true }
-    }
-
-    fun unlockHoldSpeed() {
-        if (!isHoldSpeedLocked.value) return
-        isHoldSpeedLocked.update { false }
-        stopHoldSpeed(force = true)
-    }
-
-    fun stopHoldSpeed(force: Boolean = false) {
-        if (!isHoldingSpeed.value || (isHoldSpeedLocked.value && !force)) return
-        val restoreSpeed = preHoldSpeed ?: playbackSpeed.value
-        isHoldingSpeed.update { false }
-        preHoldSpeed = null
-        mpv.setPropertyDouble("speed", restoreSpeed.toDouble())
-        playbackSpeed.update { restoreSpeed }
-        if (playerUpdate.value is PlayerUpdates.DoubleSpeed) {
-            playerUpdate.update { PlayerUpdates.None }
-        }
-    }
-
-    /**
-     * Applies pinch-to-zoom scale and bounded pan offset in normalized mpv pan coordinates.
-     */
-    fun updateVideoPinchTransform(
-        zoomFactor: Float,
-        panDeltaX: Float,
-        panDeltaY: Float,
-        viewportWidthPx: Float,
-        viewportHeightPx: Float,
-    ) {
-        if (!zoomFactor.isFinite() || zoomFactor <= 0f) return
-        val currentZoomLog = mpv.getPropertyDouble("video-zoom") ?: 0.0
-        val newZoomLog = eu.kanade.tachiyomi.rust.RustCoreEngine.computePinchZoomLog2(
-            currentZoomLog2 = currentZoomLog,
-            zoomFactor = zoomFactor,
-        ).coerceIn(log2(0.5), log2(3.5))
-        val newScale = 2.0.pow(newZoomLog).toFloat()
-        mpv.setPropertyDouble("video-zoom", newZoomLog)
-        videoZoomScale.update { newScale }
-
-        if (newScale <= 1.02f) {
-            if (videoPanX != 0.0 || videoPanY != 0.0) {
-                videoPanX = 0.0
-                videoPanY = 0.0
-                mpv.setPropertyDouble("video-pan-x", 0.0)
-                mpv.setPropertyDouble("video-pan-y", 0.0)
-            }
-        } else if (viewportWidthPx > 1f && viewportHeightPx > 1f) {
-            val maxPan = ((newScale - 1f) / (2f * newScale)).toDouble().coerceIn(0.0, 0.45)
-            videoPanX = (videoPanX + (panDeltaX / viewportWidthPx)).coerceIn(-maxPan, maxPan)
-            videoPanY = (videoPanY + (panDeltaY / viewportHeightPx)).coerceIn(-maxPan, maxPan)
-            mpv.setPropertyDouble("video-pan-x", videoPanX)
-            mpv.setPropertyDouble("video-pan-y", videoPanY)
-        }
-    }
-
-    fun resetVideoTransform() {
-        videoPanX = 0.0
-        videoPanY = 0.0
-        videoZoomScale.update { 1f }
-        runCatching {
-            mpv.setPropertyDouble("video-zoom", 0.0)
-            mpv.setPropertyDouble("video-pan-x", 0.0)
-            mpv.setPropertyDouble("video-pan-y", 0.0)
-        }
-    }
-
-    fun toggleLoopFile() {
-        val next = !loopFileEnabled.value
-        loopFileEnabled.update { next }
-        mpv.setPropertyString("loop-file", if (next) "inf" else "no")
-    }
-
-    fun toggleMirrorHorizontal(mpvView: AniyomiMPVView) {
-        val next = !mirrorHorizontal.value
-        mirrorHorizontal.update { next }
-        mpvView.applyVideoFilterChain(
-            mirrorHorizontal = next,
-            flipVertical = flipVertical.value,
-        )
-    }
-
-    fun toggleFlipVertical(mpvView: AniyomiMPVView) {
-        val next = !flipVertical.value
-        flipVertical.update { next }
-        mpvView.applyVideoFilterChain(
-            mirrorHorizontal = mirrorHorizontal.value,
-            flipVertical = next,
-        )
-    }
-
-    fun toggleNightMode() {
-        nightModeEnabled.update { !it }
-    }
-
-    fun frameStep(forward: Boolean) {
-        if (!paused.value) pause()
-        mpv.command(if (forward) "frame-step" else "frame-back-step")
-    }
-
-    @Immutable
-    data class MediaInfoSnapshot(
-        val resolution: String,
-        val videoCodec: String,
-        val audioCodec: String,
-        val fps: String,
-        val hwDecoder: String,
-        val cacheDurationSec: Int,
-        val pixelFormat: String,
-    )
-
-    fun getMediaInfoSnapshot(): MediaInfoSnapshot {
-        val w = mpv.getPropertyInt("video-params/w") ?: 0
-        val h = mpv.getPropertyInt("video-params/h") ?: 0
-        val res = if (w > 0 && h > 0) "${w}x${h}" else "—"
-        val vCodec = mpv.getPropertyString("video-codec")?.takeIf { it.isNotBlank() } ?: "—"
-        val aCodec = mpv.getPropertyString("audio-codec-name")?.takeIf { it.isNotBlank() } ?: "—"
-        val fpsVal = mpv.getPropertyDouble("estimated-vf-fps") ?: mpv.getPropertyDouble("container-fps") ?: 0.0
-        val fps = if (fpsVal > 0.1) String.format(java.util.Locale.US, "%.2f fps", fpsVal) else "—"
-        val hw = mpv.getPropertyString("hwdec-current")?.takeIf { it.isNotBlank() } ?: "SW"
-        val cacheSec = mpv.getPropertyInt("demuxer-cache-duration") ?: 0
-        val pixFmt = mpv.getPropertyString("video-params/pixelformat")?.takeIf { it.isNotBlank() } ?: "—"
-        return MediaInfoSnapshot(
-            resolution = res,
-            videoCodec = vCodec,
-            audioCodec = aCodec,
-            fps = fps,
-            hwDecoder = hw,
-            cacheDurationSec = cacheSec.coerceAtLeast(0),
-            pixelFormat = pixFmt,
-        )
     }
 
     fun dismissSheet() {
@@ -1434,9 +970,8 @@ class PlayerViewModel(
     }
 
     fun seekTo(position: Int, precise: Boolean = true) {
-        val dur = mpv.getPropertyInt("duration")
-        if (dur != null && dur > 0 && position !in 0..dur) return
-        if (position < 0) return
+        if (position !in 0..(mpv.getPropertyInt("duration") ?: 0)) return
+        earlyEndDetector.onSeekRequested()
         mpv.command("seek", position.toString(), if (precise) "absolute" else "absolute+keyframes")
     }
 
@@ -1503,19 +1038,7 @@ class PlayerViewModel(
 
     @Suppress("DEPRECATION")
     fun changeVideoAspect(aspect: VideoAspect) {
-        val dm = context.resources.displayMetrics
-        val aspectMode = when (aspect) {
-            VideoAspect.Fit -> 0
-            VideoAspect.Crop -> 1
-            VideoAspect.Stretch -> 2
-        }
-        val overrideResult = eu.kanade.tachiyomi.rust.RustCoreEngine.computeVideoAspectOverride(
-            aspectMode = aspectMode,
-            widthPx = dm.widthPixels,
-            heightPx = dm.heightPixels,
-        )
-        mpv.setPropertyDouble("panscan", overrideResult.panscan)
-        mpv.setPropertyDouble("video-aspect-override", overrideResult.videoAspectOverride)
+        mpv.applyVideoAspect(aspect, videoSurfaceAspect())
         playerPreferences.aspectState().set(aspect)
         playerUpdate.update { PlayerUpdates.AspectRatio }
     }
@@ -1547,14 +1070,31 @@ class PlayerViewModel(
     }
 
     fun handleLuaInvocation(property: String, value: String) {
-        val cmd = eu.kanade.tachiyomi.rust.RustCoreEngine.parseLuaInvocation(property, value)
-        val data = cmd.args.firstOrNull() ?: ""
-        when (cmd.opCode) {
-            1 -> playerUpdate.update { PlayerUpdates.ShowText(data) }
-            2 -> {
+        val data = value
+            .removePrefix("\"")
+            .removeSuffix("\"")
+            .ifEmpty { return }
+
+        when (property.substringAfterLast("/")) {
+            "show_text" -> playerUpdate.update { PlayerUpdates.ShowText(data) }
+
+            "button_error" -> {
+                val message = context.stringResource(TLMR.strings.player_custom_button_runtime_error, data)
+                if (sheetShown.value == Sheets.More) {
+                    playerUpdate.value = PlayerUpdates.ShowText(message)
+                } else {
+                    eventChannel.trySend(Event.ShowToast(message))
+                }
+            }
+
+            "toggle_ui" -> {
                 when (data) {
                     "show" -> showControls()
-                    "toggle" -> if (controlsShown.value) hideControls() else showControls()
+
+                    "toggle" -> {
+                        if (controlsShown.value) hideControls() else showControls()
+                    }
+
                     "hide" -> {
                         sheetShown.update { Sheets.None }
                         panelShown.update { Panels.None }
@@ -1563,7 +1103,8 @@ class PlayerViewModel(
                     }
                 }
             }
-            3 -> {
+
+            "show_panel" -> {
                 when (data) {
                     "subtitle_settings" -> showPanel(Panels.SubtitleSettings)
                     "subtitle_delay" -> showPanel(Panels.SubtitleDelay)
@@ -1571,48 +1112,64 @@ class PlayerViewModel(
                     "video_filters" -> showPanel(Panels.VideoFilters)
                 }
             }
-            4 -> _primaryButtonTitle.update { _ -> data }
-            5 -> {
+
+            "set_button_title" -> {
+                _primaryButtonTitle.update { _ -> data }
+            }
+
+            "reset_button_title" -> {
                 _customButtons.value.getButtons().firstOrNull { it.isFavorite }?.let {
                     setPrimaryCustomButtonTitle(it)
                 }
             }
-            6 -> {
+
+            "switch_episode" -> {
                 when (data) {
                     "n" -> changeEpisode(false)
                     "p" -> changeEpisode(true)
                 }
             }
-            7 -> {
-                if (cmd.args.size >= 6) {
-                    val (title, nameFormat, start, stop, step, pickerProperty) = cmd.args
-                    val defaultValue = mpv.getPropertyInt(pickerProperty) ?: 0
-                    showDialog(
-                        Dialogs.IntegerPicker(
-                            defaultValue = defaultValue,
-                            minValue = start.toInt(),
-                            maxValue = stop.toInt(),
-                            step = step.toInt(),
-                            nameFormat = nameFormat,
-                            title = title,
-                            onChange = { mpv.setPropertyInt(pickerProperty, it) },
-                            onDismissRequest = { showDialog(Dialogs.None) },
-                        ),
-                    )
-                }
+
+            "launch_int_picker" -> {
+                val (title, nameFormat, start, stop, step, pickerProperty) = data.split("|")
+                val defaultValue = mpv.getPropertyInt(pickerProperty) ?: 0
+                showDialog(
+                    Dialogs.IntegerPicker(
+                        defaultValue = defaultValue,
+                        minValue = start.toInt(),
+                        maxValue = stop.toInt(),
+                        step = step.toInt(),
+                        nameFormat = nameFormat,
+                        title = title,
+                        onChange = { mpv.setPropertyInt(pickerProperty, it) },
+                        onDismissRequest = { showDialog(Dialogs.None) },
+                    ),
+                )
             }
-            8 -> {
+
+            "pause" -> {
                 when (data) {
                     "pause" -> pause()
                     "unpause" -> unpause()
                     "pauseunpause" -> pauseUnpause()
                 }
             }
-            9 -> if (cmd.args.size >= 2) seekToWithText(cmd.args[0].toInt(), cmd.args[1])
-            10 -> if (cmd.args.size >= 2) seekByWithText(cmd.args[0].toInt(), cmd.args[1])
-            11 -> data.toIntOrNull()?.let { seekByWithText(it, null) }
-            12 -> data.toIntOrNull()?.let { seekToWithText(it, null) }
-            13 -> {
+
+            "seek_to_with_text" -> {
+                val (seekValue, text) = data.split("|", limit = 2)
+                seekToWithText(seekValue.toInt(), text)
+            }
+
+            "seek_by_with_text" -> {
+                val (seekValue, text) = data.split("|", limit = 2)
+                seekByWithText(seekValue.toInt(), text)
+            }
+
+            "seek_by" -> seekByWithText(data.toInt(), null)
+
+            "seek_to" -> seekToWithText(data.toInt(), null)
+
+            "toggle_button" -> {
                 fun showButton() {
                     if (_primaryButton.value == null) {
                         _primaryButton.update {
@@ -1620,22 +1177,22 @@ class PlayerViewModel(
                         }
                     }
                 }
+
                 when (data) {
                     "show" -> showButton()
                     "hide" -> _primaryButton.update { null }
                     "toggle" -> if (_primaryButton.value == null) showButton() else _primaryButton.update { null }
                 }
             }
-            14 -> when (data) {
+
+            "software_keyboard" -> when (data) {
                 "show" -> eventChannel.trySend(Event.SetKeyboardVisibility(true))
                 "hide" -> eventChannel.trySend(Event.SetKeyboardVisibility(false))
                 "toggle" -> eventChannel.trySend(Event.SetKeyboardVisibility(null))
             }
         }
 
-        if (cmd.opCode != 0) {
-            mpv.setPropertyString(property, "")
-        }
+        mpv.setPropertyString(property, "")
     }
 
     private operator fun <T> List<T>.component6(): T = get(5)
@@ -1645,31 +1202,25 @@ class PlayerViewModel(
     private val showSeekBar = gesturePreferences.showSeekBar().get()
 
     private fun seekToWithText(seekValue: Int, text: String?) {
-        val acc = eu.kanade.tachiyomi.rust.RustCoreEngine.evaluateSeekAccumulation(
-            posSec = pos.value,
-            durationSec = duration.value,
-            currentAccum = _doubleTapSeekAmount.value,
-            value = seekValue,
-            isAbsolute = true,
-        )
-        _isSeekingForwards.value = acc.isForward
-        _doubleTapSeekAmount.value = acc.nextAccum
+        _isSeekingForwards.value = seekValue > 0
+        _doubleTapSeekAmount.value = seekValue - pos.value.toInt()
         _seekText.update { _ -> text }
         seekTo(seekValue, preciseSeek)
         if (showSeekBar) showSeekBar()
     }
 
     private fun seekByWithText(value: Int, text: String?) {
-        val acc = eu.kanade.tachiyomi.rust.RustCoreEngine.evaluateSeekAccumulation(
-            posSec = pos.value,
-            durationSec = duration.value,
-            currentAccum = _doubleTapSeekAmount.value,
-            value = value,
-            isAbsolute = false,
-        )
-        _doubleTapSeekAmount.update { acc.nextAccum }
+        _doubleTapSeekAmount.update {
+            if ((value < 0 && it < 0) ||
+                pos.value + value > duration.value
+            ) {
+                0
+            } else {
+                it + value
+            }
+        }
         _seekText.update { text }
-        _isSeekingForwards.value = acc.isForward
+        _isSeekingForwards.value = value > 0
         seekBy(value, preciseSeek)
         if (showSeekBar) showSeekBar()
     }
@@ -1704,30 +1255,17 @@ class PlayerViewModel(
      * Reset state when changing episodes
      */
     fun resetState() {
-        clearGestureStates()
-        resetVideoTransform()
-        loopFileEnabled.update { false }
-        mirrorHorizontal.update { false }
-        flipVertical.update { false }
         _pausedState.update { _ -> false }
         pendingHosters.clear()
         _hosterState.update { _ -> emptyList() }
         _hosterList.update { _ -> emptyList() }
         _hosterExpandedList.update { _ -> emptyList() }
         _selectedHosterVideoIndex.update { _ -> Pair(-1, -1) }
+        stopStallWatchdog()
+        thumbnailTileCache.clear()
         thumbnailFetchJob?.cancel()
-        thumbnailFetchJob = null
-        liveFrameRequestId++
-        liveFrameFetchJob?.cancel()
-        liveFrameFetchJob = null
-        lastLiveFrameBucket = Long.MIN_VALUE
-        liveFrameRenderedForBucket = Long.MIN_VALUE
-        inFlightThumbnailTileIndex = null
-        lastRenderedThumbnailKey = -1L
-        thumbnailTileCache.evictAll()
-        liveFrameCache.evictAll()
-        thumbnailInfo.update { null }
-        _thumbnailImage.update { null }
+        lastThumbnailFetch = 0L
+        _currentVideo.update { _ -> null }
     }
 
     fun changeEpisode(previous: Boolean, autoPlay: Boolean = false) {
@@ -1810,22 +1348,9 @@ class PlayerViewModel(
         }
     }
 
-    fun closeMpvSafely() {
-        if (mpvClosed.compareAndSet(false, true)) {
-            runCatching { mpv.close() }
-        }
-    }
-
     override fun onCleared() {
-        timerJob?.cancel()
-        thumbnailFetchJob?.cancel()
-        thumbnailTileCache.evictAll()
-        thumbnailInfo.update { null }
-        _thumbnailImage.update { null }
-        if (rustSessionId > 0L) {
-            eu.kanade.tachiyomi.rust.RustCoreEngine.destroyPlayerSession(rustSessionId)
-            rustSessionId = -1L
-        }
+        VideoCacheProxy.stopPrefetching()
+        trackChoiceWrites.close()
         if (currentEpisode.value != null) {
             saveWatchingProgress(currentEpisode.value!!)
             clearVideoCacheIfSeen(currentEpisode.value!!)
@@ -1833,7 +1358,6 @@ class PlayerViewModel(
                 downloadManager.addDownloadsToStartOfQueue(listOf(it))
             }
         }
-        closeMpvSafely()
     }
 
     // Waits until the player leaves the episode, its cache is still being read while it plays.
@@ -1912,53 +1436,61 @@ class PlayerViewModel(
             return downloadQueue.mapNotNull { (_, id) -> byId[id] }
         }
         val anime = currentAnime.value ?: return episodes
-        episodes.find { it.id == episodeId }
+        val selectedEpisode = episodes.find { it.id == episodeId }
             ?: error("Requested episode of id $episodeId not found in episode list")
 
-        val checkDownloads = anime.downloadedFilterRaw == Anime.EPISODE_SHOW_DOWNLOADED ||
-            anime.downloadedFilterRaw == Anime.EPISODE_SHOW_NOT_DOWNLOADED
-        val ids = LongArray(episodes.size) { episodes[it].id ?: -1L }
-        val flags = IntArray(episodes.size) { idx ->
-            val ep = episodes[idx]
-            var mask = 0
-            if (ep.seen) mask = mask or 1
-            if (checkDownloads && downloadManager.isEpisodeDownloaded(ep.name, ep.scanlator, ep.url, anime.title, anime.source)) {
-                mask = mask or 2
-            }
-            if (ep.bookmark) mask = mask or 4
-            if (ep.fillermark) mask = mask or 8
-            mask
+        val episodesForPlayer = episodes.filterNot {
+            (
+                anime.unseenFilterRaw == Anime.EPISODE_SHOW_SEEN &&
+                    !it.seen
+                ) ||
+                (
+                    anime.unseenFilterRaw == Anime.EPISODE_SHOW_UNSEEN &&
+                        it.seen
+                    ) ||
+                (
+                    anime.downloadedFilterRaw == Anime.EPISODE_SHOW_DOWNLOADED &&
+                        !downloadManager.isEpisodeDownloaded(
+                            it.name,
+                            it.scanlator,
+                            it.url,
+                            anime.title,
+                            anime.source,
+                        )
+                    ) ||
+                (
+                    anime.downloadedFilterRaw == Anime.EPISODE_SHOW_NOT_DOWNLOADED &&
+                        downloadManager.isEpisodeDownloaded(
+                            it.name,
+                            it.scanlator,
+                            it.url,
+                            anime.title,
+                            anime.source,
+                        )
+                    ) ||
+                (
+                    anime.bookmarkedFilterRaw == Anime.EPISODE_SHOW_BOOKMARKED &&
+                        !it.bookmark
+                    ) ||
+                (
+                    anime.bookmarkedFilterRaw == Anime.EPISODE_SHOW_NOT_BOOKMARKED &&
+                        it.bookmark
+                    ) ||
+                (
+                    anime.fillermarkedFilterRaw == Anime.EPISODE_SHOW_FILLERMARKED &&
+                        !it.fillermark
+                    ) ||
+                (
+                    anime.fillermarkedFilterRaw == Anime.EPISODE_SHOW_NOT_FILLERMARKED &&
+                        it.fillermark
+                    )
+        }.toMutableList()
+
+        if (episodesForPlayer.all { it.id != episodeId }) {
+            episodesForPlayer += listOf(selectedEpisode)
         }
-        val unseenMode = when (anime.unseenFilterRaw) {
-            Anime.EPISODE_SHOW_SEEN -> 1
-            Anime.EPISODE_SHOW_UNSEEN -> 2
-            else -> 0
-        }
-        val downloadedMode = when (anime.downloadedFilterRaw) {
-            Anime.EPISODE_SHOW_DOWNLOADED -> 1
-            Anime.EPISODE_SHOW_NOT_DOWNLOADED -> 2
-            else -> 0
-        }
-        val bookmarkedMode = when (anime.bookmarkedFilterRaw) {
-            Anime.EPISODE_SHOW_BOOKMARKED -> 1
-            Anime.EPISODE_SHOW_NOT_BOOKMARKED -> 2
-            else -> 0
-        }
-        val fillermarkedMode = when (anime.fillermarkedFilterRaw) {
-            Anime.EPISODE_SHOW_FILLERMARKED -> 1
-            Anime.EPISODE_SHOW_NOT_FILLERMARKED -> 2
-            else -> 0
-        }
-        val keptIndices = eu.kanade.tachiyomi.rust.RustCoreEngine.filterPlaylistIndices(
-            episodeIds = ids,
-            flagsBitmask = flags,
-            selectedEpisodeId = episodeId,
-            unseenMode = unseenMode,
-            downloadedMode = downloadedMode,
-            bookmarkedMode = bookmarkedMode,
-            fillermarkedMode = fillermarkedMode,
-        )
-        return keptIndices.map { episodes[it] }
+
+        return episodesForPlayer
     }
 
     fun getCurrentEpisodeIndex(): Int {
@@ -2061,10 +1593,6 @@ class PlayerViewModel(
                 animeTitle.update { _ -> anime.title }
                 sourceManager.isInitialized.first { it }
                 episodeId = initialEpisodeId
-                if (rustSessionId > 0L) {
-                    eu.kanade.tachiyomi.rust.RustCoreEngine.destroyPlayerSession(rustSessionId)
-                }
-                rustSessionId = eu.kanade.tachiyomi.rust.RustCoreEngine.createPlayerSession(initialEpisodeId)
 
                 val buttons = getCustomButtons.getAll()
                 setCustomButtons(buttons)
@@ -2098,8 +1626,6 @@ class PlayerViewModel(
 
                 val currentEp = currentEpisode.value
                     ?: throw ExceptionWithStringResource("No episode loaded", AYMR.strings.no_episode_loaded)
-                var resolvedHostIdx = hostIndex
-                var resolvedVidIdx = vidIndex
                 if (hostList.isNotBlank()) {
                     currentHosterList = hostList.toHosterList().ifEmpty {
                         currentHosterList = null
@@ -2110,34 +1636,18 @@ class PlayerViewModel(
                     }
                     qualityIndex = Pair(hostIndex, vidIndex)
                 } else {
-                    val cached = EpisodeStreamCache.get(anime.id, episodeId, anime.source)
-                    if (cached != null) {
-                        currentHosterList = cached.hosterList
-                        if (cached.thumbnailInfo != null) {
-                            thumbnailInfo.update { cached.thumbnailInfo }
+                    episodeHosters(currentEp, anime, source)
+                        .takeIf { it.isNotEmpty() }
+                        ?.also { currentHosterList = it }
+                        ?: run {
+                            currentHosterList = null
+                            throw ExceptionWithStringResource("Hoster list is empty", AYMR.strings.no_hosters)
                         }
-                        if (resolvedHostIdx == -1 && cached.hosterIndex >= 0 && cached.videoIndex >= 0) {
-                            resolvedHostIdx = cached.hosterIndex
-                            resolvedVidIdx = cached.videoIndex
-                            qualityIndex = Pair(resolvedHostIdx, resolvedVidIdx)
-                        }
-                    } else {
-                        EpisodeLoader.getHosters(currentEp.toDomainEpisode()!!, anime, source)
-                            .takeIf { it.isNotEmpty() }
-                            ?.also { loadedHosters ->
-                                currentHosterList = loadedHosters
-                                EpisodeStreamCache.put(anime.id, episodeId, anime.source, loadedHosters)
-                            }
-                            ?: run {
-                                currentHosterList = null
-                                throw ExceptionWithStringResource("Hoster list is empty", AYMR.strings.no_hosters)
-                            }
-                    }
                 }
 
                 val result = InitResult(
                     hosterList = currentHosterList,
-                    videoIndex = if (resolvedHostIdx >= 0) Pair(resolvedHostIdx, resolvedVidIdx) else qualityIndex,
+                    videoIndex = qualityIndex,
                     position = episodePosition,
                 )
                 Pair(result, Result.success(true))
@@ -2164,7 +1674,8 @@ class PlayerViewModel(
     suspend fun prepareNetworkStream(request: NetworkStreamRequest) {
         cancelHosterVideoLinksJob()
         isNetworkStreamSession = true
-        clearABLoop()
+        downloadQueue = emptyList()
+        audioTarget = null
         isLoading.update { false }
         updateIsLoadingEpisode(false)
         updateIsLoadingHosters(false)
@@ -2201,8 +1712,8 @@ class PlayerViewModel(
         _currentAnime.update { anime }
         _currentEpisode.update { episode }
         _currentPlaylist.update { listOf(episode) }
-        val isOnline = request.url.startsWith("http://", ignoreCase = true) || request.url.startsWith("https://", ignoreCase = true)
-        _isEpisodeOnline.update { isOnline }
+        _currentSource.update { NetworkStreamSource }
+        _isEpisodeOnline.update { true }
         updateHasNextEpisode(false)
         updateHasPreviousEpisode(false)
 
@@ -2220,52 +1731,6 @@ class PlayerViewModel(
         _selectedHosterVideoIndex.update { Pair(0, 0) }
         _currentVideo.update { video }
 
-        eventChannel.trySend(Event.SetVideo(video))
-    }
-
-    /**
-     * Initializes a local-file session without creating synthetic anime/episode records or
-     * entering the network-stream session path. PlayerActivity handles the resulting SetVideo
-     * event through the existing MPV instance and local URI resolver.
-     */
-    suspend fun prepareLocalVideo(uri: Uri, title: String) {
-        cancelHosterVideoLinksJob()
-        lastRecentLocalVideoUri = null
-        loadedEpisodeId = null
-        isNetworkStreamSession = false
-        clearABLoop()
-
-        currentHosterList = null
-        qualityIndex = Pair(-1, -1)
-        episodeId = -1L
-        episodePosition = 0L
-
-        isLoading.update { false }
-        updateIsLoadingEpisode(false)
-        updateIsLoadingHosters(false)
-
-        animeTitle.update { "" }
-        mediaTitle.update { title }
-        _currentAnime.update { null }
-        _currentEpisode.update { null }
-        _currentPlaylist.update { emptyList() }
-        _currentSource.update { null }
-        _isEpisodeOnline.update { false }
-        updateHasNextEpisode(false)
-        updateHasPreviousEpisode(false)
-
-        _hosterList.update { emptyList() }
-        _hosterExpandedList.update { emptyList() }
-        _hosterState.update { emptyList() }
-        _selectedHosterVideoIndex.update { Pair(-1, -1) }
-
-        val video = Video(
-            videoUrl = uri.toString(),
-            videoTitle = title,
-            preferred = true,
-            initialized = true,
-        )
-        _currentVideo.update { video }
         eventChannel.trySend(Event.SetVideo(video))
     }
 
@@ -2331,22 +1796,32 @@ class PlayerViewModel(
 
         getHosterVideoLinksJob?.cancel()
         getHosterVideoLinksJob = viewModelScope.launchIO {
-            _hosterState.update { _ ->
-                hosterList.map { hoster ->
-                    if (hoster.lazy) {
-                        HosterState.Idle(hoster.hosterName)
-                    } else if (hoster.videoList == null) {
-                        HosterState.Loading(hoster.hosterName)
-                    } else {
-                        val videoList = hoster.videoList!!
-                        HosterState.Ready(
-                            hoster.hosterName,
-                            videoList,
-                            videoList.map { v -> if (v.initialized) Video.State.READY else Video.State.QUEUE },
-                        )
-                    }
-                }
-            }
+            // Read here, the saved videos are on disk.
+            val requestedVideo = (hosterIndex to videoIndex).takeIf { hosterIndex != -1 }
+                ?: lastPlayedVideo(source, hosterList).takeIf { autoPlay }
+            _hosterState.update { _ -> hosterList.map(::initialHosterState) }
+            cachedHosterIndices.clear()
+            cachedHosterIndices.addAll(
+                // Videos sent with the hoster list may be as old as the cached list.
+                hosterList.indices.filter {
+                    hosterList[it].videoList != null || EpisodeLoader.hasCachedVideos(context, hosterList[it], source)
+                },
+            )
+            val requestedHosterIdx = requestedVideo?.first
+                ?.takeIf { _hosterState.value.getOrNull(it) is HosterState.Idle }
+            pendingHosters.reset(
+                hosterList,
+                hosterList.indices.filter {
+                    _hosterState.value[it] is HosterState.Idle &&
+                        (!hosterList[it].lazy || it == requestedHosterIdx)
+                },
+            )
+            // A channel hands out hosters in priority order; launching one coroutine per hoster
+            // wouldn't, as they race for the permits. A hoster picked by the user goes first.
+            val hosterQueue = Channel<Int>(Channel.UNLIMITED)
+            pendingHosters.indicesFor(hosterList).sortedBy { if (it == requestedHosterIdx) -1 else it }
+                .forEach { hosterQueue.trySend(it) }
+            hosterQueue.close()
 
             try {
                 coroutineScope {
@@ -2360,39 +1835,12 @@ class PlayerViewModel(
                             }
                         }
                     }.awaitAll()
-
-                    if (hasFoundPreferredVideo.compareAndSet(false, true)) {
-                        if (selectedHosterVideoIndex.value == Pair(-1, -1)) {
-                            val (hosterIdx, videoIdx) = HosterLoader.selectBestVideo(hosterState.value)
-                            if (hosterIdx == -1) {
-                                updateIsLoadingEpisode(false)
-                                updateIsLoadingHosters(false)
-                                isLoading.update { false }
-                                eventChannel.trySend(Event.ShowToast(context.stringResource(AYMR.strings.no_available_videos)))
-                                return@coroutineScope
-                            }
-
-                            val video = (hosterState.value[hosterIdx] as HosterState.Ready).videoList[videoIdx]
-
-                            loadVideo(source, video, hosterIdx, videoIdx)
-                        }
-                    }
+                    // Covers hosters that were already loaded and lists where nothing is playable.
+                    if (autoPlay) startPlaybackIfReady(source, requestedVideo)
                 }
             } catch (e: CancellationException) {
                 hosterStateWriter.replace(hosterList, hosterList.map { HosterState.Idle(it.hosterName) })
                 throw e
-            } catch (e: ExceptionWithStringResource) {
-                updateIsLoadingEpisode(false)
-                updateIsLoadingHosters(false)
-                isLoading.update { false }
-                eventChannel.trySend(Event.ShowToast(context.stringResource(e.stringResource)))
-                logcat(LogPriority.ERROR, e) { "Failed to load hoster videos: ${e.message}" }
-            } catch (e: Exception) {
-                updateIsLoadingEpisode(false)
-                updateIsLoadingHosters(false)
-                isLoading.update { false }
-                eventChannel.trySend(Event.ShowToast(e.message ?: "Failed to load video"))
-                logcat(LogPriority.ERROR, e) { "Failed to load hoster videos: ${e.message}" }
             }
         }
     }
@@ -2401,16 +1849,12 @@ class PlayerViewModel(
         _isStopped.update { _ -> value }
     }
 
-    fun setCurrentVideoError() {
-        currentEpisode.value?.id?.let { EpisodeStreamCache.invalidate(it) }
-        val (hosterIdx, videoIdx) = selectedHosterVideoIndex.value
-        val currentHosterState = (hosterState.value.getOrNull(hosterIdx) as? HosterState.Ready) ?: return
-        val currentVideo = currentHosterState.videoList.getOrNull(videoIdx) ?: return
-
-        _hosterState.updateAt(
-            hosterIdx,
-            currentHosterState.getChangedAt(videoIdx, currentVideo, Video.State.ERROR),
-        )
+    private fun initialHosterState(hoster: Hoster): HosterState {
+        val videoList = hoster.videoList
+        return when {
+            hoster.lazy || videoList == null -> HosterState.Idle(hoster.hosterName)
+            else -> HosterState.Ready(hoster.hosterName, videoList, List(videoList.size) { Video.State.QUEUE })
+        }
     }
 
     private val videoSelectionMutex = Mutex()
@@ -2589,67 +2033,15 @@ class PlayerViewModel(
         val resolvedVideo = if (isResolved) video else HosterLoader.getResolvedVideo(source, video)
 
         if (resolvedVideo == null || resolvedVideo.videoUrl.isEmpty()) {
-            if (currentVideo.value == null) {
-                _hosterState.updateAt(
-                    hosterIndex,
-                    selectedHosterState.getChangedAt(videoIndex, video, Video.State.ERROR),
-                )
-
-                val (newHosterIdx, newVideoIdx) = HosterLoader.selectBestVideo(hosterState.value)
-                if (newHosterIdx == -1) {
-                    if (_hosterState.value.any { it is HosterState.Loading }) {
-                        _selectedHosterVideoIndex.update { _ -> Pair(-1, -1) }
-                        return false
-                    } else {
-                        updateIsLoadingEpisode(false)
-                        updateIsLoadingHosters(false)
-                        isLoading.update { false }
-                        eventChannel.trySend(Event.ShowToast(context.stringResource(AYMR.strings.no_available_videos)))
-                        return false
-                    }
-                }
-
-                val newVideo = (hosterState.value[newHosterIdx] as HosterState.Ready).videoList[newVideoIdx]
-
-                return loadVideo(source, newVideo, newHosterIdx, newVideoIdx)
-            } else {
-                _selectedHosterVideoIndex.update { _ -> oldSelectedIndex }
-                _hosterState.updateAt(
-                    hosterIndex,
-                    selectedHosterState.getChangedAt(videoIndex, video, Video.State.ERROR),
-                )
-                return false
-            }
+            updateVideoState(hosterIndex, videoIndex, video, Video.State.ERROR)
+            _selectedHosterVideoIndex.update { _ -> oldSelectedIndex }
+            return false
         }
 
         updateVideoState(hosterIndex, videoIndex, resolvedVideo, Video.State.READY)
         _currentVideo.update { _ -> resolvedVideo }
 
         qualityIndex = Pair(hosterIndex, videoIndex)
-        val activeAnime = currentAnime.value
-        val activeEpId = currentEpisode.value?.id
-        if (activeAnime != null && activeEpId != null && activeEpId > 0L) {
-            val updatedHosters = _hosterState.value.mapIndexed { hIdx, st ->
-                val rawHoster = _hosterList.value.getOrNull(hIdx)
-                if (st is HosterState.Ready && rawHoster != null) {
-                    rawHoster.copy(videoList = st.videoList)
-                } else {
-                    rawHoster
-                }
-            }.filterNotNull()
-            if (updatedHosters.isNotEmpty()) {
-                EpisodeStreamCache.put(
-                    animeId = activeAnime.id,
-                    episodeId = activeEpId,
-                    sourceId = activeAnime.source,
-                    hosterList = updatedHosters,
-                    hosterIndex = hosterIndex,
-                    videoIndex = videoIndex,
-                )
-            } else {
-                EpisodeStreamCache.updateSelection(activeEpId, hosterIndex, videoIndex)
-            }
-        }
 
         thumbnailJob?.cancel()
         thumbnailJob = viewModelScope.launchIO {
@@ -2688,6 +2080,13 @@ class PlayerViewModel(
             .filter { it.url != episodeUrl && it.id != nextEpisodeId }
             .map { it.url }
         VideoCacheProxy.preferEvictingOtherVideos(context, source.id, episodeUrl, playingKey, otherEpisodeUrls)
+    }
+
+    /** Stores whether the video playing now is vertical, so the next start can open in the right orientation. */
+    fun rememberVideoShape(vertical: Boolean) {
+        if (incognitoMode) return
+        val anime = currentAnime.value ?: return
+        viewModelScope.launchIO { VerticalVideoMemory.shared(context).remember(anime.id, anime.source, vertical) }
     }
 
     /** Called once mpv opened the current video, which is then remembered for the episode. */
@@ -2942,8 +2341,10 @@ class PlayerViewModel(
     ) {
         val savedOrder = HosterPriority.parseNames(priority.get())
         val savedDisabled = HosterPriority.parseNames(disabled.get())
-        priority.set(HosterPriority.mergeOrder(savedOrder, episodeNames).joinToString(", "))
-        disabled.set(HosterPriority.mergeDisabled(savedDisabled, episodeNames, episodeDisabled).joinToString(", "))
+        priority.set(HosterPriority.joinNames(HosterPriority.mergeOrder(savedOrder, episodeNames)))
+        disabled.set(
+            HosterPriority.joinNames(HosterPriority.mergeDisabled(savedDisabled, episodeNames, episodeDisabled)),
+        )
     }
 
     // A video that is playing fine keeps playing; otherwise the first working video of the new
@@ -3046,33 +2447,33 @@ class PlayerViewModel(
                 return@launchIO
             }
             downloadManager.downloadEpisodes(anime, listOf(episode), video = resolvedVideo)
-            switchToDownloadWhenDone(episode.id)
         }
     }
 
-    private var finishedDownloadJob: Job? = null
+    // Watches the queue, as the download may have been started outside the player or before opening it
+    init {
+        viewModelScope.launchIO {
+            currentEpisode.map { it?.id }.distinctUntilChanged().collectLatest { episodeId ->
+                downloadManager.queueState
+                    .mapNotNull { queue -> queue.find { it.episode.id == episodeId } }
+                    .distinctUntilChanged()
+                    .collectLatest { download ->
+                        download.statusFlow.first { it == AnimeDownload.State.DOWNLOADED }
+                        switchToFinishedDownload()
+                    }
+            }
+        }
+    }
 
     /**
-     * Once the download of the current episode finishes, the hoster list is reloaded so the sheet
-     * shows the downloaded file, and playback moves to it if [PlayerPreferences.playFinishedDownload].
+     * Reloads the hoster list so the sheet shows the downloaded file, and moves playback to it if
+     * [PlayerPreferences.playFinishedDownload].
      */
-    private fun switchToDownloadWhenDone(episodeId: Long) {
-        finishedDownloadJob?.cancel()
-        finishedDownloadJob = viewModelScope.launchIO {
-            val download = downloadManager.queueState
-                .mapNotNull { queue -> queue.find { it.episode.id == episodeId } }
-                .first()
-            val finalState = download.statusFlow.first {
-                it == AnimeDownload.State.DOWNLOADED || it == AnimeDownload.State.ERROR ||
-                    it == AnimeDownload.State.NOT_DOWNLOADED
-            }
-            if (finalState != AnimeDownload.State.DOWNLOADED || currentEpisode.value?.id != episodeId) return@launchIO
-
-            if (playerPreferences.playFinishedDownload().get() && currentVideo.value != null) {
-                playDownloadedVideo()
-            } else {
-                reloadHosters(useCache = true)
-            }
+    private suspend fun switchToFinishedDownload() {
+        if (playerPreferences.playFinishedDownload().get() && currentVideo.value != null) {
+            playDownloadedVideo()
+        } else {
+            reloadHosters(useCache = true)
         }
     }
 
@@ -3130,20 +2531,18 @@ class PlayerViewModel(
             try {
                 val thumbInfo = source.getVideoThumbnails(video)
                 if (thumbInfo != null) {
-                    val sortedThumbInfo = ThumbnailInfo(
-                        tileInfo = thumbInfo.tileInfo.sortedBy { it.timeMs },
-                        imageTileUrls = thumbInfo.imageTileUrls,
-                    )
-                    thumbnailInfo.update { _ -> sortedThumbInfo }
-                    if (episodeId > 0L) {
-                        EpisodeStreamCache.updateThumbnails(episodeId, sortedThumbInfo)
+                    thumbnailInfo.update { _ ->
+                        ThumbnailInfo(
+                            tileInfo = thumbInfo.tileInfo.sortedBy { it.timeMs },
+                            imageTileUrls = thumbInfo.imageTileUrls,
+                        )
                     }
 
-                    // Preload first 2 tilemaps safely on IO
+                    // Preload first 2 tilemaps
                     thumbInfo.imageTileUrls.take(2).forEachIndexed { index, tileUrl ->
                         val bitmap = source.getImageTile(tileUrl)
                         if (bitmap != null) {
-                            thumbnailTileCache.put(index, bitmap)
+                            thumbnailTileCache[index] = bitmap
                         }
                     }
                 }
@@ -3186,9 +2585,7 @@ class PlayerViewModel(
 
         val chosenEpisode = currentPlaylist.value.firstOrNull { ep -> ep.id == episodeId } ?: return null
 
-        clearABLoop()
-        historyRecordedEpisodeId = null
-        loadedEpisodeId = null
+        currentEpisode.value?.takeIf { it.id != chosenEpisode.id }?.let(::clearVideoCacheIfSeen)
         _currentEpisode.update { _ -> chosenEpisode }
         updateEpisode(chosenEpisode)
 
@@ -3197,28 +2594,9 @@ class PlayerViewModel(
                 val currentEpisode =
                     currentEpisode.value
                         ?: throw ExceptionWithStringResource("No episode loaded", AYMR.strings.no_episode_loaded)
-                val targetEpId = currentEpisode.id!!
-                val cached = EpisodeStreamCache.get(anime.id, targetEpId, anime.source)
-                if (cached != null) {
-                    currentHosterList = cached.hosterList
-                    if (cached.thumbnailInfo != null) {
-                        thumbnailInfo.update { _ -> cached.thumbnailInfo }
-                    }
-                } else {
-                    currentHosterList = EpisodeLoader.getHosters(
-                        currentEpisode.toDomainEpisode()!!,
-                        anime,
-                        source,
-                    ).also { loadedHosters ->
-                        EpisodeStreamCache.put(anime.id, targetEpId, anime.source, loadedHosters)
-                    }
-                }
+                currentHosterList = episodeHosters(currentEpisode, anime, source)
 
-                this@PlayerViewModel.episodeId = targetEpId
-                if (rustSessionId > 0L) {
-                    eu.kanade.tachiyomi.rust.RustCoreEngine.destroyPlayerSession(rustSessionId)
-                }
-                rustSessionId = eu.kanade.tachiyomi.rust.RustCoreEngine.createPlayerSession(this@PlayerViewModel.episodeId)
+                this@PlayerViewModel.episodeId = currentEpisode.id!!
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 // Keeping the previous list would play the last episode's hosters under this one.
@@ -3252,22 +2630,12 @@ class PlayerViewModel(
 
         episodePosition = seconds
 
-        val currentChapters = chapters.value
-        val tick = eu.kanade.tachiyomi.rust.RustCoreEngine.evaluatePlaybackTick(
-            positionSec = position.toFloat(),
-            durationSec = duration.toFloat(),
-            chapterStarts = FloatArray(currentChapters.size) { currentChapters[it].start },
-            chapterTypes = IntArray(currentChapters.size) { currentChapters[it].chapterType.toRustCode() },
-            introSkipEnabled = introSkipEnabled,
-            autoSkip = autoSkip,
-            netflixStyle = netflixStyle,
-            waitingSkipIntro = waitingSkipIntro,
-            defaultWaitingTime = defaultWaitingTime,
-            watchedProgressThreshold = playerPreferences.progressPreference().get(),
-        )
-
+        val progress = playerPreferences.progressPreference().get()
         val shouldTrack = !incognitoMode || hasTrackers
-        if (tick.shouldMarkWatched && shouldTrack && !isNetworkStreamSession && episodeCompletion.complete(currentEp.id)) {
+        if (seconds >= totalSeconds * progress && shouldTrack && episodeCompletion.complete(currentEp.id)) {
+            // Mark it seen now: saveWatchingProgress() below persists the flag from its own
+            // coroutine, which can run before updateEpisodeProgressOnComplete() sets it
+            if (!isNetworkStreamSession) currentEp.seen = true
             viewModelScope.launchNonCancellable {
                 updateEpisodeProgressOnComplete(currentEp)
             }
@@ -3275,7 +2643,8 @@ class PlayerViewModel(
 
         saveWatchingProgress(currentEp)
 
-        if (tick.shouldDownloadAhead) {
+        val inDownloadRange = seconds.toDouble() / totalSeconds > 0.35
+        if (inDownloadRange) {
             downloadNextEpisodes()
         }
         if (seconds.toDouble() / totalSeconds > PRELOAD_NEXT_EPISODE_PROGRESS) {
@@ -3307,26 +2676,12 @@ class PlayerViewModel(
     private suspend fun updateEpisodeProgressOnComplete(currentEp: Episode) {
         if (isNetworkStreamSession) return
         currentEp.seen = true
-        val decisions = eu.kanade.tachiyomi.rust.RustCoreEngine.evaluatePostCompleteDecisions(
-            currentEpIdx = currentPlaylist.value.indexOf(currentEp),
-            playlistLen = currentPlaylist.value.size,
-            removeAfterSeenSlots = downloadPreferences.removeAfterReadSlots.get(),
-            downloadAheadAmount = downloadAheadAmount,
-            incognito = basePreferences.incognitoMode.get(),
-            hasTrackers = hasTrackers,
-            autoUpdateTrack = trackPreferences.autoUpdateTrack.get(),
-            markDupEnabled = libraryPreferences.markDuplicateSeenEpisodeAsSeen.get()
-                .contains(LibraryPreferences.MARK_DUPLICATE_EPISODE_SEEN_EXISTING),
-            isNetworkStream = isNetworkStreamSession,
-        )
-        if (decisions.shouldUpdateTrack) {
-            updateTrackEpisodeSeen(currentEp)
-        }
-        episodeToDownload = null
-        if (decisions.deleteTargetIndex >= 0) {
-            currentPlaylist.value.getOrNull(decisions.deleteTargetIndex)?.let(::enqueueDeleteSeenEpisodes)
-        }
-        if (!decisions.shouldMarkDuplicates) return
+        updateTrackEpisodeSeen(currentEp)
+        deleteEpisodeIfNeeded(currentEp)
+
+        val markDuplicateAsSeen = libraryPreferences.markDuplicateSeenEpisodeAsSeen.get()
+            .contains(LibraryPreferences.MARK_DUPLICATE_EPISODE_SEEN_EXISTING)
+        if (!markDuplicateAsSeen) return
 
         val duplicateUnseenEpisodes = currentPlaylist.value
             .mapNotNull { episode ->
@@ -3366,6 +2721,28 @@ class PlayerViewModel(
         }
     }
 
+    /**
+     * Determines if deleting option is enabled and nth to last episode actually exists.
+     * If both conditions are satisfied enqueues episode for delete
+     * @param chosenEpisode current episode, which is going to be marked as seen.
+     */
+    private fun deleteEpisodeIfNeeded(chosenEpisode: Episode) {
+        if (isNetworkStreamSession) return
+        // Determine which episode should be deleted and enqueue
+        val currentEpisodePosition = currentPlaylist.value.indexOf(chosenEpisode)
+        val removeAfterSeenSlots = downloadPreferences.removeAfterReadSlots.get()
+        val episodeToDelete = currentPlaylist.value.getOrNull(
+            currentEpisodePosition - removeAfterSeenSlots,
+        )
+        // If episode is completely seen no need to download it
+        episodeToDownload = null
+
+        // Check if deleting option is enabled and episode exists
+        if (removeAfterSeenSlots != -1 && episodeToDelete != null) {
+            enqueueDeleteSeenEpisodes(episodeToDelete)
+        }
+    }
+
     fun saveCurrentEpisodeWatchingProgress() {
         currentEpisode.value?.let { saveWatchingProgress(it) }
     }
@@ -3376,6 +2753,7 @@ class PlayerViewModel(
     private fun saveWatchingProgress(episode: Episode) {
         viewModelScope.launchNonCancellable {
             saveEpisodeProgress(episode)
+            saveEpisodeHistory(episode)
         }
     }
 
@@ -3525,45 +2903,36 @@ class PlayerViewModel(
         val episode = currentEpisode.value ?: return
 
         viewModelScope.launchNonCancellable {
-            val isEligible = when (artType) {
-                ArtType.Cover, ArtType.Background -> anime.isLocal() || anime.favorite
-                ArtType.Thumbnail -> anime.isLocal()
-            }
-            val result = if (!isEligible && artType != ArtType.Thumbnail) {
-                SetAsArt.AddToLibraryFirst
-            } else {
-                try {
-                    imageStream().use { stream ->
-                        when (artType) {
-                            ArtType.Cover -> anime.editCover(
-                                localAnimeCoverManager,
-                                stream,
-                                updateAnime,
-                                coverCache,
-                            )
+            val result = try {
+                when (artType) {
+                    ArtType.Cover -> anime.editCover(
+                        localAnimeCoverManager,
+                        imageStream(),
+                        updateAnime,
+                        coverCache,
+                    )
 
-                            ArtType.Background -> anime.editBackground(
-                                localAnimeBackgroundManager,
-                                stream,
-                                updateAnime,
-                                backgroundCache,
-                            )
+                    ArtType.Background -> anime.editBackground(
+                        localAnimeBackgroundManager,
+                        imageStream(),
+                        updateAnime,
+                        backgroundCache,
+                    )
 
-                            ArtType.Thumbnail -> episode.editThumbnail(
-                                anime,
-                                localEpisodeThumbnailManager,
-                                stream,
-                            )
-                        }
-                    }
-                    if (anime.isLocal() || anime.favorite) {
-                        SetAsArt.Success
-                    } else {
-                        SetAsArt.AddToLibraryFirst
-                    }
-                } catch (_: Exception) {
-                    SetAsArt.Error
+                    ArtType.Thumbnail -> episode.editThumbnail(
+                        anime,
+                        localEpisodeThumbnailManager,
+                        imageStream(),
+                    )
                 }
+
+                if (anime.isLocal() || anime.favorite) {
+                    SetAsArt.Success
+                } else {
+                    SetAsArt.AddToLibraryFirst
+                }
+            } catch (e: Exception) {
+                SetAsArt.Error
             }
             eventChannel.send(Event.SetArtResult(result, artType))
         }
@@ -3615,12 +2984,14 @@ class PlayerViewModel(
      */
     fun getAnimeSkipIntroLength(): Int {
         val default = gesturePreferences.defaultIntroLength().get()
-        val anime = currentAnime.value ?: return default.coerceAtLeast(0)
-        return eu.kanade.tachiyomi.rust.RustCoreEngine.computeSkipIntroLength(
-            defaultLen = default,
-            animeLen = anime.skipIntroLength,
-            disableSkip = anime.skipIntroDisable,
-        )
+        val anime = currentAnime.value ?: return default
+        val skipIntroLength = anime.skipIntroLength
+        val skipIntroDisable = anime.skipIntroDisable
+        return when {
+            skipIntroDisable -> 0
+            skipIntroLength <= 0 -> default
+            else -> anime.skipIntroLength
+        }
     }
 
     /**
@@ -3660,25 +3031,26 @@ class PlayerViewModel(
      */
     suspend fun aniSkipResponse(playerDuration: Int?): List<TimeStamp>? {
         val animeId = currentAnime.value?.id ?: return null
+        var malId: Long?
         val episodeNumber = currentEpisode.value?.episode_number?.toInt() ?: return null
-        val tracks = getTracks.await(animeId)
-        if (tracks.isEmpty()) {
+        if (getTracks.await(animeId).isEmpty()) {
             logcat { "AniSkip: No tracks found for anime $animeId" }
             return null
         }
-        val duration = playerDuration ?: return null
 
-        return tracks.firstNotNullOfOrNull { track ->
+        getTracks.await(animeId).map { track ->
             val tracker = trackerManager.get(track.trackerId)
-            val malId = when (tracker) {
+            malId = when (tracker) {
                 is MyAnimeList -> track.remoteId
                 is Anilist -> AniSkipApi(json).getMalIdFromAL(track.remoteId)
                 else -> null
             }
-            malId?.let {
-                AniSkipApi().getResult(it.toInt(), episodeNumber, duration.toLong())
+            val duration = playerDuration ?: return null
+            return malId?.let {
+                AniSkipApi(json).getResult(it.toInt(), episodeNumber, duration.toLong())
             }
         }
+        return null
     }
 
     /** Whether openings or endings are handled at all; AniSkip is only queried when they are. */
@@ -3693,56 +3065,87 @@ class PlayerViewModel(
     }
 
     fun setChapter(position: Float) {
-        val currentChapters = chapters.value
-        if (currentChapters.isEmpty()) return
+        getCurrentChapter(position)?.let { (_, chapter) ->
+            if (currentChapter.value != chapter) {
+                _currentChapter.update { _ -> chapter }
+            }
+        }
 
-        val tick = eu.kanade.tachiyomi.rust.RustCoreEngine.evaluatePlaybackTick(
-            positionSec = position,
-            durationSec = duration.value,
-            chapterStarts = FloatArray(currentChapters.size) { currentChapters[it].start },
-            chapterTypes = IntArray(currentChapters.size) { currentChapters[it].chapterType.toRustCode() },
-            introSkipEnabled = introSkipEnabled,
-            autoSkip = autoSkip,
-            netflixStyle = netflixStyle,
-            waitingSkipIntro = waitingSkipIntro,
-            defaultWaitingTime = defaultWaitingTime,
-            watchedProgressThreshold = playerPreferences.progressPreference().get(),
+        // Chapters and positions can still belong to the previous video while one is loading
+        if (isLoadingEpisode.value) return
+
+        val action = chapterSkipPlanner.onPosition(
+            episodeKey = currentEpisode.value?.id,
+            position = position,
+            duration = duration.value,
+            chapters = plannerChapters(),
+            settings = ChapterSkipPlanner.Settings(
+                openingMode = playerPreferences.openingSkipMode().get(),
+                endingMode = playerPreferences.endingSkipMode().get(),
+                countdownSeconds = playerPreferences.waitingTimeIntroSkip().get(),
+                hasNextEpisode = hasNextEpisode.value,
+            ),
         )
+        applyChapterSkipAction(action)
+    }
 
-        val chapter = currentChapters.getOrNull(tick.activeChapterIndex) ?: return
-        if (currentChapter.value != chapter) {
-            _currentChapter.update { _ -> chapter }
-        }
+    fun onSkipIntro() {
+        if (isLoadingEpisode.value) return
+        applyChapterSkipAction(
+            chapterSkipPlanner.onButtonPressed(
+                position = pos.value,
+                duration = duration.value,
+                chapters = plannerChapters(),
+            ),
+        )
+    }
 
-        if (!introSkipEnabled) {
-            return
-        }
+    private fun applyChapterSkipAction(action: ChapterSkipPlanner.Action) {
+        when (action) {
+            ChapterSkipPlanner.Action.None -> _skipIntroText.update { _ -> null }
 
-        waitingSkipIntro = tick.nextWaitingTime
-        when (tick.skipUiMode) {
-            0 -> _skipIntroText.update { _ -> null }
-            1 -> updateSkipIntroButton(chapter.chapterType)
-            2 -> {
-                eventChannel.trySend(
-                    Event.ShowToast(
-                        "Skip Intro: ${context.stringResource(
+            is ChapterSkipPlanner.Action.ShowSkipButton -> updateSkipIntroButton(action.chapter.type)
+
+            is ChapterSkipPlanner.Action.CountingDown -> {
+                if (action.started) {
+                    val text = if (action.playNext) {
+                        context.stringResource(
+                            TLMR.strings.player_ending_play_next_toast,
+                            action.chapter.name,
+                            action.secondsLeft,
+                        )
+                    } else {
+                        context.stringResource(
                             AYMR.strings.player_aniskip_dontskip_toast,
-                            chapter.name,
-                            waitingSkipIntro + 1,
-                        )}",
-                    ),
-                )
+                            action.chapter.name,
+                            action.secondsLeft,
+                        )
+                    }
+                    eventChannel.trySend(Event.ShowToast(text))
+                }
                 _skipIntroText.update { _ -> context.stringResource(AYMR.strings.player_aniskip_dontskip) }
             }
-            3 -> _skipIntroText.update { _ -> context.stringResource(AYMR.strings.player_aniskip_dontskip) }
-            4 -> {
-                val targetPos = if (tick.seekTargetSec >= 0) tick.seekTargetSec else pos.value.toInt()
-                val text = if (netflixStyle) {
-                    context.stringResource(AYMR.strings.player_aniskip_skip, chapter.name)
+
+            is ChapterSkipPlanner.Action.SkipTo -> {
+                updateSkipIntroButton(action.chapter.type)
+                seekToWithText(
+                    // Seek to whole seconds, so round up to land past the chapter's start
+                    seekValue = ceil(action.position).toInt(),
+                    text = context.stringResource(AYMR.strings.player_aniskip_skip, action.chapter.name),
+                )
+            }
+
+            is ChapterSkipPlanner.Action.EndOfEpisode -> {
+                if (playerPreferences.autoplayEnabled().get() && hasNextEpisode.value) {
+                    playNextEpisodeAfterEnding()
                 } else {
-                    context.stringResource(AYMR.strings.player_intro_skipped, chapter.name)
+                    updateSkipIntroButton(action.chapter.type)
+                    // Let the video end; mpv keeps the last frame (keep-open)
+                    seekToWithText(
+                        seekValue = duration.value.toInt(),
+                        text = context.stringResource(AYMR.strings.player_aniskip_skip, action.chapter.name),
+                    )
                 }
-                seekToWithText(seekValue = targetPos, text = text)
             }
 
             is ChapterSkipPlanner.Action.PlayNext -> playNextEpisodeAfterEnding()
@@ -3771,23 +3174,6 @@ class PlayerViewModel(
                     context.stringResource(skipButtonString),
                 )
             }
-        }
-    }
-
-    fun onSkipIntro() {
-        getCurrentChapter()?.let { (chapterIndex, chapter) ->
-            // this stops the counter
-            if (waitingSkipIntro > 0 && netflixStyle) {
-                waitingSkipIntro = -1
-                return
-            }
-
-            val nextChapterPos = chapters.value.getOrNull(chapterIndex + 1)?.start ?: pos.value
-
-            seekToWithText(
-                seekValue = nextChapterPos.toInt(),
-                text = context.stringResource(AYMR.strings.player_aniskip_skip, chapter.name),
-            )
         }
     }
 
@@ -3827,12 +3213,3 @@ fun CustomButton.executeLongPress(mpv: MPV) {
 fun Float.normalize(inMin: Float, inMax: Float, outMin: Float, outMax: Float): Float {
     return (this - inMin) * (outMax - outMin) / (inMax - inMin) + outMin
 }
-
-/**
- * MPV A-B loop state. [pointA] is the loop start in seconds, [pointB] the loop end;
- * looping is active only when both are set. Positions are null when not yet marked.
- */
-data class ABLoopState(
-    val pointA: Double? = null,
-    val pointB: Double? = null,
-)

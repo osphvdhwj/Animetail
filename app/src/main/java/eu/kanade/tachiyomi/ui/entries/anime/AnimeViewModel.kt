@@ -1,4 +1,4 @@
-﻿package eu.kanade.tachiyomi.ui.entries.anime
+package eu.kanade.tachiyomi.ui.entries.anime
 
 import android.app.Application
 import android.content.Context
@@ -33,6 +33,9 @@ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import eu.kanade.core.util.addOrRemove
 import eu.kanade.core.util.insertSeparators
 import eu.kanade.domain.base.BasePreferences
+import eu.kanade.domain.entries.anime.interactor.GetAnimeAudioLanguage
+import eu.kanade.domain.entries.anime.interactor.SetAnimeAudioLanguage
+import eu.kanade.domain.entries.anime.interactor.SetAnimeAutoDownload
 import eu.kanade.domain.entries.anime.interactor.SetAnimeViewerFlags
 import eu.kanade.domain.entries.anime.interactor.SyncRelatedAnimeWithSource
 import eu.kanade.domain.entries.anime.interactor.UpdateAnime
@@ -122,9 +125,7 @@ import tachiyomi.domain.entries.anime.interactor.GetAnimeWithEpisodesAndSeasons
 import tachiyomi.domain.entries.anime.interactor.GetDuplicateLibraryAnime
 import tachiyomi.domain.entries.anime.interactor.GetRelatedAnime
 import tachiyomi.domain.entries.anime.interactor.NetworkToLocalAnime
-import eu.kanade.domain.entries.anime.interactor.GetAnimeExcludedScanlators
 import tachiyomi.domain.entries.anime.interactor.SetAnimeEpisodeFlags
-import eu.kanade.domain.entries.anime.interactor.SetAnimeExcludedScanlators
 import tachiyomi.domain.entries.anime.interactor.SetAnimeSeasonFlags
 import tachiyomi.domain.entries.anime.interactor.SetCustomAnimeInfo
 import tachiyomi.domain.entries.anime.model.Anime
@@ -161,7 +162,6 @@ import androidx.compose.runtime.State as RuntimeState
 @AssistedInject
 class AnimeViewModel(
     private val context: Context,
-    private val basePreferences: BasePreferences,
     @Assisted private val animeId: Long,
     @Assisted private val isFromSource: Boolean,
     private val basePreferences: BasePreferences,
@@ -197,8 +197,6 @@ class AnimeViewModel(
     private val setAnimeDefaultSeasonFlags: SetAnimeDefaultSeasonFlags,
     private val getRelatedAnime: GetRelatedAnime,
     private val syncRelatedAnimeWithSource: SyncRelatedAnimeWithSource,
-    private val getAnimeExcludedScanlators: GetAnimeExcludedScanlators,
-    private val setAnimeExcludedScanlators: SetAnimeExcludedScanlators,
     private val setSeenStatus: SetSeenStatus,
     private val updateEpisode: UpdateEpisode,
     private val updateAnime: UpdateAnime,
@@ -296,20 +294,7 @@ class AnimeViewModel(
 
     init {
         viewModelScope.launchIO {
-            basePreferences.downloadedOnly.changes()
-                .distinctUntilChanged()
-                .collectLatest { downloadedOnly ->
-                    updateSuccessState { it.copy(downloadedOnly = downloadedOnly) }
-                }
-        }
-
-        viewModelScope.launchIO {
-            combine<
-                Triple<Anime, List<Episode>, List<SeasonAnime>>,
-                Unit,
-                List<AnimeDownload>,
-                Triple<Anime, List<Episode>, List<SeasonAnime>>,
-                >(
+            combine(
                 getAnimeAndEpisodesAndSeasons.subscribe(animeId).distinctUntilChanged(),
                 downloadCache.changes,
                 downloadManager.queueState,
@@ -383,7 +368,6 @@ class AnimeViewModel(
                     isFromSource = isFromSource,
                     episodes = episodes,
                     seasons = seasons,
-                    downloadedOnly = basePreferences.downloadedOnly.get(),
                     isRefreshingData = needRefreshInfo || needRefreshEpisode || needRefreshSeason,
                     dialog = null,
                     downloadedOnly = basePreferences.downloadedOnly.get(),
@@ -391,11 +375,6 @@ class AnimeViewModel(
             }
             // Start observe tracking since it only needs animeId
             observeTrackers()
-
-            viewModelScope.launchIO {
-                val excluded = getAnimeExcludedScanlators.await(animeId)
-                updateSuccessState { it.copy(excludedScanlators = excluded) }
-            }
 
             observeRelatedAnime()
             syncRelatedAnime()
@@ -1780,30 +1759,49 @@ class AnimeViewModel(
                 val selectedItem = get(selectedIndex)
                 if ((selectedItem.selected && selected) || (!selectedItem.selected && !selected)) return@apply
 
-                if (!userSelected) {
-                    set(selectedIndex, selectedItem.copy(selected = selected))
-                    selectedEpisodeIds.addOrRemove(item.id, selected)
-                    return@apply
-                }
-                val itemIds = LongArray(size) { get(it).id }
-                val currentlySelectedIds = filter { it.selected }.map { it.id }.toLongArray()
-                val res = eu.kanade.tachiyomi.rust.RustCoreEngine.computeShiftSelectionRange(
-                    itemIds = itemIds,
-                    selectedIds = currentlySelectedIds,
-                    selectedIndex = selectedIndex,
-                    selected = selected,
-                    fromLongPress = fromLongPress,
-                    startPos = selectedPositions[0],
-                    endPos = selectedPositions[1],
-                )
-                selectedPositions[0] = res.newStartPos
-                selectedPositions[1] = res.newEndPos
-                for (i in indices) {
-                    val cur = get(i)
-                    val nextSel = cur.id in res.selectedIds
-                    if (cur.selected != nextSel) {
-                        set(i, cur.copy(selected = nextSel))
-                        selectedEpisodeIds.addOrRemove(cur.id, nextSel)
+                val firstSelection = none { it.selected }
+                set(selectedIndex, selectedItem.copy(selected = selected))
+                selectedEpisodeIds.addOrRemove(item.id, selected)
+
+                if (selected && userSelected && fromLongPress) {
+                    if (firstSelection) {
+                        selectedPositions[0] = selectedIndex
+                        selectedPositions[1] = selectedIndex
+                    } else {
+                        // Try to select the items in-between when possible
+                        val range: IntRange
+                        if (selectedIndex < selectedPositions[0]) {
+                            range = selectedIndex + 1..<selectedPositions[0]
+                            selectedPositions[0] = selectedIndex
+                        } else if (selectedIndex > selectedPositions[1]) {
+                            range = (selectedPositions[1] + 1)..<selectedIndex
+                            selectedPositions[1] = selectedIndex
+                        } else {
+                            // Just select itself
+                            range = IntRange.EMPTY
+                        }
+
+                        range.forEach {
+                            val inbetweenItem = get(it)
+                            if (!inbetweenItem.selected) {
+                                selectedEpisodeIds.add(inbetweenItem.id)
+                                set(it, inbetweenItem.copy(selected = true))
+                            }
+                        }
+                    }
+                } else if (userSelected && !fromLongPress) {
+                    if (!selected) {
+                        if (selectedIndex == selectedPositions[0]) {
+                            selectedPositions[0] = indexOfFirst { it.selected }
+                        } else if (selectedIndex == selectedPositions[1]) {
+                            selectedPositions[1] = indexOfLast { it.selected }
+                        }
+                    } else {
+                        if (selectedIndex < selectedPositions[0]) {
+                            selectedPositions[0] = selectedIndex
+                        } else if (selectedIndex > selectedPositions[1]) {
+                            selectedPositions[1] = selectedIndex
+                        }
                     }
                 }
             }
@@ -1965,7 +1963,6 @@ class AnimeViewModel(
         data class ChangeAnimeAudioLanguage(val originalLanguage: String?) : Dialog
         data object ChangeAnimeAutoDownload : Dialog
         data object EpisodeSettingsSheet : Dialog
-        data object ScanlatorFilter : Dialog
         data object SeasonSettingsSheet : Dialog
         data object TrackSheet : Dialog
         data object FullImages : Dialog
@@ -1991,21 +1988,6 @@ class AnimeViewModel(
                 FetchType.Seasons -> it.copy(dialog = Dialog.SeasonSettingsSheet)
                 FetchType.Episodes -> it.copy(dialog = Dialog.EpisodeSettingsSheet)
             }
-        }
-    }
-
-    fun showScanlatorFilterDialog() {
-        updateSuccessState { it.copy(dialog = Dialog.ScanlatorFilter) }
-    }
-
-    /**
-     * Replaces the scanlator groups excluded from this anime's updates feed and
-     * refreshes the in-memory state so the dialog reflects the change instantly.
-     */
-    fun setExcludedScanlators(excludedScanlators: Set<String>) {
-        viewModelScope.launchIO {
-            setAnimeExcludedScanlators.await(animeId, excludedScanlators)
-            updateSuccessState { it.copy(excludedScanlators = excludedScanlators) }
         }
     }
 
@@ -2076,8 +2058,6 @@ class AnimeViewModel(
             val isFromSource: Boolean,
             val episodes: List<EpisodeList.Item>,
             val seasons: List<AnimeSeasonItem>,
-            val downloadedOnly: Boolean = false,
-            val excludedScanlators: Set<String> = emptySet(),
             val trackingCount: Int = 0,
             val hasLoggedInTrackers: Boolean = false,
             // AM -->
@@ -2110,7 +2090,7 @@ class AnimeViewModel(
         ) : State {
 
             val processedSeasons by lazy {
-                seasons.applySeasonFilters(anime, downloadedOnly).toList()
+                seasons.applySeasonFilters(anime).toList()
             }
 
             // KMK -->
@@ -2128,7 +2108,7 @@ class AnimeViewModel(
             // KMK <--
 
             val processedEpisodes by lazy {
-                episodes.applyFilters(anime, downloadedOnly).toList()
+                episodes.applyFilters(anime).toList()
             }
 
             val episodeListItems by lazy {
@@ -2178,10 +2158,7 @@ class AnimeViewModel(
              * Applies the view filters to the list of episodes obtained from the database.
              * @return an observable of the list of episodes filtered and sorted.
              */
-            private fun List<EpisodeList.Item>.applyFilters(
-                anime: Anime,
-                downloadedOnly: Boolean,
-            ): Sequence<EpisodeList.Item> {
+            private fun List<EpisodeList.Item>.applyFilters(anime: Anime): Sequence<EpisodeList.Item> {
                 val isLocalAnime = anime.isLocal()
                 val unseenFilter = anime.unseenFilter
                 val downloadedFilter = anime.downloadedFilter(downloadedOnly)
@@ -2200,10 +2177,7 @@ class AnimeViewModel(
                     }
             }
 
-            private fun List<AnimeSeasonItem>.applySeasonFilters(
-                anime: Anime,
-                downloadedOnly: Boolean,
-            ): Sequence<AnimeSeasonItem> {
+            private fun List<AnimeSeasonItem>.applySeasonFilters(anime: Anime): Sequence<AnimeSeasonItem> {
                 val unseenFilter = anime.seasonUnseenFilter
                 val downloadedFilter = anime.seasonDownloadedFilter(downloadedOnly)
                 val startedFilter = anime.seasonStartedFilter

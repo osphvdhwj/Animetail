@@ -17,69 +17,37 @@
 
 package eu.kanade.tachiyomi.ui.player.controls
 
-import dev.chrisbanes.haze.hazeSource
-
-import tachiyomi.presentation.core.design.LocalHazeState
-
-import eu.kanade.presentation.components.AdaptiveSheet
-
-import android.content.res.Configuration
-import android.text.format.DateUtils
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeGestures
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.outlined.ZoomOutMap
-import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalRippleConfiguration
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Text
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -90,30 +58,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
-import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.more.settings.screen.player.custombutton.getButtons
 import eu.kanade.presentation.theme.playerRippleConfiguration
 import eu.kanade.tachiyomi.ui.player.CastManager
-import eu.kanade.tachiyomi.ui.player.Decoder
 import eu.kanade.tachiyomi.ui.player.Dialogs
 import eu.kanade.tachiyomi.ui.player.Panels
 import eu.kanade.tachiyomi.ui.player.PlayerActivity
@@ -128,13 +86,11 @@ import eu.kanade.tachiyomi.ui.player.cast.components.rememberConnectedCast
 import eu.kanade.tachiyomi.ui.player.cast.dlna.openDlnaControls
 import eu.kanade.tachiyomi.ui.player.controls.components.BrightnessOverlay
 import eu.kanade.tachiyomi.ui.player.controls.components.BrightnessSlider
-import eu.kanade.tachiyomi.ui.player.controls.components.ControlsSurface
-import eu.kanade.tachiyomi.ui.player.controls.components.LocalHidePlayerButtonsBackground
-import eu.kanade.tachiyomi.ui.player.controls.components.NextEpisodeAutoplayCard
-import eu.kanade.tachiyomi.ui.player.controls.components.SeekPlayerUpdate
+import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
+import eu.kanade.tachiyomi.ui.player.controls.components.MAX_SPEED
+import eu.kanade.tachiyomi.ui.player.controls.components.MIN_SPEED
 import eu.kanade.tachiyomi.ui.player.controls.components.SeekbarWithTimers
-import eu.kanade.tachiyomi.ui.player.controls.components.SlideToUnlock
-import eu.kanade.tachiyomi.ui.player.controls.components.SpeedPlayerUpdate
+import eu.kanade.tachiyomi.ui.player.controls.components.SpeedSlider
 import eu.kanade.tachiyomi.ui.player.controls.components.TextPlayerUpdate
 import eu.kanade.tachiyomi.ui.player.controls.components.ThumbnailPreview
 import eu.kanade.tachiyomi.ui.player.controls.components.VolumeSlider
@@ -146,9 +102,8 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
-import kotlin.math.roundToInt
+import mihon.app.di.appGraph
 import tachiyomi.presentation.core.components.material.padding
-import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.source.local.entries.anime.LocalAnimeSource
@@ -166,32 +121,17 @@ fun PlayerControls(
 ) {
     val layout by windowLayout.collectAsState()
     var showCastSheet by remember { mutableStateOf(false) }
-    val playerActivity = LocalContext.current as PlayerActivity
-    var localQueueItems by remember { mutableStateOf(playerActivity.getLocalPlaybackQueue()) }
-    val localQueueVersion by playerActivity.localPlaybackQueueVersion.collectAsState()
-    LaunchedEffect(localQueueVersion) { localQueueItems = playerActivity.getLocalPlaybackQueue() }
-    val currentLocalQueuePosition by playerActivity.localPlaybackQueuePosition.collectAsState()
-    val latestLocalQueueItems by rememberUpdatedState(localQueueItems)
-    var draggedLocalQueueUri by remember { mutableStateOf<android.net.Uri?>(null) }
-    var localQueueDragDistance by remember { mutableStateOf(0f) }
-    val localQueueDragThreshold = with(LocalDensity.current) { 56.dp.toPx() }
-    var showLocalQueueSheet by remember { mutableStateOf(false) }
-    var selectedLocalQueueUris by remember { mutableStateOf<Set<android.net.Uri>>(emptySet()) }
     val castState by castManager.castState.collectAsState()
     val dlnaConnected = rememberConnectedCast() == ConnectedCast.DLNA
 
-    val hazeState = LocalHazeState.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val appGraph = remember(context) { context.appGraph }
     val spacing = MaterialTheme.padding
     val playerPreferences = remember { appGraph.playerPreferences }
     val gesturePreferences = remember { appGraph.gesturePreferences }
     val audioPreferences = remember { appGraph.audioPreferences }
     val subtitlePreferences = remember { appGraph.subtitlePreferences }
     val interactionSource = remember { MutableInteractionSource() }
-    var gestureViewportSize by remember { mutableStateOf(IntSize.Zero) }
-    val viewportWidthPx = gestureViewportSize.width.toFloat()
-    val viewportHeightPx = gestureViewportSize.height.toFloat()
-    val panStep = viewportWidthPx * 0.1f
-    val hasGestureViewport = viewportWidthPx > 1f && viewportHeightPx > 1f
     val controlsShown by viewModel.controlsShown.collectAsState()
     val sheetShown by viewModel.sheetShown.collectAsState()
     val currentPlayerUpdate by viewModel.playerUpdate.collectAsState()
@@ -215,13 +155,6 @@ fun PlayerControls(
     val currentChapter by viewModel.currentChapter.collectAsState()
     val indexedChapters by viewModel.chapters.collectAsState()
     val currentBrightness by viewModel.currentBrightness.collectAsState()
-    val nightModeEnabled by viewModel.nightModeEnabled.collectAsState()
-    val videoZoomScale by viewModel.videoZoomScale.collectAsState()
-    val sleepTimerTimeRemaining by viewModel.remainingTime.collectAsState()
-    val abLoopState by viewModel.abLoopState.collectAsState()
-    val loopFileEnabled by viewModel.loopFileEnabled.collectAsState()
-    val mirrorHorizontal by viewModel.mirrorHorizontal.collectAsState()
-    val flipVertical by viewModel.flipVertical.collectAsState()
 
     val playerTimeToDisappear by playerPreferences.playerTimeToDisappear().collectAsState()
     var resetControls by remember { mutableStateOf(true) }
@@ -248,63 +181,17 @@ fun PlayerControls(
         paused,
         isSeeking,
         resetControls,
-        areControlsLocked,
     ) {
-        if (controlsShown && (areControlsLocked || (!paused && !isSeeking))) {
+        if (controlsShown && !paused && !isSeeking) {
             delay(playerTimeToDisappear.toLong())
             viewModel.hideControls()
         }
     }
 
-    val reduceMotion by playerPreferences.reduceMotion().collectAsState()
-    val hideButtonsBackground by playerPreferences.hidePlayerButtonsBackground().collectAsState()
-    val seekbarStyle by playerPreferences.seekbarStyle().collectAsState()
-    val decoder by viewModel.currentDecoder.collectAsState()
-    val isPortrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
-    val buttonSize = if (isPortrait) DS.Size.touchTarget else DS.Size.playerControlButton
-
-    val baseScheme = MaterialTheme.colorScheme
-    val isSystemDark = isSystemInDarkTheme()
-    val mpvExPlayerScheme = remember(baseScheme, isSystemDark) {
-        if (isSystemDark) {
-            baseScheme.copy(
-                surfaceContainer = Color(0xFF1E1B24),
-                surfaceContainerHigh = Color(0xFF28232E),
-                surfaceContainerHighest = Color(0xFF332D3B),
-                onSurface = Color.White,
-                outlineVariant = Color(0xFF938F99),
-            )
-        } else {
-            baseScheme.copy(
-                surface = Color(0xFF141218),
-                surfaceContainer = Color(0xFF1E1B24),
-                surfaceContainerHigh = Color(0xFF28232E),
-                surfaceContainerHighest = Color(0xFF332D3B),
-                onSurface = Color.White,
-                onSurfaceVariant = Color(0xFFCAC4D0),
-                outlineVariant = Color(0xFF938F99),
-            )
-        }
-    }
-
     val transparentOverlay by animateFloatAsState(
-        targetValue = if (controlsShown && !areControlsLocked) .8f else 0f,
-        animationSpec = if (reduceMotion) DS.Motion.fast() else playerControlsExitAnimationSpec(),
+        if (controlsShown && !areControlsLocked) .8f else 0f,
+        animationSpec = playerControlsExitAnimationSpec(),
         label = "controls_transparent_overlay",
-    )
-
-    // Render dimming + night comfort tint underneath HUD/sheets/dialogs so only the video dims.
-    BrightnessOverlay(
-        brightness = currentBrightness,
-        nightMode = nightModeEnabled,
-    )
-
-    // Match GestureHandler's safe-gesture-inset viewport so button pans use the same pixel basis.
-    Spacer(
-        modifier = Modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeGestures)
-            .onSizeChanged { gestureViewportSize = it },
     )
     GestureHandler(
         viewModel = viewModel,
@@ -318,12 +205,10 @@ fun PlayerControls(
         showSeekTime,
         interactionSource,
     )
-    MaterialTheme(colorScheme = mpvExPlayerScheme) {
     CompositionLocalProvider(
         LocalRippleConfiguration provides playerRippleConfiguration,
         LocalPlayerButtonsClickEvent provides { resetControls = !resetControls },
         LocalContentColor provides Color.White,
-        LocalHidePlayerButtonsBackground provides hideButtonsBackground,
     ) {
         CompositionLocalProvider(
             LocalLayoutDirection provides LayoutDirection.Ltr,
@@ -333,7 +218,7 @@ fun PlayerControls(
             ConstraintLayout(
                 modifier = modifier
                     .fillMaxSize()
-                    .then(hazeState?.let { Modifier.hazeSource(state = it) } ?: Modifier)
+                    .padding(top = controlsTop)
                     .background(
                         Brush.verticalGradient(
                             Pair(0f, Color.Black),
@@ -343,12 +228,11 @@ fun PlayerControls(
                         ),
                         alpha = transparentOverlay,
                     )
-                    .windowInsetsPadding(
-                        WindowInsets.displayCutout
-                            .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
-                            .union(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)),
-                    )
-                    .padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.extraSmall),
+                    // Keep the seek bar and button rows readable on very wide or unfolded screens.
+                    .wrapContentWidth()
+                    .widthIn(max = layout.controlsMaxWidthDp?.dp ?: Dp.Unspecified)
+                    .fillMaxSize()
+                    .padding(horizontal = MaterialTheme.padding.medium),
             ) {
                 val (
                     topLeftControls, topRightControls, castButton,
@@ -356,25 +240,10 @@ fun PlayerControls(
                     unlockControlsButton,
                     bottomRightControls, bottomLeftControls,
                     centerControls, thumbnail, seekbar, playerUpdates,
-                    nextEpisodeAutoplay, statusBadges,
                 ) = createRefs()
 
                 val hasPreviousEpisode by viewModel.hasPreviousEpisode.collectAsState()
                 val hasNextEpisode by viewModel.hasNextEpisode.collectAsState()
-                val playlist by viewModel.currentPlaylist.collectAsState()
-                val currentEpisode by viewModel.currentEpisode.collectAsState()
-                var isAutoplayDismissed by remember(currentEpisode?.id) { mutableStateOf(false) }
-                val remainingSeconds = (duration - position).toInt()
-                val isNearEnd = duration > 45f && remainingSeconds in 1..20
-                val showAutoplayCard = hasNextEpisode && isNearEnd && !isAutoplayDismissed && !areControlsLocked
-
-                val nextEpisodeName = remember(playlist, currentEpisode) {
-                    val currentIndex = playlist.indexOfFirst { it.id == currentEpisode?.id }
-                    if (currentIndex != -1 && currentIndex + 1 < playlist.size) {
-                        playlist[currentIndex + 1].name
-                    } else "Next Episode"
-                }
-
                 val isBrightnessSliderShown by viewModel.isBrightnessSliderShown.collectAsState()
                 val isVolumeSliderShown by viewModel.isVolumeSliderShown.collectAsState()
                 val isSpeedSliderShown by viewModel.isSpeedSliderShown.collectAsState()
@@ -383,6 +252,7 @@ fun PlayerControls(
                 val volume by viewModel.currentVolume.collectAsState()
                 val mpvVolume by viewModel.currentMPVVolume.collectAsState()
                 val swapVolumeAndBrightness by gesturePreferences.swapVolumeBrightness().collectAsState()
+                val reduceMotion by playerPreferences.reduceMotion().collectAsState()
 
                 LaunchedEffect(volume, mpvVolume, isVolumeSliderShown) {
                     delay(2000)
@@ -434,7 +304,6 @@ fun PlayerControls(
                         brightness = brightness,
                         positiveRange = 0f..1f,
                         negativeRange = 0f..0.75f,
-                        onValueChange = { viewModel.changeBrightnessTo(it) },
                     )
                 }
 
@@ -480,93 +349,63 @@ fun PlayerControls(
                         range = 0..viewModel.maxVolume,
                         boostRange = if (boostCap > 0) 0..audioPreferences.volumeBoostCap().get() else null,
                         displayAsPercentage = displayVolumeAsPercentage,
-                        onValueChange = { target ->
-                            if (target <= 100f) {
-                                viewModel.changeVolumeTo((target.coerceIn(0f, 100f) / 100f * viewModel.maxVolume).roundToInt())
-                                viewModel.changeMPVVolumeTo(100)
-                            } else {
-                                viewModel.changeVolumeTo(viewModel.maxVolume)
-                                viewModel.changeMPVVolumeTo(target.roundToInt())
-                            }
-                        },
                     )
                 }
 
-                val currentPlayerUpdate by viewModel.playerUpdate.collectAsState()
-                val isHoldingSpeed by viewModel.isHoldingSpeed.collectAsState()
-                val isHoldSpeedLocked by viewModel.isHoldSpeedLocked.collectAsState()
-                val aspectRatio by playerPreferences.aspectState().collectAsState()
-                val hasZoomBadge = kotlin.math.abs(videoZoomScale - 1f) > 0.03f
-                val hasSleepBadge = sleepTimerTimeRemaining > 0
-                val hasLocalQueue = localQueueItems.size > 1
-                val hasStatusBadges = hasZoomBadge || hasSleepBadge || hasLocalQueue
-                val areTopControlsVisible = controlsShown && !areControlsLocked
-                LaunchedEffect(currentPlayerUpdate, aspectRatio, isHoldingSpeed) {
-                    if (currentPlayerUpdate is PlayerUpdates.None) return@LaunchedEffect
-                    if (currentPlayerUpdate is PlayerUpdates.DoubleSpeed && isHoldingSpeed) {
-                        return@LaunchedEffect
-                    }
-                    delay(1800)
-                    if (!isHoldingSpeed || currentPlayerUpdate !is PlayerUpdates.DoubleSpeed) {
-                        viewModel.playerUpdate.update { PlayerUpdates.None }
-                    }
-                }
                 AnimatedVisibility(
-                    visible = currentPlayerUpdate !is PlayerUpdates.None || gestureSeekAmount != null,
-                    enter = fadeIn(DS.Motion.fast()) + scaleIn(
-                        initialScale = 0.92f,
-                        animationSpec = DS.Motion.emphasized(),
-                    ),
-                    exit = fadeOut(DS.Motion.fast()) + scaleOut(targetScale = 0.94f),
-                    modifier = Modifier.constrainAs(playerUpdates) {
-                        linkTo(parent.start, parent.end)
-                        when {
-                            areTopControlsVisible && hasStatusBadges -> top.linkTo(statusBadges.bottom, spacing.small)
-                            areTopControlsVisible -> top.linkTo(topRightControls.bottom, spacing.small)
-                            else -> top.linkTo(parent.top, if (isPortrait) DS.Spacing.xxxl else 64.dp)
-                        }
+                    isSpeedSliderShown,
+                    enter = fadeIn(playerControlsEnterAnimationSpec()),
+                    exit = fadeOut(playerControlsExitAnimationSpec()),
+                    // Beside the play/pause row rather than over it, as controls may be shown while swiping.
+                    modifier = Modifier.constrainAs(speedSlider) {
+                        linkTo(centerControls.end, parent.end)
+                        top.linkTo(parent.top)
+                        bottom.linkTo(parent.bottom)
                     },
                 ) {
-                    val seekDelta = gestureSeekAmount
-                    if (seekDelta != null) {
-                        SeekPlayerUpdate(
-                            currentTime = seekDelta.first.toFloat(),
-                            delta = seekDelta.second.toFloat(),
-                            duration = duration,
+                    SpeedSlider(
+                        speed = swipeSpeed,
+                        range = MIN_SPEED..MAX_SPEED,
+                    )
+                }
+
+                AnimatedVisibility(
+                    currentPlayerUpdate !is PlayerUpdates.None && moreSheetMessage == null,
+                    enter = fadeIn(playerControlsEnterAnimationSpec()),
+                    exit = fadeOut(playerControlsExitAnimationSpec()),
+                    modifier = Modifier.constrainAs(playerUpdates) {
+                        linkTo(parent.start, parent.end)
+                        linkTo(parent.top, parent.bottom, bias = 0.2f)
+                    },
+                ) {
+                    when (currentPlayerUpdate) {
+                        // is PlayerUpdates.DoubleSpeed -> DoubleSpeedPlayerUpdate()
+                        is PlayerUpdates.AspectRatio -> TextPlayerUpdate(stringResource(aspectRatio.titleRes))
+
+                        is PlayerUpdates.ShowText -> TextPlayerUpdate(
+                            (currentPlayerUpdate as PlayerUpdates.ShowText).value,
                         )
-                    } else {
-                        when (val update = currentPlayerUpdate) {
-                            is PlayerUpdates.DoubleSpeed -> SpeedPlayerUpdate(
-                                speed = update.speed,
-                                isLocked = isHoldSpeedLocked,
-                                onToggleLock = {
-                                    if (isHoldSpeedLocked) {
-                                        viewModel.unlockHoldSpeed()
-                                    } else {
-                                        viewModel.lockHoldSpeed()
-                                    }
-                                },
-                            )
-                            is PlayerUpdates.AspectRatio -> TextPlayerUpdate(stringResource(aspectRatio.titleRes))
-                            is PlayerUpdates.ShowText -> TextPlayerUpdate(update.value)
-                            is PlayerUpdates.ShowTextResource -> TextPlayerUpdate(stringResource(update.textResource))
-                            else -> {}
-                        }
+
+                        is PlayerUpdates.ShowTextResource -> TextPlayerUpdate(
+                            stringResource((currentPlayerUpdate as PlayerUpdates.ShowTextResource).textResource),
+                        )
+
+                        else -> {}
                     }
                 }
 
                 AnimatedVisibility(
-                    visible = controlsShown && areControlsLocked,
-                    enter = fadeIn(playerControlsEnterAnimationSpec()),
-                    exit = fadeOut(playerControlsExitAnimationSpec()),
+                    controlsShown && areControlsLocked,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
                     modifier = Modifier.constrainAs(unlockControlsButton) {
-                        bottom.linkTo(parent.bottom, spacing.extraLarge)
-                        start.linkTo(parent.start)
-                        end.linkTo(parent.end)
+                        top.linkTo(parent.top, spacing.medium)
+                        start.linkTo(parent.start, spacing.medium)
                     },
                 ) {
-                    SlideToUnlock(
-                        onUnlock = { viewModel.unlockControls() },
+                    ControlsButton(
+                        Icons.Filled.Lock,
+                        onClick = { viewModel.unlockControls() },
                     )
                 }
                 AnimatedVisibility(
@@ -618,9 +457,6 @@ fun PlayerControls(
                     },
                     modifier = Modifier.constrainAs(seekbar) {
                         bottom.linkTo(parent.bottom, spacing.medium)
-                        start.linkTo(parent.start)
-                        end.linkTo(parent.end)
-                        width = Dimension.fillToConstraints
                     },
                 ) {
                     val invertDuration by playerPreferences.invertDuration().collectAsState()
@@ -634,9 +470,8 @@ fun PlayerControls(
                         duration = duration,
                         readAheadValue = readAhead,
                         onValueChange = {
-                            // Set seeking first so asynchronous frame extraction can publish previews.
-                            viewModel.updateIsSeeking(true)
                             viewModel.updateSeekPos(it)
+                            viewModel.updateIsSeeking(true)
                         },
                         onValueChangeFinished = {
                             viewModel.seekTo(it.toInt(), preciseSeeking)
@@ -647,11 +482,6 @@ fun PlayerControls(
                         durationTimerOnCLick = { playerPreferences.invertDuration().set(!invertDuration) },
                         positionTimerOnClick = {},
                         chapters = chapters,
-                        isPlaying = !paused,
-                        controlsVisible = controlsShown,
-                        seekbarStyle = seekbarStyle,
-                        abLoopA = abLoopState.pointA?.toFloat(),
-                        abLoopB = abLoopState.pointB?.toFloat(),
                     )
                 }
 
@@ -675,7 +505,7 @@ fun PlayerControls(
                         top.linkTo(parent.top, spacing.medium)
                         start.linkTo(parent.start)
                         width = Dimension.fillToConstraints
-                        end.linkTo(topRightControls.start, spacing.small)
+                        end.linkTo(topRightControls.start)
                     },
                 ) {
                     TopLeftPlayerControls(
@@ -683,15 +513,10 @@ fun PlayerControls(
                         mediaTitle = mediaTitle,
                         onTitleClick = { viewModel.showEpisodeListDialog() },
                         onBackClick = onBackPress,
-                        buttonSize = buttonSize,
                     )
                 }
                 // Top right controls
                 val autoPlayEnabled by playerPreferences.autoplayEnabled().collectAsState()
-                val enableCast by playerPreferences.enableCast().collectAsState()
-                val compactPortraitControls by playerPreferences.compactPortraitControls().collectAsState()
-                val showDecoderButton by playerPreferences.showDecoderButton().collectAsState()
-                val showAutoPlayButton by playerPreferences.showAutoPlayButton().collectAsState()
                 val isEpisodeOnline by viewModel.isEpisodeOnline.collectAsState()
                 AnimatedVisibility(
                     controlsShown && !areControlsLocked,
@@ -723,122 +548,21 @@ fun PlayerControls(
                         isEpisodeOnline = isEpisodeOnline,
                         onMoreClick = { viewModel.showSheet(Sheets.More) },
                         onMoreLongClick = { viewModel.showPanel(Panels.VideoFilters) },
-                        castState = castState,
-                        onCastClick = { showCastSheet = true },
-                        isCastEnabled = { enableCast },
-                        buttonSize = buttonSize,
-                        isPortrait = isPortrait,
-                        compactPortraitControls = compactPortraitControls,
-                        showDecoderButton = showDecoderButton,
-                        showAutoPlayButton = showAutoPlayButton,
-                        decoderTitle = decoder.title,
-                        onDecoderClick = {
-                            val entries = Decoder.entries
-                            val next = entries[(entries.indexOf(decoder) + 1) % entries.size]
-                            viewModel.updateDecoder(next)
-                            viewModel.playerUpdate.update {
-                                PlayerUpdates.ShowText("Decoder: ${next.title}")
-                            }
-                        },
+                        castState = if (dlnaConnected) CastManager.CastState.CONNECTED else castState,
+                        onCastClick = { if (dlnaConnected) openDlnaControls(context) else showCastSheet = true },
+                        isCastEnabled = { playerPreferences.enableCast().get() },
+                        useGoogleCastButton = castManager.backend == CastBackend.GOOGLE_CAST &&
+                            !playerPreferences.googleCastCustomPicker().get() &&
+                            !playerPreferences.enableDlnaCast().get(),
+                        onSendToCastClick = { castManager.loadRemoteMedia() },
+                        isSendingToCast = isSendingToCast,
                     )
-                }
-
-                // Active feature badges (Zoom reset / Sleep Timer) — only rendered when active
-                AnimatedVisibility(
-                    visible = controlsShown && !areControlsLocked && (hasZoomBadge || hasSleepBadge || hasLocalQueue),
-                    enter = fadeIn(playerControlsEnterAnimationSpec()),
-                    exit = fadeOut(playerControlsExitAnimationSpec()),
-                    modifier = Modifier.constrainAs(statusBadges) {
-                        top.linkTo(topRightControls.bottom, spacing.small)
-                        end.linkTo(parent.end)
-                    },
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(spacing.small),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (hasZoomBadge) {
-                            ControlsSurface(
-                                shape = RoundedCornerShape(50),
-                                modifier = Modifier.clickable { viewModel.resetVideoTransform() },
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
-                                    modifier = Modifier.padding(horizontal = DS.Spacing.md, vertical = DS.Spacing.compact),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.ZoomOutMap,
-                                        contentDescription = "Reset zoom",
-                                        tint = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.size(DS.Spacing.playerHudHorizontal),
-                                    )
-                                    Text(
-                                        text = "${(videoZoomScale * 100f).toInt()}% • Reset",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = FontFamily.Monospace,
-                                            fontWeight = FontWeight.SemiBold,
-                                        ),
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                }
-                            }
-                        }
-                        if (hasLocalQueue) {
-                            ControlsSurface(
-                                shape = RoundedCornerShape(50),
-                                modifier = Modifier.clickable {
-                                    localQueueItems = playerActivity.getLocalPlaybackQueue()
-                                    showLocalQueueSheet = true
-                                },
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
-                                    modifier = Modifier.padding(horizontal = DS.Spacing.md, vertical = DS.Spacing.compact),
-                                ) {
-                                    Text(
-                                        text = "Queue • ${localQueueItems.size}",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                }
-                            }
-                        }
-                        if (hasSleepBadge) {
-                            ControlsSurface(
-                                shape = RoundedCornerShape(50),
-                                modifier = Modifier.clickable { viewModel.showSheet(Sheets.More) },
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
-                                    modifier = Modifier.padding(horizontal = DS.Spacing.md, vertical = DS.Spacing.compact),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Timer,
-                                        contentDescription = "Sleep timer",
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(DS.Spacing.playerHudHorizontal),
-                                    )
-                                    Text(
-                                        text = DateUtils.formatElapsedTime(sleepTimerTimeRemaining.toLong()),
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = FontFamily.Monospace,
-                                            fontWeight = FontWeight.SemiBold,
-                                        ),
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                }
-                            }
-                        }
-                    }
                 }
                 // Bottom right controls
                 val skipIntroButton by viewModel.skipIntroText.collectAsState()
                 val customButtonTitle by viewModel.primaryButtonTitle.collectAsState()
                 AnimatedVisibility(
-                    (controlsShown || skipIntroButton != null) && !areControlsLocked,
+                    controlsShown && !areControlsLocked,
                     enter = if (!reduceMotion) {
                         slideInHorizontally(playerControlsEnterAnimationSpec()) { it } +
                             fadeIn(playerControlsEnterAnimationSpec())
@@ -852,12 +576,8 @@ fun PlayerControls(
                         fadeOut(playerControlsExitAnimationSpec())
                     },
                     modifier = Modifier.constrainAs(bottomRightControls) {
-                        bottom.linkTo(seekbar.top, DS.Spacing.compact)
+                        bottom.linkTo(seekbar.top)
                         end.linkTo(seekbar.end)
-                        if (isPortrait) {
-                            start.linkTo(seekbar.start)
-                            width = Dimension.preferredWrapContent
-                        }
                     },
                 ) {
                     val activity = LocalContext.current as PlayerActivity
@@ -882,86 +602,8 @@ fun PlayerControls(
                                 },
                             )
                         },
-                        controlsShown = controlsShown,
-                        buttonSize = buttonSize,
-                        onFrameStep = viewModel::frameStep,
-                        onSnapshotClick = { viewModel.showSheet(Sheets.Screenshot) },
-                        onAspectLongClick = {
-                            viewModel.resetVideoTransform()
-                            viewModel.playerUpdate.update { PlayerUpdates.ShowText("Reset zoom & pan") }
-                        },
-                        onZoomIn = if (hasGestureViewport) {
-                            {
-                                viewModel.updateVideoPinchTransform(
-                                    zoomFactor = 1.25f,
-                                    panDeltaX = 0f,
-                                    panDeltaY = 0f,
-                                    viewportWidthPx = viewportWidthPx,
-                                    viewportHeightPx = viewportHeightPx,
-                                )
-                            }
-                        } else null,
-                        onZoomOut = if (hasGestureViewport) {
-                            {
-                                viewModel.updateVideoPinchTransform(
-                                    zoomFactor = 0.8f,
-                                    panDeltaX = 0f,
-                                    panDeltaY = 0f,
-                                    viewportWidthPx = viewportWidthPx,
-                                    viewportHeightPx = viewportHeightPx,
-                                )
-                            }
-                        } else null,
-                        onPanLeft = if (hasGestureViewport) {
-                            {
-                                viewModel.updateVideoPinchTransform(
-                                    zoomFactor = 1f,
-                                    panDeltaX = -panStep,
-                                    panDeltaY = 0f,
-                                    viewportWidthPx = viewportWidthPx,
-                                    viewportHeightPx = viewportHeightPx,
-                                )
-                            }
-                        } else null,
-                        onPanRight = if (hasGestureViewport) {
-                            {
-                                viewModel.updateVideoPinchTransform(
-                                    zoomFactor = 1f,
-                                    panDeltaX = panStep,
-                                    panDeltaY = 0f,
-                                    viewportWidthPx = viewportWidthPx,
-                                    viewportHeightPx = viewportHeightPx,
-                                )
-                            }
-                        } else null,
                     )
                 }
-
-                // Next Episode Autoplay Countdown Card (Jellyfin / Netflix style)
-                NextEpisodeAutoplayCard(
-                    isVisible = showAutoplayCard,
-                    nextEpisodeTitle = nextEpisodeName,
-                    countdownSeconds = remainingSeconds,
-                    totalSeconds = 20,
-                    onPlayNext = {
-                        viewModel.changeEpisode(previous = false)
-                    },
-                    onDismiss = {
-                        isAutoplayDismissed = true
-                    },
-                    modifier = Modifier.constrainAs(nextEpisodeAutoplay) {
-                        bottom.linkTo(
-                            anchor = if (controlsShown || skipIntroButton != null) {
-                                bottomRightControls.top
-                            } else {
-                                seekbar.top
-                            },
-                            margin = DS.Spacing.skipPillVertical,
-                        )
-                        end.linkTo(parent.end)
-                    },
-                )
-
                 // Bottom left controls
                 val playbackSpeed by viewModel.playbackSpeed.collectAsState()
                 AnimatedVisibility(
@@ -979,16 +621,10 @@ fun PlayerControls(
                         fadeOut(playerControlsExitAnimationSpec())
                     },
                     modifier = Modifier.constrainAs(bottomLeftControls) {
-                        if (isPortrait) {
-                            bottom.linkTo(bottomRightControls.top, DS.Spacing.compact)
-                            start.linkTo(seekbar.start)
-                            end.linkTo(seekbar.end)
-                        } else {
-                            bottom.linkTo(seekbar.top, DS.Spacing.compact)
-                            start.linkTo(seekbar.start)
-                            end.linkTo(bottomRightControls.start, spacing.small)
-                        }
+                        bottom.linkTo(seekbar.top)
+                        start.linkTo(seekbar.start)
                         width = Dimension.fillToConstraints
+                        end.linkTo(bottomRightControls.start)
                     },
                 ) {
                     BottomLeftPlayerControls(
@@ -1000,26 +636,6 @@ fun PlayerControls(
                             viewModel.mpv.setPropertyDouble("speed", it.toDouble())
                         },
                         onOpenSheet = viewModel::showSheet,
-                        buttonSize = buttonSize,
-                        loopFileEnabled = loopFileEnabled,
-                        onToggleLoopFile = viewModel::toggleLoopFile,
-                        abLoopState = abLoopState,
-                        onToggleABLoop = viewModel::toggleABLoop,
-                        onClearABLoop = viewModel::clearABLoop,
-                        holdFor2xButton = {
-                            HoldFor2xButton(
-                                reduceMotion = reduceMotion,
-                                onHoldStart = {
-                                    if (viewModel.playbackSpeed.value < 2f && !viewModel.isHoldingSpeed.value) {
-                                        viewModel.startHoldSpeed(2f)
-                                        true
-                                    } else {
-                                        false
-                                    }
-                                },
-                                onHoldEnd = { viewModel.stopHoldSpeed() },
-                            )
-                        },
                     )
                 }
 
@@ -1051,14 +667,13 @@ fun PlayerControls(
         val disabledVideoOptionsPref by playerPreferences.disabledVideoOptions().collectAsState()
         val expandedState by viewModel.hosterExpandedList.collectAsState()
         val selectedHosterVideoIndex by viewModel.selectedHosterVideoIndex.collectAsState()
+        val decoder by viewModel.currentDecoder.collectAsState()
         val speed by viewModel.playbackSpeed.collectAsState()
-        val sleepTimerTimeRemainingSheet by viewModel.remainingTime.collectAsState()
-        val abLoopStateSheet by viewModel.abLoopState.collectAsState()
+        val sleepTimerTimeRemaining by viewModel.remainingTime.collectAsState()
         val showSubtitles by subtitlePreferences.screenshotSubtitles().collectAsState()
         val currentSource by viewModel.currentSource.collectAsState()
         val showFailedHosters by playerPreferences.showFailedHosters().collectAsState()
         val emptyHosters by playerPreferences.showEmptyHosters().collectAsState()
-        val playerActivity = LocalContext.current as PlayerActivity
 
         PlayerSheets(
             mpv = viewModel.mpv,
@@ -1103,24 +718,11 @@ fun PlayerControls(
                 viewModel.unpause()
             },
             decoder = decoder,
-            onUpdateDecoder = { viewModel.updateDecoder(it) },
+            onUpdateDecoder = viewModel::updateDecoder,
             speed = speed,
             onSpeedChange = { viewModel.mpv.setPropertyDouble("speed", it.toFixed(2).toDouble()) },
-            sleepTimerTimeRemaining = sleepTimerTimeRemainingSheet,
+            sleepTimerTimeRemaining = sleepTimerTimeRemaining,
             onStartSleepTimer = viewModel::startTimer,
-            abLoopState = abLoopStateSheet,
-            onToggleABLoop = viewModel::toggleABLoop,
-            onClearABLoop = viewModel::clearABLoop,
-            loopFileEnabled = loopFileEnabled,
-            onToggleLoopFile = viewModel::toggleLoopFile,
-            mirrorHorizontal = mirrorHorizontal,
-            onToggleMirrorHorizontal = { viewModel.toggleMirrorHorizontal(playerActivity.player) },
-            flipVertical = flipVertical,
-            onToggleFlipVertical = { viewModel.toggleFlipVertical(playerActivity.player) },
-            nightModeEnabled = nightModeEnabled,
-            onToggleNightMode = viewModel::toggleNightMode,
-            onFrameStep = viewModel::frameStep,
-            getMediaInfo = viewModel::getMediaInfoSnapshot,
             buttons = customButtons.getButtons().toImmutableList(),
 
             isLocalSource = currentSource?.id == LocalAnimeSource.ID,
@@ -1158,6 +760,7 @@ fun PlayerControls(
             onDismissRequest = { viewModel.showPanel(Panels.None) },
         )
 
+        val activity = LocalContext.current as PlayerActivity
         val dialog by viewModel.dialogShown.collectAsState()
         val anime by viewModel.currentAnime.collectAsState()
         val playlist by viewModel.currentPlaylist.collectAsState()
@@ -1173,271 +776,14 @@ fun PlayerControls(
             onFillermarkClicked = viewModel::fillermarkEpisode,
             onEpisodeClicked = {
                 viewModel.showDialog(Dialogs.None)
-                playerActivity.changeEpisode(it)
+                activity.changeEpisode(it)
             },
             onDismissRequest = { viewModel.showDialog(Dialogs.None) },
         )
-    }
 
-    if (showLocalQueueSheet) {
-        AdaptiveSheet(onDismissRequest = {
-            showLocalQueueSheet = false
-            selectedLocalQueueUris = emptySet()
-        }) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = MaterialTheme.padding.medium)
-                    .padding(bottom = MaterialTheme.padding.large),
-            ) {
-                Text(
-                    text = "Playback queue",
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(bottom = MaterialTheme.padding.small),
-                )
-                Text(
-                    text = "${localQueueItems.size} videos",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = MaterialTheme.padding.small),
-                )
-                Text(
-                    text = "Hold and drag a video to change its position.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = MaterialTheme.padding.small),
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TextButton(
-                        onClick = {
-                            selectedLocalQueueUris = if (selectedLocalQueueUris.size == localQueueItems.size) {
-                                emptySet()
-                            } else {
-                                localQueueItems.toSet()
-                            }
-                        },
-                    ) {
-                        Text(if (selectedLocalQueueUris.size == localQueueItems.size) "Deselect all" else "Select all")
-                    }
-                    TextButton(
-                        enabled = selectedLocalQueueUris.isNotEmpty(),
-                        onClick = {
-                            localQueueItems.indices
-                                .filter { localQueueItems[it] in selectedLocalQueueUris }
-                                .sortedDescending()
-                                .forEach { playerActivity.removeLocalPlaybackQueueItem(it) }
-                            localQueueItems = playerActivity.getLocalPlaybackQueue()
-                            selectedLocalQueueUris = emptySet()
-                            if (localQueueItems.isEmpty()) showLocalQueueSheet = false
-                        },
-                    ) {
-                        Text("Remove selected (" + selectedLocalQueueUris.size + ")")
-                    }
-                    TextButton(
-                        enabled = localQueueItems.size > 1,
-                        onClick = {
-                            val currentIndex = currentLocalQueuePosition
-                                .takeIf { it in localQueueItems.indices } ?: 0
-                            for (index in localQueueItems.lastIndex downTo currentIndex + 1) {
-                                playerActivity.removeLocalPlaybackQueueItem(index)
-                            }
-                            localQueueItems = playerActivity.getLocalPlaybackQueue()
-                            selectedLocalQueueUris = selectedLocalQueueUris.intersect(localQueueItems.toSet())
-                        },
-                    ) {
-                        Text("Clear upcoming")
-                    }
-                }
-                LazyColumn(modifier = Modifier.heightIn(max = 440.dp)) {
-                    itemsIndexed(localQueueItems, key = { _, uri -> uri.toString() }) { index, uri ->
-                        val isCurrent = index == currentLocalQueuePosition
-                        val isDragging = draggedLocalQueueUri == uri
-                        val queueMetadata = remember(uri, localQueueVersion) {
-                            playerActivity.getLocalPlaybackQueueMetadata(uri)
-                        }
-                        val moveUpLabel = stringResource(MR.strings.action_move_up)
-                        val moveDownLabel = stringResource(MR.strings.action_move_down)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    selectedLocalQueueUris = if (uri in selectedLocalQueueUris) {
-                                        selectedLocalQueueUris - uri
-                                    } else {
-                                        selectedLocalQueueUris + uri
-                                    }
-                                }
-                                .semantics {
-                                    role = Role.Checkbox
-                                    toggleableState = ToggleableState(uri in selectedLocalQueueUris)
-                                    customActions = listOf(
-                                        CustomAccessibilityAction(
-                                            label = moveUpLabel,
-                                            action = {
-                                                val currentIndex = localQueueItems.indexOf(uri)
-                                                if (currentIndex <= 0) {
-                                                    false
-                                                } else {
-                                                    localQueueItems = playerActivity.moveLocalPlaybackQueueItem(currentIndex, currentIndex - 1)
-                                                    true
-                                                }
-                                            },
-                                        ),
-                                        CustomAccessibilityAction(
-                                            label = moveDownLabel,
-                                            action = {
-                                                val currentIndex = localQueueItems.indexOf(uri)
-                                                if (currentIndex < 0 || currentIndex >= localQueueItems.lastIndex) {
-                                                    false
-                                                } else {
-                                                    localQueueItems = playerActivity.moveLocalPlaybackQueueItem(currentIndex, currentIndex + 1)
-                                                    true
-                                                }
-                                            },
-                                        ),
-                                    )
-                                }
-                                .background(
-                                    color = if (isDragging) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-                                    shape = RoundedCornerShape(12.dp),
-                                )
-                                .pointerInput(uri) {
-                                    detectDragGesturesAfterLongPress(
-                                        onDragStart = {
-                                            draggedLocalQueueUri = uri
-                                            localQueueDragDistance = 0f
-                                        },
-                                        onDragEnd = {
-                                            draggedLocalQueueUri = null
-                                            localQueueDragDistance = 0f
-                                        },
-                                        onDragCancel = {
-                                            draggedLocalQueueUri = null
-                                            localQueueDragDistance = 0f
-                                        },
-                                        onDrag = { change, dragAmount ->
-                                            change.consume()
-                                            if (draggedLocalQueueUri != uri) return@detectDragGesturesAfterLongPress
-                                            localQueueDragDistance += dragAmount.y
-                                            var workingQueue = latestLocalQueueItems
-                                            while (localQueueDragDistance >= localQueueDragThreshold) {
-                                                val currentIndex = workingQueue.indexOf(uri)
-                                                if (currentIndex < 0 || currentIndex >= workingQueue.lastIndex) {
-                                                    localQueueDragDistance = 0f
-                                                    break
-                                                }
-                                                workingQueue = playerActivity.moveLocalPlaybackQueueItem(currentIndex, currentIndex + 1)
-                                                localQueueItems = workingQueue
-                                                localQueueDragDistance -= localQueueDragThreshold
-                                            }
-                                            while (localQueueDragDistance <= -localQueueDragThreshold) {
-                                                val currentIndex = workingQueue.indexOf(uri)
-                                                if (currentIndex <= 0) {
-                                                    localQueueDragDistance = 0f
-                                                    break
-                                                }
-                                                workingQueue = playerActivity.moveLocalPlaybackQueueItem(currentIndex, currentIndex - 1)
-                                                localQueueItems = workingQueue
-                                                localQueueDragDistance += localQueueDragThreshold
-                                            }
-                                        },
-                                    )
-                                }
-                                .padding(vertical = MaterialTheme.padding.extraSmall, horizontal = MaterialTheme.padding.extraSmall),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Checkbox(
-                                checked = uri in selectedLocalQueueUris,
-                                onCheckedChange = { checked ->
-                                    selectedLocalQueueUris = if (checked) {
-                                        selectedLocalQueueUris + uri
-                                    } else {
-                                        selectedLocalQueueUris - uri
-                                    }
-                                },
-                            )
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(3.dp),
-                            ) {
-                                Text(
-                                    text = buildString {
-                                        append(if (isCurrent) "▶ " else "")
-                                        append(index + 1)
-                                        append(". ")
-                                        append(uri.lastPathSegment?.substringAfterLast('/') ?: uri)
-                                    },
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                )
-                                Text(
-                                    text = buildString {
-                                        append(if (isCurrent) "Playing" else "Local video")
-                                        if (queueMetadata.isNotBlank()) append(" • ").append(queueMetadata)
-                                        if (isCurrent && duration > 0f) {
-                                            append(" • ")
-                                            append(DateUtils.formatElapsedTime(position.toLong().coerceAtLeast(0)))
-                                            append(" / ")
-                                            append(DateUtils.formatElapsedTime(duration.toLong().coerceAtLeast(0)))
-                                        }
-                                    },
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                if (isCurrent && duration > 0f) {
-                                    val queueProgress = (position / duration).coerceIn(0f, 1f)
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .heightIn(min = 3.dp)
-                                            .background(
-                                                MaterialTheme.colorScheme.surfaceVariant,
-                                                RoundedCornerShape(50),
-                                            ),
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth(queueProgress)
-                                                .heightIn(min = 3.dp)
-                                                .background(
-                                                    MaterialTheme.colorScheme.primary,
-                                                    RoundedCornerShape(50),
-                                                ),
-                                        )
-                                    }
-                                }
-                            }
-                            TextButton(
-                                enabled = index > 0,
-                                onClick = {
-                                    localQueueItems = playerActivity.moveLocalPlaybackQueueItem(index, index - 1)
-                                },
-                            ) { Text("↑") }
-                            TextButton(
-                                enabled = index < localQueueItems.lastIndex,
-                                onClick = {
-                                    localQueueItems = playerActivity.moveLocalPlaybackQueueItem(index, index + 1)
-                                },
-                            ) { Text("↓") }
-                            TextButton(
-                                onClick = {
-                                    localQueueItems = playerActivity.removeLocalPlaybackQueueItem(index)
-                                    if (localQueueItems.isEmpty()) showLocalQueueSheet = false
-                                },
-                            ) { Text("Remove") }
-                        }
-                    }
-                }
-            }
-        }
+        BrightnessOverlay(
+            brightness = currentBrightness,
+        )
     }
 
     if (showCastSheet) {
@@ -1447,9 +793,14 @@ fun PlayerControls(
             onDismissRequest = { showCastSheet = false },
         )
     }
-    }
 }
 
-fun <T> playerControlsExitAnimationSpec(): FiniteAnimationSpec<T> = DS.Motion.emphasized()
+fun <T> playerControlsExitAnimationSpec(): FiniteAnimationSpec<T> = tween(
+    durationMillis = 300,
+    easing = FastOutSlowInEasing,
+)
 
-fun <T> playerControlsEnterAnimationSpec(): FiniteAnimationSpec<T> = DS.Motion.fast()
+fun <T> playerControlsEnterAnimationSpec(): FiniteAnimationSpec<T> = tween(
+    durationMillis = 100,
+    easing = LinearOutSlowInEasing,
+)

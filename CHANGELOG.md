@@ -1,4 +1,5 @@
 ## Unreleased
+- Tracker: fix duplicate TrackerManager provider declarations and initialize the Comick provider.
 - Support: remove Discord-only community links; keep the app free of Discord integrations.
 - Build compatibility: sync current navigation, settings, and resource definitions with Animetail; retain Aniyomi Plus-only Network Stream, Tracker, and local media strings.
 - Build: restore malformed core screens from the exact imported Animetail source snapshot, strip Discord-only hooks, and repair the custom Kitsu, tracker-dialog, network-stream, and player-button syntax.

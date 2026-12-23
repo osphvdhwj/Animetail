@@ -35,20 +35,11 @@ class AnimeBackupCreator(
     private suspend fun backupAnimes(animes: List<Anime>, options: BackupOptions): List<BackupAnime> {
         val animeIds = animes.map { it.id }
 
-        animeObject.excludedScanlators = handler.awaitList {
-            excluded_scanlatorsQueries.getExcludedScanlatorsByAnimeId(anime.id)
-        }
-
-        if (options.chapters) {
-            // Backup all the episodes
-            handler.awaitList {
-                episodesQueries.getEpisodesByAnimeId(
-                    animeId = anime.id,
-                    mapper = backupEpisodeMapper,
-                )
-            }
-                .takeUnless(List<BackupEpisode>::isEmpty)
-                ?.let { animeObject.episodes = it }
+        // History is backed up by episode URL, so it needs the episodes too
+        val episodesByAnimeId = if (options.chapters || options.history) {
+            episodeRepository.getEpisodesByAnimeIds(animeIds)
+        } else {
+            emptyMap()
         }
         val categoriesByAnimeId = if (options.categories) {
             categoryRepository.getCategoriesByAnimeIds(animeIds)

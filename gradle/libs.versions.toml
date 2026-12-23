@@ -49,7 +49,7 @@ smbj = "0.15.0"
 google-services = "4.5.0"
 haze = "1.7.3"
 image-decoder = "18"
-injekt = "91edab2317"
+injekt = "1.16.1"
 jsoup = "1.23.1"
 junit = "6.1.3"
 kotest-assertions = "6.2.7"
@@ -168,7 +168,7 @@ google-services-gradle = { module = "com.google.gms:google-services", version.re
 gradleversionsx = { module = "com.github.ben-manes:gradle-versions-plugin", version = "0.51.0" }
 image-decoder = { module = "ca.mpreg:imagedecoder", version.ref = "image-decoder" }
 insetter = { module = "dev.chrisbanes.insetter:insetter", version = "0.6.1" }
-injekt = { module = "com.github.mihonapp:injekt", version.ref = "injekt" }
+injekt = { module = "uy.kohesive.injekt:injekt-core", version.ref = "injekt" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 junrar = { module = "com.github.junrar:junrar", version = "7.5.5" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }

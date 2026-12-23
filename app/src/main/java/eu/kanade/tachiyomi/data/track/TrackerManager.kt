@@ -23,7 +23,24 @@ import kotlinx.coroutines.flow.combine
 
 @Inject
 @SingleIn(AppScope::class)
-class TrackerManager {
+class TrackerManager(
+    val myAnimeList: MyAnimeList,
+    val aniList: Anilist,
+    val kitsu: Kitsu,
+    val shikimori: Shikimori,
+    val bangumi: Bangumi,
+    val komga: Komga,
+    val mangaUpdates: MangaUpdates,
+    val kavita: Kavita,
+    val suwayomi: Suwayomi,
+    val simkl: Simkl,
+    val jellyfin: Jellyfin,
+    val tmdb: Tmdb,
+    val trakt: Trakt,
+    val hikka: Hikka,
+    val mangaBaka: MangaBaka,
+    val comick: Comick,
+) {
 
     companion object {
         const val MYANIMELIST = 1L
@@ -31,6 +48,19 @@ class TrackerManager {
         const val KITSU = 3L
         const val SHIKIMORI = 4L
         const val BANGUMI = 5L
+        const val KOMGA = 6L
+        const val MANGAUPDATES = 7L
+        const val KAVITA = 8L
+        const val SUWAYOMI = 9L
+        const val HIKKA = 10L
+        const val MANGABAKA = 11L
+        const val COMICK = 12L
+        const val SIMKL = 101L
+        const val JELLYFIN = 102L
+        const val TMDB = 200L
+        const val TRAKT = 201L
+        const val ANILIST = 2L
+        const val KITSU = 3L
         const val KAVITA = 8L
         const val MANGABAKA = 11L
         const val COMICK = 12L
@@ -38,23 +68,6 @@ class TrackerManager {
         const val JELLYFIN = 102L
         const val TRAKT = 201L
     }
-
-    val myAnimeList = MyAnimeList(MYANIMELIST)
-    val aniList = Anilist(ANILIST)
-    val kitsu = Kitsu(KITSU)
-    val shikimori = Shikimori(SHIKIMORI)
-    val bangumi = Bangumi(BANGUMI)
-    val komga = Komga(6L)
-    val mangaUpdates = MangaUpdates(7L)
-    val kavita = Kavita(KAVITA)
-    val suwayomi = Suwayomi(9L)
-    val simkl = Simkl(SIMKL)
-    val jellyfin = Jellyfin(JELLYFIN)
-    val tmdb = Tmdb(200L)
-    val trakt = Trakt(TRAKT)
-    val hikka = Hikka(10L)
-    val mangaBaka = MangaBaka(MANGABAKA)
-    val comick = Comick(COMICK)
 
     val trackers = listOf(
         myAnimeList, aniList, kitsu, shikimori, bangumi,

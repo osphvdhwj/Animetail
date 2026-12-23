@@ -79,7 +79,6 @@ import androidx.navigation3.runtime.result.rememberResultEventBusNavEntryDecorat
 import animetail.feature.mpvfiles.MpvConfig
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.base.BasePreferences
-import eu.kanade.domain.connections.service.ConnectionsPreferences
 import eu.kanade.domain.source.anime.interactor.GetAnimeIncognitoState
 import eu.kanade.domain.source.manga.interactor.GetMangaIncognitoState
 import eu.kanade.presentation.components.AdaptiveSheet
@@ -96,9 +95,6 @@ import eu.kanade.tachiyomi.animesource.model.Hoster
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.core.common.Constants
-import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
-import eu.kanade.tachiyomi.data.connections.discord.DiscordRpcManager
-import eu.kanade.tachiyomi.data.connections.discord.DiscordScreen
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadCache
 import eu.kanade.tachiyomi.data.library.LibraryJobCanceller
@@ -253,10 +249,6 @@ class MainActivity : BaseActivity() {
 
     private val assistContentManager = AssistContentManager()
 
-    // AM (CONNECTIONS) -->
-    @Inject lateinit var connectionsPreferences: ConnectionsPreferences
-    // <-- AM (CONNECTIONS)
-
     // AM -->
     @Inject lateinit var mpvConfig: MpvConfig
     // <-- AM
@@ -270,10 +262,6 @@ class MainActivity : BaseActivity() {
         val splashScreen = if (isLaunch) installSplashScreen() else null
 
         super.onCreate(savedInstanceState)
-
-        try {
-            com.discord.socialsdk.DiscordSocialSdkInit.setEngineActivity(this)
-        } catch (_: Exception) {}
 
         lifecycleScope.launch {
             didMigration.value = Migrator.awaitAndRelease()
@@ -290,11 +278,6 @@ class MainActivity : BaseActivity() {
         }
 
         if (appGraph.playerPreferences.enableCast().get()) CastProgressSync.start(this)
-
-        // AM (DISCORD) -->
-        // Initialize Discord RPC Manager early so native library is loaded
-        DiscordRpcManager.init(applicationContext)
-        // <-- AM (DISCORD)
 
         setComposeContent {
             val appMigrating by isAppMigrating.collectAsState()
@@ -468,26 +451,6 @@ class MainActivity : BaseActivity() {
                         }
                         .launchIn(this)
 
-                    // AM (DISCORD) -->
-                    connectionsPreferences.enableDiscordRPC().changes()
-                        .drop(1)
-                        .onEach {
-                            if (it) {
-                                DiscordRPCService.start(this@MainActivity.applicationContext)
-                            } else {
-                                DiscordRPCService.stop(this@MainActivity.applicationContext, 0L)
-                            }
-                        }.launchIn(this)
-
-                    connectionsPreferences.discordRPCStatus().changes()
-                        .drop(1)
-                        .onEach {
-                            DiscordRPCService.stop(this@MainActivity.applicationContext, 0L)
-                            DiscordRPCService.start(this@MainActivity.applicationContext)
-                            DiscordRPCService.setAnimeScreen(this@MainActivity, DiscordScreen.MORE)
-                            DiscordRPCService.setMangaScreen(this@MainActivity, DiscordScreen.MORE)
-                        }.launchIn(this)
-                    // <-- AM (DISCORD)
                 }
 
                 HandleOnNewIntent(
@@ -965,9 +928,6 @@ class MainActivity : BaseActivity() {
         mpvConfig.copyFiles()
     }
     override fun onDestroy() {
-        try {
-            com.discord.socialsdk.DiscordSocialSdkInit.setEngineActivity(null)
-        } catch (_: Exception) {}
         super.onDestroy()
     }
 

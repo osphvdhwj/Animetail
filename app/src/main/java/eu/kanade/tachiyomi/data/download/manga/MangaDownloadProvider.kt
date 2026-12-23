@@ -6,8 +6,14 @@ import com.hippo.unifile.UniFile
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import eu.kanade.tachiyomi.rust.RustCoreEngine
 import eu.kanade.tachiyomi.source.MangaSource
+import eu.kanade.tachiyomi.util.lang.Hash.md5
+import eu.kanade.tachiyomi.util.storage.DiskUtil
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.storage.displayablePath
@@ -176,22 +182,24 @@ class MangaDownloadProvider(
      *
      * @param source the source to query.
      */
-    fun getSourceDirName(source: MangaSource): String =
-        RustCoreEngine.buildValidFilename(
+    fun getSourceDirName(source: MangaSource): String {
+        return DiskUtil.buildValidFilename(
             source.toString(),
             disallowNonAscii = libraryPreferences.disallowNonAsciiFilenames.get(),
         )
+    }
 
     /**
      * Returns the download directory name for a manga.
      *
      * @param mangaTitle the title of the manga to query.
      */
-    fun getMangaDirName(mangaTitle: String): String =
-        RustCoreEngine.buildValidFilename(
+    fun getMangaDirName(mangaTitle: String): String {
+        return DiskUtil.buildValidFilename(
             mangaTitle,
             disallowNonAscii = libraryPreferences.disallowNonAsciiFilenames.get(),
         )
+    }
 
     /**
      * Returns the chapter directory name for a chapter.
@@ -205,15 +213,58 @@ class MangaDownloadProvider(
         chapterScanlator: String?,
         chapterUrl: String,
         disallowNonAsciiFilenames: Boolean = libraryPreferences.disallowNonAsciiFilenames.get(),
-    ): String =
-        RustCoreEngine.getMediaItemDirName(
-            itemName = chapterName,
-            scanlator = chapterScanlator,
-            itemUrl = chapterUrl,
-            isManga = true,
-            includeHash = includeHash,
-            disallowNonAscii = disallowNonAsciiFilenames,
+        enableChapterNameHash: Boolean = libraryPreferences.enableChapterNameHash.get(),
+    ): String {
+        return ChapterDirNameParts(chapterName, chapterScanlator, chapterUrl)
+            .dirName(disallowNonAsciiFilenames, enableChapterNameHash)
+    }
+
+    /**
+     * Returns list of names that might have been previously used as
+     * the directory name for a chapter.
+     * Add to this list if naming pattern ever changes.
+     */
+    private fun getLegacyChapterDirNames(parts: ChapterDirNameParts): Set<String> {
+        val chapterNameV1 = DiskUtil.buildValidFilename(
+            when {
+                !parts.chapterScanlator.isNullOrBlank() -> "${parts.chapterScanlator}_${parts.chapterName}"
+                else -> parts.chapterName
+            },
         )
+
+        // Generate all possible legacy directory name variations by combining
+        // different states of non-ASCII filenames and chapter name hash settings.
+        // This ensures that chapters downloaded under any past configuration
+        // combination can still be successfully found.
+        val booleanPairPermutation = listOf(false to false, false to true, true to false, true to true)
+        val othersChapterDirNames = booleanPairPermutation
+            .map { (disallowNonAsciiFilenames, enableChapterNameHash) ->
+                parts.dirName(disallowNonAsciiFilenames, enableChapterNameHash)
+            }
+        val splitChapterDirNames = booleanPairPermutation
+            .map { (disallowNonAsciiFilenames, enableChapterNameHash) ->
+                parts.splitDirName(disallowNonAsciiFilenames, enableChapterNameHash, sanitizeScanlator = true)
+            }
+
+        // Scanlators weren't sanitized for a while. One with a "/" nested its folder, so it was never found anyway.
+        val scanlator = parts.chapterScanlator
+        val unsanitizedScanlatorChapterDirNames = if (scanlator != null && '/' !in scanlator) {
+            booleanPairPermutation.map { (disallowNonAsciiFilenames, enableChapterNameHash) ->
+                parts.splitDirName(disallowNonAsciiFilenames, enableChapterNameHash, sanitizeScanlator = false)
+            }
+        } else {
+            emptyList()
+        }
+
+        return buildSet {
+            // Chapter name without hash (unable to handle duplicate
+            // chapter names)
+            add(chapterNameV1)
+            addAll(othersChapterDirNames)
+            addAll(splitChapterDirNames)
+            addAll(unsanitizedScanlatorChapterDirNames)
+        }
+    }
 
     fun isChapterDirNameChanged(oldChapter: Chapter, newChapter: Chapter): Boolean {
         return getChapterDirName(oldChapter.name, oldChapter.scanlator, oldChapter.url) !=
@@ -227,15 +278,27 @@ class MangaDownloadProvider(
      * @param chapterScanlator scanlator of the chapter to query.
      * @param chapterUrl url of the chapter to query.
      */
-    fun getValidChapterDirNames(chapterName: String, chapterScanlator: String?, chapterUrl: String): List<String> =
-        RustCoreEngine.getValidMediaDirNames(
-            itemName = chapterName,
-            scanlator = chapterScanlator,
-            itemUrl = chapterUrl,
-            isManga = true,
-            includeHash = downloadPreferences.includeHashInDownloadFilenames.get(),
+    fun getValidChapterDirNames(chapterName: String, chapterScanlator: String?, chapterUrl: String): List<String> {
+        val parts = ChapterDirNameParts(chapterName, chapterScanlator, chapterUrl)
+        val chapterDirName = parts.dirName(
             disallowNonAscii = libraryPreferences.disallowNonAsciiFilenames.get(),
+            enableHash = libraryPreferences.enableChapterNameHash.get(),
         )
+        val legacyChapterDirNames = getLegacyChapterDirNames(parts)
+
+        return buildList {
+            // Folder of images
+            add(chapterDirName)
+            // Archived chapters
+            add("$chapterDirName.cbz")
+
+            // any legacy names
+            legacyChapterDirNames.forEach {
+                add(it)
+                add("$it.cbz")
+            }
+        }
+    }
 }
 
 private const val LIST_CHAPTER_DIRS_MIN_CHAPTERS = 50

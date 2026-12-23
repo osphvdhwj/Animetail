@@ -229,25 +229,20 @@ class MangaDownloader(
                 downloadPreferences.parallelSourceLimit.changes(),
             ) { a, b -> a to b }.transformLatest { (queue, parallelCount) ->
                 while (true) {
-                    val sourceIds = LongArray(queue.size) { queue[it].source.id }
-                    val statuses = IntArray(queue.size) { queue[it].status.value }
-                    val activeIndices = eu.kanade.tachiyomi.rust.RustCoreEngine.selectActiveDownloadIndices(
-                        sourceIds = sourceIds,
-                        statuses = statuses,
-                        maxActiveStatus = MangaDownload.State.DOWNLOADING.value,
-                        maxSources = 5,
-                        maxPerSource = downloadPreferences.numberOfDownloads.get(),
-                    )
-                    val activeDownloads = activeIndices.map { queue[it] }
+                    val activeDownloads = queue.asSequence()
+                        .filter { it.status.value <= MangaDownload.State.DOWNLOADING.value }
+                        .groupBy { it.source }
+                        .toList()
+                        .take(parallelCount)
+                        .map { (_, downloads) -> downloads.first() }
                     emit(activeDownloads)
 
                     if (activeDownloads.isEmpty()) break
-                    // Suspend until any active download completes (DOWNLOADED) or fails (ERROR)
-                    val activeDownloadsTerminalFlow =
+                    val activeDownloadsErroredFlow =
                         combine(activeDownloads.map(MangaDownload::statusFlow)) { states ->
-                            states.any { it == MangaDownload.State.ERROR || it == MangaDownload.State.DOWNLOADED }
+                            states.contains(MangaDownload.State.ERROR)
                         }.filter { it }
-                    activeDownloadsTerminalFlow.first()
+                    activeDownloadsErroredFlow.first()
                 }
             }.distinctUntilChanged()
 
@@ -318,13 +313,12 @@ class MangaDownloader(
         pagesStarted: CompletableDeferred<Unit>,
     ) = launchIO {
         try {
-            for (attempt in 0..downloadPreferences.downloadRetryCount.get()) {
-                downloadChapter(download)
-                if (download.status != MangaDownload.State.ERROR || attempt == downloadPreferences.downloadRetryCount.get()) break
-                download.status = MangaDownload.State.QUEUE
-                delay(750)
-            }
+            downloadChapter(download, slots, pagesStarted)
 
+            // Remove successful download from queue
+            if (download.status == MangaDownload.State.DOWNLOADED) {
+                removeFromQueue(download)
+            }
             if (areAllDownloadsFinished()) {
                 stop()
             }
@@ -836,14 +830,10 @@ class MangaDownloader(
         }
     }
 
-    fun clearCompletedDownloads() {
-        removeFromQueueIf { it.status == MangaDownload.State.DOWNLOADED }
-    }
-
-    fun clearErrorDownloads() {
-        removeFromQueueIf { it.status == MangaDownload.State.ERROR }
-    }
-
+    /**
+     * Sets the queue to [downloads]. The downloads still in it keep running, so reordering the queue, as the reader
+     * does when it's closed, doesn't cancel and restart every chapter being downloaded.
+     */
     fun updateQueue(downloads: List<MangaDownload>) {
         if (downloads.isEmpty()) {
             clearQueue()

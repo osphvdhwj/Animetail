@@ -3,7 +3,6 @@ package eu.kanade.tachiyomi.ui.main
 import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.Application
-import android.net.Uri
 import android.app.SearchManager
 import android.app.assist.AssistContent
 import android.content.Context
@@ -21,6 +20,7 @@ import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,18 +34,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.VolunteerActivism
-import androidx.compose.material.icons.outlined.Movie
-import eu.kanade.presentation.components.AlertDialog
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -64,8 +57,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import dev.chrisbanes.haze.hazeSource
-import tachiyomi.presentation.core.design.LocalHazeState
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -88,6 +79,7 @@ import androidx.navigation3.runtime.result.rememberResultEventBusNavEntryDecorat
 import animetail.feature.mpvfiles.MpvConfig
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.base.BasePreferences
+import eu.kanade.domain.connections.service.ConnectionsPreferences
 import eu.kanade.domain.source.anime.interactor.GetAnimeIncognitoState
 import eu.kanade.domain.source.manga.interactor.GetMangaIncognitoState
 import eu.kanade.presentation.components.AdaptiveSheet
@@ -104,6 +96,9 @@ import eu.kanade.tachiyomi.animesource.model.Hoster
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.core.common.Constants
+import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
+import eu.kanade.tachiyomi.data.connections.discord.DiscordRpcManager
+import eu.kanade.tachiyomi.data.connections.discord.DiscordScreen
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadCache
 import eu.kanade.tachiyomi.data.library.LibraryJobCanceller
@@ -140,6 +135,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import logcat.LogPriority
 import mihon.app.di.AppGraph
@@ -253,7 +250,12 @@ class MainActivity : BaseActivity() {
     var ready = false
 
     private var navigator: Navigator? = null
-    private var pendingVideoUri by mutableStateOf<Uri?>(null)
+
+    private val assistContentManager = AssistContentManager()
+
+    // AM (CONNECTIONS) -->
+    @Inject lateinit var connectionsPreferences: ConnectionsPreferences
+    // <-- AM (CONNECTIONS)
 
     // AM -->
     @Inject lateinit var mpvConfig: MpvConfig
@@ -261,22 +263,17 @@ class MainActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         registerSecureActivity(this)
+        graph.inject(this)
         val isLaunch = savedInstanceState == null
 
-        // Install the system splash before dependency injection or other app initialization.
-        // This lets Android cover the full launch path instead of showing a blank window first.
+        // Prevent splash screen showing up on configuration changes
         val splashScreen = if (isLaunch) installSplashScreen() else null
 
         super.onCreate(savedInstanceState)
-        graph.inject(this)
 
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
-        )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            window.isNavigationBarContrastEnforced = false
-        }
+        try {
+            com.discord.socialsdk.DiscordSocialSdkInit.setEngineActivity(this)
+        } catch (_: Exception) {}
 
         lifecycleScope.launch {
             didMigration.value = Migrator.awaitAndRelease()
@@ -292,10 +289,35 @@ class MainActivity : BaseActivity() {
             return
         }
 
+        if (appGraph.playerPreferences.enableCast().get()) CastProgressSync.start(this)
+
+        // AM (DISCORD) -->
+        // Initialize Discord RPC Manager early so native library is loaded
+        DiscordRpcManager.init(applicationContext)
+        // <-- AM (DISCORD)
+
         setComposeContent {
-            androidx.compose.runtime.SideEffect {
-                if (!ready) ready = true
+            val appMigrating by isAppMigrating.collectAsState()
+            val databaseMigrating by databaseRepository.isMigrating.collectAsState()
+            val migrating = appMigrating || databaseMigrating
+            var migratingSince by remember { mutableStateOf(if (migrating) TimeSource.Monotonic.markNow() else null) }
+            LaunchedEffect(migrating) {
+                val since = migratingSince
+                if (migrating) {
+                    if (since == null) migratingSince = TimeSource.Monotonic.markNow()
+                } else if (since != null) {
+                    // A migration that finishes right away would otherwise only flash the screen
+                    delay(MIGRATING_SCREEN_MIN_DURATION - since.elapsedNow())
+                    migratingSince = null
+                }
             }
+            if (migrating || migratingSince != null) {
+                AppMigratingScreen()
+                // Release the splash screen so the reason for the wait shows
+                LaunchedEffect(Unit) { ready = true }
+                return@setComposeContent
+            }
+
             val context = LocalContext.current
 
             var incognito by remember { mutableStateOf(false) }
@@ -309,7 +331,7 @@ class MainActivity : BaseActivity() {
             val libraryJobs by libraryJobProgress.state.collectAsState()
             val progressBannerVisible = showProgressBanner && !libraryJobs.isIdle
 
-            val isLightSurface = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+            val isSystemInDarkTheme = isSystemInDarkTheme()
             val statusBarBackgroundColor = when {
                 progressBannerVisible -> LibraryProgressBannerBackgroundColor
                 indexing || indexingAnime -> IndexingBannerBackgroundColor
@@ -317,17 +339,14 @@ class MainActivity : BaseActivity() {
                 incognito || incognitoAnime -> IncognitoModeBannerBackgroundColor
                 else -> MaterialTheme.colorScheme.surface
             }
-            LaunchedEffect(isLightSurface, statusBarBackgroundColor) {
+            LaunchedEffect(isSystemInDarkTheme, statusBarBackgroundColor) {
                 // Draw edge-to-edge and set system bars color to transparent
-                val lightStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                val lightStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.BLACK)
                 val darkStyle = SystemBarStyle.dark(Color.TRANSPARENT)
                 enableEdgeToEdge(
-                    statusBarStyle = if (statusBarBackgroundColor.luminance() > 0.5f) lightStyle else darkStyle,
-                    navigationBarStyle = if (isLightSurface) lightStyle else darkStyle,
+                    statusBarStyle = if (statusBarBackgroundColor.luminance() > 0.5) lightStyle else darkStyle,
+                    navigationBarStyle = if (isSystemInDarkTheme) darkStyle else lightStyle,
                 )
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    window.isNavigationBarContrastEnforced = false
-                }
             }
 
             val navigator = rememberNavigator(HomeRoute)
@@ -369,7 +388,6 @@ class MainActivity : BaseActivity() {
 
                 val scaffoldInsets = WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)
                 Scaffold(
-                    containerColor = androidx.compose.ui.graphics.Color.Transparent,
                     topBar = {
                         AppStateBanners(
                             downloadedOnlyMode = downloadOnly,
@@ -408,15 +426,10 @@ class MainActivity : BaseActivity() {
                             },
                             modifier = Modifier
                                 .padding(contentPadding)
-                                .consumeWindowInsets(contentPadding)
-                                .then(
-                                    LocalHazeState.current?.let { hazeState ->
-                                        Modifier.hazeSource(state = hazeState)
-                                    } ?: Modifier,
-                                ),
+                                .consumeWindowInsets(contentPadding),
                         )
-                        // Draw navigation bar scrim when needed on non-Home screens
-                        if (navigator.lastItem !is HomeScreen && remember { isNavigationBarNeedsScrim() }) {
+                        // Draw navigation bar scrim when needed
+                        if (remember { isNavigationBarNeedsScrim() }) {
                             Spacer(
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
@@ -455,6 +468,26 @@ class MainActivity : BaseActivity() {
                         }
                         .launchIn(this)
 
+                    // AM (DISCORD) -->
+                    connectionsPreferences.enableDiscordRPC().changes()
+                        .drop(1)
+                        .onEach {
+                            if (it) {
+                                DiscordRPCService.start(this@MainActivity.applicationContext)
+                            } else {
+                                DiscordRPCService.stop(this@MainActivity.applicationContext, 0L)
+                            }
+                        }.launchIn(this)
+
+                    connectionsPreferences.discordRPCStatus().changes()
+                        .drop(1)
+                        .onEach {
+                            DiscordRPCService.stop(this@MainActivity.applicationContext, 0L)
+                            DiscordRPCService.start(this@MainActivity.applicationContext)
+                            DiscordRPCService.setAnimeScreen(this@MainActivity, DiscordScreen.MORE)
+                            DiscordRPCService.setMangaScreen(this@MainActivity, DiscordScreen.MORE)
+                        }.launchIn(this)
+                    // <-- AM (DISCORD)
                 }
 
                 HandleOnNewIntent(
@@ -470,11 +503,8 @@ class MainActivity : BaseActivity() {
                 ShowDonationCampaign()
             }
 
-            var showChangelog by remember {
-                mutableStateOf(
-                    eu.kanade.tachiyomi.rust.RustCoreEngine.shouldShowChangelog(didMigration, BuildConfig.DEBUG),
-                )
-            }
+            val didMigrate by didMigration.collectAsState()
+            var showChangelog by remember(didMigrate) { mutableStateOf(didMigrate && !BuildConfig.DEBUG) }
             if (showChangelog) {
                 AlertDialog(
                     onDismissRequest = { showChangelog = false },
@@ -495,58 +525,12 @@ class MainActivity : BaseActivity() {
                     },
                 )
             }
-
-            val videoUriToImport = pendingVideoUri
-            if (videoUriToImport != null) {
-                val filename = remember(videoUriToImport) { getFileName(context, videoUriToImport) }
-                AlertDialog(
-                    onDismissRequest = { pendingVideoUri = null },
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Outlined.Movie,
-                            contentDescription = null,
-                        )
-                    },
-                    title = { Text(text = "Video File") },
-                    text = {
-                        Column {
-                            Text(text = filename, style = MaterialTheme.typography.bodyMedium)
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = "Would you like to play this video now in Animetail Player?",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { pendingVideoUri = null }) {
-                            Text(text = "Cancel")
-                        }
-                    },
-                    confirmButton = {
-                        Button(onClick = {
-                            val intent = eu.kanade.tachiyomi.ui.player.PlayerActivity.newFileIntent(context, videoUriToImport, filename)
-                            context.startActivity(intent)
-                            pendingVideoUri = null
-                        }) {
-                            Icon(
-                                imageVector = Icons.Filled.PlayArrow,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(text = "Play Video")
-                        }
-                    },
-                )
-            }
         }
 
         val startTime = System.currentTimeMillis()
         splashScreen?.setKeepOnScreenCondition {
             val elapsed = System.currentTimeMillis() - startTime
-            eu.kanade.tachiyomi.rust.RustCoreEngine.evaluateSplashKeepOnScreen(elapsed, ready)
+            elapsed <= SPLASH_MIN_DURATION || (!ready && elapsed <= SPLASH_MAX_DURATION)
         }
         setSplashScreenExitAnimation(splashScreen)
 
@@ -563,13 +547,13 @@ class MainActivity : BaseActivity() {
                 val animeId = savedInstanceState?.getLong(SAVED_STATE_ANIME_KEY)
                 val episodeId = savedInstanceState?.getLong(SAVED_STATE_EPISODE_KEY)
 
-                lifecycleScope.launch {
-                    if (animeId != null && episodeId != null) {
-                        ExternalIntents.externalIntents.initAnime(animeId, episodeId)
+                if (animeId != null && episodeId != null) {
+                    runBlocking {
+                        ExternalIntents.externalIntents(this@MainActivity).initAnime(animeId, episodeId)
                     }
-
-                    ExternalIntents.externalIntents.onActivityResult(this@MainActivity, result.data)
                 }
+
+                ExternalIntents.externalIntents(this@MainActivity).onActivityResult(this@MainActivity, result.data)
             }
         }
     }
@@ -660,7 +644,122 @@ class MainActivity : BaseActivity() {
 
     @Composable
     private fun ShowDonationCampaign() {
-        // Support Us / Donation Campaign completely removed
+        val navigator = LocalNavigator.current
+
+        var showCampaign by remember { mutableStateOf(false) }
+        if (showCampaign) {
+            val uriHandler = LocalUriHandler.current
+            val dismissSupportMessage = {
+                preferences.donationCampaignShown.set(true)
+                showCampaign = false
+            }
+            AdaptiveSheet(
+                onDismissRequest = dismissSupportMessage,
+                enableImplicitDismiss = false,
+            ) {
+                Column {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Column(
+                        modifier = Modifier
+                            .verticalScroll(rememberScrollState())
+                            .padding(16.dp)
+                            .weight(1f, fill = false)
+                            .fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = stringResource(MR.strings.donationCampaign_title),
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.headlineSmall,
+                        )
+                        Text(
+                            text = stringResource(MR.strings.donationCampaign_paragraph1),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Text(
+                            text = stringResource(MR.strings.donationCampaign_paragraph2),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Text(
+                            text = stringResource(MR.strings.donationCampaign_paragraph3),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+
+                    HorizontalDivider()
+
+                    Button(
+                        modifier = Modifier
+                            .padding(top = MaterialTheme.padding.small)
+                            .padding(horizontal = MaterialTheme.padding.medium)
+                            .fillMaxWidth(),
+                        onClick = {
+                            navigator.push(SupportUsRoute)
+                            dismissSupportMessage()
+                        },
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                        ) {
+                            Icon(
+                                imageVector = MaterialSymbols.Rounded.VolunteerActivism,
+                                contentDescription = null,
+                            )
+                            Text(
+                                text = stringResource(MR.strings.label_support_us),
+                                color = MaterialTheme.colorScheme.onPrimary,
+                            )
+                        }
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                        modifier = Modifier
+                            .padding(bottom = MaterialTheme.padding.small)
+                            .padding(horizontal = MaterialTheme.padding.medium),
+                    ) {
+                        OutlinedButton(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                            onClick = { uriHandler.openUri(Constants.URL_DISCORD) },
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                            ) {
+                                Text(
+                                    text = stringResource(MR.strings.donationCampaign_contactPlatform),
+                                )
+                                Icon(
+                                    imageVector = MaterialSymbols.AutoMirroredRounded.OpenInNew,
+                                    contentDescription = null,
+                                )
+                            }
+                        }
+                        OutlinedButton(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                            onClick = dismissSupportMessage,
+                        ) {
+                            Text(
+                                text = stringResource(MR.strings.donationCampaign_dismiss),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        LaunchedEffect(Unit) {
+            try {
+                val firstInstallTime = packageManager.getPackageInfo(packageName, 0).firstInstallTime
+                val eligibleTime = Instant.fromEpochMilliseconds(firstInstallTime).plus(6 * 30.days)
+                showCampaign = (Clock.System.now() >= eligibleTime && !preferences.donationCampaignShown.get())
+            } catch (_: PackageManager.NameNotFoundException) {
+            }
+        }
     }
 
     /**
@@ -707,67 +806,11 @@ class MainActivity : BaseActivity() {
         }
     }
 
-    private fun handleIntentAction(intent: Intent, navigator: Navigator): Boolean {
-        val shortcutKind = when (intent.action) {
-            Constants.SHORTCUT_ANIMELIB -> 1
-            Constants.SHORTCUT_DISCOVER -> 2
-            Constants.SHORTCUT_LIBRARY -> 3
-            Constants.SHORTCUT_MANGA -> 4
-            Constants.SHORTCUT_ANIME -> 5
-            Constants.SHORTCUT_UPDATES -> 6
-            Constants.SHORTCUT_HISTORY -> 7
-            Constants.SHORTCUT_SOURCES -> 8
-            Constants.SHORTCUT_ANIMEEXTENSIONS -> 9
-            Constants.SHORTCUT_EXTENSIONS -> 10
-            Constants.SHORTCUT_DOWNLOADS -> 11
-            Constants.SHORTCUT_ANIME_DOWNLOADS -> 12
-            else -> 0
-        }
-        val act = intent.action.orEmpty()
-        val isCustomSearch = act == INTENT_SEARCH || act == INTENT_ANIMESEARCH
-        val query = if (isCustomSearch) {
-            intent.getStringExtra(INTENT_SEARCH_QUERY).orEmpty()
-        } else {
-            (intent.getStringExtra(SearchManager.QUERY) ?: intent.getStringExtra(Intent.EXTRA_TEXT)).orEmpty()
-        }
-        val filter = intent.getStringExtra(INTENT_SEARCH_FILTER).orEmpty()
-        val searchType = intent.getStringExtra(INTENT_SEARCH_TYPE).orEmpty()
-        val hasVideoExt = eu.kanade.tachiyomi.ui.player.PlayerPermissionHelper.isVideoFile(intent.data?.path)
-
-        val res = eu.kanade.tachiyomi.rust.RustCoreEngine.resolveMainIntent(
-            action = act,
-            mimeType = intent.type.orEmpty(),
-            dataScheme = intent.data?.scheme.orEmpty(),
-            dataHost = intent.data?.host.orEmpty(),
-            dataUri = intent.data?.toString().orEmpty(),
-            hasVideoExt = hasVideoExt,
-            shortcutKind = shortcutKind,
-            hasMangaExtra = intent.extras?.containsKey(Constants.MANGA_EXTRA) == true,
-            hasAnimeExtra = intent.extras?.containsKey(Constants.ANIME_EXTRA) == true,
-            searchQuery = query,
-            searchFilter = filter,
-            searchType = searchType,
-        )
-
-        if (res.opCode == 1) {
-            val videoUri = if (intent.action == Intent.ACTION_SEND) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
-                } else {
-                    @Suppress("DEPRECATION")
-                    intent.getParcelableExtra(Intent.EXTRA_STREAM)
-                }
-            } else {
-                intent.data
-            }
-            if (videoUri != null) {
-                val playerIntent = eu.kanade.tachiyomi.ui.player.PlayerActivity.newFileIntent(this, videoUri)
-                startActivity(playerIntent)
-                ready = true
-                return true
-            }
-        }
-
+    private fun handleIntentAction(
+        intent: Intent,
+        navigator: Navigator,
+        resultEventBus: ResultEventBus,
+    ): Boolean {
         val notificationId = intent.getIntExtra("notificationId", -1)
         if (notificationId > -1) {
             NotificationReceiver.dismissNotification(
@@ -777,96 +820,124 @@ class MainActivity : BaseActivity() {
             )
         }
 
-        val tabToOpen = when (res.opCode) {
-            0 -> return false
-            2 -> {
-                if (res.args.firstOrNull() == "1") {
-                    val idToOpen = intent.extras?.getLong(Constants.ANIME_EXTRA) ?: return false
-                    navigator.popUntilRoot()
-                    HomeScreen.Tab.AnimeLib(idToOpen)
-                } else {
-                    HomeScreen.Tab.AnimeLib()
-                }
+        val tabToOpen = when (intent.action) {
+            Constants.SHORTCUT_ANIMELIB -> TabEvent.AnimeLibrary()
+
+            Constants.SHORTCUT_LIBRARY -> TabEvent.MangaLibrary()
+
+            Constants.SHORTCUT_MANGA -> {
+                val idToOpen = intent.extras?.getLong(Constants.MANGA_EXTRA) ?: return false
+                navigator.popToRoot()
+                TabEvent.MangaLibrary(idToOpen)
             }
-            3 -> HomeScreen.Tab.Discover
-            4 -> {
-                if (res.args.firstOrNull() == "1") {
-                    val idToOpen = intent.extras?.getLong(Constants.MANGA_EXTRA) ?: return false
-                    navigator.popUntilRoot()
-                    HomeScreen.Tab.Library(idToOpen)
-                } else {
-                    HomeScreen.Tab.Library()
-                }
+
+            Constants.SHORTCUT_ANIME -> {
+                val idToOpen = intent.extras?.getLong(Constants.ANIME_EXTRA) ?: return false
+                navigator.popToRoot()
+                TabEvent.AnimeLibrary(idToOpen)
             }
-            5 -> HomeScreen.Tab.Updates
-            6 -> HomeScreen.Tab.History
-            7 -> HomeScreen.Tab.Browse(
-                res.args.getOrNull(0) == "1",
-                res.args.getOrNull(1) == "1",
-            )
-            8 -> {
-                navigator.popUntilRoot()
-                HomeScreen.Tab.More(toDownloads = true)
+
+            Constants.SHORTCUT_UPDATES -> TabEvent.Updates
+
+            Constants.SHORTCUT_HISTORY -> TabEvent.History
+
+            Constants.SHORTCUT_SOURCES -> TabEvent.Browse(false)
+
+            Constants.SHORTCUT_ANIMEEXTENSIONS -> TabEvent.Browse(true, true)
+
+            Constants.SHORTCUT_EXTENSIONS -> TabEvent.Browse(true)
+
+            Constants.SHORTCUT_DOWNLOADS -> {
+                navigator.popToRoot()
+                TabEvent.More(toDownloads = true)
             }
-            9 -> {
-                val stype = res.args.getOrNull(0) ?: "ANIME"
-                val q = res.args.getOrNull(1) ?: ""
-                if (q.isNotEmpty()) {
-                    navigator.popUntilRoot()
-                    when (DeepLinkScreenType.valueOf(stype)) {
+
+            Constants.SHORTCUT_ANIME_DOWNLOADS -> {
+                navigator.popToRoot()
+                TabEvent.More(toDownloads = true)
+            }
+
+            Constants.SHORTCUT_ANIME_STORAGE -> {
+                navigator.popToRoot()
+                navigator.push(StorageRoute)
+                null
+            }
+
+            Intent.ACTION_APPLICATION_PREFERENCES -> {
+                navigator.popToRoot()
+                navigator.openSettings(twoPane = resources.configuration.isTabletUi())
+                null
+            }
+
+            Intent.ACTION_SEARCH, Intent.ACTION_SEND, "com.google.android.gms.actions.SEARCH_ACTION" -> {
+                // If the intent match the "standard" Android search intent
+                // or the Google-specific search intent (triggered by saying or typing "search *query* on *Tachiyomi*" in Google Search/Google Assistant)
+
+                // Get the search query provided in extras, and if not null, perform a global search with it.
+                val query = intent.getStringExtra(SearchManager.QUERY)
+                    ?: intent.getStringExtra(Intent.EXTRA_TEXT)
+
+                if (!query.isNullOrEmpty()) {
+                    val screenType = intent.getStringExtra(INTENT_SEARCH_TYPE).orEmpty()
+                        .ifBlank { "ANIME" }
+                        .let(DeepLinkScreenType::valueOf)
+
+                    when (screenType) {
                         DeepLinkScreenType.MANGA -> {
-                            navigator.push(GlobalMangaSearchScreen(q))
-                            navigator.push(DeepLinkMangaScreen(q))
+                            navigator.replaceAll(GlobalMangaSearchRoute(query))
+                            navigator.push(DeepLinkMangaRoute(query))
                         }
+
                         DeepLinkScreenType.ANIME -> {
-                            navigator.push(GlobalAnimeSearchScreen(q))
-                            navigator.push(DeepLinkAnimeScreen(q))
+                            navigator.replaceAll(GlobalAnimeSearchRoute(query))
+                            navigator.push(DeepLinkAnimeRoute(query))
                         }
                     }
                 }
                 null
             }
-            10 -> {
-                val q = res.args.getOrNull(0) ?: ""
-                val f = res.args.getOrNull(1)?.ifEmpty { null }
-                if (q.isNotEmpty()) {
-                    navigator.popUntilRoot()
-                    navigator.push(GlobalMangaSearchScreen(q, f))
+
+            INTENT_SEARCH -> { // Used by extensions (url intent handlers)
+                val query = intent.getStringExtra(INTENT_SEARCH_QUERY)
+                if (!query.isNullOrEmpty()) {
+                    val filter = intent.getStringExtra(INTENT_SEARCH_FILTER)
+                    navigator.replaceAll(GlobalMangaSearchRoute(query, filter))
                 }
                 null
             }
-            11 -> {
-                val q = res.args.getOrNull(0) ?: ""
-                val f = res.args.getOrNull(1)?.ifEmpty { null }
-                if (q.isNotEmpty()) {
-                    navigator.popUntilRoot()
-                    navigator.push(GlobalAnimeSearchScreen(q, f))
+
+            INTENT_ANIMESEARCH -> { // Same as above
+                val query = intent.getStringExtra(INTENT_SEARCH_QUERY)
+                if (!query.isNullOrEmpty()) {
+                    val filter = intent.getStringExtra(INTENT_SEARCH_FILTER)
+                    navigator.replaceAll(GlobalAnimeSearchRoute(query, filter))
                 }
                 null
             }
-            12 -> {
-                val uriStr = res.args.getOrNull(0).orEmpty()
-                if (uriStr.isNotEmpty()) {
-                    navigator.popUntilRoot()
-                    navigator.push(RestoreBackupScreen(uriStr))
+
+            Intent.ACTION_VIEW -> {
+                // Handling opening of backup files
+                if (intent.data.toString().endsWith(".tachibk")) {
+                    navigator.replaceAll(RestoreBackupRoute(intent.data.toString()))
+                }
+                // Deep link to add manga extension store
+                else if (intent.isAddMangaExtensionStoreIntent()) {
+                    intent.data?.getQueryParameter("url")?.let { repoUrl ->
+                        navigator.replaceAll(ExtensionStoresRoute(isManga = true))
+                        resultEventBus.sendResult(ExtensionStoreDeepLinkEvent(repoUrl))
+                    }
+                }
+                // Deep link to add anime extension store
+                else if (intent.isAddAnimeExtensionStoreIntent()) {
+                    intent.data?.getQueryParameter("url")?.let { repoUrl ->
+                        navigator.replaceAll(ExtensionStoresRoute(isManga = false))
+                        resultEventBus.sendResult(ExtensionStoreDeepLinkEvent(repoUrl))
+                    }
                 }
                 null
             }
-            13 -> {
-                intent.data?.getQueryParameter("url")?.let { repoUrl ->
-                    navigator.popUntilRoot()
-                    navigator.push(ExtensionStoresScreen(isManga = true, url = repoUrl))
-                }
-                null
-            }
-            14 -> {
-                intent.data?.getQueryParameter("url")?.let { repoUrl ->
-                    navigator.popUntilRoot()
-                    navigator.push(ExtensionStoresScreen(isManga = false, url = repoUrl))
-                }
-                null
-            }
-            else -> null
+
+            else -> return false
         }
 
         if (tabToOpen != null) {
@@ -893,10 +964,24 @@ class MainActivity : BaseActivity() {
         super.onResume()
         mpvConfig.copyFiles()
     }
-
+    override fun onDestroy() {
+        try {
+            com.discord.socialsdk.DiscordSocialSdkInit.setEngineActivity(null)
+        } catch (_: Exception) {}
+        super.onDestroy()
+    }
 
     // <-- AM
 
+    private fun Intent.isAddMangaExtensionStoreIntent(): Boolean {
+        return (scheme == "tachiyomi" && data?.host == "add-repo") ||
+            (scheme == "mihon" && data?.host == "extension-store")
+    }
+
+    private fun Intent.isAddAnimeExtensionStoreIntent(): Boolean {
+        return (scheme == "animetail" && data?.host == "add-repo") ||
+            (scheme == "animetail" && data?.host == "extension-store")
+    }
     companion object {
         const val INTENT_SEARCH = "eu.kanade.tachiyomi.SEARCH"
         const val INTENT_ANIMESEARCH = "eu.kanade.tachiyomi.ANIMESEARCH"
@@ -992,64 +1077,11 @@ class MainActivity : BaseActivity() {
             return Pair(ready == true, HttpServerService.port)
         }
     }
-
-    private fun getFileName(context: Context, uri: Uri): String {
-        context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                val idx = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
-                if (idx >= 0) return cursor.getString(idx)
-            }
-        }
-        return uri.lastPathSegment ?: "Unknown file"
-    }
-
-    private fun injectToAnimetail(context: Context, uri: Uri, filename: String) {
-        val name = filename.substringBeforeLast(".")
-        val path = uri.path ?: uri.toString()
-        val localDir = "/storage/emulated/0/Animetail/local/anime/$name"
-        
-        try {
-            Runtime.getRuntime().exec(arrayOf("su", "-c", "find /storage/emulated/0/Animetail/local/anime/ -type l -mtime +1 -delete && find /storage/emulated/0/Animetail/local/anime/ -type d -empty -delete")).waitFor()
-        } catch (_: Exception) {}
-
-        try {
-            val process = Runtime.getRuntime().exec(arrayOf("su", "-c", "mkdir -p \"$localDir\" && ln -sf \"$path\" \"$localDir/$filename\""))
-            val exitCode = process.waitFor()
-            if (exitCode == 0) {
-                context.toast("Added to Library!")
-            } else {
-                copyFileNatively(context, uri, localDir, filename)
-            }
-        } catch (e: Exception) {
-            copyFileNatively(context, uri, localDir, filename)
-        }
-    }
-
-    private fun copyFileNatively(context: Context, uri: Uri, destDir: String, filename: String) {
-        lifecycleScope.launchIO {
-            try {
-                val dir = java.io.File(destDir)
-                if (!dir.exists()) dir.mkdirs()
-                val destFile = java.io.File(dir, filename)
-                
-                context.contentResolver.openInputStream(uri)?.use { inputStream ->
-                    java.io.FileOutputStream(destFile).use { outputStream ->
-                        inputStream.copyTo(outputStream)
-                    }
-                }
-                withUIContext {
-                    context.toast("Added to Library (Copied)!")
-                }
-            } catch (e: Exception) {
-                withUIContext {
-                    context.toast("Failed to add: ${e.message}")
-                }
-            }
-        }
-    }
 }
 
 // Splash screen
+private const val SPLASH_MIN_DURATION = 500 // ms
+private const val SPLASH_MAX_DURATION = 2000 // ms
 private const val SPLASH_EXIT_ANIM_DURATION = 400L // ms
 
 private val MIGRATING_SCREEN_MIN_DURATION = 1.seconds

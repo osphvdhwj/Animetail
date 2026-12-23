@@ -9,7 +9,6 @@ import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.animesource.online.ParsedAnimeHttpSource
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.HosterState
-import eu.kanade.tachiyomi.util.storage.DiskUtil
 import kotlinx.coroutines.CancellationException
 import mihon.app.di.appGraph
 import tachiyomi.domain.entries.anime.model.Anime
@@ -31,37 +30,20 @@ class EpisodeLoader {
          * @param source the source of the anime.
          * @param useCache whether a cached hoster list from a previous call can be reused.
          */
-        suspend fun getHosters(episode: Episode, anime: Anime, source: AnimeSource): List<Hoster> {
-            val isInternalDownloaded = isInternalDownload(episode, anime)
-            val externalFile = if (!isInternalDownloaded) getExternalDownloadFile(anime.title, episode.name) else null
+        suspend fun getHosters(
+            context: Context,
+            episode: Episode,
+            anime: Anime,
+            source: AnimeSource,
+            useCache: Boolean = true,
+        ): List<Hoster> {
+            val isDownloaded = isDownload(context, episode, anime)
             return when {
-                isInternalDownloaded -> getHostersOnDownloaded(episode, anime, source)
-                externalFile != null -> {
-                    val video = Video(
-                        externalFile.toURI().toString(),
-                        "Local external source: ${externalFile.name}",
-                    )
-                    listOf(video).toHosterList()
-                }
-                source is AnimeHttpSource -> getHostersOnHttp(episode, source)
-                source is LocalAnimeSource -> getHostersOnLocal(episode)
-                else -> throw eu.kanade.tachiyomi.ui.player.PlayerViewModel.ExceptionWithStringResource(
-                    "Source not supported or installed: ${source.name}",
-                    tachiyomi.i18n.MR.strings.source_not_installed,
-                )
+                isDownloaded -> getHostersOnDownloaded(context, episode, anime, source)
+                source is AnimeHttpSource -> getHostersOnHttp(context, episode, source, useCache)
+                source is LocalAnimeSource -> getHostersOnLocal(context, episode)
+                else -> error("source not supported")
             }
-        }
-
-        private fun isInternalDownload(episode: Episode, anime: Anime): Boolean {
-            val downloadManager: eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager = Injekt.get()
-            return downloadManager.isEpisodeDownloaded(
-                episode.name,
-                episode.scanlator,
-                episode.url,
-                anime.title,
-                anime.source,
-                skipCache = true,
-            )
         }
 
         /**
@@ -70,38 +52,16 @@ class EpisodeLoader {
          * @param episode the episode being parsed.
          * @param anime the anime of the episode.
          */
-        fun isDownload(episode: Episode, anime: Anime): Boolean {
-            return isInternalDownload(episode, anime) || getExternalDownloadFile(anime.title, episode.name) != null
-        }
-
-        private fun getExternalDownloadFile(animeTitle: String, episodeName: String): java.io.File? {
-            val cleanAnimeTitle = DiskUtil.buildValidFilename(animeTitle)
-            val cleanEpisodeName = DiskUtil.buildValidFilename(episodeName)
-            val possibleNames = listOf(
-                "$cleanAnimeTitle - $cleanEpisodeName.mkv",
-                "$cleanAnimeTitle - $cleanEpisodeName.mp4",
-                "$cleanEpisodeName.mkv",
-                "$cleanEpisodeName.mp4"
+        fun isDownload(context: Context, episode: Episode, anime: Anime): Boolean {
+            val downloadManager = context.applicationContext.appGraph.animeDownloadManager
+            return downloadManager.isEpisodeDownloaded(
+                episode.name,
+                episode.scanlator,
+                episode.url,
+                anime.title,
+                anime.source,
+                skipCache = true,
             )
-            val possibleDirs = listOf(
-                "/storage/emulated/0/Download/1DM",
-                "/storage/emulated/0/Download/ADM",
-                "/storage/emulated/0/Download",
-                "/storage/emulated/0/1DM",
-                "/storage/emulated/0/ADM"
-            )
-            for (dirPath in possibleDirs) {
-                val dir = java.io.File(dirPath)
-                if (dir.exists() && dir.isDirectory) {
-                    for (name in possibleNames) {
-                        val file = java.io.File(dir, name)
-                        if (file.exists() && file.isFile && file.length() > 1024 * 1024) {
-                            return file
-                        }
-                    }
-                }
-            }
-            return null
         }
 
         private fun checkHasHosters(source: AnimeHttpSource): Boolean {

@@ -1,56 +1,44 @@
-﻿package eu.kanade.tachiyomi.ui.player
+package eu.kanade.tachiyomi.ui.player
 
 import `is`.xyz.mpv.MPV
 import `is`.xyz.mpv.MPVNode
 import logcat.LogPriority
-import java.lang.ref.WeakReference
 
-/**
- * Bridges libmpv property/log callbacks to [PlayerActivity] without retaining a destroyed Activity.
- */
-class PlayerObserver(activity: PlayerActivity) :
+// Takes the view model directly: mpv calls back on its own thread, and the activity's lazy
+// view model property isn't safe to initialize from there.
+class PlayerObserver(val activity: PlayerActivity, private val viewModel: PlayerViewModel) :
     MPV.EventObserver,
     MPV.LogObserver {
 
-    private val activityRef = WeakReference(activity)
-
-    private inline fun dispatchToActivity(crossinline block: (PlayerActivity) -> Unit) {
-        val act = activityRef.get() ?: return
-        if (act.isFinishing || act.isDestroyed) return
-        act.runOnUiThread {
-            if (!act.isFinishing && !act.isDestroyed) {
-                block(act)
-            }
-        }
-    }
-
     override fun eventProperty(property: String) {
-        dispatchToActivity { it.onObserverEvent(property) }
+        activity.runOnUiThread { activity.onObserverEvent(property) }
     }
 
     override fun eventProperty(property: String, value: Long) {
-        dispatchToActivity { it.onObserverEvent(property, value) }
+        activity.runOnUiThread { activity.onObserverEvent(property, value) }
     }
 
     override fun eventProperty(property: String, value: Boolean) {
-        dispatchToActivity { it.onObserverEvent(property, value) }
+        activity.runOnUiThread { activity.onObserverEvent(property, value) }
     }
 
     override fun eventProperty(property: String, value: String) {
-        dispatchToActivity { it.onObserverEvent(property, value) }
+        activity.runOnUiThread { activity.onObserverEvent(property, value) }
     }
 
     override fun eventProperty(property: String, value: Double) {
-        dispatchToActivity { it.onObserverEvent(property, value) }
+        activity.runOnUiThread { activity.onObserverEvent(property, value) }
     }
 
     @Suppress("unused")
     override fun eventProperty(property: String, value: MPVNode) {
-        dispatchToActivity { it.onObserverEvent(property, value) }
+        activity.runOnUiThread { activity.onObserverEvent(property, value) }
     }
 
     override fun event(eventId: Int, data: MPVNode) {
-        dispatchToActivity { it.event(eventId, data) }
+        // Read on mpv's thread: by the time the UI thread runs, a newer video may have been loaded.
+        val playbackId = viewModel.playbackId
+        activity.runOnUiThread { activity.event(eventId, data, playbackId) }
     }
 
     var httpError: String? = null
@@ -59,7 +47,7 @@ class PlayerObserver(activity: PlayerActivity) :
         if (level == MPV.mpvLogLevel.MPV_LOG_LEVEL_ERROR) {
             if (text.startsWith(TRACK_LOAD_FAILURE)) {
                 val url = text.removePrefix(TRACK_LOAD_FAILURE).substringBeforeLast(".")
-                dispatchToActivity { it.onTrackLoadedFailure(url) }
+                activity.onTrackLoadedFailure(url)
             }
         }
 

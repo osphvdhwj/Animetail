@@ -75,12 +75,14 @@ class AnimeDownloadHolder(private val view: View, val adapter: AnimeDownloadAdap
      * Updates the text field of the number of downloaded pages.
      */
     fun notifyDownloadedPages() {
-        binding.downloadProgressText.text = if (download.status == AnimeDownload.State.DOWNLOADING && download.speed.isNotEmpty()) {
-            "${download.progress}% (${download.speed})"
-        } else if (download.progress == 0) {
-            view.context.stringResource(AYMR.strings.downloading)
-        } else {
-            view.context.stringResource(AYMR.strings.episode_downloading_progress, download.progress)
+        binding.downloadProgressText.text = when {
+            download.status == AnimeDownload.State.DOWNLOADING && download.progress > 0 ->
+                "${download.progress}%"
+            download.status == AnimeDownload.State.DOWNLOADING ->
+                view.context.stringResource(AYMR.strings.downloading)
+            download.progress > 0 ->
+                view.context.stringResource(AYMR.strings.episode_downloading_progress, download.progress)
+            else -> ""
         }
     }
 

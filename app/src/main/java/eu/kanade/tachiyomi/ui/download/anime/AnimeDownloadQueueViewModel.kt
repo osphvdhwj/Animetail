@@ -1,4 +1,4 @@
-﻿package eu.kanade.tachiyomi.ui.download.anime
+package eu.kanade.tachiyomi.ui.download.anime
 
 import android.content.Context
 import android.os.SystemClock
@@ -22,11 +22,20 @@ import eu.kanade.tachiyomi.ui.player.loader.EpisodeLoader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -49,171 +58,6 @@ class AnimeDownloadQueueViewModel(
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), emptyList())
-
-    private val _selectedItems = MutableStateFlow(emptyList<AnimeDownload>())
-    val selectedItems = _selectedItems.asStateFlow()
-
-    lateinit var controllerBinding: DownloadListBinding
-
-    /**
-     * Adapter containing the active downloads.
-     */
-    var adapter: AnimeDownloadAdapter? = null
-
-    /**
-     * Map of jobs for active downloads.
-     */
-    private val progressJobs = mutableMapOf<AnimeDownload, Job>()
-
-    val listener = object : AnimeDownloadAdapter.DownloadItemListener {
-        /**
-         * Called when an item is released from a drag.
-         *
-         * @param position The position of the released item.
-         */
-        override fun onItemReleased(position: Int) {
-            val adapter = adapter ?: return
-            val downloads = adapter.headerItems.flatMap { header ->
-                adapter.getSectionItems(header).map { item ->
-                    (item as AnimeDownloadItem).download
-                }
-            }
-            reorder(downloads)
-        }
-
-        /**
-         * Called when the menu item of a download is pressed
-         *
-         * @param position The position of the item
-         * @param menuItem The menu Item pressed
-         */
-        override fun onMenuItemClick(position: Int, menuItem: MenuItem) {
-            val item = adapter?.getItem(position) ?: return
-            if (item is AnimeDownloadItem) {
-                when (menuItem.itemId) {
-                    R.id.move_to_top, R.id.move_to_bottom -> {
-                        val headerItems = adapter?.headerItems ?: return
-                        val newAnimeDownloads = mutableListOf<AnimeDownload>()
-                        headerItems.forEach { headerItem ->
-                            headerItem as AnimeDownloadHeaderItem
-                            if (headerItem == item.header) {
-                                headerItem.removeSubItem(item)
-                                if (menuItem.itemId == R.id.move_to_top) {
-                                    headerItem.addSubItem(0, item)
-                                } else {
-                                    headerItem.addSubItem(item)
-                                }
-                            }
-                            newAnimeDownloads.addAll(headerItem.subItems.map { it.download })
-                        }
-                        reorder(newAnimeDownloads)
-                    }
-
-                    R.id.move_to_top_series, R.id.move_to_bottom_series -> {
-                        val (selectedSeries, otherSeries) = adapter?.currentItems
-                            ?.filterIsInstance<AnimeDownloadItem>()
-                            ?.map(AnimeDownloadItem::download)
-                            ?.partition { item.download.anime.id == it.anime.id }
-                            ?: Pair(emptyList(), emptyList())
-                        if (menuItem.itemId == R.id.move_to_top_series) {
-                            reorder(selectedSeries + otherSeries)
-                        } else {
-                            reorder(otherSeries + selectedSeries)
-                        }
-                    }
-
-                    R.id.pause_download -> item.download.status = AnimeDownload.State.ERROR
-                    R.id.resume_download -> {
-                        item.download.status = AnimeDownload.State.QUEUE
-                        downloadManager.startDownloads()
-                    }
-                    R.id.cancel_download -> {
-                        cancel(listOf(item.download))
-                    }
-
-                    R.id.cancel_series -> {
-                        val allAnimeDownloadsForSeries = adapter?.currentItems
-                            ?.filterIsInstance<AnimeDownloadItem>()
-                            ?.filter { item.download.anime.id == it.download.anime.id }
-                            ?.map(AnimeDownloadItem::download)
-                        if (!allAnimeDownloadsForSeries.isNullOrEmpty()) {
-                            cancel(allAnimeDownloadsForSeries)
-                        }
-                    }
-                }
-            }
-        }
-
-        override fun onItemClick(view: android.view.View?, position: Int): Boolean {
-            val adapter = adapter ?: return false
-            if (adapter.selectedItemCount > 0) {
-                adapter.toggleSelection(position)
-                updateSelection()
-                return true
-            }
-            return false
-        }
-
-        override fun onItemLongClick(position: Int) {
-            val adapter = adapter ?: return
-            adapter.toggleSelection(position)
-            updateSelection()
-        }
-    }
-
-    private fun updateSelection() {
-        val adapter = adapter ?: return
-        _selectedItems.value = adapter.selectedPositions.mapNotNull {
-            (adapter.getItem(it) as? AnimeDownloadItem)?.download
-        }
-    }
-
-    fun clearSelection() {
-        adapter?.clearSelection()
-        updateSelection()
-    }
-
-    fun deleteSelected() {
-        cancel(selectedItems.value)
-        clearSelection()
-    }
-
-    fun startSelected() {
-        // Find episodes by id and add them to download manager queue
-        val selected = selectedItems.value
-        if (selected.isEmpty()) return
-        
-        // AnimeDownloadManager has `addDownloadsToStartOfQueue` but the downloads are already in the queue.
-        // We just need to change their state back to QUEUE. Wait, if they are ERROR or STOPPED, they are still in queue.
-        selected.forEach { download ->
-            if (download.status != AnimeDownload.State.DOWNLOADING) {
-                download.status = AnimeDownload.State.QUEUE
-            }
-        }
-        downloadManager.startDownloads()
-        clearSelection()
-    }
-    
-    fun pauseSelected() {
-        val selected = selectedItems.value
-        if (selected.isEmpty()) return
-        
-        selected.forEach { download ->
-            if (download.status == AnimeDownload.State.DOWNLOADING || download.status == AnimeDownload.State.QUEUE) {
-                download.status = AnimeDownload.State.ERROR
-            }
-        }
-        clearSelection()
-    }
-
-    override fun onCleared() {
-        super.onCleared()
-        for (job in progressJobs.values) {
-            job.cancel()
-        }
-        progressJobs.clear()
-        adapter = null
-    }
 
     val isDownloaderRunning = downloadManager.isDownloaderRunning
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), false)
@@ -355,14 +199,6 @@ class AnimeDownloadQueueViewModel(
 
     fun clearQueue() = downloadManager.clearQueue()
 
-    fun clearCompletedDownloads() {
-        downloadManager.clearCompletedDownloads()
-    }
-
-    fun clearErrorDownloads() {
-        downloadManager.clearErrorDownloads()
-    }
-
     fun reorder(downloads: List<AnimeDownload>) {
         val current = downloadManager.queueState.value
         val reordered = reconcileQueueOrder(downloads, current) { it.episode.id }
@@ -398,4 +234,3 @@ class AnimeDownloadQueueViewModel(
         )
     }
 }
-

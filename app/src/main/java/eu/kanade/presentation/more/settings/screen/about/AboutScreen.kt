@@ -192,11 +192,6 @@ fun AboutScreen() {
                         url = "https://akiled.org",
                     )
                     LinkIcon(
-                        label = "Discord",
-                        icon = SimpleIcons.Discord,
-                        url = Constants.URL_DISCORD,
-                    )
-                    LinkIcon(
                         label = "GitHub",
                         icon = SimpleIcons.Github,
                         url = "https://github.com/Animetailapp/Animetail",

@@ -104,12 +104,6 @@ fun SupportUsScreen() {
                 modifier = Modifier.padding(horizontal = MaterialTheme.padding.medium),
             )
 
-            SupportItem(
-                icon = SimpleIcons.Discord,
-                title = stringResource(MR.strings.supportUsScreen_contactPlatform),
-                onClick = { uriHandler.openUri(Constants.URL_DISCORD) },
-            )
-
             Spacer(modifier = Modifier.height(paddingValues.calculateBottomPadding()))
         }
     }

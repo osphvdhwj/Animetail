@@ -608,9 +608,9 @@ class AnilistApi(
             val type = if (isManga) "MANGA" else "ANIME"
             val data = executeDiscoverQuery(
                 """
-                query UserMediaList(${': Int!, \$type: MediaType!, \$status: MediaListStatus) {
+                query UserMediaList(${': Int!, ${'$'}type: MediaType!, ${'$'}status: MediaListStatus) {
                   Page(perPage: 50) {
-                    mediaList(userId: \$userId, type: \$type, status: \$status, sort: UPDATED_TIME_DESC) {
+                    mediaList(userId: ${'$'}userId, type: ${'$'}type, status: ${'$'}status, sort: UPDATED_TIME_DESC) {
                       id status score progress private
                       media { id title { userPreferred romaji } coverImage { large }
                         format status averageScore episodes chapters }
@@ -648,12 +648,12 @@ class AnilistApi(
         val end = endDate?.takeIf { it.isNotBlank() }?.split("-")
         val query = """
             mutation UpdateMediaProgress(
-              \$mediaId: Int!, \$progress: Int, \$status: MediaListStatus, \$score: Int,
-              \$startedAt: FuzzyDateInput, \$completedAt: FuzzyDateInput, \$private: Boolean
+              ${'$'}mediaId: Int!, ${'$'}progress: Int, ${'$'}status: MediaListStatus, ${'$'}score: Int,
+              ${'$'}startedAt: FuzzyDateInput, ${'$'}completedAt: FuzzyDateInput, ${'$'}private: Boolean
             ) {
               SaveMediaListEntry(
-                mediaId: \$mediaId, progress: \$progress, status: \$status, score: \$score,
-                startedAt: \$startedAt, completedAt: \$completedAt, private: \$private
+                mediaId: ${'$'}mediaId, progress: ${'$'}progress, status: ${'$'}status, score: ${'$'}score,
+                startedAt: ${'$'}startedAt, completedAt: ${'$'}completedAt, private: ${'$'}private
               ) { id }
             }
         """.trimIndent()
@@ -683,8 +683,8 @@ class AnilistApi(
     suspend fun deleteMediaListEntry(entryId: Long): Result<Unit> = runCatching {
         executeDiscoverQuery(
             """
-            mutation DeleteMediaListEntry(\$id: Int!) {
-              DeleteMediaListEntry(id: \$id) { deleted }
+            mutation DeleteMediaListEntry(${'$'}id: Int!) {
+              DeleteMediaListEntry(id: ${'$'}id) { deleted }
             }
             """.trimIndent(),
             buildJsonObject { put("id", entryId.toInt()) },
@@ -731,9 +731,9 @@ class AnilistApi(
         val userId = getCurrentUser().id
         val data = executeDiscoverQuery(
             """
-            query AniListActivity(\$userId: Int!) {
+            query AniListActivity(${'$'}userId: Int!) {
               Page(perPage: 30) {
-                activities(userId: \$userId, sort: ID_DESC) {
+                activities(userId: ${'$'}userId, sort: ID_DESC) {
                   ... on ListActivity {
                     status progress createdAt
                     media { id title { userPreferred } coverImage { large } }
@@ -763,15 +763,15 @@ class AnilistApi(
         val data = executeDiscoverQuery(
             """
             query AniListAdvancedSearch(
-              \$search: String, \$genres: [String], \$excludedGenres: [String],
-              \$format: MediaFormat, \$status: MediaStatus, \$season: MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+              ${'$'}search: String, ${'$'}genres: [String], ${'$'}excludedGenres: [String],
+              ${'$'}format: MediaFormat, ${'$'}status: MediaStatus, ${'$'}season: MediaSeason,
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -822,8 +822,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -900,9 +900,9 @@ class AnilistApi(
             .build()
     }
 }
-}userId: Int!, ${': MediaType!, \$status: MediaListStatus) {
+}userId: Int!, ${': MediaType!, ${'$'}status: MediaListStatus) {
                   Page(perPage: 50) {
-                    mediaList(userId: \$userId, type: \$type, status: \$status, sort: UPDATED_TIME_DESC) {
+                    mediaList(userId: ${'$'}userId, type: ${'$'}type, status: ${'$'}status, sort: UPDATED_TIME_DESC) {
                       id status score progress private
                       media { id title { userPreferred romaji } coverImage { large }
                         format status averageScore episodes chapters }
@@ -940,12 +940,12 @@ class AnilistApi(
         val end = endDate?.takeIf { it.isNotBlank() }?.split("-")
         val query = """
             mutation UpdateMediaProgress(
-              \$mediaId: Int!, \$progress: Int, \$status: MediaListStatus, \$score: Int,
-              \$startedAt: FuzzyDateInput, \$completedAt: FuzzyDateInput, \$private: Boolean
+              ${'$'}mediaId: Int!, ${'$'}progress: Int, ${'$'}status: MediaListStatus, ${'$'}score: Int,
+              ${'$'}startedAt: FuzzyDateInput, ${'$'}completedAt: FuzzyDateInput, ${'$'}private: Boolean
             ) {
               SaveMediaListEntry(
-                mediaId: \$mediaId, progress: \$progress, status: \$status, score: \$score,
-                startedAt: \$startedAt, completedAt: \$completedAt, private: \$private
+                mediaId: ${'$'}mediaId, progress: ${'$'}progress, status: ${'$'}status, score: ${'$'}score,
+                startedAt: ${'$'}startedAt, completedAt: ${'$'}completedAt, private: ${'$'}private
               ) { id }
             }
         """.trimIndent()
@@ -975,8 +975,8 @@ class AnilistApi(
     suspend fun deleteMediaListEntry(entryId: Long): Result<Unit> = runCatching {
         executeDiscoverQuery(
             """
-            mutation DeleteMediaListEntry(\$id: Int!) {
-              DeleteMediaListEntry(id: \$id) { deleted }
+            mutation DeleteMediaListEntry(${'$'}id: Int!) {
+              DeleteMediaListEntry(id: ${'$'}id) { deleted }
             }
             """.trimIndent(),
             buildJsonObject { put("id", entryId.toInt()) },
@@ -1023,9 +1023,9 @@ class AnilistApi(
         val userId = getCurrentUser().id
         val data = executeDiscoverQuery(
             """
-            query AniListActivity(\$userId: Int!) {
+            query AniListActivity(${'$'}userId: Int!) {
               Page(perPage: 30) {
-                activities(userId: \$userId, sort: ID_DESC) {
+                activities(userId: ${'$'}userId, sort: ID_DESC) {
                   ... on ListActivity {
                     status progress createdAt
                     media { id title { userPreferred } coverImage { large } }
@@ -1055,15 +1055,15 @@ class AnilistApi(
         val data = executeDiscoverQuery(
             """
             query AniListAdvancedSearch(
-              \$search: String, \$genres: [String], \$excludedGenres: [String],
-              \$format: MediaFormat, \$status: MediaStatus, \$season: MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+              ${'$'}search: String, ${'$'}genres: [String], ${'$'}excludedGenres: [String],
+              ${'$'}format: MediaFormat, ${'$'}status: MediaStatus, ${'$'}season: MediaSeason,
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -1114,8 +1114,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -1194,7 +1194,7 @@ class AnilistApi(
 }
 }type: MediaType!, ${': MediaListStatus) {
                   Page(perPage: 50) {
-                    mediaList(userId: \$userId, type: \$type, status: \$status, sort: UPDATED_TIME_DESC) {
+                    mediaList(userId: ${'$'}userId, type: ${'$'}type, status: ${'$'}status, sort: UPDATED_TIME_DESC) {
                       id status score progress private
                       media { id title { userPreferred romaji } coverImage { large }
                         format status averageScore episodes chapters }
@@ -1232,12 +1232,12 @@ class AnilistApi(
         val end = endDate?.takeIf { it.isNotBlank() }?.split("-")
         val query = """
             mutation UpdateMediaProgress(
-              \$mediaId: Int!, \$progress: Int, \$status: MediaListStatus, \$score: Int,
-              \$startedAt: FuzzyDateInput, \$completedAt: FuzzyDateInput, \$private: Boolean
+              ${'$'}mediaId: Int!, ${'$'}progress: Int, ${'$'}status: MediaListStatus, ${'$'}score: Int,
+              ${'$'}startedAt: FuzzyDateInput, ${'$'}completedAt: FuzzyDateInput, ${'$'}private: Boolean
             ) {
               SaveMediaListEntry(
-                mediaId: \$mediaId, progress: \$progress, status: \$status, score: \$score,
-                startedAt: \$startedAt, completedAt: \$completedAt, private: \$private
+                mediaId: ${'$'}mediaId, progress: ${'$'}progress, status: ${'$'}status, score: ${'$'}score,
+                startedAt: ${'$'}startedAt, completedAt: ${'$'}completedAt, private: ${'$'}private
               ) { id }
             }
         """.trimIndent()
@@ -1267,8 +1267,8 @@ class AnilistApi(
     suspend fun deleteMediaListEntry(entryId: Long): Result<Unit> = runCatching {
         executeDiscoverQuery(
             """
-            mutation DeleteMediaListEntry(\$id: Int!) {
-              DeleteMediaListEntry(id: \$id) { deleted }
+            mutation DeleteMediaListEntry(${'$'}id: Int!) {
+              DeleteMediaListEntry(id: ${'$'}id) { deleted }
             }
             """.trimIndent(),
             buildJsonObject { put("id", entryId.toInt()) },
@@ -1315,9 +1315,9 @@ class AnilistApi(
         val userId = getCurrentUser().id
         val data = executeDiscoverQuery(
             """
-            query AniListActivity(\$userId: Int!) {
+            query AniListActivity(${'$'}userId: Int!) {
               Page(perPage: 30) {
-                activities(userId: \$userId, sort: ID_DESC) {
+                activities(userId: ${'$'}userId, sort: ID_DESC) {
                   ... on ListActivity {
                     status progress createdAt
                     media { id title { userPreferred } coverImage { large } }
@@ -1347,15 +1347,15 @@ class AnilistApi(
         val data = executeDiscoverQuery(
             """
             query AniListAdvancedSearch(
-              \$search: String, \$genres: [String], \$excludedGenres: [String],
-              \$format: MediaFormat, \$status: MediaStatus, \$season: MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+              ${'$'}search: String, ${'$'}genres: [String], ${'$'}excludedGenres: [String],
+              ${'$'}format: MediaFormat, ${'$'}status: MediaStatus, ${'$'}season: MediaSeason,
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -1406,8 +1406,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -1486,7 +1486,7 @@ class AnilistApi(
 }
 }status: MediaListStatus) {
                   Page(perPage: 50) {
-                    mediaList(userId: ${', type: \$type, status: \$status, sort: UPDATED_TIME_DESC) {
+                    mediaList(userId: ${', type: ${'$'}type, status: ${'$'}status, sort: UPDATED_TIME_DESC) {
                       id status score progress private
                       media { id title { userPreferred romaji } coverImage { large }
                         format status averageScore episodes chapters }
@@ -1524,12 +1524,12 @@ class AnilistApi(
         val end = endDate?.takeIf { it.isNotBlank() }?.split("-")
         val query = """
             mutation UpdateMediaProgress(
-              \$mediaId: Int!, \$progress: Int, \$status: MediaListStatus, \$score: Int,
-              \$startedAt: FuzzyDateInput, \$completedAt: FuzzyDateInput, \$private: Boolean
+              ${'$'}mediaId: Int!, ${'$'}progress: Int, ${'$'}status: MediaListStatus, ${'$'}score: Int,
+              ${'$'}startedAt: FuzzyDateInput, ${'$'}completedAt: FuzzyDateInput, ${'$'}private: Boolean
             ) {
               SaveMediaListEntry(
-                mediaId: \$mediaId, progress: \$progress, status: \$status, score: \$score,
-                startedAt: \$startedAt, completedAt: \$completedAt, private: \$private
+                mediaId: ${'$'}mediaId, progress: ${'$'}progress, status: ${'$'}status, score: ${'$'}score,
+                startedAt: ${'$'}startedAt, completedAt: ${'$'}completedAt, private: ${'$'}private
               ) { id }
             }
         """.trimIndent()
@@ -1559,8 +1559,8 @@ class AnilistApi(
     suspend fun deleteMediaListEntry(entryId: Long): Result<Unit> = runCatching {
         executeDiscoverQuery(
             """
-            mutation DeleteMediaListEntry(\$id: Int!) {
-              DeleteMediaListEntry(id: \$id) { deleted }
+            mutation DeleteMediaListEntry(${'$'}id: Int!) {
+              DeleteMediaListEntry(id: ${'$'}id) { deleted }
             }
             """.trimIndent(),
             buildJsonObject { put("id", entryId.toInt()) },
@@ -1607,9 +1607,9 @@ class AnilistApi(
         val userId = getCurrentUser().id
         val data = executeDiscoverQuery(
             """
-            query AniListActivity(\$userId: Int!) {
+            query AniListActivity(${'$'}userId: Int!) {
               Page(perPage: 30) {
-                activities(userId: \$userId, sort: ID_DESC) {
+                activities(userId: ${'$'}userId, sort: ID_DESC) {
                   ... on ListActivity {
                     status progress createdAt
                     media { id title { userPreferred } coverImage { large } }
@@ -1639,15 +1639,15 @@ class AnilistApi(
         val data = executeDiscoverQuery(
             """
             query AniListAdvancedSearch(
-              \$search: String, \$genres: [String], \$excludedGenres: [String],
-              \$format: MediaFormat, \$status: MediaStatus, \$season: MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+              ${'$'}search: String, ${'$'}genres: [String], ${'$'}excludedGenres: [String],
+              ${'$'}format: MediaFormat, ${'$'}status: MediaStatus, ${'$'}season: MediaSeason,
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -1698,8 +1698,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -1776,7 +1776,7 @@ class AnilistApi(
             .build()
     }
 }
-}userId, type: ${', status: \$status, sort: UPDATED_TIME_DESC) {
+}userId, type: ${', status: ${'$'}status, sort: UPDATED_TIME_DESC) {
                       id status score progress private
                       media { id title { userPreferred romaji } coverImage { large }
                         format status averageScore episodes chapters }
@@ -1814,12 +1814,12 @@ class AnilistApi(
         val end = endDate?.takeIf { it.isNotBlank() }?.split("-")
         val query = """
             mutation UpdateMediaProgress(
-              \$mediaId: Int!, \$progress: Int, \$status: MediaListStatus, \$score: Int,
-              \$startedAt: FuzzyDateInput, \$completedAt: FuzzyDateInput, \$private: Boolean
+              ${'$'}mediaId: Int!, ${'$'}progress: Int, ${'$'}status: MediaListStatus, ${'$'}score: Int,
+              ${'$'}startedAt: FuzzyDateInput, ${'$'}completedAt: FuzzyDateInput, ${'$'}private: Boolean
             ) {
               SaveMediaListEntry(
-                mediaId: \$mediaId, progress: \$progress, status: \$status, score: \$score,
-                startedAt: \$startedAt, completedAt: \$completedAt, private: \$private
+                mediaId: ${'$'}mediaId, progress: ${'$'}progress, status: ${'$'}status, score: ${'$'}score,
+                startedAt: ${'$'}startedAt, completedAt: ${'$'}completedAt, private: ${'$'}private
               ) { id }
             }
         """.trimIndent()
@@ -1849,8 +1849,8 @@ class AnilistApi(
     suspend fun deleteMediaListEntry(entryId: Long): Result<Unit> = runCatching {
         executeDiscoverQuery(
             """
-            mutation DeleteMediaListEntry(\$id: Int!) {
-              DeleteMediaListEntry(id: \$id) { deleted }
+            mutation DeleteMediaListEntry(${'$'}id: Int!) {
+              DeleteMediaListEntry(id: ${'$'}id) { deleted }
             }
             """.trimIndent(),
             buildJsonObject { put("id", entryId.toInt()) },
@@ -1897,9 +1897,9 @@ class AnilistApi(
         val userId = getCurrentUser().id
         val data = executeDiscoverQuery(
             """
-            query AniListActivity(\$userId: Int!) {
+            query AniListActivity(${'$'}userId: Int!) {
               Page(perPage: 30) {
-                activities(userId: \$userId, sort: ID_DESC) {
+                activities(userId: ${'$'}userId, sort: ID_DESC) {
                   ... on ListActivity {
                     status progress createdAt
                     media { id title { userPreferred } coverImage { large } }
@@ -1929,15 +1929,15 @@ class AnilistApi(
         val data = executeDiscoverQuery(
             """
             query AniListAdvancedSearch(
-              \$search: String, \$genres: [String], \$excludedGenres: [String],
-              \$format: MediaFormat, \$status: MediaStatus, \$season: MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+              ${'$'}search: String, ${'$'}genres: [String], ${'$'}excludedGenres: [String],
+              ${'$'}format: MediaFormat, ${'$'}status: MediaStatus, ${'$'}season: MediaSeason,
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -1988,8 +1988,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -2104,12 +2104,12 @@ class AnilistApi(
         val end = endDate?.takeIf { it.isNotBlank() }?.split("-")
         val query = """
             mutation UpdateMediaProgress(
-              \$mediaId: Int!, \$progress: Int, \$status: MediaListStatus, \$score: Int,
-              \$startedAt: FuzzyDateInput, \$completedAt: FuzzyDateInput, \$private: Boolean
+              ${'$'}mediaId: Int!, ${'$'}progress: Int, ${'$'}status: MediaListStatus, ${'$'}score: Int,
+              ${'$'}startedAt: FuzzyDateInput, ${'$'}completedAt: FuzzyDateInput, ${'$'}private: Boolean
             ) {
               SaveMediaListEntry(
-                mediaId: \$mediaId, progress: \$progress, status: \$status, score: \$score,
-                startedAt: \$startedAt, completedAt: \$completedAt, private: \$private
+                mediaId: ${'$'}mediaId, progress: ${'$'}progress, status: ${'$'}status, score: ${'$'}score,
+                startedAt: ${'$'}startedAt, completedAt: ${'$'}completedAt, private: ${'$'}private
               ) { id }
             }
         """.trimIndent()
@@ -2139,8 +2139,8 @@ class AnilistApi(
     suspend fun deleteMediaListEntry(entryId: Long): Result<Unit> = runCatching {
         executeDiscoverQuery(
             """
-            mutation DeleteMediaListEntry(\$id: Int!) {
-              DeleteMediaListEntry(id: \$id) { deleted }
+            mutation DeleteMediaListEntry(${'$'}id: Int!) {
+              DeleteMediaListEntry(id: ${'$'}id) { deleted }
             }
             """.trimIndent(),
             buildJsonObject { put("id", entryId.toInt()) },
@@ -2187,9 +2187,9 @@ class AnilistApi(
         val userId = getCurrentUser().id
         val data = executeDiscoverQuery(
             """
-            query AniListActivity(\$userId: Int!) {
+            query AniListActivity(${'$'}userId: Int!) {
               Page(perPage: 30) {
-                activities(userId: \$userId, sort: ID_DESC) {
+                activities(userId: ${'$'}userId, sort: ID_DESC) {
                   ... on ListActivity {
                     status progress createdAt
                     media { id title { userPreferred } coverImage { large } }
@@ -2219,15 +2219,15 @@ class AnilistApi(
         val data = executeDiscoverQuery(
             """
             query AniListAdvancedSearch(
-              \$search: String, \$genres: [String], \$excludedGenres: [String],
-              \$format: MediaFormat, \$status: MediaStatus, \$season: MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+              ${'$'}search: String, ${'$'}genres: [String], ${'$'}excludedGenres: [String],
+              ${'$'}format: MediaFormat, ${'$'}status: MediaStatus, ${'$'}season: MediaSeason,
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -2278,8 +2278,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -2394,12 +2394,12 @@ class AnilistApi(
         val end = endDate?.takeIf { it.isNotBlank() }?.split("-")
         val query = """
             mutation UpdateMediaProgress(
-              ${': Int!, \$progress: Int, \$status: MediaListStatus, \$score: Int,
-              \$startedAt: FuzzyDateInput, \$completedAt: FuzzyDateInput, \$private: Boolean
+              ${': Int!, ${'$'}progress: Int, ${'$'}status: MediaListStatus, ${'$'}score: Int,
+              ${'$'}startedAt: FuzzyDateInput, ${'$'}completedAt: FuzzyDateInput, ${'$'}private: Boolean
             ) {
               SaveMediaListEntry(
-                mediaId: \$mediaId, progress: \$progress, status: \$status, score: \$score,
-                startedAt: \$startedAt, completedAt: \$completedAt, private: \$private
+                mediaId: ${'$'}mediaId, progress: ${'$'}progress, status: ${'$'}status, score: ${'$'}score,
+                startedAt: ${'$'}startedAt, completedAt: ${'$'}completedAt, private: ${'$'}private
               ) { id }
             }
         """.trimIndent()
@@ -2429,8 +2429,8 @@ class AnilistApi(
     suspend fun deleteMediaListEntry(entryId: Long): Result<Unit> = runCatching {
         executeDiscoverQuery(
             """
-            mutation DeleteMediaListEntry(\$id: Int!) {
-              DeleteMediaListEntry(id: \$id) { deleted }
+            mutation DeleteMediaListEntry(${'$'}id: Int!) {
+              DeleteMediaListEntry(id: ${'$'}id) { deleted }
             }
             """.trimIndent(),
             buildJsonObject { put("id", entryId.toInt()) },
@@ -2477,9 +2477,9 @@ class AnilistApi(
         val userId = getCurrentUser().id
         val data = executeDiscoverQuery(
             """
-            query AniListActivity(\$userId: Int!) {
+            query AniListActivity(${'$'}userId: Int!) {
               Page(perPage: 30) {
-                activities(userId: \$userId, sort: ID_DESC) {
+                activities(userId: ${'$'}userId, sort: ID_DESC) {
                   ... on ListActivity {
                     status progress createdAt
                     media { id title { userPreferred } coverImage { large } }
@@ -2509,15 +2509,15 @@ class AnilistApi(
         val data = executeDiscoverQuery(
             """
             query AniListAdvancedSearch(
-              \$search: String, \$genres: [String], \$excludedGenres: [String],
-              \$format: MediaFormat, \$status: MediaStatus, \$season: MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+              ${'$'}search: String, ${'$'}genres: [String], ${'$'}excludedGenres: [String],
+              ${'$'}format: MediaFormat, ${'$'}status: MediaStatus, ${'$'}season: MediaSeason,
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -2568,8 +2568,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -2646,12 +2646,12 @@ class AnilistApi(
             .build()
     }
 }
-}mediaId: Int!, ${': Int, \$status: MediaListStatus, \$score: Int,
-              \$startedAt: FuzzyDateInput, \$completedAt: FuzzyDateInput, \$private: Boolean
+}mediaId: Int!, ${': Int, ${'$'}status: MediaListStatus, ${'$'}score: Int,
+              ${'$'}startedAt: FuzzyDateInput, ${'$'}completedAt: FuzzyDateInput, ${'$'}private: Boolean
             ) {
               SaveMediaListEntry(
-                mediaId: \$mediaId, progress: \$progress, status: \$status, score: \$score,
-                startedAt: \$startedAt, completedAt: \$completedAt, private: \$private
+                mediaId: ${'$'}mediaId, progress: ${'$'}progress, status: ${'$'}status, score: ${'$'}score,
+                startedAt: ${'$'}startedAt, completedAt: ${'$'}completedAt, private: ${'$'}private
               ) { id }
             }
         """.trimIndent()
@@ -2681,8 +2681,8 @@ class AnilistApi(
     suspend fun deleteMediaListEntry(entryId: Long): Result<Unit> = runCatching {
         executeDiscoverQuery(
             """
-            mutation DeleteMediaListEntry(\$id: Int!) {
-              DeleteMediaListEntry(id: \$id) { deleted }
+            mutation DeleteMediaListEntry(${'$'}id: Int!) {
+              DeleteMediaListEntry(id: ${'$'}id) { deleted }
             }
             """.trimIndent(),
             buildJsonObject { put("id", entryId.toInt()) },
@@ -2729,9 +2729,9 @@ class AnilistApi(
         val userId = getCurrentUser().id
         val data = executeDiscoverQuery(
             """
-            query AniListActivity(\$userId: Int!) {
+            query AniListActivity(${'$'}userId: Int!) {
               Page(perPage: 30) {
-                activities(userId: \$userId, sort: ID_DESC) {
+                activities(userId: ${'$'}userId, sort: ID_DESC) {
                   ... on ListActivity {
                     status progress createdAt
                     media { id title { userPreferred } coverImage { large } }
@@ -2761,15 +2761,15 @@ class AnilistApi(
         val data = executeDiscoverQuery(
             """
             query AniListAdvancedSearch(
-              \$search: String, \$genres: [String], \$excludedGenres: [String],
-              \$format: MediaFormat, \$status: MediaStatus, \$season: MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+              ${'$'}search: String, ${'$'}genres: [String], ${'$'}excludedGenres: [String],
+              ${'$'}format: MediaFormat, ${'$'}status: MediaStatus, ${'$'}season: MediaSeason,
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -2820,8 +2820,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -2898,12 +2898,12 @@ class AnilistApi(
             .build()
     }
 }
-}progress: Int, ${': MediaListStatus, \$score: Int,
-              \$startedAt: FuzzyDateInput, \$completedAt: FuzzyDateInput, \$private: Boolean
+}progress: Int, ${': MediaListStatus, ${'$'}score: Int,
+              ${'$'}startedAt: FuzzyDateInput, ${'$'}completedAt: FuzzyDateInput, ${'$'}private: Boolean
             ) {
               SaveMediaListEntry(
-                mediaId: \$mediaId, progress: \$progress, status: \$status, score: \$score,
-                startedAt: \$startedAt, completedAt: \$completedAt, private: \$private
+                mediaId: ${'$'}mediaId, progress: ${'$'}progress, status: ${'$'}status, score: ${'$'}score,
+                startedAt: ${'$'}startedAt, completedAt: ${'$'}completedAt, private: ${'$'}private
               ) { id }
             }
         """.trimIndent()
@@ -2933,8 +2933,8 @@ class AnilistApi(
     suspend fun deleteMediaListEntry(entryId: Long): Result<Unit> = runCatching {
         executeDiscoverQuery(
             """
-            mutation DeleteMediaListEntry(\$id: Int!) {
-              DeleteMediaListEntry(id: \$id) { deleted }
+            mutation DeleteMediaListEntry(${'$'}id: Int!) {
+              DeleteMediaListEntry(id: ${'$'}id) { deleted }
             }
             """.trimIndent(),
             buildJsonObject { put("id", entryId.toInt()) },
@@ -2981,9 +2981,9 @@ class AnilistApi(
         val userId = getCurrentUser().id
         val data = executeDiscoverQuery(
             """
-            query AniListActivity(\$userId: Int!) {
+            query AniListActivity(${'$'}userId: Int!) {
               Page(perPage: 30) {
-                activities(userId: \$userId, sort: ID_DESC) {
+                activities(userId: ${'$'}userId, sort: ID_DESC) {
                   ... on ListActivity {
                     status progress createdAt
                     media { id title { userPreferred } coverImage { large } }
@@ -3013,15 +3013,15 @@ class AnilistApi(
         val data = executeDiscoverQuery(
             """
             query AniListAdvancedSearch(
-              \$search: String, \$genres: [String], \$excludedGenres: [String],
-              \$format: MediaFormat, \$status: MediaStatus, \$season: MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+              ${'$'}search: String, ${'$'}genres: [String], ${'$'}excludedGenres: [String],
+              ${'$'}format: MediaFormat, ${'$'}status: MediaStatus, ${'$'}season: MediaSeason,
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -3072,8 +3072,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -3151,11 +3151,11 @@ class AnilistApi(
     }
 }
 }status: MediaListStatus, ${': Int,
-              \$startedAt: FuzzyDateInput, \$completedAt: FuzzyDateInput, \$private: Boolean
+              ${'$'}startedAt: FuzzyDateInput, ${'$'}completedAt: FuzzyDateInput, ${'$'}private: Boolean
             ) {
               SaveMediaListEntry(
-                mediaId: \$mediaId, progress: \$progress, status: \$status, score: \$score,
-                startedAt: \$startedAt, completedAt: \$completedAt, private: \$private
+                mediaId: ${'$'}mediaId, progress: ${'$'}progress, status: ${'$'}status, score: ${'$'}score,
+                startedAt: ${'$'}startedAt, completedAt: ${'$'}completedAt, private: ${'$'}private
               ) { id }
             }
         """.trimIndent()
@@ -3185,8 +3185,8 @@ class AnilistApi(
     suspend fun deleteMediaListEntry(entryId: Long): Result<Unit> = runCatching {
         executeDiscoverQuery(
             """
-            mutation DeleteMediaListEntry(\$id: Int!) {
-              DeleteMediaListEntry(id: \$id) { deleted }
+            mutation DeleteMediaListEntry(${'$'}id: Int!) {
+              DeleteMediaListEntry(id: ${'$'}id) { deleted }
             }
             """.trimIndent(),
             buildJsonObject { put("id", entryId.toInt()) },
@@ -3233,9 +3233,9 @@ class AnilistApi(
         val userId = getCurrentUser().id
         val data = executeDiscoverQuery(
             """
-            query AniListActivity(\$userId: Int!) {
+            query AniListActivity(${'$'}userId: Int!) {
               Page(perPage: 30) {
-                activities(userId: \$userId, sort: ID_DESC) {
+                activities(userId: ${'$'}userId, sort: ID_DESC) {
                   ... on ListActivity {
                     status progress createdAt
                     media { id title { userPreferred } coverImage { large } }
@@ -3265,15 +3265,15 @@ class AnilistApi(
         val data = executeDiscoverQuery(
             """
             query AniListAdvancedSearch(
-              \$search: String, \$genres: [String], \$excludedGenres: [String],
-              \$format: MediaFormat, \$status: MediaStatus, \$season: MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+              ${'$'}search: String, ${'$'}genres: [String], ${'$'}excludedGenres: [String],
+              ${'$'}format: MediaFormat, ${'$'}status: MediaStatus, ${'$'}season: MediaSeason,
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -3324,8 +3324,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -3403,11 +3403,11 @@ class AnilistApi(
     }
 }
 }score: Int,
-              ${': FuzzyDateInput, \$completedAt: FuzzyDateInput, \$private: Boolean
+              ${': FuzzyDateInput, ${'$'}completedAt: FuzzyDateInput, ${'$'}private: Boolean
             ) {
               SaveMediaListEntry(
-                mediaId: \$mediaId, progress: \$progress, status: \$status, score: \$score,
-                startedAt: \$startedAt, completedAt: \$completedAt, private: \$private
+                mediaId: ${'$'}mediaId, progress: ${'$'}progress, status: ${'$'}status, score: ${'$'}score,
+                startedAt: ${'$'}startedAt, completedAt: ${'$'}completedAt, private: ${'$'}private
               ) { id }
             }
         """.trimIndent()
@@ -3437,8 +3437,8 @@ class AnilistApi(
     suspend fun deleteMediaListEntry(entryId: Long): Result<Unit> = runCatching {
         executeDiscoverQuery(
             """
-            mutation DeleteMediaListEntry(\$id: Int!) {
-              DeleteMediaListEntry(id: \$id) { deleted }
+            mutation DeleteMediaListEntry(${'$'}id: Int!) {
+              DeleteMediaListEntry(id: ${'$'}id) { deleted }
             }
             """.trimIndent(),
             buildJsonObject { put("id", entryId.toInt()) },
@@ -3485,9 +3485,9 @@ class AnilistApi(
         val userId = getCurrentUser().id
         val data = executeDiscoverQuery(
             """
-            query AniListActivity(\$userId: Int!) {
+            query AniListActivity(${'$'}userId: Int!) {
               Page(perPage: 30) {
-                activities(userId: \$userId, sort: ID_DESC) {
+                activities(userId: ${'$'}userId, sort: ID_DESC) {
                   ... on ListActivity {
                     status progress createdAt
                     media { id title { userPreferred } coverImage { large } }
@@ -3517,15 +3517,15 @@ class AnilistApi(
         val data = executeDiscoverQuery(
             """
             query AniListAdvancedSearch(
-              \$search: String, \$genres: [String], \$excludedGenres: [String],
-              \$format: MediaFormat, \$status: MediaStatus, \$season: MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+              ${'$'}search: String, ${'$'}genres: [String], ${'$'}excludedGenres: [String],
+              ${'$'}format: MediaFormat, ${'$'}status: MediaStatus, ${'$'}season: MediaSeason,
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -3576,8 +3576,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -3654,11 +3654,11 @@ class AnilistApi(
             .build()
     }
 }
-}startedAt: FuzzyDateInput, ${': FuzzyDateInput, \$private: Boolean
+}startedAt: FuzzyDateInput, ${': FuzzyDateInput, ${'$'}private: Boolean
             ) {
               SaveMediaListEntry(
-                mediaId: \$mediaId, progress: \$progress, status: \$status, score: \$score,
-                startedAt: \$startedAt, completedAt: \$completedAt, private: \$private
+                mediaId: ${'$'}mediaId, progress: ${'$'}progress, status: ${'$'}status, score: ${'$'}score,
+                startedAt: ${'$'}startedAt, completedAt: ${'$'}completedAt, private: ${'$'}private
               ) { id }
             }
         """.trimIndent()
@@ -3688,8 +3688,8 @@ class AnilistApi(
     suspend fun deleteMediaListEntry(entryId: Long): Result<Unit> = runCatching {
         executeDiscoverQuery(
             """
-            mutation DeleteMediaListEntry(\$id: Int!) {
-              DeleteMediaListEntry(id: \$id) { deleted }
+            mutation DeleteMediaListEntry(${'$'}id: Int!) {
+              DeleteMediaListEntry(id: ${'$'}id) { deleted }
             }
             """.trimIndent(),
             buildJsonObject { put("id", entryId.toInt()) },
@@ -3736,9 +3736,9 @@ class AnilistApi(
         val userId = getCurrentUser().id
         val data = executeDiscoverQuery(
             """
-            query AniListActivity(\$userId: Int!) {
+            query AniListActivity(${'$'}userId: Int!) {
               Page(perPage: 30) {
-                activities(userId: \$userId, sort: ID_DESC) {
+                activities(userId: ${'$'}userId, sort: ID_DESC) {
                   ... on ListActivity {
                     status progress createdAt
                     media { id title { userPreferred } coverImage { large } }
@@ -3768,15 +3768,15 @@ class AnilistApi(
         val data = executeDiscoverQuery(
             """
             query AniListAdvancedSearch(
-              \$search: String, \$genres: [String], \$excludedGenres: [String],
-              \$format: MediaFormat, \$status: MediaStatus, \$season: MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+              ${'$'}search: String, ${'$'}genres: [String], ${'$'}excludedGenres: [String],
+              ${'$'}format: MediaFormat, ${'$'}status: MediaStatus, ${'$'}season: MediaSeason,
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -3827,8 +3827,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -3908,8 +3908,8 @@ class AnilistApi(
 }completedAt: FuzzyDateInput, ${': Boolean
             ) {
               SaveMediaListEntry(
-                mediaId: \$mediaId, progress: \$progress, status: \$status, score: \$score,
-                startedAt: \$startedAt, completedAt: \$completedAt, private: \$private
+                mediaId: ${'$'}mediaId, progress: ${'$'}progress, status: ${'$'}status, score: ${'$'}score,
+                startedAt: ${'$'}startedAt, completedAt: ${'$'}completedAt, private: ${'$'}private
               ) { id }
             }
         """.trimIndent()
@@ -3939,8 +3939,8 @@ class AnilistApi(
     suspend fun deleteMediaListEntry(entryId: Long): Result<Unit> = runCatching {
         executeDiscoverQuery(
             """
-            mutation DeleteMediaListEntry(\$id: Int!) {
-              DeleteMediaListEntry(id: \$id) { deleted }
+            mutation DeleteMediaListEntry(${'$'}id: Int!) {
+              DeleteMediaListEntry(id: ${'$'}id) { deleted }
             }
             """.trimIndent(),
             buildJsonObject { put("id", entryId.toInt()) },
@@ -3987,9 +3987,9 @@ class AnilistApi(
         val userId = getCurrentUser().id
         val data = executeDiscoverQuery(
             """
-            query AniListActivity(\$userId: Int!) {
+            query AniListActivity(${'$'}userId: Int!) {
               Page(perPage: 30) {
-                activities(userId: \$userId, sort: ID_DESC) {
+                activities(userId: ${'$'}userId, sort: ID_DESC) {
                   ... on ListActivity {
                     status progress createdAt
                     media { id title { userPreferred } coverImage { large } }
@@ -4019,15 +4019,15 @@ class AnilistApi(
         val data = executeDiscoverQuery(
             """
             query AniListAdvancedSearch(
-              \$search: String, \$genres: [String], \$excludedGenres: [String],
-              \$format: MediaFormat, \$status: MediaStatus, \$season: MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+              ${'$'}search: String, ${'$'}genres: [String], ${'$'}excludedGenres: [String],
+              ${'$'}format: MediaFormat, ${'$'}status: MediaStatus, ${'$'}season: MediaSeason,
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -4078,8 +4078,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -4159,8 +4159,8 @@ class AnilistApi(
 }private: Boolean
             ) {
               SaveMediaListEntry(
-                mediaId: ${', progress: \$progress, status: \$status, score: \$score,
-                startedAt: \$startedAt, completedAt: \$completedAt, private: \$private
+                mediaId: ${', progress: ${'$'}progress, status: ${'$'}status, score: ${'$'}score,
+                startedAt: ${'$'}startedAt, completedAt: ${'$'}completedAt, private: ${'$'}private
               ) { id }
             }
         """.trimIndent()
@@ -4190,8 +4190,8 @@ class AnilistApi(
     suspend fun deleteMediaListEntry(entryId: Long): Result<Unit> = runCatching {
         executeDiscoverQuery(
             """
-            mutation DeleteMediaListEntry(\$id: Int!) {
-              DeleteMediaListEntry(id: \$id) { deleted }
+            mutation DeleteMediaListEntry(${'$'}id: Int!) {
+              DeleteMediaListEntry(id: ${'$'}id) { deleted }
             }
             """.trimIndent(),
             buildJsonObject { put("id", entryId.toInt()) },
@@ -4238,9 +4238,9 @@ class AnilistApi(
         val userId = getCurrentUser().id
         val data = executeDiscoverQuery(
             """
-            query AniListActivity(\$userId: Int!) {
+            query AniListActivity(${'$'}userId: Int!) {
               Page(perPage: 30) {
-                activities(userId: \$userId, sort: ID_DESC) {
+                activities(userId: ${'$'}userId, sort: ID_DESC) {
                   ... on ListActivity {
                     status progress createdAt
                     media { id title { userPreferred } coverImage { large } }
@@ -4270,15 +4270,15 @@ class AnilistApi(
         val data = executeDiscoverQuery(
             """
             query AniListAdvancedSearch(
-              \$search: String, \$genres: [String], \$excludedGenres: [String],
-              \$format: MediaFormat, \$status: MediaStatus, \$season: MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+              ${'$'}search: String, ${'$'}genres: [String], ${'$'}excludedGenres: [String],
+              ${'$'}format: MediaFormat, ${'$'}status: MediaStatus, ${'$'}season: MediaSeason,
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -4329,8 +4329,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -4407,8 +4407,8 @@ class AnilistApi(
             .build()
     }
 }
-}mediaId, progress: ${', status: \$status, score: \$score,
-                startedAt: \$startedAt, completedAt: \$completedAt, private: \$private
+}mediaId, progress: ${', status: ${'$'}status, score: ${'$'}score,
+                startedAt: ${'$'}startedAt, completedAt: ${'$'}completedAt, private: ${'$'}private
               ) { id }
             }
         """.trimIndent()
@@ -4438,8 +4438,8 @@ class AnilistApi(
     suspend fun deleteMediaListEntry(entryId: Long): Result<Unit> = runCatching {
         executeDiscoverQuery(
             """
-            mutation DeleteMediaListEntry(\$id: Int!) {
-              DeleteMediaListEntry(id: \$id) { deleted }
+            mutation DeleteMediaListEntry(${'$'}id: Int!) {
+              DeleteMediaListEntry(id: ${'$'}id) { deleted }
             }
             """.trimIndent(),
             buildJsonObject { put("id", entryId.toInt()) },
@@ -4486,9 +4486,9 @@ class AnilistApi(
         val userId = getCurrentUser().id
         val data = executeDiscoverQuery(
             """
-            query AniListActivity(\$userId: Int!) {
+            query AniListActivity(${'$'}userId: Int!) {
               Page(perPage: 30) {
-                activities(userId: \$userId, sort: ID_DESC) {
+                activities(userId: ${'$'}userId, sort: ID_DESC) {
                   ... on ListActivity {
                     status progress createdAt
                     media { id title { userPreferred } coverImage { large } }
@@ -4518,15 +4518,15 @@ class AnilistApi(
         val data = executeDiscoverQuery(
             """
             query AniListAdvancedSearch(
-              \$search: String, \$genres: [String], \$excludedGenres: [String],
-              \$format: MediaFormat, \$status: MediaStatus, \$season: MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+              ${'$'}search: String, ${'$'}genres: [String], ${'$'}excludedGenres: [String],
+              ${'$'}format: MediaFormat, ${'$'}status: MediaStatus, ${'$'}season: MediaSeason,
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -4577,8 +4577,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -4655,8 +4655,8 @@ class AnilistApi(
             .build()
     }
 }
-}progress, status: ${', score: \$score,
-                startedAt: \$startedAt, completedAt: \$completedAt, private: \$private
+}progress, status: ${', score: ${'$'}score,
+                startedAt: ${'$'}startedAt, completedAt: ${'$'}completedAt, private: ${'$'}private
               ) { id }
             }
         """.trimIndent()
@@ -4686,8 +4686,8 @@ class AnilistApi(
     suspend fun deleteMediaListEntry(entryId: Long): Result<Unit> = runCatching {
         executeDiscoverQuery(
             """
-            mutation DeleteMediaListEntry(\$id: Int!) {
-              DeleteMediaListEntry(id: \$id) { deleted }
+            mutation DeleteMediaListEntry(${'$'}id: Int!) {
+              DeleteMediaListEntry(id: ${'$'}id) { deleted }
             }
             """.trimIndent(),
             buildJsonObject { put("id", entryId.toInt()) },
@@ -4734,9 +4734,9 @@ class AnilistApi(
         val userId = getCurrentUser().id
         val data = executeDiscoverQuery(
             """
-            query AniListActivity(\$userId: Int!) {
+            query AniListActivity(${'$'}userId: Int!) {
               Page(perPage: 30) {
-                activities(userId: \$userId, sort: ID_DESC) {
+                activities(userId: ${'$'}userId, sort: ID_DESC) {
                   ... on ListActivity {
                     status progress createdAt
                     media { id title { userPreferred } coverImage { large } }
@@ -4766,15 +4766,15 @@ class AnilistApi(
         val data = executeDiscoverQuery(
             """
             query AniListAdvancedSearch(
-              \$search: String, \$genres: [String], \$excludedGenres: [String],
-              \$format: MediaFormat, \$status: MediaStatus, \$season: MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+              ${'$'}search: String, ${'$'}genres: [String], ${'$'}excludedGenres: [String],
+              ${'$'}format: MediaFormat, ${'$'}status: MediaStatus, ${'$'}season: MediaSeason,
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -4825,8 +4825,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -4904,7 +4904,7 @@ class AnilistApi(
     }
 }
 }status, score: ${',
-                startedAt: \$startedAt, completedAt: \$completedAt, private: \$private
+                startedAt: ${'$'}startedAt, completedAt: ${'$'}completedAt, private: ${'$'}private
               ) { id }
             }
         """.trimIndent()
@@ -4934,8 +4934,8 @@ class AnilistApi(
     suspend fun deleteMediaListEntry(entryId: Long): Result<Unit> = runCatching {
         executeDiscoverQuery(
             """
-            mutation DeleteMediaListEntry(\$id: Int!) {
-              DeleteMediaListEntry(id: \$id) { deleted }
+            mutation DeleteMediaListEntry(${'$'}id: Int!) {
+              DeleteMediaListEntry(id: ${'$'}id) { deleted }
             }
             """.trimIndent(),
             buildJsonObject { put("id", entryId.toInt()) },
@@ -4982,9 +4982,9 @@ class AnilistApi(
         val userId = getCurrentUser().id
         val data = executeDiscoverQuery(
             """
-            query AniListActivity(\$userId: Int!) {
+            query AniListActivity(${'$'}userId: Int!) {
               Page(perPage: 30) {
-                activities(userId: \$userId, sort: ID_DESC) {
+                activities(userId: ${'$'}userId, sort: ID_DESC) {
                   ... on ListActivity {
                     status progress createdAt
                     media { id title { userPreferred } coverImage { large } }
@@ -5014,15 +5014,15 @@ class AnilistApi(
         val data = executeDiscoverQuery(
             """
             query AniListAdvancedSearch(
-              \$search: String, \$genres: [String], \$excludedGenres: [String],
-              \$format: MediaFormat, \$status: MediaStatus, \$season: MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+              ${'$'}search: String, ${'$'}genres: [String], ${'$'}excludedGenres: [String],
+              ${'$'}format: MediaFormat, ${'$'}status: MediaStatus, ${'$'}season: MediaSeason,
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -5073,8 +5073,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -5152,7 +5152,7 @@ class AnilistApi(
     }
 }
 }score,
-                startedAt: ${', completedAt: \$completedAt, private: \$private
+                startedAt: ${', completedAt: ${'$'}completedAt, private: ${'$'}private
               ) { id }
             }
         """.trimIndent()
@@ -5182,8 +5182,8 @@ class AnilistApi(
     suspend fun deleteMediaListEntry(entryId: Long): Result<Unit> = runCatching {
         executeDiscoverQuery(
             """
-            mutation DeleteMediaListEntry(\$id: Int!) {
-              DeleteMediaListEntry(id: \$id) { deleted }
+            mutation DeleteMediaListEntry(${'$'}id: Int!) {
+              DeleteMediaListEntry(id: ${'$'}id) { deleted }
             }
             """.trimIndent(),
             buildJsonObject { put("id", entryId.toInt()) },
@@ -5230,9 +5230,9 @@ class AnilistApi(
         val userId = getCurrentUser().id
         val data = executeDiscoverQuery(
             """
-            query AniListActivity(\$userId: Int!) {
+            query AniListActivity(${'$'}userId: Int!) {
               Page(perPage: 30) {
-                activities(userId: \$userId, sort: ID_DESC) {
+                activities(userId: ${'$'}userId, sort: ID_DESC) {
                   ... on ListActivity {
                     status progress createdAt
                     media { id title { userPreferred } coverImage { large } }
@@ -5262,15 +5262,15 @@ class AnilistApi(
         val data = executeDiscoverQuery(
             """
             query AniListAdvancedSearch(
-              \$search: String, \$genres: [String], \$excludedGenres: [String],
-              \$format: MediaFormat, \$status: MediaStatus, \$season: MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+              ${'$'}search: String, ${'$'}genres: [String], ${'$'}excludedGenres: [String],
+              ${'$'}format: MediaFormat, ${'$'}status: MediaStatus, ${'$'}season: MediaSeason,
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -5321,8 +5321,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -5399,7 +5399,7 @@ class AnilistApi(
             .build()
     }
 }
-}startedAt, completedAt: ${', private: \$private
+}startedAt, completedAt: ${', private: ${'$'}private
               ) { id }
             }
         """.trimIndent()
@@ -5429,8 +5429,8 @@ class AnilistApi(
     suspend fun deleteMediaListEntry(entryId: Long): Result<Unit> = runCatching {
         executeDiscoverQuery(
             """
-            mutation DeleteMediaListEntry(\$id: Int!) {
-              DeleteMediaListEntry(id: \$id) { deleted }
+            mutation DeleteMediaListEntry(${'$'}id: Int!) {
+              DeleteMediaListEntry(id: ${'$'}id) { deleted }
             }
             """.trimIndent(),
             buildJsonObject { put("id", entryId.toInt()) },
@@ -5477,9 +5477,9 @@ class AnilistApi(
         val userId = getCurrentUser().id
         val data = executeDiscoverQuery(
             """
-            query AniListActivity(\$userId: Int!) {
+            query AniListActivity(${'$'}userId: Int!) {
               Page(perPage: 30) {
-                activities(userId: \$userId, sort: ID_DESC) {
+                activities(userId: ${'$'}userId, sort: ID_DESC) {
                   ... on ListActivity {
                     status progress createdAt
                     media { id title { userPreferred } coverImage { large } }
@@ -5509,15 +5509,15 @@ class AnilistApi(
         val data = executeDiscoverQuery(
             """
             query AniListAdvancedSearch(
-              \$search: String, \$genres: [String], \$excludedGenres: [String],
-              \$format: MediaFormat, \$status: MediaStatus, \$season: MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+              ${'$'}search: String, ${'$'}genres: [String], ${'$'}excludedGenres: [String],
+              ${'$'}format: MediaFormat, ${'$'}status: MediaStatus, ${'$'}season: MediaSeason,
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -5568,8 +5568,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -5676,8 +5676,8 @@ class AnilistApi(
     suspend fun deleteMediaListEntry(entryId: Long): Result<Unit> = runCatching {
         executeDiscoverQuery(
             """
-            mutation DeleteMediaListEntry(\$id: Int!) {
-              DeleteMediaListEntry(id: \$id) { deleted }
+            mutation DeleteMediaListEntry(${'$'}id: Int!) {
+              DeleteMediaListEntry(id: ${'$'}id) { deleted }
             }
             """.trimIndent(),
             buildJsonObject { put("id", entryId.toInt()) },
@@ -5724,9 +5724,9 @@ class AnilistApi(
         val userId = getCurrentUser().id
         val data = executeDiscoverQuery(
             """
-            query AniListActivity(\$userId: Int!) {
+            query AniListActivity(${'$'}userId: Int!) {
               Page(perPage: 30) {
-                activities(userId: \$userId, sort: ID_DESC) {
+                activities(userId: ${'$'}userId, sort: ID_DESC) {
                   ... on ListActivity {
                     status progress createdAt
                     media { id title { userPreferred } coverImage { large } }
@@ -5756,15 +5756,15 @@ class AnilistApi(
         val data = executeDiscoverQuery(
             """
             query AniListAdvancedSearch(
-              \$search: String, \$genres: [String], \$excludedGenres: [String],
-              \$format: MediaFormat, \$status: MediaStatus, \$season: MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+              ${'$'}search: String, ${'$'}genres: [String], ${'$'}excludedGenres: [String],
+              ${'$'}format: MediaFormat, ${'$'}status: MediaStatus, ${'$'}season: MediaSeason,
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -5815,8 +5815,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -5924,7 +5924,7 @@ class AnilistApi(
         executeDiscoverQuery(
             """
             mutation DeleteMediaListEntry(${': Int!) {
-              DeleteMediaListEntry(id: \$id) { deleted }
+              DeleteMediaListEntry(id: ${'$'}id) { deleted }
             }
             """.trimIndent(),
             buildJsonObject { put("id", entryId.toInt()) },
@@ -5971,9 +5971,9 @@ class AnilistApi(
         val userId = getCurrentUser().id
         val data = executeDiscoverQuery(
             """
-            query AniListActivity(\$userId: Int!) {
+            query AniListActivity(${'$'}userId: Int!) {
               Page(perPage: 30) {
-                activities(userId: \$userId, sort: ID_DESC) {
+                activities(userId: ${'$'}userId, sort: ID_DESC) {
                   ... on ListActivity {
                     status progress createdAt
                     media { id title { userPreferred } coverImage { large } }
@@ -6003,15 +6003,15 @@ class AnilistApi(
         val data = executeDiscoverQuery(
             """
             query AniListAdvancedSearch(
-              \$search: String, \$genres: [String], \$excludedGenres: [String],
-              \$format: MediaFormat, \$status: MediaStatus, \$season: MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+              ${'$'}search: String, ${'$'}genres: [String], ${'$'}excludedGenres: [String],
+              ${'$'}format: MediaFormat, ${'$'}status: MediaStatus, ${'$'}season: MediaSeason,
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -6062,8 +6062,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -6188,9 +6188,9 @@ class AnilistApi(
         val userId = getCurrentUser().id
         val data = executeDiscoverQuery(
             """
-            query AniListActivity(\$userId: Int!) {
+            query AniListActivity(${'$'}userId: Int!) {
               Page(perPage: 30) {
-                activities(userId: \$userId, sort: ID_DESC) {
+                activities(userId: ${'$'}userId, sort: ID_DESC) {
                   ... on ListActivity {
                     status progress createdAt
                     media { id title { userPreferred } coverImage { large } }
@@ -6220,15 +6220,15 @@ class AnilistApi(
         val data = executeDiscoverQuery(
             """
             query AniListAdvancedSearch(
-              \$search: String, \$genres: [String], \$excludedGenres: [String],
-              \$format: MediaFormat, \$status: MediaStatus, \$season: MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+              ${'$'}search: String, ${'$'}genres: [String], ${'$'}excludedGenres: [String],
+              ${'$'}format: MediaFormat, ${'$'}status: MediaStatus, ${'$'}season: MediaSeason,
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -6279,8 +6279,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -6406,7 +6406,7 @@ class AnilistApi(
             """
             query AniListActivity(${': Int!) {
               Page(perPage: 30) {
-                activities(userId: \$userId, sort: ID_DESC) {
+                activities(userId: ${'$'}userId, sort: ID_DESC) {
                   ... on ListActivity {
                     status progress createdAt
                     media { id title { userPreferred } coverImage { large } }
@@ -6436,15 +6436,15 @@ class AnilistApi(
         val data = executeDiscoverQuery(
             """
             query AniListAdvancedSearch(
-              \$search: String, \$genres: [String], \$excludedGenres: [String],
-              \$format: MediaFormat, \$status: MediaStatus, \$season: MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+              ${'$'}search: String, ${'$'}genres: [String], ${'$'}excludedGenres: [String],
+              ${'$'}format: MediaFormat, ${'$'}status: MediaStatus, ${'$'}season: MediaSeason,
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -6495,8 +6495,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -6605,15 +6605,15 @@ class AnilistApi(
         val data = executeDiscoverQuery(
             """
             query AniListAdvancedSearch(
-              \$search: String, \$genres: [String], \$excludedGenres: [String],
-              \$format: MediaFormat, \$status: MediaStatus, \$season: MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+              ${'$'}search: String, ${'$'}genres: [String], ${'$'}excludedGenres: [String],
+              ${'$'}format: MediaFormat, ${'$'}status: MediaStatus, ${'$'}season: MediaSeason,
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -6664,8 +6664,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -6772,15 +6772,15 @@ class AnilistApi(
         val data = executeDiscoverQuery(
             """
             query AniListAdvancedSearch(
-              ${': String, \$genres: [String], \$excludedGenres: [String],
-              \$format: MediaFormat, \$status: MediaStatus, \$season: MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+              ${': String, ${'$'}genres: [String], ${'$'}excludedGenres: [String],
+              ${'$'}format: MediaFormat, ${'$'}status: MediaStatus, ${'$'}season: MediaSeason,
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -6831,8 +6831,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -6909,15 +6909,15 @@ class AnilistApi(
             .build()
     }
 }
-}search: String, ${': [String], \$excludedGenres: [String],
-              \$format: MediaFormat, \$status: MediaStatus, \$season: MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+}search: String, ${': [String], ${'$'}excludedGenres: [String],
+              ${'$'}format: MediaFormat, ${'$'}status: MediaStatus, ${'$'}season: MediaSeason,
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -6968,8 +6968,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -7047,14 +7047,14 @@ class AnilistApi(
     }
 }
 }genres: [String], ${': [String],
-              \$format: MediaFormat, \$status: MediaStatus, \$season: MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+              ${'$'}format: MediaFormat, ${'$'}status: MediaStatus, ${'$'}season: MediaSeason,
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -7105,8 +7105,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -7184,14 +7184,14 @@ class AnilistApi(
     }
 }
 }excludedGenres: [String],
-              ${': MediaFormat, \$status: MediaStatus, \$season: MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+              ${': MediaFormat, ${'$'}status: MediaStatus, ${'$'}season: MediaSeason,
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -7242,8 +7242,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -7320,14 +7320,14 @@ class AnilistApi(
             .build()
     }
 }
-}format: MediaFormat, ${': MediaStatus, \$season: MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+}format: MediaFormat, ${': MediaStatus, ${'$'}season: MediaSeason,
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -7378,8 +7378,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -7457,13 +7457,13 @@ class AnilistApi(
     }
 }
 }status: MediaStatus, ${': MediaSeason,
-              \$seasonYear: Int, \$minScore: Int, \$sort: [MediaSort]
+              ${'$'}seasonYear: Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -7514,8 +7514,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -7593,13 +7593,13 @@ class AnilistApi(
     }
 }
 }season: MediaSeason,
-              ${': Int, \$minScore: Int, \$sort: [MediaSort]
+              ${': Int, ${'$'}minScore: Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -7650,8 +7650,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -7728,13 +7728,13 @@ class AnilistApi(
             .build()
     }
 }
-}seasonYear: Int, ${': Int, \$sort: [MediaSort]
+}seasonYear: Int, ${': Int, ${'$'}sort: [MediaSort]
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -7785,8 +7785,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -7867,9 +7867,9 @@ class AnilistApi(
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: \$search, genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${'$'}search, genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -7920,8 +7920,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -8002,9 +8002,9 @@ class AnilistApi(
             ) {
               Page(perPage: 50) {
                 media(
-                  type: ANIME, search: ${', genre_in: \$genres, genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  type: ANIME, search: ${', genre_in: ${'$'}genres, genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -8055,8 +8055,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -8133,9 +8133,9 @@ class AnilistApi(
             .build()
     }
 }
-}search, genre_in: ${', genre_not_in: \$excludedGenres,
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+}search, genre_in: ${', genre_not_in: ${'$'}excludedGenres,
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -8186,8 +8186,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -8265,8 +8265,8 @@ class AnilistApi(
     }
 }
 }genres, genre_not_in: ${',
-                  format: \$format, status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  format: ${'$'}format, status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -8317,8 +8317,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -8396,8 +8396,8 @@ class AnilistApi(
     }
 }
 }excludedGenres,
-                  format: ${', status: \$status, season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+                  format: ${', status: ${'$'}status, season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -8448,8 +8448,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -8526,8 +8526,8 @@ class AnilistApi(
             .build()
     }
 }
-}format, status: ${', season: \$season, seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+}format, status: ${', season: ${'$'}season, seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -8578,8 +8578,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -8656,8 +8656,8 @@ class AnilistApi(
             .build()
     }
 }
-}status, season: ${', seasonYear: \$seasonYear,
-                  averageScore_greater: \$minScore, sort: \$sort
+}status, season: ${', seasonYear: ${'$'}seasonYear,
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -8708,8 +8708,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -8787,7 +8787,7 @@ class AnilistApi(
     }
 }
 }season, seasonYear: ${',
-                  averageScore_greater: \$minScore, sort: \$sort
+                  averageScore_greater: ${'$'}minScore, sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -8838,8 +8838,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -8917,7 +8917,7 @@ class AnilistApi(
     }
 }
 }seasonYear,
-                  averageScore_greater: ${', sort: \$sort
+                  averageScore_greater: ${', sort: ${'$'}sort
                 ) {
                   id title { userPreferred } coverImage { large } description format status
                   startDate { year month day } episodes averageScore
@@ -8968,8 +8968,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -9097,8 +9097,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(\$id: Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${'$'}id: Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -9226,8 +9226,8 @@ class AnilistApi(
     suspend fun getDeepMediaDetails(mediaId: Long, isAnime: Boolean): Result<DailyALMediaDetails> = runCatching {
         val data = executeDiscoverQuery(
             """
-            query AniListMediaDetails(${': Int!, \$type: MediaType!) {
-              Media(id: \$id, type: \$type) {
+            query AniListMediaDetails(${': Int!, ${'$'}type: MediaType!) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -9305,7 +9305,7 @@ class AnilistApi(
     }
 }
 }id: Int!, ${': MediaType!) {
-              Media(id: \$id, type: \$type) {
+              Media(id: ${'$'}id, type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }
@@ -9383,7 +9383,7 @@ class AnilistApi(
     }
 }
 }type: MediaType!) {
-              Media(id: ${', type: \$type) {
+              Media(id: ${', type: ${'$'}type) {
                 id title { userPreferred romaji native } coverImage { large } bannerImage
                 format episodes duration status season seasonYear meanScore popularity description
                 genres tags { name } trailer { site id }

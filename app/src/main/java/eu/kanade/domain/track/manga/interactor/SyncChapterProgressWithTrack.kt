@@ -1,7 +1,6 @@
 package eu.kanade.domain.track.manga.interactor
 
 import dev.zacsweers.metro.Inject
-import kotlinx.coroutines.CancellationException
 import eu.kanade.domain.track.manga.model.toDbTrack
 import eu.kanade.tachiyomi.data.track.EnhancedMangaTracker
 import eu.kanade.tachiyomi.data.track.MangaTracker
@@ -34,18 +33,12 @@ class SyncChapterProgressWithTrack(
             .sortedBy { it.chapterNumber }
             .filter { it.isRecognizedNumber }
 
-        val updateIndices = eu.kanade.tachiyomi.rust.RustCoreEngine.planTrackProgressUpdateIndices(
-            entryNumbers = DoubleArray(sortedChapters.size) { sortedChapters[it].chapterNumber.toDouble() },
-            seenFlags = IntArray(sortedChapters.size) { if (sortedChapters[it].read) 1 else 0 },
-            remoteProgress = remoteTrack.lastChapterRead,
-        )
-        val chapterUpdates = updateIndices.map { index -> sortedChapters[index].copy(read = true).toChapterUpdate() }
+        val chapterUpdates = sortedChapters
+            .filter { chapter -> chapter.chapterNumber <= remoteTrack.lastChapterRead && !chapter.read }
+            .map { ChapterUpdate(it.id) { read = true } }
 
         // only take into account continuous reading
-        val localLastRead = eu.kanade.tachiyomi.rust.RustCoreEngine.continuousProgress(
-            DoubleArray(sortedChapters.size) { sortedChapters[it].chapterNumber.toDouble() },
-            IntArray(sortedChapters.size) { if (sortedChapters[it].read) 1 else 0 },
-        ).toFloat()
+        val localLastRead = sortedChapters.takeWhile { it.read }.lastOrNull()?.chapterNumber ?: 0F
         val lastRead = max(remoteTrack.lastChapterRead, localLastRead.toDouble())
         val updatedTrack = remoteTrack.copy(lastChapterRead = lastRead)
 
@@ -53,8 +46,6 @@ class SyncChapterProgressWithTrack(
             tracker.update(updatedTrack.toDbTrack())
             updateChapter.awaitAll(chapterUpdates)
             insertTrack.await(updatedTrack)
-        } catch (e: CancellationException) {
-            throw e
         } catch (e: Throwable) {
             logcat(LogPriority.WARN, e)
         }

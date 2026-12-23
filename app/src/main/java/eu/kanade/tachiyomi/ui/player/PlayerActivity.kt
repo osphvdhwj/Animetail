@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright 2024 Abdallah Mehiz
  * https://github.com/abdallahmehiz/mpvKt
  *
@@ -35,7 +35,6 @@ import android.media.AudioManager
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.net.Uri
-import android.provider.OpenableColumns
 import android.os.Build
 import android.os.Bundle
 import android.util.Rational
@@ -43,12 +42,9 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
-import androidx.activity.OnBackPressedCallback
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.ensureActive
-import kotlin.coroutines.cancellation.CancellationException
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -70,23 +66,24 @@ import aniyomi.core.common.torrent.TorrentServerApi
 import aniyomi.core.common.torrent.TorrentServerUtils
 import com.hippo.unifile.UniFile
 import dev.zacsweers.metro.Inject
+import eu.kanade.domain.connections.service.ConnectionsPreferences
 import eu.kanade.presentation.theme.TachiyomiTheme
-import tachiyomi.presentation.core.components.InWindowOverlayRoot
 import eu.kanade.tachiyomi.animesource.model.ChapterType
 import eu.kanade.tachiyomi.animesource.model.Hoster
 import eu.kanade.tachiyomi.animesource.model.SerializableHoster.Companion.serialize
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
+import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
+import eu.kanade.tachiyomi.data.connections.discord.PlayerData
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.player.service.SourceServerLeases
 import eu.kanade.tachiyomi.data.torrent.service.TorrentServerService
 import eu.kanade.tachiyomi.databinding.PlayerLayoutBinding
 import eu.kanade.tachiyomi.network.NetworkPreferences
-import eu.kanade.tachiyomi.rust.RustCoreEngine
 import eu.kanade.tachiyomi.source.anime.isNsfw
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
-import eu.kanade.tachiyomi.ui.more.LocalVideoPlaybackQueue
+import eu.kanade.tachiyomi.ui.player.cache.VideoCacheProxy
 import eu.kanade.tachiyomi.ui.player.controls.PlayerControls
 import eu.kanade.tachiyomi.ui.player.loader.HosterLoader
 import eu.kanade.tachiyomi.ui.player.network.NetworkStreamRequest
@@ -99,7 +96,10 @@ import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils
 import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils.Companion.getStringRes
 import eu.kanade.tachiyomi.ui.player.utils.DownloadSegmentStamps
 import eu.kanade.tachiyomi.ui.player.utils.LanguageTags
+import eu.kanade.tachiyomi.ui.player.utils.VerticalVideoMemory
 import eu.kanade.tachiyomi.ui.player.utils.isNearSquare
+import eu.kanade.tachiyomi.ui.player.utils.isVerticalVideo
+import eu.kanade.tachiyomi.ui.player.utils.shouldStartInPortrait
 import eu.kanade.tachiyomi.ui.player.utils.toRequestedOrientation
 import eu.kanade.tachiyomi.util.system.powerManager
 import eu.kanade.tachiyomi.util.system.toShareIntent
@@ -109,7 +109,7 @@ import `is`.xyz.mpv.MPVNode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
@@ -134,9 +134,6 @@ import tachiyomi.domain.items.episode.segment.model.EpisodeSegment
 import tachiyomi.domain.storage.service.StorageManager
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
-import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -156,6 +153,10 @@ class PlayerActivity : BaseActivity() {
 
     /** Set once the user picks a rotation in the player; it then applies even on near-square screens. */
     private var orientationChosenInPlayer = false
+
+    /** False while the orientation is only a guess from earlier videos, until the real size arrives. */
+    private var orientationFollowsVideoSize = false
+
     private val mpv by lazy { viewModel.mpv }
     private var stopCommand: Job? = null
     val windowInsetsController by lazy { WindowCompat.getInsetsController(window, window.decorView) }
@@ -196,11 +197,6 @@ class PlayerActivity : BaseActivity() {
     }
 
     private var pipReceiver: BroadcastReceiver? = null
-    private var httpServer: HttpServer? = null
-    private var setVideoJob: Job? = null
-    private var previousUncaughtHandler: Thread.UncaughtExceptionHandler? = null
-    private var lastLockedBackPressTime = 0L
-    private var lastTapTime = 0L
 
     private val noisyReceiver = object : BroadcastReceiver() {
         var initialized = false
@@ -208,35 +204,6 @@ class PlayerActivity : BaseActivity() {
             if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
                 viewModel.pause()
                 window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            }
-        }
-    }
-
-    private var localPlaybackQueue: List<Uri> = emptyList()
-    val localPlaybackQueueVersion = MutableStateFlow(0)
-    val localPlaybackQueuePosition = MutableStateFlow(-1)
-    private var appendedLocalQueueFor: String? = null
-    private var pendingLocalVideoUri: Uri? = null
-    private var pendingLocalVideoTitle: String? = null
-
-    private val videoPermissionLauncher = registerForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
-    ) { permissions ->
-        val isGranted = permissions.values.any { it }
-        val uri = pendingLocalVideoUri
-        val title = pendingLocalVideoTitle ?: "Local Video"
-        pendingLocalVideoUri = null
-        pendingLocalVideoTitle = null
-
-        if (isGranted) {
-            if (uri != null) {
-                handleLocalVideoIntent(uri, title)
-            }
-        } else {
-            toast("Storage permission is required to play local videos")
-            // Attempt playback anyway in case the URI was granted via intent flags
-            if (uri != null) {
-                handleLocalVideoIntent(uri, title)
             }
         }
     }
@@ -270,69 +237,24 @@ class PlayerActivity : BaseActivity() {
             }
         }
 
-        /**
-         * Creates an explicit local-file playback intent. The existing onNewIntent URI branch
-         * owns permission handling, queue restoration, and MPV loading.
-         */
-        fun newLocalFileIntent(context: Context, uri: Uri): Intent =
-            newFileIntent(context, uri)
-
-        fun newFileIntent(
-            context: Context,
-            videoUri: Uri,
-            title: String? = null,
-            queue: List<Uri> = listOf(videoUri),
-        ): Intent {
-            val orderedQueue = LocalVideoPlaybackQueue.build(
-                videoUri.toString(),
-                queue.map(Uri::toString),
-            ).map(Uri::parse)
-            return Intent(context, PlayerActivity::class.java).apply {
-                action = Intent.ACTION_VIEW
-                data = videoUri
-                putExtra("video_title", title ?: videoUri.lastPathSegment?.substringAfterLast('/') ?: "Local Video")
-                putStringArrayListExtra("local_video_queue", ArrayList(orderedQueue.map(Uri::toString)))
-                if (orderedQueue.isNotEmpty()) {
-                    clipData = android.content.ClipData.newUri(context.contentResolver, "Local video playlist", orderedQueue.first())
-                    orderedQueue.drop(1).forEach { clipData?.addItem(android.content.ClipData.Item(it)) }
-                }
-                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
+        internal fun newDownloadQueueIntent(context: Context, queue: List<Pair<Long, Long>>): Intent {
+            val (animeId, episodeId) = queue.first()
+            return newIntent(context, animeId, episodeId)
+                .putExtra(DOWNLOAD_QUEUE, queue.flatMap { (title, item) -> listOf(title, item) }.toLongArray())
         }
+
+        private const val DOWNLOAD_QUEUE = "download_queue"
         internal const val MPV_DIR = "mpv"
         private const val MPV_FONTS_DIR = "fonts"
     }
 
+    // AM (CONNECTIONS) -->
+    @Inject private lateinit var connectionsPreferences: ConnectionsPreferences
+    // <-- AM (CONNECTIONS)
+
     @SuppressLint("MissingSuperCall")
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-
-        val sharedUris = intent.getSharedVideoUris()
-        val incomingUri = intent.data
-            ?: intent.clipData?.getItemAt(0)?.uri
-            ?: sharedUris.firstOrNull()
-        if (incomingUri != null) {
-            val title = intent.getStringExtra("video_title")
-                ?: incomingUri.getFileName(this)
-                ?: incomingUri.lastPathSegment?.substringAfterLast('/')
-                ?: "Local Video"
-            if (sharedUris.size > 1 && intent.getStringArrayListExtra("local_video_queue").isNullOrEmpty()) {
-                intent.putStringArrayListExtra(
-                    "local_video_queue",
-                    ArrayList(sharedUris.map(Uri::toString)),
-                )
-            }
-            setIntent(intent)
-
-            if (!PlayerPermissionHelper.hasVideoPlaybackPermission(this, incomingUri)) {
-                pendingLocalVideoUri = incomingUri
-                pendingLocalVideoTitle = title
-                videoPermissionLauncher.launch(PlayerPermissionHelper.getVideoPlaybackPermissions())
-            } else {
-                handleLocalVideoIntent(incomingUri, title)
-            }
-            return
-        }
 
         val networkStreamPayload = intent.getStringExtra(NetworkStreamRequest.EXTRA_KEY)
         if (networkStreamPayload != null) {
@@ -382,23 +304,28 @@ class PlayerActivity : BaseActivity() {
                 val exception = initResult.second.exceptionOrNull() ?: IllegalStateException(
                     "Unknown error",
                 )
-                viewModel.updateIsLoadingHosters(false)
-                viewModel.updateIsLoadingEpisode(false)
                 withUIContext {
                     setInitialEpisodeError(exception)
+                }
+                // The activity is finishing and nothing was loaded to play.
+                return@launchNonCancellable
+            }
+
+            val source = viewModel.currentSource.value
+            if (source == null) {
+                logcat(LogPriority.ERROR) { "Player initialized without a source" }
+                withUIContext {
+                    setInitialEpisodeError(
+                        PlayerViewModel.ExceptionWithStringResource(
+                            "No source loaded",
+                            AYMR.strings.no_episode_loaded,
+                        ),
+                    )
                 }
                 return@launchNonCancellable
             }
 
             viewModel.updateIsLoadingHosters(false)
-
-            val source = viewModel.currentSource.value ?: run {
-                viewModel.updateIsLoadingEpisode(false)
-                withUIContext {
-                    setInitialEpisodeError(IllegalStateException("Missing anime source"))
-                }
-                return@launchNonCancellable
-            }
 
             lifecycleScope.launch {
                 viewModel.loadHosters(
@@ -431,20 +358,13 @@ class PlayerActivity : BaseActivity() {
         setupPlayerOrientation()
         windowLayoutObserver.start()
 
-        previousUncaughtHandler = Thread.getDefaultUncaughtExceptionHandler()
-        val prevHandler = previousUncaughtHandler
-        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
-            logcat(LogPriority.ERROR) { throwable.stackTraceToString() }
-            prevHandler?.uncaughtException(thread, throwable)
+        Thread.setDefaultUncaughtExceptionHandler { _, throwable ->
+            runOnUiThread {
+                toast(throwable.message)
+            }
+            logcat(LogPriority.ERROR, throwable)
+            finish()
         }
-        onBackPressedDispatcher.addCallback(
-            this,
-            object : OnBackPressedCallback(true) {
-                override fun handleOnBackPressed() {
-                    handlePlayerBackPressed(this)
-                }
-            },
-        )
 
         viewModel.eventFlow
             .onEach { event ->
@@ -509,11 +429,12 @@ class PlayerActivity : BaseActivity() {
             }
             .launchIn(lifecycleScope)
 
-        // Always keep Android's status bar hidden in fullscreen playback so toggling HUD controls
-        // never reveals a status bar strip that shifts or crowds the top control row.
+        val showStatusBar = playerPreferences.showSystemStatusBar().get()
         viewModel.controlsShown
-            .onEach {
-                if (!isInPictureInPictureMode) {
+            .onEach { shown ->
+                if (shown && showStatusBar) {
+                    windowInsetsController.show(WindowInsetsCompat.Type.statusBars())
+                } else {
                     windowInsetsController.hide(WindowInsetsCompat.Type.statusBars())
                 }
             }
@@ -540,63 +461,66 @@ class PlayerActivity : BaseActivity() {
             .onEach { setupPlayerOrientation() }
             .launchIn(lifecycleScope)
 
+        // The source is only known once the anime loads, which refines the guess made in onCreate
+        viewModel.currentAnime
+            .filterNotNull()
+            .onEach { setupPlayerOrientation() }
+            .launchIn(lifecycleScope)
+
         viewModel.viewModelScope.launchIO {
-                }
+            // AM (DISCORD) -->
+            updateDiscordRPC(exitingPlayer = false)
+
+            // <-- AM (DISCORD)
+        }
         // Cast -->
         castManager
         // <-- Cast
 
         binding.controls.setContent {
             TachiyomiTheme {
-                InWindowOverlayRoot {
-                    PlayerControls(
-                        viewModel = viewModel,
-                        castManager = castManager, // Pass the castManager instance
-                        onBackPress = {
-                            if (isPipSupportedAndEnabled && mpv.getPropertyBoolean("pause") == false &&
-                                playerPreferences.pipOnExit().get()
-                            ) {
-                                enterPictureInPictureMode(createPipParams())
-                            } else {
-                                finish()
-                            }
-                        },
-                        modifier = Modifier.onGloballyPositioned {
-                            pipRect = run {
-                                val boundsInWindow = it.boundsInWindow()
-                                Rect(
-                                    boundsInWindow.left.toInt(),
-                                    boundsInWindow.top.toInt(),
-                                    boundsInWindow.right.toInt(),
-                                    boundsInWindow.bottom.toInt(),
-                                )
-                            }
-                        },
+                PlayerControls(
+                    viewModel = viewModel,
+                    castManager = castManager, // Pass the castManager instance
+                    windowLayout = windowLayoutObserver.layout,
+                    onBackPress = {
+                        if (isPipSupportedAndEnabled && mpv.getPropertyBoolean("pause") == false &&
+                            playerPreferences.pipOnExit().get()
+                        ) {
+                            enterPictureInPictureMode(createPipParams())
+                        } else {
+                            finish()
+                        }
+                    },
+                    modifier = Modifier.onGloballyPositioned {
+                        pipRect = run {
+                            val boundsInWindow = it.boundsInWindow()
+                            Rect(
+                                boundsInWindow.left.toInt(),
+                                boundsInWindow.top.toInt(),
+                                boundsInWindow.right.toInt(),
+                                boundsInWindow.bottom.toInt(),
+                            )
+                        }
+                    },
                 )
-                }
             }
         }
 
-        if (savedInstanceState == null) {
-            onNewIntent(this.intent)
+        if (!isRecreated) {
+            val savedQueue = savedInstanceState?.getLongArray(DOWNLOAD_QUEUE)
+            val playbackIntent = if (savedQueue != null) {
+                newIntent(this, savedInstanceState.getLong("animeId"), savedInstanceState.getLong("episodeId"))
+                    .putExtra(DOWNLOAD_QUEUE, savedQueue)
+            } else {
+                intent
+            }
+            onNewIntent(playbackIntent)
         }
     }
 
     override fun onDestroy() {
-        viewModel.persistCurrentLocalVideoResumePosition()
         player.isExiting = true
-        setVideoJob?.cancel()
-        setVideoJob = null
-
-        previousUncaughtHandler?.let {
-            Thread.setDefaultUncaughtExceptionHandler(it)
-            previousUncaughtHandler = null
-        }
-
-        pipReceiver?.let {
-            runCatching { unregisterReceiver(it) }
-            pipReceiver = null
-        }
 
         // The view model holds the server, so a video kept playing across recreation keeps it
         if (!isChangingConfigurations) SourceServerLeases.release(viewModel)
@@ -612,20 +536,22 @@ class PlayerActivity : BaseActivity() {
         }
 
         if (noisyReceiver.initialized) {
-            runCatching { unregisterReceiver(noisyReceiver) }
+            unregisterReceiver(noisyReceiver)
             noisyReceiver.initialized = false
         }
 
         mpv.removeLogObserver(playerObserver)
         mpv.removeObserver(playerObserver)
-        player.detachMPV()
+        // On a configuration change the view model, and its mpv, are kept for the recreated activity
         if (!isChangingConfigurations) {
-            viewModel.stopHttpServer()
-            viewModel.closeMpvSafely()
+            closeMpvOnceUnused()
         }
         castManager.cleanup()
 
-            super.onDestroy()
+        // AM (DISCORD) -->
+        updateDiscordRPC(exitingPlayer = true)
+        // <-- AM (DISCORD)
+        super.onDestroy()
     }
 
     /**
@@ -648,22 +574,24 @@ class PlayerActivity : BaseActivity() {
     }
 
     override fun onPause() {
-        viewModel.persistCurrentLocalVideoResumePosition()
-        // Mantener sesión Cast activa
-        castManager.maintainCastSessionBackground()
+        // The cast device keeps its state when the player leaves the screen: pausing it here
+        // stopped the TV every time the cast controls opened.
         viewModel.saveCurrentEpisodeWatchingProgress()
-        viewModel.clearGestureStates()
 
-        
+        updateDiscordRPC(exitingPlayer = false)
+
         if (isInPictureInPictureMode) {
             super.onPause()
             return
         }
 
-        player.isExiting = isFinishing
+        player.isExiting = true
+        viewModel.suspendStallWatchdog()
         if (isFinishing) {
             viewModel.deletePendingEpisodes()
-            viewModel.pause()
+            stopCommand = ProcessLifecycleOwner.get().lifecycleScope.launchIO {
+                runCatching { mpv.command("stop") }
+            }
         } else {
             viewModel.pause()
         }
@@ -672,7 +600,6 @@ class PlayerActivity : BaseActivity() {
     }
 
     override fun onStop() {
-        viewModel.persistCurrentLocalVideoResumePosition()
         window.attributes.screenBrightness.let {
             if (playerPreferences.rememberPlayerBrightness().get() && it != -1f) {
                 playerPreferences.playerBrightnessValue().set(it)
@@ -681,7 +608,6 @@ class PlayerActivity : BaseActivity() {
 
         if (isInPictureInPictureMode && powerManager.isInteractive) {
             viewModel.deletePendingEpisodes()
-            viewModel.pause()
         }
 
         super.onStop()
@@ -689,54 +615,28 @@ class PlayerActivity : BaseActivity() {
 
     @SuppressLint("MissingSuperCall")
     override fun onUserLeaveHint() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S &&
-            isPipSupportedAndEnabled &&
-            mpv.getPropertyBoolean("pause") == false &&
+        if (isPipSupportedAndEnabled && mpv.getPropertyBoolean("pause") == false &&
             playerPreferences.pipOnExit().get()
         ) {
-            runCatching { enterPictureInPictureMode(createPipParams()) }
+            enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().build())
         }
         super.onUserLeaveHint()
     }
 
-    private fun handlePlayerBackPressed(callback: OnBackPressedCallback) {
-        when {
-            viewModel.dialogShown.value != Dialogs.None -> {
-                viewModel.showDialog(Dialogs.None)
+    @Suppress("DEPRECATION")
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (isPipSupportedAndEnabled && mpv.getPropertyBoolean("pause") == false &&
+            playerPreferences.pipOnExit().get()
+        ) {
+            if (viewModel.sheetShown.value == Sheets.None &&
+                viewModel.panelShown.value == Panels.None &&
+                viewModel.dialogShown.value == Dialogs.None
+            ) {
+                enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().build())
             }
-            viewModel.panelShown.value != Panels.None -> {
-                viewModel.showPanel(Panels.None)
-            }
-            viewModel.sheetShown.value != Sheets.None -> {
-                viewModel.showSheet(Sheets.None)
-            }
-            viewModel.areControlsLocked.value -> {
-                if (gesturePreferences.doubleBackUnlock().get()) {
-                    val now = System.currentTimeMillis()
-                    if (now - lastLockedBackPressTime <= 2000L) {
-                        lastLockedBackPressTime = 0L
-                        viewModel.unlockControls()
-                        viewModel.showControls()
-                        viewModel.playerUpdate.update { PlayerUpdates.ShowText("Unlocked") }
-                    } else {
-                        lastLockedBackPressTime = now
-                        viewModel.showControls()
-                        toast("Press back again to unlock")
-                    }
-                } else {
-                    viewModel.showControls()
-                }
-            }
-            isPipSupportedAndEnabled &&
-                mpv.getPropertyBoolean("pause") == false &&
-                playerPreferences.pipOnExit().get() -> {
-                runCatching { enterPictureInPictureMode(createPipParams()) }
-            }
-            else -> {
-                callback.isEnabled = false
-                onBackPressedDispatcher.onBackPressed()
-                callback.isEnabled = true
-            }
+        } else {
+            super.onBackPressed()
         }
     }
 
@@ -744,8 +644,14 @@ class PlayerActivity : BaseActivity() {
         super.onStart()
         runCatching { setPictureInPictureParams(createPipParams()) }
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.setFlags(
+            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+        )
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        applyImmersiveSystemBars()
+        windowInsetsController.hide(WindowInsetsCompat.Type.systemBars())
+        windowInsetsController.hide(WindowInsetsCompat.Type.navigationBars())
+        windowInsetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             window.attributes.layoutInDisplayCutoutMode = if (playerPreferences.playerFullscreen().get()) {
@@ -760,7 +666,8 @@ class PlayerActivity : BaseActivity() {
                 if (it != -1f) viewModel.changeBrightnessTo(it)
             }
         }
-        
+        updateDiscordRPC(exitingPlayer = false)
+
         castManager.apply {
             registerSessionListener()
             if (castState.value == CastManager.CastState.CONNECTED) {
@@ -809,14 +716,8 @@ class PlayerActivity : BaseActivity() {
 
     private fun copyAssets(mpvDir: UniFile) {
         val assetManager = assets
-        val availableAssets = try {
-            assetManager.list("")?.toSet() ?: emptySet()
-        } catch (_: Exception) {
-            emptySet()
-        }
-        val files = arrayOf("subfont.ttf", "cacert.pem")
+        val files = arrayOf("cacert.pem")
         for (filename in files) {
-            if (filename !in availableAssets) continue
             var ins: InputStream? = null
             var out: OutputStream? = null
             try {
@@ -828,9 +729,9 @@ class PlayerActivity : BaseActivity() {
                 }
                 out = outFile.openOutputStream()
                 ins.copyTo(out)
-                logcat(LogPriority.INFO) { "Copied asset file: $filename" }
-            } catch (e: Exception) {
-                logcat(LogPriority.WARN, e) { "Failed to copy asset file: $filename" }
+                logcat(LogPriority.WARN) { "Copied asset file: $filename" }
+            } catch (e: IOException) {
+                logcat(LogPriority.ERROR, e) { "Failed to copy asset file: $filename" }
             } finally {
                 ins?.close()
                 out?.close()
@@ -858,7 +759,9 @@ class PlayerActivity : BaseActivity() {
 
     private val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener {
         when (it) {
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+            AudioManager.AUDIOFOCUS_LOSS,
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
+            -> {
                 val oldRestore = restoreAudioFocus
                 val wasPlayerPaused = mpv.getPropertyBoolean("pause") ?: false
                 viewModel.pause()
@@ -869,17 +772,10 @@ class PlayerActivity : BaseActivity() {
             }
 
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
-                val oldRestore = restoreAudioFocus
                 mpv.command("multiply", "volume", "0.5")
                 restoreAudioFocus = {
-                    oldRestore()
                     mpv.command("multiply", "volume", "2")
                 }
-            }
-
-            AudioManager.AUDIOFOCUS_LOSS -> {
-                restoreAudioFocus = {}
-                viewModel.pause()
             }
 
             AudioManager.AUDIOFOCUS_GAIN -> {
@@ -893,27 +789,14 @@ class PlayerActivity : BaseActivity() {
         }
     }
 
-    private fun applyImmersiveSystemBars() {
-        windowInsetsController.systemBarsBehavior =
-            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        windowInsetsController.hide(WindowInsetsCompat.Type.navigationBars())
-        windowInsetsController.hide(WindowInsetsCompat.Type.statusBars())
-    }
-
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (hasFocus && !isInPictureInPictureMode) {
-            applyImmersiveSystemBars()
-        }
-    }
-
     override fun onResume() {
         castManager.apply {
             reconnect()
             registerSessionListener()
         }
 
-        
+        updateDiscordRPC(exitingPlayer = false)
+
         if (!player.isExiting) {
             super.onResume()
             return
@@ -924,10 +807,8 @@ class PlayerActivity : BaseActivity() {
         super.onResume()
 
         viewModel.currentVolume.update {
-            audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).also { sysVol ->
-                if (sysVol < viewModel.maxVolume && viewModel.currentMPVVolume.value > 100) {
-                    viewModel.changeMPVVolumeTo(100)
-                }
+            audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).also {
+                if (it < viewModel.maxVolume) viewModel.changeMPVVolumeTo(100)
             }
         }
     }
@@ -979,15 +860,12 @@ class PlayerActivity : BaseActivity() {
                 if (viewModel.updatePlayBackPos(value.toFloat())) viewModel.setChapter(value.toFloat())
             }
 
-            "playlist-pos" -> {
-                if (localPlaybackQueue.isNotEmpty()) {
-                    localPlaybackQueuePosition.value = value.toInt().coerceIn(-1, localPlaybackQueue.lastIndex)
-                }
-            }
-
             "demuxer-cache-time" -> viewModel.updateReadAhead(value = value)
 
             "volume" -> viewModel.setMPVVolume(value.toInt())
+
+            // A rotation flag swaps the displayed width and height without changing the aspect property.
+            "video-params/rotate" -> if (!isInPictureInPictureMode) setupPlayerOrientation()
 
             "volume-max" -> viewModel.volumeBoostCap = value.toInt() - 100
 
@@ -1025,7 +903,8 @@ class PlayerActivity : BaseActivity() {
                 runCatching {
                     setPictureInPictureParams(createPipParams())
                 }
-                            }
+                updateDiscordRPC(exitingPlayer = false)
+            }
 
             "paused-for-cache" -> {
                 viewModel.isLoading.update { value }
@@ -1045,7 +924,7 @@ class PlayerActivity : BaseActivity() {
         when (it) {
             "auto" -> null
             "no" -> -1
-            else -> it.toIntOrNull()
+            else -> it.toInt()
         }
     }
 
@@ -1070,11 +949,15 @@ class PlayerActivity : BaseActivity() {
     internal fun onObserverEvent(property: String, value: Double) {
         if (player.isExiting) return
         when (property) {
-            "speed" -> viewModel.onMpvSpeedChanged(value.toFloat())
+            "speed" -> viewModel.playbackSpeed.update { value.toFloat() }
 
-            "video-params/aspect" -> if (isPipSupportedAndEnabled) {
-                runCatching {
-                    setPictureInPictureParams(createPipParams())
+            "video-params/aspect" -> {
+                // The size is unknown when the file loads; this is the first moment a vertical video shows.
+                if (!isInPictureInPictureMode) setupPlayerOrientation()
+                if (isPipSupportedAndEnabled) {
+                    runCatching {
+                        setPictureInPictureParams(createPipParams())
+                    }
                 }
             }
         }
@@ -1093,7 +976,6 @@ class PlayerActivity : BaseActivity() {
         if (player.isExiting) return
         when (eventId) {
             MPV.mpvEvent.MPV_EVENT_FILE_LOADED -> {
-                viewModel.onVideoFileLoaded()
                 viewModel.viewModelScope.launchIO { fileLoaded() }
             }
 
@@ -1101,14 +983,15 @@ class PlayerActivity : BaseActivity() {
 
             MPV.mpvEvent.MPV_EVENT_PLAYBACK_RESTART -> {
                 player.isExiting = false
-                viewModel.onPlaybackStarted()
-                if (localPlaybackQueue.isNotEmpty()) {
-                    val queueIndex = localPlaybackQueuePosition.value
-                        .coerceIn(0, localPlaybackQueue.lastIndex)
-                    localPlaybackQueue.getOrNull(queueIndex)?.let {
-                        viewModel.recordLocalVideoPlaybackStarted(it)
-                    }
-                }
+                // A seek served from the demuxer cache can finish before "seeking" is observed
+                // as true, so its change never arrives and the spinner from the seek event stayed.
+                viewModel.isLoading.update { false }
+                // Read from mpv: the observed position can still be the previous file's
+                viewModel.onPlaybackRestart(
+                    playbackId,
+                    mpv.getPropertyDouble("time-pos")?.toFloat() ?: 0f,
+                    mpv.getPropertyDouble("duration")?.toFloat() ?: 0f,
+                )
             }
 
             MPV.mpvEvent.MPV_EVENT_END_FILE -> {
@@ -1171,15 +1054,11 @@ class PlayerActivity : BaseActivity() {
             ),
         )
         builder.setSourceRectHint(pipRect)
-        mpv.getPropertyInt("video-params/h")?.let { height ->
-            val aspect = player.getVideoOutAspect() ?: return@let
-            val width = (height * aspect).toInt()
-            if (height > 0 && width > 0) {
-                val ratio = width.toFloat() / height.toFloat()
-                if (ratio in 0.4184f..2.39f) {
-                    builder.setAspectRatio(Rational(width, height))
-                }
-            }
+        mpv.getPropertyInt("video-params/h")?.let {
+            val height = it
+            val width = it * (player.getVideoOutAspect() ?: return@let)
+            val rational = Rational(height, width.toInt()).toFloat()
+            if (rational in 0.42..2.38) builder.setAspectRatio(Rational(width.toInt(), height))
         }
         return builder.build()
     }
@@ -1188,13 +1067,15 @@ class PlayerActivity : BaseActivity() {
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         if (!isInPictureInPictureMode) {
             pipReceiver?.let {
-                runCatching { unregisterReceiver(it) }
+                unregisterReceiver(pipReceiver)
                 pipReceiver = null
             }
         } else {
             setPictureInPictureParams(createPipParams())
-            viewModel.clearGestureStates()
             viewModel.hideControls()
+            viewModel.hideSeekBar()
+            viewModel.isBrightnessSliderShown.update { false }
+            viewModel.isVolumeSliderShown.update { false }
             viewModel.sheetShown.update { Sheets.None }
             pipReceiver = object : BroadcastReceiver() {
                 override fun onReceive(context: Context?, intent: Intent?) {
@@ -1222,26 +1103,23 @@ class PlayerActivity : BaseActivity() {
 
     private fun setupPlayerOrientation() {
         if (player.isExiting) return
-        requestedOrientation = when (playerPreferences.defaultPlayerOrientationType().get()) {
-            PlayerOrientation.Free -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
-
-            PlayerOrientation.Video -> if ((player.getVideoOutAspect() ?: 0.0) > 1.0) {
-                ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-            } else {
-                ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-            }
-
-            PlayerOrientation.Portrait -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-
-            PlayerOrientation.ReversePortrait -> ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT
-
-            PlayerOrientation.SensorPortrait -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-
-            PlayerOrientation.Landscape -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-
-            PlayerOrientation.ReverseLandscape -> ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
-
-            PlayerOrientation.SensorLandscape -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        val videoAspect = player.getVideoFrameAspect()
+        // Between episodes the size is unknown again; keep what the previous video asked for instead of
+        // flipping to the default orientation and back.
+        if (videoAspect == null && orientationFollowsVideoSize && !orientationChosenInPlayer && dependsOnVideo()) return
+        orientationFollowsVideoSize = videoAspect != null
+        if (videoAspect != null && !orientationChosenInPlayer) {
+            viewModel.rememberVideoShape(vertical = isVerticalVideo(videoAspect))
+        }
+        val autoPortrait = playerPreferences.autoPortraitVerticalVideos().get()
+        val orientationType = if (
+            !orientationChosenInPlayer &&
+            autoPortrait &&
+            (isVerticalVideo(videoAspect) || (videoAspect == null && rememberedVertical()))
+        ) {
+            PlayerOrientation.Video
+        } else {
+            viewModel.orientationOverride.value ?: playerPreferences.defaultPlayerOrientationType().get()
         }
         val orientation = orientationType.toRequestedOrientation(
             videoAspect = videoAspect,
@@ -1251,6 +1129,24 @@ class PlayerActivity : BaseActivity() {
         )
         if (requestedOrientation != orientation) requestedOrientation = orientation
     }
+
+    /** The shape of the last video of this anime, or of its source, while the new video's size is unknown. */
+    private fun rememberedVertical(): Boolean {
+        val animeId = viewModel.currentAnime.value?.id ?: intent.extras?.getLong("animeId") ?: return false
+        val sourceId = viewModel.currentAnime.value?.source
+        val memory = VerticalVideoMemory.shared(this)
+        return shouldStartInPortrait(
+            autoPortraitEnabled = playerPreferences.autoPortraitVerticalVideos().get(),
+            orientationChosenInPlayer = orientationChosenInPlayer,
+            animeVertical = memory.ofAnime(animeId),
+            sourceVertical = sourceId?.let(memory::ofSource),
+        )
+    }
+
+    private fun dependsOnVideo(): Boolean =
+        playerPreferences.autoPortraitVerticalVideos().get() ||
+            (viewModel.orientationOverride.value ?: playerPreferences.defaultPlayerOrientationType().get()) ==
+            PlayerOrientation.Video
 
     /** The whole screen's shape (not this window's, which a forced orientation may letterbox). */
     private fun isNearSquareScreen(): Boolean {
@@ -1390,9 +1286,7 @@ class PlayerActivity : BaseActivity() {
                     override fun onStop() {
                         super.onStop()
                         isActive = false
-                        viewModel.pause()
-                        viewModel.saveCurrentEpisodeWatchingProgress()
-                        finish()
+                        this@PlayerActivity.onStop()
                     }
                 },
             )
@@ -1524,9 +1418,9 @@ class PlayerActivity : BaseActivity() {
                 viewModel.onVideoStartSet(resumePosition / 1000F)
             }
         } else {
-            val resumePosition = if (playerPreferences.localVideoResumePlaybackEnabled().get()) viewModel.getLocalVideoResumePosition(video.videoUrl) else 0L
-            if (resumePosition > 0L) {
-                mpv.command("set", "start", resumePosition.toString())
+            (position?.div(1000F) ?: mpv.getPropertyInt("time-pos"))?.let {
+                mpv.command("set", "start", "$it")
+                viewModel.onVideoStartSet(it.toFloat())
             }
         }
 
@@ -1534,7 +1428,6 @@ class PlayerActivity : BaseActivity() {
             "$option=\"$value\""
         }
 
-        setVideoJob?.cancel()
         if (torrentPreferences.torrServerEnable().get() &&
             (
                 video.videoUrl.startsWith(torrentServerApi.hostUrl) ||
@@ -1542,23 +1435,19 @@ class PlayerActivity : BaseActivity() {
                     video.videoUrl.endsWith("torrent")
                 )
         ) {
-            setVideoJob = lifecycleScope.launchIO {
-                TorrentServerService.start()
+            lifecycleScope.launchIO {
+                TorrentServerService.start(this@PlayerActivity)
                 torrentLinkHandler(video.videoUrl, video.videoTitle, videoOptions)
             }
         } else {
-            setVideoJob = lifecycleScope.launchIO {
+            lifecycleScope.launchIO {
                 val httpSource = viewModel.currentSource.value as? AnimeHttpSource
                 var videoUrl: String = video.videoUrl
                 if (video.usesHttpServer() && httpSource != null) {
-                    val port = try {
-                        val server = httpSource.createHttpServer()
-                        httpServer = server
-                        server?.start()
-                        server?.listeningPort ?: 0
-                    } catch (e: Exception) {
-                        if (e is CancellationException) throw e
-                        logcat(LogPriority.ERROR, e) { "Failed to start http server" }
+                    val server = httpSource.createHttpServer()
+                    val port = server?.let { SourceServerLeases.acquire(viewModel, it) }
+                    if (server != null && port == null) {
+                        logcat(LogPriority.ERROR) { "Failed to start http server" }
                         launchUI {
                             toast(AYMR.strings.http_server_start_failure)
                         }
@@ -1580,50 +1469,19 @@ class PlayerActivity : BaseActivity() {
                     }
                 }
 
-                ensureActive()
-                val resolvedUrl = parseVideoUrl(videoUrl)
-                if (resolvedUrl == null) {
-                    logcat(LogPriority.ERROR) { "Cannot play video: failed to resolve URL for $videoUrl" }
-                    withUIContext {
-                        toast("Cannot play video: unable to open file")
-                    }
-                    return@launchIO
-                }
-
-                if (player.isExiting || isFinishing || isDestroyed) {
-                    closeDetachedFdIfNeeded(resolvedUrl)
-                    return@launchIO
-                }
-
                 mpv.command(
                     "loadfile",
-                    resolvedUrl,
+                    parseVideoUrl(videoUrl) ?: return@launchIO,
                     "replace",
                     "0",
                     videoOptions,
                 )
-
-                // Append only the remaining local playlist entries after the first item has loaded.
-                if (!viewModel.isLoadingEpisode.value &&
-                    localPlaybackQueue.firstOrNull()?.toString() == video.videoUrl &&
-                    localPlaybackQueue.size > 1 &&
-                    appendedLocalQueueFor != video.videoUrl
-                ) {
-                    appendedLocalQueueFor = video.videoUrl
-                    localPlaybackQueue.drop(1).forEach { queuedUri ->
-                        ensureActive()
-                        val queuedUrl = parseVideoUrl(queuedUri.toString())
-                        if (queuedUrl != null) {
-                            runCatching { mpv.command("loadfile", queuedUrl, "append") }
-                                .onFailure { error ->
-                                    logcat(LogPriority.WARN, error) { "Failed to append local playlist item: $queuedUri" }
-                                }
-                        }
-                    }
-                }
+                // Not for torrents above: they can buffer for longer than the stall timeout
+                viewModel.startStallWatchdog(playbackId)
             }
         }
-            }
+        updateDiscordRPC(exitingPlayer = false)
+    }
 
     // An extension's own server fetches (and often decrypts) every part before answering, so its
     // first bytes can take longer than the player's usual 10 seconds.
@@ -1651,179 +1509,6 @@ class PlayerActivity : BaseActivity() {
         }
     }
 
-    /**
-     * Extracts a media URI from share intents (ACTION_SEND / ACTION_SEND_MULTIPLE) sent by
-     * other apps such as Telegram or file managers, where the media is in EXTRA_STREAM
-     * instead of the intent data.
-     */
-    private fun Intent.getSharedVideoUris(): List<Uri> = when (action) {
-        Intent.ACTION_SEND -> {
-            val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
-            } else {
-                @Suppress("DEPRECATION")
-                getParcelableExtra(Intent.EXTRA_STREAM)
-            }
-            listOfNotNull(uri)
-        }
-
-        Intent.ACTION_SEND_MULTIPLE -> {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
-            } else {
-                @Suppress("DEPRECATION")
-                getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
-            }
-        }
-
-        else -> emptyList()
-    }.distinct()
-
-    private fun Intent.getSharedVideoUri(): Uri? = getSharedVideoUris().firstOrNull()
-
-    /** Returns the current local queue snapshot for the player controls. */
-    fun getLocalPlaybackQueue(): List<Uri> = localPlaybackQueue.toList()
-
-    /** Reads lightweight display metadata for a local queue row without opening the media. */
-    fun getLocalPlaybackQueueMetadata(uri: Uri): String {
-        var displayName: String? = null
-        var size: Long? = null
-        if (uri.scheme == "content") {
-            runCatching {
-                contentResolver.query(
-                    uri,
-                    arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
-                    null,
-                    null,
-                    null,
-                )?.use { cursor ->
-                    if (cursor.moveToFirst()) {
-                        val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                        val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
-                        if (nameIndex >= 0 && !cursor.isNull(nameIndex)) {
-                            displayName = cursor.getString(nameIndex)
-                        }
-                        if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) {
-                            size = cursor.getLong(sizeIndex).takeIf { it >= 0L }
-                        }
-                    }
-                }
-            }
-        } else if (uri.scheme == "file") {
-            runCatching {
-                val file = File(uri.path.orEmpty())
-                displayName = file.name
-                size = file.takeIf { it.isFile }?.length()
-            }
-        }
-        val mimeType = runCatching { contentResolver.getType(uri) }.getOrNull()
-        val typeLabel = mimeType
-            ?.substringAfter('/')
-            ?.takeIf { it.isNotBlank() }
-            ?.uppercase()
-        val sizeLabel = size?.let { bytes ->
-            when {
-                bytes >= 1_073_741_824L -> String.format("%.1f GB", bytes / 1_073_741_824.0)
-                bytes >= 1_048_576L -> String.format("%.1f MB", bytes / 1_048_576.0)
-                bytes >= 1_024L -> String.format("%.0f KB", bytes / 1_024.0)
-                else -> "$bytes B"
-            }
-        }
-        return listOfNotNull(typeLabel, sizeLabel).joinToString(" • ")
-    }
-
-    /** Reorders the MPV playlist and mirrors the same order through the Rust queue core. */
-    fun moveLocalPlaybackQueueItem(from: Int, to: Int): List<Uri> {
-        if (from !in localPlaybackQueue.indices || to !in localPlaybackQueue.indices || from == to) {
-            return localPlaybackQueue.toList()
-        }
-        mpv.command("playlist-move", from.toString(), to.toString())
-        localPlaybackQueue = RustCoreEngine.moveLocalMediaQueueItem(
-            localPlaybackQueue.map(Uri::toString),
-            from,
-            to,
-        ).map(Uri::parse)
-        localPlaybackQueueVersion.value++
-        persistLocalPlaybackQueue()
-        return localPlaybackQueue.toList()
-    }
-
-    /** Removes an entry from both MPV and the Rust-owned local queue ordering. */
-    fun removeLocalPlaybackQueueItem(index: Int): List<Uri> {
-        if (index !in localPlaybackQueue.indices) return localPlaybackQueue.toList()
-        mpv.command("playlist-remove", index.toString())
-        localPlaybackQueue = RustCoreEngine.removeLocalMediaQueueItem(
-            localPlaybackQueue.map(Uri::toString),
-            index,
-        ).map(Uri::parse)
-        localPlaybackQueueVersion.value++
-        persistLocalPlaybackQueue()
-        return localPlaybackQueue.toList()
-    }
-
-    private fun persistLocalPlaybackQueue() {
-        playerPreferences.localVideoPlaybackQueue().set(
-            Json.encodeToString(localPlaybackQueue.map(Uri::toString)),
-        )
-    }
-
-    private fun canRestoreLocalQueueUri(uri: Uri): Boolean = runCatching {
-        when (uri.scheme?.lowercase()) {
-            "file" -> File(uri.path.orEmpty()).canRead()
-            "content" -> contentResolver.openFileDescriptor(uri, "r")?.use { true } ?: false
-            else -> false
-        }
-    }.getOrDefault(false)
-
-    private fun persistIncomingUriGrants(uris: List<Uri>) {
-        if (intent.flags and Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION == 0) return
-        uris.filter { it.scheme == "content" }.forEach { grantedUri ->
-            runCatching {
-                contentResolver.takePersistableUriPermission(
-                    grantedUri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                )
-            }
-        }
-    }
-
-    private fun handleLocalVideoIntent(uri: Uri, title: String) {
-        val incomingQueue = intent.getStringArrayListExtra("local_video_queue")
-            ?.mapNotNull { value -> runCatching { Uri.parse(value) }.getOrNull() }
-            .orEmpty()
-        persistIncomingUriGrants(
-            (incomingQueue + uri + (0 until (intent.clipData?.itemCount ?: 0)).mapNotNull { index ->
-                intent.clipData?.getItemAt(index)?.uri
-            }).distinct(),
-        )
-        val savedQueue = if (incomingQueue.size <= 1) {
-            runCatching {
-                Json.decodeFromString<List<String>>(playerPreferences.localVideoPlaybackQueue().get())
-                    .map(Uri::parse)
-            }.getOrDefault(emptyList())
-        } else {
-            emptyList()
-        }
-        val queueToRestore = savedQueue.takeIf { saved ->
-            saved.firstOrNull() == uri && saved.all(::canRestoreLocalQueueUri)
-        }?.map(Uri::toString) ?: incomingQueue.map(Uri::toString)
-        localPlaybackQueue = RustCoreEngine.orderLocalMediaPlaylistUris(
-            LocalVideoPlaybackQueue.build(uri.toString(), queueToRestore),
-        ).map(Uri::parse)
-            .ifEmpty { listOf(uri) }
-        if (localPlaybackQueue.firstOrNull() != uri) {
-            localPlaybackQueue = listOf(uri) + localPlaybackQueue.filterNot { it == uri }
-        }
-        appendedLocalQueueFor = null
-        localPlaybackQueuePosition.value = 0
-        localPlaybackQueueVersion.value++
-        persistLocalPlaybackQueue()
-        viewModel.saveCurrentEpisodeWatchingProgress()
-        lifecycleScope.launchNonCancellable {
-            viewModel.prepareLocalVideo(uri, title)
-        }
-    }
-
     private suspend fun torrentLinkHandler(videoUrl: String, title: String, videoOptions: String) {
         var index = 0
 
@@ -1839,9 +1524,8 @@ class PlayerActivity : BaseActivity() {
         }
         // check if link is from localSource
         if (videoUrl.startsWith("content://")) {
-            val torrent = applicationContext.contentResolver.openInputStream(videoUrl.toUri())?.use { stream ->
-                torrentServerApi.uploadTorrent(stream, title, false)
-            } ?: return
+            val videoInputStream = applicationContext.contentResolver.openInputStream(videoUrl.toUri())
+            val torrent = torrentServerApi.uploadTorrent(videoInputStream!!, title, false)
             val torrentUrl = torrentServerUtils.getTorrentPlayLink(torrent, 0)
 
             mpv.command(
@@ -1905,6 +1589,11 @@ class PlayerActivity : BaseActivity() {
         }
 
         mpv.setOptionString("http-header-fields", httpHeaderString)
+
+        // need to fix the cache
+        // mpv.setOptionString("cache-on-disk", "yes")
+        // val cacheDir = File(applicationContext.filesDir, "media").path
+        // mpv.setOptionString("cache-dir", cacheDir)
     }
 
     /**
@@ -1970,9 +1659,6 @@ class PlayerActivity : BaseActivity() {
         viewModel.onFileLoaded()
         setMpvOptions()
         setMpvMediaTitle()
-        if (!isInPictureInPictureMode) {
-            runOnUiThread { setupPlayerOrientation() }
-        }
         setupChapters()
         // A downloaded file has none of the source's timestamps; use the ones saved at download
         setupDownloadSegments(EpisodeSegment.Source.Source)
@@ -2142,41 +1828,66 @@ class PlayerActivity : BaseActivity() {
     }
 
     private fun endFile(eofReached: Boolean) {
-        if (!eofReached) return
-
-        // A completed local file should restart from the beginning when opened again.
-        viewModel.currentVideo.value?.videoUrl
-            ?.takeIf { it.startsWith("content://", ignoreCase = true) || it.startsWith("file://", ignoreCase = true) }
-            ?.let(viewModel::clearLocalVideoResumePosition)
-
-        // Local files use MPV's own playlist. Do not let the anime episode autoplay
-        // preference redirect playback when the final local file reaches EOF.
-        if (localPlaybackQueue.isNotEmpty()) {
-            viewModel.setIsStopped(true)
-            return
-        }
-
-        if (playerPreferences.autoplayEnabled().get()) {
+        if (eofReached && viewModel.onEndOfFile(viewModel.playbackId)) return
+        if (eofReached && playerPreferences.autoplayEnabled().get()) {
             viewModel.changeEpisode(previous = false, autoPlay = true)
         }
     }
 
-        override fun dispatchTouchEvent(event: android.view.MotionEvent?): Boolean {
-        if (event == null) return super.dispatchTouchEvent(event)
+    // AM (DISCORD) -->
+    private fun updateDiscordRPC(exitingPlayer: Boolean) {
+        if (!connectionsPreferences.enableDiscordRPC().get()) return
 
-        if (isInPictureInPictureMode) {
-            if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
-                val now = System.currentTimeMillis()
-                if (now - lastTapTime < 300) {
-                    mpv.command("cycle", "pause")
-                    lastTapTime = 0L
-                    return true
+        viewModel.viewModelScope.launchIO {
+            try {
+                if (!exitingPlayer) {
+                    val timePos = mpv.getPropertyInt("time-pos") ?: return@launchIO
+                    val duration = mpv.getPropertyInt("duration") ?: 1440
+
+                    val currentPosition = timePos.toLong() * 1000
+                    val startTimestamp = Calendar.getInstance().apply {
+                        timeInMillis = System.currentTimeMillis() - currentPosition
+                    }
+                    val endTimestamp = Calendar.getInstance().apply {
+                        timeInMillis = startTimestamp.timeInMillis
+                        add(Calendar.SECOND, duration)
+                    }
+
+                    val anime = viewModel.currentAnime.value ?: return@launchIO
+                    val episode = viewModel.currentEpisode.value ?: return@launchIO
+
+                    DiscordRPCService.setPlayerActivity(
+                        context = this@PlayerActivity,
+                        PlayerData(
+                            incognitoMode =
+                            viewModel.currentSource.value?.isNsfw(
+                                this@PlayerActivity.appGraph.animeExtensionManager,
+                            ) ==
+                                true ||
+                                viewModel.incognitoMode,
+                            animeId = anime.id,
+                            animeTitle = anime.ogTitle,
+                            thumbnailUrl = anime.thumbnailUrl ?: "",
+                            episodeNumber = if (connectionsPreferences.useChapterTitles().get()) {
+                                episode.name
+                            } else {
+                                episode.episode_number.toString()
+                            },
+                            episodeProgress = Pair(
+                                viewModel.getCurrentEpisodeIndex() + 1,
+                                viewModel.currentPlaylist.value.size,
+                            ),
+                            startTimestamp = startTimestamp.timeInMillis,
+                            endTimestamp = endTimestamp.timeInMillis,
+                        ),
+                    )
+                } else {
+                    val lastUsedScreen = DiscordRPCService.lastUsedScreen
+                    DiscordRPCService.setAnimeScreen(this@PlayerActivity, lastUsedScreen)
                 }
-                lastTapTime = now
+            } catch (e: Exception) {
+                logcat(LogPriority.ERROR) { "Error updating Discord RPC: ${e.message}" }
             }
-            return super.dispatchTouchEvent(event)
         }
-        return super.dispatchTouchEvent(event)
     }
 }
-

@@ -900,4 +900,3 @@ class AnilistApi(
             .build()
     }
 }
-}

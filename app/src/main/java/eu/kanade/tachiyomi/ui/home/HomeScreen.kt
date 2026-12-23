@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.FactCheck
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -77,6 +78,7 @@ import eu.kanade.tachiyomi.ui.player.cast.components.ConnectedCast
 import eu.kanade.tachiyomi.ui.player.cast.components.rememberConnectedCast
 import eu.kanade.tachiyomi.ui.player.cast.dlna.DlnaMiniController
 import eu.kanade.tachiyomi.ui.updates.UpdatesTab
+import eu.kanade.tachiyomi.ui.discover.TrackingTab
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.serialization.Serializable
@@ -203,6 +205,15 @@ sealed interface TopLevelRoute : NavKey {
                 icon = rememberAnimatedVectorPainter(image, isSelected),
             )
         }
+    }
+
+    @Serializable
+    data object Tracker : TopLevelRoute {
+        @Composable
+        override fun options(isSelected: Boolean): TabOptions = TabOptions(
+            title = "Tracker",
+            icon = rememberVectorPainter(Icons.Outlined.FactCheck),
+        )
     }
 
     @Serializable
@@ -351,6 +362,9 @@ fun HomeScreen() {
                         }
                         entry<TopLevelRoute.Browse> {
                             BrowseTab()
+                        }
+                        entry<TopLevelRoute.Tracker> {
+                            TrackingTab()
                         }
                         entry<TopLevelRoute.More> {
                             MoreTab()

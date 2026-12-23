@@ -46,6 +46,7 @@ enum class NavStyle(
                 TopLevelRoute.Updates,
                 TopLevelRoute.History,
                 TopLevelRoute.Browse,
+                TopLevelRoute.Tracker,
                 TopLevelRoute.More,
             ).apply { remove(this@NavStyle.moreTab) }
         }

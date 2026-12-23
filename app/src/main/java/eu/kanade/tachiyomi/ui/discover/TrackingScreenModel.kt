@@ -1,8 +1,13 @@
 package eu.kanade.tachiyomi.ui.discover
 
 import android.app.Application
-import cafe.adriel.voyager.core.model.ScreenModel
-import cafe.adriel.voyager.core.model.screenModelScope
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.binding
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.domain.discover.DiscoverPreferences
 import eu.kanade.tachiyomi.data.discover.cache.CachedAnimeEntry
 import eu.kanade.tachiyomi.data.discover.cache.CachedMangaEntry
@@ -91,19 +96,24 @@ enum class TrackerSource(
  * - Fetches 7-day UTC airing schedules via AniList GraphQL API.
  * - Manages modal bottom sheets for anime/manga details preview.
  */
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 class TrackingScreenModel(
-    private val trackerManager: TrackerManager = Injekt.get(),
-    private val cacheStore: DiscoverCacheStore = Injekt.get(),
-    private val getAnimeTracks: GetAnimeTracks = Injekt.get(),
-    private val discoverPreferences: DiscoverPreferences = Injekt.get(),
-) : ScreenModel {
+    private val application: Application,
+    private val trackerManager: TrackerManager,
+    private val cacheStore: DiscoverCacheStore,
+    private val getAnimeTracks: GetAnimeTracks,
+    private val getMangaTracks: GetMangaTracks,
+    private val discoverPreferences: DiscoverPreferences,
+) : ViewModel() {
 
     private val trackerLibrary by lazy {
         TrackerLibraryCoordinator(
-            context = Injekt.get<Application>(),
+            context = application,
             trackerManager = trackerManager,
             getAnimeTracks = getAnimeTracks,
-            getMangaTracks = Injekt.get<GetMangaTracks>(),
+            getMangaTracks = getMangaTracks,
         )
     }
 

@@ -11,7 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import cafe.adriel.voyager.navigator.Navigator
+import mihon.core.navigation.Navigator
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerProviderCapabilities

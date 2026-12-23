@@ -19,3 +19,19 @@ fun MPV.applyVideoAspect(aspect: VideoAspect, surfaceAspect: Double) {
         setPropertyString("video-aspect-override", "no")
     }
 }
+
+/**
+ * Returns a video's display aspect ratio after applying its rotation metadata.
+ */
+fun displayedAspect(aspect: Double?, rotation: Int): Double? {
+    if (aspect == null || !aspect.isFinite() || aspect <= 0.0) return null
+    return if (rotation % 180 == 0) aspect else 1.0 / aspect
+}
+
+/**
+ * Returns a video's display aspect ratio from its frame dimensions and rotation metadata.
+ */
+fun displayedAspect(width: Int?, height: Int?, rotation: Int): Double? {
+    if (width == null || height == null || width <= 0 || height <= 0) return null
+    return displayedAspect(width.toDouble() / height.toDouble(), rotation)
+}

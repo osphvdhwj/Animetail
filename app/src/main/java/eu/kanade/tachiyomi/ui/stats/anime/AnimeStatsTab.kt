@@ -7,9 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import cafe.adriel.voyager.core.screen.Screen
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.presentation.more.stats.AnimeStatsScreenContent
@@ -19,8 +16,8 @@ import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.screens.LoadingScreen
 
 @Composable
-fun Screen.animeStatsTab(): TabContent {
-    val navigator = LocalNavigator.currentOrThrow
+fun animeStatsTab(): TabContent {
+    val navigator = LocalNavigator.current
     val context = androidx.compose.ui.platform.LocalContext.current
 
     val viewModel = metroViewModel<AnimeStatsViewModel>()

@@ -59,12 +59,11 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.result.LocalResultEventBus
 import coil3.compose.AsyncImage
 import dev.zacsweers.metrox.viewmodel.metroViewModel
-import eu.kanade.tachiyomi.ui.browse.anime.source.globalsearch.GlobalAnimeSearchScreen
-import eu.kanade.tachiyomi.ui.browse.manga.source.globalsearch.GlobalMangaSearchScreen
 import eu.kanade.tachiyomi.ui.entries.anime.AnimeScreen
 import eu.kanade.tachiyomi.ui.entries.manga.MangaScreen
 import eu.kanade.tachiyomi.ui.home.HomeFeedScreenModel
-import eu.kanade.tachiyomi.ui.home.HomeScreen
+import eu.kanade.tachiyomi.ui.home.HomeTab
+import eu.kanade.tachiyomi.ui.home.TabEvent
 import eu.kanade.tachiyomi.ui.discover.components.DailyALAiringRail
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
@@ -164,9 +163,9 @@ fun HomeFeedScreen(
                     IconButton(
                         onClick = {
                             if (selectedMediaType == MediaType.MANGA) {
-                                navigator?.push(GlobalMangaSearchScreen())
+                                navigator?.push(GlobalMangaSearchRoute())
                             } else {
-                                navigator?.push(GlobalAnimeSearchScreen())
+                                navigator?.push(GlobalAnimeSearchRoute())
                             }
                         },
                     ) {
@@ -177,7 +176,7 @@ fun HomeFeedScreen(
                     }
                     IconButton(
                         onClick = {
-                            scope.launch { HomeScreen.openTab(HomeScreen.Tab.Updates) }
+                            resultEventBus.sendResult(TabEvent.Updates)
                         },
                     ) {
                         Icon(
@@ -302,7 +301,7 @@ fun HomeFeedScreen(
                                     eu.kanade.presentation.history.components.YouTubeRecentHistoryRail(
                                         historyItems = historyItems,
                                         onViewAllClick = {
-                                            scope.launch { HomeScreen.openTab(HomeScreen.Tab.History) }
+                                            resultEventBus.sendResult(TabEvent.History)
                                         },
                                         modifier = Modifier.fillMaxWidth(),
                                     )
@@ -318,7 +317,7 @@ fun HomeFeedScreen(
                                         title = stringResource(TLMR.strings.home_feed_airing_today),
                                         items = state.airingToday,
                                         onItemClick = { episode ->
-                                            navigator?.push(GlobalAnimeSearchScreen(episode.title))
+                                            navigator?.push(GlobalAnimeSearchRoute(episode.title))
                                         },
                                     )
                                 }

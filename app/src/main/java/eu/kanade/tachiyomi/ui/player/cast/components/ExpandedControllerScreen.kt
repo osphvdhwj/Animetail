@@ -1,6 +1,5 @@
-﻿package eu.kanade.tachiyomi.ui.player.cast.components
+package eu.kanade.tachiyomi.ui.player.cast.components
 
-import eu.kanade.presentation.design.DS
 import android.annotation.SuppressLint
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -297,13 +296,13 @@ fun ExpandedControllerScreen(
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(DS.Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             TopAppBar(
                 navigationIcon = navigationIcon,
                 title = {
                     Column(
-                        modifier = Modifier.padding(start = DS.Spacing.sm),
+                        modifier = Modifier.padding(start = 8.dp),
                     ) {
                         Text(
                             text = mediaStatus?.mediaInfo?.metadata?.getString(MediaMetadata.KEY_TITLE)
@@ -376,7 +375,7 @@ fun ExpandedControllerScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = DS.Spacing.xxl),
+                    .padding(horizontal = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp),
             ) {
                 Box(
@@ -394,22 +393,22 @@ fun ExpandedControllerScreen(
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(DS.Spacing.sm),
+                            .padding(8.dp),
                     )
                 }
 
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(DS.Spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = DS.Spacing.xxs),
+                                .padding(horizontal = 2.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
@@ -427,7 +426,7 @@ fun ExpandedControllerScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(DS.Size.playerCastControlRowHeight),
+                                .height(36.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Slider(
@@ -448,34 +447,13 @@ fun ExpandedControllerScreen(
                                     activeTrackColor = MaterialTheme.colorScheme.primary,
                                     inactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.32f),
                                 ),
-                                thumb = {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(DS.Size.iconSmall)
-                                            .background(
-                                                color = MaterialTheme.colorScheme.primary,
-                                                shape = MaterialTheme.shapes.small,
-                                            ),
-                                    )
-                                },
-                                track = {
-                                    SliderDefaults.Track(
-                                        modifier = Modifier.height(DS.Size.sheetHandleHeight),
-                                        sliderState = it,
-                                        colors = SliderDefaults.colors(
-                                            activeTrackColor = MaterialTheme.colorScheme.primary,
-                                            inactiveTrackColor = MaterialTheme.colorScheme
-                                                .onSurface.copy(alpha = 0.32f),
-                                        ),
-                                    )
-                                },
                             )
                         }
                     }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = DS.Spacing.sm),
+                            .padding(vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -544,7 +522,7 @@ fun ExpandedControllerScreen(
                             colors = IconButtonDefaults.filledIconButtonColors(
                                 containerColor = MaterialTheme.colorScheme.primary,
                             ),
-                            modifier = Modifier.size(DS.Size.toolbar),
+                            modifier = Modifier.size(56.dp),
                         ) {
                             Icon(
                                 imageVector = when {
@@ -558,7 +536,7 @@ fun ExpandedControllerScreen(
                                     else -> stringResource(TLMR.strings.cast_play)
                                 },
                                 tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(DS.Size.controlCompact),
+                                modifier = Modifier.size(32.dp),
                             )
                         }
 
@@ -743,7 +721,7 @@ fun ExpandedControllerScreen(
                                     client?.takeIf { stoppedMedia == null }?.let { castSpeed.choose(it, speed) }
                                     showSpeedDialog = false
                                 }
-                                .padding(vertical = 12.dp, horizontal = DS.Spacing.screenHorizontal),
+                                .padding(vertical = 12.dp, horizontal = 16.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -796,300 +774,8 @@ private fun VolumeControl(
             tint = MaterialTheme.colorScheme.onSecondaryContainer,
         )
     }
-
-    Box(modifier = modifier) {
-        Box(
-            modifier = Modifier.align(Alignment.Center),
-        ) {
-            FilledTonalIconButton(
-                onClick = { showVolumeSlider = !showVolumeSlider },
-                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                ),
-            ) {
-                Icon(
-                    imageVector = when {
-                        volume == 0f -> Icons.AutoMirrored.Filled.VolumeOff
-                        volume < 0.5f -> Icons.AutoMirrored.Filled.VolumeDown
-                        else -> Icons.AutoMirrored.Filled.VolumeUp
-                    },
-                    contentDescription = stringResource(TLMR.strings.cast_volume),
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
-            }
-
-            if (showVolumeSlider) {
-                Popup(
-                    onDismissRequest = { showVolumeSlider = false },
-                    offset = IntOffset(0, -100),
-                ) {
-                    Surface(
-                        modifier = Modifier
-                            .width(DS.Size.dialogMinWidth)
-                            .height(DS.Size.navigationItem),
-                        shape = MaterialTheme.shapes.medium,
-                        tonalElevation = DS.elevationNavigation,
-                        shadowElevation = DS.elevationMedium,
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = DS.Spacing.screenHorizontal),
-                            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.md),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            IconButton(
-                                onClick = {
-                                    val newVolume = (volume - 0.1f).coerceIn(0f, 1f)
-                                    volume = newVolume
-                                    castContext.sessionManager.currentCastSession?.volume = newVolume.toDouble()
-                                },
-                                modifier = Modifier.size(DS.Size.controlCompact),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.VolumeDown,
-                                    contentDescription = stringResource(TLMR.strings.cast_volume_down),
-                                    modifier = Modifier.size(DS.Size.playerControlIcon),
-                                )
-                            }
-
-                            Box(
-                                modifier = Modifier.weight(1f),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Slider(
-                                    value = volume,
-                                    onValueChange = { newVolume ->
-                                        volume = newVolume
-                                        castContext.sessionManager.currentCastSession?.volume = newVolume.toDouble()
-                                    },
-                                    valueRange = 0f..1f,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    colors = SliderDefaults.colors(
-                                        thumbColor = MaterialTheme.colorScheme.primary,
-                                        activeTrackColor = MaterialTheme.colorScheme.primary,
-                                        inactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.32f),
-                                    ),
-                                )
-                            }
-
-                            IconButton(
-                                onClick = {
-                                    val newVolume = (volume + 0.1f).coerceIn(0f, 1f)
-                                    volume = newVolume
-                                    castContext.sessionManager.currentCastSession?.volume = newVolume.toDouble()
-                                },
-                                modifier = Modifier.size(DS.Size.controlCompact),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                                    contentDescription = stringResource(TLMR.strings.cast_volume_up),
-                                    modifier = Modifier.size(DS.Size.playerControlIcon),
-                                )
-                            }
-
-                            Text(
-                                text = "${(volume * 100).toInt()}%",
-                                style = MaterialTheme.typography.labelMedium,
-                                modifier = Modifier.width(DS.Size.touchTarget),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun QueueDialog(
-    client: RemoteMediaClient?,
-    castManager: CastManager,
-    onDismiss: () -> Unit,
-) {
-    val queueItems by castManager.queueItems.collectAsState()
-    LaunchedEffect(client) {
-        client?.registerCallback(object : RemoteMediaClient.Callback() {
-            override fun onStatusUpdated() {
-                castManager.updateQueueItems()
-            }
-
-            override fun onMetadataUpdated() {
-                castManager.updateQueueItems()
-            }
-
-            override fun onQueueStatusUpdated() {
-                castManager.updateQueueItems()
-            }
-
-            override fun onPreloadStatusUpdated() {
-                castManager.updateQueueItems()
-            }
-        })
-        client?.requestStatus()
-    }
-
-    LaunchedEffect(Unit) {
-        while (true) {
-            castManager.updateQueueItems()
-            delay(1000)
-        }
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(TLMR.strings.queue)) },
-        text = {
-            if (queueItems.isEmpty() && client?.hasMediaSession() != true) {
-                Text(
-                    text = stringResource(TLMR.strings.empty_queue),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                LazyColumn(
-                    modifier = Modifier.height(DS.Size.playerCastPreviewHeight),
-                    verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
-                ) {
-                    client?.mediaInfo?.let { currentMediaInfo ->
-                        item {
-                            ExpandedControllerQueueItem(
-                                item = MediaQueueItem.Builder(currentMediaInfo).build(),
-                                castManager = castManager,
-                                currentIndex = -1,
-                                totalItems = queueItems.size,
-                                isCurrentItem = true,
-                                onMoveUp = { },
-                                onMoveDown = { },
-                            )
-                        }
-                    }
-
-                    itemsIndexed(queueItems.filter { it.itemId != client?.currentItem?.itemId }) { index, item ->
-                        ExpandedControllerQueueItem(
-                            item = item,
-                            castManager = castManager,
-                            currentIndex = index,
-                            totalItems = queueItems.size - 1,
-                            isCurrentItem = false,
-                            onMoveUp = { castManager.moveQueueItem(item.itemId, index - 1) },
-                            onMoveDown = { castManager.moveQueueItem(item.itemId, index + 1) },
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(TLMR.strings.cast_close))
-            }
-        },
-    )
-}
-
-@Composable
-private fun ExpandedControllerQueueItem(
-    item: MediaQueueItem,
-    castManager: CastManager,
-    currentIndex: Int,
-    totalItems: Int,
-    isCurrentItem: Boolean = false,
-    onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                if (isCurrentItem) {
-                    MaterialTheme.colorScheme.primaryContainer
-                } else {
-                    MaterialTheme.colorScheme.surface
-                },
-                shape = MaterialTheme.shapes.small,
-            )
-            .padding(DS.Spacing.sm),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (!isCurrentItem) {
-            Column {
-                IconButton(
-                    onClick = onMoveUp,
-                    enabled = currentIndex > 0,
-                    modifier = Modifier.size(DS.Size.iconLarge),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ArrowUpward,
-                        contentDescription = "",
-                        tint = if (currentIndex > 0) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
-                        },
-                    )
-                }
-                IconButton(
-                    onClick = onMoveDown,
-                    enabled = currentIndex < totalItems - 1,
-                    modifier = Modifier.size(DS.Size.iconLarge),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ArrowDownward,
-                        contentDescription = "",
-                        tint = if (currentIndex < totalItems - 1) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
-                        },
-                    )
-                }
-            }
-        }
-
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
-        ) {
-            Text(
-                text = item.media?.metadata?.getString(MediaMetadata.KEY_TITLE) ?: "",
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (isCurrentItem) {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = item.media?.metadata?.getString(MediaMetadata.KEY_SUBTITLE) ?: "",
-                style = MaterialTheme.typography.bodySmall,
-                color = if (isCurrentItem) {
-                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-
-        if (!isCurrentItem) {
-            IconButton(
-                onClick = {
-                    castManager.removeQueueItem(item.itemId)
-                    castManager.updateQueueItems()
-                },
-                modifier = Modifier.size(DS.Size.controlCompact),
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Clear,
-                    contentDescription = stringResource(TLMR.strings.cast_remove_from_queue),
-                    tint = MaterialTheme.colorScheme.error,
-                )
-            }
-        }
+    if (showVolumeSheet) {
+        GoogleCastVolumeSheet(castContext = castContext, onDismiss = { showVolumeSheet = false })
     }
 }
 
@@ -1142,7 +828,7 @@ private fun TracksSelectionDialog(
                         Text(
                             text = stringResource(TLMR.strings.cast_subtitles),
                             style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(vertical = DS.Spacing.sm),
+                            modifier = Modifier.padding(vertical = 8.dp),
                         )
 
                         TrackItem(
@@ -1189,7 +875,7 @@ private fun TracksSelectionDialog(
                         Text(
                             text = stringResource(TLMR.strings.cast_audio_tracks),
                             style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(vertical = DS.Spacing.sm),
+                            modifier = Modifier.padding(vertical = 8.dp),
                         )
                     }
 
@@ -1232,7 +918,7 @@ private fun TrackItem(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onSelected(!isSelected) }
-            .padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.sm),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {

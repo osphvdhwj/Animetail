@@ -65,8 +65,6 @@ import eu.kanade.tachiyomi.ui.entries.anime.AnimeScreen
 import eu.kanade.tachiyomi.ui.entries.manga.MangaScreen
 import eu.kanade.tachiyomi.ui.home.HomeFeedScreenModel
 import eu.kanade.tachiyomi.ui.home.HomeScreen
-import eu.kanade.tachiyomi.ui.home.HomeTab
-import eu.kanade.tachiyomi.ui.home.HomeTabSwitcher
 import eu.kanade.tachiyomi.ui.discover.components.DailyALAiringRail
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
@@ -160,10 +158,7 @@ fun HomeFeedScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    HomeTabSwitcher(
-                        selectedTab = 0,
-                        onSelectTab = { if (it != 0) HomeTab.activeSubTab.value = it },
-                    )
+                    Text(text = "Home")
                 },
                 actions = {
                     IconButton(

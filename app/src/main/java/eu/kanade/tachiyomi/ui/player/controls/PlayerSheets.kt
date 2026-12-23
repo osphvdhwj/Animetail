@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright 2024 Abdallah Mehiz
  * https://github.com/abdallahmehiz/mpvKt
  *
@@ -22,11 +22,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import dev.vivvvek.seeker.Segment
-import eu.kanade.tachiyomi.ui.player.ABLoopState
+import eu.kanade.tachiyomi.animesource.model.Hoster
 import eu.kanade.tachiyomi.ui.player.ArtType
 import eu.kanade.tachiyomi.ui.player.Decoder
 import eu.kanade.tachiyomi.ui.player.Panels
-import eu.kanade.tachiyomi.ui.player.PlayerViewModel.MediaInfoSnapshot
 import eu.kanade.tachiyomi.ui.player.PlayerViewModel.VideoTrack
 import eu.kanade.tachiyomi.ui.player.Sheets
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.AudioTracksSheet
@@ -42,6 +41,7 @@ import eu.kanade.tachiyomi.ui.player.controls.components.sheets.SubtitlesSheet
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.VideoDownloadState
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.priorityNames
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.videoOptionNames
+import eu.kanade.tachiyomi.ui.player.loader.HosterPriority
 import `is`.xyz.mpv.MPV
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -77,10 +77,13 @@ fun PlayerSheets(
     onCancelDownload: () -> Unit,
     onReloadHosters: () -> Unit,
     onEditHosterPriority: () -> Unit,
+    prioritySourceName: String?,
+    prioritySourceId: Long?,
     disabledHosters: Set<String>,
     videoOptionOrder: List<String>,
     disabledVideoOptions: Set<String>,
     onSaveHosterPriority: (PriorityChoice) -> Unit,
+    onCancelHosterPriority: () -> Unit,
     displayHosters: Pair<Boolean, Boolean>,
 
     // chapters sheet
@@ -99,19 +102,6 @@ fun PlayerSheets(
     // More sheet
     sleepTimerTimeRemaining: Int,
     onStartSleepTimer: (Int) -> Unit,
-    abLoopState: ABLoopState,
-    onToggleABLoop: () -> Unit,
-    onClearABLoop: () -> Unit,
-    loopFileEnabled: Boolean = false,
-    onToggleLoopFile: () -> Unit = {},
-    mirrorHorizontal: Boolean = false,
-    onToggleMirrorHorizontal: () -> Unit = {},
-    flipVertical: Boolean = false,
-    onToggleFlipVertical: () -> Unit = {},
-    nightModeEnabled: Boolean = false,
-    onToggleNightMode: () -> Unit = {},
-    onFrameStep: (Boolean) -> Unit = {},
-    getMediaInfo: () -> MediaInfoSnapshot? = { null },
     buttons: ImmutableList<CustomButton>,
 
     // Screenshot sheet
@@ -194,17 +184,27 @@ fun PlayerSheets(
                     options = hosterState.videoOptionNames(videoOptionOrder),
                     disabledOptions = disabledVideoOptions,
                 ),
+                sourceName = prioritySourceName,
+                sourceId = prioritySourceId,
+                variants = hosterState.filterIsInstance<HosterState.Ready>().flatMap { hoster ->
+                    hoster.videoList.map { video ->
+                        val parent = if (hoster.name == Hoster.NO_HOSTER_LIST) {
+                            HosterPriority.serverName(video.videoTitle)
+                        } else {
+                            hoster.name
+                        }
+                        parent.lowercase() to video.videoTitle
+                    }
+                }.groupBy({ it.first }, { it.second }),
                 onSave = onSaveHosterPriority,
+                onCancel = onCancelHosterPriority,
                 onDismissRequest = onDismissRequest,
                 dismissSheet = dismissSheet,
             )
         }
 
         Sheets.Chapters -> {
-            if (chapter == null) {
-                onDismissRequest()
-                return
-            }
+            if (chapter == null) return
             ChaptersSheet(
                 chapters = chapters,
                 currentChapter = chapter,
@@ -221,19 +221,6 @@ fun PlayerSheets(
                 onSelectDecoder = onUpdateDecoder,
                 remainingTime = sleepTimerTimeRemaining,
                 onStartTimer = onStartSleepTimer,
-                abLoopState = abLoopState,
-                onToggleABLoop = onToggleABLoop,
-                onClearABLoop = onClearABLoop,
-                loopFileEnabled = loopFileEnabled,
-                onToggleLoopFile = onToggleLoopFile,
-                mirrorHorizontal = mirrorHorizontal,
-                onToggleMirrorHorizontal = onToggleMirrorHorizontal,
-                flipVertical = flipVertical,
-                onToggleFlipVertical = onToggleFlipVertical,
-                nightModeEnabled = nightModeEnabled,
-                onToggleNightMode = onToggleNightMode,
-                onFrameStep = onFrameStep,
-                getMediaInfo = getMediaInfo,
                 onDismissRequest = onDismissRequest,
                 onEnterFiltersPanel = { onOpenPanel(Panels.VideoFilters) },
                 customButtons = buttons,

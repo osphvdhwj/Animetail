@@ -265,8 +265,6 @@ fun FeedAddDialog(
                     source.id == input.toLongOrNull()
             }
         }
-    val context = LocalContext.current
-    val sourcePreferences = remember { context.appGraph.sourcePreferences }
     val composeOptions: List<@Composable () -> Unit> = sourceList
         .map { option ->
             {
@@ -279,7 +277,7 @@ fun FeedAddDialog(
                             supportsLatest = option.source.supportsLatest,
                             isStub = false,
                         )
-                        AnimeSourceIcon(source = source, preferences = sourcePreferences)
+                        AnimeSourceIcon(source = source)
                         Spacer(modifier = Modifier.width(DS.Spacing.xs))
                         Text(text = option.source.getNameForAnimeInfo())
                     }
@@ -291,7 +289,7 @@ fun FeedAddDialog(
                             supportsLatest = option.source.supportsLatest,
                             isStub = false,
                         )
-                        MangaSourceIcon(source = source, preferences = sourcePreferences)
+                        MangaSourceIcon(source = source)
                         Spacer(modifier = Modifier.width(DS.Spacing.xs))
                         Text(text = option.source.getNameForMangaInfo())
                     }

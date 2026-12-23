@@ -43,7 +43,6 @@ data class PriorityChoice(
  */
 @Composable
 @Suppress("UNUSED_PARAMETER")
-@Composable
 fun HosterPrioritySheet(
     initial: PriorityChoice,
     onSave: (PriorityChoice) -> Unit,

@@ -176,7 +176,7 @@ class TrackingScreenModel(
     }
 
     private fun loadInitialData() {
-        screenModelScope.launch {
+        viewModelScope.launch {
             val tracker = _selectedTracker.value
             val cached = cacheStore.loadTrackerCache(tracker)
             if (cached != null && (cached.trendingAnime.isNotEmpty() || cached.trendingManga.isNotEmpty())) {
@@ -233,7 +233,7 @@ class TrackingScreenModel(
      */
     fun loadTrackerLibrary(importRemoteAccounts: Boolean = false) {
         trackerLibrary.schedulePendingSync()
-        screenModelScope.launch {
+        viewModelScope.launch {
             _trackerProviderCapabilities.value = trackerLibrary.providerCapabilities()
             _trackerSyncReport.value = trackerLibrary.importConnectedServices(importRemoteAccounts)
             trackerLibrary.snapshot()
@@ -242,7 +242,7 @@ class TrackingScreenModel(
 
     fun importAllTrackerAccounts() {
         if (_isImportingTrackerAccounts.value) return
-        screenModelScope.launch {
+        viewModelScope.launch {
             _isImportingTrackerAccounts.value = true
             try {
                 _trackerProviderCapabilities.value = trackerLibrary.providerCapabilities()
@@ -270,7 +270,7 @@ class TrackingScreenModel(
         finishedAt: Long? = null,
         targetTrackerIds: Set<Long>? = null,
     ) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             trackerLibrary.updateOffline(
                 entryId = entryId,
                 progress = progress,
@@ -285,11 +285,11 @@ class TrackingScreenModel(
 
     fun refreshAniListWorkspace() {
         if (_aniListRefreshing.value) return
-        screenModelScope.launch {
+        viewModelScope.launch {
             _aniListRefreshing.value = true
             _aniListSyncError.value = null
             try {
-                _aniListScoreFormat.value = trackerManager.aniList.api.getCurrentUser().mediaListOptions.scoreFormat
+                _aniListScoreFormat.value = trackerManager.aniList.api.getCurrentUser().scoreFormat
                 _trackerProviderCapabilities.value = trackerLibrary.providerCapabilities()
                 val report = trackerLibrary.importConnectedServices(importRemoteAccounts = true)
                 _trackerSyncReport.value = report
@@ -306,7 +306,7 @@ class TrackingScreenModel(
     }
 
     fun updateAniListEntry(mediaId: Int, isAnime: Boolean, status: String?, progress: Int?, score: Float?, startDate: String?, endDate: String?, isPrivate: Boolean?) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             val rawScore = score?.let { value -> when (_aniListScoreFormat.value) {
                 "POINT_10", "POINT_10_DECIMAL" -> (value * 10f).toInt()
                 "POINT_5" -> (value * 20f).toInt()
@@ -319,7 +319,7 @@ class TrackingScreenModel(
     }
 
     fun deleteAniListEntry(mediaId: Int, isAnime: Boolean) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             val provider = trackerLibraryState.value.entries.firstOrNull { e -> e.providers.any { it.trackerId == TrackerManager.ANILIST && it.remoteId == mediaId.toLong() } }?.providers?.firstOrNull { it.trackerId == TrackerManager.ANILIST } ?: return@launch
             trackerManager.aniList.api.deleteMediaListEntry(provider.libraryId ?: return@launch).getOrThrow()
             refreshAniListWorkspace()
@@ -402,7 +402,7 @@ class TrackingScreenModel(
     }
 
     fun addAniListEntry(mediaId: Int, isAnime: Boolean, status: String) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             val normalized = status.uppercase()
             if (isAnime) {
                 val track = eu.kanade.tachiyomi.data.database.models.anime.AnimeTrack.create(TrackerManager.ANILIST).apply {
@@ -447,7 +447,7 @@ class TrackingScreenModel(
         tags: List<String> = emptyList(),
         notes: String = "",
     ) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             trackerLibrary.addLocalEntry(
                 LocalTrackerEntry(
                     id = "",
@@ -464,25 +464,25 @@ class TrackingScreenModel(
     }
 
     fun saveOfflineTrackerEntry(entryId: String, status: String, score: Double, notes: String, tags: List<String>) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             trackerLibrary.updateLocalEntry(entryId, status, score, notes, tags)
         }
     }
 
     fun updateOfflineTrackerDetails(entryId: String, notes: String, tags: List<String>) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             trackerLibrary.updateLocalDetails(entryId, notes, tags)
         }
     }
 
     fun removeOfflineTrackerEntry(entryId: String) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             trackerLibrary.removeLocalEntry(entryId)
         }
     }
 
     fun setTrackerProviderSyncEnabled(trackerId: Long, enabled: Boolean) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             trackerLibrary.store.setProviderSyncEnabled(trackerId, enabled)
             trackerLibrary.snapshot()
             if (enabled) trackerLibrary.schedulePendingSync()
@@ -490,35 +490,35 @@ class TrackingScreenModel(
     }
 
     fun syncPendingTrackerChanges() {
-        screenModelScope.launch {
+        viewModelScope.launch {
             _trackerSyncReport.value = trackerLibrary.syncPending()
             trackerLibrary.snapshot()
         }
     }
 
     fun keepLocalTrackerConflict(conflictId: String) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             trackerLibrary.store.keepLocalConflict(conflictId)
             trackerLibrary.snapshot()
         }
     }
 
     fun acceptRemoteTrackerConflict(conflictId: String) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             trackerLibrary.store.acceptRemoteConflict(conflictId)
             trackerLibrary.snapshot()
         }
     }
 
     fun retryPermanentTrackerFailure(changeId: String) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             trackerLibrary.retryPermanentFailure(changeId)
             trackerLibrary.snapshot()
         }
     }
 
     fun retryTrackerFailure(changeId: String) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             trackerLibrary.retryFailedChange(changeId)
             trackerLibrary.snapshot()
         }
@@ -540,7 +540,7 @@ class TrackingScreenModel(
     fun updateSearchQuery(query: String?) {
         _searchQuery.value = query
         searchDebounceJob?.cancel()
-        searchDebounceJob = screenModelScope.launch {
+        searchDebounceJob = viewModelScope.launch {
             delay(SEARCH_DEBOUNCE_MS)
             loadTracking(query.orEmpty())
         }
@@ -568,7 +568,7 @@ class TrackingScreenModel(
 
     fun loadAiringSchedule(day: AiringDay = AiringDay.WEEK, forceRefresh: Boolean = false): Job {
         airingJob?.cancel()
-        val job = screenModelScope.launch {
+        val job = viewModelScope.launch {
             refreshAiringSchedule(day, forceRefresh)
         }
         airingJob = job
@@ -628,7 +628,7 @@ class TrackingScreenModel(
 
     fun loadTracking(query: String = _searchQuery.value.orEmpty(), forceRefresh: Boolean = false): Job {
         currentJob?.cancel()
-        val job = screenModelScope.launch {
+        val job = viewModelScope.launch {
             refreshTracking(query, forceRefresh)
         }
         currentJob = job
@@ -850,7 +850,7 @@ class TrackingScreenModel(
      */
     fun forceRefreshAllTrackers() {
         refreshJob?.cancel()
-        refreshJob = screenModelScope.launch {
+        refreshJob = viewModelScope.launch {
             _isRefreshing.value = true
             try {
                 cacheStore.preloadAllTrackers(force = true)
@@ -877,7 +877,7 @@ class TrackingScreenModel(
      */
     fun loadDeepDetails(mediaId: Long, isAnime: Boolean, fallbackTitle: String? = null, sourceTracker: TrackerSource = _selectedTracker.value) {
         deepDetailsJob?.cancel()
-        deepDetailsJob = screenModelScope.launch {
+        deepDetailsJob = viewModelScope.launch {
             _deepDetailsState.value = DeepDetailsState.Loading
             try {
                 val resolvedAnilistId = if (sourceTracker == TrackerSource.ANILIST) {
@@ -944,7 +944,7 @@ class TrackingScreenModel(
     fun applyAdvancedFilter(filter: DailyALFilterState) {
         _advancedFilter.value = filter
         filterJob?.cancel()
-        filterJob = screenModelScope.launch {
+        filterJob = viewModelScope.launch {
             _isLoadingFilterResults.value = true
             try {
                 val cacheKey = filter.toCacheKey()
@@ -991,7 +991,7 @@ class TrackingScreenModel(
      */
     fun loadProfileStats() {
         profileJob?.cancel()
-        profileJob = screenModelScope.launch {
+        profileJob = viewModelScope.launch {
             val aniList = trackerManager.aniList
             if (!aniList.isLoggedIn) {
                 _profileState.value = ProfileState.NotLoggedIn
@@ -1017,7 +1017,7 @@ class TrackingScreenModel(
      * media entry on AniList, then refreshes the profile so counts stay in sync.
      */
     fun updateMediaProgress(mediaId: Long, progress: Int, status: String? = null, score: Int? = null) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             try {
                 trackerManager.aniList.api.updateMediaProgress(mediaId, progress, status, score)
                     .onSuccess { loadProfileStats() }
@@ -1045,7 +1045,7 @@ class TrackingScreenModel(
     fun loadUserList(status: String, isManga: Boolean = false, forceRefresh: Boolean = false) {
         val cacheKey = userListCacheKey(status, isManga)
         userListJob?.cancel()
-        userListJob = screenModelScope.launch {
+        userListJob = viewModelScope.launch {
             val aniList = trackerManager.aniList
             if (!forceRefresh) {
                 userListCache[cacheKey]?.let {
@@ -1107,7 +1107,7 @@ class TrackingScreenModel(
     fun loadAiringTrackedIds() {
         if (airingTrackedIdsLoaded) return
         airingTrackedIdsLoaded = true
-        screenModelScope.launch {
+        viewModelScope.launch {
             try {
                 _airingTrackedIds.value = getAnimeTracks.await()
                     .filter { it.trackerId == TrackerSource.ANILIST.id }
@@ -1154,7 +1154,7 @@ class TrackingScreenModel(
         } else {
             null
         }
-        screenModelScope.launch {
+        viewModelScope.launch {
             val mediaType = if (entry.isManga) "MANGA" else "ANIME"
             val localEntry = trackerLibrary.store.findEntry(
                 mediaType = mediaType,
@@ -1196,7 +1196,7 @@ class TrackingScreenModel(
     fun loadTrackedRail(forceRefresh: Boolean = false) {
         if (trackedRailLoaded && !forceRefresh) return
         trackedRailLoaded = true
-        screenModelScope.launch {
+        viewModelScope.launch {
             val aniList = trackerManager.aniList
             if (!aniList.isLoggedIn) {
                 _trackedRailState.value = TrackedRailState.Idle
@@ -1243,7 +1243,7 @@ class TrackingScreenModel(
     fun loadActivityFeed(forceRefresh: Boolean = false) {
         if (activityLoaded && !forceRefresh) return
         activityLoaded = true
-        screenModelScope.launch {
+        viewModelScope.launch {
             val aniList = trackerManager.aniList
             if (!aniList.isLoggedIn) {
                 _activityState.value = ActivityState.NotLoggedIn

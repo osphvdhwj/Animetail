@@ -104,6 +104,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Fixed
+- Tracker screen model now uses the AndroidX ViewModel coroutine scope and current AniList user score-format field; restored missing tracker ID constants and AniList Discover DTO definitions needed by the existing feature.
+
 ### Added
 - Added SQL-backed History pagination for Anime and Manga chronological views. The list loads 200 entries per page as the user scrolls; inline search is applied in the database query so matches beyond the first page can be found.
 - Added opt-in 30/60/90-day History auto-cleanup for Anime and Manga. Enabling requires an explicit confirmation; cleanup runs when the corresponding History screen opens and only removes history rows older than the selected retention window.

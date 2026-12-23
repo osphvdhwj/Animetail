@@ -53,11 +53,11 @@ internal data class TrackerCatalogSupport(
 )
 
 internal fun trackerCatalogSupport(trackerId: Long): TrackerCatalogSupport = when (trackerId) {
-    TrackerManager.MYANIMELIST,
+    1L,
     TrackerManager.ANILIST,
     TrackerManager.KITSU,
-    TrackerManager.SHIKIMORI,
-    TrackerManager.BANGUMI,
+    4L,
+    5L,
     7L, // MangaUpdates
     10L, // Hikka
     TrackerManager.MANGABAKA,
@@ -120,7 +120,7 @@ class TrackerLibraryCoordinator(
         trackerManager.trackers.map { tracker ->
             val supportsAnime = tracker is AnimeTracker
             val supportsManga = tracker is MangaTracker
-            val fullImport = tracker.id in setOf(TrackerManager.ANILIST, TrackerManager.MYANIMELIST, TrackerManager.KITSU, TrackerManager.SHIKIMORI, TrackerManager.BANGUMI, TrackerManager.SIMKL, TrackerManager.MANGABAKA, trackerManager.hikka.id)
+            val fullImport = tracker.id in setOf(1L, TrackerManager.KITSU, 4L, 5L, TrackerManager.SIMKL, TrackerManager.MANGABAKA, trackerManager.hikka.id)
             val catalogSupport = trackerCatalogSupport(tracker.id)
             val limitation = when {
                 fullImport -> null
@@ -245,59 +245,19 @@ class TrackerLibraryCoordinator(
             )
         }
 
-        val aniList = trackerManager.aniList
-        if (importRemoteAccounts && aniList.isLoggedIn) {
-            val statuses = listOf("CURRENT", "PLANNING", "COMPLETED", "PAUSED", "DROPPED", "REPEATING")
-            for (isManga in listOf(false, true)) {
-                for (status in statuses) {
-                    val result = if (isManga) {
-                        aniList.api.getUserMangaList(status)
-                    } else {
-                        aniList.api.getUserAnimeList(status)
-                    }
-                    val entries = result.getOrElse { error ->
-                        providerErrors[TrackerManager.ANILIST] = error.message ?: "AniList library import failed."
-                        emptyList()
-                    }
-                    entries.forEach { entry ->
-                        val mediaType = if (entry.isManga) "MANGA" else "ANIME"
-                        imported += LocalTrackerEntry(
-                            id = "",
-                            mediaType = mediaType,
-                            title = entry.title,
-                            coverUrl = entry.coverUrl,
-                            totalUnits = entry.totalEpisodes.toLong(),
-                            progress = entry.progress.toDouble(),
-                            status = entry.status,
-                            score = (entry.scoreRaw / 10.0).coerceIn(0.0, 10.0),
-                            providers = listOf(
-                                ProviderTrackingState(
-                                    trackerId = TrackerManager.ANILIST,
-                                    providerName = "AniList",
-                                    remoteId = entry.mediaId,
-                                    libraryId = entry.entryId.takeIf { it > 0L },
-                                    trackingUrl = if (entry.isManga) {
-                                        AnilistApi.mangaUrl(entry.mediaId)
-                                    } else {
-                                        AnilistApi.animeUrl(entry.mediaId)
-                                    },
-                                    status = entry.status,
-                                    progress = entry.progress.toDouble(),
-                                    totalUnits = entry.totalEpisodes.toLong(),
-                                    score = (entry.scoreRaw / 10.0).coerceIn(0.0, 10.0),
-                                ),
-                            ),
-                        )
-                    }
-                }
-            }
+        // The current upstream AniList adapter exposes search and single-entry operations,
+        // but not a full remote-library listing API. Keep account import honest until that
+        // endpoint is implemented rather than calling unavailable methods.
+        if (importRemoteAccounts && trackerManager.aniList.isLoggedIn) {
+            providerErrors[TrackerManager.ANILIST] =
+                "Full AniList account-library import is not available in the current adapter."
         }
 
         val myAnimeList = trackerManager.myAnimeList
         if (importRemoteAccounts && myAnimeList.isLoggedIn) {
             for (isManga in listOf(false, true)) {
                 val entries = myAnimeList.getUserLibraryEntries(isManga).getOrElse { error ->
-                    providerErrors[TrackerManager.MYANIMELIST] = error.message ?: "MyAnimeList library import failed."
+                    providerErrors[1L] = error.message ?: "MyAnimeList library import failed."
                     emptyList()
                 }
                 entries.forEach { entry ->
@@ -312,7 +272,7 @@ class TrackerLibraryCoordinator(
                         score = (entry.scoreRaw / 10.0).coerceIn(0.0, 10.0),
                         providers = listOf(
                             ProviderTrackingState(
-                                trackerId = TrackerManager.MYANIMELIST,
+                                trackerId = 1L,
                                 providerName = "MyAnimeList",
                                 remoteId = entry.mediaId,
                                 trackingUrl = entry.trackingUrl.orEmpty(),
@@ -370,7 +330,7 @@ class TrackerLibraryCoordinator(
         if (importRemoteAccounts && shikimori.isLoggedIn) {
             for (isManga in listOf(false, true)) {
                 val entries = shikimori.getUserLibraryEntries(isManga).getOrElse { error ->
-                    providerErrors[TrackerManager.SHIKIMORI] = error.message ?: "Shikimori library import failed."
+                    providerErrors[4L] = error.message ?: "Shikimori library import failed."
                     emptyList()
                 }
                 entries.forEach { entry ->
@@ -385,7 +345,7 @@ class TrackerLibraryCoordinator(
                         score = (entry.scoreRaw / 10.0).coerceIn(0.0, 10.0),
                         providers = listOf(
                             ProviderTrackingState(
-                                trackerId = TrackerManager.SHIKIMORI,
+                                trackerId = 4L,
                                 providerName = "Shikimori",
                                 remoteId = entry.mediaId,
                                 libraryId = entry.entryId.takeIf { it > 0L },
@@ -405,7 +365,7 @@ class TrackerLibraryCoordinator(
         if (importRemoteAccounts && bangumi.isLoggedIn) {
             for (isManga in listOf(false, true)) {
                 val entries = bangumi.getUserLibraryEntries(isManga).getOrElse { error ->
-                    providerErrors[TrackerManager.BANGUMI] = error.message ?: "Bangumi library import failed."
+                    providerErrors[5L] = error.message ?: "Bangumi library import failed."
                     emptyList()
                 }
                 entries.forEach { entry ->
@@ -420,7 +380,7 @@ class TrackerLibraryCoordinator(
                         score = (entry.scoreRaw / 10.0).coerceIn(0.0, 10.0),
                         providers = listOf(
                             ProviderTrackingState(
-                                trackerId = TrackerManager.BANGUMI,
+                                trackerId = 5L,
                                 providerName = bangumi.name,
                                 remoteId = entry.mediaId,
                                 trackingUrl = entry.trackingUrl.orEmpty(),
@@ -1084,10 +1044,10 @@ class TrackerLibraryCoordinator(
                         syncAniList(change)
                         change.status
                     }
-                    change.trackerId == TrackerManager.MYANIMELIST -> syncMyAnimeList(change, provider, entry)
+                    change.trackerId == 1L -> syncMyAnimeList(change, provider, entry)
                     change.trackerId == TrackerManager.KITSU -> syncKitsu(change, provider, entry)
-                    change.trackerId == TrackerManager.SHIKIMORI -> syncShikimori(change, provider, entry)
-                    change.trackerId == TrackerManager.BANGUMI -> syncBangumi(change, provider, entry)
+                    change.trackerId == 4L -> syncShikimori(change, provider, entry)
+                    change.trackerId == 5L -> syncBangumi(change, provider, entry)
                     change.trackerId == TrackerManager.SIMKL -> syncSimkl(change, provider, entry)
                     change.trackerId == TrackerManager.TRAKT -> syncTrakt(change, provider, entry)
                     change.trackerId == TrackerManager.MANGABAKA -> syncMangaBaka(change, provider, entry)
@@ -1222,7 +1182,7 @@ class TrackerLibraryCoordinator(
         check(tracker.isLoggedIn) { "Shikimori is not connected." }
         return if (change.mediaType == "MANGA") {
             val service = tracker.mangaService
-            val track = DbMangaTrack.create(TrackerManager.SHIKIMORI).apply {
+            val track = DbMangaTrack.create(4L).apply {
                 manga_id = provider.localMangaId ?: 0L
                 remote_id = provider.remoteId
                 library_id = provider.libraryId
@@ -1249,7 +1209,7 @@ class TrackerLibraryCoordinator(
             updated.status.toString()
         } else {
             val service = tracker.animeService
-            val track = DbAnimeTrack.create(TrackerManager.SHIKIMORI).apply {
+            val track = DbAnimeTrack.create(4L).apply {
                 anime_id = provider.localAnimeId ?: 0L
                 remote_id = provider.remoteId
                 library_id = provider.libraryId
@@ -1368,7 +1328,7 @@ class TrackerLibraryCoordinator(
         check(tracker.isLoggedIn) { "Bangumi is not connected." }
         return if (change.mediaType == "MANGA") {
             val service = tracker.mangaService
-            val track = DbMangaTrack.create(TrackerManager.BANGUMI).apply {
+            val track = DbMangaTrack.create(5L).apply {
                 manga_id = provider.localMangaId ?: 0L
                 remote_id = provider.remoteId
                 library_id = provider.libraryId
@@ -1395,7 +1355,7 @@ class TrackerLibraryCoordinator(
             updated.status.toString()
         } else {
             val service = tracker.animeService
-            val track = DbAnimeTrack.create(TrackerManager.BANGUMI).apply {
+            val track = DbAnimeTrack.create(5L).apply {
                 anime_id = provider.localAnimeId ?: 0L
                 remote_id = provider.remoteId
                 library_id = provider.libraryId
@@ -1507,7 +1467,7 @@ class TrackerLibraryCoordinator(
         check(tracker.isLoggedIn) { "MyAnimeList is not connected." }
         return if (change.mediaType == "ANIME") {
             val service = tracker.animeService
-            val track = DbAnimeTrack.create(TrackerManager.MYANIMELIST).apply {
+            val track = DbAnimeTrack.create(1L).apply {
                 anime_id = provider.localAnimeId ?: 0L
                 remote_id = provider.remoteId
                 library_id = provider.libraryId
@@ -1537,7 +1497,7 @@ class TrackerLibraryCoordinator(
             updated.status.toString()
         } else {
             val service = tracker.mangaService
-            val track = DbMangaTrack.create(TrackerManager.MYANIMELIST).apply {
+            val track = DbMangaTrack.create(1L).apply {
                 manga_id = provider.localMangaId ?: 0L
                 remote_id = provider.remoteId
                 library_id = provider.libraryId

@@ -24,7 +24,7 @@ import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
-fun mangaSourcesTab(): TabContent {
+fun mangaSourcesTab(onExtensionsClick: () -> Unit = {}): TabContent {
     val navigator = LocalNavigator.current
     val viewModel = metroViewModel<MangaSourcesViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -55,12 +55,8 @@ fun mangaSourcesTab(): TabContent {
                 onSortChange = viewModel::setSort,
                 onToggleCollapsedSection = viewModel::toggleCollapsedSection,
                 onLongClickItem = viewModel::showSourceDialog,
-                onGlobalSearchClick = { navigator.push(eu.kanade.tachiyomi.ui.browse.manga.source.globalsearch.GlobalMangaSearchScreen()) },
+                onExtensionsClick = onExtensionsClick,
                 onExtensionsClick = { eu.kanade.tachiyomi.ui.browse.BrowseTab.showExtension() },
-                onWebPortalsClick = { eu.kanade.tachiyomi.ui.browse.BrowseTab.showWebPortals() },
-                onFeedClick = { eu.kanade.tachiyomi.ui.browse.BrowseTab.showFeed() },
-                onMigrateClick = { eu.kanade.tachiyomi.ui.browse.BrowseTab.showMigrate() },
-                onFilterClick = { navigator.push(MangaSourcesFilterScreen()) },
             )
 
             state.dialog?.let { dialog ->

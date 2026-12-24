@@ -43,7 +43,7 @@ fun LibraryToolbar(
     onClickSelectAll: () -> Unit,
     onClickInvertSelection: () -> Unit,
     onClickFilter: () -> Unit,
-    categoryName: String?,
+    categoryName: String? = null,
     onClickRefresh: () -> Unit,
     onClickGlobalUpdate: () -> Unit,
     onClickCheckEveryEntry: (() -> Unit)?,

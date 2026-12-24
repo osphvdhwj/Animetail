@@ -35,49 +35,6 @@ class SyncYomiSyncService(
     private class SyncYomiException(message: String?) : Exception(message)
 
     /**
-     * Identify the device and app in SyncYomi's device list on both download and upload requests.
-     * The device name can contain emoji or non-ASCII characters, so use OkHttp's unsafe header API.
-     */
-    private fun syncHeaders(apiKey: String): Headers.Builder = Headers.Builder()
-        .add("X-API-Token", apiKey)
-        .add("X-Device-ID", syncPreferences.uniqueDeviceID())
-        .addUnsafeNonAscii("X-Device-Name", deviceName())
-        .add("X-App-Name", APP_NAME)
-        .add("X-App-Version", BuildConfig.VERSION_NAME)
-
-    private fun deviceName(): String {
-        val userName = Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)
-        return userName?.takeIf { it.isNotBlank() } ?: "${Build.MANUFACTURER} ${Build.MODEL}"
-    }
-
-    @Suppress("TooGenericExceptionCaught")
-    override suspend fun doSync(syncData: SyncData): Backup? {
-        try {
-            val (remoteData, etag) = pullSyncData()
-
-            val finalSyncData = if (remoteData != null) {
-                assert(etag.isNotEmpty()) { "ETag should never be empty if remote data is not null" }
-                logcat(LogPriority.DEBUG, "SyncService") {
-                    "Try update remote data with ETag($etag)"
-                }
-                mergeSyncData(syncData, remoteData)
-            } else {
-                // init or overwrite remote data
-                logcat(LogPriority.DEBUG) {
-                    "Try overwrite remote data with ETag($etag)"
-                }
-                syncData
-            }
-            pushSyncData(finalSyncData, etag)
-            return finalSyncData.backup
-        } catch (e: Exception) {
-            logcat(LogPriority.ERROR) { "Error syncing: ${e.message}" }
-            notifier.showSyncError(e.message)
-            return null
-        }
-    }
-
-    /**
      * Headers every SyncYomi request carries. Besides the API key, they identify this device so the
      * server's web UI can tell which device and app each sync came from.
      */

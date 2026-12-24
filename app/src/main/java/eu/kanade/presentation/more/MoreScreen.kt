@@ -89,6 +89,8 @@ fun MoreScreen(
     onClickCategories: () -> Unit,
     onClickStats: () -> Unit,
     onClickPlayLocalVideo: () -> Unit = {},
+    onClickLibraryUpdateErrors: () -> Unit = {},
+    onClickNetworkStream: () -> Unit = {},
     onClickStorage: () -> Unit,
     onClickDataAndStorage: () -> Unit,
     @Suppress("UNUSED_PARAMETER")
@@ -211,6 +213,11 @@ fun MoreScreen(
                     icon = Icons.Outlined.GetApp,
                     onPreferenceClick = onClickDownloadQueue,
                 )
+                TextPreferenceWidget(
+                    title = "Library update errors",
+                    icon = Icons.Outlined.Info,
+                    onPreferenceClick = onClickLibraryUpdateErrors,
+                )
             }
 
             item(key = "categories") {
@@ -242,6 +249,12 @@ fun MoreScreen(
                     title = stringResource(TLMR.strings.local_video_title),
                     icon = Icons.Outlined.VideoLibrary,
                     onPreferenceClick = onClickPlayLocalVideo,
+                )
+                TextPreferenceWidget(
+                    title = stringResource(TLMR.strings.network_stream),
+                    subtitle = stringResource(TLMR.strings.network_stream_summary),
+                    icon = Icons.Outlined.VideoLibrary,
+                    onPreferenceClick = onClickNetworkStream,
                 )
             }
 

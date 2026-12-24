@@ -23,3 +23,7 @@ fun List<EpisodeList.Item>.getNextUnseen(anime: Anime): Episode? =
         )
         episodes.getOrNull(index)?.episode
     }
+
+/** Returns unseen episodes in the filtered anime watch order. */
+fun List<Episode>.getUnseenInWatchOrder(anime: Anime, downloadManager: AnimeDownloadManager): List<Episode> =
+    applyFilters(anime, downloadManager).filterNot { it.seen }.toList()

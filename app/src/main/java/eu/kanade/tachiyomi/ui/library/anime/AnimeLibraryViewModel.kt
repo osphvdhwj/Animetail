@@ -621,14 +621,14 @@ class AnimeLibraryViewModel(
 
     suspend fun getNextUnseenEpisode(anime: Anime): Episode? {
         return getEpisodesByAnimeId.await(anime.id)
-            .getNextUnseen(anime, preferences.downloadedOnly.get(), downloadManager)
+            .getNextUnseen(anime, downloadManager)
     }
 
     /** Every episode left to watch of each selected anime, anime in selection order. */
     suspend fun unseenEpisodesOfSelection(): List<Pair<Anime, Episode>> =
         state.value.selection.flatMap { item ->
             getEpisodesByAnimeId.await(item.anime.id)
-                .getUnseenInWatchOrder(item.anime, preferences.downloadedOnly.get(), downloadManager)
+                .getUnseenInWatchOrder(item.anime, downloadManager)
                 .map { item.anime to it }
         }
 

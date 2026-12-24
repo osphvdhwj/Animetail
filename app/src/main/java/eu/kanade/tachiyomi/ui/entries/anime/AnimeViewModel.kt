@@ -1044,7 +1044,7 @@ class AnimeViewModel(
 
     suspend fun getNextUnseenEpisode(anime: Anime): Episode? {
         return getEpisodesByAnimeId.await(anime.id)
-            .getNextUnseen(anime, basePreferences.downloadedOnly.get(), downloadManager)
+            .getNextUnseen(anime, downloadManager)
     }
 
     /**
@@ -1052,7 +1052,7 @@ class AnimeViewModel(
      */
     fun getNextUnseenEpisode(): Episode? {
         val successState = successState ?: return null
-        return successState.episodes.getNextUnseen(successState.anime, successState.downloadedOnly)
+        return successState.episodes.getNextUnseen(successState.anime)
     }
 
     private fun getUnseenEpisodes(): List<Episode> {

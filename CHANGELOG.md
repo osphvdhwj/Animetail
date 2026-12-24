@@ -1,4 +1,5 @@
 ## Unreleased
+- Library: align next-unread/next-unseen selection with the current download-manager filter contract, restore ordered unseen-episode selection, and clear secret-library selection/dialog state when relocking.
 - Build: reconcile Settings and Browse navigation with the current Navigation3 routes; repair duplicate SyncYomi helpers, library category state, and anime/manga download-cache declarations; align extension search with the current loaded/not-loaded extension models.
 - Tracker: fix duplicate TrackerManager provider declarations and initialize the Comick provider.
 - Support: remove Discord-only community links; keep the app free of Discord integrations.

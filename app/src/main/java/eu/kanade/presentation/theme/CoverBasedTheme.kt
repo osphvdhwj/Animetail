@@ -54,7 +54,6 @@ private fun CoverBasedThemeImpl(
         return
     }
 
-    val context = LocalContext.current
     val baseColorScheme = MaterialTheme.colorScheme
     val isDark = isSystemInDarkTheme()
     val isAmoled = uiPreferences.themeDarkAmoled.get()

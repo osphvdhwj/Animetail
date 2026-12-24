@@ -211,7 +211,7 @@ class MangaLibraryViewModel(
         // A selection or a dialog about it would stay open over the locked library, showing secret entries
         SecretCategoryLock.unlocked
             .filter { !it }
-            .onEach { state.update { it.withoutSelection() } }
+            .onEach { state.update { it.copy(selection = persistentListOf(), dialog = null) } }
             .launchIn(viewModelScope)
 
         combine(
@@ -718,7 +718,7 @@ class MangaLibraryViewModel(
 
     suspend fun getNextUnreadChapter(manga: Manga): Chapter? {
         return getChaptersByMangaId.await(manga.id, applyScanlatorFilter = true)
-            .getNextUnread(manga, preferences.downloadedOnly.get(), downloadManager)
+            .getNextUnread(manga, downloadManager)
     }
 
     /**

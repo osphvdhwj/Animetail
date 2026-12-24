@@ -1,5 +1,7 @@
 ﻿package eu.kanade.tachiyomi.ui.updates.anime
 
+import eu.kanade.tachiyomi.ui.home.ShowBottomNavEvent
+import eu.kanade.tachiyomi.ui.entries.anime.cast.rememberAnimeCastController
 import android.content.Context
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
@@ -23,8 +25,6 @@ import eu.kanade.presentation.components.TabContent
 import eu.kanade.presentation.updates.UpdatesDeleteConfirmationDialog
 import eu.kanade.presentation.updates.UpdatesFilterDialog
 import eu.kanade.presentation.updates.anime.AnimeUpdateScreen
-import eu.kanade.tachiyomi.ui.entries.anime.AnimeScreen
-import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import eu.kanade.tachiyomi.ui.updates.UpdatesSettingsViewModel
@@ -87,7 +87,7 @@ fun animeUpdatesTab(
                 snackbarHostState = viewModel.snackbarHostState,
                 lastUpdated = viewModel.lastUpdated,
                 contentPadding = contentPadding,
-                onClickCover = { item -> navigator.push(AnimeScreen(item.update.animeId)) },
+                onClickCover = { item -> navigator.push(AnimeRoute(item.update.animeId)) },
                 onSelectAll = viewModel::toggleAllSelection,
                 onInvertSelection = viewModel::invertSelection,
                 onUpdateLibrary = viewModel::updateLibrary,

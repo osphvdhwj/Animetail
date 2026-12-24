@@ -1,4 +1,5 @@
 ## Unreleased
+- Migrate Anime/Manga history navigation and bottom-bar visibility events to Navigation3; restore cast-controller wiring and the Anime updates cast action callback.
 - Repair Kitsu date conversion and rating display, restore missing player/cast and extension imports, preserve anime audio-language/auto-download backup fields, fix Bangumi OAuth persistence, and restore season-aware anime backup recovery.
 - Library UI: preserve conditional sync actions in the overflow menu, fix callback nullability, and reconcile source-tab/extension search IDs with their current APIs.
 - Profile/settings: correct the profile ViewModel constructor, evaluate tablet layout during composition, and restore the settings search icon import.

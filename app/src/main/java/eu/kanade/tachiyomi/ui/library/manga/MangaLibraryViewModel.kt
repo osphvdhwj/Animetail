@@ -142,7 +142,7 @@ class MangaLibraryViewModel(
 
     private val categoryReorderMutex = Mutex()
 
-    var activeCategoryIndex: Int by libraryPreferences.lastUsedCategory.asState(
+    private var savedCategoryIndex: Int by libraryPreferences.lastUsedCategory.asState(
         viewModelScope,
     )
 

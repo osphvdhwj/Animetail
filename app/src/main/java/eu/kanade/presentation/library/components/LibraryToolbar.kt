@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.library.components
 
+import mihon.icons.materialsymbols.MaterialSymbols
+
 import androidx.compose.foundation.layout.padding
 
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -47,7 +49,6 @@ fun LibraryToolbar(
     onClickCheckEveryEntry: (() -> Unit)?,
     onClickOpenRandomEntry: () -> Unit,
     onClickSyncNow: () -> Unit,
-    categoryName: String? = null,
     searchQuery: String?,
     onSearchQueryChange: (String?) -> Unit,
     scrollBehavior: TopAppBarScrollBehavior?,
@@ -74,7 +75,6 @@ fun LibraryToolbar(
         onClickCheckEveryEntry = onClickCheckEveryEntry,
         onClickOpenRandomEntry = onClickOpenRandomEntry,
         onClickSyncNow = onClickSyncNow,
-        categoryName = categoryName,
         scrollBehavior = scrollBehavior,
         navigateUp = navigateUp,
         mediaSwitcher = mediaSwitcher,
@@ -95,14 +95,12 @@ private fun LibraryRegularToolbar(
     onClickCheckEveryEntry: (() -> Unit)?,
     onClickOpenRandomEntry: () -> Unit,
     onClickSyncNow: () -> Unit,
-    categoryName: String?,
     scrollBehavior: TopAppBarScrollBehavior?,
     navigateUp: (() -> Unit)?,
     mediaSwitcher: (@Composable () -> Unit)? = null,
     isUngrouped: Boolean = false,
 ) {
     val pillAlpha = if (isSystemInDarkTheme()) 0.12f else 0.08f
-    val currentOnSecretUnlock by rememberUpdatedState(onSecretUnlock)
     SearchToolbar(
         modifier = if (isUngrouped) Modifier.padding(horizontal = 16.dp) else Modifier,
         titleContent = {

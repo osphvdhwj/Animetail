@@ -1,10 +1,7 @@
-﻿package eu.kanade.presentation.more.settings.screen
+package eu.kanade.presentation.more.settings.screen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -17,18 +14,12 @@ import androidx.compose.material.icons.outlined.GetApp
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.VideoSettings
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -43,25 +34,15 @@ import androidx.navigation3.runtime.NavKey
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.more.settings.screen.about.AboutScreen
+import eu.kanade.presentation.more.settings.screen.about.getVersionName
+import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsMainScreen
+import eu.kanade.presentation.more.settings.screen.player.openPlayerSettings
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import kotlinx.serialization.Serializable
 import mihon.core.navigation.AboutRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.Navigator
 import mihon.core.navigation.SettingsSearchRoute
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.ChromeReaderMode
-import mihon.icons.materialsymbols.rounded.Code
-import mihon.icons.materialsymbols.rounded.CollectionsBookmark
-import mihon.icons.materialsymbols.rounded.Download
-import mihon.icons.materialsymbols.rounded.Explore
-import mihon.icons.materialsymbols.rounded.Info
-import mihon.icons.materialsymbols.rounded.Palette
-import mihon.icons.materialsymbols.rounded.Search
-import mihon.icons.materialsymbols.rounded.Security
-import mihon.icons.materialsymbols.rounded.Storage
-import mihon.icons.materialsymbols.rounded.Sync
 import mihon.presentation.core.util.isTabletUi
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
@@ -93,10 +74,30 @@ data object SettingsMainScreen : NavKey {
         val navigator = LocalNavigator.current
         val twoPane = isTabletUi()
         val containerColor = if (twoPane) getPalerSurface() else MaterialTheme.colorScheme.surface
-        val topBarState = rememberTopAppBarState()
+        val topBarState = androidx.compose.material3.rememberTopAppBarState()
+        val state = rememberLazyListState()
+        val flattenedItems = remember { groups.flatMap { it.items } }
+        val activeRoute = if (twoPane) {
+            navigator.routes.takeLastWhile { it != SettingsMainScreen }.firstOrNull()
+        } else {
+            null
+        }
+        val selectedGroupIndex = if (twoPane && activeRoute != null) {
+            groups.indexOfFirst { group -> group.items.any { it.screen == activeRoute } }
+                .takeIf { it >= 0 }
+        } else {
+            null
+        }
+
+        LaunchedEffect(selectedGroupIndex) {
+            selectedGroupIndex?.let {
+                state.animateScrollToItem(it)
+                if (it > 0) topBarState.contentOffset = topBarState.heightOffsetLimit
+            }
+        }
 
         Scaffold(
-            topBarScrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(topBarState),
+            topBarScrollBehavior = androidx.compose.material3.TopAppBarDefaults.pinnedScrollBehavior(topBarState),
             topBar = { scrollBehavior ->
                 AppBar(
                     title = stringResource(MR.strings.label_settings),
@@ -105,8 +106,13 @@ data object SettingsMainScreen : NavKey {
                         navigator.pop()
                     },
                     actions = {
-                        IconButton(onClick = { navigator.navigate(SettingsSearchScreen(), twoPane) }) {
-                            Icon(Icons.Outlined.Search, contentDescription = stringResource(MR.strings.action_search))
+                        androidx.compose.material3.IconButton(
+                            onClick = { navigator.navigate(SettingsSearchRoute(), twoPane) },
+                        ) {
+                            androidx.compose.material3.Icon(
+                                androidx.compose.material.icons.Icons.Outlined.Search,
+                                contentDescription = stringResource(MR.strings.action_search),
+                            )
                         }
                     },
                     scrollBehavior = scrollBehavior,
@@ -114,24 +120,6 @@ data object SettingsMainScreen : NavKey {
             },
             containerColor = containerColor,
             content = { contentPadding ->
-                val state = rememberLazyListState()
-                val activeClass = if (twoPane) navigator.items.firstOrNull()?.let { it::class } else null
-                val selectedGroupIndex = if (twoPane && activeClass != null) {
-                    groups.indexOfFirst { group -> group.items.any { it.screen::class == activeClass } }
-                        .coerceAtLeast(0)
-                        .also {
-                            LaunchedEffect(Unit) {
-                                state.animateScrollToItem(it)
-                                if (it > 0) {
-                                    topBarState.contentOffset = topBarState.heightOffsetLimit
-                                }
-                            }
-                        }
-                } else {
-                    null
-                }
-
-                val flattenedItems = remember { groups.flatMap { it.items } }
                 LazyColumn(
                     state = state,
                     contentPadding = contentPadding,
@@ -141,7 +129,7 @@ data object SettingsMainScreen : NavKey {
                             key = "settings_item_${item.titleRes.resourceId}",
                             contentType = "settings_item",
                         ) {
-                            val selected = twoPane && item.screen::class == activeClass
+                            val selected = twoPane && item.screen == activeRoute
                             val modifier = if (twoPane && selected) {
                                 Modifier
                                     .padding(horizontal = DS.Spacing.sm)
@@ -198,94 +186,40 @@ data object SettingsMainScreen : NavKey {
         SectionGroup(
             title = "General & Library",
             items = listOf(
-                Item(
-                    titleRes = MR.strings.pref_category_appearance,
-                    subtitleRes = MR.strings.pref_appearance_summary,
-                    icon = Icons.Outlined.Palette,
-                    screen = SettingsAppearanceScreen,
-                ),
-                Item(
-                    titleRes = MR.strings.pref_category_library,
-                    subtitleRes = AYMR.strings.pref_library_summary,
-                    icon = Icons.Outlined.CollectionsBookmark,
-                    screen = SettingsLibraryScreen,
-                ),
-                Item(
-                    titleRes = MR.strings.pref_category_downloads,
-                    subtitleRes = MR.strings.pref_downloads_summary,
-                    icon = Icons.Outlined.GetApp,
-                    screen = SettingsDownloadScreen,
-                ),
-                Item(
-                    titleRes = MR.strings.browse,
-                    subtitleRes = MR.strings.pref_browse_summary,
-                    icon = Icons.Outlined.Public,
-                    screen = SettingsBrowseScreen,
-                ),
+                Item(MR.strings.pref_category_appearance, MR.strings.pref_appearance_summary, icon = Icons.Outlined.Palette, screen = SettingsAppearanceScreen),
+                Item(MR.strings.pref_category_library, AYMR.strings.pref_library_summary, icon = Icons.Outlined.CollectionsBookmark, screen = SettingsLibraryScreen),
+                Item(MR.strings.pref_category_downloads, MR.strings.pref_downloads_summary, icon = Icons.Outlined.GetApp, screen = SettingsDownloadScreen),
+                Item(MR.strings.browse, MR.strings.pref_browse_summary, icon = Icons.Outlined.Public, screen = SettingsBrowseScreen),
             ),
         ),
         SectionGroup(
             title = "Playback & Reading",
             items = listOf(
-                Item(
-                    titleRes = AYMR.strings.label_player,
-                    subtitleRes = AYMR.strings.pref_player_settings_summary,
-                    icon = Icons.Outlined.VideoSettings,
-                    screen = PlayerSettingsScreen(mainSettings = true),
-                ),
-                Item(
-                    titleRes = MR.strings.pref_category_reader,
-                    subtitleRes = MR.strings.pref_reader_summary,
-                    icon = Icons.AutoMirrored.Outlined.ChromeReaderMode,
-                    screen = SettingsReaderScreen,
-                ),
+                Item(AYMR.strings.label_player, AYMR.strings.pref_player_settings_summary, icon = Icons.Outlined.VideoSettings, screen = PlayerSettingsMainScreen(mainSettings = true)),
+                Item(MR.strings.pref_category_reader, MR.strings.pref_reader_summary, icon = Icons.AutoMirrored.Outlined.ChromeReaderMode, screen = SettingsReaderScreen),
             ),
         ),
         SectionGroup(
             title = "Tracking & Services",
             items = listOf(
-                Item(
-                    titleRes = MR.strings.pref_category_tracking,
-                    subtitleRes = MR.strings.pref_tracking_summary,
-                    icon = Icons.Outlined.Sync,
-                    screen = SettingsTrackingScreen,
-                ),
-                Item(
-                    titleRes = TLMR.strings.pref_category_discover,
-                    subtitleRes = TLMR.strings.pref_discover_summary,
-                    icon = Icons.Outlined.Explore,
-                    screen = SettingsDiscoverScreen,
-                ),
+                Item(MR.strings.pref_category_tracking, MR.strings.pref_tracking_summary, icon = Icons.Outlined.Sync, screen = SettingsTrackingScreen),
+                Item(TLMR.strings.pref_category_discover, TLMR.strings.pref_discover_summary, icon = Icons.Outlined.Explore, screen = SettingsDiscoverScreen),
             ),
         ),
         SectionGroup(
             title = "System & Info",
             items = listOf(
-                Item(
-                    titleRes = MR.strings.label_data_storage,
-                    subtitleRes = MR.strings.pref_backup_summary,
-                    icon = Icons.Outlined.Storage,
-                    screen = SettingsDataScreen,
-                ),
-                Item(
-                    titleRes = MR.strings.pref_category_security,
-                    subtitleRes = MR.strings.pref_security_summary,
-                    icon = Icons.Outlined.Security,
-                    screen = SettingsSecurityScreen,
-                ),
-                Item(
-                    titleRes = MR.strings.pref_category_advanced,
-                    subtitleRes = MR.strings.pref_advanced_summary,
-                    icon = Icons.Outlined.Code,
-                    screen = SettingsAdvancedScreen,
-                ),
+                Item(MR.strings.label_data_storage, MR.strings.pref_backup_summary, icon = Icons.Outlined.Storage, screen = SettingsDataScreen),
+                Item(MR.strings.pref_category_security, MR.strings.pref_security_summary, icon = Icons.Outlined.Security, screen = SettingsSecurityScreen),
+                Item(MR.strings.pref_category_advanced, MR.strings.pref_advanced_summary, icon = Icons.Outlined.Code, screen = SettingsAdvancedScreen),
                 Item(
                     titleRes = MR.strings.pref_category_about,
                     formatSubtitle = {
-                        "${stringResource(MR.strings.app_name)} ${AboutScreen.getVersionName(withBuildDate = false)}"
+                        val context = androidx.compose.ui.platform.LocalContext.current
+                        "${stringResource(MR.strings.app_name)} ${getVersionName(context = context, withBuildDate = false)}"
                     },
                     icon = Icons.Outlined.Info,
-                    screen = AboutScreen,
+                    screen = AboutRoute,
                 ),
             ),
         ),

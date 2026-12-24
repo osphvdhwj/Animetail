@@ -43,21 +43,21 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import cafe.adriel.voyager.core.model.rememberScreenModel
-import cafe.adriel.voyager.core.screen.Screen
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import coil3.compose.AsyncImage
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
+import eu.kanade.presentation.more.settings.screen.openSettings
+import mihon.core.navigation.LocalNavigator
+import mihon.presentation.core.util.isTabletUi
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.screens.LoadingScreen
 
 @Composable
-fun Screen.profileStatsTab(): TabContent {
-    val navigator = LocalNavigator.currentOrThrow
-    val screenModel = rememberScreenModel { ProfileScreenModel() }
+fun profileStatsTab(): TabContent {
+    val navigator = LocalNavigator.current
+    val screenModel = metroViewModel<ProfileScreenModel>()
     val state by screenModel.state.collectAsState()
     val uriHandler = LocalUriHandler.current
 
@@ -101,7 +101,7 @@ fun Screen.profileStatsTab(): TabContent {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(modifier = Modifier.height(24.dp))
-                            Button(onClick = { navigator.push(SettingsTrackingScreen) }) {
+                            Button(onClick = { navigator.openSettings(SettingsTrackingScreen, twoPane = isTabletUi()) }) {
                                 Text(text = "Go to Tracking Settings")
                             }
                         }

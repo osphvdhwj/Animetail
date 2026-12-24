@@ -133,7 +133,7 @@ open class FeedScreenModel(
 
     fun init() {
         pushed = false
-        screenModelScope.launchIO {
+        viewModelScope.launchIO {
             val newItems = state.value.items?.map {
                 it.copy(results = null, mangaResults = null)
             } ?: return@launchIO
@@ -147,7 +147,7 @@ open class FeedScreenModel(
     }
 
     fun openAddDialog(isAnime: Boolean? = null) {
-        screenModelScope.launchIO {
+        viewModelScope.launchIO {
             if (hasTooManyFeeds()) {
                 _events.send(Event.TooManyFeeds)
                 return@launchIO
@@ -161,7 +161,7 @@ open class FeedScreenModel(
     }
 
     fun openAddSearchDialog(option: FeedSourceOption) {
-        screenModelScope.launchIO {
+        viewModelScope.launchIO {
             val savedSearches = when (option) {
                 is FeedSourceOption.Anime -> getSourceSavedSearches(option.id)
                 is FeedSourceOption.Manga -> emptyList<SavedSearch>().toImmutableList()
@@ -260,7 +260,7 @@ open class FeedScreenModel(
     }
 
     fun createFeed(source: FeedSourceOption, savedSearch: SavedSearch?) {
-        screenModelScope.launchNonCancellable {
+        viewModelScope.launchNonCancellable {
             insertFeedSavedSearch.await(
                 FeedSavedSearch(
                     id = -1,

@@ -1,4 +1,5 @@
 ## Unreleased
+- Player: restore local-file playback through the network-stream player path, including playlist navigation, and migrate the local-video browser/settings routes to Navigation3.
 - Stats/feed: migrate the profile stats model and tab off Voyager, and use the ViewModel coroutine scope for feed loading.
 - Library: align next-unread/next-unseen selection with the current download-manager filter contract, restore ordered unseen-episode selection, and clear secret-library selection/dialog state when relocking.
 - Build: reconcile Settings and Browse navigation with the current Navigation3 routes; repair duplicate SyncYomi helpers, library category state, and anime/manga download-cache declarations; align extension search with the current loaded/not-loaded extension models.

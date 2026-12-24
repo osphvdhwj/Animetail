@@ -234,6 +234,35 @@ class PlayerActivity : BaseActivity() {
             }
         }
 
+        fun newFileIntent(
+            context: Context,
+            uri: Uri,
+            title: String? = null,
+            queue: List<Uri> = listOf(uri),
+        ): Intent {
+            val currentTitle = title?.takeIf { it.isNotBlank() } ?: uri.lastPathSegment ?: "Local media"
+            val playlist = (listOf(uri) + queue)
+                .distinctBy(Uri::toString)
+                .mapIndexed { index, item ->
+                    NetworkStreamRequest.NetworkStreamItem(
+                        url = item.toString(),
+                        title = if (index == 0) currentTitle else item.lastPathSegment ?: "Local media",
+                    )
+                }
+            return newStreamIntent(
+                context,
+                NetworkStreamRequest(
+                    url = uri.toString(),
+                    title = currentTitle,
+                    playlist = playlist,
+                    playlistIndex = 0,
+                ),
+            )
+        }
+
+        fun newLocalFileIntent(context: Context, uri: Uri, title: String? = null): Intent =
+            newFileIntent(context, uri, title)
+
         internal fun newDownloadQueueIntent(context: Context, queue: List<Pair<Long, Long>>): Intent {
             val (animeId, episodeId) = queue.first()
             return newIntent(context, animeId, episodeId)
@@ -1308,6 +1337,7 @@ class PlayerActivity : BaseActivity() {
         viewModel.sheetShown.update { _ -> Sheets.None }
         viewModel.panelShown.update { _ -> Panels.None }
         viewModel.pause()
+        if (viewModel.changeNetworkStreamEpisode(episodeId)) return
         viewModel.isLoading.update { _ -> true }
         viewModel.resetState()
 

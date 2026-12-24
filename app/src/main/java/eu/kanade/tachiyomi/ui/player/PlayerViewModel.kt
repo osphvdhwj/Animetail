@@ -1565,6 +1565,7 @@ class PlayerViewModel(
 
     private var currentHosterList: List<Hoster>? = null
     private var isNetworkStreamSession: Boolean = false
+    private var networkStreamRequest: NetworkStreamRequest? = null
 
     class ExceptionWithStringResource(
         message: String,
@@ -1581,6 +1582,7 @@ class PlayerViewModel(
     ): Pair<InitResult, Result<Boolean>> {
         val defaultResult = InitResult(currentHosterList, qualityIndex, null)
         isNetworkStreamSession = false
+        networkStreamRequest = null
         if (!needsInit(animeId, initialEpisodeId) && downloadQueue == downloads) {
             return Pair(defaultResult, Result.success(true))
         }
@@ -1680,42 +1682,61 @@ class PlayerViewModel(
         updateIsLoadingEpisode(false)
         updateIsLoadingHosters(false)
 
-        val fallbackTitle = request.title.ifBlank { request.url }
+        val playlist = request.playlist.ifEmpty {
+            listOf(
+                NetworkStreamRequest.NetworkStreamItem(
+                    url = request.url,
+                    title = request.title.ifBlank { request.url },
+                ),
+            )
+        }
+        val playlistIndex = request.playlistIndex.coerceIn(0, playlist.lastIndex)
+        val activeItem = playlist[playlistIndex]
+        val activeRequest = request.copy(
+            url = activeItem.url,
+            title = activeItem.title,
+            playlist = playlist,
+            playlistIndex = playlistIndex,
+        )
+        networkStreamRequest = activeRequest
+
+        val fallbackTitle = activeItem.title.ifBlank { activeItem.url }
         val anime = Anime.create().copy(
             id = NETWORK_STREAM_ANIME_ID,
             source = NetworkStreamSource.id,
             ogTitle = fallbackTitle,
         )
-        val episode = EpisodeImpl().apply {
-            id = NETWORK_STREAM_EPISODE_ID
-            anime_id = NETWORK_STREAM_ANIME_ID
-            url = request.url
-            name = fallbackTitle
-            episode_number = 1f
-            date_upload = System.currentTimeMillis()
+        val episodes = playlist.mapIndexed { index, item ->
+            EpisodeImpl().apply {
+                id = NETWORK_STREAM_EPISODE_ID - index.toLong()
+                anime_id = NETWORK_STREAM_ANIME_ID
+                url = item.url
+                name = item.title.ifBlank { item.url }
+                episode_number = (index + 1).toFloat()
+                date_upload = System.currentTimeMillis()
+            }
         }
+        val episode = episodes[playlistIndex]
 
-        val video = request.toVideo()
+        val video = activeRequest.toVideo()
         val hoster = Hoster(
-            hosterUrl = request.url,
+            hosterUrl = activeItem.url,
             hosterName = Hoster.NO_HOSTER_LIST,
             videoList = listOf(video),
         )
 
         currentHosterList = listOf(hoster)
         qualityIndex = Pair(0, 0)
-        episodeId = -1L
+        episodeId = episode.id
         episodePosition = 0L
 
         animeTitle.update { fallbackTitle }
         mediaTitle.update { fallbackTitle }
         _currentAnime.update { anime }
         _currentEpisode.update { episode }
-        _currentPlaylist.update { listOf(episode) }
+        _currentPlaylist.update { episodes }
         _currentSource.update { NetworkStreamSource }
         _isEpisodeOnline.update { true }
-        updateHasNextEpisode(false)
-        updateHasPreviousEpisode(false)
 
         _hosterList.update { currentHosterList ?: emptyList() }
         _hosterExpandedList.update { listOf(true) }
@@ -1730,8 +1751,25 @@ class PlayerViewModel(
         }
         _selectedHosterVideoIndex.update { Pair(0, 0) }
         _currentVideo.update { video }
+        updateEpisodeNavigation()
 
         eventChannel.trySend(Event.SetVideo(video))
+    }
+
+    /**
+     * Switches to another item in a local/network stream playlist without entering the anime
+     * episode loader. Returns false for regular anime playback.
+     */
+    fun changeNetworkStreamEpisode(episodeId: Long?): Boolean {
+        if (!isNetworkStreamSession || episodeId == null) return false
+        val request = networkStreamRequest ?: return false
+        val index = currentPlaylist.value.indexOfFirst { it.id == episodeId }
+        if (index < 0) return false
+
+        viewModelScope.launch {
+            prepareNetworkStream(request.copy(playlistIndex = index))
+        }
+        return true
     }
 
     private fun updateEpisode(episode: Episode) {

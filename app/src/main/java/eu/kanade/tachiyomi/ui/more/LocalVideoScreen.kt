@@ -1,5 +1,10 @@
 package eu.kanade.tachiyomi.ui.more
 
+import androidx.navigation3.runtime.NavKey
+import kotlinx.serialization.Serializable
+import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.NetworkStreamRoute
+
 import android.graphics.Bitmap
 import android.content.ContentValues
 import android.content.Intent
@@ -133,10 +138,7 @@ import androidx.core.net.toUri
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.components.AppBar
-import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.rust.RustCoreEngine
 import eu.kanade.tachiyomi.ui.player.PlayerActivity
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
@@ -362,7 +364,8 @@ data class LocalVideoItem(
  * Lists video files indexed by MediaStore so they can be played with the built-in
  * player, plus a SAF picker as a fallback for files MediaStore doesn't index.
  */
-object LocalVideoScreen : Screen() {
+@Serializable
+data object LocalVideoScreen : NavKey {
 
     private val VIDEO_PROJECTION = arrayOf(
         MediaStore.Video.Media._ID,
@@ -435,8 +438,8 @@ object LocalVideoScreen : Screen() {
     }
 
     @Composable
-    override fun Content() {
-        val navigator = LocalNavigator.currentOrThrow
+    fun Content() {
+        val navigator = LocalNavigator.current
         val context = LocalContext.current
         val shareTitle = stringResource(MR.strings.action_share)
         val playerPreferences = remember { Injekt.get<PlayerPreferences>() }
@@ -681,7 +684,7 @@ object LocalVideoScreen : Screen() {
                     }
                 }.getOrNull()?.takeIf { it.isNotBlank() } ?: uri.lastPathSegment ?: "Local media"
                 runCatching {
-                    context.startActivity(PlayerActivity.newLocalFileIntent(context, uri).putExtra("video_title", title))
+                    context.startActivity(PlayerActivity.newLocalFileIntent(context, uri, title))
                 }.onFailure {
                     context.toast("Could not open this media file")
                     logcat(LogPriority.ERROR) { "Failed to launch local media player: ${it.message}" }
@@ -1947,7 +1950,7 @@ object LocalVideoScreen : Screen() {
                                     leadingIcon = { Icon(Icons.Outlined.Link, contentDescription = null) },
                                     onClick = {
                                         moreMenuExpanded = false
-                                        navigator.push(NetworkStreamScreen)
+                                        navigator.push(NetworkStreamRoute)
                                     },
                                 )
                                 DropdownMenuItem(
@@ -2639,7 +2642,7 @@ object LocalVideoScreen : Screen() {
                                             treePathIds = LocalMediaBrowserNavigation.enter(treePathIds, entry.documentId)
                                             selectedTreeDocumentIds = emptySet()
                                         } else if (!treeOperationInProgress && (entry.mimeType.startsWith("video/") || entry.mimeType.startsWith("audio/"))) {
-                                            runCatching { context.startActivity(PlayerActivity.newLocalFileIntent(context, entry.uri).putExtra("video_title", entry.name)) }
+                                            runCatching { context.startActivity(PlayerActivity.newLocalFileIntent(context, entry.uri, entry.name)) }
                                                 .onFailure { context.toast("Could not open this media file") }
                                         } else {
                                             context.toast("This file type cannot be played in Animetail")

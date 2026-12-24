@@ -5,7 +5,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.SearchableSettings
-import eu.kanade.presentation.util.Screen
+import kotlinx.serialization.Serializable
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
@@ -18,7 +18,8 @@ import uy.kohesive.injekt.api.get
  * Local media browser preferences live in the same searchable settings system as
  * the built-in player, so browser and playback behavior remain discoverable together.
  */
-object PlayerSettingsLocalMediaScreen : Screen(), SearchableSettings {
+@Serializable
+data object PlayerSettingsLocalMediaScreen : SearchableSettings {
 
     @ReadOnlyComposable
     @Composable

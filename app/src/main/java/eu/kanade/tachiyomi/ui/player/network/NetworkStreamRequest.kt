@@ -12,10 +12,15 @@ data class NetworkStreamRequest(
     val subtitleUrl: String? = null,
     val subtitleLabel: String? = null,
     val headers: List<NetworkHeader> = emptyList(),
+    val playlist: List<NetworkStreamItem> = emptyList(),
+    val playlistIndex: Int = 0,
 ) {
 
     @Serializable
     data class NetworkHeader(val name: String, val value: String)
+
+    @Serializable
+    data class NetworkStreamItem(val url: String, val title: String)
 
     fun toHeaders(): Headers? {
         if (headers.isEmpty()) return null

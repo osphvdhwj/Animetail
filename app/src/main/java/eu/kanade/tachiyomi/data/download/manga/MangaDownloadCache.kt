@@ -240,7 +240,7 @@ class MangaDownloadCache(
             provider.getMangaDirName(
                 manga.title,
             ),
-        )?.dir?.size() ?: 0
+        )?.dir
     }
 
     /**
@@ -367,12 +367,6 @@ class MangaDownloadCache(
 
     fun invalidateCache(notifyOnIndexStart: Boolean = true) {
         renewCache(force = true, notifyOnIndexStart = notifyOnIndexStart)
-    }
-
-    /** Waits for the current filesystem index, starting one when the cache is stale. */
-    suspend fun awaitIndex() {
-        renewCache()
-        renewalJob?.join()
     }
 
     /**

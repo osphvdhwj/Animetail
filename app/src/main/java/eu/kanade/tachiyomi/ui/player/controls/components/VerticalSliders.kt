@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright 2024 Abdallah Mehiz
  * https://github.com/abdallahmehiz/mpvKt
  *
@@ -15,9 +15,9 @@
  * limitations under the License.
  */
 
-import tachiyomi.i18n.aniyomi.AYMR
 package eu.kanade.tachiyomi.ui.player.controls.components
 
+import tachiyomi.i18n.aniyomi.AYMR
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.data.track.anilist
 
-import mihon.app.di.appGraph
 import android.graphics.Color
 import dev.icerock.moko.resources.StringResource
 import dev.zacsweers.metro.AppScope
@@ -70,7 +69,7 @@ class Anilist(
 
     // Public so the Discover feed can reach the rich-content queries
     // (deep details, advanced search, profile stats, progress upsert).
-    val api by lazy { AnilistApi(id, client, interceptor) }
+    val api by lazy { AnilistApi(client, interceptor) }
 
     override val supportsReadingDates: Boolean = true
 

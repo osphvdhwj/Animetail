@@ -72,8 +72,6 @@ data class BackupAnime(
 
     // Animetail specific values
     @ProtoNumber(806) var excludedScanlators: List<String> = emptyList(),
-    @ProtoNumber(807) var audioLanguage: String = Anime.AUDIO_LANGUAGE_DEFAULT,
-    @ProtoNumber(808) var autoDownload: Long = Anime.AUTO_DOWNLOAD_DEFAULT,
 ) {
     fun getAnimeImpl(): Anime {
         return Anime.create().copy(

@@ -55,8 +55,19 @@ class BangumiInterceptor(
     }
 
     fun newAuth(oauth: BGMOAuth?) {
-        val updatedOAuth = oauth?.copy(createdAt = System.currentTimeMillis() / 1000)
-        this.oauth = updatedOAuth
-        bangumi.saveToken(updatedOAuth)
+        this.oauth = if (oauth == null) {
+            null
+        } else {
+            BGMOAuth(
+                oauth.accessToken,
+                oauth.tokenType,
+                System.currentTimeMillis() / 1000,
+                oauth.expiresIn,
+                oauth.refreshToken,
+                oauth.userId ?: this.oauth?.userId,
+            )
+        }
+
+        bangumi.saveToken(oauth)
     }
 }

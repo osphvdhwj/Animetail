@@ -240,13 +240,6 @@ class BackupRestorer(
     ) = launch {
         categoriesRestoreJob?.join()
 
-        val seasonsByParent = mutableMapOf<Long, MutableList<BackupAnime>>()
-        backupDecoder.decodeAnimeEntries(uri).collect { backupAnime ->
-            backupAnime.parentId?.let { parentId ->
-                seasonsByParent.getOrPut(parentId) { mutableListOf() }.add(backupAnime)
-            }
-        }
-
         backupDecoder.decodeAnimeEntries(uri)
             .chunked(100)
             .collect { chunk ->
@@ -254,7 +247,7 @@ class BackupRestorer(
                     animeHandler.await(inTransaction = true) {
                         chunk.forEach {
                             ensureActive()
-                            val seasons = it.id?.let(seasonsByParent::get).orEmpty()
+                            val seasons = backupAnimes.filter { s -> s.parentId == it.id }
                             animeRestorer.restore(it, backupAnimeCategories, seasons, isSync = isSync)
                         }
                     }
@@ -271,7 +264,6 @@ class BackupRestorer(
                     chunk.forEach {
                         ensureActive()
 
-                        val seasons = it.id?.let(seasonsByParent::get).orEmpty()
                         try {
                             animeRestorer.restore(it, backupAnimeCategories, seasons, isSync = isSync)
                         } catch (e: Exception) {

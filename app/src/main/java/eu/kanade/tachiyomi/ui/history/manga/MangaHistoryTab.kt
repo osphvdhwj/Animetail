@@ -1,8 +1,5 @@
 ﻿package eu.kanade.tachiyomi.ui.history.manga
 
-import kotlinx.coroutines.launch
-import eu.kanade.tachiyomi.ui.home.ShowBottomNavEvent
-import androidx.compose.runtime.rememberCoroutineScope
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
@@ -49,9 +46,7 @@ fun mangaHistoryTab(
     fromMore: Boolean,
     snackbarHostState: SnackbarHostState = SnackbarHostState(),
 ): TabContent {
-    val navigator = LocalNavigator.current
-    val resultEventBus = LocalResultEventBus.current
-    val scope = rememberCoroutineScope()
+    val navigator = LocalNavigator.currentOrThrow
     val viewModel = metroViewModel<MangaHistoryViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val searchQuery = state.searchQuery ?: ""
@@ -89,7 +84,7 @@ fun mangaHistoryTab(
                 onUpdateSearchQuery = viewModel::updateSearchQuery,
                 snackbarHostState = snackbarHostState,
                 contentPadding = contentPadding,
-                onClickCover = { navigator.push(MangaRoute(it)) },
+                onClickCover = { navigator.push(MangaScreen(it)) },
                 onClickResume = viewModel::getNextChapterForManga,
                 onDialogChange = viewModel::setDialog,
                 onClickFavorite = viewModel::showChangeCategoryDialog,
@@ -112,7 +107,7 @@ fun mangaHistoryTab(
             BackHandler(enabled = state.selectionMode, onBack = viewModel::clearSelection)
 
             LaunchedEffect(state.selectionMode) {
-                resultEventBus.sendResult(result = ShowBottomNavEvent(!state.selectionMode))
+                HomeScreen.showBottomNav(!state.selectionMode)
             }
 
             val onDismissRequest = { viewModel.setDialog(null) }

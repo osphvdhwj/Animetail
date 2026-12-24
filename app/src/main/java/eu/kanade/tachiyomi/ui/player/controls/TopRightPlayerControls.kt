@@ -1,6 +1,5 @@
 ﻿package eu.kanade.tachiyomi.ui.player.controls
 
-import androidx.compose.material3.MaterialTheme
 import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height

@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright 2024 Abdallah Mehiz
  * https://github.com/abdallahmehiz/mpvKt
  *
@@ -15,9 +15,9 @@
  * limitations under the License.
  */
 
-import androidx.compose.ui.platform.LocalContext
 package eu.kanade.tachiyomi.ui.player.controls.components.sheets
 
+import androidx.compose.ui.platform.LocalContext
 import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement

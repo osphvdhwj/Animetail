@@ -1,8 +1,5 @@
 package eu.kanade.presentation.components
 
-import uy.kohesive.injekt.api.get
-import uy.kohesive.injekt.Injekt
-import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
 
 import androidx.compose.foundation.combinedClickable
@@ -47,4 +44,4 @@ internal val IndicatorModifier = Modifier
 internal val ArrowModifier = Modifier
     .size(DS.Size.downloadIndicatorArrow)
 
-internal val preferences: DownloadPreferences by lazy { Injekt.get() }
+internal val preferences: DownloadPreferences by injectLazy()

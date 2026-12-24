@@ -1,6 +1,5 @@
 ﻿package eu.kanade.presentation.more.settings.widget
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import eu.kanade.presentation.components.AppAlertDialog
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.bouncyPress
 import tachiyomi.i18n.MR
@@ -50,13 +50,8 @@ fun <T> ListPreferenceWidget(
     )
 
     if (isDialogShown) {
-        ListPreferenceDialog(
-            title = title,
-            value = value,
-            entries = entries,
-            onValueChange = onValueChange,
+        AppAlertDialog(
             onDismissRequest = { isDialogShown = false },
-            message = subtitle,
         )
     }
 }

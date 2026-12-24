@@ -57,7 +57,6 @@ fun AnimeUpdateScreen(
     onMultiDeleteClicked: (List<AnimeUpdatesItem>) -> Unit,
     onUpdateSelected: (AnimeUpdatesItem, Boolean, Boolean, Boolean) -> Unit,
     onOpenEpisode: (AnimeUpdatesItem, altPlayer: Boolean) -> Unit,
-    onCastClicked: ((List<AnimeUpdatesItem>) -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     BackHandler(enabled = state.selectionMode, onBack = { onSelectAll(false) })

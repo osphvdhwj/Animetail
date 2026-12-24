@@ -182,6 +182,7 @@ class Kitsu(
     override fun displayScore(track: DomainMangaTrack): String {
         // Since Kitsu's valid score range is 2-20, unset values of -1.0 or 0.0 give the "unset" display score (- or 0).
         // Proper scores are "rounded down" to the nearest value of the scale (also what Kitsu's website does)
+        val ratingSystem = getCurrentRatingSystem()
         return ratingSystem.scoreList[RustCoreEngine.kitsuDisplayScoreIndex(track.score, ratingSystem.name)]
     }
 

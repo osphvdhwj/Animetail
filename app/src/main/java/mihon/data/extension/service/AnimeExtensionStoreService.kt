@@ -1,5 +1,6 @@
 package mihon.data.extension.service
 
+import mihon.data.extension.model.NetworkExtensionStore
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn

@@ -1,5 +1,10 @@
 package eu.kanade.tachiyomi.data.track.kitsu
 
+import kotlinx.datetime.toEpochMilliseconds
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.Instant
 import eu.kanade.tachiyomi.data.database.models.anime.AnimeTrack
 import eu.kanade.tachiyomi.data.database.models.manga.MangaTrack
 import eu.kanade.tachiyomi.data.track.kitsu.dto.KitsuUser
@@ -174,5 +179,18 @@ internal fun AnimeFragment.toTrackSearch(trackId: Long): AnimeTrackSearch {
             ?.filter { it.role.contains("Animation") || it.role.contains("Character") }
             ?.map { it.person.name }
             ?: emptyList()
+    }
+}
+
+
+/** Converts Kitsu date and timestamp fields to epoch milliseconds used by tracker entries. */
+internal object KitsuDateHelper {
+    fun parse(value: String?): Long {
+        if (value.isNullOrBlank()) return 0L
+        return runCatching { Instant.parse(value).toEpochMilliseconds() }
+            .recoverCatching {
+                LocalDate.parse(value).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
+            }
+            .getOrDefault(0L)
     }
 }

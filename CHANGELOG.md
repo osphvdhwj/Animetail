@@ -1,4 +1,5 @@
 ## Unreleased
+- Repair Kitsu date conversion and rating display, restore missing player/cast and extension imports, preserve anime audio-language/auto-download backup fields, fix Bangumi OAuth persistence, and restore season-aware anime backup recovery.
 - Library UI: preserve conditional sync actions in the overflow menu, fix callback nullability, and reconcile source-tab/extension search IDs with their current APIs.
 - Profile/settings: correct the profile ViewModel constructor, evaluate tablet layout during composition, and restore the settings search icon import.
 - Player: restore local-file playback through the network-stream player path, including playlist navigation, and migrate the local-video browser/settings routes to Navigation3.

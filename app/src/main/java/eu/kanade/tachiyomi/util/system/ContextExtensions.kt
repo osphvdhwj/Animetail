@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.util.system
 
+import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context

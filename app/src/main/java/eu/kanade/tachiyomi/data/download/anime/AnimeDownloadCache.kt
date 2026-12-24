@@ -246,7 +246,7 @@ class AnimeDownloadCache(
             provider.getAnimeDirName(
                 anime.title,
             ),
-        )?.dir?.size() ?: 0
+        )?.dir
     }
 
     /**
@@ -376,12 +376,6 @@ class AnimeDownloadCache(
         renewalJob?.cancel()
         diskCacheFile.delete()
         renewCache(notifyOnIndexStart)
-    }
-
-    /** Waits for the current filesystem index, starting one when the cache is stale. */
-    suspend fun awaitIndex() {
-        renewCache()
-        renewalJob?.join()
     }
 
     /**

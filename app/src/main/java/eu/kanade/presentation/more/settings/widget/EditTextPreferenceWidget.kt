@@ -1,5 +1,6 @@
 ﻿package eu.kanade.presentation.more.settings.widget
 
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth

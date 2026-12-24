@@ -1,5 +1,6 @@
 ﻿package eu.kanade.presentation.browse.anime.components
 
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding

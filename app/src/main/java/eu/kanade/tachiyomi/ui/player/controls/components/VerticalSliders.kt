@@ -15,6 +15,7 @@
  * limitations under the License.
  */
 
+import tachiyomi.i18n.aniyomi.AYMR
 package eu.kanade.tachiyomi.ui.player.controls.components
 
 import androidx.compose.animation.core.animateFloatAsState

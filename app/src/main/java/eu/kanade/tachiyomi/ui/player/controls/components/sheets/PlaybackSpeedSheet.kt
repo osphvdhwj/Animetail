@@ -15,6 +15,7 @@
  * limitations under the License.
  */
 
+import androidx.compose.ui.platform.LocalContext
 package eu.kanade.tachiyomi.ui.player.controls.components.sheets
 
 import eu.kanade.presentation.design.DS

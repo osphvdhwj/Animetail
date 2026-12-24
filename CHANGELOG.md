@@ -1,4 +1,5 @@
 ## Unreleased
+- Repair tracker preference rendering, restore the list-preference dialog content, and fix tracker refresh result imports and disabled-state alpha.
 - Restore missing Compose Material, platform, unit, and icon imports; replace the unresolved download-preference lazy injection with the existing Injekt provider.
 - Migrate Anime/Manga history navigation and bottom-bar visibility events to Navigation3; restore cast-controller wiring and the Anime updates cast action callback.
 - Repair Kitsu date conversion and rating display, restore missing player/cast and extension imports, preserve anime audio-language/auto-download backup fields, fix Bangumi OAuth persistence, and restore season-aware anime backup recovery.

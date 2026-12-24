@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.more.settings
 
+import eu.kanade.tachiyomi.util.system.toast
+import eu.kanade.tachiyomi.data.track.RefreshResult
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn

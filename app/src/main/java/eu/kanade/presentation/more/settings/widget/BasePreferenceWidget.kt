@@ -52,7 +52,7 @@ internal fun BasePreferenceWidget(
     widget: @Composable (() -> Unit)? = null,
     enabled: Boolean = true,
 ) {
-    val contentAlpha = if (enabled) 1f else DisabledAlpha
+    val contentAlpha = if (enabled) 1f else 0.38f
     val highlighted = LocalPreferenceHighlighted.current
     val minHeight = LocalPreferenceMinHeight.current
     val groupPosition = LocalPreferenceGroupPosition.current

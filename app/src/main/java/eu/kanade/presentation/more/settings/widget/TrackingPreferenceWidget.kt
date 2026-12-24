@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.more.settings.widget
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.clickable
 import eu.kanade.presentation.design.DS
 
 import eu.kanade.presentation.design.bouncyClickable
@@ -20,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import eu.kanade.presentation.more.settings.LocalPreferenceHighlighted
 import eu.kanade.presentation.track.components.TrackLogoIcon
 import eu.kanade.tachiyomi.data.track.EnhancedTracker
@@ -79,19 +80,9 @@ fun TrackingPreferenceWidget(
                         modifier = Modifier.padding(horizontal = DS.Spacing.lg),
                         maxLines = 1,
                         style = MaterialTheme.typography.titleLarge,
-                        fontSize = TitleFontSize,
+                        fontSize = MaterialTheme.typography.titleMedium.fontSize,
                         fontWeight = FontWeight.Medium,
                     )
-                    val displayName = tracker.getDisplayUsername()
-                    if (isLoggedIn && displayName.isNotBlank()) {
-                        Text(
-                            text = displayName,
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            maxLines = 1,
-                            style = MaterialTheme.typography.bodyMedium,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
                 }
             }
             if (isLoggedIn) {

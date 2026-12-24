@@ -1,4 +1,5 @@
 ## Unreleased
+- Restore the manga-cover WebGPU path with the current ImageSingle/Image factory APIs, preserving HDR gain-map metadata and releasing decoded native frames after upload.
 - Repair tracker preference rendering, restore the list-preference dialog content, and fix tracker refresh result imports and disabled-state alpha.
 - Restore missing Compose Material, platform, unit, and icon imports; replace the unresolved download-preference lazy injection with the existing Injekt provider.
 - Migrate Anime/Manga history navigation and bottom-bar visibility events to Navigation3; restore cast-controller wiring and the Anime updates cast action callback.

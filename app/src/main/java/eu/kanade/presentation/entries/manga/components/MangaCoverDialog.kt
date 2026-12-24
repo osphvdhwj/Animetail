@@ -39,6 +39,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.view.updatePadding
 import ca.mpreg.webgpuviewer.renderer.GainmapInput
 import ca.mpreg.webgpuviewer.renderer.Image
+import ca.mpreg.webgpuviewer.renderer.WebGpuRenderer
 import ca.mpreg.webgpuviewer.viewer.ImagePage
 import ca.mpreg.webgpuviewer.viewer.ImageViewer
 import ca.mpreg.webgpuviewer.viewer.ImageViewerState
@@ -178,11 +179,37 @@ fun MangaCoverDialog(
                         .newDecoder(true)
                         .build()
                     val result = view.context.imageLoader.execute(request)
-                    val res = (result.image as? ImageDecoder.DecodeResultImage)?.res ?: return@LaunchedEffect
-                    val page = withContext(WebGpuRenderer.dispatcher) {
-                        ImagePage(res.image, res.width, res.height)
-                    }.apply {
-                        image?.backgroundColor = 0
+                    val decoded = result.image as? ImageDecoder.DecodeResultImage ?: return@LaunchedEffect
+                    val gainmap = decoded.gainmap?.let {
+                        GainmapInput(
+                            pixels = it.pixels,
+                            width = it.width,
+                            height = it.height,
+                            channels = it.channels,
+                            gamma = it.gamma,
+                            minContentBoost = it.minContentBoost,
+                            maxContentBoost = it.maxContentBoost,
+                            offsetSdr = it.offsetSdr,
+                            offsetHdr = it.offsetHdr,
+                        )
+                    }
+                    val page = try {
+                        withContext(WebGpuRenderer.dispatcher) {
+                            ImagePage.ImageSingle(
+                                Image(
+                                    pixels = decoded.image,
+                                    width = decoded.width,
+                                    height = decoded.height,
+                                    hdr = decoded.isHdr,
+                                    hdrHeadroom = decoded.hdrHeadroom,
+                                    gainmap = gainmap,
+                                ),
+                            )
+                        }.apply {
+                            image?.backgroundColor = 0
+                        }
+                    } finally {
+                        decoded.frame.close()
                     }
                     state.apply {
                         fetchPage = { index ->

@@ -1,5 +1,8 @@
-﻿package eu.kanade.tachiyomi.ui.player.cast.components
+package eu.kanade.tachiyomi.ui.player.cast.components
 
+import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.i18n.tail.TLMR
+import kotlinx.coroutines.delay
 import eu.kanade.presentation.design.DS
 import android.annotation.SuppressLint
 import eu.kanade.presentation.design.bouncyClickable

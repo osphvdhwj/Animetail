@@ -1,5 +1,6 @@
-﻿package eu.kanade.tachiyomi.ui.player.controls
+package eu.kanade.tachiyomi.ui.player.controls
 
+import tachiyomi.presentation.core.components.material.padding
 import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height

@@ -1,5 +1,6 @@
-﻿package eu.kanade.presentation.browse.anime
+package eu.kanade.presentation.browse.anime
 
+import tachiyomi.presentation.core.components.material.padding
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings

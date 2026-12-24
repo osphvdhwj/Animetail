@@ -138,14 +138,14 @@ class MangaExtensionsViewModel(
                     query = query,
                     names = listOf(extension.name) + extension.sources.map { it.name },
                     urls = extension.sources.mapNotNull { (it as? HttpSource)?.baseUrl },
-                    ids = extension.sources.map { it.id.toString() },
+                    ids = extension.sources.map { it.id },
                 )
 
                 is MangaExtension.Available -> eu.kanade.tachiyomi.rust.RustCoreEngine.matchesExtensionQuery(
                     query = query,
                     names = listOf(extension.name) + extension.sources.map { it.name },
                     urls = extension.sources.map { it.baseUrl },
-                    ids = extension.sources.map { it.id.toString() },
+                    ids = extension.sources.map { it.id },
                 )
 
                 is MangaExtension.NotLoaded -> eu.kanade.tachiyomi.rust.RustCoreEngine.matchesExtensionQuery(

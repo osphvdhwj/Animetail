@@ -25,7 +25,7 @@ internal fun LibraryOverflowMenu(
     categoryName: String?,
     onUpdateLibrary: () -> Unit,
     onUpdateCategory: () -> Unit,
-    onSyncLibrary: () -> Unit,
+    onSyncLibrary: (() -> Unit)?,
     onOpenRandomEntry: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -56,13 +56,15 @@ internal fun LibraryOverflowMenu(
                     onClick = close(onUpdateCategory),
                 )
             }
-            HorizontalDivider()
-            LibraryOverflowMenuItem(
-                icon = Icons.Outlined.Sync,
-                title = stringResource(TLMR.strings.sync_library),
-                summary = "Synchronize your library and tracking data.",
-                onClick = close(onSyncLibrary),
-            )
+            if (onSyncLibrary != null) {
+                HorizontalDivider()
+                LibraryOverflowMenuItem(
+                    icon = Icons.Outlined.Sync,
+                    title = stringResource(TLMR.strings.sync_library),
+                    summary = "Synchronize your library and tracking data.",
+                    onClick = close(onSyncLibrary),
+                )
+            }
             LibraryOverflowMenuItem(
                 icon = Icons.Outlined.Shuffle,
                 title = stringResource(MR.strings.action_open_random_manga),

@@ -1,4 +1,6 @@
 ## Unreleased
+- Library UI: preserve conditional sync actions in the overflow menu, fix callback nullability, and reconcile source-tab/extension search IDs with their current APIs.
+- Profile/settings: correct the profile ViewModel constructor, evaluate tablet layout during composition, and restore the settings search icon import.
 - Player: restore local-file playback through the network-stream player path, including playlist navigation, and migrate the local-video browser/settings routes to Navigation3.
 - Stats/feed: migrate the profile stats model and tab off Voyager, and use the ViewModel coroutine scope for feed loading.
 - Library: align next-unread/next-unseen selection with the current download-manager filter contract, restore ordered unseen-episode selection, and clear secret-library selection/dialog state when relocking.

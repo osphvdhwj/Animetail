@@ -67,7 +67,6 @@ fun animeSourcesTab(onExtensionsClick: () -> Unit = {}): TabContent {
                 onToggleCollapsedSection = viewModel::toggleCollapsedSection,
                 onLongClickItem = viewModel::showSourceDialog,
                 onExtensionsClick = onExtensionsClick,
-                onExtensionsClick = { eu.kanade.tachiyomi.ui.browse.BrowseTab.showAnimeExtension() },
             )
 
             state.dialog?.let { dialog ->

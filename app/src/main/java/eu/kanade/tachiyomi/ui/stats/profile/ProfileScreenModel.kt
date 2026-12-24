@@ -29,7 +29,7 @@ data class TrackerAccountInfo(
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 class ProfileScreenModel(
     private val trackerManager: TrackerManager = Injekt.get()
-) : ViewModel {
+) : ViewModel() {
 
     private val _state = MutableStateFlow<ProfileState>(ProfileState.Loading)
     val state: StateFlow<ProfileState> = _state.asStateFlow()

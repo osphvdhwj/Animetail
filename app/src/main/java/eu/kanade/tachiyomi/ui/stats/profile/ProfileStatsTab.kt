@@ -57,6 +57,7 @@ import tachiyomi.presentation.core.screens.LoadingScreen
 @Composable
 fun profileStatsTab(): TabContent {
     val navigator = LocalNavigator.current
+    val twoPane = isTabletUi()
     val screenModel = metroViewModel<ProfileScreenModel>()
     val state by screenModel.state.collectAsState()
     val uriHandler = LocalUriHandler.current
@@ -101,7 +102,7 @@ fun profileStatsTab(): TabContent {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(modifier = Modifier.height(24.dp))
-                            Button(onClick = { navigator.openSettings(SettingsTrackingScreen, twoPane = isTabletUi()) }) {
+                            Button(onClick = { navigator.openSettings(SettingsTrackingScreen, twoPane = twoPane) }) {
                                 Text(text = "Go to Tracking Settings")
                             }
                         }

@@ -57,11 +57,28 @@ fun BrowseTab() {
     val feedScreenModel = metroViewModel<FeedScreenModel>()
     // KMK <--
 
+    // The source tabs can jump directly to the matching extension tab.
+    // These indices are stable for the two supported tab layouts.
+    val animeExtensionsTabIndex = if (hideFeedTab) 2 else 3
+    val mangaExtensionsTabIndex = if (hideFeedTab) 3 else 4
+    val state = rememberPagerState { if (hideFeedTab) 6 else 7 }
+
+    val animeSourcesTabContent = animeSourcesTab(
+        onExtensionsClick = {
+            scope.launch { state.animateScrollToPage(animeExtensionsTabIndex) }
+        },
+    )
+    val mangaSourcesTabContent = mangaSourcesTab(
+        onExtensionsClick = {
+            scope.launch { state.animateScrollToPage(mangaExtensionsTabIndex) }
+        },
+    )
+
     val tabs = when {
         hideFeedTab ->
             listOf(
-                animeSourcesTab(),
-                mangaSourcesTab(),
+                animeSourcesTabContent,
+                mangaSourcesTabContent,
                 animeExtensionsTabContent,
                 mangaExtensionsTabContent,
                 migrateAnimeSourceTab(),
@@ -71,12 +88,10 @@ fun BrowseTab() {
         feedTabInFront ->
             listOf(
                 feedTab(
-                    // KMK -->
                     feedScreenModel,
-                    // KMK <--
                 ),
-                animeSourcesTab(),
-                mangaSourcesTab(),
+                animeSourcesTabContent,
+                mangaSourcesTabContent,
                 animeExtensionsTabContent,
                 mangaExtensionsTabContent,
                 migrateAnimeSourceTab(),
@@ -85,29 +100,17 @@ fun BrowseTab() {
 
         else ->
             listOf(
-                animeSourcesTab(),
-                mangaSourcesTab(),
+                animeSourcesTabContent,
+                mangaSourcesTabContent,
                 feedTab(
-                    // KMK -->
                     feedScreenModel,
-                    // KMK <--
                 ),
                 animeExtensionsTabContent,
                 mangaExtensionsTabContent,
                 migrateAnimeSourceTab(),
                 migrateMangaSourceTab(),
             )
-        // SY <--
     }
-
-    val animeExtensionsTabIndex = remember(tabs, animeExtensionsTabContent) {
-        tabs.indexOf(animeExtensionsTabContent)
-    }
-    val mangaExtensionsTabIndex = remember(tabs, mangaExtensionsTabContent) {
-        tabs.indexOf(mangaExtensionsTabContent)
-    }
-
-    val state = rememberPagerState { tabs.size }
 
     TabbedScreen(
         titleRes = MR.strings.browse,

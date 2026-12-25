@@ -8,6 +8,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.navigation3.runtime.result.LocalResultEventBus
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
@@ -26,7 +28,9 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
+import eu.kanade.tachiyomi.ui.home.ShowBottomNavEvent
 import mihon.core.navigation.AnimeRoute
 import mihon.core.navigation.CategoryRoute
 import mihon.core.navigation.LocalNavigator
@@ -45,7 +49,9 @@ fun animeHistoryTab(
     fromMore: Boolean,
     snackbarHostState: SnackbarHostState = SnackbarHostState(),
 ): TabContent {
-    val navigator = LocalNavigator.currentOrThrow
+    val navigator = LocalNavigator.current
+    val scope = rememberCoroutineScope()
+    val resultEventBus = LocalResultEventBus.current
     val viewModel = metroViewModel<AnimeHistoryViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val searchQuery = state.searchQuery ?: ""
@@ -90,7 +96,7 @@ fun animeHistoryTab(
                 onUpdateSearchQuery = viewModel::updateSearchQuery,
                 snackbarHostState = snackbarHostState,
                 contentPadding = contentPadding,
-                onClickCover = { navigator.push(AnimeScreen(it)) },
+                onClickCover = { navigator.push(AnimeRoute(it)) },
                 onClickResume = viewModel::getNextEpisodeForAnime,
                 onDialogChange = viewModel::setDialog,
                 onClickFavorite = viewModel::showChangeCategoryDialog,
@@ -113,7 +119,7 @@ fun animeHistoryTab(
             BackHandler(enabled = state.selectionMode, onBack = viewModel::clearSelection)
 
             LaunchedEffect(state.selectionMode) {
-                HomeScreen.showBottomNav(!state.selectionMode)
+                resultEventBus.sendResult(ShowBottomNavEvent(!state.selectionMode))
             }
 
             val onDismissRequest = { viewModel.setDialog(null) }

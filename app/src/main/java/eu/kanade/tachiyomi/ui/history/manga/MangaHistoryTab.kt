@@ -9,6 +9,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.result.LocalResultEventBus
@@ -29,6 +30,8 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
+import eu.kanade.tachiyomi.ui.home.ShowBottomNavEvent
 import mihon.core.navigation.CategoryRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaRoute
@@ -46,7 +49,9 @@ fun mangaHistoryTab(
     fromMore: Boolean,
     snackbarHostState: SnackbarHostState = SnackbarHostState(),
 ): TabContent {
-    val navigator = LocalNavigator.currentOrThrow
+    val navigator = LocalNavigator.current
+    val scope = rememberCoroutineScope()
+    val resultEventBus = LocalResultEventBus.current
     val viewModel = metroViewModel<MangaHistoryViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val searchQuery = state.searchQuery ?: ""
@@ -84,7 +89,7 @@ fun mangaHistoryTab(
                 onUpdateSearchQuery = viewModel::updateSearchQuery,
                 snackbarHostState = snackbarHostState,
                 contentPadding = contentPadding,
-                onClickCover = { navigator.push(MangaScreen(it)) },
+                onClickCover = { navigator.push(MangaRoute(it)) },
                 onClickResume = viewModel::getNextChapterForManga,
                 onDialogChange = viewModel::setDialog,
                 onClickFavorite = viewModel::showChangeCategoryDialog,
@@ -107,7 +112,7 @@ fun mangaHistoryTab(
             BackHandler(enabled = state.selectionMode, onBack = viewModel::clearSelection)
 
             LaunchedEffect(state.selectionMode) {
-                HomeScreen.showBottomNav(!state.selectionMode)
+                resultEventBus.sendResult(ShowBottomNavEvent(!state.selectionMode))
             }
 
             val onDismissRequest = { viewModel.setDialog(null) }

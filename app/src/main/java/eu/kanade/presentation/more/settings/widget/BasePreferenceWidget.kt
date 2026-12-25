@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.bouncyClickable
+import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import eu.kanade.presentation.more.settings.LocalPreferenceGroupPosition
 import eu.kanade.presentation.more.settings.LocalPreferenceHighlighted
 import eu.kanade.presentation.more.settings.LocalPreferenceMinHeight
@@ -52,7 +53,7 @@ internal fun BasePreferenceWidget(
     widget: @Composable (() -> Unit)? = null,
     enabled: Boolean = true,
 ) {
-    val contentAlpha = if (enabled) 1f else DisabledAlpha
+    val contentAlpha = if (enabled) 1f else DISABLED_ALPHA
     val highlighted = LocalPreferenceHighlighted.current
     val minHeight = LocalPreferenceMinHeight.current
     val groupPosition = LocalPreferenceGroupPosition.current

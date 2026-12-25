@@ -1,7 +1,6 @@
-﻿package eu.kanade.presentation.more.settings.widget
+package eu.kanade.presentation.more.settings.widget
 
 import eu.kanade.presentation.design.DS
-
 import eu.kanade.presentation.design.bouncyClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,18 +54,14 @@ fun TrackingPreferenceWidget(
                 .padding(horizontal = PrefsHorizontalPadding, vertical = DS.Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
+            TrackLogoIcon(tracker)
+            Column(
                 modifier = Modifier
-                    .clickable(
-                        enabled = onClick != null,
-                        onClick = { onClick?.invoke() },
-                    )
-                    .weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
+                    .weight(1f)
+                    .padding(horizontal = DS.Spacing.lg),
             ) {
                 Text(
                     text = tracker.name,
-                    modifier = Modifier.padding(horizontal = DS.Spacing.lg),
                     maxLines = 1,
                     style = MaterialTheme.typography.titleLarge,
                     fontSize = DS.TypeScale.titleLarge,
@@ -76,22 +71,10 @@ fun TrackingPreferenceWidget(
                 if (isLoggedIn && displayName.isNotBlank()) {
                     Text(
                         text = displayName,
-                        modifier = Modifier.padding(horizontal = DS.Spacing.lg),
                         maxLines = 1,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontSize = TitleFontSize,
-                        fontWeight = FontWeight.Medium,
+                        style = MaterialTheme.typography.bodyMedium,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                    val displayName = tracker.getDisplayUsername()
-                    if (isLoggedIn && displayName.isNotBlank()) {
-                        Text(
-                            text = displayName,
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            maxLines = 1,
-                            style = MaterialTheme.typography.bodyMedium,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
                 }
             }
             if (isLoggedIn) {
@@ -106,14 +89,14 @@ fun TrackingPreferenceWidget(
                             Icon(
                                 imageVector = MaterialSymbols.Rounded.Refresh,
                                 modifier = Modifier
-                                    .padding(4.dp)
-                                    .size(32.dp),
+                                    .padding(DS.Spacing.xs)
+                                    .size(DS.Size.iconLarge),
                                 contentDescription = stringResource(MR.strings.refresh_tracker_profile),
                             )
                         } else {
                             CircularProgressIndicator(
-                                modifier = Modifier.size(24.dp),
-                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(DS.Size.iconMedium),
+                                strokeWidth = DS.Size.progressStroke,
                             )
                         }
                     }
@@ -122,7 +105,7 @@ fun TrackingPreferenceWidget(
                     imageVector = MaterialSymbols.Rounded.Done,
                     modifier = Modifier
                         .padding(DS.Spacing.xs)
-                        .size(DS.Spacing.xxxl),
+                        .size(DS.Size.iconLarge),
                     tint = Color(0xFF4CAF50),
                     contentDescription = stringResource(MR.strings.login_success),
                 )

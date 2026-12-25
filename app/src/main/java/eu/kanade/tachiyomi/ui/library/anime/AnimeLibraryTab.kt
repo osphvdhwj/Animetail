@@ -292,6 +292,8 @@ fun AnimeLibraryTab() {
                     hasActiveFilters = state.hasActiveFilters,
                     showPageTabs = state.showCategoryTabs || !state.searchQuery.isNullOrEmpty(),
                     onChangeCurrentPage = { viewModel.activeCategoryIndex = it },
+                    onReorderCategory = viewModel::reorderCategories,
+                    canReorderCategories = state.groupType == AnimeLibraryGroup.BY_DEFAULT,
                     onAnimeClicked = { navigator.push(AnimeRoute(it)) },
                     onContinueWatchingClicked = { it: LibraryAnime ->
                         scope.launchIO {
@@ -322,7 +324,8 @@ fun AnimeLibraryTab() {
                             it,
                         )
                     },
-                ) { state.getAnimelibItemsByPage(it) }
+                    getAnimeLibraryForPage = { state.getAnimelibItemsByPage(it) },
+                )
             }
         }
     }

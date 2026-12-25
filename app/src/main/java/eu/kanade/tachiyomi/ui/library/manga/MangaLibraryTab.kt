@@ -273,6 +273,8 @@ fun MangaLibraryTab() {
                     hasActiveFilters = state.hasActiveFilters,
                     showPageTabs = state.showCategoryTabs || !state.searchQuery.isNullOrEmpty(),
                     onChangeCurrentPage = { viewModel.activeCategoryIndex = it },
+                    onReorderCategory = viewModel::reorderCategories,
+                    canReorderCategories = state.groupType == MangaLibraryGroup.BY_DEFAULT,
                     onMangaClicked = { navigator.push(MangaRoute(it)) },
                     onContinueReadingClicked = { it: LibraryManga ->
                         scope.launchIO {
@@ -311,7 +313,8 @@ fun MangaLibraryTab() {
                             it,
                         )
                     },
-                ) { state.getLibraryItemsByPage(it) }
+                    getLibraryForPage = { state.getLibraryItemsByPage(it) },
+                )
             }
         }
     }

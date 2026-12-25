@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.Shuffle
@@ -26,6 +27,7 @@ internal fun LibraryOverflowMenu(
     onUpdateLibrary: () -> Unit,
     onUpdateCategory: () -> Unit,
     onSyncLibrary: (() -> Unit)?,
+    onSecretUnlock: (() -> Unit)?,
     onOpenRandomEntry: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -54,6 +56,15 @@ internal fun LibraryOverflowMenu(
                     title = stringResource(MR.strings.action_update_category),
                     summary = "Refresh titles in $categoryName.",
                     onClick = close(onUpdateCategory),
+                )
+            }
+            if (onSecretUnlock != null) {
+                HorizontalDivider()
+                LibraryOverflowMenuItem(
+                    icon = Icons.Outlined.LockOpen,
+                    title = "Unlock secret categories",
+                    summary = "Show hidden categories in your library.",
+                    onClick = close(onSecretUnlock),
                 )
             }
             if (onSyncLibrary != null) {

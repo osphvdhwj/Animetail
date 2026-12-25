@@ -14,7 +14,6 @@ import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.window.DialogProperties
-import eu.kanade.presentation.design.DS
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.LabeledCheckbox
 import tachiyomi.presentation.core.i18n.stringResource
@@ -38,14 +37,11 @@ fun <T> MultiSelectListPreferenceWidget(
     )
 
     if (isDialogShown) {
-        val selected = remember(values) {
-            entries.keys
-                .filter { values.contains(it) }
-                .toMutableStateList()
-        }
-        AlertDialog(
-            shape = DS.radiusCard,
-            containerColor = DS.Surface.raised(),
+        MultiSelectListPreferenceDialog(
+            title = title,
+            values = values,
+            entries = entries,
+            onValuesChange = onValuesChange,
             onDismissRequest = { isDialogShown = false },
         )
     }

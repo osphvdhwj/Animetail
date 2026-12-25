@@ -20,7 +20,6 @@ import tachiyomi.domain.history.manga.model.MangaHistoryWithRelations
 @Composable
 fun MangaHistoryItem(
     history: MangaHistoryWithRelations,
-    timeFormatter: DateTimeFormatter,
     onClickCover: () -> Unit,
     onClickResume: () -> Unit,
     tapResumes: Boolean = false,
@@ -90,7 +89,6 @@ private fun HistoryItemPreviews(
         Surface {
             MangaHistoryItem(
                 history = historyWithRelations,
-                timeFormatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT),
                 onClickCover = {},
                 onClickResume = {},
                 onClickDelete = {},

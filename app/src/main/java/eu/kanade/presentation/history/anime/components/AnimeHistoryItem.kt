@@ -19,7 +19,6 @@ import java.util.concurrent.TimeUnit
 @Composable
 fun AnimeHistoryItem(
     history: AnimeHistoryWithRelations,
-    timeFormatter: DateTimeFormatter,
     onClickCover: () -> Unit,
     onClickResume: () -> Unit,
     tapResumes: Boolean = false,
@@ -127,7 +126,6 @@ private fun HistoryItemPreviews(
         Surface {
             AnimeHistoryItem(
                 history = historyWithRelations,
-                timeFormatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT),
                 onClickCover = {},
                 onClickResume = {},
                 onClickDelete = {},

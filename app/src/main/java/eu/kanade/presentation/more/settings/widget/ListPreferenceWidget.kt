@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -23,7 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import eu.kanade.presentation.components.AppAlertDialog
+import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.bouncyPress
 import tachiyomi.i18n.MR
@@ -50,7 +51,11 @@ fun <T> ListPreferenceWidget(
     )
 
     if (isDialogShown) {
-        AppAlertDialog(
+        ListPreferenceDialog(
+            title = title,
+            value = value,
+            entries = entries,
+            onValueChange = onValueChange,
             onDismissRequest = { isDialogShown = false },
         )
     }

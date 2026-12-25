@@ -1,5 +1,7 @@
 package mihon.feature.migration.config
 
+import mihon.app.di.appGraph
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow

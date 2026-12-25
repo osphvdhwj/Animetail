@@ -25,6 +25,7 @@ import eu.kanade.tachiyomi.data.track.model.MangaTrackSearch
 import eu.kanade.tachiyomi.data.track.model.TrackAnimeMetadata
 import eu.kanade.tachiyomi.data.track.model.TrackMangaMetadata
 import kotlinx.serialization.json.Json
+import mihon.app.di.appGraph
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.domain.track.anime.model.AnimeTrack as DomainAnimeTrack
@@ -69,7 +70,7 @@ class Anilist(
 
     // Public so the Discover feed can reach the rich-content queries
     // (deep details, advanced search, profile stats, progress upsert).
-    val api by lazy { AnilistApi(client, interceptor) }
+    val api by lazy { AnilistApi(2L, client, interceptor) }
 
     override val supportsReadingDates: Boolean = true
 

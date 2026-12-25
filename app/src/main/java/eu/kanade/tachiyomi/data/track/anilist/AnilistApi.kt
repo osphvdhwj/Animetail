@@ -9,6 +9,11 @@ import eu.kanade.tachiyomi.animesource.model.Credit
 import eu.kanade.tachiyomi.data.database.models.anime.AnimeTrack
 import eu.kanade.tachiyomi.data.database.models.manga.MangaTrack
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALUser
+import eu.kanade.tachiyomi.data.track.anilist.dto.ALUserStats
+import eu.kanade.tachiyomi.data.track.anilist.dto.ALUserAvatar
+import eu.kanade.tachiyomi.data.track.anilist.dto.ALUserStatistics
+import eu.kanade.tachiyomi.data.track.anilist.dto.ALAnimeStatistics
+import eu.kanade.tachiyomi.data.track.anilist.dto.ALMangaStatistics
 import eu.kanade.tachiyomi.ui.discover.DailyALActivityEntry
 import eu.kanade.tachiyomi.ui.discover.DailyALMediaDetails
 import eu.kanade.tachiyomi.ui.discover.DailyALProfileStats
@@ -688,6 +693,51 @@ class AnilistApi(
             }
             """.trimIndent(),
             buildJsonObject { put("id", entryId.toInt()) },
+        )
+    }
+
+    suspend fun getProfileStats(userId: Int): ALUserStats {
+        val data = executeDiscoverQuery(
+            """
+            query UserProfileStats($userId: Int!) {
+              User(id: $userId) {
+                id name avatar { large } bannerImage
+                statistics {
+                  anime { count episodesWatched minutesWatched meanScore }
+                  manga { count chaptersRead volumesRead meanScore }
+                }
+              }
+            }
+            """.trimIndent(),
+            buildJsonObject { put("userId", userId) },
+        )
+        val user = data.obj("User") ?: throw Exception("Failed to get AniList profile")
+        val statistics = user.obj("statistics")
+        val anime = statistics?.obj("anime")
+        val manga = statistics?.obj("manga")
+        return ALUserStats(
+            id = user.int("id"),
+            name = user.string("name"),
+            avatar = user.obj("avatar")?.string("large")?.ifBlank { null }?.let(::ALUserAvatar),
+            bannerImage = user.string("bannerImage").ifBlank { null },
+            statistics = ALUserStatistics(
+                anime = anime?.let {
+                    ALAnimeStatistics(
+                        count = it.int("count"),
+                        episodesWatched = it.int("episodesWatched"),
+                        minutesWatched = it.int("minutesWatched"),
+                        meanScore = it.double("meanScore"),
+                    )
+                },
+                manga = manga?.let {
+                    ALMangaStatistics(
+                        count = it.int("count"),
+                        chaptersRead = it.int("chaptersRead"),
+                        volumesRead = it.int("volumesRead"),
+                        meanScore = it.double("meanScore"),
+                    )
+                },
+            ),
         )
     }
 

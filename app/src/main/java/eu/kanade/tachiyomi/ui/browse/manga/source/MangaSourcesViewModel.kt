@@ -86,7 +86,6 @@ class MangaSourcesViewModel(
 
     private fun toSourceUiModels(sources: List<Source>, sort: SourcePreferences.BrowseSourceSort): List<MangaSourceUiModel> {
         val map = TreeMap<String, MutableList<Source>> { d1, d2 ->
-            // Sources without a lang defined will be placed at the end
             when {
                 d1 == LAST_USED_KEY && d2 != LAST_USED_KEY -> -1
                 d2 == LAST_USED_KEY && d1 != LAST_USED_KEY -> 1
@@ -105,17 +104,25 @@ class MangaSourcesViewModel(
             }
         }
 
-        return byLang.flatMap {
-            listOf(
-                MangaSourceUiModel.Header(it.key),
-                *when (sort) {
-                    SourcePreferences.BrowseSourceSort.NAME -> it.value.sortedBy { source -> source.name.lowercase() }
-                    SourcePreferences.BrowseSourceSort.LANGUAGE -> it.value.sortedWith(compareBy({ source -> source.lang }, { source -> source.name.lowercase() }))
-                    SourcePreferences.BrowseSourceSort.PINNED_FIRST -> it.value.sortedWith(compareByDescending<Source> { source -> Pin.Actual in source.pin }.thenBy { source -> source.name.lowercase() })
-                }.map { source ->
-                    MangaSourceUiModel.Item(source)
-                }.toTypedArray(),
-            )
+        return buildList {
+            var hasDownloads = false
+            for ((language, sourcesForLanguage) in byLang) {
+                add(MangaSourceUiModel.Header(language))
+                val sortedSources = when (sort) {
+                    SourcePreferences.BrowseSourceSort.NAME -> sourcesForLanguage.sortedBy { it.name.lowercase() }
+                    SourcePreferences.BrowseSourceSort.LANGUAGE -> sourcesForLanguage.sortedWith(compareBy({ it.lang }, { it.name.lowercase() }))
+                    SourcePreferences.BrowseSourceSort.PINNED_FIRST -> sourcesForLanguage.sortedWith(compareByDescending<Source> { Pin.Actual in it.pin }.thenBy { it.name.lowercase() })
+                }
+                sortedSources.forEach { add(MangaSourceUiModel.Item(it)) }
+                if (language == "other") {
+                    add(MangaSourceUiModel.Downloads)
+                    hasDownloads = true
+                }
+            }
+            if (!hasDownloads) {
+                add(MangaSourceUiModel.Header("other"))
+                add(MangaSourceUiModel.Downloads)
+            }
         }
     }
 

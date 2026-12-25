@@ -54,6 +54,7 @@ import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.material.topSmallPaddingValues
 import tachiyomi.presentation.core.i18n.stringResource
+import eu.kanade.presentation.browse.DownloadsSourceItem
 import eu.kanade.presentation.browse.components.BrowseSourcesControls
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
@@ -84,11 +85,14 @@ fun AnimeSourcesScreen(
     when {
         state.isLoading -> LoadingScreen(Modifier.padding(contentPadding))
 
-        state.isEmpty -> EmptySourcesDiscoveryCard(
-            isAnime = true,
-            onInstallExtensionsClick = onExtensionsClick ?: {},
-            modifier = Modifier.padding(contentPadding),
-        )
+        state.isEmpty -> Column(Modifier.padding(contentPadding + topSmallPaddingValues)) {
+            DownloadsSourceItem(onClick = onClickDownloads)
+            EmptySourcesDiscoveryCard(
+                isAnime = true,
+                onInstallExtensionsClick = onExtensionsClick ?: {},
+                modifier = Modifier.weight(1f),
+            )
+        }
 
         else -> {
             val filtered = androidx.compose.runtime.remember(state.items, searchQuery, state.collapsedSections, context) {
@@ -108,6 +112,11 @@ fun AnimeSourcesScreen(
                 }
                 state.items.forEach { entry ->
                     when (entry) {
+                        AnimeSourceUiModel.Downloads -> {
+                            flushSection()
+                            currentHeader = null
+                            result += entry
+                        }
                         is AnimeSourceUiModel.Header -> {
                             flushSection()
                             currentHeader = entry
@@ -135,7 +144,7 @@ fun AnimeSourcesScreen(
                         onSortChange = onSortChange,
                     )
                 }
-                if (filtered.first.isEmpty()) {
+                if (filtered.first.none { it is AnimeSourceUiModel.Item }) {
                     item(key = "browse-source-no-match") {
                         Text(
                             text = stringResource(MR.strings.browse_source_no_match),
@@ -146,15 +155,26 @@ fun AnimeSourcesScreen(
                 } else {
                     items(
                         items = filtered.first,
-                        contentType = { if (it is AnimeSourceUiModel.Header) "header" else "item" },
+                        contentType = {
+                            when (it) {
+                                AnimeSourceUiModel.Downloads -> "downloads"
+                                is AnimeSourceUiModel.Header -> "header"
+                                is AnimeSourceUiModel.Item -> "item"
+                            }
+                        },
                         key = {
                             when (it) {
+                                AnimeSourceUiModel.Downloads -> "downloads"
                                 is AnimeSourceUiModel.Header -> "header-${it.hashCode()}"
                                 is AnimeSourceUiModel.Item -> "source-${it.source.key()}"
                             }
                         },
                     ) { entry ->
                         when (entry) {
+                            AnimeSourceUiModel.Downloads -> DownloadsSourceItem(
+                                onClick = onClickDownloads,
+                                modifier = Modifier.animateItem(),
+                            )
                             is AnimeSourceUiModel.Header -> AnimeSourceHeader(
                                 modifier = Modifier.animateItem(),
                                 language = entry.language,

@@ -51,6 +51,7 @@ import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.material.topSmallPaddingValues
 import tachiyomi.presentation.core.i18n.stringResource
+import eu.kanade.presentation.browse.DownloadsSourceItem
 import eu.kanade.presentation.browse.components.BrowseSourcesControls
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
@@ -82,11 +83,14 @@ fun MangaSourcesScreen(
     when {
         state.isLoading -> LoadingScreen(Modifier.padding(contentPadding))
 
-        state.isEmpty -> EmptySourcesDiscoveryCard(
-            isAnime = false,
-            onInstallExtensionsClick = onExtensionsClick ?: {},
-            modifier = Modifier.padding(contentPadding),
-        )
+        state.isEmpty -> Column(Modifier.padding(contentPadding + topSmallPaddingValues)) {
+            DownloadsSourceItem(onClick = onClickDownloads)
+            EmptySourcesDiscoveryCard(
+                isAnime = false,
+                onInstallExtensionsClick = onExtensionsClick ?: {},
+                modifier = Modifier.weight(1f),
+            )
+        }
 
         else -> {
             val filtered = androidx.compose.runtime.remember(state.items, searchQuery, state.collapsedSections, context) {
@@ -106,6 +110,11 @@ fun MangaSourcesScreen(
                 }
                 state.items.forEach { entry ->
                     when (entry) {
+                        MangaSourceUiModel.Downloads -> {
+                            flushSection()
+                            currentHeader = null
+                            result += entry
+                        }
                         is MangaSourceUiModel.Header -> {
                             flushSection()
                             currentHeader = entry
@@ -133,7 +142,7 @@ fun MangaSourcesScreen(
                         onSortChange = onSortChange,
                     )
                 }
-                if (filtered.first.isEmpty()) {
+                if (filtered.first.none { it is MangaSourceUiModel.Item }) {
                     item(key = "browse-source-no-match") {
                         Text(
                             text = stringResource(MR.strings.browse_source_no_match),
@@ -144,15 +153,26 @@ fun MangaSourcesScreen(
                 } else {
                     items(
                         items = filtered.first,
-                        contentType = { if (it is MangaSourceUiModel.Header) "header" else "item" },
+                        contentType = {
+                            when (it) {
+                                MangaSourceUiModel.Downloads -> "downloads"
+                                is MangaSourceUiModel.Header -> "header"
+                                is MangaSourceUiModel.Item -> "item"
+                            }
+                        },
                         key = {
                             when (it) {
+                                MangaSourceUiModel.Downloads -> "downloads"
                                 is MangaSourceUiModel.Header -> "header-${it.hashCode()}"
                                 is MangaSourceUiModel.Item -> "source-${it.source.key()}"
                             }
                         },
                     ) { entry ->
                         when (entry) {
+                            MangaSourceUiModel.Downloads -> DownloadsSourceItem(
+                                onClick = onClickDownloads,
+                                modifier = Modifier.animateItem(),
+                            )
                             is MangaSourceUiModel.Header -> SourceHeader(
                                 modifier = Modifier.animateItem(),
                                 language = entry.language,

@@ -87,7 +87,6 @@ class AnimeSourcesViewModel(
 
     private fun toSourceUiModels(sources: List<AnimeSource>, sort: SourcePreferences.BrowseSourceSort): List<AnimeSourceUiModel> {
         val map = TreeMap<String, MutableList<AnimeSource>> { d1, d2 ->
-            // Sources without a lang defined will be placed at the end
             when {
                 d1 == LAST_USED_KEY && d2 != LAST_USED_KEY -> -1
                 d2 == LAST_USED_KEY && d1 != LAST_USED_KEY -> 1
@@ -106,20 +105,26 @@ class AnimeSourcesViewModel(
             }
         }
 
-        return byLang.flatMap {
-            listOf(
-                AnimeSourceUiModel.Header(
-                    it.key.removePrefix(CATEGORY_KEY_PREFIX),
-                    it.value.firstOrNull()?.category != null,
-                ),
-                *when (sort) {
-                    SourcePreferences.BrowseSourceSort.NAME -> it.value.sortedBy { source -> source.name.lowercase() }
-                    SourcePreferences.BrowseSourceSort.LANGUAGE -> it.value.sortedWith(compareBy({ source -> source.lang }, { source -> source.name.lowercase() }))
-                    SourcePreferences.BrowseSourceSort.PINNED_FIRST -> it.value.sortedWith(compareByDescending<AnimeSource> { source -> Pin.Actual in source.pin }.thenBy { source -> source.name.lowercase() })
-                }.map { source ->
-                    AnimeSourceUiModel.Item(source)
-                }.toTypedArray(),
-            )
+        return buildList {
+            var hasDownloads = false
+            for ((language, sourcesForLanguage) in byLang) {
+                val isCategory = sourcesForLanguage.firstOrNull()?.category != null
+                add(AnimeSourceUiModel.Header(language.removePrefix(CATEGORY_KEY_PREFIX), isCategory))
+                val sortedSources = when (sort) {
+                    SourcePreferences.BrowseSourceSort.NAME -> sourcesForLanguage.sortedBy { it.name.lowercase() }
+                    SourcePreferences.BrowseSourceSort.LANGUAGE -> sourcesForLanguage.sortedWith(compareBy({ it.lang }, { it.name.lowercase() }))
+                    SourcePreferences.BrowseSourceSort.PINNED_FIRST -> sourcesForLanguage.sortedWith(compareByDescending<AnimeSource> { Pin.Actual in it.pin }.thenBy { it.name.lowercase() })
+                }
+                sortedSources.forEach { add(AnimeSourceUiModel.Item(it)) }
+                if (language == "other" && !isCategory) {
+                    add(AnimeSourceUiModel.Downloads)
+                    hasDownloads = true
+                }
+            }
+            if (!hasDownloads) {
+                add(AnimeSourceUiModel.Header("other", isCategory = false))
+                add(AnimeSourceUiModel.Downloads)
+            }
         }
     }
 

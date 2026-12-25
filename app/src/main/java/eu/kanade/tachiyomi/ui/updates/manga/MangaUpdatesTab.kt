@@ -22,8 +22,7 @@ import eu.kanade.presentation.components.TabContent
 import eu.kanade.presentation.updates.UpdatesDeleteConfirmationDialog
 import eu.kanade.presentation.updates.UpdatesFilterDialog
 import eu.kanade.presentation.updates.manga.MangaUpdateScreen
-import eu.kanade.tachiyomi.ui.entries.manga.MangaScreen
-import eu.kanade.tachiyomi.ui.home.HomeScreen
+import eu.kanade.tachiyomi.ui.home.ShowBottomNavEvent
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.updates.UpdatesSettingsViewModel
@@ -65,7 +64,7 @@ fun mangaUpdatesTab(
                 snackbarHostState = viewModel.snackbarHostState,
                 lastUpdated = viewModel.lastUpdated,
                 contentPadding = contentPadding,
-                onClickCover = { item -> navigator.push(MangaScreen(item.update.mangaId)) },
+                onClickCover = { item -> navigator.push(MangaRoute(item.update.mangaId)) },
                 onSelectAll = viewModel::toggleAllSelection,
                 onInvertSelection = viewModel::invertSelection,
                 onUpdateLibrary = viewModel::updateLibrary,
@@ -172,7 +171,7 @@ fun mangaUpdatesTab(
                 ),
                 AppBar.OverflowAction(
                     title = stringResource(MR.strings.action_view_upcoming),
-                    onClick = { navigator.push(UpcomingMangaScreen()) },
+                    onClick = { navigator.push(UpcomingMangaRoute) },
                 ),
                 AppBar.OverflowAction(
                     title = stringResource(TLMR.strings.updates_mark_all_read),

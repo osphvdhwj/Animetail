@@ -1,6 +1,9 @@
 ﻿package eu.kanade.presentation.library.components
 
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.FilterList
+import mihon.icons.materialsymbols.rounded.SelectAll
+import mihon.icons.materialsymbols.rounded.FlipToBack
 
 import androidx.compose.foundation.layout.padding
 
@@ -91,7 +94,7 @@ private fun LibraryRegularToolbar(
     onClickGlobalUpdate: () -> Unit,
     onClickCheckEveryEntry: (() -> Unit)?,
     onClickOpenRandomEntry: () -> Unit,
-    onClickSyncNow: () -> Unit,
+    onClickSyncNow: (() -> Unit)?,
     scrollBehavior: TopAppBarScrollBehavior?,
     navigateUp: (() -> Unit)?,
     mediaSwitcher: (@Composable () -> Unit)? = null,

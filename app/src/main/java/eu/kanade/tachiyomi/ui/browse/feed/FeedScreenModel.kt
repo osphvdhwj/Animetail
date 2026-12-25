@@ -211,7 +211,7 @@ open class FeedScreenModel(
         return countFeedSavedSearchGlobal.await() > MAX_FEED_ITEMS
     }
 
-    private fun getEnabledSources(isAnime: Boolean? = null): ImmutableList<FeedSourceOption> {
+    private suspend fun getEnabledSources(isAnime: Boolean? = null): ImmutableList<FeedSourceOption> {
         val languages = sourcePreferences.enabledLanguages.get()
         val pinnedSources = sourcePreferences.pinnedSources.get()
         val disabledSources = sourcePreferences.disabledSources.get()
@@ -469,8 +469,8 @@ open class FeedScreenModel(
         }
     }
 
-    override fun onDispose() {
-        super.onDispose()
+    override fun onCleared() {
+        super.onCleared()
         coroutineDispatcher.close()
     }
 
@@ -527,3 +527,9 @@ data class FeedScreenState(
 }
 
 const val MAX_FEED_ITEMS = 20
+
+
+private fun DomainAnime.withSourceCover(fallback: DomainAnime): DomainAnime = copy(
+    thumbnailUrl = thumbnailUrl ?: fallback.thumbnailUrl,
+    backgroundUrl = backgroundUrl ?: fallback.backgroundUrl,
+)

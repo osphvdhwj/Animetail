@@ -823,7 +823,7 @@ class MangaLibraryViewModel(
     suspend fun removeFromLibrary(mangaList: List<Manga>): List<Manga> {
         val entries = mangaList.distinctBy { it.id }.filter { it.favorite }
         if (entries.isNotEmpty()) {
-            updateManga.awaitAll(entries.map { MangaUpdate(favorite = false, id = it.id) })
+            updateManga.awaitAll(entries.map { MangaUpdate(it.id) { favoriteAt = null } })
         }
         return entries
     }
@@ -832,7 +832,7 @@ class MangaLibraryViewModel(
     suspend fun restoreLibraryEntries(mangaList: List<Manga>) {
         val entries = mangaList.distinctBy { it.id }
         if (entries.isNotEmpty()) {
-            updateManga.awaitAll(entries.map { MangaUpdate(favorite = true, id = it.id) })
+            updateManga.awaitAll(entries.map { MangaUpdate(it.id) { favoriteAt = it.favoriteAt ?: System.currentTimeMillis() } })
         }
     }
 

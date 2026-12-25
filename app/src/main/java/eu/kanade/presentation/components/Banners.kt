@@ -120,8 +120,27 @@ fun AppStateBanners(
     LaunchedEffect(runningJobs) { runningJobs?.let { lastRunningJobs = it } }
 
     SubcomposeLayout(modifier = modifier) { constraints ->
-        val indexingPlaceable = subcompose(0) {
+        val progressPlaceable = subcompose(0) {
+            AnimatedVisibility(
+                visible = runningJobs != null,
+                enter = expandVertically(animationSpec = DS.Motion.foldFast()) + fadeIn(DS.Motion.fast()),
+                exit = shrinkVertically(animationSpec = DS.Motion.foldFast()) + fadeOut(DS.Motion.fast()),
+            ) {
+                LibraryProgressBanner(
+                    state = runningJobs ?: lastRunningJobs,
+                    style = progressBannerStyle,
+                    expanded = progressBannerExpanded,
+                    onExpandedChange = onProgressBannerExpandedChange,
+                    onCancel = onCancelLibraryJobs,
+                    modifier = Modifier.windowInsetsPadding(mainInsets),
+                )
+            }
+        }.fastMap { it.measure(constraints) }
+        val progressHeight = progressPlaceable.fastMaxBy { it.height }?.height ?: 0
+
+        val indexingPlaceable = subcompose(1) {
             FoldingWarningBannerSlot(visible = indexing) {
+                val top = (mainInsetsTop - progressHeight).coerceAtLeast(0)
                 IndexingDownloadBanner(
                     modifier = Modifier.windowInsetsPadding(WindowInsets(top = top)),
                 )
@@ -129,9 +148,9 @@ fun AppStateBanners(
         }.fastMap { it.measure(constraints) }
         val indexingHeight = indexingPlaceable.fastMaxBy { it.height }?.height ?: 0
 
-        val downloadedOnlyPlaceable = subcompose(1) {
+        val downloadedOnlyPlaceable = subcompose(2) {
             FoldingWarningBannerSlot(visible = downloadedOnlyMode) {
-                val top = (mainInsetsTop - indexingHeight).coerceAtLeast(0)
+                val top = (mainInsetsTop - progressHeight - indexingHeight).coerceAtLeast(0)
                 DownloadedOnlyModeBanner(
                     modifier = Modifier.windowInsetsPadding(WindowInsets(top = top)),
                 )
@@ -139,9 +158,9 @@ fun AppStateBanners(
         }.fastMap { it.measure(constraints) }
         val downloadedOnlyHeight = downloadedOnlyPlaceable.fastMaxBy { it.height }?.height ?: 0
 
-        val incognitoPlaceable = subcompose(2) {
+        val incognitoPlaceable = subcompose(3) {
             FoldingWarningBannerSlot(visible = incognitoMode) {
-                val top = (mainInsetsTop - indexingHeight - downloadedOnlyHeight).coerceAtLeast(0)
+                val top = (mainInsetsTop - progressHeight - indexingHeight - downloadedOnlyHeight).coerceAtLeast(0)
                 IncognitoModeBanner(
                     modifier = Modifier.windowInsetsPadding(WindowInsets(top = top)),
                 )

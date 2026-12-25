@@ -40,6 +40,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.roundedfilled.PlayArrow
 import eu.kanade.presentation.design.appearanceSurface
 import eu.kanade.presentation.entries.anime.components.AnimeCover
 import eu.kanade.presentation.library.components.LibraryCoverPalette

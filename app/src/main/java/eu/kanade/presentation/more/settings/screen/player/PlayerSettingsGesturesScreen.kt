@@ -17,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.SearchableSettings
 import eu.kanade.tachiyomi.ui.player.HorizontalSwipeGesture
@@ -112,8 +113,9 @@ data object PlayerSettingsGesturesScreen : SearchableSettings {
     @Composable
     private fun getSeekingGroup(gesturePreferences: GesturePreferences): Preference.PreferenceGroup {
         val scope = rememberCoroutineScope()
-        val playerPreferences = remember { Injekt.get<PlayerPreferences>() }
-        val enableHorizontalSeekGesture = gesturePreferences.gestureHorizontalSeek()
+        val context = LocalContext.current
+        val playerPreferences = remember(context) { context.appGraph.playerPreferences }
+        val horizontalSwipeGesture = gesturePreferences.horizontalSwipeGesture()
         val showSeekbar = gesturePreferences.showSeekBar()
         val defaultSkipIntroLength by gesturePreferences.defaultIntroLength().stateIn(scope).collectAsState()
         val skipLengthPreference = gesturePreferences.skipLengthPreference()

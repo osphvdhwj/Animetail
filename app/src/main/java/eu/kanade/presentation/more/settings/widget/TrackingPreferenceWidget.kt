@@ -65,7 +65,6 @@ fun TrackingPreferenceWidget(
                     text = tracker.name,
                     maxLines = 1,
                     style = MaterialTheme.typography.titleLarge,
-                    fontSize = DS.TypeScale.titleLarge,
                     fontWeight = FontWeight.Medium,
                 )
                 val displayName = tracker.getDisplayUsername()

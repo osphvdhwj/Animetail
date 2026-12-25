@@ -93,6 +93,8 @@ internal fun MigrateAnimeDialog(
  */
     val scope = rememberCoroutineScope()
     val state by screenModel.state.collectAsState()
+    val context = LocalContext.current
+    val appGraph = remember(context) { context.appGraph }
 
     val flags = remember {
         AnimeMigrationFlags.getFlags(

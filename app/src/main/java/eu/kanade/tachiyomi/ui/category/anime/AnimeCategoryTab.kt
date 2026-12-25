@@ -12,6 +12,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import mihon.core.navigation.LocalNavigator
+import eu.kanade.tachiyomi.ui.library.confirmSecretCategoryExposure
+import tachiyomi.core.common.i18n.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.util.fastMap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle

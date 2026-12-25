@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.navigation3.runtime.result.ResultEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
@@ -15,6 +16,7 @@ import mihon.core.navigation.Navigator
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerProviderCapabilities
+import eu.kanade.tachiyomi.ui.home.TopLevelRoute
 
 private enum class TrackerDestination(val label: String) {
     HOME("Home"), LIBRARY("Library"), DISCOVER("Discover"), PROFILE("Profile")
@@ -32,11 +34,11 @@ internal fun TrackerProductShell(screenModel: TrackingScreenModel, navigator: Na
 
     LaunchedEffect(Unit) {
         screenModel.loadTrackerLibrary()
-        TrackingTab.onNavReselectEvent.collect {
-            providerId = null
-            page = TrackerDestination.HOME
-            profilePage = "MENU"
-        }
+    }
+    ResultEffect<Unit>(resultKey = TopLevelRoute.Tracker.reselectEventKey) {
+        providerId = null
+        page = TrackerDestination.HOME
+        profilePage = "MENU"
     }
     BackHandler(providerId != null || page != TrackerDestination.HOME || profilePage != "MENU") {
         if (providerId != null) {

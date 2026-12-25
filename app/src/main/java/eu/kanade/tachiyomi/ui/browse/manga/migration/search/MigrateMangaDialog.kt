@@ -83,6 +83,8 @@ internal fun MigrateMangaDialog(
  */
     val scope = rememberCoroutineScope()
     val state by screenModel.state.collectAsState()
+    val context = LocalContext.current
+    val appGraph = remember(context) { context.appGraph }
 
     val flags = remember {
         MangaMigrationFlags.getFlags(

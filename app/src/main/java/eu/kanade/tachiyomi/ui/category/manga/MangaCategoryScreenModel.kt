@@ -85,7 +85,7 @@ class MangaCategoryScreenModel(
     }
 
     fun createCategoriesBatch(names: List<String>) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             when (createCategoryWithName.awaitBatch(names)) {
                 is CreateMangaCategoryWithName.Result.InternalError -> _events.send(
                     MangaCategoryEvent.InternalError,
@@ -153,7 +153,7 @@ class MangaCategoryScreenModel(
      * reorder calls, so the same persistence path as drag-and-drop is used.
      */
     fun sortAlphabetically() {
-        screenModelScope.launch {
+        viewModelScope.launch {
             val current = state.value as? MangaCategoryScreenState.Success ?: return@launch
             val sorted = current.categories.drop(1).sortedWith(
                 compareBy(String.CASE_INSENSITIVE_ORDER) { it.name },

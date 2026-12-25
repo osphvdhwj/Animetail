@@ -7,6 +7,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ripple
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.semantics.Role
@@ -37,6 +43,11 @@ internal val IndicatorSize = DS.Size.fabIconLarge
 internal val IndicatorPadding = DS.Spacing.xxs
 
 internal val IndicatorStrokeWidth = 2.dp
+internal val IndicatorWavelength = 7.dp
+internal const val INDICATOR_AMPLITUDE = 0.6f
+internal const val TRACK_ALPHA = 0.25f
+internal val strokeColor: Color
+    @Composable get() = MaterialTheme.colorScheme.primary
 
 internal val IndicatorModifier = Modifier
     .size(IndicatorSize)
@@ -44,4 +55,4 @@ internal val IndicatorModifier = Modifier
 internal val ArrowModifier = Modifier
     .size(DS.Size.downloadIndicatorArrow)
 
-internal val preferences: DownloadPreferences by injectLazy()
+internal val preferences: DownloadPreferences by lazy { Injekt.get<DownloadPreferences>() }

@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.more.settings.LocalPreferenceHighlighted
 import eu.kanade.presentation.track.components.TrackLogoIcon
 import eu.kanade.tachiyomi.data.track.EnhancedTracker
@@ -90,13 +91,13 @@ fun TrackingPreferenceWidget(
                                 imageVector = MaterialSymbols.Rounded.Refresh,
                                 modifier = Modifier
                                     .padding(DS.Spacing.xs)
-                                    .size(DS.Size.iconLarge),
+                                    .size(32.dp),
                                 contentDescription = stringResource(MR.strings.refresh_tracker_profile),
                             )
                         } else {
                             CircularProgressIndicator(
-                                modifier = Modifier.size(DS.Size.iconMedium),
-                                strokeWidth = DS.Size.progressStroke,
+                                modifier = Modifier.size(24.dp),
+                                strokeWidth = 2.dp,
                             )
                         }
                     }

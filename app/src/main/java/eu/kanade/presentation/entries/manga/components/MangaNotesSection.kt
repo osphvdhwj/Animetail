@@ -1,8 +1,6 @@
 ﻿package eu.kanade.presentation.entries.manga.components
 
 import eu.kanade.presentation.design.DS
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.EditNote
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

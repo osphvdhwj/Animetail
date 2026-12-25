@@ -400,6 +400,7 @@ fun SearchToolbar(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     backgroundColor: Color? = null,
     expandedHeight: Dp = TopAppBarDefaults.TopAppBarExpandedHeight,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current

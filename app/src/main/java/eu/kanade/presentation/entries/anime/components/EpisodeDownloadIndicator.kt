@@ -172,7 +172,7 @@ private fun DownloadingIndicator(
             CircularWavyProgressIndicator(
                 progress = { animatedProgress },
                 modifier = IndicatorModifier,
-                color = color,
+                color = strokeColor,
                 strokeWidth = IndicatorSize / 2,
                 trackColor = Color.Transparent,
                 strokeCap = StrokeCap.Butt,

@@ -87,7 +87,7 @@ fun EditTextPreferenceWidget(
                                 interactionSource = clearInteractionSource,
                                 modifier = Modifier.bouncyPress(interactionSource = clearInteractionSource),
                             ) {
-                                Icon(imageVector = MaterialSymbols.Rounded.Cancel, contentDescription = null)
+                                Icon(imageVector = Icons.Filled.Cancel, contentDescription = null)
                             }
                         }
                     },

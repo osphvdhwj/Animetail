@@ -5,6 +5,11 @@
 - `app/src/main/java/eu/kanade/tachiyomi/ui/history/manga/MangaHistoryViewModel.kt`
 - `app/src/main/java/eu/kanade/tachiyomi/ui/history/anime/AnimeHistoryTab.kt`
 - `app/src/main/java/eu/kanade/tachiyomi/ui/history/manga/MangaHistoryTab.kt`
+- `app/src/main/java/eu/kanade/presentation/history/anime/AnimeHistoryScreen.kt`
+- `app/src/main/java/eu/kanade/presentation/history/manga/MangaHistoryScreen.kt`
+- `app/src/main/java/eu/kanade/presentation/history/components/HistoryMediaCard.kt`
+- `data/src/main/sqldelight/view/historyView.sq`
+- `data/src/main/sqldelightanime/view/animehistoryView.sq`
 - `data/src/main/sqldelight/data/history.sq`
 - `data/src/main/sqldelightanime/dataanime/animehistory.sq`
 - `data/src/main/java/tachiyomi/data/history/manga/MangaHistoryRepositoryImpl.kt`
@@ -33,10 +38,10 @@
 16. Anime SQL schema stores deleted timestamps, deleted seen timestamp, aggregate usage query, and restore update.
 17. Both repositories delegate pagination to their generated history-view query objects with search, sort, limit, and offset.
 
-Static proxy result: 17/17 assertions passed.
+Static proxy result: 29/29 assertions passed (17 repository/ViewModel/schema assertions plus 12 query/UI assertions).
 
 ## Changelog assessment
 The inspected ViewModels, repositories, interactors, and table SQL support the 200-row pagination flow, persisted retention values, soft-delete/restore data model, usage-stat retrieval, and Day/Week/Month grouping. Both tabs pass callbacks for grouping, cleanup, recently-deleted restoration, and load-more. No directly contradicted History behavior claim was established in the inspected scope.
 
 ## Limitations and open coverage
-The generated history-view SQL query definitions were not located in the inspected table SQL files, so search-before-pagination semantics and the actual recently-deleted result predicate are not independently verified at SQL level. Presentation screen implementations were not located/read, so explicit cleanup confirmation, visible row-tap default/Resume action behavior, and exact weekly/monthly insight labels remain unverified. The existing backlog item for History database regression tests remains open. No Gradle/JUnit/Compose/device checks were run; this is static source evidence only.
+The generated view queries confirmed search predicates are evaluated in WHERE before LIMIT/OFFSET and recently-deleted queries require deleted_at > 0. The paged Anime and Manga queries initially omitted source-ID matching although the UI supports source-ID search; both queries were fixed by adding their source casts to the paged WHERE clauses. The UI confirms cleanup only after an explicit AlertDialog, defaults row taps to details, preserves a Resume action in the row sheet, and labels Anime runtime as estimated and Manga duration as recorded reading time. Static post-fix assertions: 12/12 passed. SQLDelight/JUnit/database execution remains unavailable; item 175 tracks a focused regression test, and item 168 tracks broader DB tests. No Gradle/JUnit/Compose/device checks were run; this is static source evidence only.

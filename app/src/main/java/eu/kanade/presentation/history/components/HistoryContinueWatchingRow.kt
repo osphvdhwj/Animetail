@@ -124,3 +124,8 @@ internal fun HistoryContinueWatchingRow(
         }
     }
 }
+
+internal fun shouldShowHistoryContinueRow(
+    selectionMode: Boolean,
+    items: List<HistoryContinueWatchingItem>,
+): Boolean = !selectionMode && items.isNotEmpty()

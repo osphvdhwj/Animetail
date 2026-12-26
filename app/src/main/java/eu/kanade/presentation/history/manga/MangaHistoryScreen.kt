@@ -48,6 +48,7 @@ import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.history.components.HistoryDateHeader
 import eu.kanade.presentation.history.components.HistoryContinueWatchingItem
 import eu.kanade.presentation.history.components.HistoryContinueWatchingRow
+import eu.kanade.presentation.history.components.shouldShowHistoryContinueRow
 import eu.kanade.presentation.history.components.HistoryQuickFilterBar
 import eu.kanade.presentation.history.components.HistoryTimeFilter
 import eu.kanade.presentation.history.components.filterHistoryByTimeRange
@@ -449,7 +450,7 @@ private fun MangaHistoryScreenContent(
             state = historyListState,
             contentPadding = contentPadding,
         ) {
-        if (!selectionMode && continueWatchingItems.isNotEmpty()) {
+        if (shouldShowHistoryContinueRow(selectionMode, continueWatchingItems)) {
             item(key = "history_continue_watching", contentType = "continue_watching") {
                 HistoryContinueWatchingRow(items = continueWatchingItems, heading = "Continue reading")
             }

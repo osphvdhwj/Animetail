@@ -1,0 +1,4 @@
+Active backlog item: 37 — audit all WorkManager CoroutineWorker implementations for swallowed cancellation, non-cancellable cleanup, retry semantics, and durable progress consistency.
+Files in flight: all app WorkManager CoroutineWorker/Worker implementations, worker tests, progress/notifier state (no source edits in flight).
+Last passing check: static proxy assertions passed for App startup task isolation: Manga widget, Anime widget, sync-on-start, and airing scheduling are independently invoked; unit tests assert continuation after failure and cancellation propagation at HEAD 01eb379bd7259b88c811dd6019333e411939480b.
+Exact next command: fetch .agent/backlog.md, enumerate every WorkManager Worker/CoroutineWorker subclass from the repository tree, then inspect each worker's doWork/catch/finally/retry/cleanup paths and associated tests; prioritize unhandled cancellation and progress-state leaks.

@@ -1,0 +1,15 @@
+package eu.kanade.tachiyomi.data.download
+
+internal fun shouldRunQueuedDownload(
+    status: Int,
+    downloadingStatus: Int,
+    isPaused: Boolean,
+): Boolean = !isPaused && status <= downloadingStatus
+
+internal fun canPauseQueuedDownload(
+    isPaused: Boolean,
+    isCompleted: Boolean,
+    isFailed: Boolean,
+): Boolean = !isPaused && !isCompleted && !isFailed
+
+internal fun canResumeQueuedDownload(isPaused: Boolean): Boolean = isPaused

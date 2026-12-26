@@ -29,6 +29,7 @@ import eu.kanade.tachiyomi.ui.discover.DailyALReview
 import eu.kanade.tachiyomi.ui.discover.DailyALStaffRole
 import eu.kanade.tachiyomi.ui.discover.DailyALVoiceActor
 import eu.kanade.tachiyomi.util.lang.htmlDecode
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -60,6 +61,17 @@ import tachiyomi.core.common.util.system.logcat
 import uy.kohesive.injekt.injectLazy
 import tachiyomi.domain.track.manga.model.MangaTrack as DomainMangaTrack
 
+internal suspend fun <T> executeWithOptionalAuthentication(
+    authenticated: suspend () -> T,
+    unauthenticated: suspend () -> T,
+): T = try {
+    authenticated()
+} catch (e: CancellationException) {
+    throw e
+} catch (_: Exception) {
+    unauthenticated()
+}
+
 class BangumiApi(
     private val trackerId: Long,
     private val client: OkHttpClient,
@@ -89,11 +101,10 @@ class BangumiApi(
         return if (requireAuth) {
             authClient.newCall(request).awaitSuccess().body.string()
         } else {
-            try {
-                authClient.newCall(request).awaitSuccess().body.string()
-            } catch (_: Exception) {
-                client.newCall(request).awaitSuccess().body.string()
-            }
+            executeWithOptionalAuthentication(
+                authenticated = { authClient.newCall(request).awaitSuccess().body.string() },
+                unauthenticated = { client.newCall(request).awaitSuccess().body.string() },
+            )
         }
     }
 

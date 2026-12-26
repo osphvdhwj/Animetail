@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Fixed
+- UI overlays: install the in-window overlay host at both Activity and ComposeView content roots so migrated dialogs, sheets, and dropdown menus use the shared Haze-backed overlay instead of silently falling back to platform windows.
 - Downloads: cancel the currently active MP4 byte-range request when FFmpeg closes its relay stream, not only queued range requests.
 - Downloads: remove the unused duplicate multi-thread MP4 preference; the existing Download ahead over several connections setting already controls validated parallel byte-range MP4 reads and HLS read-ahead.
 - Backup: retain existing automatic recovery files until the replacement backup is written and validated; prune older files only after success.

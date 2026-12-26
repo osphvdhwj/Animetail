@@ -8,7 +8,6 @@ import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.data.backup.BackupFileValidator
-import eu.kanade.tachiyomi.data.backup.BackupWriter
 import eu.kanade.tachiyomi.data.backup.create.creators.AnimeBackupCreator
 import eu.kanade.tachiyomi.data.backup.create.creators.AnimeCategoriesBackupCreator
 import eu.kanade.tachiyomi.data.backup.create.creators.AnimeExtensionStoresBackupCreator
@@ -35,9 +34,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.serialization.protobuf.ProtoBuf
 import logcat.LogPriority
-import okio.buffer
-import okio.gzip
-import okio.sink
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.backup.service.BackupPreferences
@@ -48,7 +44,6 @@ import tachiyomi.domain.entries.manga.interactor.GetMangaFavorites
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.entries.manga.repository.MangaRepository
 import tachiyomi.i18n.MR
-import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -112,13 +107,12 @@ class BackupCreator(
             }
             val backupManga = backupMangas(getMangaFavorites.await() + nonFavoriteManga, options)
 
-            file.openOutputStream()
-                .also {
-                    // Force overwrite old file
-                    (it as? FileOutputStream)?.channel?.truncate(0)
-                }
-                .sink().gzip().buffer().use {
-                    val writer = BackupWriter(it, parser)
+            val fileUri = writeAndValidateBackupFile(
+                openOutputStream = { file.openOutputStream() },
+                fileUri = { file.uri },
+                parser = parser,
+                emptyBackupError = context.stringResource(MR.strings.empty_backup_error),
+                write = { writer ->
                     val mangaSourceIds = mutableSetOf<Long>()
                     backupManga.collect { manga ->
                         writer.writeMangaEntry(manga)
@@ -147,14 +141,9 @@ class BackupCreator(
                             backupCustomButton = backupCustomButtons(options),
                         ),
                     )
-                    if (writer.isEmpty) {
-                        throw IllegalStateException(context.stringResource(MR.strings.empty_backup_error))
-                    }
-                }
-            val fileUri = file.uri
-
-            // Make sure it's a valid backup file
-            backupFileValidator.validate(fileUri)
+                },
+                validate = { backupFileValidator.validate(it); Unit },
+            )
             isValidated = true
 
             if (isAutoBackup) {

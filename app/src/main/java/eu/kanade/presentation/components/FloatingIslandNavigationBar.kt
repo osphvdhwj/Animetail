@@ -294,7 +294,7 @@ fun FloatingIslandNavigationBar(
                     viewportWidth = maxWidth,
                     contentWidth = contentWidth,
                 )
-                LaunchedEffect(targetScroll) {
+                LaunchedEffect(safeSelectedIndex, contentWidth, maxWidth) {
                     scrollState.animateScrollTo(with(localDensity) { targetScroll.roundToPx() })
                 }
 

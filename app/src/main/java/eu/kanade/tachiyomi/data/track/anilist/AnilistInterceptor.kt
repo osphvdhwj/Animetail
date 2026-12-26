@@ -16,10 +16,10 @@ class AnilistInterceptor(val anilist: Anilist, private var token: String?) : Int
     override fun intercept(chain: Interceptor.Chain): Response {
         val originalRequest = chain.request()
 
-        if (token.isNullOrEmpty()) {
-            throw IOException("Not authenticated with Anilist")
-        }
         val currentOAuth = synchronized(this) {
+            if (token.isNullOrEmpty()) {
+                throw IOException("Not authenticated with Anilist")
+            }
             oauth ?: anilist.loadOAuth()?.also { oauth = it }
         } ?: throw IOException("No authentication token")
 
@@ -43,8 +43,10 @@ class AnilistInterceptor(val anilist: Anilist, private var token: String?) : Int
      * and the oauth object.
      */
     fun setAuth(oauth: ALOAuth?) {
-        token = oauth?.accessToken
-        this.oauth = oauth
-        anilist.saveOAuth(oauth)
+        synchronized(this) {
+            token = oauth?.accessToken
+            this.oauth = oauth
+            anilist.saveOAuth(oauth)
+        }
     }
 }

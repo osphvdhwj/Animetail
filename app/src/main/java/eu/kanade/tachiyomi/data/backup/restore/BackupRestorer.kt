@@ -37,7 +37,6 @@ import kotlinx.coroutines.launch
 import logcat.LogPriority
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
-import tachiyomi.data.handlers.anime.AnimeDatabaseHandler
 import tachiyomi.domain.source.anime.repository.AnimeStubSourceRepository
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import tachiyomi.domain.source.manga.repository.MangaStubSourceRepository
@@ -56,7 +55,6 @@ class BackupRestorer(
     @Assisted private val notifier: BackupNotifier,
     @Assisted private val isSync: Boolean,
     private val context: Context,
-    private val animeHandler: AnimeDatabaseHandler,
     private val mangaDownloadCache: MangaDownloadCache,
     private val animeDownloadCache: AnimeDownloadCache,
     private val animeCategoriesRestorer: AnimeCategoriesRestorer,
@@ -240,44 +238,32 @@ class BackupRestorer(
     ) = launch {
         categoriesRestoreJob?.join()
 
-        backupDecoder.decodeAnimeEntries(uri)
-            .chunked(100)
-            .collect { chunk ->
-                val restoredAsBatch = try {
-                    animeHandler.await(inTransaction = true) {
-                        chunk.forEach {
-                            ensureActive()
-                            val seasons = backupAnimes.filter { s -> s.parentId == it.id }
-                            animeRestorer.restore(it, backupAnimeCategories, seasons, isSync = isSync)
-                        }
-                    }
-                    true
+        val backupAnimes = animeRestorer.sortByNew(backupDecoder.decodeAnimeEntries(uri).toList())
+        val parentEntries = backupAnimes.filter { it.parentId == null }
+        val parentIds = parentEntries.mapNotNull { it.id }.toSet()
+        val orphanedSeasons = backupAnimes
+            .filter { it.parentId != null && it.parentId !in parentIds }
+            .map { it.copy(parentId = null) }
+        val roots = parentEntries + orphanedSeasons
+        val seasonsByParent = backupAnimes
+            .filter { it.parentId in parentIds }
+            .groupBy { it.parentId!! }
+
+        roots.chunked(100).forEach { chunk ->
+            chunk.forEach { anime ->
+                ensureActive()
+                val seasons = anime.id?.let(seasonsByParent::get).orEmpty()
+                try {
+                    animeRestorer.restore(anime, backupAnimeCategories, seasons, isSync = isSync)
                 } catch (e: Exception) {
                     ensureActive()
-                    logcat(LogPriority.WARN, e) { "Batch restore failed, retrying entry by entry" }
-                    false
+                    val sourceName = animeSourceMapping[anime.source] ?: anime.source.toString()
+                    errors.add(Date() to "${anime.title} [$sourceName]: ${e.message}")
                 }
-
-                if (restoredAsBatch) {
-                    restoreProgress.addAndGet(chunk.size)
-                } else {
-                    chunk.forEach {
-                        ensureActive()
-
-                        try {
-                            animeRestorer.restore(it, backupAnimeCategories, seasons, isSync = isSync)
-                        } catch (e: Exception) {
-                            ensureActive()
-                            val sourceName = animeSourceMapping[it.source] ?: it.source.toString()
-                            errors.add(Date() to "${it.title} [$sourceName]: ${e.message}")
-                        }
-
-                        restoreProgress.incrementAndGet()
-                    }
-                }
-
-                notifier.showRestoreProgress(chunk.last().title, restoreProgress.get(), restoreAmount, isSync)
+                restoreProgress.addAndGet(1 + seasons.size)
             }
+            notifier.showRestoreProgress(chunk.last().title, restoreProgress.get(), restoreAmount, isSync)
+        }
     }
 
     private fun CoroutineScope.restoreManga(
@@ -290,38 +276,24 @@ class BackupRestorer(
         backupDecoder.decodeMangaEntries(uri)
             .chunked(100)
             .collect { chunk ->
-                val restoredAsBatch = try {
-                    mangaHandler.await(inTransaction = true) {
-                        chunk.forEach {
-                            ensureActive()
-                            mangaRestorer.restore(it, backupMangaCategories, isSync = isSync)
-                        }
-                    }
-                    true
+                try {
+                    mangaRestorer.restore(chunk, backupMangaCategories)
+                    restoreProgress.addAndGet(chunk.size)
                 } catch (e: Exception) {
                     ensureActive()
                     logcat(LogPriority.WARN, e) { "Batch restore failed, retrying entry by entry" }
-                    false
-                }
-
-                if (restoredAsBatch) {
-                    restoreProgress.addAndGet(chunk.size)
-                } else {
-                    chunk.forEach {
+                    chunk.forEach { manga ->
                         ensureActive()
-
                         try {
-                            mangaRestorer.restore(it, backupMangaCategories, isSync = isSync)
-                        } catch (e: Exception) {
+                            mangaRestorer.restore(listOf(manga), backupMangaCategories)
+                        } catch (entryError: Exception) {
                             ensureActive()
-                            val sourceName = mangaSourceMapping[it.source] ?: it.source.toString()
-                            errors.add(Date() to "${it.title} [$sourceName]: ${e.message}")
+                            val sourceName = mangaSourceMapping[manga.source] ?: manga.source.toString()
+                            errors.add(Date() to "${manga.title} [$sourceName]: ${entryError.message}")
                         }
-
                         restoreProgress.incrementAndGet()
                     }
                 }
-
                 notifier.showRestoreProgress(chunk.last().title, restoreProgress.get(), restoreAmount, isSync)
             }
     }

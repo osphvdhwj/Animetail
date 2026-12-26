@@ -151,6 +151,7 @@ class Simkl(
     suspend fun login(code: String) {
         // A failed reconnect must not discard the previously linked Simkl account.
         val previousOAuth = restoreToken()
+        val verifier = trackPreferences.trackOAuthCodeVerifier(this).get()
         try {
             if (verifier.isBlank()) {
                 throw IOException("Simkl: Missing PKCE code verifier")
@@ -159,6 +160,7 @@ class Simkl(
             interceptor.newAuth(oauth)
             val user = api.getCurrentUser()
             saveCredentials(user.toString(), oauth.accessToken)
+            clearPendingOAuth()
         } catch (e: Throwable) {
             interceptor.newAuth(previousOAuth)
             if (e is kotlinx.coroutines.CancellationException) throw e

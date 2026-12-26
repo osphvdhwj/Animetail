@@ -1,12 +1,12 @@
 # Resume checkpoint
 
-Active item: - [ ] 168. Add database-level regression coverage for History pagination, search, cleanup retention, and recently-deleted restoration.
+Active item: - [ ] 169. Add regression tests for Anime4K shader catalog completeness and preset ordering.
 
 Files in flight:
-- data/src/main/sqldelight/data/history.sq
-- data/src/main/sqldelightanime/dataanime/animehistory.sq
-- related History views and interactors
-- app/src/test/java/eu/kanade/tachiyomi/data/history
+- app/src/main/java/eu/kanade/tachiyomi/ui/player/shaders/Anime4KShaderCatalog.kt
+- app/src/main/java/eu/kanade/tachiyomi/ui/player/shaders/Anime4KShaderManager.kt
+- app/src/main/assets/shaders/anime4k
+- app/src/test/java/eu/kanade/tachiyomi/ui/player/shaders
 - .agent/backlog.md
 
 Last passing checks:
@@ -18,9 +18,10 @@ Last passing checks:
 - Item 165: seekbar-style and player-button-background preferences wired to HUD; static proxy 7/7 in .agent/player-hud-preference-wiring-static-proxy.md.
 - Item 166: extracted tracker sync eligibility/retry/Trakt filtering/queue/conflict policies and added TrackerLibraryCoordinatorTest. Static proxy 16/16; evidence .agent/tracker-offline-sync-static-proxy.md. JUnit/provider integration not run.
 - Item 167: hardened saved Network Stream credentials, AndroidKeyStore invalidation, fail-closed password editing, URI host/path encoding, and redaction across diagnostics/player errors. NetworkConnectionSecurityTest source added; static proxy 18/18; evidence .agent/network-stream-security-static-proxy.md. JUnit/Android/live-server tests not run.
+- Item 168: added generated-SQL regression tests for Manga/Anime pagination/search/recently deleted/cleanup, stable page ordering, shared 30/60/90-day retention policy, and purge of expired deleted records. Existing restore tests cover deletion metadata/timestamp behavior. Static proxy 16/16; evidence .agent/history-query-retention-static-proxy.md. SQLite/JUnit not run.
 - Item 158 Unreleased inventory updated to 84 categorized bullets (48 Added, 7 Fixed, 29 Other) plus 6 preamble format-description bullets; 20 imported-history entries remain explicitly attributed.
 - No Gradle/JUnit/Compose/device checks or APK builds were run.
 - Existing audit artifact is stale after later code commits; re-audit current HEAD before any DONE stop.
 
 Exact next command:
-- Fetch the Anime/Manga history SQLDelight queries, generated query interfaces, History interactors/views, and current tests; trace pagination ordering, filters-before-limit, search matching, cleanup retention timestamps, and recently-deleted restoration before extracting testable query contracts.
+- Fetch Anime4KShaderCatalog.kt, Anime4KShaderManager.kt, all shader asset paths and existing tests; compare every required path to the tree, inspect preset order/duplicate validation/quality fallbacks, then add focused catalog/manager tests for missing assets, duplicates, and deterministic chain order.

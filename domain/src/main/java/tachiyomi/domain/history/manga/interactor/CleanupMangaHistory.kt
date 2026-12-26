@@ -9,8 +9,8 @@ class CleanupMangaHistory(
     private val repository: MangaHistoryRepository,
 ) {
     suspend fun await(days: Int) {
-        if (days !in setOf(30, 60, 90)) return
-        val cutoff = Date(System.currentTimeMillis() - days.toLong() * 24 * 60 * 60 * 1000)
+        val cutoff = historyRetentionCutoff(days, System.currentTimeMillis()) ?: return
         repository.deleteMangaHistoryBefore(cutoff)
+        repository.purgeDeletedMangaHistoryBefore(cutoff)
     }
 }

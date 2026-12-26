@@ -44,6 +44,19 @@ class BackupStreamTest {
     private val parser = ProtoBuf
 
     @Test
+    fun `decoder reports an unreadable document instead of crashing when the resolver returns null`() {
+        val context = mockk<Context>(relaxed = true)
+        val resolver = mockk<ContentResolver>()
+        val uri = mockk<Uri>()
+        every { context.contentResolver } returns resolver
+        every { resolver.openInputStream(uri) } returns null
+
+        assertThrows<IOException> {
+            BackupDecoder(context, parser).decodeMetadata(uri)
+        }
+    }
+
+    @Test
     fun `writer output is the plain encoding`() {
         val backup = backup()
 

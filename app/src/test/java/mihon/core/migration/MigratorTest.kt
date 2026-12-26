@@ -3,6 +3,8 @@ package mihon.core.migration
 import io.mockk.slot
 import io.mockk.spyk
 import io.mockk.verify
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -18,6 +20,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import java.util.concurrent.atomic.AtomicInteger
 
 class MigratorTest {
 
@@ -207,6 +210,73 @@ class MigratorTest {
         assertTrue(execute.await())
         assertEquals(listOf(2f, 3f), attemptedVersions)
         verify(timeout = 3000, exactly = 1) { migrationCompletedListener() }
+    }
+
+    @Test
+    fun `cancelled batch leaves version callback untouched and replays the full selected range`() = runBlocking {
+        val firstMigrationRuns = AtomicInteger()
+        val secondMigrationRuns = AtomicInteger()
+        val secondMigrationStarted = CompletableDeferred<Unit>()
+        val releaseSecondMigration = CompletableDeferred<Unit>()
+        val migrations = listOf(
+            Migration.of(2f) {
+                firstMigrationRuns.incrementAndGet()
+                true
+            },
+            Migration.of(3f) {
+                secondMigrationRuns.incrementAndGet()
+                secondMigrationStarted.complete(Unit)
+                releaseSecondMigration.await()
+                true
+            },
+        )
+
+        val firstJob = Job()
+        val firstScope = CoroutineScope(Dispatchers.Main + firstJob)
+        val firstListener = spyk<MigrationCompletedListener>(block = {})
+        val firstStrategy = VersionRangeMigrationStrategy(
+            versions = 2..3,
+            strategy = DefaultMigrationStrategy(
+                MigrationJobFactory(MigrationContext(false, 1), firstScope),
+                firstListener,
+                firstScope,
+            ),
+        )
+
+        val interrupted = firstStrategy(migrations)
+        secondMigrationStarted.await()
+        firstJob.cancel()
+
+        var wasCancelled = false
+        try {
+            interrupted.await()
+        } catch (_: CancellationException) {
+            wasCancelled = true
+        }
+        assertTrue(wasCancelled)
+        assertEquals(1, firstMigrationRuns.get())
+        assertEquals(1, secondMigrationRuns.get())
+        verify(exactly = 0) { firstListener() }
+
+        releaseSecondMigration.complete(Unit)
+        val replayJob = Job()
+        val replayScope = CoroutineScope(Dispatchers.Main + replayJob)
+        val replayListener = spyk<MigrationCompletedListener>(block = {})
+        val replayStrategy = VersionRangeMigrationStrategy(
+            versions = 2..3,
+            strategy = DefaultMigrationStrategy(
+                MigrationJobFactory(MigrationContext(false, 1), replayScope),
+                replayListener,
+                replayScope,
+            ),
+        )
+
+        assertTrue(replayStrategy(migrations).await())
+        assertEquals(2, firstMigrationRuns.get())
+        assertEquals(2, secondMigrationRuns.get())
+        verify(timeout = 3000, exactly = 1) { replayListener() }
+
+        replayJob.cancel()
     }
 
     companion object {

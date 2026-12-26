@@ -333,6 +333,9 @@ class MangaDownloader(
         } catch (e: Throwable) {
             if (e is CancellationException) throw e
             logcat(LogPriority.ERROR, e)
+            // Failures before downloadChapterLocked marks the item DOWNLOADING (for example,
+            // creating the manga directory) must not leave it looking queued after the worker stops.
+            download.status = MangaDownload.State.ERROR
             notifier.onError(e.message)
             stop()
         }

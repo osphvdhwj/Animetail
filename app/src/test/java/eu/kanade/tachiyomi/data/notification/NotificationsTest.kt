@@ -95,14 +95,22 @@ class NotificationsTest {
     }
 
     @Test
-    fun `same child ID in another group cannot select the wrong child or summary`() {
+    fun `same child ID in another group cannot select or cancel the wrong group`() {
         val target = ActiveNotificationIdentity(null, 27, "manga-group", false)
         val otherGroup = ActiveNotificationIdentity("other", 27, "anime-group", false)
         val summary = ActiveNotificationIdentity(null, -301, "manga-group", true)
 
         assertEquals(target, findTargetNotificationToDismiss(27, -301, listOf(target, otherGroup, summary)))
         assertEquals(
+            "manga-group",
+            groupKeyForSummaryDismissal(summary, target, listOf(target, otherGroup)),
+        )
+        assertEquals(
             null,
+            groupKeyForSummaryDismissal(summary, null, listOf(otherGroup)),
+        )
+        assertEquals(
+            summary,
             findGroupSummaryToDismiss(-301, "manga-group", listOf(summary, otherGroup)),
         )
     }

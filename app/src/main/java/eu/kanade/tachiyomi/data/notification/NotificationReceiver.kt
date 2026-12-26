@@ -522,10 +522,11 @@ class NotificationReceiver : BroadcastReceiver() {
                 it.id == notificationId && !it.isGroupSummary
             }
             val target = findTargetNotificationToDismiss(notificationId, groupId, activeNotifications)
-            val hasTargetInAnotherGroup = groupSummary != null &&
-                targetCandidates.any { it.groupKey != groupSummary.groupKey }
-            val groupKeyForSummary = target?.groupKey
-                ?: groupSummary?.groupKey?.takeUnless { hasTargetInAnotherGroup }
+            val groupKeyForSummary = groupKeyForSummaryDismissal(
+                groupSummary = groupSummary,
+                target = target,
+                targetCandidates = targetCandidates,
+            )
 
             target?.let { notificationManager.cancel(it.tag, it.id) }
 
@@ -960,6 +961,16 @@ internal fun findTargetNotificationToDismiss(
     } else {
         targetCandidates.singleOrNull()
     }
+}
+
+internal fun groupKeyForSummaryDismissal(
+    groupSummary: ActiveNotificationIdentity?,
+    target: ActiveNotificationIdentity?,
+    targetCandidates: List<ActiveNotificationIdentity>,
+): String? {
+    val hasTargetInAnotherGroup = groupSummary != null &&
+        targetCandidates.any { it.groupKey != groupSummary.groupKey }
+    return target?.groupKey ?: groupSummary?.groupKey?.takeUnless { hasTargetInAnotherGroup }
 }
 
 internal fun findGroupSummaryToDismiss(

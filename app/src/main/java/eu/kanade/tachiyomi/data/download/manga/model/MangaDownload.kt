@@ -41,6 +41,17 @@ data class MangaDownload(
         get() = pages?.count { it.status == Page.State.READY } ?: 0
 
     @Transient
+    private val _pausedFlow = MutableStateFlow(false)
+
+    @Transient
+    val pausedFlow = _pausedFlow.asStateFlow()
+    var isPaused: Boolean
+        get() = _pausedFlow.value
+        set(value) {
+            _pausedFlow.value = value
+        }
+
+    @Transient
     private val _statusFlow = MutableStateFlow(State.NOT_DOWNLOADED)
 
     @Transient

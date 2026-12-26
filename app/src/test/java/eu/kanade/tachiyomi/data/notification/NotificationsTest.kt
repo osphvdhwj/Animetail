@@ -1,6 +1,8 @@
 package eu.kanade.tachiyomi.data.notification
 
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.lang.reflect.Modifier
@@ -30,4 +32,12 @@ class NotificationsTest {
             .filterValues { it.size > 1 }
         assertTrue(duplicates.isEmpty(), "Colliding notification ids: $duplicates")
     }
+    @Test
+    fun `notification id extra presence accepts negative and sentinel values`() {
+        assertEquals(-42, notificationIdFromExtra(hasExtra = true, value = -42))
+        assertEquals(-1, notificationIdFromExtra(hasExtra = true, value = -1))
+        assertEquals(0, notificationIdFromExtra(hasExtra = true, value = 0))
+        assertNull(notificationIdFromExtra(hasExtra = false, value = -1))
+    }
+
 }

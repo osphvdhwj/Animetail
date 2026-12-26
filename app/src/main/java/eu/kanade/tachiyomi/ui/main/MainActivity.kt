@@ -100,6 +100,7 @@ import eu.kanade.tachiyomi.data.download.manga.MangaDownloadCache
 import eu.kanade.tachiyomi.data.library.LibraryJobCanceller
 import eu.kanade.tachiyomi.data.library.LibraryJobProgress
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
+import eu.kanade.tachiyomi.data.notification.notificationIdFromExtra
 import eu.kanade.tachiyomi.data.player.service.HttpServerService
 import eu.kanade.tachiyomi.data.updater.AppUpdateChecker
 import eu.kanade.tachiyomi.data.updater.RELEASE_URL
@@ -774,8 +775,10 @@ class MainActivity : BaseActivity() {
         navigator: Navigator,
         resultEventBus: ResultEventBus,
     ): Boolean {
-        val notificationId = intent.getIntExtra("notificationId", -1)
-        if (notificationId > -1) {
+        notificationIdFromExtra(
+            hasExtra = intent.hasExtra("notificationId"),
+            value = intent.getIntExtra("notificationId", 0),
+        )?.let { notificationId ->
             NotificationReceiver.dismissNotification(
                 applicationContext,
                 notificationId,

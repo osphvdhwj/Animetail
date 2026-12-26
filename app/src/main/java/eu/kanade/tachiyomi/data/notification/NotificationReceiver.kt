@@ -84,7 +84,10 @@ class NotificationReceiver : BroadcastReceiver() {
 
         when (intent.action) {
             // Dismiss notification
-            ACTION_DISMISS_NOTIFICATION -> dismissNotification(context, intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1))
+            ACTION_DISMISS_NOTIFICATION -> notificationIdFromExtra(
+                hasExtra = intent.hasExtra(EXTRA_NOTIFICATION_ID),
+                value = intent.getIntExtra(EXTRA_NOTIFICATION_ID, 0),
+            )?.let { dismissNotification(context, it) }
 
             // Resume the download service
             ACTION_RESUME_DOWNLOADS -> mangaDownloadManager.startDownloads()
@@ -146,8 +149,10 @@ class NotificationReceiver : BroadcastReceiver() {
 
             // Mark updated manga chapters as read
             ACTION_MARK_AS_READ -> {
-                val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1)
-                if (notificationId > -1) {
+                notificationIdFromExtra(
+                    hasExtra = intent.hasExtra(EXTRA_NOTIFICATION_ID),
+                    value = intent.getIntExtra(EXTRA_NOTIFICATION_ID, 0),
+                )?.let { notificationId ->
                     dismissNotification(context, notificationId, intent.getIntExtra(EXTRA_GROUP_ID, 0))
                 }
                 val urls = intent.getStringArrayExtra(EXTRA_CHAPTER_URL) ?: return
@@ -159,8 +164,10 @@ class NotificationReceiver : BroadcastReceiver() {
 
             // Download manga chapters
             ACTION_DOWNLOAD_CHAPTER -> {
-                val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1)
-                if (notificationId > -1) {
+                notificationIdFromExtra(
+                    hasExtra = intent.hasExtra(EXTRA_NOTIFICATION_ID),
+                    value = intent.getIntExtra(EXTRA_NOTIFICATION_ID, 0),
+                )?.let { notificationId ->
                     dismissNotification(context, notificationId, intent.getIntExtra(EXTRA_GROUP_ID, 0))
                 }
                 val urls = intent.getStringArrayExtra(EXTRA_CHAPTER_URL) ?: return
@@ -171,8 +178,10 @@ class NotificationReceiver : BroadcastReceiver() {
             }
 
             ACTION_MARK_AS_VIEWED -> {
-                val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1)
-                if (notificationId > -1) {
+                notificationIdFromExtra(
+                    hasExtra = intent.hasExtra(EXTRA_NOTIFICATION_ID),
+                    value = intent.getIntExtra(EXTRA_NOTIFICATION_ID, 0),
+                )?.let { notificationId ->
                     dismissNotification(context, notificationId, intent.getIntExtra(EXTRA_GROUP_ID, 0))
                 }
                 val urls = intent.getStringArrayExtra(EXTRA_EPISODE_URL) ?: return
@@ -183,8 +192,10 @@ class NotificationReceiver : BroadcastReceiver() {
             }
 
             ACTION_DOWNLOAD_EPISODE -> {
-                val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1)
-                if (notificationId > -1) {
+                notificationIdFromExtra(
+                    hasExtra = intent.hasExtra(EXTRA_NOTIFICATION_ID),
+                    value = intent.getIntExtra(EXTRA_NOTIFICATION_ID, 0),
+                )?.let { notificationId ->
                     dismissNotification(context, notificationId, intent.getIntExtra(EXTRA_GROUP_ID, 0))
                 }
                 val urls = intent.getStringArrayExtra(EXTRA_EPISODE_URL) ?: return
@@ -885,3 +896,7 @@ class NotificationReceiver : BroadcastReceiver() {
         }
     }
 }
+
+
+/** Returns a notification ID only when the Intent explicitly contains the ID extra. */
+internal fun notificationIdFromExtra(hasExtra: Boolean, value: Int): Int? = value.takeIf { hasExtra }

@@ -165,7 +165,8 @@ sealed interface AnimeDownloadItemState {
             estimate: TransferEstimate?,
             downloaderRunning: Boolean,
             nowMs: Long,
-        ): AnimeDownloadItemState = when (status) {
+            isPaused: Boolean = false,
+        ): AnimeDownloadItemState = if (isPaused) Paused else when (status) {
             AnimeDownload.State.DOWNLOADED -> Finished
 
             AnimeDownload.State.ERROR -> failure?.let(::Failed) ?: Unfinished

@@ -24,6 +24,7 @@ import eu.kanade.tachiyomi.util.storage.renameToOrCopy
 import eu.kanade.tachiyomi.util.storage.saveTo
 import eu.kanade.tachiyomi.util.system.networkStateFlow
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -301,14 +302,14 @@ class MangaDownloader(
                 var currentPageLimit = downloadPreferences.parallelPageLimit.get()
                 activeDownloadsFlow.collectLatest { (activeDownloads, pageLimit) ->
                     if (shouldRestartMangaSourceJobs(currentPageLimit, pageLimit)) {
-                        sourceJobs.values.forEach(Job::cancel)
+                        sourceJobs.values.toList().forEach { it.cancelAndJoin() }
                         sourceJobs.clear()
                         currentPageLimit = pageLimit
                     }
                     val activeSources = activeDownloads.map { it.source }
                     val sourceJobsToStop = sourceJobs.filter { it.key !in activeSources }
                     sourceJobsToStop.forEach { (source, job) ->
-                        job.cancel()
+                        job.cancelAndJoin()
                         sourceJobs.remove(source)
                     }
 

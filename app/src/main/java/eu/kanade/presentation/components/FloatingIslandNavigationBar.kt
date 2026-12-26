@@ -55,6 +55,51 @@ import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 import tachiyomi.presentation.core.design.appearanceSurface
 import tachiyomi.presentation.core.design.bouncyPress
 
+internal data class NavPillPresentation(
+    val density: NavPillDensity,
+    val alwaysShowLabel: Boolean,
+)
+
+internal fun navPillPresentation(
+    requestedDensity: NavPillDensity,
+    alwaysShowLabel: Boolean,
+    itemCount: Int,
+): NavPillPresentation = NavPillPresentation(
+    density = if (itemCount >= 6) NavPillDensity.ICON_ONLY else requestedDensity,
+    alwaysShowLabel = alwaysShowLabel && itemCount <= 3,
+)
+
+internal fun navPillUnitWidth(
+    maxWidth: Dp,
+    itemCount: Int,
+    unselectedWeight: Float,
+    selectedWeight: Float,
+    gap: Dp,
+): Dp {
+    val safeItemCount = itemCount.coerceAtLeast(1)
+    val totalGaps = gap * (safeItemCount - 1)
+    val totalWeight = (safeItemCount - 1) * unselectedWeight + selectedWeight
+    return (maxWidth - totalGaps).coerceAtLeast(0.dp) / totalWeight
+}
+
+internal fun navPillIndicatorOffset(
+    unitWidth: Dp,
+    gap: Dp,
+    unselectedWeight: Float,
+    selectedIndex: Int,
+    itemCount: Int,
+): Dp {
+    if (itemCount <= 0) return 0.dp
+    val safeIndex = selectedIndex.coerceIn(0, itemCount - 1)
+    return (unitWidth * unselectedWeight + gap) * safeIndex
+}
+
+internal fun navPillIndicatorWidth(
+    unitWidth: Dp,
+    itemCount: Int,
+    selectedWeight: Float,
+): Dp = if (itemCount <= 0) 0.dp else unitWidth * selectedWeight
+
 /**
  * Gives the selected destination extra room for its label while keeping the other
  * destinations evenly sized. The same weight is used by the moving indicator.
@@ -111,9 +156,12 @@ fun FloatingIslandNavigationBar(
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     elevation: Dp = DS.elevationNavigation,
     density: NavPillDensity = NavPillDensity.STANDARD,
-    content: @Composable RowScope.() -> Unit,
+    content: @Composable RowScope.(NavPillDensity, Boolean) -> Unit,
 ) {
-    val barHeight = when (density) {
+    val presentation = navPillPresentation(density, alwaysShowLabel, itemCount)
+    val effectiveDensity = presentation.density
+    val effectiveAlwaysShowLabel = presentation.alwaysShowLabel
+    val barHeight = when (effectiveDensity) {
         NavPillDensity.COMPACT -> DS.Size.navigationBarCompactHeight
         NavPillDensity.ICON_ONLY -> DS.Size.navigationBarIconOnlyHeight
         NavPillDensity.STANDARD -> DS.Size.navigationBarStandardHeight
@@ -157,23 +205,34 @@ fun FloatingIslandNavigationBar(
                         vertical = DS.Spacing.navigationContentVertical,
                     ),
             ) {
-                val totalGaps = DS.Spacing.tight * (safeItemCount - 1)
-                val totalItemWeight = (safeItemCount - 1) * unselectedItemWeight + selectedItemWeight
-                val unitWidth = (maxWidth - totalGaps).coerceAtLeast(0.dp) / totalItemWeight
+                val unitWidth = navPillUnitWidth(
+                    maxWidth = maxWidth,
+                    itemCount = itemCount,
+                    unselectedWeight = unselectedItemWeight,
+                    selectedWeight = selectedItemWeight,
+                    gap = DS.Spacing.tight,
+                )
                 val indicatorOffset by animateDpAsState(
-                    targetValue = (unitWidth * unselectedItemWeight + DS.Spacing.tight) * safeSelectedIndex,
+                    targetValue = navPillIndicatorOffset(
+                        unitWidth = unitWidth,
+                        gap = DS.Spacing.tight,
+                        unselectedWeight = unselectedItemWeight,
+                        selectedIndex = safeSelectedIndex,
+                        itemCount = itemCount,
+                    ),
                     animationSpec = DS.Motion.slide(),
                     label = "floating_nav_indicator_offset",
                 )
                 val indicatorWidth by animateDpAsState(
-                    targetValue = unitWidth * selectedItemWeight,
+                    targetValue = navPillIndicatorWidth(unitWidth, itemCount, selectedItemWeight),
                     animationSpec = DS.Motion.slide(),
                     label = "floating_nav_indicator_width",
                 )
 
                 Box(modifier = Modifier.fillMaxSize()) {
-                    Box(
-                        modifier = Modifier
+                    if (itemCount > 0) {
+                        Box(
+                            modifier = Modifier
                             .offset(x = indicatorOffset)
                             .width(indicatorWidth)
                             .height(
@@ -191,14 +250,17 @@ fun FloatingIslandNavigationBar(
                                 color = contentColor.copy(alpha = 0.30f),
                                 shape = DS.radiusPill,
                             ),
-                    )
+                        )
+                    }
                     Row(
                         modifier = Modifier
                             .fillMaxSize()
                             .selectableGroup(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
-                        content = content,
+                        content = {
+                            content(effectiveDensity, effectiveAlwaysShowLabel)
+                        },
                     )
                 }
             }

@@ -102,10 +102,10 @@ object DS {
         val navigationBarHorizontal = 16.dp
         val navigationBarVertical = 10.dp
         val navigationContentHorizontal = 6.dp
-        val navigationContentVertical = 4.dp
+        val navigationContentVertical = 0.dp
         val navigationItemCompactHorizontal = 9.dp
         val navigationItemCompactExpandedHorizontal = 11.dp
-        val navigationItemIconOnlyHorizontal = 12.dp
+        val navigationItemIconOnlyHorizontal = 6.dp
         val navigationItemStandardHorizontal = 11.dp
         val navigationItemStandardExpandedHorizontal = 14.dp
         val navigationLabelGap = 6.dp
@@ -180,7 +180,7 @@ object DS {
         val navigationItem = 64.dp
         val navigationBarHeight = 80.dp
         val navigationRailMinWidth = 80.dp
-        val navigationBarCompactHeight = 46.dp
+        val navigationBarCompactHeight = 48.dp
         val navigationBarIconOnlyHeight = 48.dp
         val navigationBarStandardHeight = 54.dp
         val navigationItemCompactHeight = 38.dp

@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Fixed
+- Navigation: adapt the floating pill to dense tab counts, preserve a 48 dp touch target, and prevent an empty navigation bar from drawing a full-width selected indicator.
 - Backups: report incomplete-backup cleanup failures when a storage provider returns false instead of throwing, while preserving validated backups.
 - Navigation: wire Anime, Manga, Browse, and Tracking visibility preferences to their bottom-bar tabs, fall back to a visible tab when the active destination is hidden, and use localized style/density labels without duplicate settings.
 - Downloads: reject reads from closed relay streams, preserve zero-length InputStream reads, restore interruption during network retries, validate parallel-range configuration, avoid offset overflow, and report executor shutdown as an I/O failure.

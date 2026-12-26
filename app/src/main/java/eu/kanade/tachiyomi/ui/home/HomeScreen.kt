@@ -375,13 +375,13 @@ fun HomeScreen() {
                                         itemCount = visibleTabs.size,
                                         alwaysShowLabel = alwaysShowLabel,
                                         density = navPillDensity,
-                                    ) {
+                                    ) { effectiveDensity, effectiveAlwaysShowLabel ->
                                         visibleTabs.fastForEach { tab ->
                                             FloatingIslandNavigationItem(
                                                 tab = tab,
                                                 tabNavigator = tabNavigator,
-                                                alwaysShowLabel = alwaysShowLabel,
-                                                density = navPillDensity,
+                                                alwaysShowLabel = effectiveAlwaysShowLabel,
+                                                density = effectiveDensity,
                                             )
                                         }
                                     }

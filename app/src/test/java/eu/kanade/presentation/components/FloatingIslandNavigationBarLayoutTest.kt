@@ -2,9 +2,54 @@ package eu.kanade.presentation.components
 
 import eu.kanade.domain.ui.model.NavPillDensity
 import org.junit.Assert.assertEquals
+import io.kotest.matchers.shouldBe
+import androidx.compose.ui.unit.dp
 import org.junit.Test
 
 class FloatingIslandNavigationBarLayoutTest {
+
+    @Test
+    fun sixOrMoreItemsUseIconOnlyPresentation() {
+        navPillPresentation(NavPillDensity.STANDARD, alwaysShowLabel = true, itemCount = 6) shouldBe
+            NavPillPresentation(NavPillDensity.ICON_ONLY, alwaysShowLabel = false)
+    }
+
+    @Test
+    fun fourOrFiveItemsKeepOnlyTheSelectedLabel() {
+        navPillPresentation(NavPillDensity.STANDARD, alwaysShowLabel = true, itemCount = 5) shouldBe
+            NavPillPresentation(NavPillDensity.STANDARD, alwaysShowLabel = false)
+    }
+
+    @Test
+    fun threeItemsRespectAlwaysShowLabel() {
+        navPillPresentation(NavPillDensity.COMPACT, alwaysShowLabel = true, itemCount = 3) shouldBe
+            NavPillPresentation(NavPillDensity.COMPACT, alwaysShowLabel = true)
+    }
+
+    @Test
+    fun zeroItemsHaveNoIndicator() {
+        navPillIndicatorWidth(100.dp, itemCount = 0, selectedWeight = 1.65f) shouldBe 0.dp
+        navPillIndicatorOffset(100.dp, 2.dp, 1f, selectedIndex = 0, itemCount = 0) shouldBe 0.dp
+    }
+
+    @Test
+    fun oneItemFillsTheAvailableIndicatorWidth() {
+        val unit = navPillUnitWidth(200.dp, itemCount = 1, 1f, 1.65f, 2.dp)
+        navPillIndicatorWidth(unit, itemCount = 1, selectedWeight = 1.65f) shouldBe 200.dp
+        navPillIndicatorOffset(unit, 2.dp, 1f, selectedIndex = 0, itemCount = 1) shouldBe 0.dp
+    }
+
+    @Test
+    fun lastSelectedIndicatorEndsAtThePillBoundary() {
+        val count = 7
+        val unit = 20.dp
+        val gap = 2.dp
+        val offset = navPillIndicatorOffset(unit, gap, 1f, selectedIndex = count - 1, itemCount = count)
+        val width = navPillIndicatorWidth(unit, count, 1.65f)
+        val contentWidth = unit * ((count - 1) + 1.65f) + gap * (count - 1)
+
+        offset + width shouldBe contentWidth
+    }
 
     @Test
     fun selectedNormalItemGetsRoomForItsLabel() {

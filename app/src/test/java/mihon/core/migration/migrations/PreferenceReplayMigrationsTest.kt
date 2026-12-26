@@ -67,4 +67,33 @@ class PreferenceReplayMigrationsTest {
         assertEquals(PlayerOrientation.SensorLandscape, legacyPlayerOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE))
         assertEquals(PlayerOrientation.Free, legacyPlayerOrientation(-999))
     }
+    @Test
+    fun `sort direction migration converts Manga when Anime preference is absent`() {
+        assertEquals(
+            "LAST_READ,DESCENDING" to null,
+            mergeSortDirectionValues("LAST_READ", null, "DESCENDING"),
+        )
+    }
+
+    @Test
+    fun `sort direction migration converts Anime when Manga preference is absent`() {
+        assertEquals(
+            null to "LATEST_EPISODE,ASCENDING",
+            mergeSortDirectionValues(null, "LATEST_EPISODE", null),
+        )
+    }
+
+    @Test
+    fun `sort direction migration leaves both absent preferences absent`() {
+        assertEquals(null to null, mergeSortDirectionValues(null, null, "DESCENDING"))
+    }
+
+    @Test
+    fun `sort direction migration ignores an invalid legacy direction`() {
+        assertEquals(
+            "LAST_READ,ASCENDING" to "LATEST_EPISODE,ASCENDING",
+            mergeSortDirectionValues("LAST_READ", "LATEST_EPISODE", "SIDEWAYS"),
+        )
+    }
+
 }

@@ -23,15 +23,18 @@ class MergeSortTypeDirectionMigration(
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val mangaKey = libraryPreferences.mangaSortingMode.key()
         val animeKey = libraryPreferences.animeSortingMode.key()
-        val mangaSort = prefs.all[mangaKey] as? String ?: return true
-        val animeSort = prefs.all[animeKey] as? String ?: return true
-        val direction = prefs.all[LEGACY_SORT_DIRECTION_KEY] as? String
+        val existing = prefs.all
+        val mangaSort = existing[mangaKey] as? String
+        val animeSort = existing[animeKey] as? String
+        if (mangaSort == null && animeSort == null) return true
+
+        val direction = existing[LEGACY_SORT_DIRECTION_KEY] as? String
         val (migratedMangaSort, migratedAnimeSort) =
             mergeSortDirectionValues(mangaSort, animeSort, direction)
 
         prefs.edit(commit = true) {
-            putString(mangaKey, migratedMangaSort)
-            putString(animeKey, migratedAnimeSort)
+            migratedMangaSort?.let { putString(mangaKey, it) }
+            migratedAnimeSort?.let { putString(animeKey, it) }
             remove(LEGACY_SORT_DIRECTION_KEY)
         }
 
@@ -44,17 +47,18 @@ class MergeSortTypeDirectionMigration(
 }
 
 internal fun mergeSortDirectionValues(
-    mangaSort: String,
-    animeSort: String,
+    mangaSort: String?,
+    animeSort: String?,
     legacyDirection: String?,
-): Pair<String, String> {
-    val direction = legacyDirection
-        ?: listOf(mangaSort, animeSort).firstNotNullOfOrNull { value ->
+): Pair<String?, String?> {
+    val direction = legacyDirection?.takeIf { it == "ASCENDING" || it == "DESCENDING" }
+        ?: listOfNotNull(mangaSort, animeSort).firstNotNullOfOrNull { value ->
             value.substringAfter(',', "").takeIf { it == "ASCENDING" || it == "DESCENDING" }
         }
         ?: "ASCENDING"
 
-    fun withDirection(value: String): String = if (',' in value) value else "$value,$direction"
+    fun withDirection(value: String?): String? =
+        value?.let { if (',' in it) it else "$it,$direction" }
 
     return withDirection(mangaSort) to withDirection(animeSort)
 }

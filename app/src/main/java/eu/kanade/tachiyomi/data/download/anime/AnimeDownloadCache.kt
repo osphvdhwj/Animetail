@@ -146,6 +146,8 @@ class AnimeDownloadCache(
                         rootDownloadsDir.replace(diskCache)
                         lastRenew = System.currentTimeMillis()
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Throwable) {
                     logcat(LogPriority.ERROR, e) { "Failed to initialize disk cache" }
                     diskCacheFile.delete()

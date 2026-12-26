@@ -99,7 +99,11 @@ class NavigationOptionsMigrationTest {
     @Test
     fun `version 120 migration runs only when the upgrade range crosses version 120`() = runBlocking {
         val executedFromVersions = mutableListOf<Int>()
-        val migration = Migration.of(120f) {
+        val migrationVersion = NavigationOptionsMigration(
+            context = mockk(relaxed = true),
+            preferenceStore = mockk(),
+        ).version
+        val migration = Migration.of(migrationVersion) {
             executedFromVersions += it.previousVersion
             true
         }

@@ -23,7 +23,9 @@ class LocalTrackingStoreTest {
             json = json,
         )
 
-        assertEquals(LocalTrackerSnapshot(), snapshot)
+        assertEquals(emptyList<LocalTrackerEntry>(), snapshot.entries)
+        assertEquals(emptyList<PendingTrackerChange>(), snapshot.pendingChanges)
+        assertEquals(emptyList<TrackerSyncHistoryItem>(), snapshot.syncHistory)
     }
 
     @Test

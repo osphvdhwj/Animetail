@@ -6,7 +6,9 @@ import kotlinx.serialization.Serializable
 import okhttp3.Headers
 
 private val uriUserInfoPattern = Regex("""(?i)(\b[a-z][a-z0-9+.-]*://)([^/\s?#@]+)@""")
-private val sensitiveHeaderPattern = Regex("""(?i)\b([^:\r\n]*(?:authorization|proxy-authorization|cookie|token|secret|api[-_]?key|password|auth)[^:\r\n]*)\s*:\s*[^\r\n]*""")
+private val sensitiveHeaderPattern = Regex(
+    """(?i)\b([^:\r\n]*(?:authorization|proxy-authorization|cookie|token|secret|api[-_]?key|password|auth)[^:\r\n]*)\s*:\s*[^\r\n]*""",
+)
 
 /** Removes URI user-info and secret HTTP headers before diagnostics reach logs or UI errors. */
 internal fun redactUriUserInfo(value: String): String {

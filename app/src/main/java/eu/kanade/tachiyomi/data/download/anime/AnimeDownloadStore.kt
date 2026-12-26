@@ -9,7 +9,6 @@ import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
 import eu.kanade.tachiyomi.data.download.moveEntriesFromLegacyDownloadStore
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import tachiyomi.domain.entries.anime.interactor.GetAnime
@@ -123,11 +122,13 @@ class AnimeDownloadStore(
         if (objs.isNotEmpty()) {
             val cachedAnime = mutableMapOf<Long, Anime?>()
             for (obj in objs) {
-                val anime = cachedAnime.getOrPut(obj.animeId) {
-                    runBlocking { getAnime.await(obj.animeId) }
+                val anime = if (cachedAnime.containsKey(obj.animeId)) {
+                    cachedAnime[obj.animeId]
+                } else {
+                    getAnime.await(obj.animeId).also { cachedAnime[obj.animeId] = it }
                 } ?: continue
                 val source = sourceManager.get(anime.source) as? AnimeHttpSource ?: continue
-                val episode = runBlocking { getEpisode.await(obj.episodeId) } ?: continue
+                val episode = getEpisode.await(obj.episodeId) ?: continue
                 
                 val download = AnimeDownload(source, anime, episode)
                 

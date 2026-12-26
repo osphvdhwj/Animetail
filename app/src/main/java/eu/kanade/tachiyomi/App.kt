@@ -429,7 +429,9 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             // Keep the airing-episode check scheduled (worker no-ops when disabled)
             try {
                 eu.kanade.tachiyomi.data.airing.AiringNotificationJob.setupTask(this@App)
-            } catch (_: Throwable) {}
+            } catch (e: Exception) {
+                logcat(LogPriority.WARN, e) { "Failed to schedule airing notifications" }
+            }
         }
     }
 

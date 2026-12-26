@@ -92,11 +92,11 @@ data object SettingsDownloadScreen : SearchableSettings {
             Preference.PreferenceItem.ListPreference(
                 preference = downloadPreferences.downloadRetryCount,
                 entries = (0..5).associateWith { it.toString() },
-                title = stringResource(TLMR.strings.pref_download_retry_count),
+                title = stringResource(MR.strings.pref_download_retry_count),
             ),
             Preference.PreferenceItem.SwitchPreference(
                 preference = downloadPreferences.downloadNotificationsEnabled,
-                title = stringResource(TLMR.strings.pref_download_notifications_enabled),
+                title = stringResource(MR.strings.pref_download_notifications_enabled),
             ),
             Preference.PreferenceItem.TextPreference(
                 title = stringResource(AYMR.strings.download_speed_limit),

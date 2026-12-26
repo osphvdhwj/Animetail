@@ -18,13 +18,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +46,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsSurface
+import eu.kanade.tachiyomi.ui.player.controls.components.CompactSpeedIndicator
+import eu.kanade.tachiyomi.ui.player.controls.components.SpeedControlSlider
 import kotlinx.coroutines.delay
 
 /**
@@ -56,8 +57,16 @@ import kotlinx.coroutines.delay
  * and restores the exact pre-hold speed when the pointer is released or cancelled.
  */
 @Composable
+internal const val HOLD_FOR_2X_SPEED = 2f
+
+internal fun validHoldRestoreSpeed(speed: Float): Float? =
+    speed.takeIf { it.isFinite() && it > 0f }
+
 fun HoldFor2xButton(
     reduceMotion: Boolean,
+    currentSpeed: Float,
+    expandedIndicator: Boolean,
+    speedStops: List<Float>,
     onHoldStart: () -> Boolean,
     onHoldEnd: () -> Unit,
 ) {
@@ -80,6 +89,17 @@ fun HoldFor2xButton(
         }
     }
 
+    DisposableEffect(Unit) {
+        onDispose {
+            if (activated || accessibilityHolding) {
+                activated = false
+                accessibilityHolding = false
+                isHolding = false
+                runCatching { latestOnHoldEnd.value.invoke() }
+            }
+        }
+    }
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
@@ -89,18 +109,14 @@ fun HoldFor2xButton(
             enter = if (reduceMotion) EnterTransition.None else fadeIn(DS.Motion.fast()),
             exit = if (reduceMotion) ExitTransition.None else fadeOut(DS.Motion.fast()),
         ) {
-            ControlsSurface(shape = RoundedCornerShape(50)) {
-                Box(
-                    modifier = Modifier.sizeIn(minWidth = 40.dp, minHeight = 32.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "2×",
-                        modifier = Modifier.padding(horizontal = DS.Spacing.sm, vertical = DS.Spacing.xs),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
+            val displayedSpeed = if (isHolding) HOLD_FOR_2X_SPEED else currentSpeed
+            if (expandedIndicator) {
+                SpeedControlSlider(
+                    currentSpeed = displayedSpeed,
+                    speedStops = speedStops,
+                )
+            } else {
+                CompactSpeedIndicator(currentSpeed = displayedSpeed)
             }
         }
 
@@ -127,9 +143,9 @@ fun HoldFor2xButton(
                                     tryAwaitRelease()
                                 } finally {
                                     if (activated) {
-                                        latestOnHoldEnd.value.invoke()
                                         activated = false
                                         isHolding = false
+                                        latestOnHoldEnd.value.invoke()
                                     }
                                 }
                             },
@@ -147,9 +163,9 @@ fun HoldFor2xButton(
                                 label = if (accessibilityHolding) "Release 2× speed" else "Start 2× speed",
                             ) {
                                 if (accessibilityHolding) {
-                                    latestOnHoldEnd.value.invoke()
                                     accessibilityHolding = false
                                     isHolding = false
+                                    latestOnHoldEnd.value.invoke()
                                     true
                                 } else if (latestOnHoldStart.value.invoke()) {
                                     accessibilityHolding = true

@@ -1,6 +1,0 @@
-# Resume checkpoint
-
-Active item: 92 — Audit navigation preference defaults, persisted-key compatibility, and runtime consumers with static proxies.
-Files in flight: app/src/main/java/eu/kanade/domain/ui/UiPreferences.kt, app/src/main/java/eu/kanade/domain/ui/model/NavStyle.kt, NavBarStyle.kt, NavPillDensity.kt, SettingsAppearanceScreen.kt, HomeScreen.kt, NavigationTabVisibilityTest.kt, and preference migration/default tests; no source edits in flight.
-Last passing check: item 91 static proxy passed: AUTO blur cap and 191/192 boundary tests, PERFORMANCE/QUALITY scaling, collected blur prefs, clamped tint alpha, Haze source on underlying content, overlay draw order, and category gating. AppBar=TOP_BAR, nav=NAVIGATION, dialogs/cards=CARD; both dropdown paths now use CONTROL so the Controls blur toggle affects menus. Fourteen assertions passed. Full surface callsite inventory is item 99.
-Exact next command: GET https://api.github.com/repos/osphvdhwj/Animetail/git/trees/master?recursive=1 — locate UiPreferences.kt, NavStyle.kt, NavBarStyle.kt, NavPillDensity.kt, SettingsAppearanceScreen.kt, HomeScreen.kt, and navigation preference migration/default tests; inspect persisted keys/defaults, enum fallback, tab visibility, and start-screen behavior.

@@ -15,6 +15,7 @@ class ShikimoriInterceptor(
     /**
      * OAuth object used for authenticated requests.
      */
+    @Volatile
     private var oauth: SMOAuth? = shikimori.restoreToken()
 
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -23,24 +24,31 @@ class ShikimoriInterceptor(
         var currentAuth = oauth ?: throw java.io.IOException("Not authenticated with Shikimori")
 
         if (currentAuth.isExpired()) {
-            val refreshToken = currentAuth.refreshToken
-                ?: throw java.io.IOException("Shikimori refresh token is unavailable")
-
-            val refreshedAuth = chain.proceed(ShikimoriApi.refreshTokenRequest(refreshToken)).use { response ->
-                if (!response.isSuccessful) {
-                    throw java.io.IOException("Shikimori token refresh failed: HTTP ${response.code}")
+            currentAuth = synchronized(this) {
+                val latestAuth = oauth
+                    ?: throw java.io.IOException("Not authenticated with Shikimori")
+                if (!latestAuth.isExpired()) {
+                    return@synchronized latestAuth
                 }
 
-                val body = response.body.string()
-                try {
-                    json.decodeFromString<SMOAuth>(body)
-                } catch (e: Exception) {
-                    throw java.io.IOException("Shikimori returned an invalid refreshed token", e)
+                val refreshToken = latestAuth.refreshToken
+                    ?: throw java.io.IOException("Shikimori refresh token is unavailable")
+
+                chain.proceed(ShikimoriApi.refreshTokenRequest(refreshToken)).use { response ->
+                    if (!response.isSuccessful) {
+                        throw java.io.IOException("Shikimori token refresh failed: HTTP ${response.code}")
+                    }
+
+                    val body = response.body.string()
+                    val refreshedAuth = try {
+                        json.decodeFromString<SMOAuth>(body)
+                    } catch (e: Exception) {
+                        throw java.io.IOException("Shikimori returned an invalid refreshed token", e)
+                    }
+                    newAuth(refreshedAuth)
+                    refreshedAuth
                 }
             }
-
-            newAuth(refreshedAuth)
-            currentAuth = refreshedAuth
         }
 
         val authRequest = originalRequest.newBuilder()
@@ -52,7 +60,9 @@ class ShikimoriInterceptor(
     }
 
     fun newAuth(oauth: SMOAuth?) {
-        this.oauth = oauth
-        shikimori.saveToken(oauth)
+        synchronized(this) {
+            this.oauth = oauth
+            shikimori.saveToken(oauth)
+        }
     }
 }

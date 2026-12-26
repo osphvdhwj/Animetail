@@ -544,6 +544,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
   - Fix mishap in `02af9b1` ([@AntsyLich](https://github.com/AntsyLich)) ([`f22767d`](https://github.com/mihonapp/mihon/commit/f22767d863a0fa001f93f24092cd5ade87350502))
 
 ### Fixed
+- Fixed stale storyboard seek previews when switching videos: clear the prior tile metadata/bitmap state, ignore late results from superseded videos, and synchronize the three-entry bitmap cache across IO and UI access.
 - Fixed Network Stream's duplicated nested screen/form by consolidating it into one layout while retaining the local-file picker, stream headers/subtitles, reset action, and saved SMB/FTP/WebDAV connection browser.
 - Fixed Anime and Manga History paged search to include source-ID matches in the SQL predicates, so matching entries beyond the first 200 results remain discoverable.
 - Fixed player HUD preferences so the persisted Wavy/Standard/Thick seekbar style and hide-player-button-background setting are applied to the rendered controls.

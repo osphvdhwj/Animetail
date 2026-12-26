@@ -157,6 +157,7 @@ class PlayerActivity : BaseActivity() {
 
     private val mpv by lazy { viewModel.mpv }
     private var stopCommand: Job? = null
+    private var episodeChangeJob: Job? = null
     val windowInsetsController by lazy { WindowCompat.getInsetsController(window, window.decorView) }
     val audioManager by lazy { getSystemService(Context.AUDIO_SERVICE) as AudioManager }
 
@@ -1329,6 +1330,10 @@ class PlayerActivity : BaseActivity() {
      * @param autoPlay whether the episode is switching due to auto play
      */
     internal fun changeEpisode(episodeId: Long?, autoPlay: Boolean = false) {
+        // Episode loading mutates shared playlist/hoster state before its network lookup completes.
+        // Cancel the previous transition so a slow earlier request cannot overwrite a newer choice.
+        episodeChangeJob?.cancel()
+        episodeChangeJob = null
         viewModel.sheetShown.update { _ -> Sheets.None }
         viewModel.panelShown.update { _ -> Panels.None }
         viewModel.pause()
@@ -1336,7 +1341,7 @@ class PlayerActivity : BaseActivity() {
         viewModel.isLoading.update { _ -> true }
         viewModel.resetState()
 
-        lifecycleScope.launch {
+        episodeChangeJob = lifecycleScope.launch {
             viewModel.updateIsLoadingEpisode(true)
             viewModel.updateIsLoadingHosters(true)
             viewModel.cancelHosterVideoLinksJob()

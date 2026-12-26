@@ -25,4 +25,33 @@ class NavigationTabVisibilityTest {
     fun emptyNavigationFallsBackToMore() {
         assertEquals(TopLevelRoute.More, resolveStartTab(TopLevelRoute.AnimeLibrary, emptyList()))
     }
+
+    @Test
+    fun hiddenTabEventsResolveToFirstVisibleTab() {
+        val visibleTabs = listOf(TopLevelRoute.MangaLibrary, TopLevelRoute.More)
+
+        assertEquals(TopLevelRoute.MangaLibrary, resolveTabEventRoute(TabEvent.Home, false, visibleTabs))
+        assertEquals(TopLevelRoute.MangaLibrary, resolveTabEventRoute(TabEvent.AnimeLibrary(), false, visibleTabs))
+        assertEquals(TopLevelRoute.MangaLibrary, resolveTabEventRoute(TabEvent.Updates, false, visibleTabs))
+        assertEquals(TopLevelRoute.MangaLibrary, resolveTabEventRoute(TabEvent.History, false, visibleTabs))
+        assertEquals(TopLevelRoute.MangaLibrary, resolveTabEventRoute(TabEvent.Browse(), false, visibleTabs))
+    }
+
+    @Test
+    fun homeEventRespectsHomeTabPreferenceAndVisibility() {
+        val visibleTabs = listOf(TopLevelRoute.Home, TopLevelRoute.AnimeLibrary)
+
+        assertEquals(TopLevelRoute.Home, resolveTabEventRoute(TabEvent.Home, true, visibleTabs))
+        assertEquals(TopLevelRoute.AnimeLibrary, resolveTabEventRoute(TabEvent.Home, false, visibleTabs))
+        assertEquals(
+            TopLevelRoute.AnimeLibrary,
+            resolveTabEventRoute(TabEvent.Home, true, listOf(TopLevelRoute.AnimeLibrary)),
+        )
+    }
+
+    @Test
+    fun allHiddenTabsFallBackToMore() {
+        assertEquals(TopLevelRoute.More, resolveTabEventRoute(TabEvent.History, false, emptyList()))
+        assertEquals(TopLevelRoute.More, resolveTabEventRoute(TabEvent.More(toDownloads = true), false, emptyList()))
+    }
 }

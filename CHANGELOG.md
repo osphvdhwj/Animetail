@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Fixed
+- Navigation: resolve incoming tab events against the currently visible tabs and avoid dispatching search/extension results to hidden tabs.
 - Preserve existing start-screen and navigation-style preferences during migration; migrate legacy values only when the corresponding modern preference is unset.
 - Classify the segmented pill switcher as a CONTROL blur surface so the Controls preference governs its frosted treatment.
 - Accessibility: move focus into in-window overlays, restore the previous focus target when nested overlays close, and expose pane titles to assistive technology.

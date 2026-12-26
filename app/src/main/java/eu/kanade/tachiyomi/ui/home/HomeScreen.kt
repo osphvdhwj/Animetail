@@ -448,30 +448,28 @@ fun HomeScreen() {
     }
 
     ResultEffect<TabEvent> {
-        val route = when (it) {
-            is TabEvent.Home -> if (showHomeTab) TopLevelRoute.Home else TopLevelRoute.AnimeLibrary
+        val requestedRoute = tabEventTargetRoute(it, showHomeTab)
+        val route = resolveStartTab(requestedRoute, visibleTabs)
 
-            is TabEvent.AnimeLibrary -> {
-                if (it.query != null) resultEventBus.sendResult(AnimeLibrarySearchEvent(it.query))
-                TopLevelRoute.AnimeLibrary
+        // Do not dispatch screen-specific results to a tab hidden by user preferences.
+        if (route == requestedRoute) {
+            when (it) {
+                is TabEvent.AnimeLibrary -> {
+                    if (it.query != null) resultEventBus.sendResult(AnimeLibrarySearchEvent(it.query))
+                }
+
+                is TabEvent.MangaLibrary -> {
+                    if (it.query != null) resultEventBus.sendResult(MangaLibrarySearchEvent(it.query))
+                }
+
+                is TabEvent.Browse -> {
+                    if (it.toExtensions) resultEventBus.sendResult(BrowseShowExtensionsEvent(isAnime = it.anime))
+                }
+
+                else -> Unit
             }
-
-            is TabEvent.MangaLibrary -> {
-                if (it.query != null) resultEventBus.sendResult(MangaLibrarySearchEvent(it.query))
-                TopLevelRoute.MangaLibrary
-            }
-
-            TabEvent.Updates -> TopLevelRoute.Updates
-
-            TabEvent.History -> TopLevelRoute.History
-
-            is TabEvent.Browse -> {
-                if (it.toExtensions) resultEventBus.sendResult(BrowseShowExtensionsEvent(isAnime = it.anime))
-                TopLevelRoute.Browse
-            }
-
-            is TabEvent.More -> TopLevelRoute.More
         }
+
         tabNavigator.replaceAll(route)
 
         if (it is TabEvent.AnimeLibrary && it.animeIdToOpen != null) {
@@ -492,6 +490,22 @@ internal fun resolveStartTab(
 ): TopLevelRoute = configuredTab.takeIf { it in visibleTabs }
     ?: visibleTabs.firstOrNull()
     ?: TopLevelRoute.More
+
+internal fun tabEventTargetRoute(event: TabEvent, showHomeTab: Boolean): TopLevelRoute = when (event) {
+    is TabEvent.Home -> if (showHomeTab) TopLevelRoute.Home else TopLevelRoute.AnimeLibrary
+    is TabEvent.AnimeLibrary -> TopLevelRoute.AnimeLibrary
+    is TabEvent.MangaLibrary -> TopLevelRoute.MangaLibrary
+    TabEvent.Updates -> TopLevelRoute.Updates
+    TabEvent.History -> TopLevelRoute.History
+    is TabEvent.Browse -> TopLevelRoute.Browse
+    is TabEvent.More -> TopLevelRoute.More
+}
+
+internal fun resolveTabEventRoute(
+    event: TabEvent,
+    showHomeTab: Boolean,
+    visibleTabs: List<TopLevelRoute>,
+): TopLevelRoute = resolveStartTab(tabEventTargetRoute(event, showHomeTab), visibleTabs)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

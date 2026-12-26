@@ -75,6 +75,9 @@ internal fun formatNetworkUriHost(rawHost: String): String {
     return if (host.contains(':')) "[$host]" else host
 }
 
+internal fun encodeNetworkPath(path: String): String =
+    path.trim('/').split('/').filter(String::isNotBlank).joinToString("/") { encodeNetworkUriComponent(it) }
+
 /** Encodes one URI component without converting spaces to '+' or escaping path separators. */
 internal fun encodeNetworkUriComponent(value: String): String {
     val hex = "0123456789ABCDEF"
@@ -116,9 +119,6 @@ internal fun buildNetworkPlaybackUriString(
     } else {
         "${encodeNetworkUriComponent(connection.username)}:${encodeNetworkUriComponent(password)}@"
     }
-    val encodedPath = remotePath.trim('/')
-        .split('/')
-        .filter(String::isNotBlank)
-        .joinToString("/") { encodeNetworkUriComponent(it) }
+    val encodedPath = encodeNetworkPath(remotePath)
     return "$scheme://$userInfo$uriHost:${connection.port}/$encodedPath"
 }

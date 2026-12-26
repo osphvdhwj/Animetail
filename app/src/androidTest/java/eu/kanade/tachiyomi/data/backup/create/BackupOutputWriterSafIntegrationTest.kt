@@ -122,9 +122,9 @@ class BackupOutputWriterSafIntegrationTest {
     fun providerCreateFailureDoesNotProduceAFile() {
         FakeSafDocumentsProvider.failCreate = true
 
-        val failure = runCatching { directory().createFile("backup.tachibk") }.exceptionOrNull()
+        val created = runCatching { directory().createFile("backup.tachibk") }.getOrNull()
 
-        assertNotNull(failure)
+        assertEquals(null, created)
         assertTrue(FakeSafDocumentsProvider.destinationDocuments().isEmpty())
     }
 

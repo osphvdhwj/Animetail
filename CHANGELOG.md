@@ -86,6 +86,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 
 ### Fixed
+- Fixed the player decoder badge wiring: show the active decoder in TopRightPlayerControls and cycle through Auto Copy, Auto, SW, HW, and HW+ on tap; long-press still opens More.
 - Fixed SAF multi-file sharing MIME resolution: if any provider returns an unknown/blank MIME type, use `*/*` instead of narrowing the Sharesheet to the remaining known file types.
 - Fixed stale storyboard seek previews when switching videos: clear the prior tile metadata/bitmap state, ignore late results from superseded videos, and synchronize the three-entry bitmap cache across IO and UI access.
 - Fixed Network Stream's duplicated nested screen/form by consolidating it into one layout while retaining the local-file picker, stream headers/subtitles, reset action, and saved SMB/FTP/WebDAV connection browser.

@@ -46,7 +46,6 @@ import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
-import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 import tachiyomi.presentation.core.design.DS
 import tachiyomi.presentation.core.design.appearanceSurface
 import tachiyomi.presentation.core.util.clearFocusOnSoftKeyboardHide

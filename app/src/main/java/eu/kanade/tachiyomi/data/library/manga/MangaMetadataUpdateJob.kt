@@ -67,16 +67,17 @@ class MangaMetadataUpdateJob(private val context: Context, workerParams: WorkerP
             try {
                 updateMetadata()
                 Result.success()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                if (e is CancellationException) {
-                    // Assume success although cancelled
-                    Result.success()
-                } else {
-                    logcat(LogPriority.ERROR, e)
-                    Result.failure()
-                }
+                logcat(LogPriority.ERROR, e)
+                Result.failure()
             } finally {
-                notifier.cancelProgressNotification()
+                try {
+                    notifier.cancelProgressNotification()
+                } catch (error: Exception) {
+                    logcat(LogPriority.WARN, error) { "Failed to cancel metadata update notification" }
+                }
             }
         }
     }

@@ -15,6 +15,8 @@ import eu.kanade.domain.source.anime.interactor.GetEnabledAnimeSources
 import eu.kanade.domain.source.anime.interactor.ToggleAnimeSource
 import eu.kanade.domain.source.anime.interactor.ToggleAnimeSourcePin
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.domain.source.service.groupBrowseSources
+import eu.kanade.domain.source.service.sortBrowseSourceGroups
 import eu.kanade.domain.source.service.sortBrowseSources
 import eu.kanade.domain.source.service.toggleCollapsedSourceSection
 import eu.kanade.domain.ui.UiPreferences
@@ -39,7 +41,6 @@ import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.source.anime.model.AnimeSource
 import tachiyomi.domain.source.anime.model.Pin
-import java.util.TreeMap
 import kotlin.time.Duration.Companion.seconds
 
 @Inject
@@ -88,28 +89,26 @@ class AnimeSourcesViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
 
     private fun toSourceUiModels(sources: List<AnimeSource>, sort: SourcePreferences.BrowseSourceSort): List<AnimeSourceUiModel> {
-        val map = TreeMap<String, MutableList<AnimeSource>> { d1, d2 ->
-            when {
-                d1 == LAST_USED_KEY && d2 != LAST_USED_KEY -> -1
-                d2 == LAST_USED_KEY && d1 != LAST_USED_KEY -> 1
-                d1 == PINNED_KEY && d2 != PINNED_KEY -> -1
-                d2 == PINNED_KEY && d1 != PINNED_KEY -> 1
-                d1 == "" && d2 != "" -> 1
-                d2 == "" && d1 != "" -> -1
-                else -> d1.compareTo(d2)
-            }
-        }
-        val byLang = sources.groupByTo(map) {
-            when {
-                it.isUsedLast -> LAST_USED_KEY
-                Pin.Actual in it.pin -> PINNED_KEY
-                else -> it.lang
-            }
-        }
+        val groups = groupBrowseSources(
+            sources = sources,
+            sort = sort,
+            lastUsedKey = LAST_USED_KEY,
+            pinnedKey = PINNED_KEY,
+            language = { it.lang },
+            isLastUsed = { it.isUsedLast },
+            isPinned = { Pin.Actual in it.pin },
+        )
+        val orderedGroups = sortBrowseSourceGroups(
+            groups = groups,
+            sort = sort,
+            lastUsedKey = LAST_USED_KEY,
+            pinnedKey = PINNED_KEY,
+            name = { it.name },
+        )
 
         return buildList {
             var hasDownloads = false
-            for ((language, sourcesForLanguage) in byLang) {
+            for ((language, sourcesForLanguage) in orderedGroups) {
                 val isCategory = sourcesForLanguage.firstOrNull()?.category != null
                 add(AnimeSourceUiModel.Header(language.removePrefix(CATEGORY_KEY_PREFIX), isCategory))
                 val sortedSources = sortBrowseSources(

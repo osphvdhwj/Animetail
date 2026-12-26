@@ -35,6 +35,38 @@ class DownloadReadAheadTest {
     }
 
     @Test
+    fun `range near the maximum offset does not overflow chunk boundaries`() {
+        val start = Long.MAX_VALUE - 2
+        val stream = ParallelRangeStream(start, Long.MAX_VALUE, 10, 1, executor) { from, to ->
+            assertEquals(start, from)
+            assertEquals(Long.MAX_VALUE - 1, to)
+            byteArrayOf(1, 2, 3)
+        }
+
+        assertArrayEquals(byteArrayOf(1, 2, 3), stream.readBytes())
+    }
+
+    @Test
+    fun `closing a stream rejects reads from an already buffered chunk`() {
+        val stream = ParallelRangeStream(0, 10, 10, 1, executor) { _, _ -> ByteArray(10) }
+        stream.read(ByteArray(1))
+
+        stream.close()
+
+        assertThrows<IOException> { stream.read() }
+    }
+
+    @Test
+    fun `invalid chunk configuration is rejected`() {
+        assertThrows<IllegalArgumentException> {
+            ParallelRangeStream(0, 10, 0, 1, executor) { _, _ -> ByteArray(0) }
+        }
+        assertThrows<IllegalArgumentException> {
+            ParallelRangeStream(0, 10, 10, 0, executor) { _, _ -> ByteArray(0) }
+        }
+    }
+
+    @Test
     fun `no more chunks are fetched than allowed ahead`() {
         val requested = Collections.synchronizedList(mutableListOf<Long>())
         val stream = ParallelRangeStream(0, 10_000, 1_000, 2, executor) { from, to ->

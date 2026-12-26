@@ -38,6 +38,10 @@ internal class ParallelRangeStream(
     private var closed = false
 
     init {
+        require(start >= 0) { "Range start must not be negative" }
+        require(end >= start) { "Range end must not be before its start" }
+        require(chunkSize > 0) { "Chunk size must be positive" }
+        require(parallelism > 0) { "Parallelism must be positive" }
         fillQueue()
     }
 
@@ -48,7 +52,9 @@ internal class ParallelRangeStream(
 
     override fun read(b: ByteArray, off: Int, len: Int): Int {
         if (len == 0) return 0
+        if (closed) throw IOException("Stream closed")
         if (chunkPosition == chunk.size && !nextChunk()) return -1
+        if (closed) throw IOException("Stream closed")
         val n = minOf(len, chunk.size - chunkPosition)
         System.arraycopy(chunk, chunkPosition, b, off, n)
         chunkPosition += n
@@ -81,9 +87,10 @@ internal class ParallelRangeStream(
             if (closed) return
             while (pending.size < parallelism && nextChunkStart < end) {
                 val from = nextChunkStart
-                val to = minOf(from + chunkSize, end) - 1
+                val chunkEnd = from + minOf(chunkSize, end - from)
+                val to = chunkEnd - 1
                 pending.addLast(executor.submit<ByteArray> { fetchChunk(from, to) })
-                nextChunkStart = to + 1
+                nextChunkStart = chunkEnd
             }
         }
     }

@@ -69,4 +69,21 @@ class TrustExtensionRepositoryMigrationTest {
         }
         assertTrue(!failureCallbackCalled)
     }
+    @Test
+    fun `Anime and Manga failures are retained independently`() = runBlocking {
+        val animeRemaining = migrateLegacyExtensionRepositories(
+            sources = setOf("https://anime.example/index.json"),
+            insert = { _, _ -> error("Anime store unavailable") },
+            onFailure = { _, _ -> },
+        )
+        val mangaRemaining = migrateLegacyExtensionRepositories(
+            sources = setOf("https://manga.example/index.json"),
+            insert = { _, _ -> error("Manga store unavailable") },
+            onFailure = { _, _ -> },
+        )
+
+        assertEquals(setOf("https://anime.example/index.json"), animeRemaining)
+        assertEquals(setOf("https://manga.example/index.json"), mangaRemaining)
+    }
+
 }

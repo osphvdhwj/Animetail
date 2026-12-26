@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Fixed
+- Backup: propagate WorkManager cancellation from backup creation, cloud mirroring, and restore instead of reporting canceled work as completed or ordinary failure.
 - Sync: preserve WorkManager cancellation instead of converting a stopped sync into a failure result; keep syncing-state cleanup in `finally`.
 - Torrent server: serialize start/stop operations and cancel service-owned coroutines when the Android service is destroyed.
 - Manga downloads: automatically restart network-held queues when the required network returns, and apply page-concurrency preference changes to active source workers without waiting for a manual restart.

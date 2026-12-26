@@ -26,6 +26,7 @@ import eu.kanade.tachiyomi.util.system.isRunning
 import eu.kanade.tachiyomi.util.system.setForegroundSafely
 import eu.kanade.tachiyomi.util.system.workManager
 import logcat.LogPriority
+import kotlinx.coroutines.CancellationException
 import mihon.app.di.AppGraph
 import mihon.app.di.appGraph
 import mihon.core.metro.metroGraph
@@ -77,10 +78,14 @@ class BackupCreateJob(private val context: Context, workerParams: WorkerParamete
                     val service = eu.kanade.tachiyomi.data.sync.service.GoogleDriveSyncService(context, context.appGraph.json, context.appGraph.syncPreferences, context.appGraph.protoBuf)
                     service.uploadBackupFile(location.toUri())
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e) { "Failed to mirror backup to Google Drive" }
             }
             Result.success()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
             if (!isAutoBackup) notifier.showBackupError(e.message)

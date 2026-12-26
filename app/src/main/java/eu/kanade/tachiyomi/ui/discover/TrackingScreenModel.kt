@@ -227,16 +227,26 @@ class TrackingScreenModel(
 
     /**
      * Loads Animetail-linked tracking rows into the persistent cross-provider library.
-     * Full account imports are currently implemented for AniList, MyAnimeList, Kitsu,
-     * Shikimori, Bangumi, and Simkl. Other providers remain available through their
-     * existing Animetail-linked tracking records.
+     * Full account imports are currently implemented for MyAnimeList, Kitsu, Shikimori,
+     * Bangumi, Simkl, MangaBaka, and Hikka. AniList currently supports existing linked
+     * entries but does not yet expose a full account-library import in its adapter.
      */
     fun loadTrackerLibrary(importRemoteAccounts: Boolean = false) {
         trackerLibrary.schedulePendingSync()
         viewModelScope.launch {
-            _trackerProviderCapabilities.value = trackerLibrary.providerCapabilities()
-            _trackerSyncReport.value = trackerLibrary.importConnectedServices(importRemoteAccounts)
-            trackerLibrary.snapshot()
+            try {
+                _trackerProviderCapabilities.value = trackerLibrary.providerCapabilities()
+                _trackerSyncReport.value = trackerLibrary.importConnectedServices(importRemoteAccounts)
+                trackerLibrary.snapshot()
+            } catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                _trackerSyncReport.value = TrackerSyncReport(
+                    failed = 1,
+                    providerErrors = mapOf(
+                        0L to (error.message ?: "The local tracker library could not be read."),
+                    ),
+                )
+            }
         }
     }
 

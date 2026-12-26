@@ -79,7 +79,7 @@ FROM animehistoryView
 JOIN episodes
 ON animehistoryView.episodeId = episodes._id
 WHERE animehistoryView.seenAt > 0
-ORDER BY animehistoryView.seenAt DESC
+ORDER BY animehistoryView.seenAt DESC, animehistoryView.id DESC
 LIMIT 1;
 
 

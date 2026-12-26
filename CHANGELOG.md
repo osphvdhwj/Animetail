@@ -4,6 +4,7 @@
 - Tracking: ignore unsupported score selections instead of converting an unknown score index into a negative rating for Anime and Manga trackers.
 - Tracking: propagate coroutine cancellation from Anime and Manga tracker registration and remote updates instead of swallowing cancellation as an ordinary provider failure.
 - Player: stop local-file casting with a clear error when the LAN HTTP server never becomes reachable, rather than handing the receiver a URL that cannot load; cover the readiness check with socket tests.
+- Network Stream: validate custom HTTP header names and values with OkHttp when parsing input, so malformed headers are rejected with a line-specific error before player setup.
 - Backup: add regression coverage for round-tripping Anime and Manga entries together through the streaming writer and reader.
 
 ### Changed

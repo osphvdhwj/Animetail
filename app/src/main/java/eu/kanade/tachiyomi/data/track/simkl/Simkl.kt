@@ -161,9 +161,9 @@ class Simkl(
             val user = api.getCurrentUser()
             saveCredentials(user.toString(), oauth.accessToken)
             clearPendingOAuth()
-        } catch (e: Throwable) {
+        } catch (e: Exception) {
             interceptor.newAuth(previousOAuth)
-            if (e is kotlinx.coroutines.CancellationException) throw e
+            throw e
         }
     }
 

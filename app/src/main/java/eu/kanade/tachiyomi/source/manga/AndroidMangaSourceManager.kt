@@ -103,14 +103,12 @@ class AndroidMangaSourceManager(
         return stubSourcesMap.values.filterNot { it.id in onlineSourceIds }
     }
 
-    private fun registerStubSource(source: StubMangaSource) {
-        scope.launchIO {
-            val dbSource = sourceRepository.getStubMangaSource(source.id)
-            if (dbSource == source) return@launchIO
-            sourceRepository.upsertStubMangaSource(source.id, source.lang, source.name)
-            if (dbSource != null) {
-                downloadManager.value.renameSource(dbSource, source)
-            }
+    private suspend fun registerStubSource(source: StubMangaSource) {
+        val dbSource = sourceRepository.getStubMangaSource(source.id)
+        if (dbSource == source) return
+        sourceRepository.upsertStubMangaSource(source.id, source.lang, source.name)
+        if (dbSource != null) {
+            downloadManager.value.renameSource(dbSource, source)
         }
     }
 

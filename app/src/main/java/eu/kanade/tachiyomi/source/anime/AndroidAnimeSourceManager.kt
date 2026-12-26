@@ -101,14 +101,12 @@ class AndroidAnimeSourceManager(
         return stubSourcesMap.values.filterNot { it.id in onlineSourceIds }
     }
 
-    private fun registerStubSource(source: StubAnimeSource) {
-        scope.launchIO {
-            val dbSource = sourceRepository.getStubAnimeSource(source.id)
-            if (dbSource == source) return@launchIO
-            sourceRepository.upsertStubAnimeSource(source.id, source.lang, source.name)
-            if (dbSource != null) {
-                downloadManager.value.renameSource(dbSource, source)
-            }
+    private suspend fun registerStubSource(source: StubAnimeSource) {
+        val dbSource = sourceRepository.getStubAnimeSource(source.id)
+        if (dbSource == source) return
+        sourceRepository.upsertStubAnimeSource(source.id, source.lang, source.name)
+        if (dbSource != null) {
+            downloadManager.value.renameSource(dbSource, source)
         }
     }
 

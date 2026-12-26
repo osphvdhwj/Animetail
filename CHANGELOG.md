@@ -544,6 +544,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
   - Fix mishap in `02af9b1` ([@AntsyLich](https://github.com/AntsyLich)) ([`f22767d`](https://github.com/mihonapp/mihon/commit/f22767d863a0fa001f93f24092cd5ade87350502))
 
 ### Fixed
+- Fixed Anime and Manga History paged search to include source-ID matches in the SQL predicates, so matching entries beyond the first 200 results remain discoverable.
 - Fixed player HUD preferences so the persisted Wavy/Standard/Thick seekbar style and hide-player-button-background setting are applied to the rendered controls.
 - Fixed sort-direction migration so missing stored Manga/Anime counterparts do not block conversion, and invalid legacy or serialized direction tokens are normalized without overwriting absent preferences.
 - Keep Anime/Manga entry and Downloads notification/shortcut payload destinations when their top-level tab is hidden; give the History launcher shortcut a unique ID and route Anime-only search intents to the Anime deep-link activity.

@@ -35,7 +35,7 @@ class VideoPlayerPreferenceMigration(
             blacklistKey = subtitlePreferences.subtitleBlacklist().key(),
         ) {
             logcat(LogPriority.WARN) {
-                "Skipping subtitle preference migration: invalid JSON in $LEGACY_SUBTITLE_CONFIG_KEY"
+                "Migration skipped: { name = VideoPlayerPreferenceMigration, version = $version, reason = invalid_json, key = $LEGACY_SUBTITLE_CONFIG_KEY }"
             }
         }
     }

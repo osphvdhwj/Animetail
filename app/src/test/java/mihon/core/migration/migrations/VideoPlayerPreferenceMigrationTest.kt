@@ -5,6 +5,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.serialization.json.Json
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -29,7 +30,7 @@ class VideoPlayerPreferenceMigrationTest {
         }
 
         assertFalse(migrated)
-        assertTrue(warningCount == 1)
+        assertEquals(1, warningCount)
         verify(exactly = 0) { preferences.edit() }
     }
 
@@ -48,7 +49,7 @@ class VideoPlayerPreferenceMigrationTest {
                 blacklistKey = "subtitle_blacklist",
             ) { missingWarnings++ },
         )
-        assertTrue(missingWarnings == 0)
+        assertEquals(0, missingWarnings)
         verify(exactly = 0) { missing.getString(any(), any()) }
         verify(exactly = 0) { missing.edit() }
 
@@ -66,7 +67,7 @@ class VideoPlayerPreferenceMigrationTest {
                 blacklistKey = "subtitle_blacklist",
             ) { emptyWarnings++ },
         )
-        assertTrue(emptyWarnings == 0)
+        assertEquals(0, emptyWarnings)
         verify(exactly = 0) { empty.edit() }
     }
 
@@ -92,7 +93,7 @@ class VideoPlayerPreferenceMigrationTest {
             ) { warningCount++ },
         )
 
-        assertTrue(warningCount == 0)
+        assertEquals(0, warningCount)
         verify { editor.putString("subtitle_languages", "en,ja") }
         verify { editor.putString("subtitle_whitelist", "source-a") }
         verify { editor.putString("subtitle_blacklist", "source-b") }

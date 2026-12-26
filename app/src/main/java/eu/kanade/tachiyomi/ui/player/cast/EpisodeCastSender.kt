@@ -353,6 +353,9 @@ class EpisodeCastSender(private val context: Context) {
      * The video to cast, skipping the [excluded] servers (by default the ones the episode already
      * went to the device from) and trying the [preferred] one first.
      */
+    internal suspend fun resolveVideo(anime: Anime, episode: Episode): Video? =
+        withIOContext { bestVideo(anime, episode) }
+
     private suspend fun bestVideo(
         anime: Anime,
         episode: Episode,

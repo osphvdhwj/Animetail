@@ -88,9 +88,9 @@ internal class DownloadedTitlesViewModel(
     private val mangaDownloads: MangaDownloadManager,
     animeSources: AnimeSourceManager,
     mangaSources: MangaSourceManager,
-    episodes: EpisodeRepository,
+    private val episodes: EpisodeRepository,
     chapters: ChapterRepository,
-    getAnime: GetAnime,
+    private val getAnime: GetAnime,
     getManga: GetManga,
     animeProvider: AnimeDownloadProvider,
     mangaProvider: MangaDownloadProvider,
@@ -285,8 +285,19 @@ internal class DownloadedTitlesViewModel(
     suspend fun isOnDisk(anime: Boolean, titleId: Long, itemId: Long): Boolean =
         media(anime).isOnDisk(titleId, itemId)
 
-    suspend fun castDownloads(selection: Map<Long, List<Long>>): List<DownloadedCastEpisode> =
-        animeMedia.castDownloads(selection)
+    suspend fun castDownloads(selection: Map<Long, List<Long>>): List<DownloadedCastEpisode> {
+        val sender = eu.kanade.tachiyomi.ui.player.cast.EpisodeCastSender(context)
+        return buildList {
+            for ((animeId, episodeIds) in selection) {
+                val anime = getAnime.await(animeId) ?: continue
+                for (episodeId in episodeIds) {
+                    val episode = episodes.getEpisodeById(episodeId)?.takeIf { it.animeId == animeId } ?: continue
+                    val video = sender.resolveVideo(anime, episode) ?: continue
+                    add(DownloadedCastEpisode(anime, episode, video))
+                }
+            }
+        }
+    }
 
     suspend fun updateFinished(anime: Boolean, titleId: Long, item: DownloadedItem): Boolean =
         media(anime).updateFinished(titleId, item)

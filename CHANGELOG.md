@@ -3,7 +3,7 @@
 - Security: remove the Trakt OAuth client secret from tracked Kotlin source, load it from local Gradle configuration, and document the APK/history exposure limitations.
 
 ### Changed
-- Development documentation: remove obsolete GitHub Actions/CI and automatic APK-release instructions; document manual-only verification and release policy. Ignore local signing credentials and keystore files.
+- Development documentation: remove obsolete GitHub Actions/CI and automatic APK-release instructions; document manual-only verification and release policy, mark the old APK build plan superseded, and ignore local signing credentials and keystore files.
 
 - Player: persist the final episode position and history from the process lifecycle scope during `onCleared`, because the ViewModel scope is already canceled at that point.
 - Player: handle unavailable local torrent content URIs without a null-pointer crash and close the opened stream after upload.

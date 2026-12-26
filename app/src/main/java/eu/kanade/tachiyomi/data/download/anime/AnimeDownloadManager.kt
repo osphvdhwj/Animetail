@@ -10,7 +10,6 @@ import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
 import eu.kanade.tachiyomi.util.size
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.drop
@@ -20,6 +19,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
 import logcat.LogPriority
+import mihon.core.metro.AppCoroutineScope
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.storage.extension
 import tachiyomi.core.common.util.lang.launchIO
@@ -47,6 +47,7 @@ import tachiyomi.source.local.io.anime.LocalAnimeSourceFileSystem
 @Inject
 @SingleIn(AppScope::class)
 class AnimeDownloadManager(
+    @AppCoroutineScope private val scope: CoroutineScope,
     private val context: Context,
     private val storageManager: StorageManager,
     private val provider: AnimeDownloadProvider,
@@ -61,8 +62,6 @@ class AnimeDownloadManager(
     private val historyRepository: AnimeHistoryRepository,
     private val getNextEpisodes: GetNextEpisodes,
 ) {
-
-    private val scope = CoroutineScope(Dispatchers.IO)
 
     val isRunning: Boolean
         get() = downloader.isRunning

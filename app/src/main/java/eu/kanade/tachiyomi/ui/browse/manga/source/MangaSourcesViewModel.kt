@@ -14,6 +14,8 @@ import eu.kanade.domain.source.manga.interactor.ToggleExcludeFromMangaDataSaver
 import eu.kanade.domain.source.manga.interactor.ToggleMangaSource
 import eu.kanade.domain.source.manga.interactor.ToggleMangaSourcePin
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.domain.source.service.groupBrowseSources
+import eu.kanade.domain.source.service.sortBrowseSourceGroups
 import eu.kanade.domain.source.service.sortBrowseSources
 import eu.kanade.domain.source.service.toggleCollapsedSourceSection
 import eu.kanade.domain.source.service.SourcePreferences.DataSaver
@@ -37,7 +39,6 @@ import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.source.manga.model.Pin
 import tachiyomi.domain.source.manga.model.Source
-import java.util.TreeMap
 import kotlin.time.Duration.Companion.seconds
 
 @Inject
@@ -87,28 +88,26 @@ class MangaSourcesViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
 
     private fun toSourceUiModels(sources: List<Source>, sort: SourcePreferences.BrowseSourceSort): List<MangaSourceUiModel> {
-        val map = TreeMap<String, MutableList<Source>> { d1, d2 ->
-            when {
-                d1 == LAST_USED_KEY && d2 != LAST_USED_KEY -> -1
-                d2 == LAST_USED_KEY && d1 != LAST_USED_KEY -> 1
-                d1 == PINNED_KEY && d2 != PINNED_KEY -> -1
-                d2 == PINNED_KEY && d1 != PINNED_KEY -> 1
-                d1 == "" && d2 != "" -> 1
-                d2 == "" && d1 != "" -> -1
-                else -> d1.compareTo(d2)
-            }
-        }
-        val byLang = sources.groupByTo(map) {
-            when {
-                it.isUsedLast -> LAST_USED_KEY
-                Pin.Actual in it.pin -> PINNED_KEY
-                else -> it.lang
-            }
-        }
+        val groups = groupBrowseSources(
+            sources = sources,
+            sort = sort,
+            lastUsedKey = LAST_USED_KEY,
+            pinnedKey = PINNED_KEY,
+            language = { it.lang },
+            isLastUsed = { it.isUsedLast },
+            isPinned = { Pin.Actual in it.pin },
+        )
+        val orderedGroups = sortBrowseSourceGroups(
+            groups = groups,
+            sort = sort,
+            lastUsedKey = LAST_USED_KEY,
+            pinnedKey = PINNED_KEY,
+            name = { it.name },
+        )
 
         return buildList {
             var hasDownloads = false
-            for ((language, sourcesForLanguage) in byLang) {
+            for ((language, sourcesForLanguage) in orderedGroups) {
                 add(MangaSourceUiModel.Header(language))
                 val sortedSources = sortBrowseSources(
                     sources = sourcesForLanguage,

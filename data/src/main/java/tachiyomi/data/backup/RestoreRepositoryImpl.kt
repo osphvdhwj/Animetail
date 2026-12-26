@@ -43,12 +43,12 @@ class RestoreRepositoryImpl(
             entries.forEach { entry ->
                 // A cancelled restore stops between entries and rolls the whole batch back
                 currentCoroutineContext().ensureActive()
-                mangaRepository.update(update(restore(entry)))
+                mangaRepository.update(update(restore(entry, restoreCategoryAssignments)))
             }
         }
     }
 
-    private suspend fun restore(entry: RestoredManga): Manga {
+    private suspend fun restore(entry: RestoredManga, restoreCategoryAssignments: Boolean): Manga {
         val dbManga = mangaRepository.getMangaByUrlAndSourceId(entry.manga.url, entry.manga.source)
         val manga = if (dbManga == null) {
             entry.manga.copy(id = insertManga(entry.manga))

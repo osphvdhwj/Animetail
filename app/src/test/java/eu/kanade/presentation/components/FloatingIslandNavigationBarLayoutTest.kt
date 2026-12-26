@@ -34,7 +34,13 @@ class FloatingIslandNavigationBarLayoutTest {
 
     @Test
     fun oneItemFillsTheAvailableIndicatorWidth() {
-        val unit = navPillUnitWidth(200.dp, itemCount = 1, 1f, 1.65f, 2.dp)
+        val unit = navPillUnitWidth(
+            maxWidth = 200.dp,
+            itemCount = 1,
+            unselectedWeight = 1f,
+            selectedWeight = 1.65f,
+            gap = 2.dp,
+        )
         navPillIndicatorWidth(unit, itemCount = 1, selectedWeight = 1.65f) shouldBe 200.dp
         navPillIndicatorOffset(unit, 2.dp, 1f, selectedIndex = 0, itemCount = 1) shouldBe 0.dp
     }

@@ -170,13 +170,13 @@ fun FloatingIslandNavigationBar(
     val safeSelectedIndex = selectedIndex.coerceIn(0, safeItemCount - 1)
     val unselectedItemWeight = navPillItemWeight(
         selected = false,
-        alwaysShowLabel = alwaysShowLabel,
-        density = density,
+        alwaysShowLabel = effectiveAlwaysShowLabel,
+        density = effectiveDensity,
     )
     val selectedItemWeight = navPillItemWeight(
         selected = true,
-        alwaysShowLabel = alwaysShowLabel,
-        density = density,
+        alwaysShowLabel = effectiveAlwaysShowLabel,
+        density = effectiveDensity,
     )
 
     Box(
@@ -233,23 +233,23 @@ fun FloatingIslandNavigationBar(
                     if (itemCount > 0) {
                         Box(
                             modifier = Modifier
-                            .offset(x = indicatorOffset)
-                            .width(indicatorWidth)
-                            .height(
-                                when (density) {
-                                    NavPillDensity.COMPACT -> DS.Size.navigationItemCompactHeight
-                                    NavPillDensity.ICON_ONLY -> DS.Size.navigationItemIconOnlyHeight
-                                    NavPillDensity.STANDARD -> DS.Size.navigationItemStandardHeight
-                                },
-                            )
-                            .align(Alignment.CenterStart)
-                            .clip(DS.radiusPill)
-                            .background(contentColor.copy(alpha = 0.14f), DS.radiusPill)
-                            .border(
-                                width = DS.strokeHairline,
-                                color = contentColor.copy(alpha = 0.30f),
-                                shape = DS.radiusPill,
-                            ),
+                                .offset(x = indicatorOffset)
+                                .width(indicatorWidth)
+                                .height(
+                                    when (effectiveDensity) {
+                                        NavPillDensity.COMPACT -> DS.Size.navigationItemCompactHeight
+                                        NavPillDensity.ICON_ONLY -> DS.Size.navigationItemIconOnlyHeight
+                                        NavPillDensity.STANDARD -> DS.Size.navigationItemStandardHeight
+                                    },
+                                )
+                                .align(Alignment.CenterStart)
+                                .clip(DS.radiusPill)
+                                .background(contentColor.copy(alpha = 0.14f), DS.radiusPill)
+                                .border(
+                                    width = DS.strokeHairline,
+                                    color = contentColor.copy(alpha = 0.30f),
+                                    shape = DS.radiusPill,
+                                ),
                         )
                     }
                     Row(

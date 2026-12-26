@@ -105,7 +105,7 @@ object DS {
         val navigationContentVertical = 0.dp
         val navigationItemCompactHorizontal = 9.dp
         val navigationItemCompactExpandedHorizontal = 11.dp
-        val navigationItemIconOnlyHorizontal = 6.dp
+        val navigationItemIconOnlyHorizontal = 5.dp
         val navigationItemStandardHorizontal = 11.dp
         val navigationItemStandardExpandedHorizontal = 14.dp
         val navigationLabelGap = 6.dp

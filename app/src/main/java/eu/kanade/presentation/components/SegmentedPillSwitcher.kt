@@ -62,6 +62,7 @@ fun SegmentedPillSwitcher(
             borderColor = DS.Surface.outline(),
             borderWidth = DS.strokeHairline,
             shadowElevation = DS.elevationNone,
+            category = AppearanceSurfaceCategory.CONTROL,
         ),
     ) {
         Row(

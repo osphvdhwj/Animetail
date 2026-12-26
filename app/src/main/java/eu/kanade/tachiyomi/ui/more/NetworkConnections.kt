@@ -358,7 +358,7 @@ internal fun LocalNetworkConnectionsSection() {
                 NetworkRemoteBrowser.list(connection, storage.decryptPassword(connection.passwordEncrypted), path)
             }
             result.onSuccess { entries = it }
-                .onFailure { error = it.message ?: context.getString(android.R.string.unknownName); entries = emptyList() }
+                .onFailure { error = redactUriUserInfo(it.message ?: context.getString(android.R.string.unknownName)); entries = emptyList() }
             loading = false
         }
     }
@@ -499,7 +499,7 @@ internal fun LocalNetworkConnectionsSection() {
                                                 title = entry.name,
                                             ),
                                         )
-                                    }.onFailure { error = it.message ?: "Unable to play remote file" }
+                                    }.onFailure { error = redactUriUserInfo(it.message ?: "Unable to play remote file") }
                                 }
                             }) {
                                 Text(if (entry.isDirectory) "Open" else "Play")

@@ -3,7 +3,7 @@
 - Downloads: invalidate Anime/Manga download indexes after source-folder renames (including a failed second step of a case-only rename), so cached UniFile paths cannot keep pointing at the old directory.
 - Downloads: retry persisted pending deletions independently of current auto-delete exclusions/bookmark settings, and cover snapshot retention, partial acknowledgement, and concurrent additions with Anime/Manga regression tests.
 - Downloads: synchronize synchronous Anime/Manga cache lookups with index mutations, preventing map/set iteration and lookup races while preserving the asynchronous cache refresh path.
-- Downloads: coordinate Anime and Manga source-folder renames with active downloads, deletions, and per-entry renames using stable source-ID locks while preserving parallel work across different sources.
+- Downloads: coordinate Anime and Manga source-folder renames with active downloads, deletions, and per-entry renames using stable source-ID read/write locks; same-source downloads remain concurrent while source mutations wait for active workers.
 - History: write SAF JSON/CSV exports off the main thread and report unavailable destinations or write failures instead of silently dropping the export.
 - History: persist collapsed date-group state independently for Anime and Manga across app restarts.
 - History: add a compact Continue watching row for the five most recent in-progress Anime and Manga entries, with one-tap resume and Anime progress indication.

@@ -3,8 +3,8 @@ package eu.kanade.tachiyomi.data.download
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.yield
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -12,35 +12,79 @@ import org.junit.jupiter.api.Test
 class SourceFolderLocksTest {
 
     @Test
-    fun `operations for the same source wait for each other`() = runBlocking {
+    fun `downloads from the same source can run concurrently`() = runBlocking {
         val locks = SourceFolderLocks()
         val firstEntered = CompletableDeferred<Unit>()
-        val releaseFirst = CompletableDeferred<Unit>()
-        val secondAttempting = CompletableDeferred<Unit>()
         val secondEntered = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
 
         val first = async {
-            locks.withLock(10L) {
+            locks.withReadLock(10L) {
                 firstEntered.complete(Unit)
-                releaseFirst.await()
+                release.await()
             }
         }
         firstEntered.await()
 
         val second = async {
-            secondAttempting.complete(Unit)
-            locks.withLock(10L) {
+            locks.withReadLock(10L) {
                 secondEntered.complete(Unit)
+                release.await()
             }
         }
-        secondAttempting.await()
-        yield()
 
-        assertFalse(secondEntered.isCompleted)
-        releaseFirst.complete(Unit)
+        withTimeout(1_000) { secondEntered.await() }
+        release.complete(Unit)
         first.await()
         second.await()
-        assertTrue(secondEntered.isCompleted)
+    }
+
+    @Test
+    fun `source rename waits for active downloads and blocks new ones`() = runBlocking {
+        val locks = SourceFolderLocks()
+        val readerEntered = CompletableDeferred<Unit>()
+        val releaseReader = CompletableDeferred<Unit>()
+        val writerAttempting = CompletableDeferred<Unit>()
+        val writerEntered = CompletableDeferred<Unit>()
+        val releaseWriter = CompletableDeferred<Unit>()
+        val laterReaderEntered = CompletableDeferred<Unit>()
+
+        val reader = async {
+            locks.withReadLock(10L) {
+                readerEntered.complete(Unit)
+                releaseReader.await()
+            }
+        }
+        readerEntered.await()
+
+        val writer = async {
+            writerAttempting.complete(Unit)
+            locks.withWriteLock(10L) {
+                writerEntered.complete(Unit)
+                releaseWriter.await()
+            }
+        }
+        writerAttempting.await()
+        yield()
+
+        val laterReader = async {
+            locks.withReadLock(10L) {
+                laterReaderEntered.complete(Unit)
+            }
+        }
+        yield()
+        assertFalse(writerEntered.isCompleted)
+        assertFalse(laterReaderEntered.isCompleted)
+
+        releaseReader.complete(Unit)
+        withTimeout(1_000) { writerEntered.await() }
+        assertFalse(laterReaderEntered.isCompleted)
+
+        releaseWriter.complete(Unit)
+        reader.await()
+        writer.await()
+        laterReader.await()
+        assertTrue(laterReaderEntered.isCompleted)
     }
 
     @Test
@@ -51,7 +95,7 @@ class SourceFolderLocksTest {
         val secondEntered = CompletableDeferred<Unit>()
 
         val first = async {
-            locks.withLock(10L) {
+            locks.withReadLock(10L) {
                 firstEntered.complete(Unit)
                 releaseFirst.await()
             }
@@ -59,7 +103,7 @@ class SourceFolderLocksTest {
         firstEntered.await()
 
         val second = async {
-            locks.withLock(20L) {
+            locks.withWriteLock(20L) {
                 secondEntered.complete(Unit)
             }
         }

@@ -400,7 +400,7 @@ class MangaDownloader(
     private val sourceFolderLocks = eu.kanade.tachiyomi.data.download.SourceFolderLocks()
 
     suspend fun <T> withSourceFolderLock(sourceId: Long, block: suspend () -> T): T =
-        sourceFolderLocks.withLock(sourceId, block)
+        sourceFolderLocks.withWriteLock(sourceId, block)
 
     private val chapterLocks = MangaChapterLocks()
 
@@ -418,7 +418,7 @@ class MangaDownloader(
         download: MangaDownload,
         slots: Semaphore,
         pagesStarted: CompletableDeferred<Unit>,
-    ) = sourceFolderLocks.withLock(download.source.id) {
+    ) = sourceFolderLocks.withReadLock(download.source.id) {
         chapterLocks.withLock(download.chapter.id) chapterLock@{
         // A source worker can select a queued chapter just before deletion removes it, then reach
         // this lock after the deletion has already completed. Recheck ownership under the lock.

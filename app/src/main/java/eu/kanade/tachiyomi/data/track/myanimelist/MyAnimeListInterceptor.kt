@@ -22,17 +22,15 @@ class MyAnimeListInterceptor(
         }
         val originalRequest = chain.request()
 
-        if (oauth?.isExpired() == true) {
-            refreshToken(chain)
-        }
-
-        if (oauth == null) {
-            throw IOException("MAL: User is not authenticated")
+        var currentOAuth = synchronized(this) { oauth }
+            ?: throw IOException("MAL: User is not authenticated")
+        if (currentOAuth.isExpired()) {
+            currentOAuth = refreshToken(chain)
         }
 
         // Add the authorization header to the original request
         val authRequest = originalRequest.newBuilder()
-            .addHeader("Authorization", "Bearer ${oauth!!.accessToken}")
+            .addHeader("Authorization", "Bearer ${currentOAuth.accessToken}")
             // // .header("User-Agent", "Animetail v${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})")
             .build()
 
@@ -79,5 +77,5 @@ class MyAnimeListInterceptor(
 }
 
 class MALTitleNotApproved : IOException("MAL: This title can't be added because it is waiting for approval.")
-class MALTokenRefreshFailed : IOException("MAL: Failed to refresh account token")
+class MALTokenRefreshFailed(cause: Throwable? = null) : IOException("MAL: Failed to refresh account token", cause)
 class MALTokenExpired : IOException("MAL: Login has expired")

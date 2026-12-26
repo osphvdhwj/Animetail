@@ -27,7 +27,8 @@ plugins {
 val keystorePropertiesFile = layout.settingsDirectory.file("keystore.properties").asFile
 
 val traktClientSecret = providers.gradleProperty("TRAKT_CLIENT_SECRET")
-    .orElse(providers.environmentVariable("TRAKT_CLIENT_SECRET"))
+    .filter { it.isNotBlank() }
+    .orElse(providers.environmentVariable("TRAKT_CLIENT_SECRET").filter { it.isNotBlank() })
     .getOrElse("")
 val escapedTraktClientSecret = traktClientSecret
     .replace("\\", "\\\\")

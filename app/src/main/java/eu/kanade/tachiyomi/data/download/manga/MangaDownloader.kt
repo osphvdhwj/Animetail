@@ -223,7 +223,6 @@ class MangaDownloader(
         download.isPaused = false
         download.status = MangaDownload.State.QUEUE
         selectionRevision.update { it + 1 }
-        start()
     }
 
     /**

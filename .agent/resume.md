@@ -1,16 +1,6 @@
 # Resume checkpoint
 
-Active item: - [ ] 108. Continue the appearanceSurface/glassSurface/glassIsland/glassBento/glassPill inventory across remaining screen-level presentation sources. Files: remaining Kotlin files under `app/src/main/java/eu/kanade/presentation/**` plus presentation-core surface consumers. Verify: read each relevant screen/component source, enumerate every direct surface helper call, assign NAVIGATION/TOP_BAR/CARD/CONTROL intentionally, and add a focused fix plus CHANGELOG entry for any misclassified interactive control. Do not rely on the incomplete GitHub code-search index.
-
-Files in flight:
-- app/src/main/java/eu/kanade/presentation/**
-- presentation-core/src/main/java/tachiyomi/presentation/core/design/Design.kt
-- .agent/backlog.md
-
-Last passing checks:
-- Item 105 Haze overlay static proxy: 14/14 assertions passed.
-- Item 102 resource dedup static proxy: 14 formerly duplicated IDs reduced to one definition each; both base XML files have balanced string/resource tags.
-- No Gradle, Android instrumentation, or APK build was run.
-
-Exact next command:
-- Fetch and inspect the remaining Kotlin files under app/src/main/java/eu/kanade/presentation/** that contain appearanceSurface/glassSurface/glassIsland/glassBento/glassPill calls; enumerate direct callsites, classify category, and add a static inventory proxy without relying on GitHub code search.
+Active item: 108 — Continue the appearanceSurface/glassSurface/glassIsland/glassBento/glassPill inventory across remaining screen-level presentation sources.
+Files in flight: remaining Kotlin files under app/src/main/java/eu/kanade/presentation/** outside reusable components; presentation-core surface consumers; central app/core Design facades. No source edits in flight.
+Last passing check: item 105 Haze pipeline static proxy passed 20/20 assertions. Verified HazeState creation/provision, both Activity and ComposeView roots, underlying hazeSource registration, overlay host sibling/z-index order, effect style/category/intensity/source gates, blur quality scaling, tint alpha, preference wiring, dependency version, and existing blur policy tests. Pixel sampling/GPU behavior remains unverified without Android renderer; no runtime pass claimed.
+Exact next command: GET https://api.github.com/repos/osphvdhwj/Animetail/git/trees/master?recursive=1 — enumerate remaining screen-level Kotlin files under app/src/main/java/eu/kanade/presentation/**, then fetch them in bounded batches and record every direct appearanceSurface/glassSurface/glassIsland/glassBento/glassPill callsite with its category/default.

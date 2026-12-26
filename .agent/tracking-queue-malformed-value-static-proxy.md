@@ -1,0 +1,40 @@
+# tracking_queue malformed-value consumer audit
+
+## Scope inspected
+- `app/src/main/java/mihon/core/migration/migrations/MovePlayerPreferencesMigration.kt`
+- `app/src/main/java/eu/kanade/domain/track/store/DelayedTrackingQueueItemParser.kt`
+- `app/src/main/java/eu/kanade/domain/track/anime/store/DelayedAnimeTrackingStore.kt`
+- `app/src/main/java/eu/kanade/domain/track/manga/store/DelayedMangaTrackingStore.kt`
+- `app/src/main/java/eu/kanade/domain/track/anime/service/DelayedAnimeTrackingUpdateJob.kt`
+- `app/src/main/java/eu/kanade/domain/track/manga/service/DelayedMangaTrackingUpdateJob.kt`
+- `app/src/test/java/eu/kanade/domain/track/store/DelayedTrackingQueueItemParserTest.kt`
+- `app/src/test/java/mihon/core/migration/migrations/MovePlayerPreferencesMigrationTest.kt`
+
+## Consumer trace
+The migration reads the legacy `tracking_queue` preference file and converts values only when `migratedTrackingQueuePosition` can extract a numeric second colon-delimited field. It intentionally leaves malformed, already-converted, and unsupported values untouched.
+
+Both runtime stores open the same `tracking_queue` file:
+- Anime store: `DelayedAnimeTrackingStore`
+- Manga store: `DelayedMangaTrackingStore`
+
+Both stores route every read through `parseDelayedTrackingPosition` / `parseDelayedTrackingQueueEntries`. There are no direct Float casts or unchecked String parses in either store. Both add paths also parse the prior value through the same defensive helper before comparing; malformed retained values are treated as zero and replaced only when a valid new progress value is greater than zero.
+
+The Anime and Manga WorkManager jobs consume only typed store entries. They do not read SharedPreferences directly. They remove entries whose corresponding tracked record no longer exists, and retry while valid entries remain.
+
+## Malformed-value behavior
+- Non-numeric keys, zero/negative IDs, null/unsupported values, malformed strings, negative positions, NaN, and infinities are skipped by the parser.
+- Numeric values and valid legacy numeric strings are accepted.
+- Valid entries are preserved when malformed neighbors exist.
+- Existing tests cover all of these cases in `DelayedTrackingQueueItemParserTest`.
+- `MovePlayerPreferencesMigrationTest` covers malformed legacy strings and already-converted Float/Double values being left unconverted.
+
+## Static verification
+- Confirmed exactly two production store consumers by enumerating the full recursive repository tree for tracking/queue-related Kotlin paths and inspecting the Anime/Manga store and worker paths.
+- Confirmed both store constructors use the exact `tracking_queue` preference file name.
+- Confirmed both store read paths and prior-value paths use the defensive parser.
+- Confirmed both workers consume typed store APIs rather than SharedPreferences.
+- Confirmed parser tests cover malformed keys/values, negative/non-finite positions, invalid IDs, and mixed valid/invalid entries.
+- Confirmed migration conversion is guarded by String type and `toFloatOrNull`.
+
+## Limitations
+GitHub code-search returned zero results with `incomplete_results=true`, so it cannot prove a global text search. The recursive Git tree is complete (`truncated=false`) and contains only the migration, parser, two stores, and two worker files relevant by path; all six production paths were inspected. No Gradle/JUnit execution was available, so tests are source-inspected, not executed.

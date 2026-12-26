@@ -373,7 +373,7 @@ class AnimeDownloadManager(
 
     private suspend fun deleteEpisodesNow(episodes: List<Episode>, anime: Anime, source: AnimeSource): Boolean {
         val filteredEpisodes = getEpisodesToDelete(episodes, anime)
-        if (filteredEpisodes.isEmpty()) return
+        if (filteredEpisodes.isEmpty()) return false
         removeFromDownloadQueue(filteredEpisodes)
         val (deletionSucceeded, animeDirectoryIsEmpty) = downloader.withEpisodeLocks(filteredEpisodes.map { it.id }) {
             val (animeDir, episodeDirs) = provider.findEpisodeDirs(filteredEpisodes, anime, source)

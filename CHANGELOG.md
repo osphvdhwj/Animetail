@@ -10,6 +10,7 @@
 - Backup: add regression coverage for round-tripping Anime and Manga entries together through the streaming writer and reader.
 - Backup restore: propagate coroutine cancellation from extension-store restoration and post-restore cache invalidation instead of reporting a canceled restore as completed.
 - Downloads: propagate coroutine cancellation from manga page-URL resolution instead of marking a canceled page as a normal page error.
+- Downloads: propagate coroutine cancellation from Manga download-folder lookup during chapter rename instead of treating cancellation as a missing folder.
 
 ### Changed
 - Development documentation: remove obsolete GitHub Actions/CI and automatic APK-release instructions; document manual-only verification and release policy, mark the old APK build plan superseded, and ignore local signing credentials and keystore files.

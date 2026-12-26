@@ -55,12 +55,12 @@ import kotlinx.coroutines.delay
  * A short tap only keeps the player controls visible. Holding temporarily applies 2× speed
  * and restores the exact pre-hold speed when the pointer is released or cancelled.
  */
-@Composable
 internal const val HOLD_FOR_2X_SPEED = 2f
 
 internal fun validHoldRestoreSpeed(speed: Float): Float? =
     speed.takeIf { it.isFinite() && it > 0f }
 
+@Composable
 fun HoldFor2xButton(
     reduceMotion: Boolean,
     currentSpeed: Float,

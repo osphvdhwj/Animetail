@@ -219,6 +219,14 @@ class AnimeHistoryRepositoryImpl(
         }
     }
 
+    override suspend fun purgeDeletedAnimeHistoryBefore(cutoff: Date) {
+        try {
+            handler.await { animehistoryQueries.purgeDeletedHistoryBefore(cutoff) }
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR, throwable = e)
+        }
+    }
+
     override suspend fun upsertAnimeHistory(historyUpdate: AnimeHistoryUpdate) {
         try {
             handler.await {

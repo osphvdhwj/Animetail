@@ -283,6 +283,7 @@ class AnimeLibraryUpdateNotifier(
             }
             childCreationFailure?.let { throw it }
         }
+    }
 
     private suspend fun createNewEpisodesNotification(anime: Anime, episodes: Array<Episode>): Notification {
         val icon = getAnimeIcon(anime)

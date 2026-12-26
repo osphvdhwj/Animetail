@@ -265,6 +265,7 @@ class MangaLibraryUpdateNotifier(
             }
             childCreationFailure?.let { throw it }
         }
+    }
 
     private suspend fun createNewChaptersNotification(manga: Manga, chapters: Array<Chapter>): Notification {
         val icon = getMangaIcon(manga)

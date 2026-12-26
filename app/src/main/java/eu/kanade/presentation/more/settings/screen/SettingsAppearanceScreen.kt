@@ -15,7 +15,6 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
 import tachiyomi.presentation.core.design.AppearanceStyle
 import tachiyomi.presentation.core.design.AppearanceBlurQuality
-import eu.kanade.domain.ui.model.NavPillDensity
 import eu.kanade.domain.ui.model.NavBarStyle
 import eu.kanade.domain.ui.model.NavPillDensity
 import eu.kanade.domain.ui.model.NavStyle
@@ -77,18 +76,6 @@ data object SettingsAppearanceScreen : SearchableSettings {
         val context = LocalContext.current
         val navigator = LocalNavigator.current
 
-        val bottomBarStyle by uiPreferences.navBarStyle.collectAsState()
-        val densityPreferenceItems = if (bottomBarStyle == NavBarStyle.FLOATING_PILL) {
-            listOf(
-                Preference.PreferenceItem.ListPreference(
-                    preference = uiPreferences.navPillDensity,
-                    entries = NavPillDensity.entries.associateWith { stringResource(it.titleRes) },
-                    title = stringResource(MR.strings.pref_bottom_bar_density),
-                ),
-            )
-        } else {
-            emptyList()
-        }
         val themeModePref = uiPreferences.themeMode
         val themeMode by themeModePref.collectAsState()
 
@@ -270,6 +257,18 @@ data object SettingsAppearanceScreen : SearchableSettings {
     ): Preference.PreferenceGroup {
         val context = LocalContext.current
         val navigator = LocalNavigator.current
+        val bottomBarStyle by uiPreferences.navBarStyle.collectAsState()
+        val densityPreferenceItems = if (bottomBarStyle == NavBarStyle.FLOATING_PILL) {
+            listOf(
+                Preference.PreferenceItem.ListPreference(
+                    preference = uiPreferences.navPillDensity,
+                    entries = NavPillDensity.entries.associateWith { stringResource(it.titleRes) },
+                    title = stringResource(MR.strings.pref_bottom_bar_density),
+                ),
+            )
+        } else {
+            emptyList()
+        }
         val locale = LocalLocale.current
         val is24HourSystem = DateFormat.is24HourFormat(context)
 

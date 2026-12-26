@@ -59,6 +59,8 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.result.LocalResultEventBus
 import androidx.navigation3.runtime.result.ResultEffect
+import eu.kanade.domain.ui.model.NavBarStyle
+import eu.kanade.domain.ui.model.NavPillDensity
 import eu.kanade.presentation.components.FloatingIslandNavigationBar
 import eu.kanade.presentation.components.FloatingIslandNavItem
 import eu.kanade.presentation.components.navPillItemWeight

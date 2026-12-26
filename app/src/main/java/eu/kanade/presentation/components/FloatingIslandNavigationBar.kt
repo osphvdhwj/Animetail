@@ -108,7 +108,7 @@ fun FloatingIslandNavigationBar(
     alwaysShowLabel: Boolean,
     modifier: Modifier = Modifier,
     containerColor: Color = DS.Surface.raised(),
-    contentColor: Color = Color.White,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
     elevation: Dp = DS.elevationNavigation,
     density: NavPillDensity = NavPillDensity.STANDARD,
     content: @Composable RowScope.() -> Unit,
@@ -276,37 +276,37 @@ fun RowScope.FloatingIslandNavItem(
         contentAlignment = Alignment.Center,
     ) {
         Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                Box(modifier = Modifier.scale(iconScale)) {
-                    icon()
-                }
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Box(modifier = Modifier.scale(iconScale)) {
+                icon()
+            }
 
-                AnimatedVisibility(
-                    visible = showLabel,
-                    enter = expandHorizontally(
-                        animationSpec = DS.Motion.pop(),
-                        expandFrom = Alignment.Start,
-                    ) + fadeIn(animationSpec = DS.Motion.fast()),
-                    exit = shrinkHorizontally(
-                        animationSpec = DS.Motion.foldFast(),
-                        shrinkTowards = Alignment.Start,
-                    ) + fadeOut(animationSpec = DS.Motion.fast()),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Spacer(modifier = Modifier.width(DS.Spacing.navigationLabelGap))
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontSize = DS.TypeScale.compact,
-                            fontWeight = FontWeight.SemiBold,
-                            color = LocalContentColor.current,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+            AnimatedVisibility(
+                visible = showLabel,
+                enter = expandHorizontally(
+                    animationSpec = DS.Motion.pop(),
+                    expandFrom = Alignment.Start,
+                ) + fadeIn(animationSpec = DS.Motion.fast()),
+                exit = shrinkHorizontally(
+                    animationSpec = DS.Motion.foldFast(),
+                    shrinkTowards = Alignment.Start,
+                ) + fadeOut(animationSpec = DS.Motion.fast()),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(modifier = Modifier.width(DS.Spacing.navigationLabelGap))
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontSize = DS.TypeScale.compact,
+                        fontWeight = FontWeight.SemiBold,
+                        color = LocalContentColor.current,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }

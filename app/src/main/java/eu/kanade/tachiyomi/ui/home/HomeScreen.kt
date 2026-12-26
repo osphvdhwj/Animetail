@@ -473,7 +473,7 @@ fun HomeScreen() {
 
         tabNavigator.replaceAll(route)
 
-        tabEventStandaloneRoute(it, visibleTabs)?.let(navigator::push)
+        tabEventStandaloneRoute(it, visibleTabs)?.let { route -> navigateToStandaloneExtensions(navigator, route) }
         tabEventPayloadRoute(it)?.let { payloadRoute ->
             navigator.push(payloadRoute)
         }
@@ -502,6 +502,12 @@ internal fun resolveTabEventRoute(
     showHomeTab: Boolean,
     visibleTabs: List<TopLevelRoute>,
 ): TopLevelRoute = resolveStartTab(tabEventTargetRoute(event, showHomeTab), visibleTabs)
+
+
+internal fun navigateToStandaloneExtensions(navigator: Navigator, route: ExtensionListRoute) {
+    navigator.popToRoot()
+    navigator.push(route)
+}
 
 internal fun tabEventStandaloneRoute(
     event: TabEvent,

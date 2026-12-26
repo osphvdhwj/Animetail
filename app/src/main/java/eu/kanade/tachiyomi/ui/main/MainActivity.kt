@@ -809,9 +809,15 @@ class MainActivity : BaseActivity() {
 
             Constants.SHORTCUT_SOURCES -> TabEvent.Browse(false)
 
-            Constants.SHORTCUT_ANIMEEXTENSIONS -> TabEvent.Browse(true, true)
+            Constants.SHORTCUT_ANIMEEXTENSIONS -> {
+                navigator.popToRoot()
+                TabEvent.Browse(true, true)
+            }
 
-            Constants.SHORTCUT_EXTENSIONS -> TabEvent.Browse(true)
+            Constants.SHORTCUT_EXTENSIONS -> {
+                navigator.popToRoot()
+                TabEvent.Browse(true)
+            }
 
             Constants.SHORTCUT_DOWNLOADS -> {
                 navigator.popToRoot()

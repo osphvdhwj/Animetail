@@ -1,6 +1,8 @@
 package eu.kanade.tachiyomi.ui.home
 
 import eu.kanade.domain.ui.model.StartScreen
+import io.mockk.mockk
+import io.mockk.verifySequence
 import mihon.core.navigation.AnimeRoute
 import mihon.core.navigation.DownloadQueueRoute
 import mihon.core.navigation.ExtensionListRoute
@@ -194,6 +196,20 @@ class NavigationTabVisibilityTest {
             null,
             tabEventStandaloneRoute(TabEvent.Browse(toExtensions = false), emptyList()),
         )
+    }
+
+    @Test
+    fun hiddenBrowseExtensionRouteClearsDetailStackBeforeOpening() {
+        listOf(ExtensionListRoute(isAnime = true), ExtensionListRoute(isAnime = false)).forEach { route ->
+            val navigator = mockk<mihon.core.navigation.Navigator>(relaxed = true)
+
+            navigateToStandaloneExtensions(navigator, route)
+
+            verifySequence {
+                navigator.popToRoot()
+                navigator.push(route)
+            }
+        }
     }
 
 }

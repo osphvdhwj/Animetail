@@ -4,6 +4,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.source.service.SourcePreferences
+import kotlinx.coroutines.CancellationException
 import logcat.LogPriority
 import mihon.core.migration.Migration
 import mihon.core.migration.MigrationContext
@@ -22,30 +23,54 @@ class TrustExtensionRepositoryMigration(
     override val version: Float = 7f
 
     override suspend fun invoke(migrationContext: MigrationContext): Boolean = withIOContext {
-        for ((index, source) in sourcePreferences.animeExtensionRepos.get().withIndex()) {
-            try {
-                animeRepository.insertFromPreference(
-                    indexUrl = source.removeSuffix("/index.min.json").removeSuffix("/index.json") + "/repo.json",
-                    name = "Repo #${index + 1}",
-                )
-            } catch (e: Exception) {
-                logcat(LogPriority.ERROR, e) { "Error Migrating Anime Extension Store with baseUrl: $source" }
+        val failedAnimeRepos = migrateLegacyExtensionRepositories(
+            sources = sourcePreferences.animeExtensionRepos.get(),
+            insert = animeRepository::insertFromPreference,
+        ) { source, error ->
+            logcat(LogPriority.ERROR, error) {
+                "Error migrating Anime Extension Store with baseUrl: $source"
             }
         }
-        sourcePreferences.animeExtensionRepos.delete()
+        if (failedAnimeRepos.isEmpty()) {
+            sourcePreferences.animeExtensionRepos.delete()
+        } else {
+            sourcePreferences.animeExtensionRepos.set(failedAnimeRepos)
+        }
 
-        for ((index, source) in sourcePreferences.extensionRepos.get().withIndex()) {
-            try {
-                mangaRepository.insertFromPreference(
-                    indexUrl = source.removeSuffix("/index.min.json").removeSuffix("/index.json") + "/repo.json",
-                    name = "Repo #${index + 1}",
-                )
-            } catch (e: Exception) {
-                logcat(LogPriority.ERROR, e) { "Error Migrating Manga Extension Store with baseUrl: $source" }
+        val failedMangaRepos = migrateLegacyExtensionRepositories(
+            sources = sourcePreferences.extensionRepos.get(),
+            insert = mangaRepository::insertFromPreference,
+        ) { source, error ->
+            logcat(LogPriority.ERROR, error) {
+                "Error migrating Manga Extension Store with baseUrl: $source"
             }
         }
-        sourcePreferences.extensionRepos.delete()
+        if (failedMangaRepos.isEmpty()) {
+            sourcePreferences.extensionRepos.delete()
+        } else {
+            sourcePreferences.extensionRepos.set(failedMangaRepos)
+        }
 
         return@withIOContext true
     }
+}
+
+internal suspend fun migrateLegacyExtensionRepositories(
+    sources: Set<String>,
+    insert: suspend (indexUrl: String, name: String) -> Unit,
+    onFailure: (source: String, error: Exception) -> Unit,
+): Set<String> {
+    val failed = linkedSetOf<String>()
+    for ((index, source) in sources.withIndex()) {
+        try {
+            val indexUrl = source.removeSuffix("/index.min.json").removeSuffix("/index.json") + "/repo.json"
+            insert(indexUrl, "Repo #${index + 1}")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            onFailure(source, e)
+            failed += source
+        }
+    }
+    return failed
 }

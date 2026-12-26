@@ -51,6 +51,23 @@ internal object Anime4KShaderCatalog {
         "Anime4K_Deblur_Original.glsl",
     )
 
+    internal fun isValidCatalog(
+        files: List<String>,
+        availableAssets: Set<String>,
+        presetChains: List<List<String>>,
+    ): Boolean {
+        if (files.isEmpty() || files.size != files.distinct().size) return false
+        if (!availableAssets.containsAll(files)) return false
+        return presetChains.all { chain -> chain.all(files::contains) }
+    }
+
+    internal fun isComplete(availableAssets: Set<String>): Boolean {
+        val chains = Preset.entries.flatMap { preset ->
+            Quality.entries.map { quality -> shadersFor(preset, quality) }
+        }
+        return isValidCatalog(requiredFiles, availableAssets, chains)
+    }
+
     fun shadersFor(preset: Preset, quality: Quality): List<String> {
         if (preset == Preset.OFF) return emptyList()
         val q = quality.suffix

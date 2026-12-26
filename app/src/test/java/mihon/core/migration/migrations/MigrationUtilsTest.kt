@@ -5,6 +5,10 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import kotlinx.coroutines.test.runTest
+import eu.kanade.domain.source.service.SourcePreferences
+import mihon.core.migration.MigrationContext
+import mihon.domain.extension.model.ContentWarning
 import tachiyomi.core.common.preference.AndroidPreferenceStore
 
 class MigrationUtilsTest {
@@ -54,6 +58,31 @@ class MigrationUtilsTest {
         assertEquals("legacy", values["pref_mangasync_interval"])
         assertEquals(12, values["private_pref_mangasync_interval"])
         assertTrue("pref_mangasync_interval" in values)
+    }
+
+    @Test
+    fun `content warning migration preserves an existing destination preference`() = runTest {
+        values["show_nsfw_source"] = false
+        val sourcePreferences = SourcePreferences(preferenceStore)
+        sourcePreferences.enabledContentWarnings.set(setOf(ContentWarning.NSFW))
+
+        val migration = ContentWarningMigration(preferenceStore, sourcePreferences)
+        assertTrue(migration(MigrationContext(dryrun = false, previousVersion = 29)))
+
+        assertEquals(setOf(ContentWarning.NSFW), sourcePreferences.enabledContentWarnings.get())
+        assertFalse("show_nsfw_source" in values)
+    }
+
+    @Test
+    fun `content warning migration applies legacy restriction when destination is unset`() = runTest {
+        values["show_nsfw_source"] = false
+        val sourcePreferences = SourcePreferences(preferenceStore)
+
+        val migration = ContentWarningMigration(preferenceStore, sourcePreferences)
+        assertTrue(migration(MigrationContext(dryrun = false, previousVersion = 29)))
+
+        assertEquals(setOf(ContentWarning.SAFE), sourcePreferences.enabledContentWarnings.get())
+        assertFalse("show_nsfw_source" in values)
     }
 }
 

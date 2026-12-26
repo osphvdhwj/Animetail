@@ -194,6 +194,7 @@ class UiPreferencesNavigationTest {
 
     @Test
     fun `AndroidPreferenceStore falls back for malformed navigation enums without repairing stored values`() {
+        // Retain unknown values so a downgrade can recover them if the enum name becomes known again.
         val storedValues = mutableMapOf<String, Any>(
             "bottom_rail_nav_style" to "REMOVED_NAV_STYLE",
             "pref_nav_bar_style" to "REMOVED_BAR_STYLE",

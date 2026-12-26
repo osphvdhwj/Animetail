@@ -37,30 +37,17 @@ internal fun repairSortingModePreferences(
     val legacyDirection = values[LEGACY_SORTING_DIRECTION_KEY]
     val mangaValue = values[mangaKey]
     val animeValue = values[animeKey]
+    val repairedManga = mangaValue?.let { migratedMangaSortingMode(it, legacyDirection) }
+    val repairedAnime = animeValue?.let { migratedAnimeSortingMode(it, legacyDirection) }
+    val removeLegacyDirection = values.containsKey(LEGACY_SORTING_DIRECTION_KEY)
+    val mangaChanged = repairedManga != null && mangaValue != repairedManga
+    val animeChanged = repairedAnime != null && animeValue != repairedAnime
+
+    if (!mangaChanged && !animeChanged && !removeLegacyDirection) return false
+
     val editor = preferences.edit()
-    var changed = false
-
-    if (mangaValue != null) {
-        val repaired = migratedMangaSortingMode(mangaValue, legacyDirection)
-        if (mangaValue != repaired) {
-            editor.putString(mangaKey, repaired)
-            changed = true
-        }
-    }
-
-    if (animeValue != null) {
-        val repaired = migratedAnimeSortingMode(animeValue, legacyDirection)
-        if (animeValue != repaired) {
-            editor.putString(animeKey, repaired)
-            changed = true
-        }
-    }
-
-    if (values.containsKey(LEGACY_SORTING_DIRECTION_KEY)) {
-        editor.remove(LEGACY_SORTING_DIRECTION_KEY)
-        changed = true
-    }
-
-    if (!changed) return false
+    if (mangaChanged) editor.putString(mangaKey, repairedManga)
+    if (animeChanged) editor.putString(animeKey, repairedAnime)
+    if (removeLegacyDirection) editor.remove(LEGACY_SORTING_DIRECTION_KEY)
     return editor.commit()
 }

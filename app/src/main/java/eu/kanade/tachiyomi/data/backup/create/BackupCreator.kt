@@ -162,11 +162,10 @@ class BackupCreator(
                 // The replacement is already valid. Rotation and timestamp bookkeeping are
                 // maintenance: a failure here must not delete the only newly validated backup.
                 try {
-                    autoBackupDirectory?.listFiles { _, filename -> FILENAME_REGEX.matches(filename) }
-                        .orEmpty()
-                        .sortedByDescending { it.name }
-                        .drop(MAX_AUTO_BACKUPS)
-                        .forEach { it.delete() }
+                    autoBackupFilesToPrune(
+                        autoBackupDirectory?.listFiles { _, filename -> FILENAME_REGEX.matches(filename) }.orEmpty(),
+                        MAX_AUTO_BACKUPS,
+                    ) { it.name }.forEach { it.delete() }
                     backupPreferences.lastAutoBackupTimestamp.set(Clock.System.now().toEpochMilliseconds())
                 } catch (cancellation: CancellationException) {
                     throw cancellation

@@ -56,7 +56,7 @@ AND (
     OR CAST(animehistoryView.episodeNumber AS TEXT) LIKE ('%' || :query || '%')
     OR CAST(animehistoryView.source AS TEXT) LIKE ('%' || :query || '%')
 )
-ORDER BY animehistoryView.seenAt DESC;
+ORDER BY animehistoryView.seenAt DESC, animehistoryView.id DESC;
 
 getLatestAnimeHistory:
 SELECT

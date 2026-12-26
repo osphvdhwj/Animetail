@@ -181,18 +181,16 @@ class AnimeDownloadCache(
         renewCache()
 
         return readRootDownloadsDir { root ->
-            val sourceDir = root.sourceDirs[sourceId]
-        if (sourceDir != null) {
-            val animeDir = sourceDir.animeDirs[provider.getAnimeDirName(animeTitle)]
-            if (animeDir != null) {
-                return provider.getValidEpisodeDirNames(
+            val animeDir = root.sourceDirs[sourceId]
+                ?.animeDirs
+                ?.get(provider.getAnimeDirName(animeTitle))
+            animeDir?.let { directory ->
+                provider.getValidEpisodeDirNames(
                     episodeName,
                     episodeScanlator,
                     episodeUrl,
-                ).any { it in animeDir.episodeDirs }
-            }
-        }
-            false
+                ).any { it in directory.episodeDirs }
+            } ?: false
         }
     }
 

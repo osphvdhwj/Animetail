@@ -262,6 +262,7 @@ class AnimeDownloader(
         download.isPaused = true
         retries.update { it + 1 }
         if (pendingDownloads().isEmpty()) stop()
+        store.replaceAll(queueState.value)
     }
 
     fun resumeDownload(download: AnimeDownload) {
@@ -271,6 +272,7 @@ class AnimeDownloader(
             download.status = AnimeDownload.State.QUEUE
         }
         retries.update { it + 1 }
+        store.replaceAll(queueState.value)
     }
 
     fun setHolds(holds: AnimeDownloadConditions.Holds) {

@@ -5,6 +5,7 @@ import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.LifecycleCoroutineScope
 import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -39,6 +40,8 @@ class AnimeWidgetManager(
                 try {
                     AnimeUpdatesGridGlanceWidget().updateAll(context)
                     AnimeUpdatesGridCoverScreenGlanceWidget().updateAll(context)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     context.logcat(LogPriority.ERROR, e) { "Failed to update widget" }
                 }

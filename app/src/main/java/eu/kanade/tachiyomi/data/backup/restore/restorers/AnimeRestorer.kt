@@ -69,16 +69,30 @@ class AnimeRestorer(
                 restoreExistingAnime(anime, dbAnime)
             }
 
-            backupSeasons.forEach { bs ->
-                val dbAnime = findExistingAnime(bs)
-                val anime = bs.getAnimeImpl().copy(
+            backupSeasons.forEach { backupSeason ->
+                val dbSeason = findExistingAnime(backupSeason)
+                val season = backupSeason.getAnimeImpl().copy(
                     parentId = restoredAnime.id,
                 )
-                if (dbAnime == null) {
-                    restoreNewAnime(anime)
+                val restoredSeason = if (dbSeason == null) {
+                    restoreNewAnime(season)
                 } else {
-                    restoreExistingAnime(anime, dbAnime)
+                    restoreExistingAnime(season, dbSeason)
                 }
+
+                // Each season is a separate anime entry in the backup and owns its own
+                // episodes, category assignments, tracking state, history and exclusions.
+                restoreAnimeDetails(
+                    anime = restoredSeason,
+                    episodes = backupSeason.episodes,
+                    categories = backupSeason.categories,
+                    backupCategories = backupCategories,
+                    history = backupSeason.history,
+                    tracks = backupSeason.tracking,
+                    excludedScanlators = backupSeason.excludedScanlators,
+                    isSync = isSync,
+                    restoreCategoryAssignments = restoreCategoryAssignments,
+                )
             }
 
             restoreAnimeDetails(

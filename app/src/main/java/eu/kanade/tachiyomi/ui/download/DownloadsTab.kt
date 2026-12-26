@@ -61,6 +61,7 @@ import eu.kanade.tachiyomi.ui.download.manga.mangaDownloadTab
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 import mihon.core.navigation.AnimeDownloadIssuesRoute
+import mihon.core.navigation.DownloadedTitlesRoute
 import mihon.core.navigation.LocalNavigator
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
@@ -283,12 +284,16 @@ private fun AnimeActions(
     animeDownloadList: List<DownloadQueueSection>,
 ) {
     val navigator = LocalNavigator.current
+    val libraryAction = AppBar.OverflowAction(
+        title = stringResource(TLMR.strings.downloads_library_title),
+        onClick = { navigator.push(DownloadedTitlesRoute(anime = true)) },
+    )
     val issuesAction = AppBar.OverflowAction(
         title = stringResource(TLMR.strings.label_recent_download_issues),
         onClick = { navigator.push(AnimeDownloadIssuesRoute) },
     )
     if (animeDownloadList.isEmpty()) {
-        AppBarActions(persistentListOf(issuesAction))
+        AppBarActions(persistentListOf(libraryAction, issuesAction))
     } else {
         var sortExpanded by remember { mutableStateOf(false) }
         val onDismissRequest = { sortExpanded = false }
@@ -373,6 +378,7 @@ private fun AnimeActions(
                     title = stringResource(MR.strings.action_cancel_all),
                     onClick = { animeViewModel.clearQueue() },
                 ),
+                libraryAction,
                 issuesAction,
             ),
         )
@@ -384,7 +390,14 @@ private fun MangaActions(
     mangaScreenModel: MangaDownloadQueueViewModel,
     mangaDownloadList: List<DownloadQueueSection>,
 ) {
-    if (mangaDownloadList.isNotEmpty()) {
+    val navigator = LocalNavigator.current
+    val libraryAction = AppBar.OverflowAction(
+        title = stringResource(TLMR.strings.downloads_library_title),
+        onClick = { navigator.push(DownloadedTitlesRoute(anime = false)) },
+    )
+    if (mangaDownloadList.isEmpty()) {
+        AppBarActions(persistentListOf(libraryAction))
+    } else {
         var sortExpanded by remember { mutableStateOf(false) }
         val onDismissRequest = { sortExpanded = false }
         DropdownMenu(
@@ -468,6 +481,7 @@ private fun MangaActions(
                     title = stringResource(MR.strings.action_cancel_all),
                     onClick = { mangaScreenModel.clearQueue() },
                 ),
+                libraryAction,
             ),
         )
     }

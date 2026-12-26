@@ -7,13 +7,13 @@ import org.junit.jupiter.api.Test
 class HoldFor2xSpeedPolicyTest {
     @Test
     fun `hold target is exactly two times`() {
-        assertEquals(2f, HOLD_FOR_2X_SPEED)
+        assertEquals(2f, HOLD_FOR_2X_SPEED, 0f)
     }
 
     @Test
     fun `restore policy preserves the exact prior finite positive speed`() {
-        assertEquals(1.375f, validHoldRestoreSpeed(1.375f))
-        assertEquals(0.75f, validHoldRestoreSpeed(0.75f))
+        assertEquals(1.375f, validHoldRestoreSpeed(1.375f) ?: Float.NaN, 0f)
+        assertEquals(0.75f, validHoldRestoreSpeed(0.75f) ?: Float.NaN, 0f)
     }
 
     @Test

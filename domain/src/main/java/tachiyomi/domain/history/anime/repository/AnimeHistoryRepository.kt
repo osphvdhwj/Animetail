@@ -34,6 +34,7 @@ interface AnimeHistoryRepository {
     suspend fun getAnimeHistoryUsageStatsSince(cutoff: Date): HistoryUsageStats
 
     suspend fun deleteAnimeHistoryBefore(cutoff: Date)
+    suspend fun purgeDeletedAnimeHistoryBefore(cutoff: Date)
 
     suspend fun upsertAnimeHistory(historyUpdate: AnimeHistoryUpdate)
 }

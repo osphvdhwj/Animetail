@@ -77,15 +77,18 @@ class BangumiOAuthStateTest {
         val state = BangumiOAuthState(null) { persisted.add(it) }
         val fresh = BGMOAuth(
             accessToken = "fresh-access",
-            createdAt = System.currentTimeMillis() / 1000,
+            createdAt = 1L,
             expiresIn = 7_200L,
             refreshToken = "refresh-token",
         )
 
         state.setAuth(fresh)
 
-        assertEquals("fresh-access", state.currentOrRefresh { error("Should not refresh a valid token") }.accessToken)
+        val current = state.currentOrRefresh { error("Should not refresh a valid token") }
+        assertEquals("fresh-access", current.accessToken)
         assertNotNull(persisted.single())
         assertEquals("fresh-access", persisted.single()?.accessToken)
+        assertEquals(current.createdAt, persisted.single()?.createdAt)
+        assertEquals(false, current.isExpired())
     }
 }

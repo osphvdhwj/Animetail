@@ -349,7 +349,7 @@ private fun AnimeHistoryScreenContent(
             var activeGroup: String? = null
             filteredHistory.forEach { entry ->
                 when (entry) {
-                    is AnimeHistoryUiModel.Header -> activeGroup = entry.date.toString()
+                    is AnimeHistoryUiModel.Header -> activeGroup = "${entry.groupingMode}:${entry.date}"
                     is AnimeHistoryUiModel.Item -> activeGroup?.let { key -> put(key, (get(key) ?: 0) + 1) }
                 }
             }
@@ -485,7 +485,7 @@ private fun AnimeHistoryScreenContent(
             filteredHistory.forEach { entry ->
                 when (entry) {
                     is AnimeHistoryUiModel.Header -> {
-                        val groupKey = entry.date.toString()
+                        val groupKey = "${entry.groupingMode}:${entry.date}"
                         activeGroupKey = groupKey
                         stickyHeader(key = "history_date_${entry.date}") {
                             val label = historyGroupLabel(entry.date, entry.groupingMode, relativeDates)

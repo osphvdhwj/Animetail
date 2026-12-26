@@ -344,7 +344,7 @@ private fun MangaHistoryScreenContent(
             var activeGroup: String? = null
             filteredHistory.forEach { entry ->
                 when (entry) {
-                    is MangaHistoryUiModel.Header -> activeGroup = entry.date.toString()
+                    is MangaHistoryUiModel.Header -> activeGroup = "${entry.groupingMode}:${entry.date}"
                     is MangaHistoryUiModel.Item -> activeGroup?.let { key -> put(key, (get(key) ?: 0) + 1) }
                 }
             }
@@ -480,7 +480,7 @@ private fun MangaHistoryScreenContent(
             filteredHistory.forEach { entry ->
                 when (entry) {
                     is MangaHistoryUiModel.Header -> {
-                        val groupKey = entry.date.toString()
+                        val groupKey = "${entry.groupingMode}:${entry.date}"
                         activeGroupKey = groupKey
                         stickyHeader(key = "history_date_${entry.date}") {
                             val label = historyGroupLabel(entry.date, entry.groupingMode, relativeDates)

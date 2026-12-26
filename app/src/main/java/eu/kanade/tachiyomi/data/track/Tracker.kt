@@ -12,6 +12,13 @@ import okhttp3.OkHttpClient
 import tachiyomi.domain.track.anime.model.AnimeTrack as DomainAnimeTrack
 import tachiyomi.domain.track.manga.model.MangaTrack as DomainMangaTrack
 
+/**
+ * Returns the index of a score offered by a tracker, or null when the value is not supported.
+ * Unknown values must never become a negative score through indexToScore(-1).
+ */
+internal fun scoreIndexOrNull(scores: List<String>, selectedScore: String): Int? =
+    scores.indexOf(selectedScore).takeIf { it >= 0 }
+
 interface Tracker {
 
     val id: Long

@@ -15,6 +15,8 @@ import eu.kanade.domain.source.anime.interactor.GetEnabledAnimeSources
 import eu.kanade.domain.source.anime.interactor.ToggleAnimeSource
 import eu.kanade.domain.source.anime.interactor.ToggleAnimeSourcePin
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.domain.source.service.sortBrowseSources
+import eu.kanade.domain.source.service.toggleCollapsedSourceSection
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.browse.anime.AnimeSourceUiModel
 import kotlinx.collections.immutable.ImmutableList
@@ -110,11 +112,13 @@ class AnimeSourcesViewModel(
             for ((language, sourcesForLanguage) in byLang) {
                 val isCategory = sourcesForLanguage.firstOrNull()?.category != null
                 add(AnimeSourceUiModel.Header(language.removePrefix(CATEGORY_KEY_PREFIX), isCategory))
-                val sortedSources = when (sort) {
-                    SourcePreferences.BrowseSourceSort.NAME -> sourcesForLanguage.sortedBy { it.name.lowercase() }
-                    SourcePreferences.BrowseSourceSort.LANGUAGE -> sourcesForLanguage.sortedWith(compareBy({ it.lang }, { it.name.lowercase() }))
-                    SourcePreferences.BrowseSourceSort.PINNED_FIRST -> sourcesForLanguage.sortedWith(compareByDescending<AnimeSource> { Pin.Actual in it.pin }.thenBy { it.name.lowercase() })
-                }
+                val sortedSources = sortBrowseSources(
+                    sources = sourcesForLanguage,
+                    sort = sort,
+                    name = { it.name },
+                    language = { it.lang },
+                    isPinned = { Pin.Actual in it.pin },
+                )
                 sortedSources.forEach { add(AnimeSourceUiModel.Item(it)) }
                 if (language == "other" && !isCategory) {
                     add(AnimeSourceUiModel.Downloads)
@@ -133,8 +137,9 @@ class AnimeSourcesViewModel(
     }
 
     fun toggleCollapsedSection(key: String) {
-        val collapsed = sourcePreferences.browseSourceCollapsedSections.get()
-        sourcePreferences.browseSourceCollapsedSections.set(if (key in collapsed) collapsed - key else collapsed + key)
+        sourcePreferences.browseSourceCollapsedSections.set(
+            toggleCollapsedSourceSection(sourcePreferences.browseSourceCollapsedSections.get(), key),
+        )
     }
 
     fun toggleSource(source: AnimeSource) {

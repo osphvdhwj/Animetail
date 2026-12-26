@@ -102,6 +102,15 @@ data class TrackerSyncReport(
 )
 
 /** Serializes remote writes across the UI coordinator and WorkManager instances. */
+internal suspend fun <T> fetchTrackerDetailsOrNull(fetch: suspend () -> T): T? =
+    try {
+        fetch()
+    } catch (error: kotlinx.coroutines.CancellationException) {
+        throw error
+    } catch (_: Exception) {
+        null
+    }
+
 private val processTrackerSyncMutex = Mutex()
 
 /** All coordinator instances in this process share one remote-sync critical section. */
@@ -559,7 +568,7 @@ class TrackerLibraryCoordinator(
                     // most 100 IDs instead of making one HTTP request per changed title.
                     val detailsById = mutableMapOf<Long, eu.kanade.tachiyomi.data.track.model.MangaTrackSearch>()
                     upsertIds.chunked(100).forEach { ids ->
-                        val details = runCatching { mangaBaka.getMangaDetails(ids) }.getOrDefault(emptyMap())
+                        val details = fetchTrackerDetailsOrNull { mangaBaka.getMangaDetails(ids) }.orEmpty()
                         detailsById.putAll(details)
                     }
                     for (change in page.data) {

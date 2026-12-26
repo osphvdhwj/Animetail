@@ -87,6 +87,7 @@ class AnimeDownload(
      * @param videoLabel how [video] is shown in the queue.
      */
     fun resetForRetry(video: Video? = null, videoLabel: String? = null) {
+        isPaused = false
         earlierFailedVideos = if (video != null) failure?.failedVideos.orEmpty() else emptyList()
         if (video != null) {
             this.video = video

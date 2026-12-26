@@ -83,7 +83,8 @@ interface AnimeTracker : Tracker {
     }
 
     suspend fun setRemoteScore(track: AnimeTrack, scoreString: String) {
-        track.score = indexToScore(getScoreList().indexOf(scoreString))
+        val scoreIndex = scoreIndexOrNull(getScoreList(), scoreString) ?: return
+        track.score = indexToScore(scoreIndex)
         updateRemote(track)
     }
 

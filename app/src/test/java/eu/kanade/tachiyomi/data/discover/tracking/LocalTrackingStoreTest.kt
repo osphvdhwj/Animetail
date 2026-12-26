@@ -107,7 +107,6 @@ class LocalTrackingStoreTest {
         )
     }
 
-
     @Test
     fun `edits made while provider sync is paused replace the queued revision`() {
         val provider = ProviderTrackingState(

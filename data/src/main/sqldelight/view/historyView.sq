@@ -76,7 +76,7 @@ SELECT
 FROM historyView
 JOIN chapter ON historyView.chapterId = chapter.id
 WHERE historyView.readAt > 0
-ORDER BY historyView.readAt DESC
+ORDER BY historyView.readAt DESC, historyView.id DESC
 LIMIT 1;
 
 recentlyDeletedHistory:

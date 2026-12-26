@@ -101,6 +101,13 @@ data class TrackerSyncReport(
     val providerErrors: Map<Long, String> = emptyMap(),
 )
 
+/** Serializes remote writes across the UI coordinator and WorkManager instances. */
+private val processTrackerSyncMutex = Mutex()
+
+/** All coordinator instances in this process share one remote-sync critical section. */
+internal suspend fun <T> withTrackerSyncLock(block: suspend () -> T): T =
+    processTrackerSyncMutex.withLock { block() }
+
 class TrackerLibraryCoordinator(
     context: Context,
     private val trackerManager: TrackerManager,
@@ -109,7 +116,6 @@ class TrackerLibraryCoordinator(
 ) {
     private val appContext = context.applicationContext
     val store = LocalTrackingStore(appContext)
-    private val syncMutex = Mutex()
 
     suspend fun snapshot(): LocalTrackerSnapshot = store.refresh()
 
@@ -998,7 +1004,7 @@ class TrackerLibraryCoordinator(
         enqueueSync()
     }
 
-    suspend fun syncPending(): TrackerSyncReport = syncMutex.withLock {
+    suspend fun syncPending(): TrackerSyncReport = withTrackerSyncLock {
         var synced = 0
         var failed = 0
         var waiting = 0

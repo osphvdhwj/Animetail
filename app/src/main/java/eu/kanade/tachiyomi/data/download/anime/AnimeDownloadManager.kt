@@ -368,31 +368,20 @@ class AnimeDownloadManager(
      * @param source the source of the episodes.
      */
     fun deleteEpisodes(episodes: List<Episode>, anime: Anime, source: AnimeSource) {
-        scope.launchIO {
-            val filteredEpisodes = getEpisodesToDelete(episodes, anime)
-            if (filteredEpisodes.isEmpty()) {
-                return@launchIO
-            }
+        scope.launchIO { deleteEpisodesNow(episodes, anime, source) }
+    }
 
-            removeFromDownloadQueue(filteredEpisodes)
-
-            // Queue removal requests cancellation, but a download may still be finishing
-            // non-cancellable file finalization. Wait for its episode lock before deleting files.
-            val animeDirectoryIsEmpty = downloader.withEpisodeLocks(filteredEpisodes.map { it.id }) {
-                val (animeDir, episodeDirs) = provider.findEpisodeDirs(
-                    filteredEpisodes,
-                    anime,
-                    source,
-                )
-                episodeDirs.forEach { it.delete() }
-                cache.removeEpisodes(filteredEpisodes, anime)
-                animeDir?.listFiles()?.isEmpty() == true
-            }
-
-            if (animeDirectoryIsEmpty) {
-                deleteAnime(anime, source, removeQueued = false)
-            }
+    private suspend fun deleteEpisodesNow(episodes: List<Episode>, anime: Anime, source: AnimeSource) {
+        val filteredEpisodes = getEpisodesToDelete(episodes, anime)
+        if (filteredEpisodes.isEmpty()) return
+        removeFromDownloadQueue(filteredEpisodes)
+        val animeDirectoryIsEmpty = downloader.withEpisodeLocks(filteredEpisodes.map { it.id }) {
+            val (animeDir, episodeDirs) = provider.findEpisodeDirs(filteredEpisodes, anime, source)
+            episodeDirs.forEach { it.delete() }
+            cache.removeEpisodes(filteredEpisodes, anime)
+            animeDir?.listFiles()?.isEmpty() == true
         }
+        if (animeDirectoryIsEmpty) deleteAnimeNow(anime, source, removeQueued = false)
     }
 
     /**
@@ -403,24 +392,19 @@ class AnimeDownloadManager(
      * @param removeQueued whether to also remove queued downloads.
      */
     fun deleteAnime(anime: Anime, source: AnimeSource, removeQueued: Boolean = true) {
-        scope.launchIO {
-            val episodeIds = if (removeQueued) {
-                queueState.value.filter { it.anime.id == anime.id }.map { it.episode.id }
-            } else {
-                emptyList()
-            }
-            if (removeQueued) {
-                downloader.removeFromQueue(anime)
-            }
-            downloader.withEpisodeLocks(episodeIds) {
-                provider.findAnimeDir(anime.title, source)?.delete()
-                cache.removeAnime(anime)
-                // Delete source directory if empty
-                val sourceDir = provider.findSourceDir(source)
-                if (sourceDir?.listFiles()?.isEmpty() == true) {
-                    sourceDir.delete()
-                    cache.removeSource(source)
-                }
+        scope.launchIO { deleteAnimeNow(anime, source, removeQueued) }
+    }
+
+    private suspend fun deleteAnimeNow(anime: Anime, source: AnimeSource, removeQueued: Boolean = true) {
+        val episodeIds = if (removeQueued) queueState.value.filter { it.anime.id == anime.id }.map { it.episode.id } else emptyList()
+        if (removeQueued) downloader.removeFromQueue(anime)
+        downloader.withEpisodeLocks(episodeIds) {
+            provider.findAnimeDir(anime.title, source)?.delete()
+            cache.removeAnime(anime)
+            val sourceDir = provider.findSourceDir(source)
+            if (sourceDir?.listFiles()?.isEmpty() == true) {
+                sourceDir.delete()
+                cache.removeSource(source)
             }
         }
     }
@@ -450,10 +434,12 @@ class AnimeDownloadManager(
      * Triggers the execution of the deletion of pending episodes.
      */
     fun deletePendingEpisodes() {
-        val pendingEpisodes = pendingDeleter.getPendingEpisodes()
-        for ((anime, episodes) in pendingEpisodes) {
-            val source = sourceManager.get(anime.source) ?: continue
-            deleteEpisodes(episodes, anime, source)
+        scope.launchIO {
+            for ((anime, episodes) in pendingDeleter.getPendingEpisodes()) {
+                val source = sourceManager.get(anime.source) ?: continue
+                deleteEpisodesNow(episodes, anime, source)
+                pendingDeleter.acknowledgeDeleted(anime.id, episodes.map { it.id }.toSet())
+            }
         }
     }
 

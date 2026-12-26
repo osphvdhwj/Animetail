@@ -7,28 +7,57 @@ import kotlinx.serialization.json.Json
 import okhttp3.Interceptor
 import okhttp3.Response
 
+internal class BangumiOAuthState(
+    initialAuth: BGMOAuth?,
+    private val persist: (BGMOAuth?) -> Unit,
+) {
+    private val lock = Any()
+    private var oauth: BGMOAuth? = initialAuth
+
+    fun currentOrRefresh(refresh: (BGMOAuth) -> BGMOAuth): BGMOAuth = synchronized(lock) {
+        val current = oauth
+            ?: throw java.io.IOException("Not authenticated with Bangumi")
+
+        if (!current.isExpired()) {
+            return@synchronized current
+        }
+
+        updateAuth(refresh(current))
+        oauth ?: throw java.io.IOException("Bangumi refreshed token was not saved")
+    }
+
+    fun setAuth(auth: BGMOAuth?) {
+        synchronized(lock) {
+            updateAuth(auth)
+        }
+    }
+
+    private fun updateAuth(auth: BGMOAuth?) {
+        oauth = auth?.copy(createdAt = System.currentTimeMillis() / 1000)
+        persist(auth)
+    }
+}
+
 class BangumiInterceptor(
     private val bangumi: Bangumi,
     private val json: Json,
 ) : Interceptor {
 
     /**
-     * OAuth object used for authenticated requests.
+     * OAuth object used for authenticated requests. Refresh and replacement are serialized so
+     * concurrent requests cannot exchange the same rotating refresh token more than once.
      */
-    private var oauth: BGMOAuth? = bangumi.restoreToken()
+    private val authState = BangumiOAuthState(bangumi.restoreToken(), bangumi::saveToken)
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val originalRequest = chain.request()
 
-        var currAuth: BGMOAuth = oauth
-            ?: throw java.io.IOException("Not authenticated with Bangumi")
-
-        if (currAuth.isExpired()) {
-            val refreshToken = currAuth.refreshToken.orEmpty()
+        val currAuth = authState.currentOrRefresh { expiredAuth ->
+            val refreshToken = expiredAuth.refreshToken.orEmpty()
                 .takeIf { it.isNotBlank() }
                 ?: throw java.io.IOException("Bangumi refresh token is unavailable")
 
-            val refreshedAuth = chain.proceed(BangumiApi.refreshTokenRequest(refreshToken)).use { response ->
+            chain.proceed(BangumiApi.refreshTokenRequest(refreshToken)).use { response ->
                 if (!response.isSuccessful) {
                     throw java.io.IOException("Bangumi token refresh failed: HTTP ${response.code}")
                 }
@@ -39,9 +68,6 @@ class BangumiInterceptor(
                     throw java.io.IOException("Bangumi returned an invalid refreshed token", e)
                 }
             }
-
-            newAuth(refreshedAuth)
-            currAuth = oauth ?: throw java.io.IOException("Bangumi refreshed token was not saved")
         }
 
         return originalRequest.newBuilder()
@@ -55,17 +81,6 @@ class BangumiInterceptor(
     }
 
     fun newAuth(oauth: BGMOAuth?) {
-        this.oauth = if (oauth == null) {
-            null
-        } else {
-            BGMOAuth(
-                accessToken = oauth.accessToken,
-                createdAt = System.currentTimeMillis() / 1000,
-                expiresIn = oauth.expiresIn,
-                refreshToken = oauth.refreshToken,
-            )
-        }
-
-        bangumi.saveToken(oauth)
+        authState.setAuth(oauth)
     }
 }

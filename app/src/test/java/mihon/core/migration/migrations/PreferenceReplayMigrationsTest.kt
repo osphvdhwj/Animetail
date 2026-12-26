@@ -96,4 +96,12 @@ class PreferenceReplayMigrationsTest {
         )
     }
 
+    @Test
+    fun `sort direction migration repairs an invalid serialized direction suffix`() {
+        assertEquals(
+            "LAST_READ,ASCENDING" to "LATEST_EPISODE,DESCENDING",
+            mergeSortDirectionValues("LAST_READ,SIDEWAYS", "LATEST_EPISODE,DESCENDING", null),
+        )
+    }
+
 }

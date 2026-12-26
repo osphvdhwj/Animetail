@@ -57,8 +57,13 @@ internal fun mergeSortDirectionValues(
         }
         ?: "ASCENDING"
 
-    fun withDirection(value: String?): String? =
-        value?.let { if (',' in it) it else "$it,$direction" }
+    fun withDirection(value: String?): String? = value?.let {
+        val sortType = it.substringBefore(',')
+        val storedDirection = it.substringAfter(',', "").takeIf {
+            it == "ASCENDING" || it == "DESCENDING"
+        } ?: direction
+        "$sortType,$storedDirection"
+    }
 
     return withDirection(mangaSort) to withDirection(animeSort)
 }

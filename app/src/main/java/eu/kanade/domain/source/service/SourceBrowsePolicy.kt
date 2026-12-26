@@ -5,6 +5,46 @@ internal enum class BrowseSourceKind {
     MANGA,
 }
 
+internal fun <T> groupBrowseSources(
+    sources: List<T>,
+    sort: SourcePreferences.BrowseSourceSort,
+    lastUsedKey: String,
+    pinnedKey: String,
+    language: (T) -> String,
+    isLastUsed: (T) -> Boolean,
+    isPinned: (T) -> Boolean,
+): Map<String, List<T>> = sources.groupBy { source ->
+    when {
+        isLastUsed(source) -> lastUsedKey
+        sort == SourcePreferences.BrowseSourceSort.PINNED_FIRST && isPinned(source) -> pinnedKey
+        else -> language(source)
+    }
+}
+
+internal fun <T> sortBrowseSourceGroups(
+    groups: Map<String, List<T>>,
+    sort: SourcePreferences.BrowseSourceSort,
+    lastUsedKey: String,
+    pinnedKey: String,
+    name: (T) -> String,
+): List<Map.Entry<String, List<T>>> = groups.entries.sortedWith(
+    compareBy<Map.Entry<String, List<T>>> { entry ->
+        when (entry.key) {
+            lastUsedKey -> 0
+            pinnedKey -> if (sort == SourcePreferences.BrowseSourceSort.PINNED_FIRST) 1 else 2
+            else -> 2
+        }
+    }.thenBy { entry ->
+        when (sort) {
+            SourcePreferences.BrowseSourceSort.NAME ->
+                entry.value.minOfOrNull { name(it).lowercase() }.orEmpty()
+            SourcePreferences.BrowseSourceSort.LANGUAGE,
+            SourcePreferences.BrowseSourceSort.PINNED_FIRST,
+            -> entry.key.ifEmpty { "\uFFFF" }
+        }
+    }.thenBy { it.key },
+)
+
 internal fun <T> sortBrowseSources(
     sources: List<T>,
     sort: SourcePreferences.BrowseSourceSort,

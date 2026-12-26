@@ -11,6 +11,539 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+
+### Added
+- Tracker provider Home: rename the active-title feed to “In progress” and sort it alphabetically instead of presenting the most recently synced title as a continue-watching/reading recommendation.
+
+- Tracker provider Discover: search the active provider's real anime/manga catalogue, inspect available metadata, and add titles through that provider's existing bind API before recording the confirmed link locally.
+- Tracker provider Discover: gate catalogue search and account-add actions by verified adapter capabilities; Trakt remains searchable but cannot expose a fake add-to-library action, and server adapters without catalogue APIs remain explicitly unsupported.
+- Tracker provider Home: add Recently changed (based on local modification time), Top rated (when scores exist), and Recently completed sections from imported provider-account data; remove the oversized AniList hero surface.
+- Tracker provider workspaces: add in-context decrement, increment, and mark-complete actions to linked-title details; use the local entry's unit total when provider metadata omits it.
+
+- Tracker: surface connected, disconnected, empty, cached-offline, and sync-error states in provider workspaces; preserve cached lists when a provider is disconnected.
+
+- Added SQL-backed History pagination for Anime and Manga chronological views. The list loads 200 entries per page as the user scrolls; inline search is applied in the database query so matches beyond the first page can be found.
+- Added opt-in 30/60/90-day History auto-cleanup for Anime and Manga. Enabling requires an explicit confirmation; cleanup runs when the corresponding History screen opens and only removes history rows older than the selected retention window.
+- Added a database-backed Recently deleted recovery area for manually removed Anime and Manga History entries. Restoring an entry clears its deleted marker and returns it to the active History list; downloaded media and Library membership are untouched.
+- Added SQL-aggregated weekly/monthly History insights: Anime episode counts with clearly labelled estimated episode runtime, and Manga chapter counts with recorded reading duration. The summary scrolls away with the History list.
+
+- Added a persisted Anime/Manga History row-tap preference: open entry details (default) or resume the latest episode/chapter. The explicit Resume action remains available in the row action sheet.
+
+- Add persisted Day / Week / Month grouping to Anime and Manga History, with period-aware section selection.
+
+- Library: play/read card icons now use the loaded thumbnail's vibrant/dominant palette color with a luminance-based black/white glyph; missing or failed covers retain the theme primary-container color.
+
+- Browse/Sources: search by name/language, sort menu with persistence, section counts, collapsible sections.
+- Download queue: settings dialog (concurrency, speed limit, Wi-Fi only, auto-delete, retry, notifications, read-ahead), per-item pause/resume, retry execution, notification gating, persistent queue sorting.
+- Download queue: global pause/resume and confirmed clear queue controls.
+- Network Stream: Local Network connections (SMB/FTP/WebDAV) with encrypted credentials, connection manager, remote folder browsing, and direct playback via mpv URL schemes.
+- More → Play Video File: Blacklist selection action — exclude selected videos from the library; manage the blacklist from the More menu.
+- More → Play Video File: Play selection action — play one or more selected local videos as a queue in library order.
+- More → Play Video File: Info selection action — view details for selected local video(s).
+- More → Play Video File: Share selection action — share one or more selected local videos via Android's share sheet.
+- Appearance settings: new Blur intensity slider controlling backdrop blur strength in Frosted Glass mode (0–32 dp, default 16).
+- Player: accessible hold-to-2× control; existing surface gestures unchanged.
+- Player: add an explicit local-file intent and initialize local playback independently of network-stream sessions.
+
+- **SAF file sharing**: Add selected-file sharing through Android Sharesheet, including multi-file streams, provider MIME resolution, and temporary read grants. Folders are excluded from file sharing.
+
+- **Anime4K shader foundation for the MPV player**: Added the Anime4K shader catalog and manager plus bundled Anime4K shader assets, including CNN restoration and common preprocessing/debanding/detail filters. Shader availability depends on renderer/device support.
+- **Live seek-frame previews**: Extract actual frames from the playing video around the seek position, scale and cache preview frames, serialize retriever access, and ignore stale requests; use the source thumbnail as a fallback for unsupported/protected streams.
+- **Tracker synchronization recovery**: Added provider-level recovery for failed syncs, queued-edit visibility, actionable conflict resolution, remote conflict detection, conflict refresh/clearing, and Trakt watchlist import.
+
+- **mpvEx M3 Expressive Player UI Port**: Completely overhauled the video player HUD to match the Material 3 Expressive design from [mpvEx](https://github.com/marlboro-advance/mpvEx).
+  - `ControlsSurface` circular/pill button system with optional frosted glass background (`LocalHidePlayerButtonsBackground`)
+  - `ControlsGroup` for automatic spacing of related circular controls
+  - `FilledControlsButton` for high-emphasis primary actions
+  - Animated squiggly / standard / thick `MpvExSeekbar` with Canvas-drawn wavy sine-wave, A-B loop gold markers, chapter dots, and detached vertical pill thumb
+  - `SeekbarWithTimers` wiring new seekbar with Monospace `VideoTimer`
+  - `SlideToUnlock` pill (200×64dp) replacing the corner lock button — 85% swipe threshold, haptic on unlock, Lock→LockOpen crossfade
+  - `SpeedControlSlider` expandable speed stops bar (0.5×–4×) with `CompactSpeedIndicator` collapsed pill
+  - `SeekPlayerUpdate` HUD overlay ("MM:SS [+00:10]" in Monospace) shown while seeking
+  - `SpeedPlayerUpdate` HUD animating expanded → compact after 1500 ms
+  - Monospace title pill + `basicMarquee` chapter pill in `CurrentChapter` and `TopLeftPlayerControls`
+  - Circular back button in `TopLeftPlayerControls`
+  - Decoder badge pill + quick-cycle tap in `TopRightPlayerControls`
+  - Autoplay switch + Cast/Audio/Subtitle/Quality/More as individual circular buttons in `TopRightPlayerControls`
+  - 56dp Prev/Next + 64dp Play/Pause circular buttons with `CircularProgressIndicator` loading state in `MiddlePlayerControls`
+  - Scrollable bottom-left row: Lock, ScreenRotation, Speed pill, Repeat, A-B text pill, CurrentChapter
+  - Frame Navigation expandable pill (`−1f | Camera | +1f`) in `BottomRightPlayerControls`
+  - Slim 10dp rounded `BrightnessSlider` / `VolumeSlider` with `ControlsSurface` card wrapper
+  - `SeekbarStyle` preference (`Wavy` / `Standard` / `Thick`) in `PlayerPreferences`
+  - `hidePlayerButtonsBackground` ("Minimal HUD") preference toggle in `MoreSheet`
+  - mpvEx-style Sleep Timer header in `MoreSheet` with Quick Presets (15 m / 30 m / 45 m / 60 m)
+  - Dark `mpvExPlayerScheme` (`surfaceContainer #1E1B24`) applied around the whole player controls tree
+
+- **Unified Frosted Glass & Spring Design System (`DS`)**: Added core `DS` tokens, specular glass surface modifiers (`glassSurface`, `glassIsland`, `glassBento`, `glassPill`, `playerFrostedGlass`), and shared-`MutableInteractionSource` bouncy press helpers (`bouncyPress`, `bouncyClickable`, `bouncyCombinedClickable`) inside `presentation-core` and re-exported in `:app`.
+- **Frosted Dialogs (`AppAlertDialog`)**: Added a unified frosted dialog wrapper (`DS.radiusBento`, hairline border, high-legibility `0.96f` overlay fill) and migrated Browse, History, Library, Updates, Extensions, and Settings list dialogs.
+- **Native Rust Core Engine (`rust/animetail_core` & `RustCoreEngine`)**: Added Rust-backed title canonicalization, fuzzy relevance ranking, natural sorting, entry filtering, video aspect/gesture/A-B loop math, and storage path sanitization packaged as `libanimetail_rust.so` (`arm64-v8a`) with JVM fallback and `RustCoreEngineTest` unit coverage.
+
+- Add Category filtering for the Updates tab ([@MajorTanya](https://github.com/MajorTanya)) ([#3589](https://github.com/mihonapp/mihon/pull/3589))
+- Add Category filtering for the Upcoming calendar ([@MajorTanya](https://github.com/MajorTanya)) ([#3607](https://github.com/mihonapp/mihon/pull/3607))
+
+- Add Tokyo Night Theme ([@xMohnad](https://github.com/xMohnad)) ([#3502](https://github.com/mihonapp/mihon/pull/3502))
+
+- Add support for `tachiyomix` 1.6 extensions ([@AntsyLich](https://github.com/AntsyLich))
+- Add support for `tachiyomix` extension index format ([@AntsyLich](https://github.com/AntsyLich)) ([#3349](https://github.com/mihonapp/mihon/pull/3349))
+- Add vertical chapter navigator for long strip mode ([@AntsyLich](https://github.com/AntsyLich)) ([#3377](https://github.com/mihonapp/mihon/pull/3377))
+- Add option to open app settings from system settings ([@JFronny](https://github.com/JFronny)) ([#3180](https://github.com/mihonapp/mihon/pull/3180))
+
+- MPV: Implement MpvConfig for file management and custom button setup ([#375](https://github.com/Dark25/animetail2/pull/375))
+- Add dedicated "Support Us" screen ([@AntsyLich](https://github.com/AntsyLich)) ([#3200](https://github.com/mihonapp/mihon/pull/3200))
+- One time popup asking for donation from long time users ([@AntsyLich](https://github.com/AntsyLich)) ([#3203](https://github.com/mihonapp/mihon/pull/3203))
+
+- Added a description for the horizontal seek gesture setting ([@kenkoro](https://github.com/kenkoro)) ([#2224](https://github.com/aniyomiorg/aniyomi/pull/2224))
+- Added settings to hide episode and chapter timestamps when extensions provide bad data
+- Automatically remove downloads on Suwayomi after reading, configurable via extension settings ([@cpiber](https://github.com/cpiber)) ([#2673](https://github.com/mihonapp/mihon/pull/2673))
+- Display author & artist name in MAL search results ([@MajorTanya](https://github.com/MajorTanya)) ([#2833](https://github.com/mihonapp/mihon/pull/2833))
+- Add filter options to Updates tab ([@MajorTanya](https://github.com/MajorTanya)) ([#2851](https://github.com/mihonapp/mihon/pull/2851))
+- Add bookmarked chapters to chapter download options ([@NarwhalHorns](https://github.com/NarwhalHorns)) ([#2891](https://github.com/mihonapp/mihon/pull/2891))
+- Add `src:` prefix to search the library by source ID ([@MajorTanya](https://github.com/MajorTanya)) ([#2927](https://github.com/mihonapp/mihon/pull/2927))
+  - Add `src:local` as a way to search for Local Source entries ([@MajorTanya](https://github.com/MajorTanya)) ([#2928](https://github.com/mihonapp/mihon/pull/2928))
+
+- Add support for new parameters from ext lib 16 ([@quickdesh](https://github.com/quickdesh)) ([#1982](https://github.com/aniyomiorg/aniyomi/pull/1982))
+- Add player settings to the main settings screen ([@jmir1](https://github.com/jmir1)) ([#2081](https://github.com/aniyomiorg/aniyomi/pull/2081))
+- Add seasons support ([@Secozzi](https://github.com/Secozzi)) ([#2095](https://github.com/aniyomiorg/aniyomi/pull/2095))
+
+## [v0.18.0.1] - 2025-07-06
+
+- Set mpv's media-title property ([@Secozzi](https://github.com/Secozzi)) ([#1672](https://github.com/aniyomiorg/aniyomi/pull/1672))
+- Add mpvKt to external players ([@Secozzi](https://github.com/Secozzi)) ([#1674](https://github.com/aniyomiorg/aniyomi/pull/1674))
+- Add video filters ([@abdallahmehiz](https://github.com/abdallahmehiz)) ([#1698](https://github.com/aniyomiorg/aniyomi/pull/1698))
+- Show hours and minutes in relative time strings ([@jmir1](https://github.com/jmir1)) ([`1f3be7b`](https://github.com/aniyomiorg/aniyomi/commit/1f3be7b523136039b3b60213f2cee7959a9367d7))
+  - Fix some issues with relative date calculations ([@jmir1](https://github.com/jmir1)) ([`03e1ecd`](https://github.com/aniyomiorg/aniyomi/commit/03e1ecd75edd2ea15dc8732ffeab32c6af26b202))
+- Add better auto sub select ([@Secozzi](https://github.com/Secozzi)) ([#1706](https://github.com/aniyomiorg/aniyomi/pull/1706))
+- Copy the file location when using ext downloader ([@quickdesh](https://github.com/quickdesh)) ([#1758](https://github.com/aniyomiorg/aniyomi/pull/1758))
+- Replace player with mpvKt ([@Secozzi](https://github.com/Secozzi)) ([#1834](https://github.com/aniyomiorg/aniyomi/pull/1834), [#1855](https://github.com/aniyomiorg/aniyomi/pull/1855), [#1859](https://github.com/aniyomiorg/aniyomi/pull/1859), [#1860](https://github.com/aniyomiorg/aniyomi/pull/1860))
+  - Move player preferences to separate section ([@Secozzi](https://github.com/Secozzi)) ([#1819](https://github.com/aniyomiorg/aniyomi/pull/1819))
+- Implement video hosters ([@Secozzi](https://github.com/Secozzi)) ([#1892](https://github.com/aniyomiorg/aniyomi/pull/1892))
+- Add size slider for the "List Display" Mode ([@MavikBow](https://github.com/MavikBow)) ([#1906](https://github.com/aniyomiorg/aniyomi/pull/1906))
+  - Make the default list a set size and make browse list scale ([@MavikBow](https://github.com/MavikBow)) ([#1914](https://github.com/aniyomiorg/aniyomi/pull/1914))
+- Allow negative brightness values (dimming) ([@jmir1](https://github.com/jmir1)) ([#1915](https://github.com/aniyomiorg/aniyomi/pull/1915))
+- Add new lua functions for custom buttons ([@Secozzi](https://github.com/Secozzi)) ([#1980](https://github.com/aniyomiorg/aniyomi/pull/1980))
+- Use timestamps provided by extensions ([@Secozzi](https://github.com/Secozzi)) ([#1983](https://github.com/aniyomiorg/aniyomi/pull/1983))
+- Add titles to player sheets + consistency with More sheet ([@quickdesh](https://github.com/quickdesh)) ([#2015](https://github.com/aniyomiorg/aniyomi/pull/2015))
+- Add script & script-opts editor to player settings ([@Secozzi](https://github.com/Secozzi)) ([#2019](https://github.com/aniyomiorg/aniyomi/pull/2019))
+- feat: Get manga and Anime info from tracker ([#188](https://github.com/aniyomiorg/aniyomi/pull/1674))
+
+- Option to disable reader zoom out ([@Splintorien](https://github.com/Splintorien)) ([#302](https://github.com/mihonapp/mihon/pull/302))
+- Source name and tracker urls to app generated `ComicInfo.xml` file ([@Shamicen](https://github.com/Shamicen)) ([#459](https://github.com/mihonapp/mihon/pull/459))
+- Option to migrate in Duplicate entry dialog ([@sirlag](https://github.com/sirlag)) ([#492](https://github.com/mihonapp/mihon/pull/492))
+- Upcoming screen to visualize expected update dates ([@sirlag](https://github.com/sirlag)) ([#420](https://github.com/mihonapp/mihon/pull/420))
+  - Only show upcoming updates in the future ([@sirlag](https://github.com/sirlag)) ([#606](https://github.com/mihonapp/mihon/pull/606))
+  - Add Quantity Badge to Upcoming Screen ([@Animeboynz](https://github.com/Animeboynz), [@AntsyLich](https://github.com/AntsyLich)) ([#1250](https://github.com/mihonapp/mihon/pull/1250))
+- Crash screen error message to the top of the crash log generated from that screen ([@FooIbar](https://github.com/FooIbar)) ([#742](https://github.com/mihonapp/mihon/pull/742))
+- Support for 7Zip and RAR5 archives ([@FooIbar](https://github.com/FooIbar)) ([#949](https://github.com/mihonapp/mihon/pull/949))
+- Extra configuration options to e-ink page flashes ([@sirlag](https://github.com/sirlag)) ([#625](https://github.com/mihonapp/mihon/pull/625))
+- 8-bit+ AVIF image support ([@WerctFourth](https://github.com/WerctFourth)) ([#971](https://github.com/mihonapp/mihon/pull/971))
+- Smart update dialog message when no predicted released date exists ([@Animeboynz](https://github.com/Animeboynz)) ([#977](https://github.com/mihonapp/mihon/pull/977))
+- Option to copy reader panel to clipboard ([@Animeboynz](https://github.com/Animeboynz)) ([#1003](https://github.com/mihonapp/mihon/pull/1003))
+- Copy Tracker URL option to tracker sheet ([@mm12](https://github.com/mm12)) ([#1101](https://github.com/mihonapp/mihon/pull/1101))
+- A button to exclude all scanlators in exclude scanlators dialog ([@AntsyLich](https://github.com/AntsyLich)) ([`84b2164`](https://github.com/mihonapp/mihon/commit/84b2164787a795f3fd757c325cbfb6ef660ac3a3))
+- Open in browser option to reader menu ([@mm12](https://github.com/mm12)) ([#1110](https://github.com/mihonapp/mihon/pull/1110))
+  - Reorder reader menu overflow items ([@AntsyLich](https://github.com/AntsyLich)) ([`788235f`](https://github.com/mihonapp/mihon/commit/788235feeca241228eac0561339dd07b5ea0b77d))
+- Option to skip downloading duplicate read chapters ([@shabnix](https://github.com/shabnix)) ([#1125](https://github.com/mihonapp/mihon/pull/1125))
+- Add confirmation dialog when adding repo via URI ([@Animeboynz](https://github.com/Animeboynz)) ([#1158](https://github.com/mihonapp/mihon/pull/1158))
+- Add "show entry" action to download notifications ([@mm12](https://github.com/mm12), [@AntsyLich](https://github.com/AntsyLich)) ([#1159](https://github.com/mihonapp/mihon/pull/1159))
+- Option to update trackers when chapter marked as read ([@Animeboynz](https://github.com/Animeboynz), [@AntsyLich](https://github.com/AntsyLich)) ([#1177](https://github.com/mihonapp/mihon/pull/1177), [#1365](https://github.com/mihonapp/mihon/pull/1365), [#1374](https://github.com/mihonapp/mihon/pull/1374))
+- Toast to restart app when User-Agent is changed ([@NGB-Was-Taken](https://github.com/NGB-Was-Taken)) ([#1204](https://github.com/mihonapp/mihon/pull/1204))
+- Added more profile compilation status (p) ([`c8bb78d`](https://github.com/mihonapp/mihon/commit/c8bb78d91afc2824baaca999f0095559c49d1306))
+- Add option to opt out of Analytics and Crashlytics ([@Animeboynz](https://github.com/Animeboynz)) ([#1237](https://github.com/mihonapp/mihon/pull/1237))
+  - Rework Firebase setup ([@AntsyLich](https://github.com/AntsyLich)) ([`15e3f28`](https://github.com/mihonapp/mihon/commit/15e3f28aa36bec3c31f212c572ab57ce960ead182f7ca))
+- Added random library sort ([@jackhamilton](https://github.com/jackhamilton)) ([#1317](https://github.com/mihonapp/mihon/pull/1317))
+  - Make sure random library sort is at the bottom ([@AntsyLich](https://github.com/AntsyLich)) ([`2e2c8d3`](https://github.com/mihonapp/mihon/commit/2e2c8d36c1e23bf274c7c19f1242e14b0c7afbc1))
+- Confirmation dialog when removing privately installed extensions ([@Animeboynz](https://github.com/Animeboynz), [@AntsyLich](https://github.com/AntsyLich)) ([#1320](https://github.com/mihonapp/mihon/pull/1320))
+- Option to backup non-library read entries ([@Animeboynz](https://github.com/Animeboynz), [@jobobby04](https://github.com/jobobby04), [@AntsyLich](https://github.com/AntsyLich)) ([#1324](https://github.com/mihonapp/mihon/pull/1324))
+
+- Relative date for up to a week in the future ([@sirlag](https://github.com/sirlag)) ([#415](https://github.com/mihonapp/mihon/pull/415))
+- Advance setting to install custom color profiles ([@wwww-wwww](https://github.com/wwww-wwww)) ([#523](https://github.com/mihonapp/mihon/pull/523))
+
+- Copy extension debug info when clicking logo or name in the extension details screen ([@MajorTanya](https://github.com/MajorTanya)) ([#271](https://github.com/mihonapp/mihon/pull/271))
+
+### Changed
+- Development documentation: remove obsolete GitHub Actions/CI and automatic APK-release instructions; document manual-only verification and release policy, mark the old APK build plan superseded, and ignore local signing credentials and keystore files.
+
+- Player: persist the final episode position and history from the process lifecycle scope during `onCleared`, because the ViewModel scope is already canceled at that point.
+- Player: handle unavailable local torrent content URIs without a null-pointer crash and close the opened stream after upload.
+- Player: resolve incognito mode for each loaded anime instead of caching the first source's privacy state for the ViewModel lifetime; remove blocking repository calls from player initialization and propagate cancellation correctly.
+- Downloads: restore persisted Anime/Manga queue entries with their suspending repository APIs instead of nesting `runBlocking` inside suspend restoration.
+- Downloads: use the app's supervised application coroutine scope for Anime download-manager background work, so one failed cleanup operation cannot permanently cancel later manager tasks.
+- Downloads: move Manga's Start now lookup off the caller thread and apply queue mutations on Main, avoiding a blocking database lookup and duplicate queue insertion races.
+- Tracker documentation: align the rebuild research capability summary with the actual MyAnimeList, Kitsu, Shikimori, Bangumi, Simkl, MangaBaka, Hikka and partial Trakt import implementations; clarify AniList's current import limitation.
+- Tracker: surface local-library read failures in the tracker sync report instead of letting the initial library load crash the screen; correct the documented full-import provider list.
+- Backup: report a missing content stream as a recoverable invalid-backup error instead of crashing with a null-pointer exception.
+- Tracker: preserve provider records with distinct remote IDs even when titles collide, fall back to local database IDs when remote IDs are absent, rebase other provider queues when accepting a remote conflict, and surface corrupt local snapshots instead of silently resetting the library. Reconcile account-import and sync capability documentation with implemented adapters.
+- Library UI: preserve conditional sync actions in the overflow menu, fix callback nullability, and reconcile source-tab/extension search IDs with their current APIs.
+- Profile/settings: correct the profile ViewModel constructor, evaluate tablet layout during composition, and restore the settings search icon import.
+- Player: restore local-file playback through the network-stream player path, including playlist navigation, and migrate the local-video browser/settings routes to Navigation3.
+- Stats/feed: migrate the profile stats model and tab off Voyager, and use the ViewModel coroutine scope for feed loading.
+- Library: align next-unread/next-unseen selection with the current download-manager filter contract, restore ordered unseen-episode selection, and clear secret-library selection/dialog state when relocking.
+- Build: reconcile Settings and Browse navigation with the current Navigation3 routes; repair duplicate SyncYomi helpers, library category state, and anime/manga download-cache declarations; align extension search with the current loaded/not-loaded extension models.
+- Tracker: fix duplicate TrackerManager provider declarations and initialize the Comick provider.
+- Support: remove Discord-only community links; keep the app free of Discord integrations.
+- Build compatibility: sync current navigation, settings, and resource definitions with Animetail; retain Aniyomi Plus-only Network Stream, Tracker, and local media strings.
+- Build: restore malformed core screens from the exact imported Animetail source snapshot, strip Discord-only hooks, and repair the custom Kitsu, tracker-dialog, network-stream, and player-button syntax.
+- Reader: use the shared `AppAlertDialog` wrapper so reader help and loading dialogs follow the app's in-window overlay implementation when a host is available.
+- Build: restore ReaderActivity from the matching Animetail source, remove malformed duplicated Compose declarations, and retain the in-window AlertDialog wrapper without reintroducing Discord.
+- Build: update Metro to 1.6.1 for the latest Kotlin compiler-plugin fixes and remove a duplicate Kitsu API client declaration that blocked clean compilation.
+- Build: repair the reader app-bar Compose block and restore the draggable-card foreground color resource required by download layouts.
+
+- Fixed SQLDelight adapters for deleted history timestamps and safely handled nullable history-duration aggregates during compilation.
+- Build: align batch category creation with the current NewCategory repository contract and use Compose Material icon vectors supported by presentation-core.
+- Build: restore the complete insets-aware Scaffold and valid tab layout, add Compose Material and Material Symbols dependencies, and repair lazy-list imports.
+- Build: restore missing category imports and the legacy storage URI migration helper needed by the domain layer.
+- Database: reconcile manga history queries and views with the normalized `manga`/`chapter` schema, retain history read-duration and pagination APIs, add soft-delete timestamps with migration 48, and remove obsolete legacy category SQL and drop its unused table in migration 48.
+- Database: map Anime history soft-delete timestamps as `Date` so repository reset operations match generated SQLDelight parameter types.
+- Build: upgrade the image decoder to API version 18 required by animated-page and HDR decoding calls.
+- Database: add the missing nullable `animehistory.deleted_at` column to the AnimeDatabase schema and migration 150, enabling soft-delete history queries.
+- Build: correct the Injekt JitPack coordinate and use Compose Grid 2.0.0, which matches the current `com.cheonjaeung.compose.grid` group; fixes dependency resolution for release variants.
+- Build configuration: restore upstream variant metadata providers and the ApplicationVariant buildConfigField adapter while preserving Aniyomi Plus signing and package configuration.
+- Build logic: keep the upstream provider-based commit metadata extensions and remove the duplicate legacy commit-count/SHA extensions; retain the fork's build-time helper import.
+- Build configuration: restore upstream version aliases for AndroidX Window and Apollo dependencies so imported version-catalog entries resolve during Gradle configuration.
+- Upstream import follow-up: restore all 37 fork-side modify/delete decisions from the pre-import parent, including fork-deleted Discord integration files and fork-modified download, cache, cast, and navigation code.
+- Imported compatible upstream source changes through Animetail Preview r10106 (source commit 7bee7f1), retaining fork-side conflict resolutions.
+- Tracker provider Home: keep In progress and planned entries alphabetically ordered, stop treating provider sync time as a recent-title recommendation, and base Recently changed on local modification time. Recently completed now requires a completed provider status.
+- Tracker provider Home: add focused tests for alphabetical ordering, local-change recency, completed-state filtering, and provider-score ranking.
+- History: expose accessible custom actions for Open details, Resume, Library membership, mark watched/read, and remove from history on each history row. These provide non-swipe alternatives for assistive-technology users while preserving the existing row click and long-press behavior. Source-level implementation; verification pending.
+- History: add JSON and CSV export for Anime and Manga history through Android's Storage Access Framework. Users choose the destination; JSON includes schema version and media type. Exported fields are limited to history IDs, title, episode/chapter details, source ID, timestamp, and completion state. Source-level implementation; compile/runtime verification pending.
+- History: add a session-only per-source filter to the Anime and Manga History overflow menu. It offers All sources and the sources present in the current history result, and composes with time, completion, and text-search filters. Source-level implementation; compile/runtime verification pending.
+- History: capture each date group's immutable key in its sticky-header content lambda so collapse state and counts remain associated with the correct section during lazy composition. Source-level correction; runtime verification pending.
+- History: fix the collapsed-group rendering scope so the active date key is declared in the lazy-list builder, not the group-count calculation. Add explicit Foundation opt-in for the date header's combined click/long-click handling. Source-level correction; compilation remains unverified.
+- History: date headers now support a transient swipe-left reveal of the absolute date and swipe-right dismissal; tapping collapses/expands the group and long-press selects the date group. Source-level implementation; compile/runtime verification pending.
+- History: add persisted collapsible Day/Week/Month groups to Anime and Manga History; collapsed headers show the number of visible entries. Source-level implementation; compile/runtime verification pending.
+- History: repair missing Day/Week/Month grouping-state and setter parameters between the Anime/Manga screen wrappers and their content composables; the grouping menu is now wired through the screen boundary. Source-level fix; compile/runtime verification pending.
+- History: give Anime and Manga tabs independent saveable lazy-list states so scroll position and sticky-date context can be restored when returning to each tab. Source-level implementation; runtime verification pending.
+- History: fix the date-header selection callback in both Anime and Manga History so tapping a date selects the correct date group.
+- History: ensure inline search respects the Hide completed filter in both Anime and Manga tabs.
+- History: add a persisted Relative/Absolute date display toggle; absolute dates use dd/MM/yy formatting.
+- History: add a persisted Hide completed entries toggle for Anime/Manga history, based on the watched/read state of individual history entries.
+- History: add In progress and Completed quick filters based on the watched/read state of each history episode/chapter, alongside existing time and Library filters.
+- History: add inline session-only search from the History overflow menu; filter by Anime/Manga title, episode/chapter name, source name, or source ID, with the existing no-results state.
+- Library: add a separate non-destructive Remove from Library action for selected Anime/Manga, with a 4-second Undo. It changes only Library membership and leaves downloads, local files, entry metadata, and history untouched.
+- History: bulk favorite results now report skipped Anime/Manga entries (duplicates, missing entries, failed updates, or manual category selection required); Undo appears only when at least one change succeeded.
+- History: bulk Anime/Manga favorite changes now run as one operation and show one aggregate Undo action restoring each item's previous Library membership. Duplicate matches and entries requiring manual category selection are skipped.
+- History: show a 4-second Undo snackbar when a swipe changes an entry's Library membership; restore its previous favorite state when Undo is selected.
+- History: add a Library-style bulk-selection action bar for Anime and Manga with select all, favorite toggle, mark watched/read, bulk delete, selected count, and Done/clear-selection action.
+- History: replace per-row favorite/delete buttons with swipe-right favorite and swipe-left delete; keep long-press selection and shorten the existing Undo snackbar to 4 seconds.
+- Navigation: show every label when bottom-bar labels are enabled, retain only the selected label when disabled, and keep Icons Only strictly icon-only.
+- Navigation: shared appearance-aware navigation surfaces use the NAVIGATION blur category; FloatingIslandGlassPill uses that surface, while HomeScreen's Material 3 NavigationBar retains its theme-derived container and content colors.
+- Navigation: apply the standard bar's rounded top shape to the Material surface itself as well as its appearance layer, preventing rectangular surface bleed at the corners.
+- Menus: route app-bar and Library overflow items through the shared Animetail dropdown-item component.
+- Sorting: standardize local-media sort choices on the shared checked menu-item presentation while retaining all existing sort orders.
+- Standardize app-bar overflow menus and shared dropdown sizing/item presentation to match original Animetail; preserve existing menu actions and custom workflows.
+- Route the Library overflow menu through the shared Animetail-style dropdown component.
+- Restore the original Animetail three-dot overflow menu presentation on Anime and Manga detail screens while preserving all Aniyomi Plus actions.
+
+- Build: fix Tracker/History/Library compile errors by restoring missing Compose unit imports, making the history date label composable, using an explicit Hide completed toggle callback, and replacing unavailable MaterialSymbols imports with existing Compose Material icons.
+
+- Downloads Library: add typed title/file/catalog/state models, tested filtering/sorting/playback/storage rules, downloaded-file indexing, video and Matroska metadata extraction, and local Anime/Manga adapters backed by the existing download caches and repositories. Connect the adapters to the Anime/Manga Library screens and expose both from the corresponding Download Queue app bars, including when the queue is empty. Titles assigned to hidden categories are excluded using the fork's existing hidden-category flag; casting and device verification remain pending.
+
+- Reader: add a setting to hide the auto-scroll/retry tools; auto-scroll stops while the control is hidden so it cannot continue without a visible stop action.
+
+- Player/Tracker: update remote tracker progress only once when an episode first crosses the watched threshold; switching to another episode re-arms completion without duplicate requests from later playback ticks.
+
+- SyncYomi: identify each sync request with the stable device ID, device name, Aniyomi Plus app name and app version on both downloads and uploads.
+
+- Sync: trigger app-start sync on the first process start and app-resume sync only on subsequent foreground resumes; do not start an app-start sync when the app stops. Preserve independent Anime seen/open trigger preferences when saving sync settings.
+
+- Tracker: replace the global seven-destination shell with Home, Library, Discover, and Profile; move Services, Sync center, Statistics, and Settings under Profile.
+- Tracker provider workspaces: add the same four primary destinations, provider-scoped Anime/Manga selection, page-aware Search/Sort/overflow actions, provider-specific Library status filters and linked-title detail dialogs. Home surfaces real in-progress/planned entries and local sync activity; Profile contains separate Statistics, Settings, Sync activity and Sync queue subpages.
+- AniList: add provider-specific Home, Library, Discover, and Profile pages; retain real AniList catalogue search/add, list editing, statistics, and airing schedule data. Profile contains separate Statistics and Settings subpages, and the shared toolbar routes Discover search to the real catalogue endpoint.
+
+- UI: formalize original Animetail as the single app-wide design language; Tracker provider workspaces now consume shared Animetail spacing, shape, and semantic surface tokens instead of defining a separate visual system. This is a progressive migration, not a claim that every legacy screen has already been converted.
+- Tracker provider workspaces: replace oversized tinted headers and filter chips with compact provider identity, live connection/sync metadata, and a native horizontally scrollable section tab bar while preserving each provider's existing sections and backend actions.
+- Tracker: replace the filter-chip page switcher with a native scrollable section tab bar and refine the Overview into a compact dashboard for local library totals, connected services, offline-first sync status, conflicts, and import actions.
+
+- Download queue: restore the transfer/active state contract shared by the anime downloader and queue UI, and add the missing per-source concurrency preference consumed by the manga downloader.
+
+- History: 3-dot overflow menu replaces clean button (filter / favorite-only / clear-all); total-entry count removed; cards compressed; date strip stays pinned below the filters and updates on scroll.
+- Add `history_favorite_only` and `history_clear_all` for the History overflow menu.
+- Tracker > AniList Stage 3: stats block (mean score, totals, status distribution, score histogram), airing schedule section, last-sync timestamp, inline error retry, not-logged-in CTA.
+- Tracker > AniList: workspace list/edit sheet plus remote AniList search and add-to-list flow with status selection; results identify entries already in the local AniList list.
+- Tracker: replaced the mixed Discover destination with a dedicated seven-section application shell, provider directory, and local-library statistics.
+
+- Popup migration: dialogs, sheets, and menus moved to in-window overlays so Haze blur applies to them; remaining platform-window popups keep translucent fallback.
+- Appearance: renamed Frost Glass to Blur; enabled category-gated Haze on in-window navigation bars, AppBar/Library/Browse/LocalVideo top bars and strips, shared cards/pills/buttons and player controls; Reader/LocalVideo surfaces use the matching top-bar/control categories, with translucent fallback where native media layers cannot provide a Compose backdrop; added advanced quality, tint opacity and per-category controls. AUTO caps blur intensity at 10 dp below a 192 MB memory class.
+- Appearance: provide a shared Haze state through TachiyomiTheme and install InWindowOverlayRoot at Activity/ComposeView content roots; Local Video uses a transparent Scaffold while MainActivity retains its themed root Scaffold background.
+
+- UI: migrated shared AdaptiveSheet, AppAlertDialog, Dialog/BasicAlertDialog wrappers and shared DropdownMenu to in-window overlays; activity roots now place the overlay host after a full-root Haze source. Dialog and menu public call signatures remain compatible for migrated call sites.
+- Entry Details: boxed info, action, description, character, related, episode and chapter sections with `entryDetailsSection()` using the centralized corner token; inactive actions now use neutral on-surface-variant colors.
+- Browse/Sources: neutral flat source rows, neutral group headers, removed card gaps, neutral tab/pill styling.
+- Download queue: compact flat neutral header, removed divider, SegmentedPillSwitcher tabs, standard empty state.
+- Local Video Browser: expanded Sort & View Options dialog with separate folder/video sorting, asc/desc, Album/Tree view mode, List/Grid layout, independent 1–10 grid columns for folders and videos, and per-mode selectable metadata fields; Details dialog shows codec/resolution/size/duration when available.
+- Navigation: standard bottom nav bar restyled to match the Play Video File nav bar with 28.dp curved top corners.
+- History: flat cardless rows, single-line ellipsized titles, always-visible Favorite and Delete actions, and progress bars along thumbnail bottoms (shared by Anime and Manga).
+- Settings → Library: category settings (Default category, global update categories) moved into the Categories screen; entry renamed to "Categories".
+- Library: category tabs can be long-pressed and dragged to reorder; order persists via the same reorder path as Edit Categories; pager stays synced to the viewed category; pinned first category cannot be moved.
+- Categories: added multi-select mode with action bar (rename single, bulk delete with bulk confirm, select all) inside category tabs; Default and uncategorized categories pinned; fixed reorder overscroll bounds.
+- Categories: merged Edit Anime/Manga Categories into one Edit Categories entry with Anime/Manga pill switcher; removed category colors and row indicator; clamped category reorder indices.
+- Settings → Appearance: removed Live Theme Preview; removed Liquid Glass appearance mode; replaced Global material style with Frost Glass toggle; blur slider shown only when Frost Glass is enabled; migrated saved Liquid Glass to Frost Glass.
+- UI: normalized app-wide typography, settings rows, group headers, surfaces, and floating nav bar to a compact flat neutral style (accent reserved for interactive/selected states).
+- More → Settings → Player: main Player settings list now uses the standard shared settings UI (PreferenceScreen, PreferenceGroup headers, standard app bar) matching other settings pages.
+- More: Network Stream entry moved from the More tab into the Play Video File overflow menu (mpvEx-style grouping). Network Stream functionality itself is unchanged.
+- Performance: player caches sized by device memory class, event channel bounded, resume-position persistence throttled and event-driven.
+- Performance: throttled player position UI updates, gated seekbar wave animation on control visibility, debounced LocalVideo ON_RESUME rescan, and moved playlist preference reads off the composition path.
+- Motion: reader app bars and player bottom-right controls now use shared DS.Motion specs.
+- More → Play Video File: selection action bar moved from bottom to top app bar (mpvEx style).
+- More → Play Video File: sort control now opens a dedicated dialog instead of a dropdown menu.
+- More → Play Video File: metadata chips in grid card show only in single-column mode, matching mpvEx behavior.
+- Appearance: Blur mode uses the Haze backdrop when its NAVIGATION/TOP_BAR/CARD/CONTROL category is enabled and a source is available; Standard mode keeps normal theme surfaces, and surfaces without an active Haze effect retain their configured tinted background.
+- More → Play Video File: empty, loading, and permission-required states aligned with mpvEx layout; state actions and behavior preserved.
+- More → Play Video File: video thumbnail container and shape aligned with the shared design system (appearance-aware surface, 12dp radius).
+- More → Play Video File: video grid card container, shape, selection tint, duration/progress overlays, and title/metadata hierarchy aligned with mpvEx grid card; playback and click handlers preserved.
+- More → Play Video File: video list row container, shape, selection tint, thumbnail sizing, overlays, and title/metadata hierarchy aligned with mpvEx list row; playback and click handlers preserved.
+
+- **Download and playback settings surfaces**: Refreshed the Download Queue, Storage, and Play Video pages while keeping them within the app's shared visual language.
+- **Native build setup**: Configure the Rust core for the `aarch64-linux-android` target before the native library build. The JDK 21 APK workflow was part of the historical CI setup and is no longer present.
+
+- Update default user agent to Chrome 149 ([@AntsyLich](https://github.com/AntsyLich)) ([#3678](https://github.com/mihonapp/mihon/pull/3678))
+
+- Detect Shizuku with permission check ([@Small-Ku](https://github.com/Small-Ku)) ([#3565](https://github.com/mihonapp/mihon/pull/3565))
+
+- Change all reference of extension repo to extension store ([@AntsyLich](https://github.com/AntsyLich)) ([#3349](https://github.com/mihonapp/mihon/pull/3349))
+- Change the term "Obsolete" to "Orphaned" for extensions ([@AntsyLich](https://github.com/AntsyLich)) ([#3383](https://github.com/mihonapp/mihon/pull/3383))
+- Don't use GMS to detect if GMS is available ([@leodyversemilla07](https://github.com/leodyversemilla07)) ([#3525](https://github.com/mihonapp/mihon/pull/3525))
+
+- Change the term "extension repo" to "extension store" ([@AntsyLich](https://github.com/AntsyLich)) ([#3349](https://github.com/mihonapp/mihon/pull/3349))
+- Change the term "Obsolete" to "Orphaned" for extensions ([@AntsyLich](https://github.com/AntsyLich)) ([#3383](https://github.com/mihonapp/mihon/pull/3383))
+- Remove text limit of manga notes ([@AntsyLich](https://github.com/AntsyLich)) ([#3410](https://github.com/mihonapp/mihon/pull/3410))
+- Tweak Catppuccin color scheme for clarity ([@xenitane](https://github.com/xenitane)) ([#3436](https://github.com/mihonapp/mihon/pull/3436))
+- Update app shortcuts to use app icon color scheme ([@NGB-Was-Taken](https://github.com/NGB-Was-Taken)) ([#2835](https://github.com/mihonapp/mihon/pull/2835))
+
+- Don't prompt users to enable Google Play services if disabled or unavailable ([@leodyversemilla07](https://github.com/leodyversemilla07)) ([#3152](https://github.com/mihonapp/mihon/pull/3152))
+- Make "Support Us" more prominent in More screen ([@AntsyLich](https://github.com/AntsyLich)) ([#3196](https://github.com/mihonapp/mihon/pull/3196))
+
+- Retry in reader now redownloads image ([@AntsyLich](https://github.com/AntsyLich)) ([#3089](https://github.com/mihonapp/mihon/pull/3089))
+
+- Update tracker icons ([@AntsyLich](https://github.com/AntsyLich)) ([#2773](https://github.com/mihonapp/mihon/pull/2773))
+- Add a small increment to chapter number before comparison to fix progress sync issues for Suwayomi ([@cpiber](https://github.com/cpiber)) ([#2657](https://github.com/mihonapp/mihon/pull/2675))
+- Add all pages of adjacent chapters in the UI instead of only the first or last three ([@AntsyLich](https://github.com/AntsyLich)) ([#2995](https://github.com/mihonapp/mihon/pull/2995))
+- Going back now first clears search query on browse extension tab ([@cuong-tran](https://github.com/cuong-tran)) ([#2906](https://github.com/mihonapp/mihon/pull/2906))
+- Automatic library updates now run even when connected to a VPN ([@AntsyLich](https://github.com/AntsyLich)) ([#2773](https://github.com/mihonapp/mihon/pull/2773))
+
+- Read archive files from memory instead of temporarily extracting to internal storage ([@FooIbar](https://github.com/FooIbar)) ([#326](https://github.com/mihonapp/mihon/pull/326))
+  - Fix dual page split ([@FooIbar](https://github.com/FooIbar)) ([#485](https://github.com/mihonapp/mihon/pull/485))
+- Bump default user agent ([@AntsyLich](https://github.com/AntsyLich)) ([`8160b47`](https://github.com/mihonapp/mihon/commit/8160b47ff5fbbd9b32caeb462b5be881fabd3449))
+- Wait for sources to be initialized before performing source related tasks ([@jobobby04](https://github.com/jobobby04)) ([`a08e03f`](https://github.com/mihonapp/mihon/commit/a08e03f5cbf3f4e6be1de35f97ef8ebb26a1210e))
+- Duplicate entry dialog UI ([@sirlag](https://github.com/sirlag)) ([#492](https://github.com/mihonapp/mihon/pull/492))
+- Extension trust system
+  - Store extension repo details from `repo.json` in database ([@sirlag](https://github.com/sirlag)) ([#506](https://github.com/mihonapp/mihon/pull/506))
+    - Fix extension repo migration not triggering ([@AntsyLich](https://github.com/AntsyLich)) ([`9672ea8`](https://github.com/mihonapp/mihon/commit/9672ea8b1b06f464800e310c96e060ead182f7ca))
+    - Refactor the ExtensionRepoService to use DTOs ([@MajorTanya](https://github.com/MajorTanya)) ([#573](https://github.com/mihonapp/mihon/pull/573))
+    - Fix extension repo name is used to construct URL instead of baseUrl ([@MajorTanya](https://github.com/MajorTanya)) ([#572](https://github.com/mihonapp/mihon/pull/572))
+    - Fix crash with `TypeReference` issue when creating extension repo ([@AntsyLich](https://github.com/AntsyLich)) ([#574](https://github.com/mihonapp/mihon/pull/574), [`e020ae5`](https://github.com/mihonapp/mihon/commit/e020ae5ed558e80742ef0ad8bfa0f69af0959d5a))
+      - Fix mishap in [`e020ae5`](https://github.com/mihonapp/mihon/commit/e020ae5ed558e80742ef0ad8bfa0f69af0959d5a) ([@AntsyLich](https://github.com/AntsyLich)) ([`6965e59`](https://github.com/mihonapp/mihon/commit/6965e59a643c67a2bf81b3c69ec70268e5da5797))
+    - Backup and Restore ([@Animeboynz](https://github.com/Animeboynz)) ([#1057](https://github.com/mihonapp/mihon/pull/1057))
+  - Trust extension by repo ([@AntsyLich](https://github.com/AntsyLich)) ([#570](https://github.com/mihonapp/mihon/pull/570))
+- From M2 ripple to M3 ([@FooIbar](https://github.com/FooIbar)) ([#675](https://github.com/mihonapp/mihon/pull/675))
+- Increased continue reading button size ([@AntsyLich](https://github.com/AntsyLich), [@Animeboynz](https://github.com/Animeboynz)) ([`e17f70f`](https://github.com/mihonapp/mihon/commit/e17f70f7226ea031fc1f962c9dfea3e404ba53ad))
+- Global search "Has result" choice is now sticky ([@AntsyLich](https://github.com/AntsyLich)) ([`5a61ca5`](https://github.com/mihonapp/mihon/commit/5a61ca5535fe0d9e8e7bcb9e665ba2f9cb0cf649))
+- Make category backup/restore not dependant on library backup ([@AntsyLich](https://github.com/AntsyLich)) ([`56fb4f6`](https://github.com/mihonapp/mihon/commit/56fb4f62a152e87a71892aa68c78cac51a2c8596))
+- Rename backup restore error log file ([@AntsyLich](https://github.com/AntsyLich)) ([`2858ef8`](https://github.com/mihonapp/mihon/commit/2858ef835fec8d7278b1d0cad1b5664104d1e4b0))
+- Keyboard type in add extension repo dialog ([@xbjfk](https://github.com/xbjfk)) ([#764](https://github.com/mihonapp/mihon/pull/764))
+- Adjust collapse/open animation on manga description ([@AntsyLich](https://github.com/AntsyLich), [@ivaniskandar](https://github.com/ivaniskandar)) ([`1c16fc7`](https://github.com/mihonapp/mihon/commit/1c16fc79c2ac4c4be30308fed84ffb371dab5902))
+- Kitsu domain to `kitsu.app` ([@MajorTanya](https://github.com/MajorTanya)) ([#1106](https://github.com/mihonapp/mihon/pull/1106))
+- Respect privacy settings in extension update notification ([@Animeboynz](https://github.com/Animeboynz)) ([#1156](https://github.com/mihonapp/mihon/pull/1156))
+- Hide keyboard when a Tracker SearchResultItem is clicked ([@Animeboynz](https://github.com/Animeboynz)) ([#1168](https://github.com/mihonapp/mihon/pull/1168))
+- Enable 'Split Tall Images' by default ([@Smol-Ame](https://github.com/Smol-Ame)) ([#1185](https://github.com/mihonapp/mihon/pull/1185))
+- Ignore "intent://" urls on webview ([@bapeey](https://github.com/bapeey)) ([#1193](https://github.com/mihonapp/mihon/pull/1193))
+- Make reader chapter navigator slightly wider on small screens (p) ([#1202](https://github.com/mihonapp/mihon/pull/1202))
+- Re-enable fetching chapters list for entries with licenced status ([@Animeboynz](https://github.com/Animeboynz)) ([#1230](https://github.com/mihonapp/mihon/pull/1230))
+- Change casing for Extention Repos String ([@Animeboynz](https://github.com/Animeboynz)) ([#1248](https://github.com/mihonapp/mihon/pull/1248))
+- Retain remote last chapter read if it's higher than the local one for EnhancedTracker ([@brewkunz](https://github.com/brewkunz)) ([#1301](https://github.com/mihonapp/mihon/pull/1301))
+- Adjust expandable fab animation (p) ([`eb6092b`](https://github.com/mihonapp/mihon/commit/eb6092bd0cfa09694985a8bafdd8bbf2815190a1))
+- "Invalidate downloads index" to "Reindex downloads" ([@AntsyLich](https://github.com/AntsyLich)) ([`d2afbfe`](https://github.com/mihonapp/mihon/commit/d2afbfe4ede283076aae40633c79c3f90b4390e7))
+
+- Permanently enable 32-bit color mode ([@wwww-wwww](https://github.com/wwww-wwww)) ([#523](https://github.com/mihonapp/mihon/pull/523))
+
+- Don't include custom user agent for MAL (circumvents MAL block) ([@AntsyLich](https://github.com/AntsyLich)) ([`085ad8d`](https://github.com/mihonapp/mihon/commit/085ad8d44637c375a8ed24aba3a6f75f5b0cc9ee))
+
+## [v0.16.3] - 2024-01-30
+
+- Hide display cutoff setting in reader settings sheet if fullscreen is disabled ([@Riztard](https://github.com/Riztard)) ([#241](https://github.com/mihonapp/mihon/pull/241))
+- Library update error filename to `mihon_update_errors.txt` from `tachiyomi_update_errors.txt` ([@mjishnu](https://github.com/mjishnu)) ([#253](https://github.com/mihonapp/mihon/pull/253))
+
+- Backup now contains scanlator filter of a series ([@jobobby04](https://github.com/jobobby04)) ([#166](https://github.com/mihonapp/mihon/pull/166))
+- App icon scaling ([@AntsyLich](https://github.com/AntsyLich)) ([`26815c7`](https://github.com/mihonapp/mihon/commit/26815c7356111394665467c1e81255ac9ee33c1a))
+- Tracker OAuth client to Mihon's (fixes login issue for Shikimori tracker) ([@AntsyLich](https://github.com/AntsyLich)) ([`e3f33e2`](https://github.com/mihonapp/mihon/commit/e3f33e24f5e928ac8a85d1f500fd42d4715fc6b5))
+- Tracker user agents ([@AntsyLich](https://github.com/AntsyLich), [@kitsumed](https://github.com/kitsumed)) ([`e3f33e2`](https://github.com/mihonapp/mihon/commit/e3f33e24f5e928ac8a85d1f500fd42d4715fc6b5))
+- Crash log filename to `mihon_crash_logs.txt` from `tachiyomi_crash_logs.txt` ([@MajorTanya](https://github.com/MajorTanya)) ([#234](https://github.com/mihonapp/mihon/pull/234))
+- Don't try to refresh MAL token after refresh token expires ([@AntsyLich](https://github.com/AntsyLich)) ([`32188f9`](https://github.com/mihonapp/mihon/commit/32188f9f65009a18250674ef1bd6e57d351c1fba))
+
+- Branding to Mihon (for references we missed) ([@AntsyLich](https://github.com/AntsyLich)) ([`6539406`](https://github.com/mihonapp/mihon/commit/653940613d661eb371aab3b3c3a8181e4e308c43))
+- Preview builds are now called Beta builds ([@AntsyLich](https://github.com/AntsyLich)) ([`3c3a1cd`](https://github.com/mihonapp/mihon/commit/3c3a1cd448ab1f653ddd12b2afe0cba38968d1b9))
+
+- Branding to Mihon ([@AntsyLich](https://github.com/AntsyLich))
+- Minimum supported Android version to 8 ([@AntsyLich](https://github.com/AntsyLich)) ([`dfb3091`](https://github.com/mihonapp/mihon/commit/dfb3091e380dda3e9bfb64bf5c9a685cf3a03d0e))
+
+[unreleased]: https://github.com/mihonapp/mihon/compare/v0.20.2...main
+[v0.20.2]: https://github.com/mihonapp/mihon/compare/v0.20.1...v0.20.2
+[v0.20.1]: https://github.com/mihonapp/mihon/compare/v0.20.0...v0.20.1
+[v0.20.0]: https://github.com/mihonapp/mihon/compare/v0.19.9...v0.20.0
+[v0.19.9]: https://github.com/mihonapp/mihon/compare/v0.19.8...v0.19.9
+[v0.19.8]: https://github.com/mihonapp/mihon/compare/v0.19.7...v0.19.8
+[v0.19.7]: https://github.com/mihonapp/mihon/compare/v0.19.6...v0.19.7
+[v0.19.6]: https://github.com/mihonapp/mihon/compare/v0.19.5...v0.19.6
+[v0.19.5]: https://github.com/mihonapp/mihon/compare/v0.19.4...v0.19.5
+[v0.19.4]: https://github.com/mihonapp/mihon/compare/v0.19.3...v0.19.4
+[v0.19.3]: https://github.com/mihonapp/mihon/compare/v0.19.2...v0.19.3
+[v0.19.2]: https://github.com/mihonapp/mihon/compare/v0.19.1...v0.19.2
+[v0.19.1]: https://github.com/mihonapp/mihon/compare/v0.19.0...v0.19.1
+[v0.19.0]: https://github.com/mihonapp/mihon/compare/v0.18.0...v0.19.0
+[v0.18.0]: https://github.com/mihonapp/mihon/compare/v0.17.1...v0.18.0
+[v0.17.1]: https://github.com/mihonapp/mihon/compare/v0.17.0...v0.17.1
+[v0.17.0]: https://github.com/mihonapp/mihon/compare/v0.16.5...v0.17.0
+[v0.16.5]: https://github.com/mihonapp/mihon/compare/v0.16.4...v0.16.5
+[v0.16.4]: https://github.com/mihonapp/mihon/compare/v0.16.3...v0.16.4
+[v0.16.3]: https://github.com/mihonapp/mihon/compare/v0.16.2...v0.16.3
+[v0.16.2]: https://github.com/mihonapp/mihon/compare/v0.16.1...v0.16.2
+[v0.16.1]: https://github.com/mihonapp/mihon/compare/v0.16.0...v0.16.1
+[v0.16.0]: https://github.com/mihonapp/mihon/compare/a9c7cbf...v0.16.0
+
+### Improved
+- Anime and Manga entry details: restore the original Animetail information-header layout, spacing, typography, cover backdrop, metadata density, tag presentation, and unclipped title/metadata while retaining Aniyomi Plus source, notes, tracking, playback, and chapter/episode actions.
+- Anime and Manga detail supporting components: restore original section-header insets, cover corner shape and click treatment, missing-item spacing, and related-title row density. Keep Aniyomi Plus artwork callbacks, source-specific actions, and related-item enhancements.
+- Anime episode and Manga chapter rows: restore original list-row insets, interaction treatment, metadata spacing and typography while retaining Aniyomi Plus watch-progress, download indicators, swipe actions, selection, filler/bookmark and file-size features.
+
+- Anime and Manga entry details: restore the original 128 dp adaptive episode grid, source-page description collapse default, and detail content spacing without changing existing list, download, progress, or selection behavior.
+
+- Library: restore the original Animetail Anime/Manga card presentation, including cover proportions, title overlays, badges, grid spacing, and list rows while retaining cover-derived Play/Read action colors.
+- Library: restore the original three-dot overflow dropdown with clearly separated library/category refresh, sync, and random-entry actions.
+- Library: keep the original filter/sort/display/group settings workflow; category tabs retain drag reordering with the original full-width selected indicator.
+- Library: restore the original full-width top app bar layout on Anime and Manga screens instead of the fork's extra header wrapper and unused folding-header logic.
+- Library: standardize the Anime/Manga mode pill with white icons and labels in both states; the active option retains its animated selected surface and stronger typography.
+- Navigation: FloatingIslandNavigationBar uses white icon/label content in both states and a restrained translucent white selected indicator; the Home screen's Material 3 standard bar retains theme-derived content colors.
+
+- **Local media format detection**: Move deterministic directory, ZIP/CBZ, RAR/CBR, and EPUB classification into the Rust core. Kotlin retains filesystem probing and archive access; legacy 7z/CB7/TAR/CBT archive support remains intact, and unknown extensions gain ZIP/RAR signature detection. Kotlin compile coverage is tracked in [Issue #11](https://github.com/osphvdhwj/Animetail/issues/11).
+- **EPUB metadata extraction**: Move package XML metadata selection and ISO-8601 date normalization into the Rust core. Kotlin retains EPUB package discovery/XML serialization and applies the returned fields; absent optional metadata no longer interrupts import.
+
+- **SAF file browser rows**: Port MPV Extended's compact, wrapping metadata-chip treatment to document-tree list rows and extract a shared file-row component. Valid zero-byte files retain their size label; unavailable sizes remain omitted.
+
+- **Local media sort menu**: Extract the browser sort control and visibly mark the currently active ordering, following MPV Extended's explicit active-choice treatment while retaining Animetail's persisted sort preference.
+
+- **Recently played video cards**: Port MPV Extended's italic, tertiary-colored title treatment to local video list and grid cards, driven by Animetail's existing playback history without introducing a second tracking store.
+
+- **Local media browser app bar**: Centralize title resolution for selection, nested folders, playlists, and primary destinations so the header always reflects the active browser context.
+
+- **Local media folder cards**: Add compact duration badges over folder preview thumbnails in grid and list modes, following MPV Extended's folder-card information hierarchy.
+
+- **Local media playback progress**: Move resume progress from card footers onto thumbnail edges, matching MPV Extended's compact preview treatment. Apply the shared selection marker to MediaStore and SAF list thumbnails as well as grid cards.
+
+- **Local media card selection feedback**: Add a subtle primary-color preview scrim and outline when a video or SAF item is selected, with shared sizing and spacing tokens for status markers.
+
+- **Local media grid cards**: Use wrapping metadata chips in video tiles and a shared status-marker component across video and SAF cards; selection consistently takes priority over folder decoration.
+
+- **Local media browser metadata presentation**: Replace dense inline metadata strings with compact, wrapping chips across MediaStore list/grid cards and SAF file cards. Remove a duplicated date-added label from list rows.
+
+- **Video browser metadata**: Port MPV Extended-style optional date-added metadata into Animetail list and grid cards, controlled by a persisted local-media setting. Missing or invalid MediaStore timestamps are omitted.
+
+- **SAF grid density**: Add an in-browser column-count control for grid mode, cycling through one to five columns and persisting the choice through the existing local-media preference. Apply the same density to Files, Home folders, and the video library.
+
+- **SAF file details**: Show aggregate file/folder counts, known total size, unavailable size count, combined MIME types, and latest modification time alongside the selected item details.
+
+- **SAF folder creation and rename**: Route document-tree mutations through the dedicated operations layer and validate trimmed display names, reserved dot names, path separators, control characters, and content-provider URIs before requesting provider changes.
+
+- **MPV Extended-style browser sorting**: Added A–Z/Z–A name ordering and both date directions to the MediaStore library and SAF document listings. Unknown timestamps remain last in reverse date modes, folders stay grouped ahead of files, and the selected order persists through the existing local-media sort preference.
+
+- **MPV Extended-style browser navigation**: Rounded the primary Home/Recents/Playlists/Files navigation surface and added hierarchical system-back handling. Back now clears active selection first, then unwinds folder, playlist, or SAF directory navigation before leaving the browser.
+
+- **MPV Extended-style bulk selection**: Added select-all and invert-selection actions to the local media selection toolbar. Both operate on the currently visible folder/search scope while preserving selections outside that scope; select-all is disabled when the visible set is already selected.
+
+- **SAF breadcrumb navigation**: Replaced plain-text path links with compact selected chips and middle-path collapsing, keeping the storage root and current folder reachable on deep paths.
+
+- **Local video list redesign**: Reworked list entries into compact, landscape-thumbnail rows with clearer selection feedback and consolidated duration, size, resolution, folder, and resume metadata.
+
+- **Local video grid redesign**: Replaced oversized poster cards with compact, density-aware tiles; moved duration onto the preview, tightened metadata, and clarified selection feedback.
+
+- **SAF file-type filtering**: Replaced the hidden type dropdown with persistent, horizontally scrollable filter chips; changing a filter still clears stale selections and respects operation locking.
+
+- **Local media folder browsing**: Unified folder grid/list rows and added aggregate video count, total size, and combined duration metadata with overflow-safe totals.
+
+- **Local media frontend polish**: Added a one-tap clear-selection action, actionable search-empty state, filled selected navigation icons, clearer playlist availability, and compact playlist rows with dedicated play and overflow actions.
+
+- **Local media browser frontend foundation**: Replaced the icon-only bulk toolbar with labelled, horizontally scrollable actions; centralized the Home/Recents/Playlists/Files navigation; standardized the library empty state and added a playlist section header. Rename is shown only for a single MediaStore item.
+
+- **SAF partial delete recovery**: Keep items that the storage provider failed to delete selected after refresh, making failed deletions easy to identify and retry without reselecting the entire batch.
+
+- **SAF folder destination validation**: Use the document provider's child-document relationship check to block copying or moving a folder into its own descendant, retaining a document-ID fallback for providers that do not implement the check.
+- **SAF folder copy/move selection**: Folder entries can now be selected as operation sources alongside files when a separate destination folder is selected; provider support determines whether folder copying is available.
+- **SAF file details**: The details dialog now scrolls for large selections and shows the containing folder, URI, unavailable metadata states, and an explicit notice when a selection exceeds the 20-item display limit.
+- **SAF browser filtered empty states**: Explain whether search, type filtering, or both removed all visible results, and provide a one-tap clear-filters action.
+- **SAF operation state consistency**: Disable folder navigation, type-filter changes, storage-root switching, and refresh while a document-provider mutation is active; keep active rename/create dialogs from being dismissed mid-operation.
+- **SAF single-item operations responsiveness**: Run folder creation and item renaming through the IO dispatcher, prevent overlapping document-provider mutations, and keep playback/navigation blocked only while the operation is active.
+- **SAF file operations responsiveness**: Run document-provider copy and move batches on the IO dispatcher, check cancellation between items, reject self/descendant destinations, and show in-progress feedback without blocking browser navigation.
+- **SAF operation exclusivity**: Prevent overlapping copy/move batches and block file selection or playback while a batch is running, avoiding stale selections and competing document-provider mutations.
+- **SAF bulk deletion responsiveness**: Execute multi-item document-provider deletion on the IO dispatcher, check cancellation between items, and report partial success without blocking the browser.
+
+- **SAF file sorting and metadata**: Keep folders alphabetically grouped before files, place entries with unavailable size/date metadata after known values, and show consistent file type and modified-date details in Grid and List views.
+
+- **Local media browser SAF thumbnails**: Respect the existing thumbnail-display preference in SAF Grid/List, propagate coroutine cancellation during thumbnail decoding, and reject recycled bitmap cache entries to prevent stale previews.
+
+- **Whole-App UI Consistency Overhaul**:
+  - Updated `AdaptiveSheet` (mobile top-24dp sheet with drag handle and internal navigation-bar padding), `TabbedDialog`, `TabbedScreen`, `AppBar`, `DropdownMenu`, `Chip`, `SectionCard`, `Pill`, `CollapsibleBox`, `ActionButton`, `Button`, `AppFloatingActionButton`, `SpeedDialFab`, and `EntryBottomActionMenu`.
+  - Redesigned the morphing `FloatingIslandNavigationBar`, streamlined `MoreScreen`, cleaned up `AnimeHistoryItem` / `MangaHistoryItem`, and refreshed `LibraryMediaSwitcher`, `LibraryTabs`, `LibraryBadges`, `ItemCover`, and `AnimeCover`.
+  - Overhauled **Discover** (`TrackingTab`, `DailyALDiscoverComponents`), **Video Player HUD** (`PlayerControls`, `TopLeft/TopRight/Middle/BottomLeft/BottomRightPlayerControls`, `SeekBar`, `CurrentChapter`, `ExpandableCard`, `OutlinedNumericChooser`), and **Manga Reader** (`ReaderAppBars`, `BottomReaderBar`, `ChapterNavigator`, `GeneralSettingsPage`, `ColorFilterPage`) with frosted surfaces and spring motion.
+  - Grouped Settings items visually per `PreferenceGroup` while preserving flat `LazyColumn` virtualization and search highlight scrolling; unified Bento Stats margins/cards, `StorageScreenContent`, `OnboardingScreen`, `UniversalTrackerSyncDashboard`, `AnimeInfoHeader`/`MangaInfoHeader`, and `download_item.xml`.
+  - Enabled scrollable Browse tabs (`Sources` / `Extensions`) with full non-truncated labels.
+
+- Show updates and upcoming filter icon as active for categories ([@Secozzi](https://github.com/Secozzi)) ([#3772](https://github.com/mihonapp/mihon/pull/3772))
+- Show scores in MangaUpdates search results (and authors for `id:` prefix searches) ([@MajorTanya](https://github.com/MajorTanya)) ([#3795](https://github.com/mihonapp/mihon/pull/3795))
+- Remove whitespace from MAL and MB `id:` prefix search inputs before searching ([@MajorTanya](https://github.com/MajorTanya)) ([#3793](https://github.com/mihonapp/mihon/pull/3793))
+- Show a helpful error message for expired AniList credentials ([@MajorTanya](https://github.com/MajorTanya)) ([#3888](https://github.com/mihonapp/mihon/pull/3888))
+
+- Spoof `Sec-CH-UA` client hints in WebView to match the user agent ([@AntsyLich](https://github.com/AntsyLich)) ([#3678](https://github.com/mihonapp/mihon/pull/3678))
+
+- Library search ([@NGB-Was-Taken](https://github.com/NGB-Was-Taken)) ([#3554](https://github.com/mihonapp/mihon/pull/3554))
+  - Support logical operators (`&&`, `||`, `-`), implicit `AND` separators, and nested expressions with `()`
+  - Add comparison operators (`>`, `>=`, `<`, `<=`, `=`) for `id`, `added`, `fetchinterval` / `fi`, `nextupdate` / `nu`, `unread`, `read`, and `total` (Uses `yyyy-MM-dd` dates for `added` and `nextupdate`)
+  - Support field-specific prefixes (`title`, `author`, `artist`, `description` / `desc`, `genre` / `tag`, `source` / `src`, `source_id` / `src_id`, `notes` / `note`, `language` / `lang`) and empty field matching (`""`, `''`)
+- Always use Private installer to update privately installed extensions ([@MajorTanya](https://github.com/MajorTanya)) ([#3614](https://github.com/mihonapp/mihon/pull/3614))
+
+- Show usernames in Tracking settings ([@MajorTanya](https://github.com/MajorTanya)) ([#3533](https://github.com/mihonapp/mihon/pull/3533))
+
+- Batch database operations during backup restore for improved performance ([@Lolle2000la](https://github.com/Lolle2000la)) ([#3267](https://github.com/mihonapp/mihon/pull/3267))
+
+- Allow options in mpv.conf to override options set by `AniyomiMPVView` ([@Secozzi](https://github.com/Secozzi)) ([#151](https://github.com/quickdesh/Animiru/pull/151))
+
+## [v0.19.9.0] - 2026-04-12
+
+- Show informative error when trying to add unapproved titles to list on MAL ([@MajorTanya](https://github.com/MajorTanya)) ([#3155](https://github.com/mihonapp/mihon/pull/3155))
+- Show AniList publishing type based on country of origin ([@zweimach](https://github.com/zweimach)) ([#3100](https://github.com/mihonapp/mihon/pull/3100))
+
+- Minimize memory usage by reducing in-memory cover cache size ([@Lolle2000la](https://github.com/Lolle2000la)) ([#2266](https://github.com/mihonapp/mihon/pull/2266))
+- Optimize MAL search queries ([@MajorTanya](https://github.com/MajorTanya)) ([#2832](https://github.com/mihonapp/mihon/pull/2832))
+- Reword download reindexing message to avoid confusion ([@MajorTanya](https://github.com/MajorTanya)) ([#2874](https://github.com/mihonapp/mihon/pull/2874))
+- Rework internals for better performance ([@Lolle2000la](https://github.com/Lolle2000la)) ([#2955](https://github.com/mihonapp/mihon/pull/2955))
+- Optimize tracked library filter ([@NarwhalHorns](https://github.com/NarwhalHorns)) ([#2977](https://github.com/mihonapp/mihon/pull/2977))
+- Make volume gesture the same sensitivity as brightness ([@jmir1](https://github.com/jmir1))
+- Utilize tracker for library duplicate detection ([@NarwhalHorns](https://github.com/NarwhalHorns)) ([#2977](https://github.com/mihonapp/mihon/pull/2978))
+
+- Show "Now" instead of "0 minutes ago" ([@Secozzi](https://github.com/Secozzi)) ([#1715](https://github.com/aniyomiorg/aniyomi/pull/1715))
+- Add headers when using 1dm as external player ([@Secozzi](https://github.com/Secozzi)) ([#2032](https://github.com/aniyomiorg/aniyomi/pull/2032))
+- feat: add navbar preferences for updates, history, and label visibility ([#189](https://github.com/aniyomiorg/aniyomi/pull/1674))
+- feat: implement repository hide/show functionality
+- feat: add support for repository icon extensions
+
+- Hide the skip intro button if the skipped amount == 0 ([@abdallahmehiz](https://github.com/abdallahmehiz)) ([#1598](https://github.com/aniyomiorg/aniyomi/pull/1598))
+
+- Reader performance
+  - Avoid unnecessary copying when processing reader image ([@FooIbar](https://github.com/FooIbar)) ([#691](https://github.com/mihonapp/mihon/pull/691))
+  - Significantly improve performance when loading extremely long images in long strip mode ([@FooIbar](https://github.com/FooIbar)) ([#692](https://github.com/mihonapp/mihon/pull/692))
+  - Use `Bitmap.Config.HARDWARE` if possible to improve image loading speed ([@wwww-wwww](https://github.com/wwww-wwww)) ([#687](https://github.com/mihonapp/mihon/pull/687))
+  - Improve preloading in long strip mode ([@FooIbar](https://github.com/FooIbar)) ([#1076](https://github.com/mihonapp/mihon/pull/1076))
+- Performance when looking up specific files ([@raxod502](https://github.com/raxod502)) ([#728](https://github.com/mihonapp/mihon/pull/728))
+- Chapter number parsing ([@Naputt1](https://github.com/Naputt1)) ([`6a80305`](https://github.com/mihonapp/mihon/commit/6a80305d6c572da6c08c0c69f5c25ff26ecf7383))
+- Error message on restoring if backup decoding fails ([@vetleledaal](https://github.com/vetleledaal)) ([#1056](https://github.com/mihonapp/mihon/pull/1056))
+
+### Removed
+- Remove the unused Diegopyl `torrentserver-aniyomi` dependency; retain the Secozzi TorrServer implementation.
+- Remove the unused Conscrypt Android dependency and its native debug-symbol packaging entry; rely on the platform TLS provider.
+
+- Legacy download folder names no longer supported ([@AntsyLich](https://github.com/AntsyLich)) ([`e55e5f6`](https://github.com/mihonapp/mihon/commit/e55e5f6f64f872475d370d6ce0c186e2601776e4))
+- Remove legacy broken source and history backup ([@AntsyLich](https://github.com/AntsyLich)) ([`518abf0`](https://github.com/mihonapp/mihon/commit/518abf032ccb9bb45d197927be2a5faca4167d29))
+- Remove more unnecessary permissions from Firebase dependency ([@AntsyLich](https://github.com/AntsyLich)) ([`02af9b1`](https://github.com/mihonapp/mihon/commit/02af9b1acf9f590d29560bc3fc90d206e8e6e1af))
+  - Fix mishap in `02af9b1` ([@AntsyLich](https://github.com/AntsyLich)) ([`f22767d`](https://github.com/mihonapp/mihon/commit/f22767d863a0fa001f93f24092cd5ade87350502))
+
 ### Fixed
 - Keep Anime/Manga entry and Downloads notification/shortcut payload destinations when their top-level tab is hidden; give the History launcher shortcut a unique ID and route Anime-only search intents to the Anime deep-link activity.
 - Grouped notification dismissal now serializes app-owned Anime/Manga group posts with action-driven child/summary removal, rechecks active notifications, and preserves summaries when a child was already auto-cancelled but other children remain.
@@ -117,174 +650,10 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Downloads: serialize Anime episode download, deletion, and rename filesystem operations; skip a queued episode if deletion removes it before its worker starts.
 - Downloads: propagate coroutine cancellation from Anime and Manga download-directory creation instead of wrapping cancellation as an invalid storage location.
 
-### Changed
-- Development documentation: remove obsolete GitHub Actions/CI and automatic APK-release instructions; document manual-only verification and release policy, mark the old APK build plan superseded, and ignore local signing credentials and keystore files.
-
-- Player: persist the final episode position and history from the process lifecycle scope during `onCleared`, because the ViewModel scope is already canceled at that point.
-- Player: handle unavailable local torrent content URIs without a null-pointer crash and close the opened stream after upload.
-- Player: resolve incognito mode for each loaded anime instead of caching the first source's privacy state for the ViewModel lifetime; remove blocking repository calls from player initialization and propagate cancellation correctly.
-- Downloads: restore persisted Anime/Manga queue entries with their suspending repository APIs instead of nesting `runBlocking` inside suspend restoration.
-- Downloads: use the app's supervised application coroutine scope for Anime download-manager background work, so one failed cleanup operation cannot permanently cancel later manager tasks.
-- Downloads: move Manga's Start now lookup off the caller thread and apply queue mutations on Main, avoiding a blocking database lookup and duplicate queue insertion races.
-- Tracker documentation: align the rebuild research capability summary with the actual MyAnimeList, Kitsu, Shikimori, Bangumi, Simkl, MangaBaka, Hikka and partial Trakt import implementations; clarify AniList's current import limitation.
-- Tracker: surface local-library read failures in the tracker sync report instead of letting the initial library load crash the screen; correct the documented full-import provider list.
-- Backup: report a missing content stream as a recoverable invalid-backup error instead of crashing with a null-pointer exception.
-- Tracker: preserve provider records with distinct remote IDs even when titles collide, fall back to local database IDs when remote IDs are absent, rebase other provider queues when accepting a remote conflict, and surface corrupt local snapshots instead of silently resetting the library. Reconcile account-import and sync capability documentation with implemented adapters.
-- Library UI: preserve conditional sync actions in the overflow menu, fix callback nullability, and reconcile source-tab/extension search IDs with their current APIs.
-- Profile/settings: correct the profile ViewModel constructor, evaluate tablet layout during composition, and restore the settings search icon import.
-- Player: restore local-file playback through the network-stream player path, including playlist navigation, and migrate the local-video browser/settings routes to Navigation3.
-- Stats/feed: migrate the profile stats model and tab off Voyager, and use the ViewModel coroutine scope for feed loading.
-- Library: align next-unread/next-unseen selection with the current download-manager filter contract, restore ordered unseen-episode selection, and clear secret-library selection/dialog state when relocking.
-- Build: reconcile Settings and Browse navigation with the current Navigation3 routes; repair duplicate SyncYomi helpers, library category state, and anime/manga download-cache declarations; align extension search with the current loaded/not-loaded extension models.
-- Tracker: fix duplicate TrackerManager provider declarations and initialize the Comick provider.
-- Support: remove Discord-only community links; keep the app free of Discord integrations.
-- Build compatibility: sync current navigation, settings, and resource definitions with Animetail; retain Aniyomi Plus-only Network Stream, Tracker, and local media strings.
-- Build: restore malformed core screens from the exact imported Animetail source snapshot, strip Discord-only hooks, and repair the custom Kitsu, tracker-dialog, network-stream, and player-button syntax.
-- Reader: use the shared `AppAlertDialog` wrapper so reader help and loading dialogs follow the app's in-window overlay implementation when a host is available.
-- Build: restore ReaderActivity from the matching Animetail source, remove malformed duplicated Compose declarations, and retain the in-window AlertDialog wrapper without reintroducing Discord.
-- Build: update Metro to 1.6.1 for the latest Kotlin compiler-plugin fixes and remove a duplicate Kitsu API client declaration that blocked clean compilation.
-- Build: repair the reader app-bar Compose block and restore the draggable-card foreground color resource required by download layouts.
-
-- Fixed SQLDelight adapters for deleted history timestamps and safely handled nullable history-duration aggregates during compilation.
-- Build: align batch category creation with the current NewCategory repository contract and use Compose Material icon vectors supported by presentation-core.
-- Build: restore the complete insets-aware Scaffold and valid tab layout, add Compose Material and Material Symbols dependencies, and repair lazy-list imports.
-- Build: restore missing category imports and the legacy storage URI migration helper needed by the domain layer.
-- Database: reconcile manga history queries and views with the normalized `manga`/`chapter` schema, retain history read-duration and pagination APIs, add soft-delete timestamps with migration 48, and remove obsolete legacy category SQL and drop its unused table in migration 48.
-- Database: map Anime history soft-delete timestamps as `Date` so repository reset operations match generated SQLDelight parameter types.
-- Build: upgrade the image decoder to API version 18 required by animated-page and HDR decoding calls.
-- Database: add the missing nullable `animehistory.deleted_at` column to the AnimeDatabase schema and migration 150, enabling soft-delete history queries.
-- Build: correct the Injekt JitPack coordinate and use Compose Grid 2.0.0, which matches the current `com.cheonjaeung.compose.grid` group; fixes dependency resolution for release variants.
-- Build configuration: restore upstream variant metadata providers and the ApplicationVariant buildConfigField adapter while preserving Aniyomi Plus signing and package configuration.
-- Build logic: keep the upstream provider-based commit metadata extensions and remove the duplicate legacy commit-count/SHA extensions; retain the fork's build-time helper import.
-- Build configuration: restore upstream version aliases for AndroidX Window and Apollo dependencies so imported version-catalog entries resolve during Gradle configuration.
-- Upstream import follow-up: restore all 37 fork-side modify/delete decisions from the pre-import parent, including fork-deleted Discord integration files and fork-modified download, cache, cast, and navigation code.
-- Imported compatible upstream source changes through Animetail Preview r10106 (source commit 7bee7f1), retaining fork-side conflict resolutions.
-- Tracker provider Home: keep In progress and planned entries alphabetically ordered, stop treating provider sync time as a recent-title recommendation, and base Recently changed on local modification time. Recently completed now requires a completed provider status.
-- Tracker provider Home: add focused tests for alphabetical ordering, local-change recency, completed-state filtering, and provider-score ranking.
-- History: expose accessible custom actions for Open details, Resume, Library membership, mark watched/read, and remove from history on each history row. These provide non-swipe alternatives for assistive-technology users while preserving the existing row click and long-press behavior. Source-level implementation; verification pending.
-- History: add JSON and CSV export for Anime and Manga history through Android's Storage Access Framework. Users choose the destination; JSON includes schema version and media type. Exported fields are limited to history IDs, title, episode/chapter details, source ID, timestamp, and completion state. Source-level implementation; compile/runtime verification pending.
-- History: add a session-only per-source filter to the Anime and Manga History overflow menu. It offers All sources and the sources present in the current history result, and composes with time, completion, and text-search filters. Source-level implementation; compile/runtime verification pending.
-- History: capture each date group's immutable key in its sticky-header content lambda so collapse state and counts remain associated with the correct section during lazy composition. Source-level correction; runtime verification pending.
-- History: fix the collapsed-group rendering scope so the active date key is declared in the lazy-list builder, not the group-count calculation. Add explicit Foundation opt-in for the date header's combined click/long-click handling. Source-level correction; compilation remains unverified.
-- History: date headers now support a transient swipe-left reveal of the absolute date and swipe-right dismissal; tapping collapses/expands the group and long-press selects the date group. Source-level implementation; compile/runtime verification pending.
-- History: add persisted collapsible Day/Week/Month groups to Anime and Manga History; collapsed headers show the number of visible entries. Source-level implementation; compile/runtime verification pending.
-- History: repair missing Day/Week/Month grouping-state and setter parameters between the Anime/Manga screen wrappers and their content composables; the grouping menu is now wired through the screen boundary. Source-level fix; compile/runtime verification pending.
-- History: give Anime and Manga tabs independent saveable lazy-list states so scroll position and sticky-date context can be restored when returning to each tab. Source-level implementation; runtime verification pending.
-- History: fix the date-header selection callback in both Anime and Manga History so tapping a date selects the correct date group.
-- History: ensure inline search respects the Hide completed filter in both Anime and Manga tabs.
-- History: add a persisted Relative/Absolute date display toggle; absolute dates use dd/MM/yy formatting.
-- History: add a persisted Hide completed entries toggle for Anime/Manga history, based on the watched/read state of individual history entries.
-- History: add In progress and Completed quick filters based on the watched/read state of each history episode/chapter, alongside existing time and Library filters.
-- History: add inline session-only search from the History overflow menu; filter by Anime/Manga title, episode/chapter name, source name, or source ID, with the existing no-results state.
-- Library: add a separate non-destructive Remove from Library action for selected Anime/Manga, with a 4-second Undo. It changes only Library membership and leaves downloads, local files, entry metadata, and history untouched.
-- History: bulk favorite results now report skipped Anime/Manga entries (duplicates, missing entries, failed updates, or manual category selection required); Undo appears only when at least one change succeeded.
-- History: bulk Anime/Manga favorite changes now run as one operation and show one aggregate Undo action restoring each item's previous Library membership. Duplicate matches and entries requiring manual category selection are skipped.
-- History: show a 4-second Undo snackbar when a swipe changes an entry's Library membership; restore its previous favorite state when Undo is selected.
-- History: add a Library-style bulk-selection action bar for Anime and Manga with select all, favorite toggle, mark watched/read, bulk delete, selected count, and Done/clear-selection action.
-- History: replace per-row favorite/delete buttons with swipe-right favorite and swipe-left delete; keep long-press selection and shorten the existing Undo snackbar to 4 seconds.
-- Navigation: show every label when bottom-bar labels are enabled, retain only the selected label when disabled, and keep Icons Only strictly icon-only.
-- Navigation: shared appearance-aware navigation surfaces use the NAVIGATION blur category; FloatingIslandGlassPill uses that surface, while HomeScreen's Material 3 NavigationBar retains its theme-derived container and content colors.
-- Navigation: apply the standard bar's rounded top shape to the Material surface itself as well as its appearance layer, preventing rectangular surface bleed at the corners.
-- Menus: route app-bar and Library overflow items through the shared Animetail dropdown-item component.
-- Sorting: standardize local-media sort choices on the shared checked menu-item presentation while retaining all existing sort orders.
-- Standardize app-bar overflow menus and shared dropdown sizing/item presentation to match original Animetail; preserve existing menu actions and custom workflows.
-- Route the Library overflow menu through the shared Animetail-style dropdown component.
-- Restore the original Animetail three-dot overflow menu presentation on Anime and Manga detail screens while preserving all Aniyomi Plus actions.
-
-### Added
-
-- Tracker provider Home: rename the active-title feed to “In progress” and sort it alphabetically instead of presenting the most recently synced title as a continue-watching/reading recommendation.
-
-- Tracker provider Discover: search the active provider's real anime/manga catalogue, inspect available metadata, and add titles through that provider's existing bind API before recording the confirmed link locally.
-- Tracker provider Discover: gate catalogue search and account-add actions by verified adapter capabilities; Trakt remains searchable but cannot expose a fake add-to-library action, and server adapters without catalogue APIs remain explicitly unsupported.
-- Tracker provider Home: add Recently changed (based on local modification time), Top rated (when scores exist), and Recently completed sections from imported provider-account data; remove the oversized AniList hero surface.
-- Tracker provider workspaces: add in-context decrement, increment, and mark-complete actions to linked-title details; use the local entry's unit total when provider metadata omits it.
-
-- Tracker: surface connected, disconnected, empty, cached-offline, and sync-error states in provider workspaces; preserve cached lists when a provider is disconnected.
-
-### Changed
-
-- Build: fix Tracker/History/Library compile errors by restoring missing Compose unit imports, making the history date label composable, using an explicit Hide completed toggle callback, and replacing unavailable MaterialSymbols imports with existing Compose Material icons.
-
-- Downloads Library: add typed title/file/catalog/state models, tested filtering/sorting/playback/storage rules, downloaded-file indexing, video and Matroska metadata extraction, and local Anime/Manga adapters backed by the existing download caches and repositories. Connect the adapters to the Anime/Manga Library screens and expose both from the corresponding Download Queue app bars, including when the queue is empty. Titles assigned to hidden categories are excluded using the fork's existing hidden-category flag; casting and device verification remain pending.
-
-- Reader: add a setting to hide the auto-scroll/retry tools; auto-scroll stops while the control is hidden so it cannot continue without a visible stop action.
-
-- Player/Tracker: update remote tracker progress only once when an episode first crosses the watched threshold; switching to another episode re-arms completion without duplicate requests from later playback ticks.
-
-- SyncYomi: identify each sync request with the stable device ID, device name, Aniyomi Plus app name and app version on both downloads and uploads.
-
-- Sync: trigger app-start sync on the first process start and app-resume sync only on subsequent foreground resumes; do not start an app-start sync when the app stops. Preserve independent Anime seen/open trigger preferences when saving sync settings.
-
-- Tracker: replace the global seven-destination shell with Home, Library, Discover, and Profile; move Services, Sync center, Statistics, and Settings under Profile.
-- Tracker provider workspaces: add the same four primary destinations, provider-scoped Anime/Manga selection, page-aware Search/Sort/overflow actions, provider-specific Library status filters and linked-title detail dialogs. Home surfaces real in-progress/planned entries and local sync activity; Profile contains separate Statistics, Settings, Sync activity and Sync queue subpages.
-- AniList: add provider-specific Home, Library, Discover, and Profile pages; retain real AniList catalogue search/add, list editing, statistics, and airing schedule data. Profile contains separate Statistics and Settings subpages, and the shared toolbar routes Discover search to the real catalogue endpoint.
-
-- UI: formalize original Animetail as the single app-wide design language; Tracker provider workspaces now consume shared Animetail spacing, shape, and semantic surface tokens instead of defining a separate visual system. This is a progressive migration, not a claim that every legacy screen has already been converted.
-- Tracker provider workspaces: replace oversized tinted headers and filter chips with compact provider identity, live connection/sync metadata, and a native horizontally scrollable section tab bar while preserving each provider's existing sections and backend actions.
-- Tracker: replace the filter-chip page switcher with a native scrollable section tab bar and refine the Overview into a compact dashboard for local library totals, connected services, offline-first sync status, conflicts, and import actions.
-
-- Download queue: restore the transfer/active state contract shared by the anime downloader and queue UI, and add the missing per-source concurrency preference consumed by the manga downloader.
-
-### Fixed
 - Tracker screen model now uses the AndroidX ViewModel coroutine scope and current AniList user score-format field; restored missing tracker ID constants and AniList Discover DTO definitions. Added authenticated AniList GraphQL operations for profile stats, user lists, activity, catalogue filters, media details, progress updates, and list-entry deletion.
 
-### Added
-- Added SQL-backed History pagination for Anime and Manga chronological views. The list loads 200 entries per page as the user scrolls; inline search is applied in the database query so matches beyond the first page can be found.
-- Added opt-in 30/60/90-day History auto-cleanup for Anime and Manga. Enabling requires an explicit confirmation; cleanup runs when the corresponding History screen opens and only removes history rows older than the selected retention window.
-- Added a database-backed Recently deleted recovery area for manually removed Anime and Manga History entries. Restoring an entry clears its deleted marker and returns it to the active History list; downloaded media and Library membership are untouched.
-- Added SQL-aggregated weekly/monthly History insights: Anime episode counts with clearly labelled estimated episode runtime, and Manga chapter counts with recorded reading duration. The summary scrolls away with the History list.
-
-### Added
-- Added a persisted Anime/Manga History row-tap preference: open entry details (default) or resume the latest episode/chapter. The explicit Resume action remains available in the row action sheet.
-
-### History
-- Add persisted Day / Week / Month grouping to Anime and Manga History, with period-aware section selection.
-
-### Improved
-
-- Anime and Manga entry details: restore the original Animetail information-header layout, spacing, typography, cover backdrop, metadata density, tag presentation, and unclipped title/metadata while retaining Aniyomi Plus source, notes, tracking, playback, and chapter/episode actions.
-- Anime and Manga detail supporting components: restore original section-header insets, cover corner shape and click treatment, missing-item spacing, and related-title row density. Keep Aniyomi Plus artwork callbacks, source-specific actions, and related-item enhancements.
-- Anime episode and Manga chapter rows: restore original list-row insets, interaction treatment, metadata spacing and typography while retaining Aniyomi Plus watch-progress, download indicators, swipe actions, selection, filler/bookmark and file-size features.
-
-
-### Improved
-- Anime and Manga entry details: restore the original 128 dp adaptive episode grid, source-page description collapse default, and detail content spacing without changing existing list, download, progress, or selection behavior.
-
-- Library: restore the original Animetail Anime/Manga card presentation, including cover proportions, title overlays, badges, grid spacing, and list rows while retaining cover-derived Play/Read action colors.
-- Library: restore the original three-dot overflow dropdown with clearly separated library/category refresh, sync, and random-entry actions.
-- Library: keep the original filter/sort/display/group settings workflow; category tabs retain drag reordering with the original full-width selected indicator.
-- Library: restore the original full-width top app bar layout on Anime and Manga screens instead of the fork's extra header wrapper and unused folding-header logic.
-- Library: standardize the Anime/Manga mode pill with white icons and labels in both states; the active option retains its animated selected surface and stronger typography.
-- Navigation: FloatingIslandNavigationBar uses white icon/label content in both states and a restrained translucent white selected indicator; the Home screen's Material 3 standard bar retains theme-derived content colors.
-
-### Fixed
 - Build: handle the optional shared Haze state safely when attaching the navigator backdrop source, fixing the Kotlin type mismatch.
 
-### Improved
-
-
-### Changed
-
-- History: 3-dot overflow menu replaces clean button (filter / favorite-only / clear-all); total-entry count removed; cards compressed; date strip stays pinned below the filters and updates on scroll.
-- Add `history_favorite_only` and `history_clear_all` for the History overflow menu.
-- Tracker > AniList Stage 3: stats block (mean score, totals, status distribution, score histogram), airing schedule section, last-sync timestamp, inline error retry, not-logged-in CTA.
-- Tracker > AniList: workspace list/edit sheet plus remote AniList search and add-to-list flow with status selection; results identify entries already in the local AniList list.
-- Tracker: replaced the mixed Discover destination with a dedicated seven-section application shell, provider directory, and local-library statistics.
-
-### Other
-- Tracker: added a provider-by-provider rebuild research and architecture baseline covering the seven core destinations, independent provider workspaces, API capability boundaries, offline-first contracts and implementation phases.
-
-### Added
-- Library: play/read card icons now use the loaded thumbnail's vibrant/dominant palette color with a luminance-based black/white glyph; missing or failed covers retain the theme primary-container color.
-
-### Changed
-- Popup migration: dialogs, sheets, and menus moved to in-window overlays so Haze blur applies to them; remaining platform-window popups keep translucent fallback.
-- Appearance: renamed Frost Glass to Blur; enabled category-gated Haze on in-window navigation bars, AppBar/Library/Browse/LocalVideo top bars and strips, shared cards/pills/buttons and player controls; Reader/LocalVideo surfaces use the matching top-bar/control categories, with translucent fallback where native media layers cannot provide a Compose backdrop; added advanced quality, tint opacity and per-category controls. AUTO caps blur intensity at 10 dp below a 192 MB memory class.
-- Appearance: provide a shared Haze state through TachiyomiTheme and install InWindowOverlayRoot at Activity/ComposeView content roots; Local Video uses a transparent Scaffold while MainActivity retains its themed root Scaffold background.
-
-
-### Fixed
 - Local Video: save and restore folder/video sort selections through a Compose Saver, preventing crashes when the screen state is saved.
 
 
@@ -298,35 +667,6 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Entry Details: fixed cover-theme surface/text contrast and title/author wrapping for Anime and Manga; chapter titles now constrain to available row width.
 - History: persist Anime progress/history only after the current playback emits MPV_EVENT_PLAYBACK_RESTART, and record local content/file URIs once per started playback; opening a file or a failed launch no longer counts as played.
 
-### Changed
-- UI: migrated shared AdaptiveSheet, AppAlertDialog, Dialog/BasicAlertDialog wrappers and shared DropdownMenu to in-window overlays; activity roots now place the overlay host after a full-root Haze source. Dialog and menu public call signatures remain compatible for migrated call sites.
-- Entry Details: boxed info, action, description, character, related, episode and chapter sections with `entryDetailsSection()` using the centralized corner token; inactive actions now use neutral on-surface-variant colors.
-- Browse/Sources: neutral flat source rows, neutral group headers, removed card gaps, neutral tab/pill styling.
-- Download queue: compact flat neutral header, removed divider, SegmentedPillSwitcher tabs, standard empty state.
-- Local Video Browser: expanded Sort & View Options dialog with separate folder/video sorting, asc/desc, Album/Tree view mode, List/Grid layout, independent 1–10 grid columns for folders and videos, and per-mode selectable metadata fields; Details dialog shows codec/resolution/size/duration when available.
-- Navigation: standard bottom nav bar restyled to match the Play Video File nav bar with 28.dp curved top corners.
-- History: flat cardless rows, single-line ellipsized titles, always-visible Favorite and Delete actions, and progress bars along thumbnail bottoms (shared by Anime and Manga).
-- Settings → Library: category settings (Default category, global update categories) moved into the Categories screen; entry renamed to "Categories".
-- Library: category tabs can be long-pressed and dragged to reorder; order persists via the same reorder path as Edit Categories; pager stays synced to the viewed category; pinned first category cannot be moved.
-- Categories: added multi-select mode with action bar (rename single, bulk delete with bulk confirm, select all) inside category tabs; Default and uncategorized categories pinned; fixed reorder overscroll bounds.
-- Categories: merged Edit Anime/Manga Categories into one Edit Categories entry with Anime/Manga pill switcher; removed category colors and row indicator; clamped category reorder indices.
-- Settings → Appearance: removed Live Theme Preview; removed Liquid Glass appearance mode; replaced Global material style with Frost Glass toggle; blur slider shown only when Frost Glass is enabled; migrated saved Liquid Glass to Frost Glass.
-- UI: normalized app-wide typography, settings rows, group headers, surfaces, and floating nav bar to a compact flat neutral style (accent reserved for interactive/selected states).
-- More → Settings → Player: main Player settings list now uses the standard shared settings UI (PreferenceScreen, PreferenceGroup headers, standard app bar) matching other settings pages.
-- More: Network Stream entry moved from the More tab into the Play Video File overflow menu (mpvEx-style grouping). Network Stream functionality itself is unchanged.
-- Performance: player caches sized by device memory class, event channel bounded, resume-position persistence throttled and event-driven.
-- Performance: throttled player position UI updates, gated seekbar wave animation on control visibility, debounced LocalVideo ON_RESUME rescan, and moved playlist preference reads off the composition path.
-- Motion: reader app bars and player bottom-right controls now use shared DS.Motion specs.
-- More → Play Video File: selection action bar moved from bottom to top app bar (mpvEx style).
-- More → Play Video File: sort control now opens a dedicated dialog instead of a dropdown menu.
-- More → Play Video File: metadata chips in grid card show only in single-column mode, matching mpvEx behavior.
-- Appearance: Blur mode uses the Haze backdrop when its NAVIGATION/TOP_BAR/CARD/CONTROL category is enabled and a source is available; Standard mode keeps normal theme surfaces, and surfaces without an active Haze effect retain their configured tinted background.
-- More → Play Video File: empty, loading, and permission-required states aligned with mpvEx layout; state actions and behavior preserved.
-- More → Play Video File: video thumbnail container and shape aligned with the shared design system (appearance-aware surface, 12dp radius).
-- More → Play Video File: video grid card container, shape, selection tint, duration/progress overlays, and title/metadata hierarchy aligned with mpvEx grid card; playback and click handlers preserved.
-- More → Play Video File: video list row container, shape, selection tint, thumbnail sizing, overlays, and title/metadata hierarchy aligned with mpvEx list row; playback and click handlers preserved.
-
-### Fixed
 - History: smoother swipe settling when switching between Anime and Manga.
 - Library: fixed top bar layout, padding, and status-bar insets in Ungroup mode.
 - Navigation: floating pill now truly floats above gesture bar (WindowInsets consumption fixed), removed outer black strip, and fixed bottom content padding.
@@ -341,237 +681,42 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Accessibility: shared checkbox and radio settings rows expose proper semantics and state.
 - Player: accessible labels on previous/next episode and play/pause controls.
 
-### Added
-- Browse/Sources: search by name/language, sort menu with persistence, section counts, collapsible sections.
-- Download queue: settings dialog (concurrency, speed limit, Wi-Fi only, auto-delete, retry, notifications, read-ahead), per-item pause/resume, retry execution, notification gating, persistent queue sorting.
-- Download queue: global pause/resume and confirmed clear queue controls.
-- Network Stream: Local Network connections (SMB/FTP/WebDAV) with encrypted credentials, connection manager, remote folder browsing, and direct playback via mpv URL schemes.
-- More → Play Video File: Blacklist selection action — exclude selected videos from the library; manage the blacklist from the More menu.
-- More → Play Video File: Play selection action — play one or more selected local videos as a queue in library order.
-- More → Play Video File: Info selection action — view details for selected local video(s).
-- More → Play Video File: Share selection action — share one or more selected local videos via Android's share sheet.
-- Appearance settings: new Blur intensity slider controlling backdrop blur strength in Frosted Glass mode (0–32 dp, default 16).
-- Player: accessible hold-to-2× control; existing surface gestures unchanged.
-- Player: add an explicit local-file intent and initialize local playback independently of network-stream sessions.
-
-### Known limitations
-- Appearance blur: same-window app overlays (sheets, alert dialogs, dialogs and anchored dropdown menus) sample the activity's Haze source. TooltipBox popups remain separate by design; native reader pages and MPV SurfaceView/video layers are not Compose sources, and third-party/system windows remain outside the app overlay host.
-
-### Removed
-- Remove the unused Diegopyl `torrentserver-aniyomi` dependency; retain the Secozzi TorrServer implementation.
-- Remove the unused Conscrypt Android dependency and its native debug-symbol packaging entry; rely on the platform TLS provider.
-
-### Historical / superseded CI notes
-- Earlier iterations added a manual-only test APK workflow, recursive release APK artifact discovery, and Gradle compiler memory tuning. These changes were superseded when GitHub Actions workflows were removed; none of those CI jobs currently exist.
-
-- T1 (EPUB metadata → Rust) is complete; this repository currently has no GitHub Actions workflows, so formatting and compilation are not automatically gated.
-
-
-### Improved
-- **Local media format detection**: Move deterministic directory, ZIP/CBZ, RAR/CBR, and EPUB classification into the Rust core. Kotlin retains filesystem probing and archive access; legacy 7z/CB7/TAR/CBT archive support remains intact, and unknown extensions gain ZIP/RAR signature detection. Kotlin compile coverage is tracked in [Issue #11](https://github.com/osphvdhwj/Animetail/issues/11).
-- **EPUB metadata extraction**: Move package XML metadata selection and ISO-8601 date normalization into the Rust core. Kotlin retains EPUB package discovery/XML serialization and applies the returned fields; absent optional metadata no longer interrupts import.
-
-### Improved
-- **SAF file browser rows**: Port MPV Extended's compact, wrapping metadata-chip treatment to document-tree list rows and extract a shared file-row component. Valid zero-byte files retain their size label; unavailable sizes remain omitted.
-
-### Improved
-- **Local media sort menu**: Extract the browser sort control and visibly mark the currently active ordering, following MPV Extended's explicit active-choice treatment while retaining Animetail's persisted sort preference.
-
-### Improved
-- **Recently played video cards**: Port MPV Extended's italic, tertiary-colored title treatment to local video list and grid cards, driven by Animetail's existing playback history without introducing a second tracking store.
-
-### Fixed
 - **Local media selection scope**: Make app-bar Select all and Invert actions respect the active folder and search query, matching the selection bar and preserving selections outside the visible scope.
 
-### Improved
-- **Local media browser app bar**: Centralize title resolution for selection, nested folders, playlists, and primary destinations so the header always reflects the active browser context.
-
-### Improved
-- **Local media folder cards**: Add compact duration badges over folder preview thumbnails in grid and list modes, following MPV Extended's folder-card information hierarchy.
-
-### Improved
-- **Local media playback progress**: Move resume progress from card footers onto thumbnail edges, matching MPV Extended's compact preview treatment. Apply the shared selection marker to MediaStore and SAF list thumbnails as well as grid cards.
-
-### Improved
-- **Local media card selection feedback**: Add a subtle primary-color preview scrim and outline when a video or SAF item is selected, with shared sizing and spacing tokens for status markers.
-
-### Improved
-- **Local media grid cards**: Use wrapping metadata chips in video tiles and a shared status-marker component across video and SAF cards; selection consistently takes priority over folder decoration.
-
-### Improved
-- **Local media browser metadata presentation**: Replace dense inline metadata strings with compact, wrapping chips across MediaStore list/grid cards and SAF file cards. Remove a duplicated date-added label from list rows.
-
-### Improved
-- **Video browser metadata**: Port MPV Extended-style optional date-added metadata into Animetail list and grid cards, controlled by a persisted local-media setting. Missing or invalid MediaStore timestamps are omitted.
-
-### Improved
-- **SAF grid density**: Add an in-browser column-count control for grid mode, cycling through one to five columns and persisting the choice through the existing local-media preference. Apply the same density to Files, Home folders, and the video library.
-
-### Fixed
 - **SAF size sorting**: Keep provider-reported zero-byte files in known-size ordering while placing files with unavailable size metadata after known values.
 
-### Fixed
 - **SAF unknown file sizes**: Preserve whether a document provider actually supplied a valid size, so unavailable sizes are not incorrectly reported as zero-byte files in aggregate or per-item details.
 
-### Improved
-- **SAF file details**: Show aggregate file/folder counts, known total size, unavailable size count, combined MIME types, and latest modification time alongside the selected item details.
-
-### Added
-- **SAF file sharing**: Add selected-file sharing through Android Sharesheet, including multi-file streams, provider MIME resolution, and temporary read grants. Folders are excluded from file sharing.
-
-### Improved
-- **SAF folder creation and rename**: Route document-tree mutations through the dedicated operations layer and validate trimmed display names, reserved dot names, path separators, control characters, and content-provider URIs before requesting provider changes.
-
-### Fixed
 - **SAF delete and folder-cycle validation**: Validate the full delete batch before touching storage, reject duplicate or non-content source URIs consistently, and use path-segment-aware fallback checks when a document provider cannot determine folder ancestry.
 
-
-### Fixed
 - **SAF file-operation preflight**: Reject duplicate or invalid source URIs before starting a copy/move batch, centralize request validation, and use path-boundary checks for folder-cycle fallback detection so similarly prefixed sibling folders are not mistaken for descendants.
 
-
-### Improved
-- **MPV Extended-style browser sorting**: Added A–Z/Z–A name ordering and both date directions to the MediaStore library and SAF document listings. Unknown timestamps remain last in reverse date modes, folders stay grouped ahead of files, and the selected order persists through the existing local-media sort preference.
-
-
-### Fixed
 - **Recents ordering**: The Recents destination and its Home shortcut now always sort by last-played time, independent of the library's selected sort mode. Library and playlist sorting continue to honor the user's chosen order.
 
-
-### Improved
-- **MPV Extended-style browser navigation**: Rounded the primary Home/Recents/Playlists/Files navigation surface and added hierarchical system-back handling. Back now clears active selection first, then unwinds folder, playlist, or SAF directory navigation before leaving the browser.
-
-
-### Improved
-- **MPV Extended-style bulk selection**: Added select-all and invert-selection actions to the local media selection toolbar. Both operate on the currently visible folder/search scope while preserving selections outside that scope; select-all is disabled when the visible set is already selected.
-
-### Improved
-- **SAF breadcrumb navigation**: Replaced plain-text path links with compact selected chips and middle-path collapsing, keeping the storage root and current folder reachable on deep paths.
-
-### Improved
-- **Local video list redesign**: Reworked list entries into compact, landscape-thumbnail rows with clearer selection feedback and consolidated duration, size, resolution, folder, and resume metadata.
-
-### Improved
-- **Local video grid redesign**: Replaced oversized poster cards with compact, density-aware tiles; moved duration onto the preview, tightened metadata, and clarified selection feedback.
-
-### Improved
-- **SAF file-type filtering**: Replaced the hidden type dropdown with persistent, horizontally scrollable filter chips; changing a filter still clears stale selections and respects operation locking.
-
-### Improved
-- **Local media folder browsing**: Unified folder grid/list rows and added aggregate video count, total size, and combined duration metadata with overflow-safe totals.
-
-### Improved
-- **Local media frontend polish**: Added a one-tap clear-selection action, actionable search-empty state, filled selected navigation icons, clearer playlist availability, and compact playlist rows with dedicated play and overflow actions.
-
-### Improved
-- **Local media browser frontend foundation**: Replaced the icon-only bulk toolbar with labelled, horizontally scrollable actions; centralized the Home/Recents/Playlists/Files navigation; standardized the library empty state and added a playlist section header. Rename is shown only for a single MediaStore item.
-
-### Fixed
 - **Legacy SAF move recovery safety**: Migrate an old pending move only when its completed-copy journal exactly matches every source; incomplete or malformed records are downgraded to interrupted so originals are never offered for deletion without verified copies.
 
-### Fixed
 - **SAF completion journal integrity**: A source can be marked complete only when its final destination name matches the name already reserved in the operation journal; repeated completion remains idempotent without allowing the recorded name to drift.
 
-### Fixed
 - **SAF batch filename reservations**: Include other sources' journaled reservations when choosing names and reject case-insensitive reservation collisions or attempts to silently change an existing source reservation. Provider-assigned names are checked transactionally before being persisted.
 
-### Fixed
 - **SAF destination replacement state guard**: Permit destination changes only for operations blocked by a storage-permission failure, preventing active or terminal journal entries from being redirected.
 
-### Fixed
 - **SAF operation state transitions**: Validate journal state changes against the operation lifecycle, allowing retries and move approval outcomes while preventing completed or declined operations from regressing to active states.
 
-
-### Fixed
 - **SAF worker input validation**: Preserve source URI entries through WorkManager enqueue and reject null, blank, malformed, non-content, or duplicate sources before creating a journal or touching destination storage.
 
-### Fixed
 - **SAF destination-change recovery**: When a permission-blocked operation is redirected to a different folder, clear destination-specific completion markers and reserved names atomically so every source is copied into the new destination. Regranting access to the same folder retains completed work.
 
-### Fixed
 - **SAF retry journal validation**: Reject retry records with blank/duplicate source rows, mismatched totals, invalid completed counts, or malformed URIs instead of silently filtering corrupt journal entries.
 
-### Fixed
 - **SAF destination filename bounds**: Keep collision-suffixed copy names within the 240-character provider limit, preserve extensions where possible, and avoid truncating UTF-16 surrogate pairs.
 
-### Fixed
 - **SAF clipboard URI validation**: Reject a paste when any saved clipboard URI cannot be parsed instead of silently omitting that source and potentially clearing a partially invalid move clipboard.
 
-### Improved
-- **SAF partial delete recovery**: Keep items that the storage provider failed to delete selected after refresh, making failed deletions easy to identify and retry without reselecting the entire batch.
-
-### Fixed
 - **SAF partial move retry**: Remove successfully moved items from the move clipboard after a partial batch, leaving only failed items queued so retrying does not target items that already moved.
 
-### Improved
-- **SAF folder destination validation**: Use the document provider's child-document relationship check to block copying or moving a folder into its own descendant, retaining a document-ID fallback for providers that do not implement the check.
-- **SAF folder copy/move selection**: Folder entries can now be selected as operation sources alongside files when a separate destination folder is selected; provider support determines whether folder copying is available.
-- **SAF file details**: The details dialog now scrolls for large selections and shows the containing folder, URI, unavailable metadata states, and an explicit notice when a selection exceeds the 20-item display limit.
-- **SAF browser filtered empty states**: Explain whether search, type filtering, or both removed all visible results, and provide a one-tap clear-filters action.
-- **SAF operation state consistency**: Disable folder navigation, type-filter changes, storage-root switching, and refresh while a document-provider mutation is active; keep active rename/create dialogs from being dismissed mid-operation.
-- **SAF single-item operations responsiveness**: Run folder creation and item renaming through the IO dispatcher, prevent overlapping document-provider mutations, and keep playback/navigation blocked only while the operation is active.
-- **SAF file operations responsiveness**: Run document-provider copy and move batches on the IO dispatcher, check cancellation between items, reject self/descendant destinations, and show in-progress feedback without blocking browser navigation.
-- **SAF operation exclusivity**: Prevent overlapping copy/move batches and block file selection or playback while a batch is running, avoiding stale selections and competing document-provider mutations.
-- **SAF bulk deletion responsiveness**: Execute multi-item document-provider deletion on the IO dispatcher, check cancellation between items, and report partial success without blocking the browser.
-
-### Improved
-- **SAF file sorting and metadata**: Keep folders alphabetically grouped before files, place entries with unavailable size/date metadata after known values, and show consistent file type and modified-date details in Grid and List views.
-
-
-### Improved
-- **Local media browser SAF thumbnails**: Respect the existing thumbnail-display preference in SAF Grid/List, propagate coroutine cancellation during thumbnail decoding, and reject recycled bitmap cache entries to prevent stale previews.
-
-
-### Added
-- **Anime4K shader foundation for the MPV player**: Added the Anime4K shader catalog and manager plus bundled Anime4K shader assets, including CNN restoration and common preprocessing/debanding/detail filters. Shader availability depends on renderer/device support.
-- **Live seek-frame previews**: Extract actual frames from the playing video around the seek position, scale and cache preview frames, serialize retriever access, and ignore stale requests; use the source thumbnail as a fallback for unsupported/protected streams.
-- **Tracker synchronization recovery**: Added provider-level recovery for failed syncs, queued-edit visibility, actionable conflict resolution, remote conflict detection, conflict refresh/clearing, and Trakt watchlist import.
-
-### Changed
-- **Download and playback settings surfaces**: Refreshed the Download Queue, Storage, and Play Video pages while keeping them within the app's shared visual language.
-- **Native build setup**: Configure the Rust core for the `aarch64-linux-android` target before the native library build. The JDK 21 APK workflow was part of the historical CI setup and is no longer present.
-
-### Fixed
 - **Tracker sync edge cases**: Preserve sync preferences during library refresh, avoid retry loops for disconnected tracker accounts, and correct conflict collection scope during provider imports.
 
-### Added
-- **mpvEx M3 Expressive Player UI Port**: Completely overhauled the video player HUD to match the Material 3 Expressive design from [mpvEx](https://github.com/marlboro-advance/mpvEx).
-  - `ControlsSurface` circular/pill button system with optional frosted glass background (`LocalHidePlayerButtonsBackground`)
-  - `ControlsGroup` for automatic spacing of related circular controls
-  - `FilledControlsButton` for high-emphasis primary actions
-  - Animated squiggly / standard / thick `MpvExSeekbar` with Canvas-drawn wavy sine-wave, A-B loop gold markers, chapter dots, and detached vertical pill thumb
-  - `SeekbarWithTimers` wiring new seekbar with Monospace `VideoTimer`
-  - `SlideToUnlock` pill (200×64dp) replacing the corner lock button — 85% swipe threshold, haptic on unlock, Lock→LockOpen crossfade
-  - `SpeedControlSlider` expandable speed stops bar (0.5×–4×) with `CompactSpeedIndicator` collapsed pill
-  - `SeekPlayerUpdate` HUD overlay ("MM:SS [+00:10]" in Monospace) shown while seeking
-  - `SpeedPlayerUpdate` HUD animating expanded → compact after 1500 ms
-  - Monospace title pill + `basicMarquee` chapter pill in `CurrentChapter` and `TopLeftPlayerControls`
-  - Circular back button in `TopLeftPlayerControls`
-  - Decoder badge pill + quick-cycle tap in `TopRightPlayerControls`
-  - Autoplay switch + Cast/Audio/Subtitle/Quality/More as individual circular buttons in `TopRightPlayerControls`
-  - 56dp Prev/Next + 64dp Play/Pause circular buttons with `CircularProgressIndicator` loading state in `MiddlePlayerControls`
-  - Scrollable bottom-left row: Lock, ScreenRotation, Speed pill, Repeat, A-B text pill, CurrentChapter
-  - Frame Navigation expandable pill (`−1f | Camera | +1f`) in `BottomRightPlayerControls`
-  - Slim 10dp rounded `BrightnessSlider` / `VolumeSlider` with `ControlsSurface` card wrapper
-  - `SeekbarStyle` preference (`Wavy` / `Standard` / `Thick`) in `PlayerPreferences`
-  - `hidePlayerButtonsBackground` ("Minimal HUD") preference toggle in `MoreSheet`
-  - mpvEx-style Sleep Timer header in `MoreSheet` with Quick Presets (15 m / 30 m / 45 m / 60 m)
-  - Dark `mpvExPlayerScheme` (`surfaceContainer #1E1B24`) applied around the whole player controls tree
-
-### Added (previous session)
-- **Unified Frosted Glass & Spring Design System (`DS`)**: Added core `DS` tokens, specular glass surface modifiers (`glassSurface`, `glassIsland`, `glassBento`, `glassPill`, `playerFrostedGlass`), and shared-`MutableInteractionSource` bouncy press helpers (`bouncyPress`, `bouncyClickable`, `bouncyCombinedClickable`) inside `presentation-core` and re-exported in `:app`.
-- **Frosted Dialogs (`AppAlertDialog`)**: Added a unified frosted dialog wrapper (`DS.radiusBento`, hairline border, high-legibility `0.96f` overlay fill) and migrated Browse, History, Library, Updates, Extensions, and Settings list dialogs.
-- **Native Rust Core Engine (`rust/animetail_core` & `RustCoreEngine`)**: Added Rust-backed title canonicalization, fuzzy relevance ranking, natural sorting, entry filtering, video aspect/gesture/A-B loop math, and storage path sanitization packaged as `libanimetail_rust.so` (`arm64-v8a`) with JVM fallback and `RustCoreEngineTest` unit coverage.
-
-### Changed & Improved
-- **Whole-App UI Consistency Overhaul**:
-  - Updated `AdaptiveSheet` (mobile top-24dp sheet with drag handle and internal navigation-bar padding), `TabbedDialog`, `TabbedScreen`, `AppBar`, `DropdownMenu`, `Chip`, `SectionCard`, `Pill`, `CollapsibleBox`, `ActionButton`, `Button`, `AppFloatingActionButton`, `SpeedDialFab`, and `EntryBottomActionMenu`.
-  - Redesigned the morphing `FloatingIslandNavigationBar`, streamlined `MoreScreen`, cleaned up `AnimeHistoryItem` / `MangaHistoryItem`, and refreshed `LibraryMediaSwitcher`, `LibraryTabs`, `LibraryBadges`, `ItemCover`, and `AnimeCover`.
-  - Overhauled **Discover** (`TrackingTab`, `DailyALDiscoverComponents`), **Video Player HUD** (`PlayerControls`, `TopLeft/TopRight/Middle/BottomLeft/BottomRightPlayerControls`, `SeekBar`, `CurrentChapter`, `ExpandableCard`, `OutlinedNumericChooser`), and **Manga Reader** (`ReaderAppBars`, `BottomReaderBar`, `ChapterNavigator`, `GeneralSettingsPage`, `ColorFilterPage`) with frosted surfaces and spring motion.
-  - Grouped Settings items visually per `PreferenceGroup` while preserving flat `LazyColumn` virtualization and search highlight scrolling; unified Bento Stats margins/cards, `StorageScreenContent`, `OnboardingScreen`, `UniversalTrackerSyncDashboard`, `AnimeInfoHeader`/`MangaInfoHeader`, and `download_item.xml`.
-  - Enabled scrollable Browse tabs (`Sources` / `Extensions`) with full non-truncated labels.
-
-### Fixed
 - Fixed extension crashes when opening extension apps (`AbstractMethodError` / catalogue source compatibility).
 - Fixed `RootInstaller` extension installation via `su -c` and main-thread toast dispatch.
 - Fixed broken `bouncyPress` touch interception and unstable `item.hashCode()` keys in `AnimeExtensionsScreen` & `MangaExtensionsScreen`.
@@ -588,13 +733,6 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Add support for the Year, Month, and Day fields in ComicInfo.xml files for chapter dating ([@MajorTanya](https://github.com/MajorTanya)) ([#3967](https://github.com/mihonapp/mihon/pull/3967))
 - Add refresh buttons to trackers in Settings to update displayed usernames (all trackers) & rating systems (where supported) ([@MajorTanya](https://github.com/MajorTanya)) ([#3828](https://github.com/mihonapp/mihon/pull/3828))
 
-### Improved
-- Show updates and upcoming filter icon as active for categories ([@Secozzi](https://github.com/Secozzi)) ([#3772](https://github.com/mihonapp/mihon/pull/3772))
-- Show scores in MangaUpdates search results (and authors for `id:` prefix searches) ([@MajorTanya](https://github.com/MajorTanya)) ([#3795](https://github.com/mihonapp/mihon/pull/3795))
-- Remove whitespace from MAL and MB `id:` prefix search inputs before searching ([@MajorTanya](https://github.com/MajorTanya)) ([#3793](https://github.com/mihonapp/mihon/pull/3793))
-- Show a helpful error message for expired AniList credentials ([@MajorTanya](https://github.com/MajorTanya)) ([#3888](https://github.com/mihonapp/mihon/pull/3888))
-
-### Fixed
 - Fixed app and extension update check running again on configuration change ([@AntsyLich](https://github.com/AntsyLich)) ([#3708](https://github.com/mihonapp/mihon/pull/3708))
 - Fixed MangaBaka user start/finish dates drifting in negative offset timezones ([@MajorTanya](https://github.com/MajorTanya)) ([#3711](https://github.com/mihonapp/mihon/pull/3711))
 - Fixed MangaBaka scores being wrong when score step size was set to > 1 ([@MajorTanya](https://github.com/MajorTanya)) ([#3740](https://github.com/mihonapp/mihon/pull/3740))
@@ -604,43 +742,20 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fixed entries being incorrectly marked as duplicates when tracked with some trackers ([@Secozzi](https://github.com/Secozzi)) ([#4008](https://github.com/mihonapp/mihon/pull/4008))
 
 ## [v0.20.4] - 2026-08-05
-### Fixed
+
 - Fixed some dates being wrongly shown as "Today" or otherwise closer in time ([@MajorTanya](https://github.com/MajorTanya)) ([#3696](https://github.com/mihonapp/mihon/pull/3696))
 - Swapped keyEvent listeners for left and right keyboard arrow keys as they were swapped in the code causing the opposite of the desired behavior([@alphastark](https://github.com/alphastark)) ([#2219](https://github.com/aniyomiorg/aniyomi/pull/2219))
 - Fix some malformed translated strings that made the player quit when Aniskip was enabled ([@686udjie](https://github.com/686udjie)) ([#2217](https://github.com/aniyomiorg/aniyomi/pull/2217))
 
 ## [v0.20.3] - 2026-08-04
-### Added
-- Add Category filtering for the Updates tab ([@MajorTanya](https://github.com/MajorTanya)) ([#3589](https://github.com/mihonapp/mihon/pull/3589))
-- Add Category filtering for the Upcoming calendar ([@MajorTanya](https://github.com/MajorTanya)) ([#3607](https://github.com/mihonapp/mihon/pull/3607))
 
-### Changed
-- Update default user agent to Chrome 149 ([@AntsyLich](https://github.com/AntsyLich)) ([#3678](https://github.com/mihonapp/mihon/pull/3678))
-
-### Improved
-- Spoof `Sec-CH-UA` client hints in WebView to match the user agent ([@AntsyLich](https://github.com/AntsyLich)) ([#3678](https://github.com/mihonapp/mihon/pull/3678))
-
-### Fixed
 - Fixed extension installation with shizuku installer ([@NGB-Was-Taken](https://github.com/NGB-Was-Taken)) ([#3676](https://github.com/mihonapp/mihon/pull/3676))
 - Fixed `X-Requested-With` spoofing leaking to unrelated callers ([@AntsyLich](https://github.com/AntsyLich)) ([#3678](https://github.com/mihonapp/mihon/pull/3678))
 - Fixed reader loading indefinitely in some scenarios ([@AntsyLich](https://github.com/AntsyLich)) ([#3686](https://github.com/mihonapp/mihon/pull/3686))
 - Fixed MyAnimeList error for list entries with partial start/finish reading dates by setting those dates to either Jan 1st or 1st of the month ([@MajorTanya](https://github.com/MajorTanya)) ([#3573](https://github.com/mihonapp/mihon/pull/3573))
 
 ## [v0.20.2] - 2026-08-01
-### Added
-- Add Tokyo Night Theme ([@xMohnad](https://github.com/xMohnad)) ([#3502](https://github.com/mihonapp/mihon/pull/3502))
 
-### Changed
-- Detect Shizuku with permission check ([@Small-Ku](https://github.com/Small-Ku)) ([#3565](https://github.com/mihonapp/mihon/pull/3565))
-
-### Improved
-- Library search ([@NGB-Was-Taken](https://github.com/NGB-Was-Taken)) ([#3554](https://github.com/mihonapp/mihon/pull/3554))
-  - Support logical operators (`&&`, `||`, `-`), implicit `AND` separators, and nested expressions with `()`
-  - Add comparison operators (`>`, `>=`, `<`, `<=`, `=`) for `id`, `added`, `fetchinterval` / `fi`, `nextupdate` / `nu`, `unread`, `read`, and `total` (Uses `yyyy-MM-dd` dates for `added` and `nextupdate`)
-  - Support field-specific prefixes (`title`, `author`, `artist`, `description` / `desc`, `genre` / `tag`, `source` / `src`, `source_id` / `src_id`, `notes` / `note`, `language` / `lang`) and empty field matching (`""`, `''`)
-- Always use Private installer to update privately installed extensions ([@MajorTanya](https://github.com/MajorTanya)) ([#3614](https://github.com/mihonapp/mihon/pull/3614))
-
-### Fixed
 - Fixed app bars remaining visible after changing pages by tapping in the paged reader after using the chapter navigator slider ([@AntsyLich](https://github.com/AntsyLich)) ([#3567](https://github.com/mihonapp/mihon/pull/3567))
 - Fixed MangaBaka User Agent string ([@MajorTanya](https://github.com/MajorTanya)) ([#3578](https://github.com/mihonapp/mihon/pull/3578))
 - Fixed extension installation with shizuku installer ([@NGB-Was-Taken](https://github.com/NGB-Was-Taken)) ([#3630](https://github.com/mihonapp/mihon/pull/3630))
@@ -663,15 +778,6 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Add setting to control vertical chapter navigator height ([@AntsyLich](https://github.com/AntsyLich)) ([#3528](https://github.com/mihonapp/mihon/pull/3528))
 - Add option to set which readers use vertical chapter navigator ([@AntsyLich](https://github.com/AntsyLich)) ([#3528](https://github.com/mihonapp/mihon/pull/3528))
 
-### Changed
-- Change all reference of extension repo to extension store ([@AntsyLich](https://github.com/AntsyLich)) ([#3349](https://github.com/mihonapp/mihon/pull/3349))
-- Change the term "Obsolete" to "Orphaned" for extensions ([@AntsyLich](https://github.com/AntsyLich)) ([#3383](https://github.com/mihonapp/mihon/pull/3383))
-- Don't use GMS to detect if GMS is available ([@leodyversemilla07](https://github.com/leodyversemilla07)) ([#3525](https://github.com/mihonapp/mihon/pull/3525))
-
-### Improved
-- Show usernames in Tracking settings ([@MajorTanya](https://github.com/MajorTanya)) ([#3533](https://github.com/mihonapp/mihon/pull/3533))
-
-### Fixed
 - Fix Shikimori tracking not working ([@MajorTanya](https://github.com/MajorTanya)) ([#3497](https://github.com/mihonapp/mihon/pull/3497))
 - Fix crash trying to select text in notes screen ([@AntsyLich](https://github.com/AntsyLich)) ([#3516](https://github.com/mihonapp/mihon/pull/3516))
 - Fix crash when putting app in background ([@AntsyLich](https://github.com/AntsyLich)) ([#3523](https://github.com/mihonapp/mihon/pull/3523))
@@ -684,70 +790,21 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix reader navigator slider steps not updating after changing chapter ([@AntsyLich](https://github.com/AntsyLich)) ([#3549](https://github.com/mihonapp/mihon/pull/3549))
 
 ## [v0.20.0] - 2026-06-27
-### Added
-- Add support for `tachiyomix` 1.6 extensions ([@AntsyLich](https://github.com/AntsyLich))
-- Add support for `tachiyomix` extension index format ([@AntsyLich](https://github.com/AntsyLich)) ([#3349](https://github.com/mihonapp/mihon/pull/3349))
-- Add vertical chapter navigator for long strip mode ([@AntsyLich](https://github.com/AntsyLich)) ([#3377](https://github.com/mihonapp/mihon/pull/3377))
-- Add option to open app settings from system settings ([@JFronny](https://github.com/JFronny)) ([#3180](https://github.com/mihonapp/mihon/pull/3180))
 
-### Changed
-- Change the term "extension repo" to "extension store" ([@AntsyLich](https://github.com/AntsyLich)) ([#3349](https://github.com/mihonapp/mihon/pull/3349))
-- Change the term "Obsolete" to "Orphaned" for extensions ([@AntsyLich](https://github.com/AntsyLich)) ([#3383](https://github.com/mihonapp/mihon/pull/3383))
-- Remove text limit of manga notes ([@AntsyLich](https://github.com/AntsyLich)) ([#3410](https://github.com/mihonapp/mihon/pull/3410))
-- Tweak Catppuccin color scheme for clarity ([@xenitane](https://github.com/xenitane)) ([#3436](https://github.com/mihonapp/mihon/pull/3436))
-- Update app shortcuts to use app icon color scheme ([@NGB-Was-Taken](https://github.com/NGB-Was-Taken)) ([#2835](https://github.com/mihonapp/mihon/pull/2835))
-
-### Improved
-- Batch database operations during backup restore for improved performance ([@Lolle2000la](https://github.com/Lolle2000la)) ([#3267](https://github.com/mihonapp/mihon/pull/3267))
-
-### Fixed
 - Add missing `outlineVariant` color to Nord theme ([@CompileConnected](https://github.com/CompileConnected)) ([#3184](https://github.com/mihonapp/mihon/pull/3184))
 - Continue reading button missing when unread filter is off ([@AntsyLich](https://github.com/AntsyLich)) ([#3382](https://github.com/mihonapp/mihon/pull/3382))
-### Improved
-- Allow options in mpv.conf to override options set by `AniyomiMPVView` ([@Secozzi](https://github.com/Secozzi)) ([#151](https://github.com/quickdesh/Animiru/pull/151))
 
-## [v0.19.9.0] - 2026-04-12
-### Added
-- MPV: Implement MpvConfig for file management and custom button setup ([#375](https://github.com/Dark25/animetail2/pull/375))
-- Add dedicated "Support Us" screen ([@AntsyLich](https://github.com/AntsyLich)) ([#3200](https://github.com/mihonapp/mihon/pull/3200))
-- One time popup asking for donation from long time users ([@AntsyLich](https://github.com/AntsyLich)) ([#3203](https://github.com/mihonapp/mihon/pull/3203))
-
-### Changed
-- Don't prompt users to enable Google Play services if disabled or unavailable ([@leodyversemilla07](https://github.com/leodyversemilla07)) ([#3152](https://github.com/mihonapp/mihon/pull/3152))
-- Make "Support Us" more prominent in More screen ([@AntsyLich](https://github.com/AntsyLich)) ([#3196](https://github.com/mihonapp/mihon/pull/3196))
-
-### Improved
-- Show informative error when trying to add unapproved titles to list on MAL ([@MajorTanya](https://github.com/MajorTanya)) ([#3155](https://github.com/mihonapp/mihon/pull/3155))
-- Show AniList publishing type based on country of origin ([@zweimach](https://github.com/zweimach)) ([#3100](https://github.com/mihonapp/mihon/pull/3100))
-
-### Fixed
 - Fix AniList user list item fetch erroring ([@AntsyLich](https://github.com/AntsyLich)) ([#3220](https://github.com/mihonapp/mihon/pull/3220))
 - Fix app trying to split long strip when not needed ([@leodyversemilla07](https://github.com/leodyversemilla07)) ([#3121](https://github.com/mihonapp/mihon/pull/3121))
 - Fix regression with installing/updating extensions ([@AntsyLich](https://github.com/AntsyLich))
 
-### Other
-- Translations update from Hosted Weblate ([#3141](https://github.com/mihonapp/mihon/pull/3141), [#3222](https://github.com/mihonapp/mihon/pull/3222))
-- Update aboutLibraries to v14.0.1
-- Update kotlinx.serialization to v1.11.0
-- Update moko.resources to v0.26.3
-- Update Compose BOM to v2026.04.00
-- Update Firebase BOM to v34.12.0
-
-## [v0.19.7] - 2026-03-23
-Same as v0.19.6
-
-## [v0.19.6] - 2026-03-23
-### Fixed
 - Fix app crashing when trying to add extension repo with existing signature ([@AntsyLich](https://github.com/AntsyLich)) ([`cb0e329`](https://github.com/mihonapp/mihon/commit/cb0e329))
 - Potentially fix 'database is locked' crash ([@AntsyLich](https://github.com/AntsyLich)) ([`f8e82b9`](https://github.com/mihonapp/mihon/commit/f8e82b9))
 - Fix occasional crash when mass installing/uninstalling extension using `PackageManager` ([@AntsyLich](https://github.com/AntsyLich)) ([`42daa3f`](https://github.com/mihonapp/mihon/commit/42daa3f))
 - Fix app crash on startup on some Android TV ([@AntsyLich](https://github.com/AntsyLich)) ([`b40f1d3`](https://github.com/mihonapp/mihon/commit/b40f1d3))
 
 ## [v0.19.5] - 2026-03-20
-### Changed
-- Retry in reader now redownloads image ([@AntsyLich](https://github.com/AntsyLich)) ([#3089](https://github.com/mihonapp/mihon/pull/3089))
 
-### Fixed
 - Fix performance regression introduced in v0.19.4 ([@AntsyLich](https://github.com/AntsyLich)) ([#3082](https://github.com/mihonapp/mihon/pull/3082))
 - Fix duplicate key crash in duplicate detection ([@leodyversemilla07](https://github.com/leodyversemilla07)) ([#3040](https://github.com/mihonapp/mihon/pull/3040))
 - Fix MangaUpdates HTTP 4XX errors ([@leodyversemilla07](https://github.com/leodyversemilla07)) ([#3021](https://github.com/mihonapp/mihon/pull/3021))
@@ -755,32 +812,7 @@ Same as v0.19.6
 - Fix extension actions disappearing after installing and uninstalling in same session ([@leodyversemilla07](https://github.com/leodyversemilla07)) ([#3049](https://github.com/mihonapp/mihon/pull/3049))
 
 ## [v0.19.4] - 2026-02-25
-### Added
-- Added a description for the horizontal seek gesture setting ([@kenkoro](https://github.com/kenkoro)) ([#2224](https://github.com/aniyomiorg/aniyomi/pull/2224))
-- Added settings to hide episode and chapter timestamps when extensions provide bad data
-- Automatically remove downloads on Suwayomi after reading, configurable via extension settings ([@cpiber](https://github.com/cpiber)) ([#2673](https://github.com/mihonapp/mihon/pull/2673))
-- Display author & artist name in MAL search results ([@MajorTanya](https://github.com/MajorTanya)) ([#2833](https://github.com/mihonapp/mihon/pull/2833))
-- Add filter options to Updates tab ([@MajorTanya](https://github.com/MajorTanya)) ([#2851](https://github.com/mihonapp/mihon/pull/2851))
-- Add bookmarked chapters to chapter download options ([@NarwhalHorns](https://github.com/NarwhalHorns)) ([#2891](https://github.com/mihonapp/mihon/pull/2891))
-- Add `src:` prefix to search the library by source ID ([@MajorTanya](https://github.com/MajorTanya)) ([#2927](https://github.com/mihonapp/mihon/pull/2927))
-  - Add `src:local` as a way to search for Local Source entries ([@MajorTanya](https://github.com/MajorTanya)) ([#2928](https://github.com/mihonapp/mihon/pull/2928))
 
-### Changed
-- Update tracker icons ([@AntsyLich](https://github.com/AntsyLich)) ([#2773](https://github.com/mihonapp/mihon/pull/2773))
-- Add a small increment to chapter number before comparison to fix progress sync issues for Suwayomi ([@cpiber](https://github.com/cpiber)) ([#2657](https://github.com/mihonapp/mihon/pull/2675))
-- Add all pages of adjacent chapters in the UI instead of only the first or last three ([@AntsyLich](https://github.com/AntsyLich)) ([#2995](https://github.com/mihonapp/mihon/pull/2995))
-- Going back now first clears search query on browse extension tab ([@cuong-tran](https://github.com/cuong-tran)) ([#2906](https://github.com/mihonapp/mihon/pull/2906))
-- Automatic library updates now run even when connected to a VPN ([@AntsyLich](https://github.com/AntsyLich)) ([#2773](https://github.com/mihonapp/mihon/pull/2773))
-
-### Improved
-- Minimize memory usage by reducing in-memory cover cache size ([@Lolle2000la](https://github.com/Lolle2000la)) ([#2266](https://github.com/mihonapp/mihon/pull/2266))
-- Optimize MAL search queries ([@MajorTanya](https://github.com/MajorTanya)) ([#2832](https://github.com/mihonapp/mihon/pull/2832))
-- Reword download reindexing message to avoid confusion ([@MajorTanya](https://github.com/MajorTanya)) ([#2874](https://github.com/mihonapp/mihon/pull/2874))
-- Rework internals for better performance ([@Lolle2000la](https://github.com/Lolle2000la)) ([#2955](https://github.com/mihonapp/mihon/pull/2955))
-- Optimize tracked library filter ([@NarwhalHorns](https://github.com/NarwhalHorns)) ([#2977](https://github.com/mihonapp/mihon/pull/2977))
-- Make volume gesture the same sensitivity as brightness ([@jmir1](https://github.com/jmir1))
-- Utilize tracker for library duplicate detection ([@NarwhalHorns](https://github.com/NarwhalHorns)) ([#2977](https://github.com/mihonapp/mihon/pull/2978))
-### Fixed
 - Fix reader tap zones triggering after scrolling is stopped by tapping ([@NGB-Was-Taken](https://github.com/NGB-Was-Taken)) ([#2680](https://github.com/mihonapp/mihon/pull/2680))
 - Fix shizuku installer not updating installed extensions ([@NGB-Was-Taken](https://github.com/NGB-Was-Taken)) ([#2697](https://github.com/mihonapp/mihon/pull/2697))
 - Fix mass migration not using the same search queries as individual migration ([@AntsyLich](https://github.com/AntsyLich)) ([#2736](https://github.com/mihonapp/mihon/pull/2736))
@@ -797,19 +829,16 @@ Same as v0.19.6
 
 
 ## [v0.18.1.2] - 2025-10-28
-### Fixed
 
 - Fix Hosters feature detection (again) ([@hollowshiroyuki](https://github.com/hollowshiroyuki)) ([#2216](https://github.com/aniyomiorg/aniyomi/pull/2216))
 
 ## [v0.18.1.3 - 2025-10-26
-### Fixed
 
 - Fix source Seasons/Hosters feature detection ([@hollowshiroyuki](https://github.com/hollowshiroyuki)) ([#2195](https://github.com/aniyomiorg/aniyomi/pull/2195))
 - Fix shared download cache messing up downloaded episodes detection ([@choppeh](https://github.com/choppeh)) ([#2184](https://github.com/aniyomiorg/aniyomi/pull/2184))
 - Fix Shikimori anime tracking ([@danya140](https://github.com/danya140)) ([#2205](https://github.com/aniyomiorg/aniyomi/pull/2205))
 
 ## [v0.18.1.0] - 2025-10-02
-### Fixed
 
 - Fix list view resetting scroll upon exiting child ([@quickdesh](https://github.com/quickdesh)) ([#1982](https://github.com/aniyomiorg/aniyomi/pull/1982))
 - Fix episode number parsing ([@Secozzi](https://github.com/Secozzi)) ([#2096](https://github.com/aniyomiorg/aniyomi/pull/2096))
@@ -817,48 +846,9 @@ Same as v0.19.6
 - Fix stop/continue anime download button ([@Secozzi](https://github.com/Secozzi)) ([#2099](https://github.com/aniyomiorg/aniyomi/pull/2099))
 - Fix creating/restoring backups between mihon and aniyomi ([@Secozzi](https://github.com/Secozzi)) ([#2117](https://github.com/aniyomiorg/aniyomi/pull/2117))
 
-### Added
-
-- Add support for new parameters from ext lib 16 ([@quickdesh](https://github.com/quickdesh)) ([#1982](https://github.com/aniyomiorg/aniyomi/pull/1982))
-- Add player settings to the main settings screen ([@jmir1](https://github.com/jmir1)) ([#2081](https://github.com/aniyomiorg/aniyomi/pull/2081))
-- Add seasons support ([@Secozzi](https://github.com/Secozzi)) ([#2095](https://github.com/aniyomiorg/aniyomi/pull/2095))
-
-## [v0.18.0.1] - 2025-07-06
-### Fixed
-
 - Fix crash on migration ([@Secozzi](https://github.com/Secozzi)) ([#2079](https://github.com/aniyomiorg/aniyomi/pull/2079))
 
 ## [v0.18.0.0] - 2025-07-05
-### Added
-
-- Set mpv's media-title property ([@Secozzi](https://github.com/Secozzi)) ([#1672](https://github.com/aniyomiorg/aniyomi/pull/1672))
-- Add mpvKt to external players ([@Secozzi](https://github.com/Secozzi)) ([#1674](https://github.com/aniyomiorg/aniyomi/pull/1674))
-- Add video filters ([@abdallahmehiz](https://github.com/abdallahmehiz)) ([#1698](https://github.com/aniyomiorg/aniyomi/pull/1698))
-- Show hours and minutes in relative time strings ([@jmir1](https://github.com/jmir1)) ([`1f3be7b`](https://github.com/aniyomiorg/aniyomi/commit/1f3be7b523136039b3b60213f2cee7959a9367d7))
-  - Fix some issues with relative date calculations ([@jmir1](https://github.com/jmir1)) ([`03e1ecd`](https://github.com/aniyomiorg/aniyomi/commit/03e1ecd75edd2ea15dc8732ffeab32c6af26b202))
-- Add better auto sub select ([@Secozzi](https://github.com/Secozzi)) ([#1706](https://github.com/aniyomiorg/aniyomi/pull/1706))
-- Copy the file location when using ext downloader ([@quickdesh](https://github.com/quickdesh)) ([#1758](https://github.com/aniyomiorg/aniyomi/pull/1758))
-- Replace player with mpvKt ([@Secozzi](https://github.com/Secozzi)) ([#1834](https://github.com/aniyomiorg/aniyomi/pull/1834), [#1855](https://github.com/aniyomiorg/aniyomi/pull/1855), [#1859](https://github.com/aniyomiorg/aniyomi/pull/1859), [#1860](https://github.com/aniyomiorg/aniyomi/pull/1860))
-  - Move player preferences to separate section ([@Secozzi](https://github.com/Secozzi)) ([#1819](https://github.com/aniyomiorg/aniyomi/pull/1819))
-- Implement video hosters ([@Secozzi](https://github.com/Secozzi)) ([#1892](https://github.com/aniyomiorg/aniyomi/pull/1892))
-- Add size slider for the "List Display" Mode ([@MavikBow](https://github.com/MavikBow)) ([#1906](https://github.com/aniyomiorg/aniyomi/pull/1906))
-  - Make the default list a set size and make browse list scale ([@MavikBow](https://github.com/MavikBow)) ([#1914](https://github.com/aniyomiorg/aniyomi/pull/1914))
-- Allow negative brightness values (dimming) ([@jmir1](https://github.com/jmir1)) ([#1915](https://github.com/aniyomiorg/aniyomi/pull/1915))
-- Add new lua functions for custom buttons ([@Secozzi](https://github.com/Secozzi)) ([#1980](https://github.com/aniyomiorg/aniyomi/pull/1980))
-- Use timestamps provided by extensions ([@Secozzi](https://github.com/Secozzi)) ([#1983](https://github.com/aniyomiorg/aniyomi/pull/1983))
-- Add titles to player sheets + consistency with More sheet ([@quickdesh](https://github.com/quickdesh)) ([#2015](https://github.com/aniyomiorg/aniyomi/pull/2015))
-- Add script & script-opts editor to player settings ([@Secozzi](https://github.com/Secozzi)) ([#2019](https://github.com/aniyomiorg/aniyomi/pull/2019))
-- feat: Get manga and Anime info from tracker ([#188](https://github.com/aniyomiorg/aniyomi/pull/1674))
-
-### Improved
-
-- Show "Now" instead of "0 minutes ago" ([@Secozzi](https://github.com/Secozzi)) ([#1715](https://github.com/aniyomiorg/aniyomi/pull/1715))
-- Add headers when using 1dm as external player ([@Secozzi](https://github.com/Secozzi)) ([#2032](https://github.com/aniyomiorg/aniyomi/pull/2032))
-- feat: add navbar preferences for updates, history, and label visibility ([#189](https://github.com/aniyomiorg/aniyomi/pull/1674))
-- feat: implement repository hide/show functionality
-- feat: add support for repository icon extensions
-
-### Fixed
 
 - Fix enhanced tracking for jellyfin ([@Secozzi](https://github.com/Secozzi)) ([#1656](https://github.com/aniyomiorg/aniyomi/pull/1656), [#1658](https://github.com/aniyomiorg/aniyomi/pull/1658))
 - Use different status strings for anime trackers ([@jmir1](https://github.com/jmir1)) ([`74b32a3`](https://github.com/aniyomiorg/aniyomi/commit/74b32a3a0b323ed2f6f7929e131dcb4901e7bf9b))
@@ -907,125 +897,21 @@ Same as v0.19.6
 - Invalidate preferred languages in settings ([@Secozzi](https://github.com/Secozzi)) ([#2075](https://github.com/aniyomiorg/aniyomi/pull/2075))
 - Fix crash when using sort by airing time ([@quickdesh](https://github.com/quickdesh)) ([#2076](https://github.com/aniyomiorg/aniyomi/pull/2076))
 
-### Other
-
-- Merge from mihon until 0.16.5 ([@Secozzi](https://github.com/Secozzi)) ([#1663](https://github.com/aniyomiorg/aniyomi/pull/1663))
-  - Merge until latest mihon commits ([@Secozzi](https://github.com/Secozzi)) ([#1693](https://github.com/aniyomiorg/aniyomi/pull/1693))
-  - Merge until latest mihon commits (v0.17.0) ([@Secozzi](https://github.com/Secozzi)) ([#1804](https://github.com/aniyomiorg/aniyomi/pull/1804))
-  - Merge until latest mihon commits (v0.18.0) ([@Secozzi](https://github.com/Secozzi)) ([#1863](https://github.com/aniyomiorg/aniyomi/pull/1863))
-- Remove ACRA crash report analytics ([@jmir1](https://github.com/jmir1)) ([`d3c6a15`](https://github.com/aniyomiorg/aniyomi/commit/d3c6a159d82ca239c10e8f5822c3b2046c5545f2), [`5ae35c8`](https://github.com/aniyomiorg/aniyomi/commit/5ae35c891b90ae927200185641240280effaf667))
-
-## [v0.16.4.3] - 2024-07-01
-### Fixed
-
 - Fix extensions disappearing due to errors with the ClassLoader ([@jmir1](https://github.com/jmir1)) ([`959f84a`](https://github.com/aniyomiorg/aniyomi/commit/959f84ab41859f90c458c076d83d363ae086e47f))
 
 ## [v0.16.4.2] - 2024-07-01
-### Fixed
 
 - Hotfix to eliminate all proguard issues causing errors and crashes ([@jmir1](https://github.com/jmir1)) ([`a8cd723`](https://github.com/aniyomiorg/aniyomi/commit/a8cd7233dfdf26c98ff86b1871a7ac5774379b5e), [`a7644c2`](https://github.com/aniyomiorg/aniyomi/commit/a7644c268153fc0b9f10c27202591f960c6f6384), [`5045fa1`](https://github.com/aniyomiorg/aniyomi/commit/5045fa18ce5a1faa2130f1a33609e43d8453f078))
 
 ## [v0.16.4.1] - 2024-07-01
-### Fixed
 
 - Hotfix release to address errors with extensions ([@jmir1](https://github.com/jmir1)) ([`98d2528`](https://github.com/aniyomiorg/aniyomi/commit/98d252866e17beba7d9a4d094797e23c05ead6c1))
 
 ## [v0.16.4.0] - 2024-07-01
-### Fixed
 
 - Fix pip not broadcasting intent in A14+ ([@quickdesh](https://github.com/quickdesh)) ([#1603](https://github.com/aniyomiorg/aniyomi/pull/1603))
 - Fix advanced player settings crash in android ≤ 10 ([@perokhe](https://github.com/perokhe)) ([#1627](https://github.com/aniyomiorg/aniyomi/pull/1627))
 
-### Improved
-
-- Hide the skip intro button if the skipped amount == 0 ([@abdallahmehiz](https://github.com/abdallahmehiz)) ([#1598](https://github.com/aniyomiorg/aniyomi/pull/1598))
-
-### Other
-
-- Merge from mihon until mihon 0.16.2 ([@Secozzi](https://github.com/Secozzi)) ([#1578](https://github.com/aniyomiorg/aniyomi/pull/1578))
-  - Merge from mihon until 0.16.4 ([@Secozzi](https://github.com/Secozzi)) ([#1601](https://github.com/aniyomiorg/aniyomi/pull/1601))
-## [v0.17.0] - 2024-10-26
-### Added
-- Option to disable reader zoom out ([@Splintorien](https://github.com/Splintorien)) ([#302](https://github.com/mihonapp/mihon/pull/302))
-- Source name and tracker urls to app generated `ComicInfo.xml` file ([@Shamicen](https://github.com/Shamicen)) ([#459](https://github.com/mihonapp/mihon/pull/459))
-- Option to migrate in Duplicate entry dialog ([@sirlag](https://github.com/sirlag)) ([#492](https://github.com/mihonapp/mihon/pull/492))
-- Upcoming screen to visualize expected update dates ([@sirlag](https://github.com/sirlag)) ([#420](https://github.com/mihonapp/mihon/pull/420))
-  - Only show upcoming updates in the future ([@sirlag](https://github.com/sirlag)) ([#606](https://github.com/mihonapp/mihon/pull/606))
-  - Add Quantity Badge to Upcoming Screen ([@Animeboynz](https://github.com/Animeboynz), [@AntsyLich](https://github.com/AntsyLich)) ([#1250](https://github.com/mihonapp/mihon/pull/1250))
-- Crash screen error message to the top of the crash log generated from that screen ([@FooIbar](https://github.com/FooIbar)) ([#742](https://github.com/mihonapp/mihon/pull/742))
-- Support for 7Zip and RAR5 archives ([@FooIbar](https://github.com/FooIbar)) ([#949](https://github.com/mihonapp/mihon/pull/949))
-- Extra configuration options to e-ink page flashes ([@sirlag](https://github.com/sirlag)) ([#625](https://github.com/mihonapp/mihon/pull/625))
-- 8-bit+ AVIF image support ([@WerctFourth](https://github.com/WerctFourth)) ([#971](https://github.com/mihonapp/mihon/pull/971))
-- Smart update dialog message when no predicted released date exists ([@Animeboynz](https://github.com/Animeboynz)) ([#977](https://github.com/mihonapp/mihon/pull/977))
-- Option to copy reader panel to clipboard ([@Animeboynz](https://github.com/Animeboynz)) ([#1003](https://github.com/mihonapp/mihon/pull/1003))
-- Copy Tracker URL option to tracker sheet ([@mm12](https://github.com/mm12)) ([#1101](https://github.com/mihonapp/mihon/pull/1101))
-- A button to exclude all scanlators in exclude scanlators dialog ([@AntsyLich](https://github.com/AntsyLich)) ([`84b2164`](https://github.com/mihonapp/mihon/commit/84b2164787a795f3fd757c325cbfb6ef660ac3a3))
-- Open in browser option to reader menu ([@mm12](https://github.com/mm12)) ([#1110](https://github.com/mihonapp/mihon/pull/1110))
-  - Reorder reader menu overflow items ([@AntsyLich](https://github.com/AntsyLich)) ([`788235f`](https://github.com/mihonapp/mihon/commit/788235feeca241228eac0561339dd07b5ea0b77d))
-- Option to skip downloading duplicate read chapters ([@shabnix](https://github.com/shabnix)) ([#1125](https://github.com/mihonapp/mihon/pull/1125))
-- Add confirmation dialog when adding repo via URI ([@Animeboynz](https://github.com/Animeboynz)) ([#1158](https://github.com/mihonapp/mihon/pull/1158))
-- Add "show entry" action to download notifications ([@mm12](https://github.com/mm12), [@AntsyLich](https://github.com/AntsyLich)) ([#1159](https://github.com/mihonapp/mihon/pull/1159))
-- Option to update trackers when chapter marked as read ([@Animeboynz](https://github.com/Animeboynz), [@AntsyLich](https://github.com/AntsyLich)) ([#1177](https://github.com/mihonapp/mihon/pull/1177), [#1365](https://github.com/mihonapp/mihon/pull/1365), [#1374](https://github.com/mihonapp/mihon/pull/1374))
-- Toast to restart app when User-Agent is changed ([@NGB-Was-Taken](https://github.com/NGB-Was-Taken)) ([#1204](https://github.com/mihonapp/mihon/pull/1204))
-- Added more profile compilation status (p) ([`c8bb78d`](https://github.com/mihonapp/mihon/commit/c8bb78d91afc2824baaca999f0095559c49d1306))
-- Add option to opt out of Analytics and Crashlytics ([@Animeboynz](https://github.com/Animeboynz)) ([#1237](https://github.com/mihonapp/mihon/pull/1237))
-  - Rework Firebase setup ([@AntsyLich](https://github.com/AntsyLich)) ([`15e3f28`](https://github.com/mihonapp/mihon/commit/15e3f28aa36bec3c31f212c572ab57ce960ead182f7ca))
-- Added random library sort ([@jackhamilton](https://github.com/jackhamilton)) ([#1317](https://github.com/mihonapp/mihon/pull/1317))
-  - Make sure random library sort is at the bottom ([@AntsyLich](https://github.com/AntsyLich)) ([`2e2c8d3`](https://github.com/mihonapp/mihon/commit/2e2c8d36c1e23bf274c7c19f1242e14b0c7afbc1))
-- Confirmation dialog when removing privately installed extensions ([@Animeboynz](https://github.com/Animeboynz), [@AntsyLich](https://github.com/AntsyLich)) ([#1320](https://github.com/mihonapp/mihon/pull/1320))
-- Option to backup non-library read entries ([@Animeboynz](https://github.com/Animeboynz), [@jobobby04](https://github.com/jobobby04), [@AntsyLich](https://github.com/AntsyLich)) ([#1324](https://github.com/mihonapp/mihon/pull/1324))
-
-### Changed
-- Read archive files from memory instead of temporarily extracting to internal storage ([@FooIbar](https://github.com/FooIbar)) ([#326](https://github.com/mihonapp/mihon/pull/326))
-  - Fix dual page split ([@FooIbar](https://github.com/FooIbar)) ([#485](https://github.com/mihonapp/mihon/pull/485))
-- Bump default user agent ([@AntsyLich](https://github.com/AntsyLich)) ([`8160b47`](https://github.com/mihonapp/mihon/commit/8160b47ff5fbbd9b32caeb462b5be881fabd3449))
-- Wait for sources to be initialized before performing source related tasks ([@jobobby04](https://github.com/jobobby04)) ([`a08e03f`](https://github.com/mihonapp/mihon/commit/a08e03f5cbf3f4e6be1de35f97ef8ebb26a1210e))
-- Duplicate entry dialog UI ([@sirlag](https://github.com/sirlag)) ([#492](https://github.com/mihonapp/mihon/pull/492))
-- Extension trust system
-  - Store extension repo details from `repo.json` in database ([@sirlag](https://github.com/sirlag)) ([#506](https://github.com/mihonapp/mihon/pull/506))
-    - Fix extension repo migration not triggering ([@AntsyLich](https://github.com/AntsyLich)) ([`9672ea8`](https://github.com/mihonapp/mihon/commit/9672ea8b1b06f464800e310c96e060ead182f7ca))
-    - Refactor the ExtensionRepoService to use DTOs ([@MajorTanya](https://github.com/MajorTanya)) ([#573](https://github.com/mihonapp/mihon/pull/573))
-    - Fix extension repo name is used to construct URL instead of baseUrl ([@MajorTanya](https://github.com/MajorTanya)) ([#572](https://github.com/mihonapp/mihon/pull/572))
-    - Fix crash with `TypeReference` issue when creating extension repo ([@AntsyLich](https://github.com/AntsyLich)) ([#574](https://github.com/mihonapp/mihon/pull/574), [`e020ae5`](https://github.com/mihonapp/mihon/commit/e020ae5ed558e80742ef0ad8bfa0f69af0959d5a))
-      - Fix mishap in [`e020ae5`](https://github.com/mihonapp/mihon/commit/e020ae5ed558e80742ef0ad8bfa0f69af0959d5a) ([@AntsyLich](https://github.com/AntsyLich)) ([`6965e59`](https://github.com/mihonapp/mihon/commit/6965e59a643c67a2bf81b3c69ec70268e5da5797))
-    - Backup and Restore ([@Animeboynz](https://github.com/Animeboynz)) ([#1057](https://github.com/mihonapp/mihon/pull/1057))
-  - Trust extension by repo ([@AntsyLich](https://github.com/AntsyLich)) ([#570](https://github.com/mihonapp/mihon/pull/570))
-- From M2 ripple to M3 ([@FooIbar](https://github.com/FooIbar)) ([#675](https://github.com/mihonapp/mihon/pull/675))
-- Increased continue reading button size ([@AntsyLich](https://github.com/AntsyLich), [@Animeboynz](https://github.com/Animeboynz)) ([`e17f70f`](https://github.com/mihonapp/mihon/commit/e17f70f7226ea031fc1f962c9dfea3e404ba53ad))
-- Global search "Has result" choice is now sticky ([@AntsyLich](https://github.com/AntsyLich)) ([`5a61ca5`](https://github.com/mihonapp/mihon/commit/5a61ca5535fe0d9e8e7bcb9e665ba2f9cb0cf649))
-- Make category backup/restore not dependant on library backup ([@AntsyLich](https://github.com/AntsyLich)) ([`56fb4f6`](https://github.com/mihonapp/mihon/commit/56fb4f62a152e87a71892aa68c78cac51a2c8596))
-- Rename backup restore error log file ([@AntsyLich](https://github.com/AntsyLich)) ([`2858ef8`](https://github.com/mihonapp/mihon/commit/2858ef835fec8d7278b1d0cad1b5664104d1e4b0))
-- Keyboard type in add extension repo dialog ([@xbjfk](https://github.com/xbjfk)) ([#764](https://github.com/mihonapp/mihon/pull/764))
-- Adjust collapse/open animation on manga description ([@AntsyLich](https://github.com/AntsyLich), [@ivaniskandar](https://github.com/ivaniskandar)) ([`1c16fc7`](https://github.com/mihonapp/mihon/commit/1c16fc79c2ac4c4be30308fed84ffb371dab5902))
-- Kitsu domain to `kitsu.app` ([@MajorTanya](https://github.com/MajorTanya)) ([#1106](https://github.com/mihonapp/mihon/pull/1106))
-- Respect privacy settings in extension update notification ([@Animeboynz](https://github.com/Animeboynz)) ([#1156](https://github.com/mihonapp/mihon/pull/1156))
-- Hide keyboard when a Tracker SearchResultItem is clicked ([@Animeboynz](https://github.com/Animeboynz)) ([#1168](https://github.com/mihonapp/mihon/pull/1168))
-- Enable 'Split Tall Images' by default ([@Smol-Ame](https://github.com/Smol-Ame)) ([#1185](https://github.com/mihonapp/mihon/pull/1185))
-- Ignore "intent://" urls on webview ([@bapeey](https://github.com/bapeey)) ([#1193](https://github.com/mihonapp/mihon/pull/1193))
-- Make reader chapter navigator slightly wider on small screens (p) ([#1202](https://github.com/mihonapp/mihon/pull/1202))
-- Re-enable fetching chapters list for entries with licenced status ([@Animeboynz](https://github.com/Animeboynz)) ([#1230](https://github.com/mihonapp/mihon/pull/1230))
-- Change casing for Extention Repos String ([@Animeboynz](https://github.com/Animeboynz)) ([#1248](https://github.com/mihonapp/mihon/pull/1248))
-- Retain remote last chapter read if it's higher than the local one for EnhancedTracker ([@brewkunz](https://github.com/brewkunz)) ([#1301](https://github.com/mihonapp/mihon/pull/1301))
-- Adjust expandable fab animation (p) ([`eb6092b`](https://github.com/mihonapp/mihon/commit/eb6092bd0cfa09694985a8bafdd8bbf2815190a1))
-- "Invalidate downloads index" to "Reindex downloads" ([@AntsyLich](https://github.com/AntsyLich)) ([`d2afbfe`](https://github.com/mihonapp/mihon/commit/d2afbfe4ede283076aae40633c79c3f90b4390e7))
-
-### Improved
-- Reader performance
-  - Avoid unnecessary copying when processing reader image ([@FooIbar](https://github.com/FooIbar)) ([#691](https://github.com/mihonapp/mihon/pull/691))
-  - Significantly improve performance when loading extremely long images in long strip mode ([@FooIbar](https://github.com/FooIbar)) ([#692](https://github.com/mihonapp/mihon/pull/692))
-  - Use `Bitmap.Config.HARDWARE` if possible to improve image loading speed ([@wwww-wwww](https://github.com/wwww-wwww)) ([#687](https://github.com/mihonapp/mihon/pull/687))
-  - Improve preloading in long strip mode ([@FooIbar](https://github.com/FooIbar)) ([#1076](https://github.com/mihonapp/mihon/pull/1076))
-- Performance when looking up specific files ([@raxod502](https://github.com/raxod502)) ([#728](https://github.com/mihonapp/mihon/pull/728))
-- Chapter number parsing ([@Naputt1](https://github.com/Naputt1)) ([`6a80305`](https://github.com/mihonapp/mihon/commit/6a80305d6c572da6c08c0c69f5c25ff26ecf7383))
-- Error message on restoring if backup decoding fails ([@vetleledaal](https://github.com/vetleledaal)) ([#1056](https://github.com/mihonapp/mihon/pull/1056))
-
-### Removed
-- Legacy download folder names no longer supported ([@AntsyLich](https://github.com/AntsyLich)) ([`e55e5f6`](https://github.com/mihonapp/mihon/commit/e55e5f6f64f872475d370d6ce0c186e2601776e4))
-- Remove legacy broken source and history backup ([@AntsyLich](https://github.com/AntsyLich)) ([`518abf0`](https://github.com/mihonapp/mihon/commit/518abf032ccb9bb45d197927be2a5faca4167d29))
-- Remove more unnecessary permissions from Firebase dependency ([@AntsyLich](https://github.com/AntsyLich)) ([`02af9b1`](https://github.com/mihonapp/mihon/commit/02af9b1acf9f590d29560bc3fc90d206e8e6e1af))
-  - Fix mishap in `02af9b1` ([@AntsyLich](https://github.com/AntsyLich)) ([`f22767d`](https://github.com/mihonapp/mihon/commit/f22767d863a0fa001f93f24092cd5ade87350502))
-
-### Fixed
 - Extracting `ComicInfo.xml` from local source archives ([@FooIbar](https://github.com/FooIbar)) ([#325](https://github.com/mihonapp/mihon/pull/325))
 - Chapter download indicator ([@ivaniskandar](https://github.com/ivaniskandar)) ([`d8b9a9f`](https://github.com/mihonapp/mihon/commit/d8b9a9f593911569ff2bceb49b4f020978d0d2e1))
 - Issues with shizuku in a multi user setup ([@Redjard](https://github.com/Redjard)) ([#494](https://github.com/mihonapp/mihon/pull/494))
@@ -1058,7 +944,65 @@ Same as v0.19.6
 - Freezing in some screens due to blocking call ([@cuong-tran](https://github.com/cuong-tran)) ([#1364](https://github.com/mihonapp/mihon/pull/1364))
 - Crash when removing non-existent tracked entry from tracker ([@cuong-tran](https://github.com/cuong-tran)) ([#1380](https://github.com/mihonapp/mihon/pull/1380))
 
+- Wrong dates in Updates and History tab due to time zone issues ([@sirlag](https://github.com/sirlag)) ([#402](https://github.com/mihonapp/mihon/pull/402))
+  - Fix extra date header introduced by parent PR ([@sirlag](https://github.com/sirlag)) ([#415](https://github.com/mihonapp/mihon/pull/415))
+  - Fix build time in about screen displayed in UTC ([@AntsyLich](https://github.com/AntsyLich)) ([`aed53d3`](https://github.com/mihonapp/mihon/commit/aed53d3bdc85ce0e899fbb90b9f9cad0f1b86480))
+- App infinitely retries tracker update instead of failing after 3 tries ([@MajorTanya](https://github.com/MajorTanya)) ([#411](https://github.com/mihonapp/mihon/pull/411))
+- Crash on Pixel devices (was introduced due to compose update) ([@AntsyLich](https://github.com/AntsyLich)) ([`ab06720`](https://github.com/mihonapp/mihon/commit/ab067209661eceefc04c65f6bdbfcaa8a1264651))
+- Crash when opening some heif/heic images ([@az4521](https://github.com/az4521)) ([#466](https://github.com/mihonapp/mihon/pull/466))
+- Crash when putting app in background while track date selection dialog is open ([@ivaniskandar](https://github.com/ivaniskandar)) ([`c348fac`](https://github.com/mihonapp/mihon/commit/c348fac78fac479fb123bd617c01c78b9ca851d5))
+- Dates for saved images not following the specification (fixes date issue mainly on Samsung devices) ([@MajorTanya](https://github.com/MajorTanya)) ([#552](https://github.com/mihonapp/mihon/pull/552))
+- Colors getting distorted when opening CMYK jpeg images ([@wwww-wwww](https://github.com/wwww-wwww)) ([#523](https://github.com/mihonapp/mihon/pull/523))
+
+## [v0.16.4] - 2024-02-27
+
+- Bottom sheet UI issues on non-tablet devices ([@theolm](https://github.com/theolm)) ([#182](https://github.com/mihonapp/mihon/pull/182))
+- Crash when switching screen while a list is scrolling ([@theolm](https://github.com/theolm)) ([#272](https://github.com/mihonapp/mihon/pull/272))
+- Newly installed extensions not being recognized by Mihon ([@AwkwardPeak7](https://github.com/AwkwardPeak7)) ([#275](https://github.com/mihonapp/mihon/pull/275))
+- Failing to refresh MAL token being inferred as token expiration ([@AntsyLich](https://github.com/AntsyLich)) ([`0f4de03`](https://github.com/mihonapp/mihon/commit/0f4de03d7a77b52490dc9a95e96a308b93b26e4f))
+
+- "Flash screen on page change" making the screen full black ([@AntsyLich](https://github.com/AntsyLich)) ([`38d6ab8`](https://github.com/mihonapp/mihon/commit/38d6ab80ce868707829dbc81de4170afe3c2f2a5))
+- Faulty MangaUpdates score in database ([@AntsyLich](https://github.com/AntsyLich)) ([`a024218`](https://github.com/mihonapp/mihon/commit/a024218410953a389b8af4880fa7ae6cc30124a2))
+- Updating extension not reflecting correctly ([@AntsyLich](https://github.com/AntsyLich)) ([`cb06898`](https://github.com/mihonapp/mihon/commit/cb068984303f811692531bf6f14902ae118d8ac7))
+- Inconsistent button height in "Data and storage" for some languages ([@theolm](https://github.com/theolm)) ([#202](https://github.com/mihonapp/mihon/pull/202))
+- Chapter not being marked as read locally when refreshing Enhanced Trackers ([@Secozzi](https://github.com/Secozzi)) ([#219](https://github.com/mihonapp/mihon/pull/219))
+
+- App icon not following the [specification](https://developer.android.com/develop/ui/views/launch/icon_design_adaptive) ([@AntsyLich](https://github.com/AntsyLich)) ([`1849715`](https://github.com/mihonapp/mihon/commit/18497154183356bb0d469b27827f9f7d6b7a3130))
+- MangaUpdates default score being set to -1.0 ([@AntsyLich](https://github.com/AntsyLich)) ([`99fd273`](https://github.com/mihonapp/mihon/commit/99fd2731f5d9d374700e89fa67d4d5bf611bbafa))
+
+## [v0.16.0] - 2024-01-16
+
 ### Other
+- Tracker: added a provider-by-provider rebuild research and architecture baseline covering the seven core destinations, independent provider workspaces, API capability boundaries, offline-first contracts and implementation phases.
+
+- Earlier iterations added a manual-only test APK workflow, recursive release APK artifact discovery, and Gradle compiler memory tuning. These changes were superseded when GitHub Actions workflows were removed; none of those CI jobs currently exist.
+
+- T1 (EPUB metadata → Rust) is complete; this repository currently has no GitHub Actions workflows, so formatting and compilation are not automatically gated.
+
+- Translations update from Hosted Weblate ([#3141](https://github.com/mihonapp/mihon/pull/3141), [#3222](https://github.com/mihonapp/mihon/pull/3222))
+- Update aboutLibraries to v14.0.1
+- Update kotlinx.serialization to v1.11.0
+- Update moko.resources to v0.26.3
+- Update Compose BOM to v2026.04.00
+- Update Firebase BOM to v34.12.0
+
+## [v0.19.7] - 2026-03-23
+Same as v0.19.6
+
+## [v0.19.6] - 2026-03-23
+
+- Merge from mihon until 0.16.5 ([@Secozzi](https://github.com/Secozzi)) ([#1663](https://github.com/aniyomiorg/aniyomi/pull/1663))
+  - Merge until latest mihon commits ([@Secozzi](https://github.com/Secozzi)) ([#1693](https://github.com/aniyomiorg/aniyomi/pull/1693))
+  - Merge until latest mihon commits (v0.17.0) ([@Secozzi](https://github.com/Secozzi)) ([#1804](https://github.com/aniyomiorg/aniyomi/pull/1804))
+  - Merge until latest mihon commits (v0.18.0) ([@Secozzi](https://github.com/Secozzi)) ([#1863](https://github.com/aniyomiorg/aniyomi/pull/1863))
+- Remove ACRA crash report analytics ([@jmir1](https://github.com/jmir1)) ([`d3c6a15`](https://github.com/aniyomiorg/aniyomi/commit/d3c6a159d82ca239c10e8f5822c3b2046c5545f2), [`5ae35c8`](https://github.com/aniyomiorg/aniyomi/commit/5ae35c891b90ae927200185641240280effaf667))
+
+## [v0.16.4.3] - 2024-07-01
+
+- Merge from mihon until mihon 0.16.2 ([@Secozzi](https://github.com/Secozzi)) ([#1578](https://github.com/aniyomiorg/aniyomi/pull/1578))
+  - Merge from mihon until 0.16.4 ([@Secozzi](https://github.com/Secozzi)) ([#1601](https://github.com/aniyomiorg/aniyomi/pull/1601))
+## [v0.17.0] - 2024-10-26
+
 - Code cleanup
   - Minor refactor of theming when expressions ([@MajorTanya](https://github.com/MajorTanya)) ([#396](https://github.com/mihonapp/mihon/pull/396))
   - Inside `WorkerInfoScreen` ([@AntsyLich](https://github.com/AntsyLich)) ([`5aec8f8`](https://github.com/mihonapp/mihon/commit/5aec8f8018236a38106483da08f9cbc28261ac9b))
@@ -1116,101 +1060,17 @@ Same as v0.19.6
 - Pass uncaught exception to default handler in GlobalExceptionHandler (so it's reported to crashlytics) ([@AntsyLich](https://github.com/AntsyLich)) ([`f3a2f56`](https://github.com/mihonapp/mihon/commit/f3a2f566c8a09ab862758ae69b43da2a2cd8f1db))
 
 ## [v0.16.5] - 2024-04-09
-### Added
-- Relative date for up to a week in the future ([@sirlag](https://github.com/sirlag)) ([#415](https://github.com/mihonapp/mihon/pull/415))
-- Advance setting to install custom color profiles ([@wwww-wwww](https://github.com/wwww-wwww)) ([#523](https://github.com/mihonapp/mihon/pull/523))
 
-### Changed
-- Permanently enable 32-bit color mode ([@wwww-wwww](https://github.com/wwww-wwww)) ([#523](https://github.com/mihonapp/mihon/pull/523))
-
-### Fixed
-- Wrong dates in Updates and History tab due to time zone issues ([@sirlag](https://github.com/sirlag)) ([#402](https://github.com/mihonapp/mihon/pull/402))
-  - Fix extra date header introduced by parent PR ([@sirlag](https://github.com/sirlag)) ([#415](https://github.com/mihonapp/mihon/pull/415))
-  - Fix build time in about screen displayed in UTC ([@AntsyLich](https://github.com/AntsyLich)) ([`aed53d3`](https://github.com/mihonapp/mihon/commit/aed53d3bdc85ce0e899fbb90b9f9cad0f1b86480))
-- App infinitely retries tracker update instead of failing after 3 tries ([@MajorTanya](https://github.com/MajorTanya)) ([#411](https://github.com/mihonapp/mihon/pull/411))
-- Crash on Pixel devices (was introduced due to compose update) ([@AntsyLich](https://github.com/AntsyLich)) ([`ab06720`](https://github.com/mihonapp/mihon/commit/ab067209661eceefc04c65f6bdbfcaa8a1264651))
-- Crash when opening some heif/heic images ([@az4521](https://github.com/az4521)) ([#466](https://github.com/mihonapp/mihon/pull/466))
-- Crash when putting app in background while track date selection dialog is open ([@ivaniskandar](https://github.com/ivaniskandar)) ([`c348fac`](https://github.com/mihonapp/mihon/commit/c348fac78fac479fb123bd617c01c78b9ca851d5))
-- Dates for saved images not following the specification (fixes date issue mainly on Samsung devices) ([@MajorTanya](https://github.com/MajorTanya)) ([#552](https://github.com/mihonapp/mihon/pull/552))
-- Colors getting distorted when opening CMYK jpeg images ([@wwww-wwww](https://github.com/wwww-wwww)) ([#523](https://github.com/mihonapp/mihon/pull/523))
-
-## [v0.16.4] - 2024-02-27
-### Changed
-- Don't include custom user agent for MAL (circumvents MAL block) ([@AntsyLich](https://github.com/AntsyLich)) ([`085ad8d`](https://github.com/mihonapp/mihon/commit/085ad8d44637c375a8ed24aba3a6f75f5b0cc9ee))
-
-## [v0.16.3] - 2024-01-30
-### Added
-- Copy extension debug info when clicking logo or name in the extension details screen ([@MajorTanya](https://github.com/MajorTanya)) ([#271](https://github.com/mihonapp/mihon/pull/271))
-
-### Changed
-- Hide display cutoff setting in reader settings sheet if fullscreen is disabled ([@Riztard](https://github.com/Riztard)) ([#241](https://github.com/mihonapp/mihon/pull/241))
-- Library update error filename to `mihon_update_errors.txt` from `tachiyomi_update_errors.txt` ([@mjishnu](https://github.com/mjishnu)) ([#253](https://github.com/mihonapp/mihon/pull/253))
-
-### Fixed
-- Bottom sheet UI issues on non-tablet devices ([@theolm](https://github.com/theolm)) ([#182](https://github.com/mihonapp/mihon/pull/182))
-- Crash when switching screen while a list is scrolling ([@theolm](https://github.com/theolm)) ([#272](https://github.com/mihonapp/mihon/pull/272))
-- Newly installed extensions not being recognized by Mihon ([@AwkwardPeak7](https://github.com/AwkwardPeak7)) ([#275](https://github.com/mihonapp/mihon/pull/275))
-- Failing to refresh MAL token being inferred as token expiration ([@AntsyLich](https://github.com/AntsyLich)) ([`0f4de03`](https://github.com/mihonapp/mihon/commit/0f4de03d7a77b52490dc9a95e96a308b93b26e4f))
-
-### Other
 - Add `detekt` (kotlin code analyzer) to the project ([@theolm](https://github.com/theolm)) ([#216](https://github.com/mihonapp/mihon/pull/216))
 
 ## [v0.16.2] - 2024-01-28
-### Changed
-- Backup now contains scanlator filter of a series ([@jobobby04](https://github.com/jobobby04)) ([#166](https://github.com/mihonapp/mihon/pull/166))
-- App icon scaling ([@AntsyLich](https://github.com/AntsyLich)) ([`26815c7`](https://github.com/mihonapp/mihon/commit/26815c7356111394665467c1e81255ac9ee33c1a))
-- Tracker OAuth client to Mihon's (fixes login issue for Shikimori tracker) ([@AntsyLich](https://github.com/AntsyLich)) ([`e3f33e2`](https://github.com/mihonapp/mihon/commit/e3f33e24f5e928ac8a85d1f500fd42d4715fc6b5))
-- Tracker user agents ([@AntsyLich](https://github.com/AntsyLich), [@kitsumed](https://github.com/kitsumed)) ([`e3f33e2`](https://github.com/mihonapp/mihon/commit/e3f33e24f5e928ac8a85d1f500fd42d4715fc6b5))
-- Crash log filename to `mihon_crash_logs.txt` from `tachiyomi_crash_logs.txt` ([@MajorTanya](https://github.com/MajorTanya)) ([#234](https://github.com/mihonapp/mihon/pull/234))
-- Don't try to refresh MAL token after refresh token expires ([@AntsyLich](https://github.com/AntsyLich)) ([`32188f9`](https://github.com/mihonapp/mihon/commit/32188f9f65009a18250674ef1bd6e57d351c1fba))
 
-### Fixed
-- "Flash screen on page change" making the screen full black ([@AntsyLich](https://github.com/AntsyLich)) ([`38d6ab8`](https://github.com/mihonapp/mihon/commit/38d6ab80ce868707829dbc81de4170afe3c2f2a5))
-- Faulty MangaUpdates score in database ([@AntsyLich](https://github.com/AntsyLich)) ([`a024218`](https://github.com/mihonapp/mihon/commit/a024218410953a389b8af4880fa7ae6cc30124a2))
-- Updating extension not reflecting correctly ([@AntsyLich](https://github.com/AntsyLich)) ([`cb06898`](https://github.com/mihonapp/mihon/commit/cb068984303f811692531bf6f14902ae118d8ac7))
-- Inconsistent button height in "Data and storage" for some languages ([@theolm](https://github.com/theolm)) ([#202](https://github.com/mihonapp/mihon/pull/202))
-- Chapter not being marked as read locally when refreshing Enhanced Trackers ([@Secozzi](https://github.com/Secozzi)) ([#219](https://github.com/mihonapp/mihon/pull/219))
-
-### Other
 - Make `last_modified_at` field in database be `0` on insert ([@kaiserbh](https://github.com/kaiserbh)) ([#113](https://github.com/mihonapp/mihon/pull/113))
 - Remove usage of `.not()` where possible in code ([@AntsyLich](https://github.com/AntsyLich)) ([`3940740`](https://github.com/mihonapp/mihon/commit/39407407f282dbb7fa972b12053c26b3e3bd66d8))
 - Use type-safe project accessors ([@theolm](https://github.com/theolm)) ([#194](https://github.com/mihonapp/mihon/pull/194))
 - Legacy tracker model properties now has the same type as the domain ones ([@AntsyLich](https://github.com/AntsyLich)) ([#245](https://github.com/mihonapp/mihon/pull/245))
 
 ## [v0.16.1] - 2024-01-18
-### Changed
-- Branding to Mihon (for references we missed) ([@AntsyLich](https://github.com/AntsyLich)) ([`6539406`](https://github.com/mihonapp/mihon/commit/653940613d661eb371aab3b3c3a8181e4e308c43))
-- Preview builds are now called Beta builds ([@AntsyLich](https://github.com/AntsyLich)) ([`3c3a1cd`](https://github.com/mihonapp/mihon/commit/3c3a1cd448ab1f653ddd12b2afe0cba38968d1b9))
 
-### Fixed
-- App icon not following the [specification](https://developer.android.com/develop/ui/views/launch/icon_design_adaptive) ([@AntsyLich](https://github.com/AntsyLich)) ([`1849715`](https://github.com/mihonapp/mihon/commit/18497154183356bb0d469b27827f9f7d6b7a3130))
-- MangaUpdates default score being set to -1.0 ([@AntsyLich](https://github.com/AntsyLich)) ([`99fd273`](https://github.com/mihonapp/mihon/commit/99fd2731f5d9d374700e89fa67d4d5bf611bbafa))
-
-## [v0.16.0] - 2024-01-16
-### Changed
-- Branding to Mihon ([@AntsyLich](https://github.com/AntsyLich))
-- Minimum supported Android version to 8 ([@AntsyLich](https://github.com/AntsyLich)) ([`dfb3091`](https://github.com/mihonapp/mihon/commit/dfb3091e380dda3e9bfb64bf5c9a685cf3a03d0e))
-
-[unreleased]: https://github.com/mihonapp/mihon/compare/v0.20.2...main
-[v0.20.2]: https://github.com/mihonapp/mihon/compare/v0.20.1...v0.20.2
-[v0.20.1]: https://github.com/mihonapp/mihon/compare/v0.20.0...v0.20.1
-[v0.20.0]: https://github.com/mihonapp/mihon/compare/v0.19.9...v0.20.0
-[v0.19.9]: https://github.com/mihonapp/mihon/compare/v0.19.8...v0.19.9
-[v0.19.8]: https://github.com/mihonapp/mihon/compare/v0.19.7...v0.19.8
-[v0.19.7]: https://github.com/mihonapp/mihon/compare/v0.19.6...v0.19.7
-[v0.19.6]: https://github.com/mihonapp/mihon/compare/v0.19.5...v0.19.6
-[v0.19.5]: https://github.com/mihonapp/mihon/compare/v0.19.4...v0.19.5
-[v0.19.4]: https://github.com/mihonapp/mihon/compare/v0.19.3...v0.19.4
-[v0.19.3]: https://github.com/mihonapp/mihon/compare/v0.19.2...v0.19.3
-[v0.19.2]: https://github.com/mihonapp/mihon/compare/v0.19.1...v0.19.2
-[v0.19.1]: https://github.com/mihonapp/mihon/compare/v0.19.0...v0.19.1
-[v0.19.0]: https://github.com/mihonapp/mihon/compare/v0.18.0...v0.19.0
-[v0.18.0]: https://github.com/mihonapp/mihon/compare/v0.17.1...v0.18.0
-[v0.17.1]: https://github.com/mihonapp/mihon/compare/v0.17.0...v0.17.1
-[v0.17.0]: https://github.com/mihonapp/mihon/compare/v0.16.5...v0.17.0
-[v0.16.5]: https://github.com/mihonapp/mihon/compare/v0.16.4...v0.16.5
-[v0.16.4]: https://github.com/mihonapp/mihon/compare/v0.16.3...v0.16.4
-[v0.16.3]: https://github.com/mihonapp/mihon/compare/v0.16.2...v0.16.3
-[v0.16.2]: https://github.com/mihonapp/mihon/compare/v0.16.1...v0.16.2
-[v0.16.1]: https://github.com/mihonapp/mihon/compare/v0.16.0...v0.16.1
-[v0.16.0]: https://github.com/mihonapp/mihon/compare/a9c7cbf...v0.16.0
+### Known limitations
+- Appearance blur: same-window app overlays (sheets, alert dialogs, dialogs and anchored dropdown menus) sample the activity's Haze source. TooltipBox popups remain separate by design; native reader pages and MPV SurfaceView/video layers are not Compose sources, and third-party/system windows remain outside the app overlay host.

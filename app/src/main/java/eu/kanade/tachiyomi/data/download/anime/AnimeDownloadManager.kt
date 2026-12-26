@@ -123,6 +123,13 @@ class AnimeDownloadManager(
         downloader.stop()
     }
 
+    fun pauseDownload(download: AnimeDownload) = downloader.pauseDownload(download)
+
+    fun resumeDownload(download: AnimeDownload) {
+        downloader.resumeDownload(download)
+        startDownloads()
+    }
+
     /**
      * Empties the download queue.
      */

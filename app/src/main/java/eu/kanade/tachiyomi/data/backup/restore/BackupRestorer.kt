@@ -28,6 +28,7 @@ import eu.kanade.tachiyomi.data.backup.restore.restorers.PreferenceRestorer
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadCache
 import eu.kanade.tachiyomi.util.system.createFileInCacheDir
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -98,6 +99,8 @@ class BackupRestorer(
             try {
                 mangaDownloadCache.invalidateCache()
                 animeDownloadCache.invalidateCache()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e) { "Failed to invalidate download cache after restore" }
             }
@@ -357,6 +360,8 @@ class BackupRestorer(
 
                 try {
                     extensionStoreRestorer.restoreAnime(it)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     errors.add(Date() to "Error Adding Anime Store: ${it.name} : ${e.message}")
                 }
@@ -376,6 +381,8 @@ class BackupRestorer(
 
                 try {
                     extensionStoreRestorer.restoreManga(it)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     errors.add(Date() to "Error Adding Manga Store: ${it.name} : ${e.message}")
                 }

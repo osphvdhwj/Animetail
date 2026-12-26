@@ -11,8 +11,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
-- Keep Anime/Manga entry and Downloads notification/shortcut payload destinations when their top-level tab is hidden; give the History launcher shortcut a unique ID and route Anime-only search intents to the Anime deep-link activity.
 ### Fixed
+- Keep Anime/Manga entry and Downloads notification/shortcut payload destinations when their top-level tab is hidden; give the History launcher shortcut a unique ID and route Anime-only search intents to the Anime deep-link activity.
 - Grouped notification dismissal now uses exact active notification identities and preserves summaries when a child was already auto-cancelled but other children remain.
 - Airing notifications now remove only legacy untagged alerts from the dedicated Airing channel and old modulo-ID range; new full-ID tagged alerts are preserved.
 - Hidden Browse extension shortcuts now return to the Home tab before opening the standalone Anime or Manga extension list, so Back returns to the selected top-level tab.
@@ -21,7 +21,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Extension repository migration retains URLs whose database upsert fails and rethrows cancellation so interrupted migrations can safely resume.
 - Library sorting: migrate Anime/Manga sort types and direction together in one durable preference write, using the current serializer format and preserving values on repeat execution.
 - Search intents: route generic Android/Google search and shared text through one Anime-capable resolver, preserve explicit Manga type, and handle repeated deep-link intents; keep the Manga extension-search action distinct.
-- Notifications: remove a child notification together with its group summary when it is the last child, preserve summaries while other children remain, and use the Anime summary ID for Anime download actions.
+- Notifications: remove a child notification together with its group summary only when it is the last child, preserve other group members, use the Anime summary ID for Anime download actions, and keep media-specific and backup-share PendingIntents distinct by entry/item or source URI.
 - Notifications: dismiss notification IDs based on extra presence rather than a non-negative sentinel, preserving negative hash-derived IDs.
 - Navigation: open the requested Anime or Manga extensions list from shortcuts and update notifications even when Browse is hidden, without exposing the hidden tab.
 - Localization: deduplicate base string resources and give Cast quality actions and Cast-specific load errors distinct labels.

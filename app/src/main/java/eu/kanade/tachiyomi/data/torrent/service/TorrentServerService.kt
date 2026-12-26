@@ -12,10 +12,15 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.notificationBuilder
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import logcat.LogPriority
 import mihon.app.di.appGraph
 import tachiyomi.core.common.i18n.stringResource
@@ -23,11 +28,12 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import xyz.secozzi.torrserver.TorrServer
-import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.Duration.Companion.seconds
 
 class TorrentServerService : Service() {
-    private val serviceScope = CoroutineScope(EmptyCoroutineContext)
+    // Service work must be canceled when Android destroys this service instance.
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val serverOperationMutex = Mutex()
     private val appGraph by lazy { applicationContext.appGraph }
     private val networkPreferences get() = appGraph.networkPreferences
     private val torrentPreferences get() = appGraph.torrentPreferences
@@ -58,27 +64,29 @@ class TorrentServerService : Service() {
 
     private fun startServer() {
         serviceScope.launch {
-            val preferredPortStr = torrentPreferences.torrServerPort().get()
-            val preferredPort = preferredPortStr.toIntOrNull() ?: 8090
-            if (api.getPort() == 0) {
-                api.setPort(preferredPort)
-            }
-            if (api.echo() == "") {
-                if (networkPreferences.verboseLogging().get()) {
-                    TorrServer.registerLogCallback()
+            serverOperationMutex.withLock {
+                val preferredPortStr = torrentPreferences.torrServerPort().get()
+                val preferredPort = preferredPortStr.toIntOrNull() ?: 8090
+                if (api.getPort() == 0) {
+                    api.setPort(preferredPort)
                 }
+                if (api.echo() == "") {
+                    if (networkPreferences.verboseLogging().get()) {
+                        TorrServer.registerLogCallback()
+                    }
 
-                val proxyMode = torrentPreferences.torrServerProxyMode().get()
-                val port = TorrServer.startServer(
-                    port = preferredPortStr,
-                    path = filesDir.absolutePath,
-                    proxyMode = proxyMode.value,
-                    proxyUrl = if (proxyMode == ProxyMode.None) "" else torrentPreferences.torrServerProxyUrl().get(),
-                )
-                if (port != -1) {
-                    api.setPort(port)
-                    wait(this@TorrentServerService, 20)
-                    torrentServerUtils.setTrackersList()
+                    val proxyMode = torrentPreferences.torrServerProxyMode().get()
+                    val port = TorrServer.startServer(
+                        port = preferredPortStr,
+                        path = filesDir.absolutePath,
+                        proxyMode = proxyMode.value,
+                        proxyUrl = if (proxyMode == ProxyMode.None) "" else torrentPreferences.torrServerProxyUrl().get(),
+                    )
+                    if (port != -1) {
+                        api.setPort(port)
+                        wait(this@TorrentServerService, 20)
+                        torrentServerUtils.setTrackersList()
+                    }
                 }
             }
         }
@@ -86,10 +94,17 @@ class TorrentServerService : Service() {
 
     private fun stopServer() {
         serviceScope.launch {
-            TorrServer.stopServer()
-            applicationContext.cancelNotification(Notifications.ID_TORRENT_SERVER)
+            serverOperationMutex.withLock {
+                TorrServer.stopServer()
+                applicationContext.cancelNotification(Notifications.ID_TORRENT_SERVER)
+            }
             stopSelf()
         }
+    }
+
+    override fun onDestroy() {
+        serviceScope.cancel()
+        super.onDestroy()
     }
 
     private fun notification(context: Context) {

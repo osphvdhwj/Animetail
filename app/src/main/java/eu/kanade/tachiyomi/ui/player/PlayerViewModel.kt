@@ -21,8 +21,6 @@
  */
 package eu.kanade.tachiyomi.ui.player
 
-/** Current A-B repeat points, expressed in playback seconds. */
-data class ABLoopState(val pointA: Float? = null, val pointB: Float? = null)
 
 import android.app.Application
 import android.content.Context
@@ -217,6 +215,9 @@ private const val PRELOAD_NEXT_EPISODE_PROGRESS = 0.75
 private const val STALL_TIMEOUT_SECONDS = 30
 
 @AssistedInject
+/** Current A-B repeat points, expressed in playback seconds. */
+data class ABLoopState(val pointA: Float? = null, val pointB: Float? = null)
+
 class PlayerViewModel(
     @Assisted private val savedState: SavedStateHandle,
     private val context: Context,

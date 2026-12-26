@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Fixed
+- Sync: clear the in-app syncing state even if progress-notification cleanup fails, without masking worker cancellation.
 - Torrent server: cancel an in-flight startup before stopping, stop the native server if startup is canceled after it begins, and release the server/port when the Android service is destroyed.
 - Downloads: clarify that the shared speed-limit setting applies to Manga chapter downloads only; it does not limit Anime MP4/HLS streams.
 - UI overlays: install the in-window overlay host at both Activity and ComposeView content roots so migrated dialogs, sheets, and dropdown menus use the shared Haze-backed overlay instead of silently falling back to platform windows.

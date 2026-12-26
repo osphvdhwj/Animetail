@@ -65,8 +65,13 @@ class SyncDataJob(private val context: Context, workerParams: WorkerParameters) 
             // A failure would cancel the rest of a chain, and the library update shouldn't depend on the sync server.
             if (tags.contains(TAG_CHAINED)) Result.success() else Result.failure()
         } finally {
-            context.cancelNotification(Notifications.ID_RESTORE_PROGRESS)
+            // A notification cleanup failure must not leave the in-app sync banner stuck.
             libraryJobProgress.setSyncing(false)
+            try {
+                context.cancelNotification(Notifications.ID_RESTORE_PROGRESS)
+            } catch (e: Exception) {
+                logcat(LogPriority.WARN, e) { "Failed to cancel sync progress notification" }
+            }
         }
     }
 

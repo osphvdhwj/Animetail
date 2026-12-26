@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Fixed
+- Sync: preserve WorkManager cancellation instead of converting a stopped sync into a failure result; keep syncing-state cleanup in `finally`.
 - Torrent server: serialize start/stop operations and cancel service-owned coroutines when the Android service is destroyed.
 - Manga downloads: automatically restart network-held queues when the required network returns, and apply page-concurrency preference changes to active source workers without waiting for a manual restart.
 - Casting/torrent: document stream ownership at the upload boundary, avoid double-closing ContentResolver streams, and stop before network upload if cancellation occurred while reading the torrent.

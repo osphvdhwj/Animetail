@@ -27,6 +27,7 @@ import mihon.app.di.appGraph
 import mihon.core.metro.metroGraph
 import tachiyomi.core.common.util.system.logcat
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
 
 class SyncDataJob(private val context: Context, workerParams: WorkerParameters) :
     CoroutineWorker(context, workerParams) {
@@ -56,6 +57,8 @@ class SyncDataJob(private val context: Context, workerParams: WorkerParameters) 
         return try {
             syncManager.syncData()
             Result.success()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
             notifier.showSyncError(e.message)

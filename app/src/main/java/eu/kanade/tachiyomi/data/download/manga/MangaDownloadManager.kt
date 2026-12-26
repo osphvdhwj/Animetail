@@ -359,7 +359,7 @@ class MangaDownloadManager(
                 val tempName = newName + MangaDownloader.TMP_DIR_SUFFIX
                 if (!oldFolder.renameTo(tempName)) {
                     logcat(LogPriority.ERROR) { "Failed to rename manga download folder: ${oldFolder.name}" }
-                    return@chapterLock
+                    return@withChapterLocks
                 }
             }
 
@@ -388,7 +388,7 @@ class MangaDownloadManager(
         val oldDownload = oldNames.asSequence()
             .mapNotNull { mangaDir.findFile(it) }
             .firstOrNull()
-            ?: return@withChapterLocks
+            ?: return@chapterLock
 
         var newName = provider.getChapterDirName(newChapter.name, newChapter.scanlator, newChapter.url)
         if (oldDownload.isFile && oldDownload.extension == "cbz") {

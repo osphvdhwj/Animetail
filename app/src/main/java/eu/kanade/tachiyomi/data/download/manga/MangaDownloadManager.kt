@@ -253,12 +253,13 @@ class MangaDownloadManager(
         val filteredChapters = getChaptersToDelete(chapters, manga)
         if (filteredChapters.isEmpty()) return false
         removeFromDownloadQueue(filteredChapters)
-        val mangaDirectoryIsEmpty = downloader.withChapterLocks(filteredChapters.map { it.id }) {
+        val (deletionSucceeded, mangaDirectoryIsEmpty) = downloader.withChapterLocks(filteredChapters.map { it.id }) {
             val (mangaDir, chapterDirs) = provider.findChapterDirs(filteredChapters, manga, source)
-            chapterDirs.forEach { it.delete() }
-            cache.removeChapters(filteredChapters, manga)
-            mangaDir?.listFiles()?.isEmpty() == true
+            val deleted = chapterDirs.all { it.delete() }
+            if (deleted) cache.removeChapters(filteredChapters, manga)
+            deleted to (deleted && mangaDir?.listFiles()?.isEmpty() == true)
         }
+        if (!deletionSucceeded) return false
         if (mangaDirectoryIsEmpty) deleteMangaNow(manga, source, removeQueued = false)
         return true
     }

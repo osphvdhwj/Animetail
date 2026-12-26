@@ -60,7 +60,7 @@ class BackupRetentionPolicyTest {
 
         deleted shouldBe listOf("backup-2026-01")
         backups.last().name in deleted shouldBe false
-        failure shouldBe IOException("storage delete failed")
+        failure?.message shouldBe "storage delete failed"
     }
 
     @Test
@@ -86,7 +86,7 @@ class BackupRetentionPolicyTest {
 
         deleted shouldBe listOf("backup-2026-01")
         backups.last().name in deleted shouldBe false
-        failure shouldBe IOException("timestamp persistence failed")
+        failure?.message shouldBe "timestamp persistence failed"
     }
 
     @Test

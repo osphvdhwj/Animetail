@@ -78,7 +78,11 @@ class TorrentServerService : Service() {
                 if (api.getPort() == 0) {
                     api.setPort(preferredPort)
                 }
-                if (api.echo() != "") return@withLock
+                if (api.echo() != "") {
+                    // The native server may outlive a previous Service instance in the same process.
+                    serverStarted.set(true)
+                    return@withLock
+                }
 
                 try {
                     if (networkPreferences.verboseLogging().get()) {

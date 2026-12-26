@@ -679,6 +679,8 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                 }
                 return file
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {}
         return File("")
     }

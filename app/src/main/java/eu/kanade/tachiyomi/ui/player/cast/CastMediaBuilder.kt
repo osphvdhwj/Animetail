@@ -174,7 +174,9 @@ class CastMediaBuilder(context: Context) {
         LocalHttpServerService.start(context)
         // The service starts its server asynchronously; a device asking for the file before it
         // listens fails the load (status 2100), so the URL is only handed out once it answers.
-        if (!awaitLocalServer()) logcat(LogPriority.WARN) { "Local server for casting isn't listening yet" }
+        if (!awaitLocalServer()) {
+            throw IOException("Local HTTP server did not start in time for casting")
+        }
         val ip = getLocalIpAddress()
         val encodedUri = URLEncoder.encode(contentUri, "UTF-8")
         return "http://$ip:$port${LocalHttpServer.FILE_PATH}?uri=$encodedUri"
@@ -182,20 +184,37 @@ class CastMediaBuilder(context: Context) {
 
     private suspend fun awaitLocalServer(): Boolean {
         val serverPort = port.toIntOrNull() ?: return false
-        repeat(LOCAL_SERVER_ATTEMPTS) {
-            val listening = try {
-                Socket().use { it.connect(InetSocketAddress(LOOPBACK, serverPort), LOCAL_SERVER_POLL_MS.toInt()) }
-                true
-            } catch (_: IOException) {
-                false
-            }
-            if (listening) return true
-            delay(LOCAL_SERVER_POLL_MS)
-        }
-        return false
+        return awaitLocalServer(serverPort)
     }
 
     private fun getLocalIpAddress(): String = CastVideoUrl.localIpAddress(context) ?: LOOPBACK
+}
+
+/**
+ * Waits until the local HTTP server accepts loopback connections.
+ *
+ * Kept independent of Android services so the readiness contract can be tested with a local socket.
+ */
+internal suspend fun awaitLocalServer(
+    serverPort: Int,
+    attempts: Int = LOCAL_SERVER_ATTEMPTS,
+    pollMs: Long = LOCAL_SERVER_POLL_MS,
+): Boolean {
+    if (serverPort !in 1..65535 || attempts <= 0 || pollMs < 0) return false
+
+    repeat(attempts) {
+        val listening = try {
+            Socket().use {
+                it.connect(InetSocketAddress(LOOPBACK, serverPort), pollMs.coerceAtLeast(1L).toInt())
+            }
+            true
+        } catch (_: IOException) {
+            false
+        }
+        if (listening) return true
+        if (pollMs > 0) delay(pollMs)
+    }
+    return false
 }
 
 private const val LOOPBACK = "127.0.0.1"

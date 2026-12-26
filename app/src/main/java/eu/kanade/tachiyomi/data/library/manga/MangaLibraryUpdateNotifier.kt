@@ -238,35 +238,33 @@ class MangaLibraryUpdateNotifier(
             setAutoCancel(true)
         }.build()
 
+        LibraryUpdateNotificationLock.beginPost(Notifications.GROUP_NEW_CHAPTERS) {
+            context.notify(Notifications.ID_NEW_CHAPTERS, summaryNotification)
+        }
+
         scope.launch {
             var childCreationFailure: Exception? = null
-            val childNotifications = if (hideContent) {
-                emptyList()
-            } else {
-                try {
-                    updates.map { (manga, chapters) ->
+            var childNotifications: List<NotificationManagerCompat.NotificationWithIdAndTag> = emptyList()
+            try {
+                if (!hideContent) {
+                    childNotifications = updates.map { (manga, chapters) ->
                         NotificationManagerCompat.NotificationWithIdAndTag(
                             manga.id.hashCode(),
                             createNewChaptersNotification(manga, chapters),
                         )
                     }
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    childCreationFailure = e
-                    emptyList()
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                childCreationFailure = e
+            } finally {
+                LibraryUpdateNotificationLock.finishPost(Notifications.GROUP_NEW_CHAPTERS) {
+                    if (childNotifications.isNotEmpty()) context.notify(childNotifications)
                 }
             }
-
-            LibraryUpdateNotificationLock.withLock {
-                context.notify(Notifications.ID_NEW_CHAPTERS, summaryNotification)
-                if (childNotifications.isNotEmpty()) context.notify(childNotifications)
-            }
             childCreationFailure?.let { throw it }
-        }
-    }
-
-    private suspend fun createNewChaptersNotification(manga: Manga, chapters: Array<Chapter>): Notification {
+        }ChaptersNotification(manga: Manga, chapters: Array<Chapter>): Notification {
         val icon = getMangaIcon(manga)
         return context.notificationBuilder(Notifications.CHANNEL_NEW_CHAPTERS_EPISODES) {
             setContentTitle(manga.title)

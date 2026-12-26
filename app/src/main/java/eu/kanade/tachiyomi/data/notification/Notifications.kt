@@ -216,6 +216,38 @@ internal fun libraryUpdateGroupSummaryId(isAnime: Boolean): Int =
 /** Serializes app-owned library-group posts with action-driven child/summary dismissal. */
 internal object LibraryUpdateNotificationLock {
     private val lock = Any()
+    private val pendingPosts = mutableMapOf<String, Int>()
 
     fun <T> withLock(block: () -> T): T = synchronized(lock, block)
+
+    fun beginPost(groupKey: String, block: () -> Unit) {
+        synchronized(lock) {
+            pendingPosts[groupKey] = (pendingPosts[groupKey] ?: 0) + 1
+            try {
+                block()
+            } catch (error: Throwable) {
+                decrementPendingPost(groupKey)
+                throw error
+            }
+        }
+    }
+
+    fun finishPost(groupKey: String, block: () -> Unit) {
+        synchronized(lock) {
+            try {
+                block()
+            } finally {
+                decrementPendingPost(groupKey)
+            }
+        }
+    }
+
+    fun isPosting(groupKey: String): Boolean = synchronized(lock) {
+        pendingPosts.containsKey(groupKey)
+    }
+
+    private fun decrementPendingPost(groupKey: String) {
+        val remaining = (pendingPosts[groupKey] ?: return) - 1
+        if (remaining == 0) pendingPosts.remove(groupKey) else pendingPosts[groupKey] = remaining
+    }
 }

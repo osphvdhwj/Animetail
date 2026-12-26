@@ -531,7 +531,7 @@ class NotificationReceiver : BroadcastReceiver() {
 
                 target?.let { notificationManager.cancel(it.tag, it.id) }
 
-                if (groupKeyForSummary != null) {
+                if (groupKeyForSummary != null && !LibraryUpdateNotificationLock.isPosting(groupKeyForSummary)) {
                     val currentNotifications = notificationManager.activeNotifications.map { notification ->
                         ActiveNotificationIdentity(
                             tag = notification.tag,

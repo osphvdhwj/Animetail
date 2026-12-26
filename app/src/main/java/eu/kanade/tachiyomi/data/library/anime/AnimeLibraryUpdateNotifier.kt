@@ -256,35 +256,33 @@ class AnimeLibraryUpdateNotifier(
             setAutoCancel(true)
         }.build()
 
+        LibraryUpdateNotificationLock.beginPost(Notifications.GROUP_NEW_EPISODES) {
+            context.notify(Notifications.ID_NEW_EPISODES, summaryNotification)
+        }
+
         scope.launch {
             var childCreationFailure: Exception? = null
-            val childNotifications = if (hideContent) {
-                emptyList()
-            } else {
-                try {
-                    updates.map { (anime, episodes) ->
+            var childNotifications: List<NotificationManagerCompat.NotificationWithIdAndTag> = emptyList()
+            try {
+                if (!hideContent) {
+                    childNotifications = updates.map { (anime, episodes) ->
                         NotificationManagerCompat.NotificationWithIdAndTag(
                             anime.id.hashCode(),
                             createNewEpisodesNotification(anime, episodes),
                         )
                     }
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    childCreationFailure = e
-                    emptyList()
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                childCreationFailure = e
+            } finally {
+                LibraryUpdateNotificationLock.finishPost(Notifications.GROUP_NEW_EPISODES) {
+                    if (childNotifications.isNotEmpty()) context.notify(childNotifications)
                 }
             }
-
-            LibraryUpdateNotificationLock.withLock {
-                context.notify(Notifications.ID_NEW_EPISODES, summaryNotification)
-                if (childNotifications.isNotEmpty()) context.notify(childNotifications)
-            }
             childCreationFailure?.let { throw it }
-        }
-    }
-
-    private suspend fun createNewEpisodesNotification(anime: Anime, episodes: Array<Episode>): Notification {
+        }EpisodesNotification(anime: Anime, episodes: Array<Episode>): Notification {
         val icon = getAnimeIcon(anime)
         return context.notificationBuilder(Notifications.CHANNEL_NEW_CHAPTERS_EPISODES) {
             setContentTitle(anime.title)

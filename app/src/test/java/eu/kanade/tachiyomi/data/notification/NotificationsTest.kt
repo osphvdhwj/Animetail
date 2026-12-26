@@ -185,4 +185,20 @@ class NotificationsTest {
         second.join(2_000)
     }
 
+    @Test
+    fun `pending grouped posts keep the summary protected until child posting completes`() {
+        LibraryUpdateNotificationLock.beginPost("manga-group") {}
+        LibraryUpdateNotificationLock.beginPost("manga-group") {}
+
+        try {
+            assertTrue(LibraryUpdateNotificationLock.isPosting("manga-group"))
+            LibraryUpdateNotificationLock.finishPost("manga-group") {}
+            assertTrue(LibraryUpdateNotificationLock.isPosting("manga-group"))
+            LibraryUpdateNotificationLock.finishPost("manga-group") {}
+            assertFalse(LibraryUpdateNotificationLock.isPosting("manga-group"))
+        } finally {
+            LibraryUpdateNotificationLock.finishPost("manga-group") {}
+        }
+    }
+
 }

@@ -58,7 +58,7 @@ class AnimeDownloadPendingDeleterTest {
         val snapshot = pendingDeleter.getPendingEpisodes().values.single()
 
         deleter.addEpisodes(listOf(episode(2)), anime)
-        deleter.acknowledgeDeleted(anime.id, snapshot.map { it.id }.toSet())
+        pendingDeleter.acknowledgeDeleted(anime.id, snapshot.map { it.id }.toSet())
 
         assertEquals(setOf(2L), deleter.getPendingEpisodes().values.single().map { it.id }.toSet())
     }

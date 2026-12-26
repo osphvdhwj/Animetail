@@ -58,7 +58,7 @@ class MangaDownloadPendingDeleterTest {
         val snapshot = pendingDeleter.getPendingChapters().values.single()
 
         deleter.addChapters(listOf(chapter(2)), manga)
-        deleter.acknowledgeDeleted(manga.id, snapshot.map { it.id }.toSet())
+        pendingDeleter.acknowledgeDeleted(manga.id, snapshot.map { it.id }.toSet())
 
         assertEquals(setOf(2L), deleter.getPendingChapters().values.single().map { it.id }.toSet())
     }

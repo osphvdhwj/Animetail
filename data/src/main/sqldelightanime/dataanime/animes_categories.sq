@@ -28,3 +28,9 @@ SELECT DISTINCT AC.anime_id
 FROM animes_categories AS AC
 JOIN categories AS C ON C._id = AC.category_id
 WHERE C.hidden = 1;
+
+getSecretAnimeIds:
+SELECT DISTINCT AC.anime_id
+FROM animes_categories AS AC
+JOIN categories AS C ON C._id = AC.category_id
+WHERE C.secret = 1;

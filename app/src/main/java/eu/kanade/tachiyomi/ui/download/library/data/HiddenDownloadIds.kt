@@ -18,6 +18,6 @@ internal fun AnimeDatabaseHandler.hiddenAnimeIds(): Flow<Set<Long>> =
         .distinctUntilChanged()
 
 internal fun MangaDatabaseHandler.hiddenMangaIds(): Flow<Set<Long>> =
-    subscribeToList { mangas_categoriesQueries.getHiddenMangaIds() }
+    subscribeToList { manga_categoryQueries.getHiddenMangaIds() }
         .map { it.toSet() }
         .distinctUntilChanged()

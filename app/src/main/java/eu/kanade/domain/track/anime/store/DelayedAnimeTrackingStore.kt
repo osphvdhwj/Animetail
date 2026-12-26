@@ -1,5 +1,6 @@
 package eu.kanade.domain.track.anime.store
 
+import eu.kanade.domain.track.store.parseDelayedTrackingPosition
 import eu.kanade.domain.track.store.parseDelayedTrackingQueueEntries
 import android.content.Context
 import androidx.core.content.edit
@@ -19,7 +20,7 @@ class DelayedAnimeTrackingStore(context: Context) {
     private val preferences = context.getSharedPreferences("tracking_queue", Context.MODE_PRIVATE)
 
     fun addAnime(trackId: Long, lastEpisodeSeen: Double) {
-        val previousLastEpisodeSeen = preferences.getFloat(trackId.toString(), 0f)
+        val previousLastEpisodeSeen = parseDelayedTrackingPosition(preferences.all[trackId.toString()]) ?: 0f
         if (lastEpisodeSeen > previousLastEpisodeSeen) {
             logcat(LogPriority.DEBUG) { "Queuing track item: $trackId, last episode seen: $lastEpisodeSeen" }
             preferences.edit {

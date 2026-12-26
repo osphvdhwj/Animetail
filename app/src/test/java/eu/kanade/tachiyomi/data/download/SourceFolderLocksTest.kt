@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.data.download
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -9,6 +10,7 @@ import kotlinx.coroutines.yield
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.util.concurrent.atomic.AtomicInteger
 
 class SourceFolderLocksTest {
 
@@ -126,6 +128,54 @@ class SourceFolderLocksTest {
         reader.await()
         laterReader.await()
         assertTrue(laterReaderEntered.isCompleted)
+    }
+
+    @Test
+    fun `concurrent readers and queued writers complete without overlapping writes`() = runBlocking {
+        val locks = SourceFolderLocks()
+        val activeReaders = AtomicInteger()
+        val maximumReaders = AtomicInteger()
+        val activeWriters = AtomicInteger()
+        val completedWrites = AtomicInteger()
+
+        val readers = (0 until 30).map {
+            async {
+                repeat(5) {
+                    locks.withReadLock(42L) {
+                        assertTrue(activeWriters.get() == 0)
+                        val current = activeReaders.incrementAndGet()
+                        maximumReaders.updateAndGet { previous -> maxOf(previous, current) }
+                        try {
+                            yield()
+                        } finally {
+                            activeReaders.decrementAndGet()
+                        }
+                    }
+                }
+            }
+        }
+        val writers = (0 until 10).map {
+            async {
+                repeat(3) {
+                    locks.withWriteLock(42L) {
+                        assertTrue(activeReaders.get() == 0)
+                        assertTrue(activeWriters.incrementAndGet() == 1)
+                        try {
+                            yield()
+                            completedWrites.incrementAndGet()
+                        } finally {
+                            activeWriters.decrementAndGet()
+                        }
+                    }
+                }
+            }
+        }
+
+        withTimeout(10_000) { (readers + writers).awaitAll() }
+        assertTrue(maximumReaders.get() > 1)
+        assertTrue(completedWrites.get() == 30)
+        assertTrue(activeReaders.get() == 0)
+        assertTrue(activeWriters.get() == 0)
     }
 
     @Test

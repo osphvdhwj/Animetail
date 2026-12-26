@@ -472,14 +472,8 @@ fun HomeScreen() {
 
         tabNavigator.replaceAll(route)
 
-        if (it is TabEvent.AnimeLibrary && it.animeIdToOpen != null) {
-            navigator.push(AnimeRoute(it.animeIdToOpen))
-        }
-        if (it is TabEvent.MangaLibrary && it.mangaIdToOpen != null) {
-            navigator.push(MangaRoute(it.mangaIdToOpen))
-        }
-        if (it is TabEvent.More && it.toDownloads) {
-            navigator.push(DownloadQueueRoute)
+        tabEventPayloadRoute(it)?.let { payloadRoute ->
+            navigator.push(payloadRoute)
         }
     }
 }
@@ -506,6 +500,13 @@ internal fun resolveTabEventRoute(
     showHomeTab: Boolean,
     visibleTabs: List<TopLevelRoute>,
 ): TopLevelRoute = resolveStartTab(tabEventTargetRoute(event, showHomeTab), visibleTabs)
+
+internal fun tabEventPayloadRoute(event: TabEvent): NavKey? = when (event) {
+    is TabEvent.AnimeLibrary -> event.animeIdToOpen?.let(::AnimeRoute)
+    is TabEvent.MangaLibrary -> event.mangaIdToOpen?.let(::MangaRoute)
+    is TabEvent.More -> if (event.toDownloads) DownloadQueueRoute else null
+    else -> null
+}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

@@ -1,5 +1,8 @@
 package eu.kanade.tachiyomi.ui.home
 
+import mihon.core.navigation.AnimeRoute
+import mihon.core.navigation.DownloadQueueRoute
+import mihon.core.navigation.MangaRoute
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -90,6 +93,28 @@ class NavigationTabVisibilityTest {
             assertEquals(TopLevelRoute.Tracker, reconciled)
             assertEquals(true, reconciled in visibleTabs)
         }
+    }
+
+
+    @Test
+    fun hiddenEntryTabPayloadsKeepTheirDetailDestinations() {
+        val visibleTabs = listOf(TopLevelRoute.More)
+        val animeEvent = TabEvent.AnimeLibrary(animeIdToOpen = 17L)
+        val mangaEvent = TabEvent.MangaLibrary(mangaIdToOpen = 29L)
+
+        assertEquals(TopLevelRoute.More, resolveTabEventRoute(animeEvent, false, visibleTabs))
+        assertEquals(AnimeRoute(17L), tabEventPayloadRoute(animeEvent))
+
+        assertEquals(TopLevelRoute.More, resolveTabEventRoute(mangaEvent, false, visibleTabs))
+        assertEquals(MangaRoute(29L), tabEventPayloadRoute(mangaEvent))
+    }
+
+    @Test
+    fun downloadsPayloadKeepsItsDestinationWhenMoreIsNotVisible() {
+        val event = TabEvent.More(toDownloads = true)
+
+        assertEquals(TopLevelRoute.More, resolveTabEventRoute(event, false, emptyList()))
+        assertEquals(DownloadQueueRoute, tabEventPayloadRoute(event))
     }
 
 }

@@ -159,16 +159,32 @@ class LocalTrackingStore(context: Context) {
                 val normalized = normalizeTitle(remote.title)
                 // A provider's remote ID is its authoritative identity. Never collapse two
                 // different records from the same provider merely because their titles match.
-                val exactProviderMatch = if (remoteProvider == null) {
-                    -1
-                } else {
-                    entries.indexOfFirst { existing ->
+                val localAnimeId = remoteProvider?.localAnimeId?.takeIf { it > 0L }
+                val localMangaId = remoteProvider?.localMangaId?.takeIf { it > 0L }
+                val exactProviderMatch = when {
+                    remoteProvider == null -> -1
+                    remoteProvider.remoteId > 0L -> entries.indexOfFirst { existing ->
                         existing.mediaType == remote.mediaType &&
                             existing.providers.any {
                                 it.trackerId == remoteProvider.trackerId &&
                                     it.remoteId == remoteProvider.remoteId
                             }
                     }
+                    localAnimeId != null -> entries.indexOfFirst { existing ->
+                        existing.mediaType == remote.mediaType &&
+                            existing.providers.any {
+                                it.trackerId == remoteProvider.trackerId &&
+                                    it.localAnimeId == localAnimeId
+                            }
+                    }
+                    localMangaId != null -> entries.indexOfFirst { existing ->
+                        existing.mediaType == remote.mediaType &&
+                            existing.providers.any {
+                                it.trackerId == remoteProvider.trackerId &&
+                                    it.localMangaId == localMangaId
+                            }
+                    }
+                    else -> -1
                 }
                 val titleMatches = if (exactProviderMatch >= 0 || normalized.isEmpty()) {
                     emptyList()
@@ -848,11 +864,15 @@ class LocalTrackingStore(context: Context) {
     }
 
     private fun makeEntryId(mediaType: String, title: String, provider: ProviderTrackingState?): String {
-        if (provider != null && provider.remoteId > 0L) {
-            return makeProviderTrackerEntryId(mediaType, provider.trackerId, provider.remoteId)
+        if (provider != null) {
+            val localId = provider.localAnimeId?.takeIf { it > 0L }
+                ?: provider.localMangaId?.takeIf { it > 0L }
+            if (provider.remoteId > 0L || localId != null) {
+                return makeProviderTrackerEntryId(mediaType, provider.trackerId, provider.remoteId, localId)
+            }
         }
         val identity = if (provider != null) {
-            "provider:${provider.trackerId}:missing-id:${java.util.UUID.randomUUID()}"
+            "provider:${provider.trackerId}:unresolved-id:${java.util.UUID.randomUUID()}"
         } else {
             normalizeTitle(title).ifEmpty { "local:${java.util.UUID.randomUUID()}" }
         }
@@ -889,8 +909,17 @@ internal fun decodeTrackerSnapshot(
 }
 
 /** Stable identity for a provider-owned record, independent of display-title collisions. */
-internal fun makeProviderTrackerEntryId(mediaType: String, trackerId: Long, remoteId: Long): String {
-    val identity = "provider:${trackerId}:${remoteId}"
+internal fun makeProviderTrackerEntryId(
+    mediaType: String,
+    trackerId: Long,
+    remoteId: Long,
+    localId: Long? = null,
+): String {
+    val identity = when {
+        remoteId > 0L -> "provider:${trackerId}:remote:${remoteId}"
+        localId != null && localId > 0L -> "provider:${trackerId}:local:${localId}"
+        else -> "provider:${trackerId}:unresolved:${java.util.UUID.randomUUID()}"
+    }
     val digest = MessageDigest.getInstance("SHA-256")
         .digest(identity.encodeToByteArray())
         .take(12)

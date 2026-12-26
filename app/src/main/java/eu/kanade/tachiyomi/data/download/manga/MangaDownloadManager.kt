@@ -329,25 +329,31 @@ class MangaDownloadManager(
     }
 
     suspend fun renameSource(oldSource: MangaSource, newSource: MangaSource) {
+        var refreshCache = false
         downloader.withSourceFolderLock(oldSource.id) {
-        val oldFolder = provider.findSourceDir(oldSource) ?: return@withSourceFolderLock
-        val newName = provider.getSourceDirName(newSource)
+            val oldFolder = provider.findSourceDir(oldSource) ?: return@withSourceFolderLock
+            val newName = provider.getSourceDirName(newSource)
 
-        if (oldFolder.name == newName) return@withSourceFolderLock
+            if (oldFolder.name == newName) return@withSourceFolderLock
 
-        val capitalizationChanged = oldFolder.name.equals(newName, ignoreCase = true)
-        if (capitalizationChanged) {
-            val tempName = newName + MangaDownloader.TMP_DIR_SUFFIX
-            if (!oldFolder.renameTo(tempName)) {
+            val capitalizationChanged = oldFolder.name.equals(newName, ignoreCase = true)
+            if (capitalizationChanged) {
+                val tempName = newName + MangaDownloader.TMP_DIR_SUFFIX
+                if (!oldFolder.renameTo(tempName)) {
+                    logcat(LogPriority.ERROR) { "Failed to rename source download folder: ${oldFolder.name}" }
+                    return@withSourceFolderLock
+                }
+                refreshCache = true
+            }
+
+            if (!oldFolder.renameTo(newName)) {
                 logcat(LogPriority.ERROR) { "Failed to rename source download folder: ${oldFolder.name}" }
-                return@withSourceFolderLock
+            } else {
+                refreshCache = true
             }
         }
-
-        if (!oldFolder.renameTo(newName)) {
-            logcat(LogPriority.ERROR) { "Failed to rename source download folder: ${oldFolder.name}" }
-        }
-        }
+        // The cache stores UniFile handles for the old source path; rebuild it after any move.
+        if (refreshCache) cache.invalidateCache()
     }
 
     suspend fun renameManga(manga: Manga, newTitle: String) {

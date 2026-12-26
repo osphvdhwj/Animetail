@@ -101,7 +101,7 @@ JOIN chapter ON manga.id = chapter.manga_id
 JOIN history ON chapter.id = history.chapter_id
 JOIN historyStatsView ON manga.id = historyStatsView.manga_id
 WHERE history.deleted_at > 0
-ORDER BY history.deleted_at DESC
+ORDER BY history.deleted_at DESC, history.id DESC
 LIMIT 100;
 
 historyPaged:

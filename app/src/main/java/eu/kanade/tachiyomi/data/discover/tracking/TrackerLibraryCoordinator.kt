@@ -1079,7 +1079,7 @@ class TrackerLibraryCoordinator(
                 }
                 store.markSynced(change, providerStatus)
                 synced++
-            } catch (error: Throwable) {
+            } catch (error: Exception) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 val permanent = error is UnsupportedOperationException || error is IllegalArgumentException
                 store.markFailed(change, error.message ?: error.javaClass.simpleName, permanent = permanent)

@@ -92,8 +92,8 @@ import eu.kanade.tachiyomi.ui.player.settings.SubtitlePreferences
 import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils
 import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils.Companion.getStringRes
 import eu.kanade.tachiyomi.ui.player.utils.DownloadSegmentStamps
-import eu.kanade.tachiyomi.ui.player.utils.LanguageTags
 import eu.kanade.tachiyomi.ui.player.utils.isCurrentPlaybackEvent
+import eu.kanade.tachiyomi.ui.player.utils.LanguageTags
 import eu.kanade.tachiyomi.ui.player.utils.VerticalVideoMemory
 import eu.kanade.tachiyomi.ui.player.utils.isNearSquare
 import eu.kanade.tachiyomi.ui.player.utils.isVerticalVideo
@@ -1522,10 +1522,13 @@ class PlayerActivity : BaseActivity() {
         var index = 0
 
         // Wait for torrent server to be ready
-        if (!TorrentServerService.wait(this@PlayerActivity, 20) || playbackId != viewModel.playbackId) {
-            withUIContext<Unit> { toast(MR.strings.unknown_error) }
+        if (!TorrentServerService.wait(this@PlayerActivity, 20)) {
+            if (playbackId == viewModel.playbackId) {
+                withUIContext<Unit> { toast(MR.strings.unknown_error) }
+            }
             return
         }
+        if (playbackId != viewModel.playbackId) return
 
         if (torrentServerApi.getPort() == 0) {
             val preferredPort = torrentPreferences.torrServerPort().get().toIntOrNull() ?: 8090
@@ -1679,6 +1682,7 @@ class PlayerActivity : BaseActivity() {
         if (!isCurrentPlaybackEvent(playbackId, viewModel.playbackId)) return
         // A downloaded file has none of the source's timestamps; use the ones saved at download
         setupDownloadSegments(EpisodeSegment.Source.Source)
+        if (!isCurrentPlaybackEvent(playbackId, viewModel.playbackId)) return
         setupTracks()
 
         // aniSkip stuff

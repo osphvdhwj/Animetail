@@ -176,6 +176,8 @@ class SyncYomiSyncService(
             }
             pushSyncData(resolved, eTag)
             resolved.backup
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "SyncYomi sync failed" }
             notifier.showSyncError(e.message ?: "Sync failed")

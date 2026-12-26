@@ -242,11 +242,11 @@ class BackupRestorer(
         val parentEntries = backupAnimes.filter { it.parentId == null }
         val parentIds = parentEntries.mapNotNull { it.id }.toSet()
         val orphanedSeasons = backupAnimes
-            .filter { it.parentId != null && it.parentId !in parentIds }
+            .filter { it.parentId?.let { parentId -> parentId !in parentIds } == true }
             .map { it.copy(parentId = null) }
         val roots = parentEntries + orphanedSeasons
         val seasonsByParent = backupAnimes
-            .filter { it.parentId in parentIds }
+            .filter { it.parentId?.let { parentId -> parentId in parentIds } == true }
             .groupBy { it.parentId!! }
 
         roots.chunked(100).forEach { chunk ->

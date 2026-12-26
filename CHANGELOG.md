@@ -1,5 +1,6 @@
 ## Unreleased
 ### Fixed
+- Backup restore: rethrow cancellation from individual Anime/Manga entry restores instead of recording it as a recoverable item failure or retrying a canceled batch.
 - Tracking: propagate tracker API cancellation from Anime/Manga progress updates instead of swallowing it as an ordinary failed update or queuing a retry.
 - Player: serialize audio-language preference writes and ignore stale asynchronous results, preventing a delayed selection from a previous anime or superseded track from overwriting the active audio target.
 - Downloads: cache initialization and persistence now propagate coroutine cancellation without deleting a valid persisted index as if it were corrupt or swallowing a cancelled cache-write job.

@@ -265,6 +265,8 @@ class BackupRestorer(
                         isSync = isSync,
                         restoreCategoryAssignments = categoriesRestoreJob != null,
                     )
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     ensureActive()
                     val sourceName = animeSourceMapping[anime.source] ?: anime.source.toString()
@@ -293,6 +295,8 @@ class BackupRestorer(
                         restoreCategoryAssignments = categoriesRestoreJob != null,
                     )
                     restoreProgress.addAndGet(chunk.size)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     ensureActive()
                     logcat(LogPriority.WARN, e) { "Batch restore failed, retrying entry by entry" }
@@ -304,6 +308,8 @@ class BackupRestorer(
                                 backupMangaCategories,
                                 restoreCategoryAssignments = categoriesRestoreJob != null,
                             )
+                        } catch (entryError: CancellationException) {
+                            throw entryError
                         } catch (entryError: Exception) {
                             ensureActive()
                             val sourceName = mangaSourceMapping[manga.source] ?: manga.source.toString()

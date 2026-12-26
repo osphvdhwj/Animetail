@@ -133,6 +133,7 @@ AND (
     lower(animehistoryView.title) LIKE ('%' || :query || '%')
     OR lower(episodes.name) LIKE ('%' || :query || '%')
     OR CAST(animehistoryView.episodeNumber AS TEXT) LIKE ('%' || :query || '%')
+    OR CAST(animehistoryView.source AS TEXT) LIKE ('%' || :query || '%')
 )
 ORDER BY
     CASE WHEN :sortMode = 1 THEN animehistoryView.seenAt END ASC,

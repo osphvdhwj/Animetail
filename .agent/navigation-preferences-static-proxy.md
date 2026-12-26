@@ -1,6 +1,6 @@
 # Navigation preference migration/default static proxy
 
-Result: **15/15 source assertions passed** on `master` after the migration correction.
+Result: **20/20 source assertions passed** on `master` after the migration correction and test-source review.
 
 Inspected:
 - `app/src/main/java/mihon/core/migration/migrations/NavigationOptionsMigration.kt`
@@ -12,6 +12,8 @@ Inspected:
 - `app/src/main/java/eu/kanade/domain/ui/model/{StartScreen,NavStyle,NavBarStyle,NavPillDensity}.kt`
 - `core/common/src/main/java/tachiyomi/core/common/preference/{PreferenceStore,AndroidPreference}.kt`
 - `app/src/test/java/eu/kanade/tachiyomi/ui/home/NavigationTabVisibilityTest.kt`
+
+Additional assertions verified the test fake's generic enum serializer/deserializer/default handling, dynamic-color test isolation, preservation of malformed stored values, and the existing migration test's current-preference precedence cases.
 
 Assertions cover:
 1. Legacy values are read only when their keys are explicitly set and are captured before old-key removal.

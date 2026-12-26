@@ -5,6 +5,7 @@
             android:name="eu.kanade.tachiyomi.ui.more.FakeSafDocumentsProvider"
             android:authorities="eu.kanade.tachiyomi.test.documents"
             android:exported="true"
-            android:grantUriPermissions="true" />
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS" />
     </application>
 </manifest>

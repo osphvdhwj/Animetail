@@ -66,6 +66,7 @@ class Anilist(
         private const val SEARCH_ID_PREFIX = "id:"
     }
 
+    private val trackPreferences = dependencies.trackPreferences
     private val interceptor by lazy { AnilistInterceptor(this, getPassword()) }
 
     // Public so the Discover feed can reach the rich-content queries
@@ -167,7 +168,7 @@ class Anilist(
     override fun displayScore(track: DomainMangaTrack): String {
         val score = track.score
         return RustCoreEngine.anilistDisplayScore(score, scorePreference.get())
-            ?: track.toApiScore(appGraph.trackPreferences)
+            ?: track.toApiScore(trackPreferences)
     }
 
     override fun displayScore(track: DomainAnimeTrack): String {
@@ -398,11 +399,11 @@ class Anilist(
     }
 
     suspend fun getTrendingAnime(page: Int): List<eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch> {
-        return api.getTrendingAnime(page).map { it.toALAnime().toTrack() }
+        return api.getPopularAnime()
     }
 
     suspend fun getTrendingManga(page: Int): List<eu.kanade.tachiyomi.data.track.model.MangaTrackSearch> {
-        return api.getTrendingManga(page).map { it.toALManga().toTrack() }
+        return api.getPopularManga()
     }
 
     suspend fun getAiringSchedule(start: Long, end: Long, page: Int = 1): List<eu.kanade.tachiyomi.data.track.model.AiringEpisode> {

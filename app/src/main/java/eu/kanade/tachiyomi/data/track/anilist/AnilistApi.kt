@@ -37,6 +37,7 @@ import okhttp3.Request
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch
+import eu.kanade.tachiyomi.data.track.model.AiringEpisode
 import eu.kanade.tachiyomi.data.track.model.MangaTrackSearch
 import eu.kanade.tachiyomi.data.track.model.TrackAnimeMetadata
 import eu.kanade.tachiyomi.data.track.model.TrackMangaMetadata
@@ -356,6 +357,42 @@ class AnilistApi(
                 it.Page?.media
                     ?.mapNotNull { item -> item?.toTrackSearch(trackerId) }
                     ?: emptyList()
+            }
+    }
+
+    suspend fun getAiringSchedule(start: Long, end: Long, page: Int = 1): List<AiringEpisode> {
+        val data = executeDiscoverQuery(
+            """
+            query AniListAiringSchedule($start: Int!, $end: Int!, $page: Int!) {
+              Page(page: $page, perPage: 50) {
+                airingSchedules(airingAt_greater: $start, airingAt_lesser: $end, sort: TIME) {
+                  id airingAt episode
+                  media { id title { userPreferred } coverImage { large } format averageScore description }
+                }
+              }
+            }
+            """.trimIndent(),
+            buildJsonObject {
+                put("start", start)
+                put("end", end)
+                put("page", page)
+            },
+        )
+        return data.obj("Page")?.array("airingSchedules").orEmpty()
+            .mapNotNull { it.jsonObjectOrNull() }
+            .mapNotNull { item ->
+                val media = item.obj("media") ?: return@mapNotNull null
+                AiringEpisode(
+                    id = item.long("id"),
+                    mediaId = media.long("id"),
+                    title = media.obj("title")?.string("userPreferred") ?: "Unknown",
+                    coverUrl = media.obj("coverImage")?.string("large") ?: "",
+                    episode = item.int("episode"),
+                    airingAt = item.long("airingAt"),
+                    format = media.string("format").replace("_", "-").ifBlank { "TV" },
+                    score = media.int("averageScore", -1).toDouble(),
+                    summary = media.string("description"),
+                )
             }
     }
 

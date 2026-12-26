@@ -106,7 +106,6 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - History: capture each date group's immutable key in its sticky-header content lambda so collapse state and counts remain associated with the correct section during lazy composition. Source-level correction; runtime verification pending.
 - History: fix the collapsed-group rendering scope so the active date key is declared in the lazy-list builder, not the group-count calculation. Add explicit Foundation opt-in for the date header's combined click/long-click handling. Source-level correction; compilation remains unverified.
 - History: date headers now support a transient swipe-left reveal of the absolute date and swipe-right dismissal; tapping collapses/expands the group and long-press selects the date group. Source-level implementation; compile/runtime verification pending.
-- History: date headers now reveal the absolute date with a left swipe and hide it with a right swipe; the reveal is transient. Long-pressing a date header selects its group while tapping still collapses/expands it. Source-level implementation; compile/runtime verification pending.
 - History: add persisted collapsible Day/Week/Month groups to Anime and Manga History; collapsed headers show the number of visible entries. Source-level implementation; compile/runtime verification pending.
 - History: repair missing Day/Week/Month grouping-state and setter parameters between the Anime/Manga screen wrappers and their content composables; the grouping menu is now wired through the screen boundary. Source-level fix; compile/runtime verification pending.
 - History: give Anime and Manga tabs independent saveable lazy-list states so scroll position and sticky-date context can be restored when returning to each tab. Source-level implementation; runtime verification pending.
@@ -116,7 +115,6 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - History: add a persisted Hide completed entries toggle for Anime/Manga history, based on the watched/read state of individual history entries.
 - History: add In progress and Completed quick filters based on the watched/read state of each history episode/chapter, alongside existing time and Library filters.
 - History: add inline session-only search from the History overflow menu; filter by Anime/Manga title, episode/chapter name, source name, or source ID, with the existing no-results state.
-- History: bulk favorite result snackbars now report skipped Anime/Manga entries and only show Undo when at least one change succeeded.
 - Library: add a separate non-destructive Remove from Library action for selected Anime/Manga, with a 4-second Undo. It changes only Library membership and leaves downloads, local files, entry metadata, and history untouched.
 - History: bulk favorite results now report skipped Anime/Manga entries (duplicates, missing entries, failed updates, or manual category selection required); Undo appears only when at least one change succeeded.
 - History: bulk Anime/Manga favorite changes now run as one operation and show one aggregate Undo action restoring each item's previous Library membership. Duplicate matches and entries requiring manual category selection are skipped.
@@ -191,7 +189,6 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 
 ### Improved
-- Anime and Manga entry details: restore the original Animetail information-header layout, spacing, typography, cover backdrop, metadata density, tag presentation, and unclipped title/metadata while retaining Aniyomi Plus source, notes, tracking, playback, and chapter/episode actions.
 - Anime and Manga entry details: restore the original 128 dp adaptive episode grid, source-page description collapse default, and detail content spacing without changing existing list, download, progress, or selection behavior.
 
 - Library: restore the original Animetail Anime/Manga card presentation, including cover proportions, title overlays, badges, grid spacing, and list rows while retaining cover-derived Play/Read action colors.
@@ -305,7 +302,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Remove the unused Diegopyl `torrentserver-aniyomi` dependency; retain the Secozzi TorrServer implementation.
 - Remove the unused Conscrypt Android dependency and its native debug-symbol packaging entry; rely on the platform TLS provider.
 
-- T1 (EPUB metadata → Rust) is complete; all CI gates pass except the source-already-formatted check, which is not enforceable until [Issue #10](https://github.com/osphvdhwj/Animetail/issues/10) lands.
+- T1 (EPUB metadata → Rust) is complete; this repository currently has no GitHub Actions workflows, so formatting and compilation are not automatically gated.
 
 
 ### Improved

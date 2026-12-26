@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Fixed
+- Backups: keep a newly validated automatic backup if rotation or timestamp bookkeeping fails; incomplete files are deleted only before validation succeeds.
 - Backup/sync: propagate coroutine cancellation through Google Drive backup upload, sync, and deletion instead of converting canceled operations into ordinary failures; keep restore cancellation intact if its notification fails.
 - Services: always call the Android lifecycle superclass for Anime/Manga extension installers, clear stale source-server ports on teardown, and isolate server-stop failures so final-lease and local-server cleanup can complete.
 - WorkManager: propagate cancellation from nested Anime/Manga library and metadata operations and OP/ED file resolution instead of recording cancellation as a recoverable per-item error.

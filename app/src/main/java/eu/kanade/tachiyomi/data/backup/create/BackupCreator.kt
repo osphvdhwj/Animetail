@@ -85,6 +85,7 @@ class BackupCreator(
     suspend fun backup(uri: Uri, options: BackupOptions): String {
         var file: UniFile? = null
         var autoBackupDirectory: UniFile? = null
+        var isValidated = false
         try {
             file = if (isAutoBackup) {
                 // Keep existing backups intact until the new backup has been written and validated.
@@ -154,22 +155,33 @@ class BackupCreator(
 
             // Make sure it's a valid backup file
             backupFileValidator.validate(fileUri)
+            isValidated = true
 
             if (isAutoBackup) {
-                // Retain the newest backups only after the new file is known to be valid. A failed
-                // write or validation must never delete the user's previous recovery point.
-                autoBackupDirectory?.listFiles { _, filename -> FILENAME_REGEX.matches(filename) }
-                    .orEmpty()
-                    .sortedByDescending { it.name }
-                    .drop(MAX_AUTO_BACKUPS)
-                    .forEach { it.delete() }
-                backupPreferences.lastAutoBackupTimestamp.set(Clock.System.now().toEpochMilliseconds())
+                // The replacement is already valid. Rotation and timestamp bookkeeping are
+                // maintenance: a failure here must not delete the only newly validated backup.
+                try {
+                    autoBackupDirectory?.listFiles { _, filename -> FILENAME_REGEX.matches(filename) }
+                        .orEmpty()
+                        .sortedByDescending { it.name }
+                        .drop(MAX_AUTO_BACKUPS)
+                        .forEach { it.delete() }
+                    backupPreferences.lastAutoBackupTimestamp.set(Clock.System.now().toEpochMilliseconds())
+                } catch (maintenanceError: Exception) {
+                    logcat(LogPriority.WARN, maintenanceError) { "Backup succeeded but automatic rotation failed" }
+                }
             }
 
             return fileUri.toString()
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
-            file?.delete()
+            if (!isValidated) {
+                try {
+                    file?.delete()
+                } catch (cleanupError: Exception) {
+                    e.addSuppressed(cleanupError)
+                }
+            }
             throw e
         }
     }

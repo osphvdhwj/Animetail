@@ -4,14 +4,17 @@ Active item: - [ ] 158. Audit older Unreleased changelog claims for source/test 
 
 Files in flight:
 - CHANGELOG.md
-- History Anime/Manga screens, ViewModels, SQLDelight queries, migrations and tests
+- History generated SQL view definitions and presentation screens
+- Anime/Manga History tests
 - .agent/backlog.md
 
 Last passing checks:
-- Scoped re-audit of 52f57e447e030e2df58a8919cf01d8ea054c7008: 0 findings within inspected files; .agent/audit-52f57e447e030e2df58a8919cf01d8ea054c7008.md is partial due unavailable local runner/runtime.
+- Re-audit of 52f57e447e030e2df58a8919cf01d8ea054c7008: 0 findings within inspected scope; audit artifact is partial due unavailable local runner/runtime.
 - Unreleased structural inventory: 68 bullets including nested bullets; 19 upstream-attributed; 0 exact duplicate bullet strings.
-- Tracker claim source verification: 19/19 static assertions passed; .agent/tracker-changelog-static-proxy.md. Confirmed four root destinations, four profile subpages, provider Home recent sections, local modifiedAt/positive score/completed finish-date derivation, Trakt search without add, UI capability gating, authenticated add, and provider bind before local merge. Item 172 completed; item 173 tracks test coverage.
+- Tracker claim source proxy: 19/19 assertions passed; .agent/tracker-changelog-static-proxy.md. Item 172 completed; item 173 tracks regression-test coverage.
+- History claim source proxy: 17/17 assertions passed; .agent/history-changelog-static-proxy.md. Verified 200-row paging callsites, cleanup retention guards, deleted-row subscriptions/restoration, weekly/monthly aggregate calls, Day/Week/Month grouping, and SQL soft-delete/restore/stat statements.
+- History view-query SQL definitions and presentation UI were not located/read; filter-before-pagination, cleanup confirmation, row-tap default/Resume affordance, and insight labels remain unverified. Item 174 tracks these checks; item 168 tracks DB-level regression coverage.
 - No Gradle/JUnit/Compose/device checks or APK builds were run.
 
 Exact next command:
-- Trace the Unreleased History claims (SQL pagination/search, cleanup retention/confirmation, recently-deleted restore, weekly/monthly insights, row-tap preference, and Day/Week/Month grouping) to the Anime/Manga SQLDelight queries, migrations, screens, ViewModels, and tests; record concrete source/test paths and flag only behavior claims contradicted by current implementation.
+- Locate the SQLDelight source files that generate historyViewQueries and animehistoryViewQueries, then inspect the Anime/Manga History presentation screen implementations; verify search-before-pagination, recently-deleted predicates, explicit cleanup confirmation, row-tap default/Resume action, and weekly/monthly insight labels against the Unreleased claims.

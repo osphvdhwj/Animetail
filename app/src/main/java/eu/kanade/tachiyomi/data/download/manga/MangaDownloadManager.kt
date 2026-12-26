@@ -375,20 +375,20 @@ class MangaDownloadManager(
             throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Manga download folder doesn't exist. Skipping renaming after source sync" }
-            return
+            return@withChapterLocks
         }
 
         val oldDownload = oldNames.asSequence()
             .mapNotNull { mangaDir.findFile(it) }
             .firstOrNull()
-            ?: return
+            ?: return@withChapterLocks
 
         var newName = provider.getChapterDirName(newChapter.name, newChapter.scanlator, newChapter.url)
         if (oldDownload.isFile && oldDownload.extension == "cbz") {
             newName += ".cbz"
         }
 
-        if (oldDownload.name == newName) return
+        if (oldDownload.name == newName) return@withChapterLocks
 
         if (oldDownload.renameTo(newName)) {
             cache.removeChapter(oldChapter, manga)

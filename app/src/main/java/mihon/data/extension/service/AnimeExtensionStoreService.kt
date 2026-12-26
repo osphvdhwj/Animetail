@@ -96,66 +96,117 @@ class AnimeExtensionStoreService(
     suspend fun getExtensions(store: ExtensionStore): Result<List<AnimeExtension.Available>> {
         return try {
             val extensions = if (store.extensionListUrl != null) {
-                val response = network.client.newCall(GET(store.extensionListUrl!!)).awaitSuccess()
+                val response = network.client.newCall(GET(store.extensionListUrl)).awaitSuccess()
                 response.body.source().decompressIfGzipped().use { source ->
                     source.stripBom()
-                    when (source.peek().readByte()) {
-                        // "{..."
+                    val extensionList = when (source.peek().readByte()) {
                         0x7B.toByte() -> json.decodeFromBufferedSource<NetworkAnimeExtensionStore.ExtensionList>(source)
-
                         else -> {
                             val bytes = source.readByteArray()
                             try {
                                 protoBuf.decodeFromByteArray<NetworkExtensionStore.ExtensionList>(bytes)
+                                    .toAnimeExtensionList()
                             } catch (_: Exception) {
-                                val v1 = protoBuf.decodeFromByteArray<NetworkV1ExtensionStore>(bytes)
-                                v1.toV2Store().extensionList ?: NetworkExtensionStore.ExtensionList(emptyList())
+                                protoBuf.decodeFromByteArray<NetworkV1ExtensionStore>(bytes)
+                                    .toV2Store().extensionList?.toAnimeExtensionList()
+                                    ?: NetworkAnimeExtensionStore.ExtensionList(emptyList())
                             }
                         }
                     }
-                        .let { toAvailableExtensions(it, store) }
+                    toAvailableExtensions(extensionList, store)
                 }
             } else if (!store.isLegacy) {
                 val response = network.client.newCall(GET(store.indexUrl)).awaitSuccess()
                 response.body.source().decompressIfGzipped().use { source ->
                     source.stripBom()
-                    val netStore = when (source.peek().readByte()) {
-                        // "{..."
-                        0x7B.toByte() -> json.decodeFromBufferedSource<NetworkAnimeExtensionStore>(source)
-
+                    val extensionList = when (source.peek().readByte()) {
+                        0x7B.toByte() -> {
+                            json.decodeFromBufferedSource<NetworkAnimeExtensionStore>(source).extensionList
+                                ?: NetworkAnimeExtensionStore.ExtensionList(emptyList())
+                        }
                         else -> {
                             val bytes = source.readByteArray()
-                            try {
+                            val networkStore = try {
                                 protoBuf.decodeFromByteArray<NetworkExtensionStore>(bytes)
                             } catch (_: Exception) {
                                 protoBuf.decodeFromByteArray<NetworkV1ExtensionStore>(bytes).toV2Store()
                             }
+                            networkStore.extensionList?.toAnimeExtensionList()
+                                ?: NetworkAnimeExtensionStore.ExtensionList(emptyList())
                         }
                     }
-                    val extensionList = netStore.extensionList
-                    if (extensionList != null) {
-                        toAvailableExtensions(extensionList, store)
-                    } else {
-                        emptyList()
-                    }
+                    toAvailableExtensions(extensionList, store)
                 }
             } else {
-                val storeBaseUrl = store.indexUrl.removeSuffix("/repo.json")
-                val response = network.client.newCall(GET("$storeBaseUrl/index.min.json")).awaitSuccess()
-                response.body.source().use { source ->
+                val storeBaseUrl = store.indexUrl.substringBeforeLast('/')
+                val response = network.client.newCall(GET("$storeBaseUrl/repo.json")).awaitSuccess()
+                response.body.source().decompressIfGzipped().use { source ->
                     source.stripBom()
-                    json.decodeFromBufferedSource<List<NetworkLegacyExtension>>(source)
-                        .filter { isAnimePackage(it.pkg) }
-                        .map { toAvailableExtension(it, store, storeBaseUrl) }
+                    val legacy = json.decodeFromBufferedSource<NetworkLegacyExtensionRepo>(source)
+                    toAvailableExtensions(legacy.toAnimeExtensionList(), store)
                 }
             }
             Result.success(extensions)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            logcat(LogPriority.ERROR, e) { "Failed to fetch extensions from '${store.indexUrl}'" }
             Result.failure(e)
         }
     }
+
+    private fun NetworkExtensionStore.ExtensionList.toAnimeExtensionList() =
+        NetworkAnimeExtensionStore.ExtensionList(
+            extensions = extensions.map { extension ->
+                NetworkAnimeExtensionStore.Extension(
+                    name = extension.name,
+                    packageName = extension.packageName,
+                    resources = NetworkAnimeExtensionStore.Resources(
+                        apkUrl = extension.resources.apkUrl,
+                        iconUrl = extension.resources.iconUrl,
+                    ),
+                    extensionLib = extension.extensionLib,
+                    versionCode = extension.versionCode,
+                    versionName = extension.versionName,
+                    contentWarning = NetworkAnimeExtensionStore.ContentWarning.valueOf(extension.contentWarning.name),
+                    sources = extension.sources.map { source ->
+                        NetworkAnimeExtensionStore.Source(
+                            id = source.id,
+                            name = source.name,
+                            language = source.language,
+                            homeUrl = source.homeUrl,
+                            mirrorUrls = source.mirrorUrls,
+                            message = source.message,
+                        )
+                    },
+                )
+            },
+        )
+
+    private fun NetworkLegacyExtensionRepo.toAnimeExtensionList() =
+        NetworkAnimeExtensionStore.ExtensionList(
+            extensions = extensions.map { extension ->
+                NetworkAnimeExtensionStore.Extension(
+                    name = extension.name,
+                    packageName = extension.pkg,
+                    resources = NetworkAnimeExtensionStore.Resources(
+                        apkUrl = extension.apk,
+                        iconUrl = extension.icon,
+                    ),
+                    extensionLib = extension.extensionLib,
+                    versionCode = extension.code.toLong(),
+                    versionName = extension.version,
+                    sources = extension.sources.map { source ->
+                        NetworkAnimeExtensionStore.Source(
+                            id = source.id,
+                            name = source.name,
+                            language = source.lang,
+                            homeUrl = source.baseUrl,
+                        )
+                    },
+                )
+            },
+        )
 
     private fun toAvailableExtensions(
         extensionList: NetworkAnimeExtensionStore.ExtensionList,

@@ -165,7 +165,7 @@ class MangaBaka(
             saveCredentials("user", oauth.accessToken)
         } catch (e: Exception) {
             interceptor.setAuth(previousOAuth)
-            if (e is kotlinx.coroutines.CancellationException) throw e
+            throw e
         }
     }
 

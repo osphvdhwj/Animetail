@@ -270,6 +270,7 @@ class Comick(
     override suspend fun login(username: String, password: String) = login(password)
 
     suspend fun login(code: String) {
+        val previousOAuth = restoreToken()
         try {
             val oauth = api.getAccessToken(code)
             interceptor.setAuth(oauth)
@@ -277,9 +278,9 @@ class Comick(
             saveDisplayUsername(currentUser.username ?: currentUser.id)
             saveCredentials("user", oauth.accessToken)
         } catch (e: Exception) {
-            logout()
+            interceptor.setAuth(previousOAuth)
             // gets shown by [TrackLoginActivity]
-            if (e is ComickMissingScopesException) throw e
+            throw e
         }
     }
 

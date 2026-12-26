@@ -67,8 +67,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import logcat.LogPriority
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.storage.extension
@@ -86,7 +84,6 @@ import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
 import java.io.File
 import java.io.IOException
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.math.roundToLong
@@ -144,22 +141,11 @@ class AnimeDownloader(
     private val retryLock = Any()
 
     /** Held while an episode downloads, see [launchDownloadJob]. */
-    private val episodeLocks = ConcurrentHashMap<Long, Mutex>()
+    private val episodeLocks = AnimeEpisodeLocks()
 
     /** Waits for active episode filesystem work before deleting or renaming its files. */
-    suspend fun <T> withEpisodeLocks(episodeIds: Collection<Long>, block: suspend () -> T): T {
-        val acquired = mutableListOf<Mutex>()
-        try {
-            episodeIds.distinct().sorted().forEach { episodeId ->
-                val lock = episodeLocks.computeIfAbsent(episodeId) { Mutex() }
-                lock.lock()
-                acquired += lock
-            }
-            return block()
-        } finally {
-            acquired.asReversed().forEach(Mutex::unlock)
-        }
-    }
+    suspend fun <T> withEpisodeLocks(episodeIds: Collection<Long>, block: suspend () -> T): T =
+        episodeLocks.withLocks(episodeIds, block)
 
     /**
      * Which downloads the device conditions hold back, kept up to date by [AnimeDownloadJob] while
@@ -426,7 +412,7 @@ class AnimeDownloader(
             // A cancelled job (paused, moved down the queue) can still be stopping FFmpeg or saving
             // its video when the episode starts again; the new job waits for it instead of sharing
             // the episode's files with it.
-            episodeLocks.computeIfAbsent(download.episode.id) { Mutex() }.withLock {
+            episodeLocks.withLock(download.episode.id) {
                 // The queue can remove an episode after a worker selects it but before it acquires
                 // this lock. Do not recreate files after a deletion that already won the lock.
                 if (download !in queueState.value) return@withLock

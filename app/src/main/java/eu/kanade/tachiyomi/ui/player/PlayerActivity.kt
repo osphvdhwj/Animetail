@@ -66,7 +66,6 @@ import aniyomi.core.common.torrent.TorrentServerApi
 import aniyomi.core.common.torrent.TorrentServerUtils
 import com.hippo.unifile.UniFile
 import dev.zacsweers.metro.Inject
-import eu.kanade.presentation.theme.TachiyomiTheme
 import eu.kanade.tachiyomi.animesource.model.ChapterType
 import eu.kanade.tachiyomi.animesource.model.Hoster
 import eu.kanade.tachiyomi.animesource.model.SerializableHoster.Companion.serialize
@@ -100,8 +99,8 @@ import eu.kanade.tachiyomi.ui.player.utils.isNearSquare
 import eu.kanade.tachiyomi.ui.player.utils.isVerticalVideo
 import eu.kanade.tachiyomi.ui.player.utils.shouldStartInPortrait
 import eu.kanade.tachiyomi.ui.player.utils.toRequestedOrientation
-import eu.kanade.tachiyomi.util.view.setComposeContent
 import eu.kanade.tachiyomi.util.system.powerManager
+import eu.kanade.tachiyomi.util.view.setComposeContent
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
 import `is`.xyz.mpv.MPV
@@ -493,30 +492,30 @@ class PlayerActivity : BaseActivity() {
 
         binding.controls.setComposeContent {
             PlayerControls(
-                    viewModel = viewModel,
-                    castManager = castManager, // Pass the castManager instance
-                    windowLayout = windowLayoutObserver.layout,
-                    onBackPress = {
-                        if (isPipSupportedAndEnabled && mpv.getPropertyBoolean("pause") == false &&
-                            playerPreferences.pipOnExit().get()
-                        ) {
-                            enterPictureInPictureMode(createPipParams())
-                        } else {
-                            finish()
-                        }
-                    },
-                    modifier = Modifier.onGloballyPositioned {
-                        pipRect = run {
-                            val boundsInWindow = it.boundsInWindow()
-                            Rect(
-                                boundsInWindow.left.toInt(),
-                                boundsInWindow.top.toInt(),
-                                boundsInWindow.right.toInt(),
-                                boundsInWindow.bottom.toInt(),
-                            )
-                        }
-                    },
-                )
+                viewModel = viewModel,
+                castManager = castManager,
+                windowLayout = windowLayoutObserver.layout,
+                onBackPress = {
+                    if (isPipSupportedAndEnabled && mpv.getPropertyBoolean("pause") == false &&
+                        playerPreferences.pipOnExit().get()
+                    ) {
+                        enterPictureInPictureMode(createPipParams())
+                    } else {
+                        finish()
+                    }
+                },
+                modifier = Modifier.onGloballyPositioned {
+                    pipRect = run {
+                        val boundsInWindow = it.boundsInWindow()
+                        Rect(
+                            boundsInWindow.left.toInt(),
+                            boundsInWindow.top.toInt(),
+                            boundsInWindow.right.toInt(),
+                            boundsInWindow.bottom.toInt(),
+                        )
+                    }
+                },
+            )
         }
 
         if (!isRecreated) {

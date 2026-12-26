@@ -20,6 +20,7 @@ import com.google.api.services.drive.DriveScopes
 import com.google.api.services.drive.model.File
 import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.tachiyomi.data.backup.models.Backup
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.protobuf.ProtoBuf
@@ -93,6 +94,8 @@ class GoogleDriveSyncService(
 
             pushSyncData(syncData)
             return syncData.backup
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, "SyncService") { "Error syncing: ${e.message}" }
             return null
@@ -231,6 +234,8 @@ class GoogleDriveSyncService(
                     }
                     DeleteSyncDataStatus.SUCCESS
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 this@GoogleDriveSyncService.logcat(LogPriority.ERROR, throwable = e) {
                     "Error occurred while interacting with Google Drive"
@@ -261,6 +266,8 @@ class GoogleDriveSyncService(
                 }
                 logcat(LogPriority.INFO, "SyncService") { "Auto-backup uploaded to Google Drive folder 'Animetail Backups'" }
                 true
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, "SyncService") { "Failed to upload backup to Google Drive: ${e.message}" }
                 false

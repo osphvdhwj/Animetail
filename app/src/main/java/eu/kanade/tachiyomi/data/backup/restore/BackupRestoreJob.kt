@@ -61,7 +61,11 @@ class BackupRestoreJob(private val context: Context, workerParams: WorkerParamet
             backupRestorerFactory.create(notifier = notifier, isSync = isSync).restore(uri, options)
             Result.success()
         } catch (e: CancellationException) {
-            notifier.showRestoreError(context.stringResource(MR.strings.restoring_backup_canceled))
+            try {
+                notifier.showRestoreError(context.stringResource(MR.strings.restoring_backup_canceled))
+            } catch (notificationError: Exception) {
+                logcat(LogPriority.WARN, notificationError) { "Failed to show canceled restore notification" }
+            }
             throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)

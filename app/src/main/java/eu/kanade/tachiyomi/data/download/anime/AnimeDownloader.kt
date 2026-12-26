@@ -418,7 +418,7 @@ class AnimeDownloader(
             // A cancelled job (paused, moved down the queue) can still be stopping FFmpeg or saving
             // its video when the episode starts again; the new job waits for it instead of sharing
             // the episode's files with it.
-            sourceFolderLocks.withLock(download.source.id) sourceLock@{
+            sourceFolderLocks.withLock(download.source.id) {
                 episodeLocks.withLock(download.episode.id) episodeLock@{
                 // The queue can remove an episode after a worker selects it but before it acquires
                 // this lock. Do not recreate files after a deletion that already won the lock.

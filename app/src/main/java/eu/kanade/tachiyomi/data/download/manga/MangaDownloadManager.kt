@@ -289,8 +289,8 @@ class MangaDownloadManager(
                     logcat(LogPriority.ERROR) { "Failed to delete source download folder: ${sourceDir.name}" }
                 }
             }
+            }
         }
-
     }
 
     /**
@@ -332,7 +332,7 @@ class MangaDownloadManager(
             val tempName = newName + MangaDownloader.TMP_DIR_SUFFIX
             if (!oldFolder.renameTo(tempName)) {
                 logcat(LogPriority.ERROR) { "Failed to rename source download folder: ${oldFolder.name}" }
-                return
+                return@withSourceFolderLock
             }
         }
 
@@ -348,7 +348,7 @@ class MangaDownloadManager(
         val oldFolder = provider.findMangaDir(manga.title, source) ?: return@withSourceFolderLock
         val newName = provider.getMangaDirName(newTitle)
 
-        if (oldFolder.name == newName) return
+        if (oldFolder.name == newName) return@withSourceFolderLock
 
         val chapterIds = queueState.value.filter { it.manga.id == manga.id }.map { it.chapter.id }
         downloader.removeFromQueue(manga)
@@ -359,7 +359,7 @@ class MangaDownloadManager(
                 val tempName = newName + MangaDownloader.TMP_DIR_SUFFIX
                 if (!oldFolder.renameTo(tempName)) {
                     logcat(LogPriority.ERROR) { "Failed to rename manga download folder: ${oldFolder.name}" }
-                    return@withChapterLocks
+                    return@chapterLock
                 }
             }
 
@@ -373,7 +373,7 @@ class MangaDownloadManager(
     }
 
     suspend fun renameChapter(source: MangaSource, manga: Manga, oldChapter: Chapter, newChapter: Chapter) =
-        downloader.withSourceFolderLock(source.id) sourceLock@{
+        downloader.withSourceFolderLock(source.id) {
         downloader.withChapterLocks(listOf(oldChapter.id)) chapterLock@{
         val oldNames = provider.getValidChapterDirNames(oldChapter.name, oldChapter.scanlator, oldChapter.url)
         val mangaDir = try {

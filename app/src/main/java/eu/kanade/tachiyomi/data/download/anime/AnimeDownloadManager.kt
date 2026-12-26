@@ -418,8 +418,8 @@ class AnimeDownloadManager(
                     logcat(LogPriority.ERROR) { "Failed to delete source download folder: ${sourceDir.name}" }
                 }
             }
+            }
         }
-
     }
 
     /**
@@ -475,7 +475,7 @@ class AnimeDownloadManager(
             val tempName = newName + AnimeDownloader.TMP_DIR_SUFFIX
             if (!oldFolder.renameTo(tempName)) {
                 logcat(LogPriority.ERROR) { "Failed to rename source download folder: ${oldFolder.name}" }
-                return
+                return@withSourceFolderLock
             }
         }
 
@@ -491,7 +491,7 @@ class AnimeDownloadManager(
         val oldFolder = provider.findAnimeDir(anime.title, source) ?: return@withSourceFolderLock
         val newName = provider.getAnimeDirName(newTitle)
 
-        if (oldFolder.name == newName) return
+        if (oldFolder.name == newName) return@withSourceFolderLock
 
         val episodeIds = queueState.value.filter { it.anime.id == anime.id }.map { it.episode.id }
         downloader.removeFromQueue(anime)
@@ -524,7 +524,7 @@ class AnimeDownloadManager(
      * @param newEpisode the target episode with the new name.
      */
     suspend fun renameEpisode(source: AnimeSource, anime: Anime, oldEpisode: Episode, newEpisode: Episode) =
-        downloader.withSourceFolderLock(source.id) sourceLock@{
+        downloader.withSourceFolderLock(source.id) {
         downloader.withEpisodeLocks(listOf(oldEpisode.id)) episodeLock@{
         val oldNames = provider.getValidEpisodeDirNames(oldEpisode.name, oldEpisode.scanlator, oldEpisode.url)
         val animeDir = provider.getAnimeDir(anime.title, source)

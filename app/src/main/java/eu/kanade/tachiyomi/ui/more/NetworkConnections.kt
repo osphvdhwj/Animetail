@@ -226,7 +226,7 @@ private object NetworkRemoteBrowser {
         val directory = segments.drop(1).joinToString("/")
         val client = SMBClient()
         client.use { smbClient ->
-            smbClient.connect(connection.host, connection.port).use { smbConnection ->
+            smbClient.connect(normalizeNetworkHost(connection.host), connection.port).use { smbConnection ->
                 val auth = if (connection.useAnonymous || connection.username.isBlank()) {
                     AuthenticationContext.anonymous()
                 } else {
@@ -257,7 +257,7 @@ private object NetworkRemoteBrowser {
     private fun listFtp(connection: NetworkConnection, password: String, path: String): List<NetworkRemoteEntry> {
         val client = FTPClient()
         try {
-            client.connect(connection.host, connection.port)
+            client.connect(normalizeNetworkHost(connection.host), connection.port)
             val loggedIn = if (connection.useAnonymous || connection.username.isBlank()) {
                 client.login("anonymous", "animetail@")
             } else {
@@ -285,7 +285,7 @@ private object NetworkRemoteBrowser {
         val secure = connection.port == 443
         val scheme = if (secure) "https" else "http"
         val normalizedPath = "/" + path.trim('/')
-        val base = "$scheme://${connection.host}:${connection.port}${if (normalizedPath == "/") "/" else "$normalizedPath/"}"
+        val base = "$scheme://${formatNetworkUriHost(connection.host)}:${connection.port}${if (normalizedPath == "/") "/" else "$normalizedPath/"}"
         val body = """<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getcontentlength/></d:prop></d:propfind>"""
         val requestBuilder = Request.Builder()
             .url(base)

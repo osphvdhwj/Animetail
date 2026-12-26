@@ -19,6 +19,7 @@ import eu.kanade.tachiyomi.extension.manga.model.MangaExtension
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,6 +37,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicLong
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.i18n.MR
 import kotlin.time.Duration.Companion.seconds
@@ -62,6 +64,8 @@ class MangaExtensionsViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), 0)
 
     private val isRefreshing = MutableStateFlow(false)
+    private val refreshGeneration = AtomicLong()
+    private var refreshJob: Job? = null
 
     private fun extensionMapper(map: Map<String, InstallStep>): (MangaExtension) -> MangaExtensionUiModel.Item = {
         MangaExtensionUiModel.Item(it, map[it.pkgName] ?: InstallStep.Idle)
@@ -206,16 +210,22 @@ class MangaExtensionsViewModel(
         extensionManager.uninstallExtension(extension)
     }
 
+    @Synchronized
     fun findAvailableExtensions() {
-        viewModelScope.launchIO {
+        val generation = refreshGeneration.incrementAndGet()
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launchIO {
             isRefreshing.update { true }
+            try {
+                extensionManager.findAvailableExtensions()
 
-            extensionManager.findAvailableExtensions()
-
-            // Fake slower refresh so it doesn't seem like it's not doing anything
-            delay(1.seconds)
-
-            isRefreshing.update { false }
+                // Fake slower refresh so it doesn't seem like it's not doing anything
+                delay(1.seconds)
+            } finally {
+                if (generation == refreshGeneration.get()) {
+                    isRefreshing.update { false }
+                }
+            }
         }
     }
 

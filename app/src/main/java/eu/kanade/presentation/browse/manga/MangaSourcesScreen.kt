@@ -33,6 +33,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
+import eu.kanade.domain.source.service.BrowseSourceKind
+import eu.kanade.domain.source.service.browseSourceSectionKey
+import eu.kanade.domain.source.service.matchesBrowseSourceSearch
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.browse.manga.components.BaseMangaSourceItem
 import eu.kanade.presentation.design.bouncyClickable
@@ -121,10 +124,13 @@ fun MangaSourcesScreen(
                         }
                         is MangaSourceUiModel.Item -> {
                             val displayLanguage = LocaleHelper.getSourceDisplayName(entry.source.lang, context)
-                            if (searchQuery.isBlank() ||
-                                entry.source.name.contains(searchQuery, ignoreCase = true) ||
-                                entry.source.lang.contains(searchQuery, ignoreCase = true) ||
-                                displayLanguage.contains(searchQuery, ignoreCase = true)
+                            if (
+                                matchesBrowseSourceSearch(
+                                    query = searchQuery,
+                                    name = entry.source.name,
+                                    language = entry.source.lang,
+                                    displayLanguage = displayLanguage,
+                                )
                             ) matchingItems += entry
                         }
                     }
@@ -227,7 +233,7 @@ private fun SourceHeader(
 }
 
 private fun sourceSectionKey(header: MangaSourceUiModel.Header): String =
-    "manga:language:${header.language}"
+    browseSourceSectionKey(BrowseSourceKind.MANGA, header.language)
 
 @Composable
 private fun SourceItem(

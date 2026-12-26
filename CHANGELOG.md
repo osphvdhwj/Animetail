@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Fixed
+- Casting: fail local-file casting when the phone has no cast-reachable LAN address instead of sending the receiver an unusable loopback URL.
 - Downloads: release idle source-folder lock entries after the last reader/writer exits, preventing the per-source lock map from growing across removed or replaced sources.
 - History: preserve original read/watch timestamps during per-series bulk soft-delete and avoid overwriting already-deleted restore metadata on repeated deletion.
 - History: show weekly time usage with the episode/chapter count and hide weekly or monthly summary lines when that period has no entries.

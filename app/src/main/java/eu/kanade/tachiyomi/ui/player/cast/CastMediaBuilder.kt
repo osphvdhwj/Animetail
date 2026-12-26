@@ -187,8 +187,12 @@ class CastMediaBuilder(context: Context) {
         return awaitLocalServer(serverPort)
     }
 
-    private fun getLocalIpAddress(): String = CastVideoUrl.localIpAddress(context) ?: LOOPBACK
+    private fun getLocalIpAddress(): String = requireCastReachableAddress(CastVideoUrl.localIpAddress(context))
 }
+
+internal fun requireCastReachableAddress(address: String?): String =
+    address?.takeIf { it.isNotBlank() && it != LOOPBACK }
+        ?: throw IOException("Phone is not connected to a cast-reachable local network")
 
 /**
  * Waits until the local HTTP server accepts loopback connections.

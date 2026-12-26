@@ -484,6 +484,8 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                                             // Convert to the anime that contains new episodes
                                             newUpdates.add(anime to newEpisodes.toTypedArray())
                                         }
+                                    } catch (e: CancellationException) {
+                                        throw e
                                     } catch (e: Throwable) {
                                         val errorMessage = when (e) {
                                             is NoEpisodesException -> context.stringResource(

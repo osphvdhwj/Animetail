@@ -98,6 +98,8 @@ class OpeningEndingDetectionJob(private val context: Context, workerParams: Work
             if (!manual && downloadManager.isRunning) return Result.retry()
             val file = try {
                 UniFile.fromUri(context, downloadManager.buildVideo(source, anime, episode).videoUrl.toUri())
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 logcat(LogPriority.WARN, e) { "OP/ED detection: no file for episode ${episode.id}" }
                 null

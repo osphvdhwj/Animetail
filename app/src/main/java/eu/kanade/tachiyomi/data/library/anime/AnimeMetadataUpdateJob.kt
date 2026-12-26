@@ -128,6 +128,8 @@ class AnimeMetadataUpdateJob(private val context: Context, workerParams: WorkerP
                                             anime = anime,
                                             fetchDetails = true,
                                         ).getOrThrow()
+                                    } catch (e: CancellationException) {
+                                        throw e
                                     } catch (e: Throwable) {
                                         // Ignore errors and continue
                                         logcat(LogPriority.ERROR, e)

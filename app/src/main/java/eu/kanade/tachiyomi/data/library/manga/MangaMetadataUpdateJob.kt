@@ -129,9 +129,13 @@ class MangaMetadataUpdateJob(private val context: Context, workerParams: WorkerP
                                             .copyFrom(networkManga)
                                         try {
                                             updateManga.await(updatedManga.toMangaRemoteUpdate())
+                                        } catch (e: CancellationException) {
+                                            throw e
                                         } catch (e: Exception) {
                                             logcat(LogPriority.ERROR) { "Manga doesn't exist anymore" }
                                         }
+                                    } catch (e: CancellationException) {
+                                        throw e
                                     } catch (e: Throwable) {
                                         // Ignore errors and continue
                                         logcat(LogPriority.ERROR, e)

@@ -1,0 +1,4 @@
+Active backlog item: 36 — audit application startup widget initialization for failure isolation and ordering.
+Files in flight: App.kt, AnimeWidgetManager.kt, MangaWidgetManager.kt, widget initialization tests, startup scheduling (no source edits in flight).
+Last passing check: static proxy assertions passed for SyncDataJob CancellationException rethrow before generic handling, syncing-state reset before notification cleanup, notification-cleanup exception logging, and LibraryJobProgress state updates at HEAD e47229612fa9be3c5c78e075280f7efadb0780d0.
+Exact next command: fetch .agent/backlog.md and inspect App.kt startup coroutine, AnimeWidgetManager/MangaWidgetManager init methods, and the startup scheduling calls; determine whether one widget failure can skip other required initialization.

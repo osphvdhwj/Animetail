@@ -177,3 +177,4 @@ Session setup: checked for .agent/resume.md (absent); reviewed open issues, late
 99. [ ] Inventory every appearanceSurface/glassSurface callsite and verify category coverage across the app. Files: app/src/main/java/eu/kanade/presentation/**, presentation-core/src/main/java/tachiyomi/presentation/core/design/Design.kt, AppearanceSurfaceCategory consumers, settings blur preferences. Verify: enumerate all surface callsites; assign NAVIGATION/TOP_BAR/CARD/CONTROL intentionally; ensure each per-category toggle changes at least one expected surface and no control is incorrectly classified as a card; add focused category-policy tests.
 - [ ] 100. Preference migration/default tests missing; add static proxy
 - [ ] 101. TabEvent→route mapping skips visibility check; trace & test
+- [ ] 102. Duplicate string resource IDs in i18n and i18n-tail base files; trace usages and deduplicate safely

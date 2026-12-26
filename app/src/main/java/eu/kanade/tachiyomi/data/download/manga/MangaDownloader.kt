@@ -216,6 +216,7 @@ class MangaDownloader(
             shouldRunQueuedDownload(it.status.value, MangaDownload.State.DOWNLOADING.value, it.isPaused)
         }
         if (!hasRunnableDownloads) pause()
+        store.addAll(queueState.value)
     }
 
     fun resumeDownload(download: MangaDownload) {
@@ -223,6 +224,7 @@ class MangaDownloader(
         download.isPaused = false
         download.status = MangaDownload.State.QUEUE
         selectionRevision.update { it + 1 }
+        store.addAll(queueState.value)
     }
 
     /**

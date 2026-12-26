@@ -13,23 +13,27 @@ class MangaBakaInterceptor(
     private val json: Json,
 ) : Interceptor {
 
+    @Volatile
     private var oauth: MangaBakaOAuth? = mangaBaka.restoreToken()
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val originalRequest = chain.request()
 
-        var currentAuth = oauth ?: throw Exception("Not authenticated with MangaBaka")
+        var currentAuth = oauth ?: throw IOException("Not authenticated with MangaBaka")
 
         if (currentAuth.isExpired()) {
-            // A failed refresh may be transient (offline/server error). Preserve the
-            // stored refresh token and fail this request so the sync can retry.
-            val response = chain.proceed(MangaBakaApi.refreshTokenRequest(currentAuth.refreshToken))
-            response.use {
-                if (!it.isSuccessful) {
-                    throw IOException("MangaBaka: Token refresh failed; retry when online")
+            currentAuth = synchronized(this) {
+                val latest = oauth ?: throw IOException("Not authenticated with MangaBaka")
+                if (!latest.isExpired()) return@synchronized latest
+
+                // A failed refresh may be transient (offline/server error). Preserve the
+                // stored refresh token and fail this request so the sync can retry.
+                chain.proceed(MangaBakaApi.refreshTokenRequest(latest.refreshToken)).use { response ->
+                    if (!response.isSuccessful) {
+                        throw IOException("MangaBaka: Token refresh failed; retry when online")
+                    }
+                    json.decodeFromString<MangaBakaOAuth>(response.body.string()).also(::setAuth)
                 }
-                currentAuth = json.decodeFromString(it.body.string())
-                setAuth(currentAuth)
             }
         }
 
@@ -40,8 +44,9 @@ class MangaBakaInterceptor(
     }
 
     fun setAuth(oauth: MangaBakaOAuth?) {
-        this.oauth = oauth
-
-        mangaBaka.saveToken(oauth)
+        synchronized(this) {
+            this.oauth = oauth
+            mangaBaka.saveToken(oauth)
+        }
     }
 }

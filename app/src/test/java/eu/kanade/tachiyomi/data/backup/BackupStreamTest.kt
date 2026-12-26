@@ -99,6 +99,40 @@ class BackupStreamTest {
     }
 
     @Test
+    fun `writer and reader preserve anime entries alongside manga entries`() {
+        val manga = backup().backupManga.first()
+        val anime = BackupAnime(source = 3L, url = "/anime/1", title = "Anime")
+        val metadata = Backup(
+            backupManga = emptyList(),
+            backupAnime = emptyList(),
+            backupCategories = listOf(BackupCategory(name = "Watching", order = 0)),
+            isLegacy = false,
+        )
+
+        val sink = Buffer()
+        val writer = BackupWriter(sink, parser)
+        writer.writeMangaEntry(manga)
+        writer.writeAnimeEntry(anime)
+        writer.writeMetadata(metadata)
+
+        val reader = BackupReader(Buffer().write(sink.readByteArray()), parser)
+        val decodedManga = mutableListOf<BackupManga>()
+        val decodedAnime = mutableListOf<BackupAnime>()
+        while (reader.nextEntry()) {
+            when (reader.currentEntryType) {
+                BackupReader.EntryType.MANGA -> decodedManga += reader.readMangaEntry()
+                BackupReader.EntryType.ANIME -> decodedAnime += reader.readAnimeEntry()
+                BackupReader.EntryType.NONE -> error("Missing entry type")
+            }
+        }
+
+        decodedManga.map(::encode) shouldBe listOf(encode(manga))
+        decodedAnime.map { parser.encodeToByteArray(BackupAnime.serializer(), it) } shouldBe
+            listOf(parser.encodeToByteArray(BackupAnime.serializer(), anime))
+        encode(reader.readMetadata()) shouldBe encode(metadata)
+    }
+
+    @Test
     fun `reader counts entries without decoding them`() {
         val backup = backup()
         val reader = BackupReader(Buffer().write(encode(backup)), parser)

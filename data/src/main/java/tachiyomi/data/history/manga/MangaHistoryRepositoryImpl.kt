@@ -224,6 +224,14 @@ class MangaHistoryRepositoryImpl(
         }
     }
 
+    override suspend fun purgeDeletedMangaHistoryBefore(cutoff: Date) {
+        try {
+            database.historyQueries.purgeDeletedHistoryBefore(cutoff)
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR, throwable = e)
+        }
+    }
+
     override suspend fun upsertMangaHistory(historyUpdate: MangaHistoryUpdate) {
         try {
             database.historyQueries.upsert(

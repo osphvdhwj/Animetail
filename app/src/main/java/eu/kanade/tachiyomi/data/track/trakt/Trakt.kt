@@ -33,6 +33,7 @@ import kotlinx.coroutines.withContext
 import tachiyomi.domain.track.manga.model.MangaTrack
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import java.io.IOException
 import kotlin.math.roundToInt
 import tachiyomi.domain.track.anime.model.AnimeTrack as DomainAnimeTrack
 
@@ -68,7 +69,11 @@ class Trakt(
     private val interceptor by lazy { TraktInterceptor(this, null, CLIENT_ID) }
     private val api by lazy { TraktApi(client, interceptor) }
 
+    // Serialize login, logout, and refresh so a late refresh cannot resurrect an old session.
+    private val authLock = Any()
+
     // In-memory current oauth
+    @Volatile
     private var oauth: TraktOAuth? = null
 
     override val supportsReadingDates: Boolean = true
@@ -276,29 +281,26 @@ class Trakt(
     // The app's TrackLoginActivity should provide the authorization code to this login(code) method.
     override suspend fun login(username: String, password: String) = login(password)
 
-    fun login(code: String) {
+    fun login(code: String) = synchronized(authLock) {
+        val previousOAuth = restoreToken()
         try {
-            val token = try {
-                api.loginOAuth(code, CLIENT_ID, CLIENT_SECRET, REDIRECT_URI)
-            } catch (_: Exception) {
-                null
-            }
-            if (token == null) {
-                throw Exception("Failed to get token from Trakt")
-            }
+            val token = api.loginOAuth(code, CLIENT_ID, CLIENT_SECRET, REDIRECT_URI)
+                ?: throw IOException("Failed to get token from Trakt")
             oauth = token
             interceptor.setAuth(token.access_token)
             saveToken(token)
 
-            // fetch username and save as credentials (password stores access token per BaseTracker convention)
+            // Fetching the display name is optional; token exchange is the authentication result.
             val username = try {
                 api.getCurrentUser() ?: ""
             } catch (_: Exception) {
                 ""
             }
             saveCredentials(username, token.access_token)
-        } catch (e: Throwable) {
-            logout()
+        } catch (e: Exception) {
+            oauth = previousOAuth
+            interceptor.setAuth(previousOAuth?.access_token)
+            saveToken(previousOAuth)
             throw e
         }
     }
@@ -307,10 +309,10 @@ class Trakt(
      * Blocking refresh used by the interceptor when executing synchronous requests.
      * Returns true if the token was refreshed successfully.
      */
-    fun refreshAuthBlocking(): Boolean {
-        return try {
-            val saved = restoreToken() ?: return false
-            val refreshed = api.refreshOAuth(saved.refresh_token, CLIENT_ID, CLIENT_SECRET) ?: return false
+    fun refreshAuthBlocking(): Boolean = synchronized(authLock) {
+        try {
+            val saved = restoreToken() ?: return@synchronized false
+            val refreshed = api.refreshOAuth(saved.refresh_token, CLIENT_ID, CLIENT_SECRET) ?: return@synchronized false
             oauth = refreshed
             interceptor.setAuth(refreshed.access_token)
             saveToken(refreshed)
@@ -328,10 +330,11 @@ class Trakt(
     }
 
     override fun logout() {
-        // Clear persisted tokens and interceptor
-        oauth = null
-        saveToken(null)
-        interceptor.setAuth(null)
+        synchronized(authLock) {
+            oauth = null
+            saveToken(null)
+            interceptor.setAuth(null)
+        }
         super.logout()
     }
 

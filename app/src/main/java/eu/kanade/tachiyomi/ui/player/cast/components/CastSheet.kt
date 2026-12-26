@@ -135,7 +135,7 @@ fun CastSheet(
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(vertical = DS.Spacing.sm),
                         ) {
-                            Text(stringResource(TLMR.strings.title_cast_quality))
+                            Text(stringResource(TLMR.strings.cast_select_quality))
                         }
                         FilledTonalButton(
                             onClick = { showPlayerDialog = true },

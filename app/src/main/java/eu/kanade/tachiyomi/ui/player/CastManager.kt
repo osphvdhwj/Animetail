@@ -575,7 +575,7 @@ class CastManager(
         activity.runOnUiThread {
             Toast.makeText(
                 context,
-                context.stringResource(TLMR.strings.cast_error_loading),
+                context.stringResource(TLMR.strings.cast_error_loading_from_cast),
                 Toast.LENGTH_SHORT,
             ).show()
         }

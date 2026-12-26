@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Fixed
+- Localization: deduplicate base string resources and give Cast quality actions and Cast-specific load errors distinct labels.
 - Navigation: resolve incoming tab events against the currently visible tabs and avoid dispatching search/extension results to hidden tabs.
 - Preserve existing start-screen and navigation-style preferences during migration; migrate legacy values only when the corresponding modern preference is unset.
 - Classify the segmented pill switcher as a CONTROL blur surface so the Controls preference governs its frosted treatment.

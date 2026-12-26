@@ -65,7 +65,7 @@ fun CastControlSheet(
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
             FilledTonalButton(onClick = { showQualityDialog = true }) {
-                Text(stringResource(TLMR.strings.title_cast_quality))
+                Text(stringResource(TLMR.strings.cast_select_quality))
             }
             FilledTonalButton(onClick = { showQueueDialog = true }) {
                 Text(stringResource(TLMR.strings.cast_queue_title))

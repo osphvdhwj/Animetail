@@ -220,9 +220,11 @@
     <string name="pref_enable_cast">Enable or disable Cast</string>
     <string name="action_cast">Send to Cast</string>
     <string name="title_cast_quality">Choose Cast Quality/Provider</string>
+    <string name="cast_select_quality">Select Quality</string>
     <string name="cast_not_connected">Cast not connected</string>
     <string name="cast_video_added_to_queue">Video added to queue</string>
-    <string name="cast_error_loading">Error loading video from Cast</string>
+    <string name="cast_error_loading">Error loading video</string>
+    <string name="cast_error_loading_from_cast">Error loading video from Cast</string>
     <string name="server_local_notification_serving">Serving downloaded episodes to the cast device</string>
     <string name="server_local_notification_channel_description">Local server notification channel</string>
     <string name="pref_category_castserver">Cast Server</string>
@@ -268,9 +270,6 @@
 
     <string name="cast_queue_title">Playback Queue</string>
     <string name="action_clear_queue">Clear Queue</string>
-    <string name="cast_video_added_to_queue">Video added to queue</string>
-    <string name="cast_error_loading">Error loading video</string>
-    <string name="title_cast_quality">Select Quality</string>
     <string name="queue">Queue</string>
     <string name="cast_remove_from_queue">Remove from queue</string>
     <string name="empty_queue">Queue is empty</string>
@@ -287,7 +286,7 @@
     <string name="cast_end_session_confirm">End Session</string>
     <string name="cast_end_session_cancel">Cancel</string>
 
-    <string name="cast_available_devices">Available Devices</string>
+    <string name="cast_available_devices">Available devices</string>
     <string name="cast_media_info">Media Info</string>
     <string name="cast_previous_video">Previous Video</string>
     <string name="cast_next_video">Next Video</string>
@@ -312,7 +311,6 @@
     <string name="cast_subtitle_shadow_Medium">Medium</string>
     <string name="cast_subtitle_shadow_Strong">Strong</string>
     <string name="cast_subtitle_preview">Preview Text あ漢</string>
-    <string name="cast_subtitle_settings">Subtitle Settings</string>
     <string name="cast_tracks">Select Subtitle/Audio Track</string>
     <string name="cast_volume_down">Volume Down</string>
     <string name="cast_volume_up">Volume Up</string>
@@ -375,19 +373,13 @@
     <string name="invalid_category_name">Invalid category name</string>
 
 
-    <string name="feed">Feed</string>
-    <string name="feed_delete">Delete feed item?</string>
-    <string name="feed_tab_empty">You don\'t have any sources in your feed, navigate to the top right to add one</string>
-    <string name="feed_add">Add %1$s to feed?</string>
 
 
     <string name="pref_source_related_mangas">Suggestions</string>
     <string name="pref_source_related_mangas_summary">Show source-website's Suggestions while viewing entry</string>
     <string name="related_mangas_website_suggestions">Website Suggestions</string>
     <string name="related_mangas_more">More like these...</string>
-    <string name="saved_searches_add_feed">Saved Searches (Hold to add to Feed)</string>
     <string name="saved_searches_delete">Saved Searches (Hold to delete)</string>
-    <string name="action_display_comfortable_grid_panorama">Panorama comfortable grid</string>
     <string name="pref_expand_related_animes">Expand Suggestions</string>
     <string name="pref_expand_related_animes_summary">If turned off, Suggestions won\'t automatically load &amp; show expanded</string>
     <string name="put_related_animes_in_overflow">Suggestions in overflow</string>
@@ -404,8 +396,6 @@
     <string name="pref_source_recommendations_summary">Show the entries the source recommends at the end of the expanded description</string>
     <string name="pref_source_navigation">Replace latest button</string>
     <string name="pref_source_navigation_summery">Replace latest button with a custom browse view that includes both latest and browse</string>
-    <string name="pref_sync_api_key">API key</string>
-    <string name="pref_sync_api_key_summ">Enter the API key to synchronize your library</string>
     <string name="login_error">Login error</string>
     <string name="save">Save</string>
     <!-- Log viewer -->
@@ -719,7 +709,6 @@
 
     <string name="google_cast_sheet_title">Cast with Google Cast</string>
     <string name="google_cast_sheet_subtitle">Pick a TV or Chromecast on your Wi-Fi</string>
-    <string name="cast_available_devices">Available devices</string>
     <string name="cast_nothing_playing">Nothing is playing yet</string>
     <string name="pref_google_cast_custom_picker">Animetail device picker for Google Cast</string>
     <string name="pref_google_cast_custom_picker_summary">When off, Google’s own cast dialog is used</string>

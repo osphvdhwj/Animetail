@@ -74,15 +74,11 @@ private fun AnimatedFastForwardIcon(
     )
 }
 
-/**
- * Material 3 hold-to-speed surface. Horizontal swipes adjust speed; vertical swipes lock or unlock it.
- */
+/** Expanded read-only speed indicator shown while the accessible hold-for-2× control is active. */
 @Composable
 fun SpeedControlSlider(
     currentSpeed: Float,
     speedStops: List<Float>,
-    isLocked: Boolean,
-    onSpeedChange: (Float) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val minSpeed = speedStops.minOrNull() ?: 0.5f
@@ -128,21 +124,7 @@ fun SpeedControlSlider(
                     )
                 }
 
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = DS.Opacity.playerSliderTrack))
-                        .padding(horizontal = DS.Spacing.sm, vertical = DS.Spacing.xxs),
-                ) {
-                    Text(
-                        text = if (isLocked) "↑↓ Unlock speed" else "←→ Change · ↑↓ Lock",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = DS.TypeScale.playerHint,
-                            fontWeight = FontWeight.Medium,
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = DS.Opacity.playerHint),
-                    )
-                }
+
             }
 
             Box(
@@ -199,13 +181,11 @@ fun SpeedControlSlider(
 }
 
 /**
- * Compact pill indicator shown by default during hold-for-2x, and collapsed back
- * from SpeedControlSlider ~1s after horizontal speed scrubbing stops.
+ * Compact read-only speed indicator used when the expanded hold-to-2× card is disabled.
  */
 @Composable
 fun CompactSpeedIndicator(
     currentSpeed: Float,
-    isLocked: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -230,11 +210,6 @@ fun CompactSpeedIndicator(
                     fontWeight = FontWeight.Bold,
                 ),
                 color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = if (isLocked) "↑↓ Unlock" else "←→ Speed · ↑↓ Lock",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

@@ -152,7 +152,7 @@ class HistoryQueryRegressionTest {
             mapper: (SqlCursor) -> QueryResult<R>,
             parameters: Int,
             binders: (SqlPreparedStatement.() -> Unit)?,
-        ): QueryResult<R> {
+        ): QueryResult<R> = QueryResult.AsyncValue {
             throw QueryCapturedException(sql)
         }
 

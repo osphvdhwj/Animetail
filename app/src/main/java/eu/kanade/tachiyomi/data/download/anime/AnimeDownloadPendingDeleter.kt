@@ -90,15 +90,33 @@ class AnimeDownloadPendingDeleter(
      */
     @Synchronized
     fun getPendingEpisodes(): Map<Anime, List<Episode>> {
-        val entries = decodeAll()
+        return decodeAll().associate { (items, parent) ->
+            parent.toModel() to items.map { it.toModel() }
+        }
+    }
+
+    /**
+     * Acknowledges only items whose filesystem deletion completed successfully.
+     * Items added while deletion was running are retained unless their IDs match.
+     */
+    @Synchronized
+    fun acknowledgeDeleted(animeId: Long, episodeIds: Set<Long>) {
+        if (episodeIds.isEmpty()) return
+        val rawEntry = preferences.getString(animeId.toString(), null) ?: return
+        val entry = try {
+            json.decodeFromString<Entry>(rawEntry)
+        } catch (e: Exception) {
+            return
+        }
+        val remaining = entry.episodes.filterNot { it.id in episodeIds }
         preferences.edit {
-            clear()
+            if (remaining.isEmpty()) {
+                remove(animeId.toString())
+            } else {
+                putString(animeId.toString(), json.encodeToString(entry.copy(episodes = remaining)))
+            }
         }
         lastAddedEntry = null
-
-        return entries.associate { (episodes, anime) ->
-            anime.toModel() to episodes.map { it.toModel() }
-        }
     }
 
     /**

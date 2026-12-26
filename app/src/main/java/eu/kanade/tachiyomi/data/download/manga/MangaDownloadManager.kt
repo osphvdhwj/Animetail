@@ -251,7 +251,7 @@ class MangaDownloadManager(
 
     private suspend fun deleteChaptersNow(chapters: List<Chapter>, manga: Manga, source: MangaSource): Boolean {
         val filteredChapters = getChaptersToDelete(chapters, manga)
-        if (filteredChapters.isEmpty()) return
+        if (filteredChapters.isEmpty()) return false
         removeFromDownloadQueue(filteredChapters)
         val mangaDirectoryIsEmpty = downloader.withChapterLocks(filteredChapters.map { it.id }) {
             val (mangaDir, chapterDirs) = provider.findChapterDirs(filteredChapters, manga, source)

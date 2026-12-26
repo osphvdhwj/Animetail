@@ -198,6 +198,7 @@ class NotificationsTest {
             assertFalse(LibraryUpdateNotificationLock.isPosting("manga-group"))
         } finally {
             LibraryUpdateNotificationLock.finishPost("manga-group") {}
+            LibraryUpdateNotificationLock.finishPost("manga-group") {}
         }
     }
 

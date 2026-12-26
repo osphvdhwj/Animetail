@@ -1617,10 +1617,10 @@ class PlayerViewModel(
         val defaultResult = InitResult(currentHosterList, qualityIndex, null)
         isNetworkStreamSession = false
         networkStreamRequest = null
-        incognitoMode = false
         if (!needsInit(animeId, initialEpisodeId) && downloadQueue == downloads) {
             return Pair(defaultResult, Result.success(true))
         }
+        incognitoMode = false
         downloadQueue = downloads
         if (downloadQueue.isNotEmpty()) qualityIndex = Pair(-1, -1)
         return try {

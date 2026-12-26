@@ -32,6 +32,7 @@ class NotificationsTest {
             .filterValues { it.size > 1 }
         assertTrue(duplicates.isEmpty(), "Colliding notification ids: $duplicates")
     }
+
     @Test
     fun `notification id extra presence accepts negative and sentinel values`() {
         assertEquals(-42, notificationIdFromExtra(hasExtra = true, value = -42))
@@ -79,6 +80,19 @@ class NotificationsTest {
     fun `anime and manga download actions use their own summary IDs`() {
         assertEquals(Notifications.ID_NEW_EPISODES, libraryUpdateGroupSummaryId(isAnime = true))
         assertEquals(Notifications.ID_NEW_CHAPTERS, libraryUpdateGroupSummaryId(isAnime = false))
+    }
+
+    @Test
+    fun `summary is dismissed when its last child was already auto-cancelled`() {
+        assertEquals(
+            listOf(27, -301),
+            notificationIdsToDismiss(27, -301, "manga-group", groupNotificationCount = 1),
+        )
+    }
+
+    @Test
+    fun `empty group metadata keeps the summary untouched`() {
+        assertEquals(listOf(27), notificationIdsToDismiss(27, -301, "", groupNotificationCount = 2))
     }
 
 }

@@ -519,9 +519,10 @@ class NotificationReceiver : BroadcastReceiver() {
                 it.id == notificationId && (groupSummary == null || it.groupKey == groupSummary.groupKey)
             }?.groupKey
             val groupKey = targetGroupKey ?: groupSummary?.groupKey
-            val effectiveGroupId = groupId?.takeIf {
-                it != 0 && (groupSummary == null || targetGroupKey == null || targetGroupKey == groupSummary.groupKey)
+            val hasTargetInAnotherGroup = groupSummary != null && activeNotifications.any {
+                it.id == notificationId && it.groupKey != groupSummary.groupKey
             }
+            val effectiveGroupId = groupId?.takeIf { it != 0 && !hasTargetInAnotherGroup }
             val groupNotificationCount = groupKey?.let { key ->
                 activeNotifications.count { it.groupKey == key }
             } ?: 0
@@ -912,9 +913,8 @@ internal fun notificationIdsToDismiss(
     groupKey: String?,
     groupNotificationCount: Int,
 ): List<Int> {
-    val dismissSummary = groupId != null &&
-        groupId != 0 &&
-        !groupKey.isNullOrEmpty() &&
-        groupNotificationCount <= 2
-    return if (dismissSummary) listOf(notificationId, groupId).distinct() else listOf(notificationId)
+    val summaryId = groupId?.takeIf {
+        it != 0 && !groupKey.isNullOrEmpty() && groupNotificationCount <= 2
+    }
+    return if (summaryId == null) listOf(notificationId) else listOf(notificationId, summaryId).distinct()
 }

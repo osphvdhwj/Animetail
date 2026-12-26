@@ -140,6 +140,12 @@ class AnimeDownloader(
      */
     private val retryLock = Any()
 
+    /** Held while a source folder is renamed or its files are mutated. */
+    private val sourceFolderLocks = eu.kanade.tachiyomi.data.download.SourceFolderLocks()
+
+    suspend fun <T> withSourceFolderLock(sourceId: Long, block: suspend () -> T): T =
+        sourceFolderLocks.withLock(sourceId, block)
+
     /** Held while an episode downloads, see [launchDownloadJob]. */
     private val episodeLocks = AnimeEpisodeLocks()
 
@@ -412,10 +418,11 @@ class AnimeDownloader(
             // A cancelled job (paused, moved down the queue) can still be stopping FFmpeg or saving
             // its video when the episode starts again; the new job waits for it instead of sharing
             // the episode's files with it.
-            episodeLocks.withLock(download.episode.id) {
+            sourceFolderLocks.withLock(download.source.id) sourceLock@{
+                episodeLocks.withLock(download.episode.id) episodeLock@{
                 // The queue can remove an episode after a worker selects it but before it acquires
                 // this lock. Do not recreate files after a deletion that already won the lock.
-                if (download !in queueState.value) return@withLock
+                if (download !in queueState.value) return@episodeLock
 
                 // Set under the lock, so a cancelled job that is still ending can't clear it
                 download.active = true
@@ -426,6 +433,7 @@ class AnimeDownloader(
                     download.active = false
                     download.transfer = null
                 }
+            }
             }
 
             // Remove successful download from queue

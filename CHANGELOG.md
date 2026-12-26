@@ -1,5 +1,6 @@
 ## Unreleased
 ### Fixed
+- Downloads: coordinate Anime and Manga source-folder renames with active downloads, deletions, and per-entry renames using stable source-ID locks while preserving parallel work across different sources.
 - History: write SAF JSON/CSV exports off the main thread and report unavailable destinations or write failures instead of silently dropping the export.
 - History: persist collapsed date-group state independently for Anime and Manga across app restarts.
 - History: add a compact Continue watching row for the five most recent in-progress Anime and Manga entries, with one-tap resume and Anime progress indication.

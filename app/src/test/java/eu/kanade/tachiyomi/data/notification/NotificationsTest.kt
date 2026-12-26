@@ -149,4 +149,39 @@ class NotificationsTest {
         )
     }
 
+    @Test
+    fun `library update posts and grouped dismissals share one critical section`() {
+        val firstEntered = java.util.concurrent.CountDownLatch(1)
+        val releaseFirst = java.util.concurrent.CountDownLatch(1)
+        val secondAttempting = java.util.concurrent.CountDownLatch(1)
+        val secondEntered = java.util.concurrent.CountDownLatch(1)
+
+        val first = Thread {
+            LibraryUpdateNotificationLock.withLock {
+                firstEntered.countDown()
+                releaseFirst.await()
+            }
+        }
+        val second = Thread {
+            secondAttempting.countDown()
+            LibraryUpdateNotificationLock.withLock {
+                secondEntered.countDown()
+            }
+        }
+
+        first.start()
+        assertTrue(firstEntered.await(2, java.util.concurrent.TimeUnit.SECONDS))
+        second.start()
+        assertTrue(secondAttempting.await(2, java.util.concurrent.TimeUnit.SECONDS))
+        assertEquals(
+            false,
+            secondEntered.await(50, java.util.concurrent.TimeUnit.MILLISECONDS),
+        )
+
+        releaseFirst.countDown()
+        assertTrue(secondEntered.await(2, java.util.concurrent.TimeUnit.SECONDS))
+        first.join(2_000)
+        second.join(2_000)
+    }
+
 }

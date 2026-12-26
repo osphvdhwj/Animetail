@@ -23,6 +23,7 @@ import eu.kanade.tachiyomi.data.download.anime.AnimeDownloader
 import eu.kanade.tachiyomi.data.notification.NotificationHandler
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
+import eu.kanade.tachiyomi.data.notification.LibraryUpdateNotificationLock
 import eu.kanade.tachiyomi.source.UnmeteredSource
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.util.lang.chop
@@ -220,13 +221,10 @@ class AnimeLibraryUpdateNotifier(
      * @param updates a list of anime with new updates.
      */
     fun showUpdateNotifications(updates: List<Pair<Anime, Array<Episode>>>) {
-        // Parent group notification
-        context.notify(
-            Notifications.ID_NEW_EPISODES,
-            Notifications.CHANNEL_NEW_CHAPTERS_EPISODES,
-        ) {
+        val hideContent = securityPreferences.hideNotificationContent().get()
+        val summaryNotification = context.notificationBuilder(Notifications.CHANNEL_NEW_CHAPTERS_EPISODES) {
             setContentTitle(context.stringResource(AYMR.strings.notification_new_episodes))
-            if (updates.size == 1 && !securityPreferences.hideNotificationContent().get()) {
+            if (updates.size == 1 && !hideContent) {
                 setContentText(updates.first().first.title.chop(NOTIF_TITLE_MAX_LEN))
             } else {
                 setContentText(
@@ -237,7 +235,7 @@ class AnimeLibraryUpdateNotifier(
                     ),
                 )
 
-                if (!securityPreferences.hideNotificationContent().get()) {
+                if (!hideContent) {
                     setStyle(
                         NotificationCompat.BigTextStyle().bigText(
                             updates.joinToString("\n") {
@@ -250,26 +248,29 @@ class AnimeLibraryUpdateNotifier(
 
             setSmallIcon(R.drawable.ic_ani)
             setLargeIcon(notificationBitmap)
-
             setGroup(Notifications.GROUP_NEW_EPISODES)
             setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
             setGroupSummary(true)
             priority = NotificationCompat.PRIORITY_HIGH
-
             setContentIntent(getNotificationIntent())
             setAutoCancel(true)
-        }
+        }.build()
 
-        if (!securityPreferences.hideNotificationContent().get()) {
-            scope.launch {
-                context.notify(
-                    updates.map { (anime, episodes) ->
-                        NotificationManagerCompat.NotificationWithIdAndTag(
-                            anime.id.hashCode(),
-                            createNewEpisodesNotification(anime, episodes),
-                        )
-                    },
-                )
+        scope.launch {
+            val childNotifications = if (hideContent) {
+                emptyList()
+            } else {
+                updates.map { (anime, episodes) ->
+                    NotificationManagerCompat.NotificationWithIdAndTag(
+                        anime.id.hashCode(),
+                        createNewEpisodesNotification(anime, episodes),
+                    )
+                }
+            }
+
+            LibraryUpdateNotificationLock.withLock {
+                context.notify(Notifications.ID_NEW_EPISODES, summaryNotification)
+                if (childNotifications.isNotEmpty()) context.notify(childNotifications)
             }
         }
     }

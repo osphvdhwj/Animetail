@@ -507,31 +507,9 @@ class NotificationReceiver : BroadcastReceiver() {
          * @return [PendingIntent]
          */
         internal fun dismissNotification(context: Context, notificationId: Int, groupId: Int? = null) {
-            val notificationManager = context.notificationManager
-            val activeNotifications = notificationManager.activeNotifications.map { notification ->
-                ActiveNotificationIdentity(
-                    tag = notification.tag,
-                    id = notification.id,
-                    groupKey = notification.groupKey,
-                    isGroupSummary = notification.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0,
-                )
-            }
-
-            val groupSummary = findGroupSummaryById(groupId, activeNotifications)
-            val targetCandidates = activeNotifications.filter {
-                it.id == notificationId && !it.isGroupSummary
-            }
-            val target = findTargetNotificationToDismiss(notificationId, groupId, activeNotifications)
-            val groupKeyForSummary = groupKeyForSummaryDismissal(
-                groupSummary = groupSummary,
-                target = target,
-                targetCandidates = targetCandidates,
-            )
-
-            target?.let { notificationManager.cancel(it.tag, it.id) }
-
-            if (groupKeyForSummary != null) {
-                val currentNotifications = notificationManager.activeNotifications.map { notification ->
+            LibraryUpdateNotificationLock.withLock {
+                val notificationManager = context.notificationManager
+                val activeNotifications = notificationManager.activeNotifications.map { notification ->
                     ActiveNotificationIdentity(
                         tag = notification.tag,
                         id = notification.id,
@@ -539,8 +517,32 @@ class NotificationReceiver : BroadcastReceiver() {
                         isGroupSummary = notification.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0,
                     )
                 }
-                findGroupSummaryToDismiss(groupId, groupKeyForSummary, currentNotifications)?.let {
-                    notificationManager.cancel(it.tag, it.id)
+
+                val groupSummary = findGroupSummaryById(groupId, activeNotifications)
+                val targetCandidates = activeNotifications.filter {
+                    it.id == notificationId && !it.isGroupSummary
+                }
+                val target = findTargetNotificationToDismiss(notificationId, groupId, activeNotifications)
+                val groupKeyForSummary = groupKeyForSummaryDismissal(
+                    groupSummary = groupSummary,
+                    target = target,
+                    targetCandidates = targetCandidates,
+                )
+
+                target?.let { notificationManager.cancel(it.tag, it.id) }
+
+                if (groupKeyForSummary != null) {
+                    val currentNotifications = notificationManager.activeNotifications.map { notification ->
+                        ActiveNotificationIdentity(
+                            tag = notification.tag,
+                            id = notification.id,
+                            groupKey = notification.groupKey,
+                            isGroupSummary = notification.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0,
+                        )
+                    }
+                    findGroupSummaryToDismiss(groupId, groupKeyForSummary, currentNotifications)?.let {
+                        notificationManager.cancel(it.tag, it.id)
+                    }
                 }
             }
         }

@@ -23,6 +23,7 @@ import eu.kanade.tachiyomi.data.download.manga.MangaDownloader
 import eu.kanade.tachiyomi.data.notification.NotificationHandler
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
+import eu.kanade.tachiyomi.data.notification.LibraryUpdateNotificationLock
 import eu.kanade.tachiyomi.source.UnmeteredSource
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.util.lang.chop
@@ -202,13 +203,10 @@ class MangaLibraryUpdateNotifier(
      * @param updates a list of manga with new updates.
      */
     fun showUpdateNotifications(updates: List<Pair<Manga, Array<Chapter>>>) {
-        // Parent group notification
-        context.notify(
-            Notifications.ID_NEW_CHAPTERS,
-            Notifications.CHANNEL_NEW_CHAPTERS_EPISODES,
-        ) {
+        val hideContent = securityPreferences.hideNotificationContent.get()
+        val summaryNotification = context.notificationBuilder(Notifications.CHANNEL_NEW_CHAPTERS_EPISODES) {
             setContentTitle(context.stringResource(MR.strings.notification_new_chapters))
-            if (updates.size == 1 && !securityPreferences.hideNotificationContent.get()) {
+            if (updates.size == 1 && !hideContent) {
                 setContentText(updates.first().first.title.chop(NOTIF_TITLE_MAX_LEN))
             } else {
                 setContentText(
@@ -219,7 +217,7 @@ class MangaLibraryUpdateNotifier(
                     ),
                 )
 
-                if (!securityPreferences.hideNotificationContent.get()) {
+                if (!hideContent) {
                     setStyle(
                         NotificationCompat.BigTextStyle().bigText(
                             updates.joinToString("\n") {
@@ -232,27 +230,29 @@ class MangaLibraryUpdateNotifier(
 
             setSmallIcon(R.drawable.ic_ani)
             setLargeIcon(notificationBitmap)
-
             setGroup(Notifications.GROUP_NEW_CHAPTERS)
             setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
             setGroupSummary(true)
             priority = NotificationCompat.PRIORITY_HIGH
-
             setContentIntent(getNotificationIntent())
             setAutoCancel(true)
-        }
+        }.build()
 
-        // Per-manga notification
-        if (!securityPreferences.hideNotificationContent.get()) {
-            scope.launch {
-                context.notify(
-                    updates.map { (manga, chapters) ->
-                        NotificationManagerCompat.NotificationWithIdAndTag(
-                            manga.id.hashCode(),
-                            createNewChaptersNotification(manga, chapters),
-                        )
-                    },
-                )
+        scope.launch {
+            val childNotifications = if (hideContent) {
+                emptyList()
+            } else {
+                updates.map { (manga, chapters) ->
+                    NotificationManagerCompat.NotificationWithIdAndTag(
+                        manga.id.hashCode(),
+                        createNewChaptersNotification(manga, chapters),
+                    )
+                }
+            }
+
+            LibraryUpdateNotificationLock.withLock {
+                context.notify(Notifications.ID_NEW_CHAPTERS, summaryNotification)
+                if (childNotifications.isNotEmpty()) context.notify(childNotifications)
             }
         }
     }

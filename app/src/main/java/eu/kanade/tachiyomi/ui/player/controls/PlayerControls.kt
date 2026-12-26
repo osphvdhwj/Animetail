@@ -87,6 +87,7 @@ import eu.kanade.tachiyomi.ui.player.cast.dlna.openDlnaControls
 import eu.kanade.tachiyomi.ui.player.controls.components.BrightnessOverlay
 import eu.kanade.tachiyomi.ui.player.controls.components.BrightnessSlider
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
+import eu.kanade.tachiyomi.ui.player.controls.components.LocalHidePlayerButtonsBackground
 import eu.kanade.tachiyomi.ui.player.controls.components.MAX_SPEED
 import eu.kanade.tachiyomi.ui.player.controls.components.MIN_SPEED
 import eu.kanade.tachiyomi.ui.player.controls.components.SeekbarWithTimers
@@ -137,6 +138,8 @@ fun PlayerControls(
     val sheetShown by viewModel.sheetShown.collectAsState()
     val currentPlayerUpdate by viewModel.playerUpdate.collectAsState()
     val aspectRatio by playerPreferences.aspectState().collectAsState()
+    val seekbarStyle by playerPreferences.seekbarStyle().collectAsState()
+    val hidePlayerButtonsBackground by playerPreferences.hidePlayerButtonsBackground().collectAsState()
     val areControlsLocked by viewModel.areControlsLocked.collectAsState()
     val seekBarShown by viewModel.seekBarShown.collectAsState()
     val isSendingToCast by castManager.isLoading.collectAsState()
@@ -210,6 +213,7 @@ fun PlayerControls(
         LocalRippleConfiguration provides playerRippleConfiguration,
         LocalPlayerButtonsClickEvent provides { resetControls = !resetControls },
         LocalContentColor provides Color.White,
+        LocalHidePlayerButtonsBackground provides hidePlayerButtonsBackground,
     ) {
         CompositionLocalProvider(
             LocalLayoutDirection provides LayoutDirection.Ltr,
@@ -483,6 +487,7 @@ fun PlayerControls(
                         durationTimerOnCLick = { playerPreferences.invertDuration().set(!invertDuration) },
                         positionTimerOnClick = {},
                         chapters = chapters,
+                        seekbarStyle = seekbarStyle,
                     )
                 }
 

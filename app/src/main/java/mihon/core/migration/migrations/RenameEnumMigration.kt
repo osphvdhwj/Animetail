@@ -29,9 +29,9 @@ class RenameEnumMigration(
                     "ALPHABETICAL",
                 )
             ) {
-                "LAST_CHECKED" -> "LAST_MANGA_UPDATE"
-                "UNREAD" -> "UNREAD_COUNT"
-                "DATE_FETCHED" -> "CHAPTER_FETCH_DATE"
+                "LAST_CHECKED" -> "LAST_ANIME_UPDATE"
+                "UNREAD" -> "UNSEEN_COUNT"
+                "DATE_FETCHED" -> "EPISODE_FETCH_DATE"
                 else -> oldSortingMode
             }
             val newAnimeSortingMode = when (

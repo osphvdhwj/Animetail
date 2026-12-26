@@ -1,0 +1,66 @@
+package mihon.core.migration.migrations
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.preference.PreferenceManager
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoSet
+import dev.zacsweers.metro.Inject
+import mihon.core.migration.Migration
+import mihon.core.migration.MigrationContext
+import tachiyomi.domain.library.service.LibraryPreferences
+
+@Inject
+@ContributesIntoSet(AppScope::class)
+class RepairSortingModeMigration(
+    private val context: Context,
+    private val libraryPreferences: LibraryPreferences,
+) : Migration {
+    override val version = 147f
+
+    override suspend fun invoke(migrationContext: MigrationContext): Boolean {
+        val preferences = PreferenceManager.getDefaultSharedPreferences(context)
+        return repairSortingModePreferences(
+            preferences = preferences,
+            mangaKey = libraryPreferences.mangaSortingMode.key(),
+            animeKey = libraryPreferences.animeSortingMode.key(),
+        )
+    }
+}
+
+internal fun repairSortingModePreferences(
+    preferences: SharedPreferences,
+    mangaKey: String,
+    animeKey: String,
+): Boolean {
+    val values = preferences.all
+    val legacyDirection = values[LEGACY_SORTING_DIRECTION_KEY]
+    val mangaValue = values[mangaKey]
+    val animeValue = values[animeKey]
+    val editor = preferences.edit()
+    var changed = false
+
+    if (mangaValue != null) {
+        val repaired = migratedMangaSortingMode(mangaValue, legacyDirection)
+        if (mangaValue != repaired) {
+            editor.putString(mangaKey, repaired)
+            changed = true
+        }
+    }
+
+    if (animeValue != null) {
+        val repaired = migratedAnimeSortingMode(animeValue, legacyDirection)
+        if (animeValue != repaired) {
+            editor.putString(animeKey, repaired)
+            changed = true
+        }
+    }
+
+    if (values.containsKey(LEGACY_SORTING_DIRECTION_KEY)) {
+        editor.remove(LEGACY_SORTING_DIRECTION_KEY)
+        changed = true
+    }
+
+    if (!changed) return false
+    return editor.commit()
+}

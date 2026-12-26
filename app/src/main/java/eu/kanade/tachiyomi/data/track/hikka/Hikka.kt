@@ -305,9 +305,9 @@ class Hikka(
             val user = api.getCurrentUser()
             saveDisplayUsername(user.username)
             saveCredentials(user.reference, oauth.accessToken)
-        } catch (e: Throwable) {
+        } catch (e: Exception) {
             interceptor.setAuth(previousOAuth)
-            if (e is kotlinx.coroutines.CancellationException) throw e
+            throw e
         }
     }
 

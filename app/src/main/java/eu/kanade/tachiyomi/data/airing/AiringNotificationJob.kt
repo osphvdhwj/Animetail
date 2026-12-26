@@ -3,6 +3,8 @@ package eu.kanade.tachiyomi.data.airing
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import androidx.core.app.NotificationManagerCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
@@ -34,6 +36,8 @@ class AiringNotificationJob(private val context: Context, workerParams: WorkerPa
     CoroutineWorker(context, workerParams) {
 
     override suspend fun doWork(): Result = withIOContext {
+        clearLegacyAiringNotifications()
+
         val preferences = context.appGraph.libraryPreferences
         if (!preferences.airingNotificationsEnabled.get()) return@withIOContext Result.success()
 
@@ -66,6 +70,24 @@ class AiringNotificationJob(private val context: Context, workerParams: WorkerPa
 
         saveNotifiedKeys(stillInWindow)
         Result.success()
+    }
+
+
+    private fun clearLegacyAiringNotifications() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+
+        val notificationManager = NotificationManagerCompat.from(context)
+        notificationManager.activeNotifications
+            .filter { statusBarNotification ->
+                isLegacyAiringNotification(
+                    tag = statusBarNotification.tag,
+                    id = statusBarNotification.id,
+                    channelId = statusBarNotification.notification.channelId,
+                )
+            }
+            .forEach { statusBarNotification ->
+                notificationManager.cancel(statusBarNotification.tag, statusBarNotification.id)
+            }
     }
 
     private fun notifyAiring(anime: Anime, episodeNumber: Int): Boolean {
@@ -155,3 +177,10 @@ internal fun shouldRememberAiringNotification(alreadyNotified: Boolean, notifica
 
 
 internal fun airingNotificationTag(animeId: Long): String = "airing:$animeId"
+
+internal fun isLegacyAiringNotification(tag: String?, id: Int, channelId: String?): Boolean =
+    tag == null &&
+        channelId == Notifications.CHANNEL_AIRING &&
+        id in LEGACY_AIRING_NOTIFICATION_IDS
+
+private val LEGACY_AIRING_NOTIFICATION_IDS = -5000 until -4100

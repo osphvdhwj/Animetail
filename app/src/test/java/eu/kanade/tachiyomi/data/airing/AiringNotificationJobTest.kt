@@ -23,4 +23,15 @@ class AiringNotificationJobTest {
         airingNotificationTag(901L) shouldBe "airing:901"
     }
 
+    @Test
+    fun `legacy cleanup matches only untagged Airing notifications in the old modulo ID range`() {
+        isLegacyAiringNotification(tag = null, id = -5000, channelId = "airing_channel") shouldBe true
+        isLegacyAiringNotification(tag = null, id = -4101, channelId = "airing_channel") shouldBe true
+
+        isLegacyAiringNotification(tag = "airing:901", id = -5000, channelId = "airing_channel") shouldBe false
+        isLegacyAiringNotification(tag = null, id = -5000, channelId = "common_channel") shouldBe false
+        isLegacyAiringNotification(tag = null, id = -4100, channelId = "airing_channel") shouldBe false
+        isLegacyAiringNotification(tag = null, id = -5001, channelId = "airing_channel") shouldBe false
+    }
+
 }

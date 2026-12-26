@@ -146,6 +146,21 @@ class AnimeDownloader(
     /** Held while an episode downloads, see [launchDownloadJob]. */
     private val episodeLocks = ConcurrentHashMap<Long, Mutex>()
 
+    /** Waits for active episode filesystem work before deleting or renaming its files. */
+    suspend fun <T> withEpisodeLocks(episodeIds: Collection<Long>, block: suspend () -> T): T {
+        val acquired = mutableListOf<Mutex>()
+        try {
+            episodeIds.distinct().sorted().forEach { episodeId ->
+                val lock = episodeLocks.computeIfAbsent(episodeId) { Mutex() }
+                lock.lock()
+                acquired += lock
+            }
+            return block()
+        } finally {
+            acquired.asReversed().forEach(Mutex::unlock)
+        }
+    }
+
     /**
      * Which downloads the device conditions hold back, kept up to date by [AnimeDownloadJob] while
      * it runs. Held downloads stay queued and are skipped until the conditions are met.
@@ -412,6 +427,10 @@ class AnimeDownloader(
             // its video when the episode starts again; the new job waits for it instead of sharing
             // the episode's files with it.
             episodeLocks.computeIfAbsent(download.episode.id) { Mutex() }.withLock {
+                // The queue can remove an episode after a worker selects it but before it acquires
+                // this lock. Do not recreate files after a deletion that already won the lock.
+                if (download !in queueState.value) return@withLock
+
                 // Set under the lock, so a cancelled job that is still ending can't clear it
                 download.active = true
                 try {

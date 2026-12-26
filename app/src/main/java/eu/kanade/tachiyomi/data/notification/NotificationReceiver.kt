@@ -949,11 +949,11 @@ internal fun notificationIdentitiesToDismiss(
     } ?: 0
     val summaryCanBeDismissed = groupSummary != null &&
         !hasTargetInAnotherGroup &&
-        groupNotificationCount <= if (target != null) 2 else 1
+        groupNotificationCount <= (if (target != null) 2 else 1)
 
     return buildList {
-        target?.let(::add)
-        if (summaryCanBeDismissed) add(groupSummary)
+        target?.let { add(it) }
+        if (summaryCanBeDismissed) groupSummary?.let { add(it) }
     }.distinctBy { it.tag to it.id }
 }
 

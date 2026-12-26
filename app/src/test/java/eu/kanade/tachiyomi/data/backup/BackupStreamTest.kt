@@ -212,6 +212,18 @@ class BackupStreamTest {
         }
     }
 
+    @Test
+    fun `rejects overflowing varint lengths`() {
+        val input = Buffer()
+            .writeByte(0x0A)
+            .write(ByteArray(9) { 0x80.toByte() })
+            .writeByte(0x02)
+
+        assertThrows<IOException> {
+            BackupReader(input, parser).nextEntry()
+        }
+    }
+
     private fun write(backup: Backup): ByteArray {
         val sink = Buffer()
         val writer = BackupWriter(sink, parser)

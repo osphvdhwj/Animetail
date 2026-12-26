@@ -170,6 +170,10 @@ private fun BufferedSource.readVarint(): Long {
     var result = 0L
     for (shift in 0 until Long.SIZE_BITS step 7) {
         val byte = readByte().toInt()
+        // A 64-bit varint has only one payload bit left in its tenth byte.
+        if (shift == Long.SIZE_BITS - 1 && (byte and 0xFE) != 0) {
+            throw IOException("Malformed varint")
+        }
         result = result or ((byte and 0x7F).toLong() shl shift)
         if ((byte and 0x80) == 0) return result
     }

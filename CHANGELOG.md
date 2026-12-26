@@ -12,7 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Fixed
-- Preserve existing start-screen and navigation-style preferences when legacy navigation keys are absent during migration.
+- Preserve existing start-screen and navigation-style preferences during migration; migrate legacy values only when the corresponding modern preference is unset.
 - Classify the segmented pill switcher as a CONTROL blur surface so the Controls preference governs its frosted treatment.
 - Accessibility: move focus into in-window overlays, restore the previous focus target when nested overlays close, and expose pane titles to assistive technology.
 - Appearance: apply the Controls blur toggle to both platform and in-window dropdown menu surfaces.

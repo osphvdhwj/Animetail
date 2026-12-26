@@ -42,94 +42,86 @@ class NotificationsTest {
     }
 
     @Test
-    fun `last active child dismissal also removes its matching group summary`() {
-        val child = ActiveNotificationIdentity(tag = null, id = 27, groupKey = "manga-group", isGroupSummary = false)
-        val summary = ActiveNotificationIdentity(tag = null, id = -301, groupKey = "manga-group", isGroupSummary = true)
-
-        assertEquals(
-            listOf(child, summary),
-            notificationIdentitiesToDismiss(27, -301, listOf(child, summary)),
-        )
-    }
-
-    @Test
-    fun `multiple remaining children keep their group summary`() {
+    fun `last active child is selected and summary is removed after a fresh empty-group snapshot`() {
         val child = ActiveNotificationIdentity(null, 27, "manga-group", false)
+        val summary = ActiveNotificationIdentity(null, -301, "manga-group", true)
+        val initial = listOf(child, summary)
+
+        assertEquals(child, findTargetNotificationToDismiss(27, -301, initial))
+        assertEquals(summary, findGroupSummaryToDismiss(-301, "manga-group", listOf(summary)))
+    }
+
+    @Test
+    fun `new child arriving after dismissal snapshot keeps group summary`() {
+        val summary = ActiveNotificationIdentity(null, -301, "manga-group", true)
         val otherChild = ActiveNotificationIdentity(null, 28, "manga-group", false)
-        val summary = ActiveNotificationIdentity(null, -301, "manga-group", true)
 
         assertEquals(
-            listOf(child),
-            notificationIdentitiesToDismiss(27, -301, listOf(child, otherChild, summary)),
+            null,
+            findGroupSummaryToDismiss(-301, "manga-group", listOf(summary, otherChild)),
         )
     }
 
     @Test
-    fun `already auto-cancelled child does not remove summary while another child remains`() {
+    fun `already auto-cancelled child keeps summary while another child remains`() {
+        val summary = ActiveNotificationIdentity(null, -301, "manga-group", true)
         val otherChild = ActiveNotificationIdentity(null, 28, "manga-group", false)
-        val summary = ActiveNotificationIdentity(null, -301, "manga-group", true)
 
-        assertEquals(
-            emptyList<ActiveNotificationIdentity>(),
-            notificationIdentitiesToDismiss(27, -301, listOf(otherChild, summary)),
-        )
+        assertEquals(null, findTargetNotificationToDismiss(27, -301, listOf(summary, otherChild)))
+        assertEquals(null, findGroupSummaryToDismiss(-301, "manga-group", listOf(summary, otherChild)))
     }
 
     @Test
-    fun `summary is dismissed when its last child was already auto-cancelled`() {
+    fun `summary is removed when its last child was already auto-cancelled`() {
         val summary = ActiveNotificationIdentity(null, -301, "manga-group", true)
 
-        assertEquals(
-            listOf(summary),
-            notificationIdentitiesToDismiss(27, -301, listOf(summary)),
-        )
+        assertEquals(null, findTargetNotificationToDismiss(27, -301, listOf(summary)))
+        assertEquals(summary, findGroupSummaryToDismiss(-301, "manga-group", listOf(summary)))
     }
 
     @Test
-    fun `missing group summary only dismisses a unique active child`() {
+    fun `missing summary only selects a unique active child`() {
         val child = ActiveNotificationIdentity(null, 27, "manga-group", false)
-        assertEquals(listOf(child), notificationIdentitiesToDismiss(27, -301, listOf(child)))
+        assertEquals(child, findTargetNotificationToDismiss(27, -301, listOf(child)))
+        assertEquals(null, findGroupSummaryToDismiss(-301, "manga-group", listOf(child)))
     }
 
     @Test
-    fun `ambiguous child ID across groups is never cancelled without a matching summary`() {
+    fun `ambiguous child ID across groups is never selected without a matching summary`() {
         val first = ActiveNotificationIdentity(null, 27, "manga-group", false)
         val second = ActiveNotificationIdentity("other", 27, "anime-group", false)
 
-        assertEquals(
-            emptyList<ActiveNotificationIdentity>(),
-            notificationIdentitiesToDismiss(27, null, listOf(first, second)),
-        )
+        assertEquals(null, findTargetNotificationToDismiss(27, null, listOf(first, second)))
     }
 
     @Test
-    fun `same child ID in another group cannot cancel the wrong group summary`() {
+    fun `same child ID in another group cannot select the wrong child or summary`() {
         val target = ActiveNotificationIdentity(null, 27, "manga-group", false)
         val otherGroup = ActiveNotificationIdentity("other", 27, "anime-group", false)
         val summary = ActiveNotificationIdentity(null, -301, "manga-group", true)
 
+        assertEquals(target, findTargetNotificationToDismiss(27, -301, listOf(target, otherGroup, summary)))
         assertEquals(
-            listOf(target),
-            notificationIdentitiesToDismiss(27, -301, listOf(target, otherGroup, summary)),
+            null,
+            findGroupSummaryToDismiss(-301, "manga-group", listOf(summary, otherGroup)),
         )
     }
 
     @Test
-    fun `child and summary numeric ID collision preserves distinct tagged identities`() {
+    fun `child and summary numeric ID collision keeps their exact tagged identities`() {
         val child = ActiveNotificationIdentity("child", -301, "manga-group", false)
         val summary = ActiveNotificationIdentity("summary", -301, "manga-group", true)
 
-        assertEquals(
-            listOf(child, summary),
-            notificationIdentitiesToDismiss(-301, -301, listOf(child, summary)),
-        )
+        assertEquals(summary, findGroupSummaryById(-301, listOf(child, summary)))
+        assertEquals(child, findTargetNotificationToDismiss(-301, -301, listOf(child, summary)))
     }
 
     @Test
-    fun `zero or null group IDs dismiss only a unique active child`() {
+    fun `zero or null group IDs still select only a unique active child`() {
         val child = ActiveNotificationIdentity(null, 27, "manga-group", false)
-        assertEquals(listOf(child), notificationIdentitiesToDismiss(27, 0, listOf(child)))
-        assertEquals(listOf(child), notificationIdentitiesToDismiss(27, null, listOf(child)))
+        assertEquals(child, findTargetNotificationToDismiss(27, 0, listOf(child)))
+        assertEquals(child, findTargetNotificationToDismiss(27, null, listOf(child)))
+        assertEquals(null, findGroupSummaryToDismiss(0, "manga-group", listOf(child)))
     }
 
     @Test

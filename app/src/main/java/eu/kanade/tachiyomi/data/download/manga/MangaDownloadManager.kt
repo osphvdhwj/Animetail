@@ -249,8 +249,13 @@ class MangaDownloadManager(
         scope.launchIO { deleteChaptersNow(chapters, manga, source) }
     }
 
-    private suspend fun deleteChaptersNow(chapters: List<Chapter>, manga: Manga, source: MangaSource): Boolean {
-        val filteredChapters = getChaptersToDelete(chapters, manga)
+    private suspend fun deleteChaptersNow(
+        chapters: List<Chapter>,
+        manga: Manga,
+        source: MangaSource,
+        alreadyPending: Boolean = false,
+    ): Boolean {
+        val filteredChapters = if (alreadyPending) chapters else getChaptersToDelete(chapters, manga)
         if (filteredChapters.isEmpty()) return false
         removeFromDownloadQueue(filteredChapters)
         return downloader.withSourceFolderLock(source.id) {
@@ -317,7 +322,7 @@ class MangaDownloadManager(
     suspend fun deletePendingChapters() {
         for ((manga, chapters) in pendingDeleter.getPendingChapters()) {
             val source = sourceManager.get(manga.source) ?: continue
-            if (deleteChaptersNow(chapters, manga, source)) {
+            if (deleteChaptersNow(chapters, manga, source, alreadyPending = true)) {
                 pendingDeleter.acknowledgeDeleted(manga.id, chapters.map { it.id }.toSet())
             }
         }

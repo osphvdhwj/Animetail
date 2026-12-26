@@ -253,17 +253,16 @@ class MangaDownloadManager(
         val filteredChapters = getChaptersToDelete(chapters, manga)
         if (filteredChapters.isEmpty()) return false
         removeFromDownloadQueue(filteredChapters)
-        val (deletionSucceeded, mangaDirectoryIsEmpty) = downloader.withSourceFolderLock(source.id) {
-            downloader.withChapterLocks(filteredChapters.map { it.id }) {
-            val (mangaDir, chapterDirs) = provider.findChapterDirs(filteredChapters, manga, source)
-            val deleted = chapterDirs.all { it.delete() }
-            if (deleted) cache.removeChapters(filteredChapters, manga)
-            deleted to (deleted && mangaDir?.listFiles()?.isEmpty() == true)
+        return downloader.withSourceFolderLock(source.id) {
+            val (deleted, mangaDirectoryIsEmpty) = downloader.withChapterLocks(filteredChapters.map { it.id }) {
+                val (mangaDir, chapterDirs) = provider.findChapterDirs(filteredChapters, manga, source)
+                val allDeleted = chapterDirs.all { it.delete() }
+                if (allDeleted) cache.removeChapters(filteredChapters, manga)
+                allDeleted to (allDeleted && mangaDir?.listFiles()?.isEmpty() == true)
             }
+            if (deleted && mangaDirectoryIsEmpty) deleteMangaDirectoryNow(manga, source)
+            deleted
         }
-        if (!deletionSucceeded) return false
-        if (mangaDirectoryIsEmpty) deleteMangaNow(manga, source, removeQueued = false)
-        return true
     }
 
     fun deleteManga(manga: Manga, source: MangaSource, removeQueued: Boolean = true) {
@@ -275,20 +274,24 @@ class MangaDownloadManager(
         if (removeQueued) downloader.removeFromQueue(manga)
         downloader.withSourceFolderLock(source.id) {
             downloader.withChapterLocks(chapterIds) {
-            val mangaDir = provider.findMangaDir(manga.title, source)
-            if (mangaDir == null || mangaDir.delete()) {
-                cache.removeManga(manga)
+                deleteMangaDirectoryNow(manga, source)
+            }
+        }
+    }
+
+    private fun deleteMangaDirectoryNow(manga: Manga, source: MangaSource) {
+        val mangaDir = provider.findMangaDir(manga.title, source)
+        if (mangaDir == null || mangaDir.delete()) {
+            cache.removeManga(manga)
+        } else {
+            logcat(LogPriority.ERROR) { "Failed to delete manga download folder: ${mangaDir.name}" }
+        }
+        val sourceDir = provider.findSourceDir(source)
+        if (sourceDir?.listFiles()?.isEmpty() == true) {
+            if (sourceDir.delete()) {
+                cache.removeSource(source)
             } else {
-                logcat(LogPriority.ERROR) { "Failed to delete manga download folder: ${mangaDir.name}" }
-            }
-            val sourceDir = provider.findSourceDir(source)
-            if (sourceDir?.listFiles()?.isEmpty() == true) {
-                if (sourceDir.delete()) {
-                    cache.removeSource(source)
-                } else {
-                    logcat(LogPriority.ERROR) { "Failed to delete source download folder: ${sourceDir.name}" }
-                }
-            }
+                logcat(LogPriority.ERROR) { "Failed to delete source download folder: ${sourceDir.name}" }
             }
         }
     }

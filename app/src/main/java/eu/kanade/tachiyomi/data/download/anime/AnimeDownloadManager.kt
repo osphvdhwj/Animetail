@@ -375,17 +375,16 @@ class AnimeDownloadManager(
         val filteredEpisodes = getEpisodesToDelete(episodes, anime)
         if (filteredEpisodes.isEmpty()) return false
         removeFromDownloadQueue(filteredEpisodes)
-        val (deletionSucceeded, animeDirectoryIsEmpty) = downloader.withSourceFolderLock(source.id) {
-            downloader.withEpisodeLocks(filteredEpisodes.map { it.id }) {
-            val (animeDir, episodeDirs) = provider.findEpisodeDirs(filteredEpisodes, anime, source)
-            val deleted = episodeDirs.all { it.delete() }
-            if (deleted) cache.removeEpisodes(filteredEpisodes, anime)
-            deleted to (deleted && animeDir?.listFiles()?.isEmpty() == true)
+        return downloader.withSourceFolderLock(source.id) {
+            val (deleted, animeDirectoryIsEmpty) = downloader.withEpisodeLocks(filteredEpisodes.map { it.id }) {
+                val (animeDir, episodeDirs) = provider.findEpisodeDirs(filteredEpisodes, anime, source)
+                val allDeleted = episodeDirs.all { it.delete() }
+                if (allDeleted) cache.removeEpisodes(filteredEpisodes, anime)
+                allDeleted to (allDeleted && animeDir?.listFiles()?.isEmpty() == true)
             }
+            if (deleted && animeDirectoryIsEmpty) deleteAnimeDirectoryNow(anime, source)
+            deleted
         }
-        if (!deletionSucceeded) return false
-        if (animeDirectoryIsEmpty) deleteAnimeNow(anime, source, removeQueued = false)
-        return true
     }
 
     /**
@@ -404,20 +403,24 @@ class AnimeDownloadManager(
         if (removeQueued) downloader.removeFromQueue(anime)
         downloader.withSourceFolderLock(source.id) {
             downloader.withEpisodeLocks(episodeIds) {
-            val animeDir = provider.findAnimeDir(anime.title, source)
-            if (animeDir == null || animeDir.delete()) {
-                cache.removeAnime(anime)
+                deleteAnimeDirectoryNow(anime, source)
+            }
+        }
+    }
+
+    private fun deleteAnimeDirectoryNow(anime: Anime, source: AnimeSource) {
+        val animeDir = provider.findAnimeDir(anime.title, source)
+        if (animeDir == null || animeDir.delete()) {
+            cache.removeAnime(anime)
+        } else {
+            logcat(LogPriority.ERROR) { "Failed to delete anime download folder: ${animeDir.name}" }
+        }
+        val sourceDir = provider.findSourceDir(source)
+        if (sourceDir?.listFiles()?.isEmpty() == true) {
+            if (sourceDir.delete()) {
+                cache.removeSource(source)
             } else {
-                logcat(LogPriority.ERROR) { "Failed to delete anime download folder: ${animeDir.name}" }
-            }
-            val sourceDir = provider.findSourceDir(source)
-            if (sourceDir?.listFiles()?.isEmpty() == true) {
-                if (sourceDir.delete()) {
-                    cache.removeSource(source)
-                } else {
-                    logcat(LogPriority.ERROR) { "Failed to delete source download folder: ${sourceDir.name}" }
-                }
-            }
+                logcat(LogPriority.ERROR) { "Failed to delete source download folder: ${sourceDir.name}" }
             }
         }
     }

@@ -208,9 +208,10 @@ class MangaDownloader(
     }
 
     fun pauseDownload(download: MangaDownload) {
-        if (download !in queueState.value || download.status == MangaDownload.State.DOWNLOADED || download.status == MangaDownload.State.ERROR) return
-        if (download.isPaused) return
-        download.isPaused = true
+        val queuedDownload = queueState.value.firstOrNull { it === download } ?: return
+        if (queuedDownload.status == MangaDownload.State.DOWNLOADED || queuedDownload.status == MangaDownload.State.ERROR) return
+        if (queuedDownload.isPaused) return
+        queuedDownload.isPaused = true
         selectionRevision.update { it + 1 }
         val hasRunnableDownloads = queueState.value.any {
             shouldRunQueuedDownload(it.status.value, MangaDownload.State.DOWNLOADING.value, it.isPaused)
@@ -220,9 +221,10 @@ class MangaDownloader(
     }
 
     fun resumeDownload(download: MangaDownload) {
-        if (download !in queueState.value || !download.isPaused) return
-        download.isPaused = false
-        download.status = MangaDownload.State.QUEUE
+        val queuedDownload = queueState.value.firstOrNull { it === download } ?: return
+        if (!queuedDownload.isPaused) return
+        queuedDownload.isPaused = false
+        queuedDownload.status = MangaDownload.State.QUEUE
         selectionRevision.update { it + 1 }
         store.addAll(queueState.value)
     }

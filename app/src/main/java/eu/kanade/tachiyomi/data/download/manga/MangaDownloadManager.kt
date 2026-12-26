@@ -246,48 +246,36 @@ class MangaDownloadManager(
     }
 
     fun deleteChapters(chapters: List<Chapter>, manga: Manga, source: MangaSource) {
-        scope.launchIO {
-            val filteredChapters = getChaptersToDelete(chapters, manga)
-            if (filteredChapters.isEmpty()) {
-                return@launchIO
-            }
+        scope.launchIO { deleteChaptersNow(chapters, manga, source) }
+    }
 
-            removeFromDownloadQueue(filteredChapters)
-
-            // Queue removal requests cancellation, but the download may still be finishing
-            // non-cancellable archive/move work. Wait for its chapter lock before deleting files.
-            val mangaDirectoryIsEmpty = downloader.withChapterLocks(filteredChapters.map { it.id }) {
-                val (mangaDir, chapterDirs) = provider.findChapterDirs(filteredChapters, manga, source)
-                chapterDirs.forEach { it.delete() }
-                cache.removeChapters(filteredChapters, manga)
-                mangaDir?.listFiles()?.isEmpty() == true
-            }
-
-            if (mangaDirectoryIsEmpty) {
-                deleteManga(manga, source, removeQueued = false)
-            }
+    private suspend fun deleteChaptersNow(chapters: List<Chapter>, manga: Manga, source: MangaSource) {
+        val filteredChapters = getChaptersToDelete(chapters, manga)
+        if (filteredChapters.isEmpty()) return
+        removeFromDownloadQueue(filteredChapters)
+        val mangaDirectoryIsEmpty = downloader.withChapterLocks(filteredChapters.map { it.id }) {
+            val (mangaDir, chapterDirs) = provider.findChapterDirs(filteredChapters, manga, source)
+            chapterDirs.forEach { it.delete() }
+            cache.removeChapters(filteredChapters, manga)
+            mangaDir?.listFiles()?.isEmpty() == true
         }
+        if (mangaDirectoryIsEmpty) deleteMangaNow(manga, source, removeQueued = false)
     }
 
     fun deleteManga(manga: Manga, source: MangaSource, removeQueued: Boolean = true) {
-        scope.launchIO {
-            val chapterIds = if (removeQueued) {
-                queueState.value.filter { it.manga.id == manga.id }.map { it.chapter.id }
-            } else {
-                emptyList()
-            }
-            if (removeQueued) {
-                downloader.removeFromQueue(manga)
-            }
-            downloader.withChapterLocks(chapterIds) {
-                provider.findMangaDir(manga.title, source)?.delete()
-                cache.removeManga(manga)
+        scope.launchIO { deleteMangaNow(manga, source, removeQueued) }
+    }
 
-                val sourceDir = provider.findSourceDir(source)
-                if (sourceDir?.listFiles()?.isEmpty() == true) {
-                    sourceDir.delete()
-                    cache.removeSource(source)
-                }
+    private suspend fun deleteMangaNow(manga: Manga, source: MangaSource, removeQueued: Boolean = true) {
+        val chapterIds = if (removeQueued) queueState.value.filter { it.manga.id == manga.id }.map { it.chapter.id } else emptyList()
+        if (removeQueued) downloader.removeFromQueue(manga)
+        downloader.withChapterLocks(chapterIds) {
+            provider.findMangaDir(manga.title, source)?.delete()
+            cache.removeManga(manga)
+            val sourceDir = provider.findSourceDir(source)
+            if (sourceDir?.listFiles()?.isEmpty() == true) {
+                sourceDir.delete()
+                cache.removeSource(source)
             }
         }
     }
@@ -311,10 +299,10 @@ class MangaDownloadManager(
      * Triggers the execution of the deletion of pending chapters.
      */
     suspend fun deletePendingChapters() {
-        val pendingChapters = pendingDeleter.getPendingChapters()
-        for ((manga, chapters) in pendingChapters) {
+        for ((manga, chapters) in pendingDeleter.getPendingChapters()) {
             val source = sourceManager.get(manga.source) ?: continue
-            deleteChapters(chapters, manga, source)
+            deleteChaptersNow(chapters, manga, source)
+            pendingDeleter.acknowledgeDeleted(manga.id, chapters.map { it.id }.toSet())
         }
     }
 

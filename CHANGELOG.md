@@ -1,4 +1,16 @@
-## Unreleased
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is a modified version of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+- `Added` - for new features.
+- `Changed` - for changes in existing functionality.
+- `Improved` - for enhancement or optimization in existing functionality.
+- `Removed` - for now removed features.
+- `Fixed` - for any bug fixes.
+- `Other` - for technical stuff.
+
+## [Unreleased]
 ### Fixed
 - Downloads: release idle source-folder lock entries after the last reader/writer exits, preventing the per-source lock map from growing across removed or replaced sources.
 - History: preserve original read/watch timestamps during per-series bulk soft-delete and avoid overwriting already-deleted restore metadata on repeated deletion.
@@ -68,9 +80,6 @@
 - Build: repair the reader app-bar Compose block and restore the draggable-card foreground color resource required by download layouts.
 
 - Fixed SQLDelight adapters for deleted history timestamps and safely handled nullable history-duration aggregates during compilation.
-# Changelog
-
-## Unreleased
 - Build: align batch category creation with the current NewCategory repository contract and use Compose Material icon vectors supported by presentation-core.
 - Build: restore the complete insets-aware Scaffold and valid tab layout, add Compose Material and Material Symbols dependencies, and repair lazy-list imports.
 - Build: restore missing category imports and the legacy storage URI migration helper needed by the domain layer.
@@ -83,7 +92,7 @@
 - Build logic: keep the upstream provider-based commit metadata extensions and remove the duplicate legacy commit-count/SHA extensions; retain the fork's build-time helper import.
 - Build configuration: restore upstream version aliases for AndroidX Window and Apollo dependencies so imported version-catalog entries resolve during Gradle configuration.
 - Upstream import follow-up: restore all 37 fork-side modify/delete decisions from the pre-import parent, including fork-deleted Discord integration files and fork-modified download, cache, cast, and navigation code.
-- Imported compatible upstream source changes through Animetail Preview r10106 (source commit 7bee7f1), retaining fork-side conflict resolutions and the fork's CI workflows.
+- Imported compatible upstream source changes through Animetail Preview r10106 (source commit 7bee7f1), retaining fork-side conflict resolutions.
 - Tracker provider Home: keep In progress and planned entries alphabetically ordered, stop treating provider sync time as a recent-title recommendation, and base Recently changed on local modification time. Recently completed now requires a completed provider status.
 - Tracker provider Home: add focused tests for alphabetical ordering, local-change recency, completed-state filtering, and provider-score ranking.
 - History: expose accessible custom actions for Open details, Resume, Library membership, mark watched/read, and remove from history on each history row. These provide non-swipe alternatives for assistive-technology users while preserving the existing row click and long-press behavior. Source-level implementation; verification pending.
@@ -151,17 +160,6 @@
 - Tracker provider workspaces: replace oversized tinted headers and filter chips with compact provider identity, live connection/sync metadata, and a native horizontally scrollable section tab bar while preserving each provider's existing sections and backend actions.
 - Tracker: replace the filter-chip page switcher with a native scrollable section tab bar and refine the Overview into a compact dashboard for local library totals, connected services, offline-first sync status, conflicts, and import actions.
 
-All notable changes to this project will be documented in this file.
-
-The format is a modified version of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-- `Added` - for new features.
-- `Changed ` - for changes in existing functionality.
-- `Improved` - for enhancement or optimization in existing functionality.
-- `Removed` - for now removed features.
-- `Fixed` - for any bug fixes.
-- `Other` - for technical stuff.
-
-## [Unreleased]
 - Download queue: restore the transfer/active state contract shared by the anime downloader and queue UI, and add the missing per-source concurrency preference consumed by the manga downloader.
 
 ### Fixed
@@ -471,9 +469,6 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ### Fixed
 - **Tracker sync edge cases**: Preserve sync preferences during library refresh, avoid retry loops for disconnected tracker accounts, and correct conflict collection scope during provider imports.
-
-### Build status
-- The consolidated `master` source has not yet produced a verified release APK. The 2026-12-09 GitHub Actions build stopped in `:app:buildRustCore` because the Android Rust target standard library was not installed. The release workflow is being updated to install that target explicitly; do not treat this source snapshot as a published APK.
 
 ### Added
 - **mpvEx M3 Expressive Player UI Port**: Completely overhauled the video player HUD to match the Material 3 Expressive design from [mpvEx](https://github.com/marlboro-advance/mpvEx).

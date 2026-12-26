@@ -59,12 +59,10 @@ class BangumiInterceptor(
             null
         } else {
             BGMOAuth(
-                oauth.accessToken,
-                oauth.tokenType,
-                System.currentTimeMillis() / 1000,
-                oauth.expiresIn,
-                oauth.refreshToken,
-                oauth.userId ?: this.oauth?.userId,
+                accessToken = oauth.accessToken,
+                createdAt = System.currentTimeMillis() / 1000,
+                expiresIn = oauth.expiresIn,
+                refreshToken = oauth.refreshToken,
             )
         }
 

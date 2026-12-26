@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.data.notification
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -170,15 +171,15 @@ class NotificationsTest {
         }
 
         first.start()
-        assertTrue(firstEntered.await(2, java.util.concurrent.TimeUnit.SECONDS))
-        second.start()
-        assertTrue(secondAttempting.await(2, java.util.concurrent.TimeUnit.SECONDS))
-        assertEquals(
-            false,
-            secondEntered.await(50, java.util.concurrent.TimeUnit.MILLISECONDS),
-        )
+        try {
+            assertTrue(firstEntered.await(2, java.util.concurrent.TimeUnit.SECONDS))
+            second.start()
+            assertTrue(secondAttempting.await(2, java.util.concurrent.TimeUnit.SECONDS))
+            assertFalse(secondEntered.await(50, java.util.concurrent.TimeUnit.MILLISECONDS))
+        } finally {
+            releaseFirst.countDown()
+        }
 
-        releaseFirst.countDown()
         assertTrue(secondEntered.await(2, java.util.concurrent.TimeUnit.SECONDS))
         first.join(2_000)
         second.join(2_000)

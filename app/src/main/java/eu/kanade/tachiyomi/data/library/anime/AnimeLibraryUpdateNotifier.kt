@@ -22,8 +22,8 @@ import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloader
 import eu.kanade.tachiyomi.data.notification.NotificationHandler
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
-import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.notification.LibraryUpdateNotificationLock
+import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.source.UnmeteredSource
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.util.lang.chop
@@ -257,14 +257,22 @@ class AnimeLibraryUpdateNotifier(
         }.build()
 
         scope.launch {
+            var childCreationFailure: Exception? = null
             val childNotifications = if (hideContent) {
                 emptyList()
             } else {
-                updates.map { (anime, episodes) ->
-                    NotificationManagerCompat.NotificationWithIdAndTag(
-                        anime.id.hashCode(),
-                        createNewEpisodesNotification(anime, episodes),
-                    )
+                try {
+                    updates.map { (anime, episodes) ->
+                        NotificationManagerCompat.NotificationWithIdAndTag(
+                            anime.id.hashCode(),
+                            createNewEpisodesNotification(anime, episodes),
+                        )
+                    }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    childCreationFailure = e
+                    emptyList()
                 }
             }
 
@@ -272,8 +280,8 @@ class AnimeLibraryUpdateNotifier(
                 context.notify(Notifications.ID_NEW_EPISODES, summaryNotification)
                 if (childNotifications.isNotEmpty()) context.notify(childNotifications)
             }
+            childCreationFailure?.let { throw it }
         }
-    }
 
     private suspend fun createNewEpisodesNotification(anime: Anime, episodes: Array<Episode>): Notification {
         val icon = getAnimeIcon(anime)

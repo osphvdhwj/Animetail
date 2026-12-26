@@ -49,6 +49,10 @@ class ReaderSettingsViewModel(
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.Lazily, null)
 
+    fun onChangeReadingMode(readingMode: ReadingMode) {
+        readerViewModel.setMangaReadingMode(readingMode)
+    }
+
     /**
      * The reading mode the viewer is made for, with the default resolved.
      */

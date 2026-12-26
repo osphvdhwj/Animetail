@@ -711,7 +711,7 @@ class ReaderViewModel(
             readerChapter.chapter.last_page_read = pageIndex
 
             if (tick.markComplete) {
-                updateChapterProgressOnComplete(readerChapter, tick)
+                viewModelScope.launchIO { updateChapterProgressOnComplete(readerChapter, tick) }
             }
         }
     }

@@ -26,6 +26,16 @@ plugins {
 
 val keystorePropertiesFile = layout.settingsDirectory.file("keystore.properties").asFile
 
+val traktClientSecret = providers.gradleProperty("TRAKT_CLIENT_SECRET")
+    .orElse(providers.environmentVariable("TRAKT_CLIENT_SECRET"))
+    .getOrElse("")
+val escapedTraktClientSecret = traktClientSecret
+    .replace("\\", "\\\\")
+    .replace("\"", "\\\"")
+    .replace("\n", "\\n")
+    .replace("\r", "\\r")
+
+
 android {
     namespace = "eu.kanade.tachiyomi"
 
@@ -36,6 +46,7 @@ android {
         versionName = "beta"
 
         buildConfigField("boolean", "UPDATER_ENABLED", "${Config.enableUpdater}")
+        buildConfigField("String", "TRAKT_CLIENT_SECRET", "\"$escapedTraktClientSecret\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

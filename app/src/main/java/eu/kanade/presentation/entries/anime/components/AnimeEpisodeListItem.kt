@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.automirrored.outlined.LabelOff
@@ -399,7 +398,6 @@ private fun EpisodeThumbnail(
     if (previewUrl != null) {
         ItemCover.Thumb(
             modifier = Modifier
-                .width(targetWidth.dp)
                 .padding(end = DS.Spacing.sm),
             data = ImageRequest.Builder(LocalContext.current)
                 .data(previewUrl)

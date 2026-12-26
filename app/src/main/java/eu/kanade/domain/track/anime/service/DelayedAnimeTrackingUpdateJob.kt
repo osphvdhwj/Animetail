@@ -43,14 +43,14 @@ class DelayedAnimeTrackingUpdateJob(private val context: Context, workerParams: 
         return try {
             withIOContext {
                 delayedTrackingStore.getAnimeItems()
-                .mapNotNull {
-                    val track = getTracks.awaitOne(it.trackId)
-                    if (track == null) {
-                        delayedTrackingStore.removeAnimeItem(it.trackId)
+                        .mapNotNull {
+                        val track = getTracks.awaitOne(it.trackId)
+                        if (track == null) {
+                            delayedTrackingStore.removeAnimeItem(it.trackId)
+                        }
+                        track?.copy(lastEpisodeSeen = it.lastEpisodeSeen.toDouble())
                     }
-                    track?.copy(lastEpisodeSeen = it.lastEpisodeSeen.toDouble())
-                }
-                .forEach { animeTrack ->
+                    .forEach { animeTrack ->
                     logcat(LogPriority.DEBUG) {
                         "Updating delayed track item: ${animeTrack.animeId}" +
                             ", last chapter read: ${animeTrack.lastEpisodeSeen}"

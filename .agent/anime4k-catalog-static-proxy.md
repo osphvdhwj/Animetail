@@ -1,0 +1,40 @@
+# Anime4K catalog and asset completeness static proxy
+
+## Inspected
+- `app/src/main/java/eu/kanade/tachiyomi/ui/player/shaders/Anime4KShaderCatalog.kt`
+- `app/src/main/java/eu/kanade/tachiyomi/ui/player/shaders/Anime4KShaderManager.kt`
+- `app/src/test/java/eu/kanade/tachiyomi/ui/player/shaders/Anime4KShaderCatalogTest.kt`
+- Complete recursive asset tree under `app/src/main/assets/shaders/anime4k`
+- Upstream `bloc97/Anime4K` shader sources and LICENSE
+
+## Finding and correction
+The catalog required 22 GLSL files, but the Animetail asset tree initially contained only 9 of those required files (plus one unrelated v2 asset). Consequently, Anime4KShaderManager.initialize() failed when it reached a missing asset, making every non-OFF preset unavailable.
+
+Added the 13 missing required shaders from the upstream MIT-licensed `bloc97/Anime4K` repository:
+- Restore CNN S and Restore CNN Soft S/M/L
+- Upscale CNN x2 S/M/L
+- Upscale Denoise CNN x2 S/M/L
+- Thin Fast/HQ/VeryFast
+
+Added the upstream MIT LICENSE.txt. The asset directory now contains 23 GLSL files: all 22 catalog-required files plus the pre-existing unrelated v2 asset. All 22 required files were fetched and checked for non-empty content; none contains an external `#include` dependency.
+
+Catalog/manager corrections:
+1. Added `isValidCatalog` / `isComplete` to reject duplicate required names, missing asset files, and preset chains that reference unknown files.
+2. Anime4KShaderManager.initialize() now checks the actual AssetManager directory before copying files and returns false if the bundle is incomplete.
+3. Extracted `mergeManagedShaderPaths`; applying a preset replaces only managed Anime4K entries and preserves third-party/user shader paths, including normalized Windows-style path comparisons.
+
+Added `Anime4KShaderCatalogTest` covering complete/missing asset sets, duplicate names, invalid references, A and C+ CNN/denoise/downscale/upscale ordering, deterministic chains across all presets/qualities, OFF, and unmanaged shader preservation.
+
+## Static verification
+12/12 assertions passed:
+- 22/22 required catalog assets exist; 23 GLSL assets total.
+- All required assets are non-empty and self-contained.
+- MIT license is present.
+- Catalog rejects missing/duplicate files and unknown preset references.
+- Manager validates the actual bundled asset list before installation.
+- Preset chains are deterministic and ordered.
+- Unmanaged shader paths are retained.
+- Test source and CHANGELOG entry are present.
+
+## Limitations
+Gradle/JUnit/GLSL compilation and MPV/device rendering were not run. Anime4K remains a catalog/manager/assets foundation without player settings or playback lifecycle callsites; backlog item 181 tracks that separate integration boundary.

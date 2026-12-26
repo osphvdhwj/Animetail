@@ -254,11 +254,16 @@ class MangaDownloadManager(
 
             removeFromDownloadQueue(filteredChapters)
 
-            val (mangaDir, chapterDirs) = provider.findChapterDirs(filteredChapters, manga, source)
-            chapterDirs.forEach { it.delete() }
-            cache.removeChapters(filteredChapters, manga)
+            // Queue removal requests cancellation, but the download may still be finishing
+            // non-cancellable archive/move work. Wait for its chapter lock before deleting files.
+            val mangaDirectoryIsEmpty = downloader.withChapterLocks(filteredChapters.map { it.id }) {
+                val (mangaDir, chapterDirs) = provider.findChapterDirs(filteredChapters, manga, source)
+                chapterDirs.forEach { it.delete() }
+                cache.removeChapters(filteredChapters, manga)
+                mangaDir?.listFiles()?.isEmpty() == true
+            }
 
-            if (mangaDir?.listFiles()?.isEmpty() == true) {
+            if (mangaDirectoryIsEmpty) {
                 deleteManga(manga, source, removeQueued = false)
             }
         }
@@ -266,16 +271,23 @@ class MangaDownloadManager(
 
     fun deleteManga(manga: Manga, source: MangaSource, removeQueued: Boolean = true) {
         scope.launchIO {
+            val chapterIds = if (removeQueued) {
+                queueState.value.filter { it.manga.id == manga.id }.map { it.chapter.id }
+            } else {
+                emptyList()
+            }
             if (removeQueued) {
                 downloader.removeFromQueue(manga)
             }
-            provider.findMangaDir(manga.title, source)?.delete()
-            cache.removeManga(manga)
+            downloader.withChapterLocks(chapterIds) {
+                provider.findMangaDir(manga.title, source)?.delete()
+                cache.removeManga(manga)
 
-            val sourceDir = provider.findSourceDir(source)
-            if (sourceDir?.listFiles()?.isEmpty() == true) {
-                sourceDir.delete()
-                cache.removeSource(source)
+                val sourceDir = provider.findSourceDir(source)
+                if (sourceDir?.listFiles()?.isEmpty() == true) {
+                    sourceDir.delete()
+                    cache.removeSource(source)
+                }
             }
         }
     }

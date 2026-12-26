@@ -7,6 +7,7 @@ import java.util.concurrent.CancellationException
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Future
+import java.util.concurrent.RejectedExecutionException
 
 /**
  * Reads the bytes [start] until [end] (exclusive) of a resource in order, while fetching the next
@@ -72,6 +73,9 @@ internal class ParallelRangeStream(
             throw e.cause as? IOException ?: IOException(e.cause)
         } catch (e: CancellationException) {
             throw IOException("Stream closed", e)
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            throw IOException("Interrupted while waiting for range", e)
         } finally {
             synchronized(lock) {
                 if (active === future) active = null
@@ -89,7 +93,11 @@ internal class ParallelRangeStream(
                 val from = nextChunkStart
                 val chunkEnd = from + minOf(chunkSize, end - from)
                 val to = chunkEnd - 1
-                pending.addLast(executor.submit<ByteArray> { fetchChunk(from, to) })
+                try {
+                    pending.addLast(executor.submit<ByteArray> { fetchChunk(from, to) })
+                } catch (error: RejectedExecutionException) {
+                    throw IOException("Range executor is shut down", error)
+                }
                 nextChunkStart = chunkEnd
             }
         }

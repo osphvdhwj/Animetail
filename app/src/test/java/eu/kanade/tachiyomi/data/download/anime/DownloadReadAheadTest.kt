@@ -114,6 +114,45 @@ class DownloadReadAheadTest {
     }
 
     @Test
+    fun `interrupting a waiting reader restores its interrupt status`() {
+        val started = CountDownLatch(1)
+        val stream = ParallelRangeStream(0, 1_000, 1_000, 1, executor) { _, _ ->
+            started.countDown()
+            CountDownLatch(1).await()
+            ByteArray(1_000)
+        }
+        val failure = AtomicReference<Throwable?>()
+        val interrupted = AtomicReference(false)
+        val reader = Thread {
+            try {
+                stream.read()
+            } catch (error: Throwable) {
+                failure.set(error)
+                interrupted.set(Thread.currentThread().isInterrupted)
+            }
+        }
+
+        reader.start()
+        assertEquals(true, started.await(1, TimeUnit.SECONDS))
+        reader.interrupt()
+        reader.join(1_000)
+        stream.close()
+
+        assertEquals(false, reader.isAlive)
+        assertEquals(true, failure.get() is IOException)
+        assertEquals(true, interrupted.get())
+    }
+
+    @Test
+    fun `a shut down executor fails range scheduling with IOException`() {
+        val stoppedExecutor = Executors.newSingleThreadExecutor().apply { shutdown() }
+
+        assertThrows<IOException> {
+            ParallelRangeStream(0, 10, 10, 1, stoppedExecutor) { _, _ -> ByteArray(10) }
+        }
+    }
+
+    @Test
     fun `a chunk that fails fails the read`() {
         val stream = ParallelRangeStream(0, 3_000, 1_000, 2, executor) { from, to ->
             if (from == 1_000L) throw IOException("HTTP 403")

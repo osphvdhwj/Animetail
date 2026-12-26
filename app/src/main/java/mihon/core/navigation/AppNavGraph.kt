@@ -41,6 +41,7 @@ import eu.kanade.presentation.more.settings.screen.player.custombutton.PlayerSet
 import eu.kanade.presentation.more.settings.screen.player.editor.PlayerSettingsEditorScreen
 import eu.kanade.presentation.more.settings.screen.player.editor.codeeditor.CodeEditScreen
 import eu.kanade.tachiyomi.ui.browse.BrowseTab
+import eu.kanade.tachiyomi.ui.browse.ExtensionsListScreen
 import eu.kanade.tachiyomi.ui.browse.anime.extension.AnimeExtensionFilterScreen
 import eu.kanade.tachiyomi.ui.browse.anime.extension.details.AnimeExtensionDetailsScreen
 import eu.kanade.tachiyomi.ui.browse.anime.extension.details.AnimeSourcePreferencesScreen
@@ -346,6 +347,9 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
     entry<ExtensionStoresRoute> { route ->
         ExtensionStoresScreen(route.isManga)
+    }
+    entry<ExtensionListRoute> { route ->
+        ExtensionsListScreen(route.isAnime)
     }
     entry<OpenSourceLicensesRoute> {
         OpenSourceLicensesScreen()

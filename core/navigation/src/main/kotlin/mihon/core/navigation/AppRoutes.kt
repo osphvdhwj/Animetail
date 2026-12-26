@@ -254,6 +254,9 @@ data object LogViewerRoute : NavKey
 data class ExtensionStoresRoute(val isManga: Boolean) : NavKey
 
 @Serializable
+data class ExtensionListRoute(val isAnime: Boolean) : NavKey
+
+@Serializable
 data object OpenSourceLicensesRoute : NavKey
 
 @Serializable

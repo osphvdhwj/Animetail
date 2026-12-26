@@ -93,6 +93,7 @@ import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
 import mihon.core.navigation.AnimeRoute
 import mihon.core.navigation.DownloadQueueRoute
+import mihon.core.navigation.ExtensionListRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaRoute
 import mihon.core.navigation.Navigator
@@ -472,6 +473,7 @@ fun HomeScreen() {
 
         tabNavigator.replaceAll(route)
 
+        tabEventStandaloneRoute(it, visibleTabs)?.let(navigator::push)
         tabEventPayloadRoute(it)?.let { payloadRoute ->
             navigator.push(payloadRoute)
         }
@@ -500,6 +502,13 @@ internal fun resolveTabEventRoute(
     showHomeTab: Boolean,
     visibleTabs: List<TopLevelRoute>,
 ): TopLevelRoute = resolveStartTab(tabEventTargetRoute(event, showHomeTab), visibleTabs)
+
+internal fun tabEventStandaloneRoute(
+    event: TabEvent,
+    visibleTabs: List<TopLevelRoute>,
+): NavKey? = (event as? TabEvent.Browse)
+    ?.takeIf { it.toExtensions && TopLevelRoute.Browse !in visibleTabs }
+    ?.let { ExtensionListRoute(isAnime = it.anime) }
 
 internal fun tabEventPayloadRoute(event: TabEvent): NavKey? = when (event) {
     is TabEvent.AnimeLibrary -> event.animeIdToOpen?.let(::AnimeRoute)

@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.ui.home
 import eu.kanade.domain.ui.model.StartScreen
 import mihon.core.navigation.AnimeRoute
 import mihon.core.navigation.DownloadQueueRoute
+import mihon.core.navigation.ExtensionListRoute
 import mihon.core.navigation.MangaRoute
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -164,6 +165,35 @@ class NavigationTabVisibilityTest {
             resolveStartTab(TopLevelRoute.More, listOf(TopLevelRoute.AnimeLibrary)),
         )
         assertEquals(TopLevelRoute.More, resolveStartTab(TopLevelRoute.More, emptyList()))
+    }
+
+
+    @Test
+    fun hiddenBrowseExtensionEventsKeepTheirAnimeOrMangaDestination() {
+        val visibleTabs = listOf(TopLevelRoute.AnimeLibrary, TopLevelRoute.More)
+
+        assertEquals(
+            ExtensionListRoute(isAnime = true),
+            tabEventStandaloneRoute(TabEvent.Browse(toExtensions = true, anime = true), visibleTabs),
+        )
+        assertEquals(
+            ExtensionListRoute(isAnime = false),
+            tabEventStandaloneRoute(TabEvent.Browse(toExtensions = true, anime = false), visibleTabs),
+        )
+    }
+
+    @Test
+    fun visibleBrowseKeepsItsExistingResultEventPath() {
+        val visibleTabs = listOf(TopLevelRoute.Browse, TopLevelRoute.More)
+
+        assertEquals(
+            null,
+            tabEventStandaloneRoute(TabEvent.Browse(toExtensions = true, anime = true), visibleTabs),
+        )
+        assertEquals(
+            null,
+            tabEventStandaloneRoute(TabEvent.Browse(toExtensions = false), emptyList()),
+        )
     }
 
 }

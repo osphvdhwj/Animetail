@@ -260,9 +260,9 @@ class Shikimori(
             val user = api.getCurrentUser()
             saveDisplayUsername(user.nickname)
             saveCredentials(user.id, oauth.accessToken)
-        } catch (e: Throwable) {
+        } catch (e: Exception) {
             interceptor.newAuth(previousOAuth)
-            if (e is kotlinx.coroutines.CancellationException) throw e
+            throw e
         }
     }
 

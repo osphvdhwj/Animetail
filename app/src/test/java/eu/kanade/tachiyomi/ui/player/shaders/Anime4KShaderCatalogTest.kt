@@ -100,7 +100,6 @@ class Anime4KShaderCatalogTest {
             "$directory/Anime4K_Restore_CNN_M.glsl",
             "/sdcard/shaders/FilmGrain.glsl",
             "$directory/custom-user-shader.glsl",
-            "C:\\app\\files\\shaders\\anime4k\\Anime4K_Thin_HQ.glsl",
         )
         val selected = listOf("$directory/Anime4K_Clamp_Highlights.glsl")
 
@@ -110,6 +109,16 @@ class Anime4KShaderCatalogTest {
                 "$directory/custom-user-shader.glsl",
             ),
             Anime4KShaderCatalog.mergeManagedShaderPaths(current, selected, directory),
+        )
+
+        val windowsDirectory = "C:\\app\\files\\shaders\\anime4k"
+        val windowsCurrent = listOf(
+            "$windowsDirectory\\Anime4K_Thin_HQ.glsl",
+            "$windowsDirectory\\custom-user-shader.glsl",
+        )
+        assertEquals(
+            listOf("$windowsDirectory\\custom-user-shader.glsl"),
+            Anime4KShaderCatalog.mergeManagedShaderPaths(windowsCurrent, emptyList(), windowsDirectory),
         )
     }
 

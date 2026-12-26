@@ -437,7 +437,7 @@ class DownloadStreamRelayTest {
             val mime = if (session.uri.endsWith(".mp4")) "video/mp4" else "video/mp2t"
 
             val reportedEnd = if (wrongRangeEnd && responseStart > 0) responseEnd - 1 else responseEnd
-            val reportedTotal = if (wrongRangeTotal) segment.size + 1 else segment.size
+            val reportedTotal = if (wrongRangeTotal && responseStart > 0) segment.size + 1 else segment.size
             val response = if (rangeAccepted) {
                 newFixedLengthResponse(Response.Status.PARTIAL_CONTENT, mime, body, bytes.size.toLong())
                     .apply { addHeader("Content-Range", "bytes $responseStart-$reportedEnd/$reportedTotal") }

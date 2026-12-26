@@ -117,9 +117,9 @@ class CastMediaBuilder(context: Context) {
         var index = 0
 
         if (videoUrl.startsWith("content://")) {
-            val torrent = context.contentResolver.openInputStream(Uri.parse(videoUrl))?.use { stream ->
-                torrentServerApi.uploadTorrent(stream, quality, false)
-            } ?: throw IllegalStateException("Unable to open InputStream for content: $videoUrl")
+            val stream = context.contentResolver.openInputStream(Uri.parse(videoUrl))
+                ?: throw IllegalStateException("Unable to open InputStream for content: $videoUrl")
+            val torrent = torrentServerApi.uploadTorrent(stream, quality, false)
             return torrentServerUtils.getTorrentPlayLink(torrent, 0, host = castHost)
         }
 

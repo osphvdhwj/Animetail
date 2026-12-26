@@ -1580,6 +1580,7 @@ class PlayerActivity : BaseActivity() {
                 withUIContext<Unit> { toast(MR.strings.unknown_error) }
                 return
             }
+            // TorrentServerApi takes ownership and closes the ContentResolver stream.
             val torrent = torrentServerApi.uploadTorrent(videoInputStream, title, false)
             if (playbackId != viewModel.playbackId) return
             val torrentUrl = torrentServerUtils.getTorrentPlayLink(torrent, 0)

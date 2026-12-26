@@ -10,6 +10,8 @@ import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.POST
 import eu.kanade.tachiyomi.network.awaitSuccess
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromStream
 import logcat.LogPriority
@@ -88,12 +90,16 @@ class TorrentServerApi(
         return resp.use { json.decodeFromStream<Torrent>(it.body.byteStream()) }
     }
 
+    /**
+     * Uploads the provided stream and always closes it. Ownership transfers to this method.
+     */
     suspend fun uploadTorrent(
         file: InputStream,
         title: String,
         save: Boolean = false,
     ): Torrent {
         val bytes = file.use { it.readBytes() }
+        currentCoroutineContext().ensureActive()
         val fileRequestBody = bytes.toRequestBody("application/x-bittorrent".toMediaTypeOrNull())
 
         val requestBody = MultipartBody.Builder().apply {

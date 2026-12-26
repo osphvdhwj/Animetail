@@ -5,6 +5,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
@@ -23,6 +24,7 @@ class BangumiOAuthStateTest {
         val refreshStarted = CountDownLatch(1)
         val releaseRefresh = CountDownLatch(1)
         val secondAttempting = CountDownLatch(1)
+        val secondThread = AtomicReference<Thread>()
         val refreshCount = AtomicInteger()
         val executor = Executors.newFixedThreadPool(2)
 
@@ -45,10 +47,18 @@ class BangumiOAuthStateTest {
             assertEquals(true, refreshStarted.await(5, TimeUnit.SECONDS))
 
             val second = executor.submit<BGMOAuth> {
+                secondThread.set(Thread.currentThread())
                 secondAttempting.countDown()
                 state.currentOrRefresh { refresh() }
             }
             assertEquals(true, secondAttempting.await(5, TimeUnit.SECONDS))
+
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+            while (secondThread.get()?.state != Thread.State.BLOCKED && System.nanoTime() < deadline) {
+                Thread.yield()
+            }
+            assertEquals(Thread.State.BLOCKED, secondThread.get()?.state)
+            assertEquals(1, refreshCount.get())
 
             releaseRefresh.countDown()
 

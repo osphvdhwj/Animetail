@@ -87,6 +87,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 
 ### Fixed
+- Network Stream credentials are redacted from MPV logs, player errors, and diagnostic string representations; failed saved-password decryption now requires explicit re-entry or anonymous mode before a connection can be overwritten. SMB/FTP/WebDAV hosts and URI path/user-info components are validated and encoded.
 - Fixed preference migration replay overwriting already-set destination values: preserve current destinations, retain legacy data when destination types conflict, and commit removed-sort resets together.
 - Fixed Manga chapter rows ignoring the persisted Show chapter timestamps setting; disabling it now hides only the timestamp while retaining progress and scanlator metadata.
 - Fixed the player decoder badge wiring: show the active decoder in TopRightPlayerControls and cycle through Auto Copy, Auto, SW, HW, and HW+ on tap; long-press still opens More.

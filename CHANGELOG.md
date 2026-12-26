@@ -15,7 +15,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Localization: deduplicate base string resources and give Cast quality actions and Cast-specific load errors distinct labels.
 - Navigation: resolve incoming tab events against the currently visible tabs and avoid dispatching search/extension results to hidden tabs.
 - Preserve existing start-screen and navigation-style preferences during migration; migrate legacy values only when the corresponding modern preference is unset.
-- Classify the segmented pill switcher as a CONTROL blur surface so the Controls preference governs its frosted treatment.
+- Classify the segmented pill switcher, home-feed segmented controls, and wheel-picker selection as CONTROL blur surfaces so the Controls preference governs their frosted treatment.
+- Classify the navigation rail as a NAVIGATION blur surface so its treatment follows the Navigation preference.
 - Accessibility: move focus into in-window overlays, restore the previous focus target when nested overlays close, and expose pane titles to assistive technology.
 - Appearance: apply the Controls blur toggle to both platform and in-window dropdown menu surfaces.
 - Navigation: adapt the floating pill to dense tab counts, scroll when 48 dp tab hit targets do not fit, preserve 48 dp touch targets, and prevent an empty navigation bar from drawing a full-width selected indicator.

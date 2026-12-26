@@ -45,6 +45,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 import tachiyomi.presentation.core.design.DS
 import tachiyomi.presentation.core.design.appearanceSurface
 import tachiyomi.presentation.core.util.clearFocusOnSoftKeyboardHide
@@ -264,6 +265,7 @@ object WheelPickerDefaults {
                     borderColor = MaterialTheme.colorScheme.primary,
                     borderWidth = DS.strokeThin,
                     shadowElevation = DS.elevationNone,
+                    category = AppearanceSurfaceCategory.CONTROL,
                 ),
             shape = DS.radiusMedium,
             color = androidx.compose.ui.graphics.Color.Transparent,

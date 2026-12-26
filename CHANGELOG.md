@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Fixed
+- Appearance: observe app-theme and AMOLED preferences in the shared theme so palette and pure-black changes apply immediately without relying on an unrelated recomposition or Activity recreation.
 - Player/casting: route player, direct-cast, and DLNA ComposeView/activity roots through the shared in-window overlay host so dialogs and sheets remain inside their owning window.
 - Downloads: require exact Content-Range start/end/total metadata before splitting MP4 responses into parallel byte ranges; fall back to sequential reads when the initial range metadata is incomplete.
 - Backups: keep a newly validated automatic backup if rotation or timestamp bookkeeping fails; incomplete files are deleted only before validation succeeds.

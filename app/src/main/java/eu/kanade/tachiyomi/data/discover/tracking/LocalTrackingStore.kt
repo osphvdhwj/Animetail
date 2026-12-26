@@ -827,19 +827,11 @@ class LocalTrackingStore(context: Context) {
             updated
         }
 
-    private fun readUnlocked(): LocalTrackerSnapshot {
-        return try {
-            if (!atomicFile.baseFile.exists()) {
-                LocalTrackerSnapshot()
-            } else {
-                atomicFile.openRead().use { input ->
-                    json.decodeFromString<LocalTrackerSnapshot>(input.readBytes().decodeToString())
-                }
-            }
-        } catch (_: Exception) {
-            LocalTrackerSnapshot()
-        }
-    }
+    private fun readUnlocked(): LocalTrackerSnapshot = decodeTrackerSnapshot(
+        fileExists = atomicFile.baseFile.exists(),
+        readBytes = { atomicFile.openRead().use { it.readBytes() } },
+        json = json,
+    )
 
     private fun writeUnlocked(value: LocalTrackerSnapshot) {
         val output = atomicFile.startWrite()
@@ -854,8 +846,13 @@ class LocalTrackingStore(context: Context) {
     }
 
     private fun makeEntryId(mediaType: String, title: String, provider: ProviderTrackingState?): String {
-        val identity = normalizeTitle(title).ifEmpty {
-            "${provider?.trackerId ?: 0}:${provider?.remoteId ?: System.nanoTime()}"
+        if (provider != null && provider.remoteId > 0L) {
+            return makeProviderTrackerEntryId(mediaType, provider.trackerId, provider.remoteId)
+        }
+        val identity = if (provider != null) {
+            "provider:${provider.trackerId}:missing-id:${java.util.UUID.randomUUID()}"
+        } else {
+            normalizeTitle(title).ifEmpty { "local:${java.util.UUID.randomUUID()}" }
         }
         val digest = MessageDigest.getInstance("SHA-256")
             .digest(identity.encodeToByteArray())
@@ -876,4 +873,25 @@ class LocalTrackingStore(context: Context) {
         return normalized.takeUnless { it.isEmpty() || it == "unknown" }
             .orEmpty()
     }
+}
+
+
+/** Decodes persisted data without masking corruption as an empty user library. */
+internal fun decodeTrackerSnapshot(
+    fileExists: Boolean,
+    readBytes: () -> ByteArray,
+    json: Json,
+): LocalTrackerSnapshot {
+    if (!fileExists) return LocalTrackerSnapshot()
+    return json.decodeFromString(readBytes().decodeToString())
+}
+
+/** Stable identity for a provider-owned record, independent of display-title collisions. */
+internal fun makeProviderTrackerEntryId(mediaType: String, trackerId: Long, remoteId: Long): String {
+    val identity = "provider:${trackerId}:${remoteId}"
+    val digest = MessageDigest.getInstance("SHA-256")
+        .digest(identity.encodeToByteArray())
+        .take(12)
+        .joinToString("") { "%02x".format(it) }
+    return "${mediaType.lowercase()}_$digest"
 }

@@ -120,7 +120,15 @@ class TrackerLibraryCoordinator(
         trackerManager.trackers.map { tracker ->
             val supportsAnime = tracker is AnimeTracker
             val supportsManga = tracker is MangaTracker
-            val fullImport = tracker.id in setOf(1L, TrackerManager.KITSU, 4L, 5L, TrackerManager.SIMKL, TrackerManager.MANGABAKA, trackerManager.hikka.id)
+            val fullImport = tracker.id in setOf(
+                TrackerManager.MYANIMELIST,
+                TrackerManager.KITSU,
+                TrackerManager.SHIKIMORI,
+                TrackerManager.BANGUMI,
+                TrackerManager.SIMKL,
+                TrackerManager.MANGABAKA,
+                trackerManager.hikka.id,
+            )
             val catalogSupport = trackerCatalogSupport(tracker.id)
             val limitation = when {
                 fullImport -> null
@@ -146,7 +154,8 @@ class TrackerLibraryCoordinator(
 
     /**
      * Imports every provider link already stored in Animetail's existing database, plus
-     * full remote account libraries for AniList, MyAnimeList, Kitsu, Shikimori, Bangumi, Simkl, MangaBaka and Hikka when connected.
+     * full remote account libraries for MyAnimeList, Kitsu, Shikimori, Bangumi, Simkl, MangaBaka and Hikka when connected.
+     * AniList currently has no full account-library listing API; its existing linked entries can still sync.
      * The local tracking store remains usable regardless of network availability.
      */
     suspend fun importConnectedServices(importRemoteAccounts: Boolean = true): TrackerSyncReport {

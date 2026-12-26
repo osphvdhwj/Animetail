@@ -13,6 +13,7 @@ class HikkaInterceptor(
     private val hikka: Hikka,
     private val json: Json,
 ) : Interceptor {
+    @Volatile
     private var oauth: HKOAuth? = hikka.loadOAuth()
 
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -21,25 +22,26 @@ class HikkaInterceptor(
         var currAuth = oauth ?: throw IOException("Hikka: You are not authorized")
 
         if (currAuth.isExpired()) {
-            val refreshTokenResponse = chain.proceed(HikkaApi.refreshTokenRequest(currAuth.accessToken))
-            if (!refreshTokenResponse.isSuccessful) {
-                refreshTokenResponse.close()
-                // A failed validation request may be caused by a temporary outage.
-                // Keep the saved token so the user can retry without signing in again.
-                throw IOException("Hikka: Token refresh failed; retry when online")
-            }
-            refreshTokenResponse.close()
+            currAuth = synchronized(this) {
+                val latest = oauth ?: throw IOException("Hikka: You are not authorized")
+                if (!latest.isExpired()) return@synchronized latest
 
-            val authTokenInfoResponse = chain.proceed(HikkaApi.authTokenInfo(currAuth.accessToken))
-            if (!authTokenInfoResponse.isSuccessful) {
-                authTokenInfoResponse.close()
-                throw IOException("Hikka: Auth token info failed")
-            }
+                chain.proceed(HikkaApi.refreshTokenRequest(latest.accessToken)).use { response ->
+                    if (!response.isSuccessful) {
+                        // A failed validation request may be caused by a temporary outage.
+                        // Keep the saved token so the user can retry without signing in again.
+                        throw IOException("Hikka: Token refresh failed; retry when online")
+                    }
+                }
 
-            val authTokenInfo = json.decodeFromString<HKAuthTokenInfo>(authTokenInfoResponse.body.string())
-            authTokenInfoResponse.close()
-            setAuth(HKOAuth(currAuth.accessToken, authTokenInfo.expiration, authTokenInfo.created))
-            currAuth = oauth ?: throw IOException("Hikka: Refreshed token was not saved")
+                val authTokenInfo = chain.proceed(HikkaApi.authTokenInfo(latest.accessToken)).use { response ->
+                    if (!response.isSuccessful) {
+                        throw IOException("Hikka: Auth token info failed")
+                    }
+                    json.decodeFromString<HKAuthTokenInfo>(response.body.string())
+                }
+                HKOAuth(latest.accessToken, authTokenInfo.expiration, authTokenInfo.created).also(::setAuth)
+            }
         }
 
         val authRequest = originalRequest.newBuilder()
@@ -51,7 +53,9 @@ class HikkaInterceptor(
     }
 
     fun setAuth(oauth: HKOAuth?) {
-        this.oauth = oauth
-        hikka.saveOAuth(oauth)
+        synchronized(this) {
+            this.oauth = oauth
+            hikka.saveOAuth(oauth)
+        }
     }
 }

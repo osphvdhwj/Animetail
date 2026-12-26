@@ -39,6 +39,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
+import eu.kanade.domain.source.service.BrowseSourceKind
+import eu.kanade.domain.source.service.browseSourceSectionKey
+import eu.kanade.domain.source.service.matchesBrowseSourceSearch
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.browse.anime.components.BaseAnimeSourceItem
 import eu.kanade.tachiyomi.ui.browse.anime.source.AnimeSourcesViewModel
@@ -123,10 +126,13 @@ fun AnimeSourcesScreen(
                         }
                         is AnimeSourceUiModel.Item -> {
                             val displayLanguage = LocaleHelper.getSourceDisplayName(entry.source.lang, context)
-                            if (searchQuery.isBlank() ||
-                                entry.source.name.contains(searchQuery, ignoreCase = true) ||
-                                entry.source.lang.contains(searchQuery, ignoreCase = true) ||
-                                displayLanguage.contains(searchQuery, ignoreCase = true)
+                            if (
+                                matchesBrowseSourceSearch(
+                                    query = searchQuery,
+                                    name = entry.source.name,
+                                    language = entry.source.lang,
+                                    displayLanguage = displayLanguage,
+                                )
                             ) matchingItems += entry
                         }
                     }
@@ -233,7 +239,7 @@ private fun AnimeSourceHeader(
 }
 
 private fun sourceSectionKey(header: AnimeSourceUiModel.Header): String =
-    "anime:${if (header.isCategory) "category" else "language"}:${header.language}"
+    browseSourceSectionKey(BrowseSourceKind.ANIME, header.language, header.isCategory)
 
 @Composable
 private fun AnimeSourceItem(

@@ -43,7 +43,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Appearance settings: new Blur intensity slider controlling backdrop blur strength in Frosted Glass mode (0–32 dp, default 16).
 
 - Player: add an explicit local-file intent that packages a content URI and optional playlist through the shared player request envelope for direct playback.
-- Player: add an accessible hold-for-2× button that temporarily applies double speed and restores the exact previous speed on release or cancellation; the expanded/compact speed indicator now follows the persisted hold-speed display preference.
+- Player: add an accessible hold-for-2× button that temporarily applies double speed and restores the exact previous speed on release or cancellation; the expanded/compact speed indicator follows the persisted display preference, and the speed HUD can lock/unlock horizontal speed gestures.
 
 - **SAF file sharing**: Add selected-file sharing through Android Sharesheet, including multi-file streams, provider MIME resolution, and temporary read grants. Folders are excluded from file sharing.
 

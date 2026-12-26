@@ -495,6 +495,7 @@ private fun AnimeHistoryScreenContent(
     }
 }
 
+@Composable
 private fun historyGroupLabel(date: LocalDate, groupingMode: Int, relativeDates: Boolean): String = when (groupingMode) {
     1 -> "Week of ${historyDateLabel(date, false)}"
     2 -> listOf("", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")[date.monthNumber] + " " + date.year

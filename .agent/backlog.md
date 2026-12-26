@@ -1,8 +1,8 @@
 # Autonomous engineering backlog
 
 Branch policy: `master` only. Do not edit CI/GitHub Actions or trigger APK builds. Never claim build/test execution unless actually run.
-Inherited setup HEAD: `c5136b8eeebe8618cf7028afd7a3bf620deaae27`.
-Open GitHub issues at setup: History redesign (#14); Kotlin compilation verification (#15); Rust formatting CI behavior (#16). #15 and #16 require CI changes and are out of scope under the standing repository constraints; track the limitation, do not modify workflows.
+Inherited setup HEAD: `4784d98e0f2e615a34d4a98866beab0ba9b9bf31` (session start on master).
+Open GitHub issues at setup: History redesign (#14); Kotlin compilation verification (#11); Rust formatting CI behavior (#10). #11 and #10 require CI changes and are out of scope under the standing repository constraints; track the limitation, do not modify workflows.
 
 Status: `[ ]` open, `[x]` completed.
 
@@ -45,3 +45,5 @@ Status: `[ ]` open, `[x]` completed.
 32. [ ] Trace the uninspected historical Unreleased Haze/popup, appearance, navigation, reader, and release-build notes against current code; distinguish historical changes from current guarantees and remove only proven stale claims. Files: `CHANGELOG.md` lines 170–546 and relevant appearance/navigation/reader/build sources. Verify: map each remaining selected bullet to current source/test evidence; report any unverifiable historical claims without presenting them as current behavior.
 
 33. [ ] Resolve the shared download-speed-limit setting scope: it is consumed by MangaDownloader but not AnimeDownloader, while the setting is presented in the common Downloads settings screen. Either implement safe Anime stream throttling across direct MP4/HLS paths or explicitly scope the preference label/help to Manga. Files: DownloadPreferences, SettingsDownloadScreen, MangaDownloader, AnimeDownloader, HLS/direct-stream download helpers. Verify: tests for bytes-per-second limits on every supported transport and ensure unsupported paths are clearly labeled.
+
+Session setup: checked for .agent/resume.md (absent); reviewed open issues, latest commits, CHANGELOG.md, .agent/AUDITS.md, existing backlog, TODO/FIXME indexed searches (0 results; index may be incomplete), and latest commit check-runs (0). No CI workflows or APK builds were touched or triggered.

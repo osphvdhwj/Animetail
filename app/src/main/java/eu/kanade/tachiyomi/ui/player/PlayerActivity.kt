@@ -83,6 +83,7 @@ import eu.kanade.tachiyomi.ui.player.cache.VideoCacheProxy
 import eu.kanade.tachiyomi.ui.player.controls.PlayerControls
 import eu.kanade.tachiyomi.ui.player.loader.HosterLoader
 import eu.kanade.tachiyomi.ui.player.network.NetworkStreamRequest
+import eu.kanade.tachiyomi.ui.player.network.redactUriUserInfo
 import eu.kanade.tachiyomi.ui.player.settings.AdvancedPlayerPreferences
 import eu.kanade.tachiyomi.ui.player.settings.AudioPreferences
 import eu.kanade.tachiyomi.ui.player.settings.GesturePreferences
@@ -286,7 +287,7 @@ class PlayerActivity : BaseActivity() {
             val request = runCatching {
                 Json.decodeFromString<NetworkStreamRequest>(networkStreamPayload)
             }.getOrElse { error ->
-                logcat(LogPriority.ERROR, error) { "Failed to parse network stream payload" }
+                logcat(LogPriority.ERROR) { "Failed to parse network stream payload: ${redactUriUserInfo(error.message.orEmpty())}" }
                 toast(MR.strings.internal_error)
                 null
             }
@@ -971,7 +972,7 @@ class PlayerActivity : BaseActivity() {
     }
 
     internal fun onTrackLoadedFailure(url: String) {
-        logcat(LogPriority.ERROR) { "Failed to load track: $url" }
+        logcat(LogPriority.ERROR) { "Failed to load track: ${redactUriUserInfo(url)}" }
     }
 
     private var lastRecordedLocalRecentPlaybackId: Int? = null
@@ -1027,7 +1028,7 @@ class PlayerActivity : BaseActivity() {
 
             MPV.mpvEvent.MPV_EVENT_END_FILE -> {
                 val errorNode = data.asMap()?.get("file_error") ?: return
-                var errorMessage = errorNode.asString() ?: "Error: File ended"
+                var errorMessage = redactUriUserInfo(errorNode.asString() ?: "Error: File ended")
 
                 val httpError = playerObserver.httpError
                 if (!httpError.isNullOrEmpty()) {
@@ -1035,6 +1036,7 @@ class PlayerActivity : BaseActivity() {
                     playerObserver.httpError = null
                 }
 
+                errorMessage = redactUriUserInfo(errorMessage)
                 logcat(LogPriority.ERROR) { errorMessage }
                 // A rate-limited host isn't the cache's fault, and asking it again keeps the limit going.
                 val cacheMayBeAtFault = !HosterLoader.isRateLimited(errorMessage)
@@ -1539,7 +1541,7 @@ class PlayerActivity : BaseActivity() {
         } else {
             toast(error.message)
         }
-        logcat(LogPriority.ERROR, error)
+        logcat(LogPriority.ERROR) { redactUriUserInfo(error.stackTraceToString()) }
         finish()
     }
 

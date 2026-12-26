@@ -16,6 +16,8 @@ import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Delete
 import mihon.icons.materialsymbols.rounded.Favorite
 import tachiyomi.domain.history.manga.model.MangaHistoryWithRelations
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 @Composable
 fun MangaHistoryItem(
@@ -44,7 +46,7 @@ fun MangaHistoryItem(
         lastPage != null -> "p. ${(lastPage + 1).toInt()}"
         else -> null
     }
-    val readAt = remember(history.readAt) { history.readAt?.toTimestampString() ?: "" }
+    val readAt = remember(history.readAt) { history.readAt?.toTimestampString(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)) ?: "" }
 
     HistoryMediaCard(
         title = history.title,

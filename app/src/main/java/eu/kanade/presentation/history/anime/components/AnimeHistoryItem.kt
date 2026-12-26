@@ -15,6 +15,8 @@ import eu.kanade.tachiyomi.util.lang.toTimestampString
 import mihon.app.di.appGraph
 import tachiyomi.domain.history.anime.model.AnimeHistoryWithRelations
 import java.util.concurrent.TimeUnit
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 @Composable
 fun AnimeHistoryItem(
@@ -61,7 +63,7 @@ fun AnimeHistoryItem(
         lastSeen != null -> formatProgress(lastSeen)
         else -> null
     }
-    val seenAt = remember(history.seenAt) { history.seenAt?.toTimestampString() ?: "" }
+    val seenAt = remember(history.seenAt) { history.seenAt?.toTimestampString(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)) ?: "" }
 
     HistoryMediaCard(
         title = history.title,

@@ -92,8 +92,8 @@ fun InWindowOverlayRoot(
                 modifier = Modifier
                     .fillMaxSize()
                     .focusRequester(hostState.baseFocusRequester)
-                    .focusGroup()
                     .focusRestorer()
+                    .focusGroup()
                     .then(hazeState?.let { Modifier.hazeSource(state = it) } ?: Modifier),
             ) {
                 content()
@@ -159,8 +159,8 @@ private fun InWindowOverlayEntryContent(
             modifier = Modifier
                 .fillMaxSize()
                 .focusRequester(entry.focusRequester)
-                .focusGroup()
-                .focusRestorer(),
+                .focusRestorer()
+                .focusGroup(),
         ) {
             Box(
                 modifier = Modifier

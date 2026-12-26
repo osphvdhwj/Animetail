@@ -6,6 +6,7 @@
 - Player: stop local-file casting with a clear error when the LAN HTTP server never becomes reachable, rather than handing the receiver a URL that cannot load; cover the readiness check with socket tests.
 - Network Stream: validate custom HTTP header names and values with OkHttp when parsing input, so malformed headers are rejected with a line-specific error before player setup.
 - Player: discard queued mpv events and asynchronous video/torrent loads when their playback is no longer current, preventing a slow earlier selection from replacing a newer one.
+- Player: cancel an in-flight episode transition when a newer episode is selected, preventing overlapping hoster lookups from racing over shared player state.
 - Backup: add regression coverage for round-tripping Anime and Manga entries together through the streaming writer and reader.
 
 ### Changed

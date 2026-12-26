@@ -13,6 +13,7 @@ import eu.kanade.tachiyomi.data.download.restoreSharedDirectories
 import eu.kanade.tachiyomi.util.size
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -381,32 +382,36 @@ class AnimeDownloadCache(
     }
 
     fun invalidateCache(notifyOnIndexStart: Boolean = true) {
-        lastRenew = 0L
-        renewalJob?.cancel()
-        diskCacheFile.delete()
-        renewCache(notifyOnIndexStart)
+        renewCache(force = true, notifyOnIndexStart = notifyOnIndexStart)
     }
 
     /**
      * Renews the downloads cache.
      */
-    private fun renewCache(notifyOnIndexStart: Boolean = true) {
-        // Avoid renewing cache if in the process nor too often
-        if (lastRenew + renewInterval >= System.currentTimeMillis() || renewalJob?.isActive == true) {
+    @Synchronized
+    private fun renewCache(force: Boolean = false, notifyOnIndexStart: Boolean = true) {
+        if (!force && (lastRenew + renewInterval >= System.currentTimeMillis() || renewalJob != null)) {
             return
         }
 
-        renewalJob = scope.launchIO {
-            if (lastRenew == 0L) {
+        val previousRenewal = renewalJob
+        val renewal = scope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
+            // The disk index is older than this scan and would replace it if read afterwards.
+            previousRenewal?.join()
+            initJob.join()
+
+            if (force) {
+                diskCacheFile.delete()
+            }
+            if (force || lastRenew == 0L) {
                 _isInitializing.emit(true)
             }
 
             try {
-                // Try to wait until extensions and sources have loaded
+                // Try to wait until extensions and sources have loaded.
                 var sources = emptyList<AnimeSource>()
                 withTimeoutOrNull(30.seconds) {
                     sourceManager.isInitialized.first { it }
-
                     sources = getSources()
                 }
 
@@ -432,19 +437,19 @@ class AnimeDownloadCache(
                                 val episodeDirs = animeDir.dir?.listFiles().orEmpty()
                                     .mapNotNull {
                                         when {
-                                            // Ignore incomplete downloads
+                                            // Ignore incomplete downloads.
                                             it.name?.endsWith(AnimeDownloader.TMP_DIR_SUFFIX) == true -> null
 
-                                            // Folder of videos
+                                            // Folder of videos.
                                             it.isDirectory -> it.name
 
-                                            // MP4 files
+                                            // MP4 files.
                                             it.isFile && it.extension == "mp4" -> it.nameWithoutExtension
 
-                                            // MKV files
+                                            // MKV files.
                                             it.isFile && it.extension == "mkv" -> it.nameWithoutExtension
 
-                                            // Anything else is irrelevant
+                                            // Anything else is irrelevant.
                                             else -> null
                                         }
                                     }
@@ -453,23 +458,31 @@ class AnimeDownloadCache(
                                 animeDir.episodeDirs = episodeDirs
                             }
                         }
-                    }
-                        .awaitAll()
+                    }.awaitAll()
 
+                    ensureActive()
                     rootDownloadsDir.replace(updatedRootDir)
                 }
             } finally {
                 _isInitializing.value = false
             }
-        }.also {
-            it.invokeOnCompletion(onCancelling = true) { exception ->
-                if (exception != null && exception !is CancellationException) {
-                    logcat(LogPriority.ERROR, exception) { "Failed to create download cache" }
-                }
+        }
+
+        renewalJob = renewal
+        renewal.invokeOnCompletion { exception ->
+            if (exception != null && exception !is CancellationException) {
+                logcat(LogPriority.ERROR, exception) { "Failed to create download cache" }
+            }
+            synchronized(this) {
+                if (renewalJob !== renewal) return@synchronized
+                renewalJob = null
+                if (exception is CancellationException) return@synchronized
                 lastRenew = System.currentTimeMillis()
                 notifyChanges()
             }
         }
+        if (force) previousRenewal?.cancel()
+        renewal.start()
         if (notifyOnIndexStart) notifyChanges()
     }
 

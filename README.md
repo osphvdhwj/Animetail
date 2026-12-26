@@ -22,7 +22,7 @@ Aniyomi Plus is an open-source Android app for discovering, organizing, reading,
 - **Built-in video player** — play supported local files and compatible network streams, with live video-frame previews while seeking, frame navigation, playback controls, and an Anime4K shader catalog.
 - **Discovery** — explore media information, recommendations, rankings, and airing information where supported by the connected metadata services.
 - **Tracking integrations** — connect supported third-party tracking services, sync title status and progress, import supported watchlists, and review/resolve detected sync conflicts. Provider capabilities vary.
-- **Native Rust component** — selected core operations are implemented in Rust and packaged for the currently configured Android ABI. The release workflow installs the Android Rust standard-library target before compiling the native library.
+- **Native Rust component** — selected core operations are implemented in Rust and packaged for the currently configured Android ABI. The Android Gradle build invokes the native build task when an app build is explicitly requested.
 
 The list describes the app's current areas of functionality, not a guarantee that every feature works with every source, title, device, or provider. Some areas are experimental and are expected to improve during beta testing.
 
@@ -37,7 +37,7 @@ The first beta is intended to gather feedback on installation, stability, core n
 
 ### Download
 
-Official builds will be published on the [GitHub Releases page](https://github.com/osphvdhwj/Animetail/releases). Only install APKs from the official repository.
+Maintainer-published builds, when available, will appear on the [GitHub Releases page](https://github.com/osphvdhwj/Animetail/releases). Only install APKs from the official repository.
 
 The current Android build configuration targets **arm64-v8a**. Check the release notes for the exact version, supported ABI, known issues, and upgrade notes before installing.
 
@@ -68,11 +68,11 @@ rustup target add aarch64-linux-android
 
 The APK is generated under `app/build/outputs/apk/debug/`. The debug variant uses a separate application ID suffix and is intended for development/testing.
 
-### Beta release build
+### Manual beta release
 
-Beta releases are built by GitHub Actions from a pushed `beta-v*` tag. The workflow builds the arm64-v8a release APK, runs the configured validation tasks, signs the APK using the repository's beta signing secrets, verifies the signature, calculates a SHA-256 checksum, and creates a **draft pre-release** for maintainer review.
+This repository intentionally has **no GitHub Actions workflows or CI jobs**. Pushing a commit or tag does not trigger tests, APK builds, signing, checksum generation, or release publication. Do not expect an APK to be built on every push.
 
-See [BETA_TESTING.md](BETA_TESTING.md) for the one-time signing-secret setup and exact tag/release procedure. The GitHub Actions APK workflow also installs the `aarch64-linux-android` Rust target before invoking Gradle. A draft release is not public until a maintainer publishes it.
+Run source-level tests or compile-only Gradle tasks when requested. Build an APK only when the maintainer explicitly asks for one. See [BETA_TESTING.md](BETA_TESTING.md) for the manual testing and release checklist.
 
 ## Architecture and AI-assisted development
 
@@ -96,7 +96,6 @@ These guides describe the target conventions and current known foundations. They
 
 - **Repository:** [osphvdhwj/Animetail](https://github.com/osphvdhwj/Animetail)
 - **Development branch:** `master`
-- **Stable backup:** [`Stable`](https://github.com/osphvdhwj/Animetail/tree/Stable) (a snapshot of the consolidated `master` at the time of backup)
 - **Issues and feedback:** [GitHub Issues](https://github.com/osphvdhwj/Animetail/issues)
 - **Releases:** [GitHub Releases](https://github.com/osphvdhwj/Animetail/releases)
 - **Developer:** [@osphvdhwj](https://github.com/osphvdhwj)

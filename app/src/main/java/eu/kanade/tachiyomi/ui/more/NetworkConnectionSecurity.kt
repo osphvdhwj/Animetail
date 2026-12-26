@@ -1,8 +1,8 @@
 package eu.kanade.tachiyomi.ui.more
 
+import java.net.IDN
 import java.net.Inet6Address
 import java.net.InetAddress
-import java.net.IDN
 import java.nio.charset.StandardCharsets
 import java.util.Base64
 import javax.crypto.Cipher

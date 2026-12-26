@@ -103,18 +103,6 @@ class LocalHttpServer(
         addHeader("Access-Control-Expose-Headers", "Content-Range, Content-Length, Accept-Ranges")
     }
 
-    private fun skipFully(stream: InputStream, bytes: Long) {
-        var remaining = bytes
-        while (remaining > 0L) {
-            val skipped = stream.skip(remaining)
-            if (skipped > 0L) {
-                remaining -= skipped
-            } else {
-                if (stream.read() == -1) break
-                remaining--
-            }
-        }
-    }
 
     // A TV can hold a stream open for minutes while it plays; the server counts as busy until it closes.
     private fun tracked(stream: InputStream): InputStream {
@@ -135,6 +123,23 @@ class LocalHttpServer(
     }
 }
 
+
+/**
+ * Advances [stream] by exactly [bytes] bytes or fails if the source ends early. A partial range
+ * response must never advertise bytes that could not be reached in the underlying stream.
+ */
+internal fun skipFully(stream: InputStream, bytes: Long) {
+    var remaining = bytes
+    while (remaining > 0L) {
+        val skipped = stream.skip(remaining)
+        if (skipped > 0L) {
+            remaining -= skipped
+        } else {
+            if (stream.read() == -1) throw java.io.EOFException("Unexpected end of stream while skipping $remaining bytes")
+            remaining--
+        }
+    }
+}
 
 /**
  * Closes a response stream if NanoHTTPD response preparation fails before ownership transfers to

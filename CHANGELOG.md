@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Fixed
+- Casting: reject truncated source streams when seeking to a requested byte range instead of returning a partial response with an incorrect advertised length.
 - Local file operations: persist an interrupted journal state when WorkManager stops a copy before retrying, so recovery UI does not leave a cancelled worker appearing active.
 - Manga downloads: apply speed-limit preference changes to active page streams immediately, not only to pages started after the setting changes.
 - Widgets: propagate lifecycle cancellation from Anime/Manga Glance widget updates instead of logging it as a recoverable widget failure.

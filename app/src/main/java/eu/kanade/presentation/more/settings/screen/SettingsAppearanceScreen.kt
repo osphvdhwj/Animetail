@@ -1,6 +1,7 @@
 ﻿package eu.kanade.presentation.more.settings.screen
 
 import android.app.Activity
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -256,7 +257,7 @@ data object SettingsAppearanceScreen : SearchableSettings {
         val context = LocalContext.current
         val navigator = LocalNavigator.current
         val locale = LocalLocale.current
-        val is24HourSystem = rememberIs24HourSystem()
+        val is24HourSystem = DateFormat.is24HourFormat(context)
 
         val now = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).toJavaLocalDateTime() }
 
@@ -285,7 +286,7 @@ data object SettingsAppearanceScreen : SearchableSettings {
                 Preference.PreferenceItem.ListPreference(
                     preference = uiPreferences.startScreen,
                     entries = StartScreen.entries
-                        .associateWith { it.titleRes?.let { res -> stringResource(res) } ?: it.fallbackTitle }
+                        .associateWith { stringResource(it.titleRes) }
                         .toMap(),
                     title = stringResource(AYMR.strings.pref_start_screen),
                     onValueChanged = {

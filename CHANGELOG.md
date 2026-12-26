@@ -86,6 +86,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 
 ### Fixed
+- Fixed preference migration replay overwriting already-set destination values: preserve current destinations, retain legacy data when destination types conflict, and commit removed-sort resets together.
 - Fixed Manga chapter rows ignoring the persisted Show chapter timestamps setting; disabling it now hides only the timestamp while retaining progress and scanlator metadata.
 - Fixed the player decoder badge wiring: show the active decoder in TopRightPlayerControls and cycle through Auto Copy, Auto, SW, HW, and HW+ on tap; long-press still opens More.
 - Fixed SAF multi-file sharing MIME resolution: if any provider returns an unknown/blank MIME type, use `*/*` instead of narrowing the Sharesheet to the remaining known file types.

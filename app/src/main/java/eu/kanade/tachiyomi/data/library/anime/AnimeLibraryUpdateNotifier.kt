@@ -282,7 +282,9 @@ class AnimeLibraryUpdateNotifier(
                 }
             }
             childCreationFailure?.let { throw it }
-        }EpisodesNotification(anime: Anime, episodes: Array<Episode>): Notification {
+        }
+
+    private suspend fun createNewEpisodesNotification(anime: Anime, episodes: Array<Episode>): Notification {
         val icon = getAnimeIcon(anime)
         return context.notificationBuilder(Notifications.CHANNEL_NEW_CHAPTERS_EPISODES) {
             setContentTitle(anime.title)

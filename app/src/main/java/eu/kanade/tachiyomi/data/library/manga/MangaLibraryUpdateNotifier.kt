@@ -264,7 +264,9 @@ class MangaLibraryUpdateNotifier(
                 }
             }
             childCreationFailure?.let { throw it }
-        }ChaptersNotification(manga: Manga, chapters: Array<Chapter>): Notification {
+        }
+
+    private suspend fun createNewChaptersNotification(manga: Manga, chapters: Array<Chapter>): Notification {
         val icon = getMangaIcon(manga)
         return context.notificationBuilder(Notifications.CHANNEL_NEW_CHAPTERS_EPISODES) {
             setContentTitle(manga.title)

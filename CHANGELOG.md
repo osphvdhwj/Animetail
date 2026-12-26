@@ -87,6 +87,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 
 ### Fixed
+- History: Anime/Manga pagination and recently deleted lists now use deterministic ID tie-breakers; automatic cleanup also purges recently deleted records older than the selected retention period, while restore continues to preserve the original read/watch timestamp.
 - Network Stream credentials are redacted from MPV logs, player errors, and diagnostic string representations; failed saved-password decryption now requires explicit re-entry or anonymous mode before a connection can be overwritten. SMB/FTP/WebDAV hosts and URI path/user-info components are validated and encoded.
 - Fixed preference migration replay overwriting already-set destination values: preserve current destinations, retain legacy data when destination types conflict, and commit removed-sort resets together.
 - Fixed Manga chapter rows ignoring the persisted Show chapter timestamps setting; disabling it now hides only the timestamp while retaining progress and scanlator metadata.

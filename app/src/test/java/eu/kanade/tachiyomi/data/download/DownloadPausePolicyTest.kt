@@ -1,0 +1,29 @@
+package eu.kanade.tachiyomi.data.download
+
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+class DownloadPausePolicyTest {
+
+    @Test
+    fun `paused downloads are excluded from worker selection`() {
+        assertFalse(shouldRunQueuedDownload(status = 1, downloadingStatus = 2, isPaused = true))
+        assertTrue(shouldRunQueuedDownload(status = 1, downloadingStatus = 2, isPaused = false))
+        assertFalse(shouldRunQueuedDownload(status = 3, downloadingStatus = 2, isPaused = false))
+    }
+
+    @Test
+    fun `completed failed or already paused downloads cannot be paused again`() {
+        assertFalse(canPauseQueuedDownload(isPaused = true, isCompleted = false, isFailed = false))
+        assertFalse(canPauseQueuedDownload(isPaused = false, isCompleted = true, isFailed = false))
+        assertFalse(canPauseQueuedDownload(isPaused = false, isCompleted = false, isFailed = true))
+        assertTrue(canPauseQueuedDownload(isPaused = false, isCompleted = false, isFailed = false))
+    }
+
+    @Test
+    fun `only explicitly paused downloads offer resume`() {
+        assertTrue(canResumeQueuedDownload(isPaused = true))
+        assertFalse(canResumeQueuedDownload(isPaused = false))
+    }
+}

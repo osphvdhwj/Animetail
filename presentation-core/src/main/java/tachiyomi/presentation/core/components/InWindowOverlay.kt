@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusGroup
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.focusable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -58,18 +59,9 @@ class InWindowOverlayHostState {
     internal val entries = mutableStateListOf<InWindowOverlayEntry>()
     internal val baseFocusRequester = FocusRequester()
 
-    internal fun saveFocusBefore(entry: InWindowOverlayEntry) {
-        val previous = entries.lastOrNull { it !== entry }?.focusRequester ?: baseFocusRequester
-        previous.saveFocusedChild()
-    }
-
     internal fun restoreFocusAfter(entry: InWindowOverlayEntry) {
-        val previous = entries.lastOrNull { it !== entry }?.focusRequester
-        if (previous != null) {
-            if (!previous.restoreFocusedChild()) previous.requestFocus()
-        } else {
-            baseFocusRequester.restoreFocusedChild()
-        }
+        val previous = entries.lastOrNull { it !== entry }?.focusRequester ?: baseFocusRequester
+        previous.requestFocus()
     }
 
     internal fun add(entry: InWindowOverlayEntry) {
@@ -101,6 +93,7 @@ fun InWindowOverlayRoot(
                     .fillMaxSize()
                     .focusRequester(hostState.baseFocusRequester)
                     .focusGroup()
+                    .focusRestorer()
                     .then(hazeState?.let { Modifier.hazeSource(state = it) } ?: Modifier),
             ) {
                 content()
@@ -139,8 +132,7 @@ private fun InWindowOverlayEntryContent(
     entry: InWindowOverlayEntry,
     modifier: Modifier = Modifier,
 ) {
-    LaunchedEffect(state, entry) {
-        state.saveFocusBefore(entry)
+    LaunchedEffect(entry) {
         entry.focusRequester.requestFocus()
     }
     DisposableEffect(state, entry) {
@@ -167,7 +159,8 @@ private fun InWindowOverlayEntryContent(
             modifier = Modifier
                 .fillMaxSize()
                 .focusRequester(entry.focusRequester)
-                .focusGroup(),
+                .focusGroup()
+                .focusRestorer(),
         ) {
             Box(
                 modifier = Modifier

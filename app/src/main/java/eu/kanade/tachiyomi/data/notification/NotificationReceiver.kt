@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.data.notification
 
+import android.app.Notification
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -506,32 +507,31 @@ class NotificationReceiver : BroadcastReceiver() {
          * @return [PendingIntent]
          */
         internal fun dismissNotification(context: Context, notificationId: Int, groupId: Int? = null) {
-            /*
-            Group notifications always have at least 2 notifications:
-            - Group summary notification
-            - Single manga notification
-
-            If the single notification is dismissed by the system, ie by a user swipe or tapping on the notification,
-            it will auto dismiss the group notification if there's no other single updates.
-
-            When programmatically dismissing this notification, the group notification is not automatically dismissed.
-             */
-            val groupKey = context.notificationManager.activeNotifications.find {
-                it.id == notificationId
+            val activeNotifications = context.notificationManager.activeNotifications
+            val groupSummary = groupId
+                ?.takeIf { it != 0 }
+                ?.let { summaryId ->
+                    activeNotifications.firstOrNull {
+                        it.id == summaryId && it.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0
+                    }
+                }
+            val targetGroupKey = activeNotifications.firstOrNull {
+                it.id == notificationId && (groupSummary == null || it.groupKey == groupSummary.groupKey)
             }?.groupKey
-
-            if (groupId != null && groupId != 0 && !groupKey.isNullOrEmpty()) {
-                val notifications = context.notificationManager.activeNotifications.filter {
-                    it.groupKey == groupKey
-                }
-
-                if (notifications.size == 2) {
-                    context.cancelNotification(groupId)
-                    return
-                }
+            val groupKey = targetGroupKey ?: groupSummary?.groupKey
+            val effectiveGroupId = groupId?.takeIf {
+                it != 0 && (groupSummary == null || targetGroupKey == null || targetGroupKey == groupSummary.groupKey)
             }
+            val groupNotificationCount = groupKey?.let { key ->
+                activeNotifications.count { it.groupKey == key }
+            } ?: 0
 
-            context.cancelNotification(notificationId)
+            notificationIdsToDismiss(
+                notificationId = notificationId,
+                groupId = effectiveGroupId,
+                groupKey = groupKey,
+                groupNotificationCount = groupNotificationCount,
+            ).forEach(context::cancelNotification)
         }
 
         /**
@@ -900,3 +900,21 @@ class NotificationReceiver : BroadcastReceiver() {
 
 /** Returns a notification ID only when the Intent explicitly contains the ID extra. */
 internal fun notificationIdFromExtra(hasExtra: Boolean, value: Int): Int? = value.takeIf { hasExtra }
+
+
+/**
+ * Returns the child ID and, when no other child remains, its group-summary ID.
+ * A group contains the summary plus one notification per entry.
+ */
+internal fun notificationIdsToDismiss(
+    notificationId: Int,
+    groupId: Int?,
+    groupKey: String?,
+    groupNotificationCount: Int,
+): List<Int> {
+    val dismissSummary = groupId != null &&
+        groupId != 0 &&
+        !groupKey.isNullOrEmpty() &&
+        groupNotificationCount <= 2
+    return if (dismissSummary) listOf(notificationId, groupId).distinct() else listOf(notificationId)
+}

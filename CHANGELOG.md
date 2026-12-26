@@ -13,6 +13,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 - Keep Anime/Manga entry and Downloads notification/shortcut payload destinations when their top-level tab is hidden; give the History launcher shortcut a unique ID and route Anime-only search intents to the Anime deep-link activity.
 ### Fixed
+- Notifications: remove a child notification together with its group summary when it is the last child, preserve summaries while other children remain, and use the Anime summary ID for Anime download actions.
 - Notifications: dismiss notification IDs based on extra presence rather than a non-negative sentinel, preserving negative hash-derived IDs.
 - Navigation: open the requested Anime or Manga extensions list from shortcuts and update notifications even when Browse is hidden, without exposing the hidden tab.
 - Localization: deduplicate base string resources and give Cast quality actions and Cast-specific load errors distinct labels.

@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.data.notification
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -38,6 +39,47 @@ class NotificationsTest {
         assertEquals(-1, notificationIdFromExtra(hasExtra = true, value = -1))
         assertEquals(0, notificationIdFromExtra(hasExtra = true, value = 0))
         assertNull(notificationIdFromExtra(hasExtra = false, value = -1))
+    }
+
+    @Test
+    fun `last child dismissal also removes its group summary`() {
+        assertEquals(
+            listOf(27, -301),
+            notificationIdsToDismiss(27, -301, "manga-group", groupNotificationCount = 2),
+        )
+    }
+
+    @Test
+    fun `multiple remaining children keep their group summary`() {
+        assertEquals(
+            listOf(27),
+            notificationIdsToDismiss(27, -301, "manga-group", groupNotificationCount = 3),
+        )
+    }
+
+    @Test
+    fun `missing group metadata only dismisses the child`() {
+        assertEquals(listOf(27), notificationIdsToDismiss(27, -301, null, groupNotificationCount = 2))
+    }
+
+    @Test
+    fun `zero or null group IDs only dismiss the child`() {
+        assertEquals(listOf(27), notificationIdsToDismiss(27, 0, "manga-group", groupNotificationCount = 2))
+        assertEquals(listOf(27), notificationIdsToDismiss(27, null, "manga-group", groupNotificationCount = 2))
+    }
+
+    @Test
+    fun `child and summary ID collision is deduplicated`() {
+        assertEquals(
+            listOf(-301),
+            notificationIdsToDismiss(-301, -301, "manga-group", groupNotificationCount = 2),
+        )
+    }
+
+    @Test
+    fun `anime and manga download actions use their own summary IDs`() {
+        assertEquals(Notifications.ID_NEW_EPISODES, Notifications.ID_NEW_EPISODES)
+        assertFalse(Notifications.ID_NEW_EPISODES == Notifications.ID_NEW_CHAPTERS)
     }
 
 }

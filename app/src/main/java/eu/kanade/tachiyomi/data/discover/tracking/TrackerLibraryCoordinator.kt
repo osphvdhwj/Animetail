@@ -101,6 +101,57 @@ data class TrackerSyncReport(
     val providerErrors: Map<Long, String> = emptyMap(),
 )
 
+internal enum class TrackerSyncBlockReason {
+    READY,
+    PAUSED,
+    DISCONNECTED,
+    BACKOFF,
+}
+
+internal data class TrackerSyncEligibility(
+    val reason: TrackerSyncBlockReason,
+    val shouldMarkDisconnected: Boolean = false,
+    val shouldResumeDeferred: Boolean = false,
+)
+
+internal fun trackerSyncEligibility(
+    change: PendingTrackerChange,
+    providerSyncEnabled: Boolean,
+    accountConnected: Boolean?,
+    now: Long,
+): TrackerSyncEligibility {
+    if (!providerSyncEnabled) {
+        return TrackerSyncEligibility(TrackerSyncBlockReason.PAUSED)
+    }
+    if (accountConnected == false) {
+        return TrackerSyncEligibility(
+            reason = TrackerSyncBlockReason.DISCONNECTED,
+            shouldMarkDisconnected = change.nextAttemptAt <= now,
+        )
+    }
+    if (change.lastError?.contains("Reconnect the account to resume sync.") == true) {
+        return TrackerSyncEligibility(
+            reason = TrackerSyncBlockReason.READY,
+            shouldResumeDeferred = true,
+        )
+    }
+    if (change.nextAttemptAt > now) {
+        return TrackerSyncEligibility(TrackerSyncBlockReason.BACKOFF)
+    }
+    return TrackerSyncEligibility(TrackerSyncBlockReason.READY)
+}
+
+internal fun shouldRetryTrackerSync(report: TrackerSyncReport): Boolean {
+    val waitingForBackoff = report.waiting > report.disconnected + report.paused
+    return report.retryableFailed > 0 || waitingForBackoff
+}
+
+internal fun <T> filterUnwatchedTraktItems(
+    watchlist: List<T>,
+    watchedIds: Set<Long>,
+    remoteId: (T) -> Long,
+): List<T> = watchlist.filterNot { remoteId(it) in watchedIds }
+
 /** Serializes remote writes across the UI coordinator and WorkManager instances. */
 internal suspend fun <T> fetchTrackerDetailsOrNull(fetch: suspend () -> T): T? =
     try {
@@ -753,7 +804,7 @@ class TrackerLibraryCoordinator(
                 // present in history keeps its watched progress/status instead of being
                 // overwritten as "plan to watch".
                 val watchlistShows = trakt.getWatchlistShows()
-                watchlistShows.filterNot { it.traktId in watchedShowIds }.forEach { item ->
+                filterUnwatchedTraktItems(watchlistShows, watchedShowIds) { it.traktId }.forEach { item ->
                     val title = item.title?.takeIf { it.isNotBlank() } ?: return@forEach
                     imported += LocalTrackerEntry(
                         id = "",
@@ -773,7 +824,7 @@ class TrackerLibraryCoordinator(
                     )
                 }
                 val watchlistMovies = trakt.getWatchlistMovies()
-                watchlistMovies.filterNot { it.traktId in watchedMovieIds }.forEach { item ->
+                filterUnwatchedTraktItems(watchlistMovies, watchedMovieIds) { it.traktId }.forEach { item ->
                     val title = item.title?.takeIf { it.isNotBlank() } ?: return@forEach
                     imported += LocalTrackerEntry(
                         id = "",
@@ -1033,33 +1084,45 @@ class TrackerLibraryCoordinator(
                 failed++
                 continue
             }
-            if (!provider.syncEnabled) {
-                // Keep the change queued while this provider is paused. Re-enabling sync
-                // schedules the queue again from the screen model, regardless of backoff.
-                waiting++
-                paused++
-                continue
-            }
-            val connectedTracker = trackerManager.get(change.trackerId)
-            if (connectedTracker != null && !connectedTracker.isLoggedIn) {
-                // A disconnected account cannot make progress through WorkManager retries.
-                // Preserve the existing retry deadline instead of extending it on every run.
-                if (change.nextAttemptAt <= now) {
-                    store.markDeferred(change, "${connectedTracker.name} is disconnected. Reconnect the account to resume sync.")
+            val connectedTracker = if (provider.syncEnabled) trackerManager.get(change.trackerId) else null
+            val eligibility = trackerSyncEligibility(
+                change = change,
+                providerSyncEnabled = provider.syncEnabled,
+                accountConnected = connectedTracker?.isLoggedIn,
+                now = now,
+            )
+            when (eligibility.reason) {
+                TrackerSyncBlockReason.PAUSED -> {
+                    // Keep the change queued while this provider is paused. Re-enabling sync
+                    // schedules the queue again from the screen model, regardless of backoff.
+                    waiting++
+                    paused++
+                    continue
                 }
-                waiting++
-                disconnected++
-                continue
-            }
-            if (change.lastError?.contains("Reconnect the account to resume sync.") == true) {
-                // Authentication may have been restored outside this screen model. Resume
-                // this exact queued revision immediately instead of waiting for its old deadline.
-                store.resumeDeferredChange(change)
-                change = change.copy(lastError = null, nextAttemptAt = 0L)
-            }
-            if (change.nextAttemptAt > now) {
-                waiting++
-                continue
+                TrackerSyncBlockReason.DISCONNECTED -> {
+                    // Preserve an existing retry deadline instead of extending it on every run.
+                    if (eligibility.shouldMarkDisconnected) {
+                        store.markDeferred(
+                            change,
+                            "${connectedTracker?.name ?: provider.providerName} is disconnected. Reconnect the account to resume sync.",
+                        )
+                    }
+                    waiting++
+                    disconnected++
+                    continue
+                }
+                TrackerSyncBlockReason.BACKOFF -> {
+                    waiting++
+                    continue
+                }
+                TrackerSyncBlockReason.READY -> {
+                    if (eligibility.shouldResumeDeferred) {
+                        // Authentication may have been restored outside this screen model.
+                        // Resume this exact queued revision immediately instead of waiting for its old deadline.
+                        store.resumeDeferredChange(change)
+                        change = change.copy(lastError = null, nextAttemptAt = 0L)
+                    }
+                }
             }
 
             try {

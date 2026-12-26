@@ -41,7 +41,7 @@ class DelayedMangaTrackingUpdateJob(private val context: Context, workerParams: 
         return try {
             withIOContext {
                 delayedTrackingStore.getMangaItems()
-                        .mapNotNull {
+                    .mapNotNull {
                         val track = getTracks.awaitOne(it.trackId)
                         if (track == null) {
                             delayedTrackingStore.removeMangaItem(it.trackId)
@@ -49,11 +49,11 @@ class DelayedMangaTrackingUpdateJob(private val context: Context, workerParams: 
                         track?.copy(lastChapterRead = it.lastChapterRead.toDouble())
                     }
                     .forEach { track ->
-                    logcat(LogPriority.DEBUG) {
-                        "Updating delayed track item: ${track.mangaId}, last chapter read: ${track.lastChapterRead}"
+                        logcat(LogPriority.DEBUG) {
+                            "Updating delayed track item: ${track.mangaId}, last chapter read: ${track.lastChapterRead}"
+                        }
+                        trackChapter.await(context, track.mangaId, track.lastChapterRead, setupJobOnFailure = false)
                     }
-                    trackChapter.await(context, track.mangaId, track.lastChapterRead, setupJobOnFailure = false)
-                }
             }
 
             if (delayedTrackingStore.getMangaItems().isEmpty()) Result.success() else Result.retry()

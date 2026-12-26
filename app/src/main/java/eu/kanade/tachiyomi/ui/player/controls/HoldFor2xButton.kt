@@ -49,17 +49,17 @@ import eu.kanade.tachiyomi.ui.player.controls.components.CompactSpeedIndicator
 import eu.kanade.tachiyomi.ui.player.controls.components.SpeedControlSlider
 import kotlinx.coroutines.delay
 
+internal const val HOLD_FOR_2X_SPEED = 2f
+
+internal fun validHoldRestoreSpeed(speed: Float): Float? =
+    speed.takeIf { it.isFinite() && it > 0f }
+
 /**
  * An accessible alternative to the player-surface hold gesture.
  *
  * A short tap only keeps the player controls visible. Holding temporarily applies 2× speed
  * and restores the exact pre-hold speed when the pointer is released or cancelled.
  */
-internal const val HOLD_FOR_2X_SPEED = 2f
-
-internal fun validHoldRestoreSpeed(speed: Float): Float? =
-    speed.takeIf { it.isFinite() && it > 0f }
-
 @Composable
 fun HoldFor2xButton(
     reduceMotion: Boolean,

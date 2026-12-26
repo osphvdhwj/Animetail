@@ -139,6 +139,7 @@ class AnimeDownloadStore(
                 if (restoredStatus != null) {
                     download.status = restoredStatus
                 }
+                download.isPaused = obj.isPaused
                 
                 downloads.add(download)
             }
@@ -155,7 +156,7 @@ class AnimeDownloadStore(
      * @param download the download to serialize.
      */
     private fun serialize(download: AnimeDownload): String {
-        val obj = AnimeDownloadObject(download.anime.id, download.episode.id, counter++, download.status.value)
+        val obj = AnimeDownloadObject(download.anime.id, download.episode.id, counter++, download.status.value, download.isPaused)
         return json.encodeToString(obj)
     }
 
@@ -182,4 +183,4 @@ class AnimeDownloadStore(
  * @param automatic whether the library update queued it, see [AnimeDownload.automatic].
  */
 @Serializable
-private data class AnimeDownloadObject(val animeId: Long, val episodeId: Long, val order: Int, val status: Int = 0)
+private data class AnimeDownloadObject(val animeId: Long, val episodeId: Long, val order: Int, val status: Int = 0, val isPaused: Boolean = false)

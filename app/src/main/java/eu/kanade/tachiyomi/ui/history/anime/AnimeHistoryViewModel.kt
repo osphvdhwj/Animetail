@@ -189,9 +189,9 @@ class AnimeHistoryViewModel(
         combine(
             recentlyDeletedHistory,
             combine(weeklyUsageStats, monthlyUsageStats) { weekly, monthly -> weekly to monthly },
-        ) { deleted, stats -> deleted to stats },
-        uiPreferences.animeHistoryCollapsedGroups.changes(),
-    ) { (triple, sortAndErr), selected, (swipeRight, swipeLeft), (displayPreferences, tapPreferences), deletedAndUsage, collapsedGroupsStorage ->
+            uiPreferences.animeHistoryCollapsedGroups.changes(),
+        ) { deleted, stats, collapsedGroupsStorage -> Triple(deleted, stats, collapsedGroupsStorage) },
+    ) { (triple, sortAndErr), selected, (swipeRight, swipeLeft), (displayPreferences, tapPreferences), deletedAndUsage ->
         val validIds = triple.second
             ?.mapNotNull { (it as? AnimeHistoryUiModel.Item)?.item?.id }
             ?.toSet()
@@ -210,7 +210,7 @@ class AnimeHistoryViewModel(
             groupingMode = displayPreferences.third.coerceIn(0, 2),
             tapResumes = tapPreferences.first,
             autoCleanupDays = tapPreferences.second,
-            collapsedGroups = collapsedGroupsStorage.split('\n').filter { it.isNotBlank() }.toSet(),
+            collapsedGroups = deletedAndUsage.third.split('\n').filter { it.isNotBlank() }.toSet(),
             recentlyDeleted = deletedAndUsage.first,
             weeklyUsageStats = deletedAndUsage.second.first,
             monthlyUsageStats = deletedAndUsage.second.second,

@@ -54,4 +54,42 @@ class NavigationTabVisibilityTest {
         assertEquals(TopLevelRoute.More, resolveTabEventRoute(TabEvent.History, false, emptyList()))
         assertEquals(TopLevelRoute.More, resolveTabEventRoute(TabEvent.More(toDownloads = true), false, emptyList()))
     }
+
+    @Test
+    fun activeTabIsReconciledAfterEachVisibilityPreferenceChange() {
+        var activeTab = TopLevelRoute.MangaLibrary
+        var visibleTabs = listOf(TopLevelRoute.AnimeLibrary, TopLevelRoute.More)
+
+        activeTab = resolveStartTab(activeTab, visibleTabs)
+        assertEquals(TopLevelRoute.AnimeLibrary, activeTab)
+
+        visibleTabs = listOf(TopLevelRoute.Tracker, TopLevelRoute.More)
+        activeTab = resolveStartTab(activeTab, visibleTabs)
+        assertEquals(TopLevelRoute.Tracker, activeTab)
+
+        visibleTabs = listOf(TopLevelRoute.More)
+        activeTab = resolveStartTab(activeTab, visibleTabs)
+        assertEquals(TopLevelRoute.More, activeTab)
+        assertEquals(activeTab, resolveStartTab(activeTab, visibleTabs))
+    }
+
+    @Test
+    fun everyHiddenTopLevelRouteReconcilesToAVisibleRoute() {
+        val hiddenTabs = listOf(
+            TopLevelRoute.Home,
+            TopLevelRoute.AnimeLibrary,
+            TopLevelRoute.MangaLibrary,
+            TopLevelRoute.Updates,
+            TopLevelRoute.History,
+            TopLevelRoute.Browse,
+        )
+        val visibleTabs = listOf(TopLevelRoute.Tracker, TopLevelRoute.More)
+
+        hiddenTabs.forEach { activeTab ->
+            val reconciled = resolveStartTab(activeTab, visibleTabs)
+            assertEquals(TopLevelRoute.Tracker, reconciled)
+            assertEquals(true, reconciled in visibleTabs)
+        }
+    }
+
 }

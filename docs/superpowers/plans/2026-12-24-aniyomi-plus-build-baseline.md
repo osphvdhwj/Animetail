@@ -16,9 +16,9 @@
 
 - Preserve existing user-facing features; do not remove functionality to silence compiler errors.
 - Keep the standard application identity and com.harry.aniyomiplus package.
-- Produce one standard arm64-v8a APK only; no custom APK and no checksum.
+- [Superseded] APK production is outside routine code work and requires an explicit maintainer request.
 - Do not enable image decoder, WebGPU, Media3, or ProGuard narrowing.
-- Do not merge PR #21 until the build succeeds and the APK artifact is verified.
+- [Superseded] Do not gate code work on an APK artifact or automated workflow.
 - Do not use TinyFish.
 
 ## Review Focus
@@ -38,7 +38,7 @@
 - [x] Remove stale static BrowseTab callbacks and route extension-tab actions through the parent pager.
 - [x] Migrate local-video and profile routes away from Voyager to Navigation3.
 - [x] Keep conditional library sync actions nullable and hidden when unavailable.
-- [ ] Verify the current arm64 workflow reaches Kotlin compilation and record remaining diagnostics.
+- [Inactive] Do not run a release workflow; use compile-only Gradle checks when available.
 
 ### Task 2: Library and download compatibility
 
@@ -70,6 +70,6 @@
 **Files:** Remaining failing Compose components, settings widgets, history screens, migration screens, and category ViewModels.
 
 - [ ] Fix missing imports, obsolete Compose APIs, nullable callback contracts, and non-exhaustive state handling.
-- [ ] Run the full configured release build and relevant test tasks.
-- [ ] Verify the uploaded arm64 APK artifact, package identity, and one-APK output.
+- [Inactive] Do not run a release/APK build under the current maintainer policy.
+- [Inactive] No uploaded APK artifact is expected under the current maintainer policy.
 - [ ] Request a fresh code review and leave PR #21 open until approval.

@@ -92,6 +92,7 @@ import eu.kanade.tachiyomi.ui.player.controls.components.LocalHidePlayerButtonsB
 import eu.kanade.tachiyomi.ui.player.controls.components.MAX_SPEED
 import eu.kanade.tachiyomi.ui.player.controls.components.MIN_SPEED
 import eu.kanade.tachiyomi.ui.player.controls.components.SeekbarWithTimers
+import eu.kanade.tachiyomi.ui.player.controls.components.SpeedPlayerUpdate
 import eu.kanade.tachiyomi.ui.player.controls.components.SpeedSlider
 import eu.kanade.tachiyomi.ui.player.controls.components.TextPlayerUpdate
 import eu.kanade.tachiyomi.ui.player.controls.components.ThumbnailPreview
@@ -162,6 +163,7 @@ fun PlayerControls(
     val indexedChapters by viewModel.chapters.collectAsState()
     val currentBrightness by viewModel.currentBrightness.collectAsState()
     val currentPlaybackSpeed by viewModel.playbackSpeed.collectAsState()
+    val isPlaybackSpeedLocked by viewModel.isPlaybackSpeedLocked.collectAsState()
     val holdSpeedSliderExpanded by playerPreferences.holdSpeedSliderExpanded().collectAsState()
     val speedPresets by playerPreferences.speedPresets().collectAsState()
     val speedStops = remember(speedPresets) {
@@ -396,7 +398,12 @@ fun PlayerControls(
                     },
                 ) {
                     when (currentPlayerUpdate) {
-                        // is PlayerUpdates.DoubleSpeed -> DoubleSpeedPlayerUpdate()
+                        is PlayerUpdates.DoubleSpeed -> SpeedPlayerUpdate(
+                            speed = currentPlayerUpdate.speed,
+                            isLocked = isPlaybackSpeedLocked,
+                            onToggleLock = viewModel::togglePlaybackSpeedLock,
+                        )
+
                         is PlayerUpdates.AspectRatio -> TextPlayerUpdate(stringResource(aspectRatio.titleRes))
 
                         is PlayerUpdates.ShowText -> TextPlayerUpdate(
@@ -674,7 +681,13 @@ fun PlayerControls(
                                         val applied = runCatching {
                                             viewModel.mpv.setPropertyDouble("speed", HOLD_FOR_2X_SPEED.toDouble())
                                         }.isSuccess
-                                        if (!applied) speedBeforeHold = null
+                                        if (!applied) {
+                                            speedBeforeHold = null
+                                        } else {
+                                            viewModel.playerUpdate.update {
+                                                PlayerUpdates.DoubleSpeed(HOLD_FOR_2X_SPEED.toDouble())
+                                            }
+                                        }
                                         applied
                                     }
                                 },
@@ -686,6 +699,7 @@ fun PlayerControls(
                                             viewModel.mpv.setPropertyDouble("speed", restoreSpeed.toDouble())
                                         }
                                     }
+                                    viewModel.playerUpdate.update { PlayerUpdates.None }
                                 },
                             )
                         },

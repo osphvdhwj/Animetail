@@ -23,5 +23,6 @@ Static assertions to run after commit:
 4. The preference controls remain exposed in PlayerSettingsPlayerScreen.
 5. ControlsSurface defaults to LocalHidePlayerButtonsBackground.
 6. Changelog records the behavior fix.
+7. The seekbar renderer handles Wavy, Standard, and Thick.
 
-JUnit/Compose UI tests were not run; no local Gradle runner or Android runtime was available.
+Static proxy result: 7/7 assertions passed. JUnit/Compose UI tests were not run; no local Gradle runner or Android runtime was available.

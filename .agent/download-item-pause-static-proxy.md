@@ -1,0 +1,47 @@
+# Per-item Anime/Manga download pause and resume static proxy
+
+## Inspected
+- `app/src/main/java/eu/kanade/tachiyomi/data/download/DownloadPausePolicy.kt`
+- `app/src/main/java/eu/kanade/tachiyomi/data/download/anime/model/AnimeDownload.kt`
+- `app/src/main/java/eu/kanade/tachiyomi/data/download/manga/model/MangaDownload.kt`
+- `app/src/main/java/eu/kanade/tachiyomi/data/download/anime/AnimeDownloader.kt`
+- `app/src/main/java/eu/kanade/tachiyomi/data/download/manga/MangaDownloader.kt`
+- `app/src/main/java/eu/kanade/tachiyomi/data/download/anime/AnimeDownloadManager.kt`
+- `app/src/main/java/eu/kanade/tachiyomi/data/download/manga/MangaDownloadManager.kt`
+- `app/src/main/java/eu/kanade/tachiyomi/data/download/anime/AnimeDownloadStore.kt`
+- `app/src/main/java/eu/kanade/tachiyomi/data/download/manga/MangaDownloadStore.kt`
+- Both Anime/Manga queue ViewModels and screens
+- `app/src/main/java/eu/kanade/presentation/download/DownloadQueueList.kt`
+- `i18n-tail/src/commonMain/moko-resources/base/strings.xml`
+- `i18n-aniyomi/src/commonMain/moko-resources/base/strings.xml`
+- Pause policy, Anime progress, and both store serialization tests
+
+## Finding and correction
+The previous per-item menu implementation used the ERROR status as a pause marker. That conflated an explicit pause with a failed download and could not reliably distinguish/resume one item while unrelated items continued.
+
+Implemented a separate reactive, persisted `isPaused` flag on AnimeDownload and MangaDownload:
+1. Anime and Manga worker selection excludes paused items. Anime selection is refreshed through its existing retry revision; Manga selection uses a dedicated revision for both active-source and per-source queue selection.
+2. Manga's active in-flight child job watches the item's paused flow, cancels only that transfer, and returns the item to QUEUE without stopping unrelated source workers. If all remaining runnable Manga items are paused, the downloader is globally suspended; resuming an item restarts the worker.
+3. Anime pause refreshes the active selection and stops the worker when no runnable item remains. Resume restores QUEUE status even if stopping the worker changed the status to ERROR.
+4. Pause/resume state is serialized by both queue stores. The new JSON field defaults to false, so legacy persisted queue entries remain compatible. Queue order is preserved when writing pause changes.
+5. The shared overflow menu now exposes Pause or Resume only when valid for the row. Both Anime and Manga screens wire the callbacks. Manga rows also render their per-item paused state.
+6. Added localized `download_action_pause` / `download_action_resume` strings and reused existing status labels.
+7. Added `DownloadPausePolicyTest`, extended `AnimeDownloadProgressTest`, and added Anime/Manga store DTO round-trip and legacy-default tests. CHANGELOG.md records the behavior.
+
+## Static verification
+17/17 source assertions passed, plus 10/10 persistence/resource assertions:
+- Reactive paused state exists on both models.
+- Anime/Manga start and worker selection exclude paused items.
+- Anime selection refresh, stop-when-no-runnable, and resume status restoration are present.
+- Manga selection revision, per-item cancellation watcher, and queue status restoration are present.
+- Both managers and ViewModels expose pause/resume.
+- Queue overflow menu and both screens wire the actions.
+- Completed/failed rows cannot be paused; only explicitly paused rows offer Resume.
+- Manga row status reflects paused/downloading/unfinished/finished.
+- Both stores serialize/restore `isPaused`; missing legacy JSON fields default to false.
+- Queue order is rewritten in current order after pause/resume.
+- Action/status resource keys exist.
+- Policy, Anime UI-state, and store compatibility test sources are present.
+
+## Limitations
+Gradle/JUnit, real network-transfer cancellation, service lifecycle, and app-restart/device verification were not run. Static source checks and test-source additions do not establish runtime correctness.

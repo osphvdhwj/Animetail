@@ -214,10 +214,10 @@ private const val PRELOAD_NEXT_EPISODE_PROGRESS = 0.75
 // A video with no playback progress for this long counts as failed.
 private const val STALL_TIMEOUT_SECONDS = 30
 
-@AssistedInject
 /** Current A-B repeat points, expressed in playback seconds. */
 data class ABLoopState(val pointA: Float? = null, val pointB: Float? = null)
 
+@AssistedInject
 class PlayerViewModel(
     @Assisted private val savedState: SavedStateHandle,
     private val context: Context,

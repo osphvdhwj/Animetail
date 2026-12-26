@@ -380,7 +380,7 @@ class MangaHistoryViewModel(
                     MangaHistoryUpdate(
                         chapterId = item.chapterId,
                         readAt = item.readAt ?: Date(),
-                        sessionReadDuration = item.readDuration,
+                        sessionReadDuration = 0L,
                     ),
                 )
             }
@@ -395,7 +395,7 @@ class MangaHistoryViewModel(
                     MangaHistoryUpdate(
                         chapterId = item.chapterId,
                         readAt = item.readAt ?: Date(),
-                        sessionReadDuration = item.readDuration,
+                        sessionReadDuration = 0L,
                     ),
                 )
             }

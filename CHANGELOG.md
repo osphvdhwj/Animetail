@@ -187,7 +187,6 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ### Improved
 
 - Anime and Manga entry details: restore the original Animetail information-header layout, spacing, typography, cover backdrop, metadata density, tag presentation, and unclipped title/metadata while retaining Aniyomi Plus source, notes, tracking, playback, and chapter/episode actions.
-- Anime and Manga entry details: restore the original adaptive episode grid, source-page description collapse default, and detail content spacing without changing existing list, download, progress, or selection behavior.
 - Anime and Manga detail supporting components: restore original section-header insets, cover corner shape and click treatment, missing-item spacing, and related-title row density. Keep Aniyomi Plus artwork callbacks, source-specific actions, and related-item enhancements.
 - Anime episode and Manga chapter rows: restore original list-row insets, interaction treatment, metadata spacing and typography while retaining Aniyomi Plus watch-progress, download indicators, swipe actions, selection, filler/bookmark and file-size features.
 
@@ -201,7 +200,6 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Library: restore the original full-width top app bar layout on Anime and Manga screens instead of the fork's extra header wrapper and unused folding-header logic.
 - Library: standardize the Anime/Manga mode pill with white icons and labels in both states; the active option retains its animated selected surface and stronger typography.
 - Navigation: keep standard and floating bottom-navigation icons and labels white in selected and unselected states; use a restrained translucent white selected indicator so it does not obscure the content.
-- Library: preserve the existing thumbnail-derived Play/Read action colors, luminance-aware glyph contrast, and theme fallback for missing or unreadable artwork.
 
 ### Fixed
 - Build: handle the optional shared Haze state safely when attaching the navigator backdrop source, fixing the Kotlin type mismatch.

@@ -269,6 +269,18 @@ class BackupStreamTest {
     }
 
     @Test
+    fun `truncated fixed-width metadata fields throw`() {
+        listOf(
+            byteArrayOf(0x11, 0x01), // field 2, fixed64, only one payload byte
+            byteArrayOf(0x15, 0x01, 0x02), // field 2, fixed32, only two payload bytes
+        ).forEach { input ->
+            assertThrows<IOException> {
+                BackupReader(Buffer().write(input), parser).nextEntry()
+            }
+        }
+    }
+
+    @Test
     fun `rejects overflowing varint lengths`() {
         val input = Buffer()
             .writeByte(0x0A)

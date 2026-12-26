@@ -84,18 +84,12 @@ class BackupCreator(
 
     suspend fun backup(uri: Uri, options: BackupOptions): String {
         var file: UniFile? = null
+        var autoBackupDirectory: UniFile? = null
         try {
             file = if (isAutoBackup) {
-                // Get dir of file and create
-                val dir = UniFile.fromUri(context, uri)
-                // Delete older backups
-                dir?.listFiles { _, filename -> FILENAME_REGEX.matches(filename) }
-                    .orEmpty()
-                    .sortedByDescending { it.name }
-                    .drop(MAX_AUTO_BACKUPS - 1)
-                    .forEach { it.delete() }
-                // Create new file to place backup
-                dir?.createFile(getFilename())
+                // Keep existing backups intact until the new backup has been written and validated.
+                autoBackupDirectory = UniFile.fromUri(context, uri)
+                autoBackupDirectory?.createFile(getFilename())
             } else {
                 UniFile.fromUri(context, uri)
             }
@@ -162,6 +156,13 @@ class BackupCreator(
             backupFileValidator.validate(fileUri)
 
             if (isAutoBackup) {
+                // Retain the newest backups only after the new file is known to be valid. A failed
+                // write or validation must never delete the user's previous recovery point.
+                autoBackupDirectory?.listFiles { _, filename -> FILENAME_REGEX.matches(filename) }
+                    .orEmpty()
+                    .sortedByDescending { it.name }
+                    .drop(MAX_AUTO_BACKUPS)
+                    .forEach { it.delete() }
                 backupPreferences.lastAutoBackupTimestamp.set(Clock.System.now().toEpochMilliseconds())
             }
 

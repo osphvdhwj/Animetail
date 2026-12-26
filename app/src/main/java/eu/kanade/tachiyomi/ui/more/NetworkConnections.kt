@@ -178,8 +178,10 @@ private class NetworkConnectionStorage(context: Context) {
             }
         }
         val encrypted = encryptBlob(json)
-        appContext.getSharedPreferences("local_network_connections_fallback", Context.MODE_PRIVATE)
-            .edit().putString(preferenceKey, encrypted).commit()
+        check(
+            appContext.getSharedPreferences("local_network_connections_fallback", Context.MODE_PRIVATE)
+                .edit().putString(preferenceKey, encrypted).commit(),
+        ) { "Unable to save encrypted network connections." }
     }
 
     fun encryptPassword(password: String): String = encryptBlob(password)

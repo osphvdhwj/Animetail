@@ -48,7 +48,7 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
             setForegroundAsync(foregroundInfo(operation, completedSources.size, sources.size, LocalFileOperationNotification.preparing(operation))).get()
             val completed = mutableListOf<String>()
             for (source in sources) {
-                if (isStopped) return Result.retry()
+                if (isStopped) return retryAfterStop(operationId, sources, operation, treeUri)
                 if (source.toString() in completedSources) {
                     completed += source.toString()
                     setProgressAsync(workDataOf(KEY_COMPLETED to completedSources.size, KEY_TOTAL to sources.size))
@@ -109,7 +109,7 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
             Result.failure(workDataOf(KEY_ERROR to (error.message ?: "Storage permission was revoked")))
         } catch (error: Exception) {
             if (isStopped) {
-                Result.retry()
+                retryAfterStop(operationId, sources, operation, treeUri, error)
             } else {
                 runCatching {
                     journal(
@@ -126,6 +126,32 @@ class LocalVideoCopyWorker(appContext: Context, params: WorkerParameters) : Work
                 else Result.failure(workDataOf(KEY_ERROR to (error.message ?: "Copy failed")))
             }
         }
+    }
+
+    private fun retryAfterStop(
+        operationId: String,
+        sources: List<Uri>,
+        operation: String,
+        treeUri: Uri,
+        cause: Exception? = null,
+    ): Result {
+        val interrupted = java.io.InterruptedIOException("File operation cancelled")
+        cause?.let(interrupted::addSuppressed)
+        runCatching {
+            journal(
+                "interrupted",
+                operationStoreCompletedCount(operationId),
+                sources.size,
+                interrupted.message,
+                treeUri.toString(),
+                sources.joinToString("\n") { it.toString() },
+                operation,
+            )
+        }.onFailure { journalError ->
+            interrupted.addSuppressed(journalError)
+            android.util.Log.w("LocalVideoCopyWorker", "Could not persist interrupted file-operation state", interrupted)
+        }
+        return Result.retry()
     }
 
     private fun operationStoreCompletedCount(operationId: String): Int =

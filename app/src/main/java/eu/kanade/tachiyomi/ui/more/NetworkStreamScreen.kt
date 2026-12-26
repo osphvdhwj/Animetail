@@ -111,7 +111,7 @@ fun NetworkStreamScreen() {
             }
         }
 
-        Scaffold(
+    Scaffold(
             topBarScrollBehavior = scrollBehavior,
             topBar = { behavior ->
                 AppBar(
@@ -319,6 +319,29 @@ fun NetworkStreamScreen() {
                 .verticalScroll(scrollState)
                 .padding(horizontal = MaterialTheme.padding.large, vertical = MaterialTheme.padding.medium),
         ) {
+            OutlinedButton(
+                onClick = {
+                    if (PlayerPermissionHelper.hasVideoPlaybackPermission(context)) {
+                        localVideoPicker.launch(arrayOf("video/*", "audio/*", "application/octet-stream"))
+                    } else {
+                        localPermissionLauncher.launch(PlayerPermissionHelper.getVideoPlaybackPermissions())
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.FolderOpen,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Open & Play Local Video File")
+            }
+
+            Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
+            HorizontalDivider()
+            Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
+
             OutlinedTextField(
                 value = url,
                 onValueChange = { url = it },

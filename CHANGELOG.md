@@ -1,5 +1,6 @@
 ## Unreleased
 ### Fixed
+- Downloads: release idle Manga chapter-lock entries after the final holder or waiter exits, preventing memory growth as chapters are downloaded over time.
 - Downloads: take Anime and Manga disk-cache snapshots under the same mutex as index mutations, preventing concurrent map/set changes from corrupting or crashing cache serialization.
 - Downloads: release idle Anime episode-lock entries after the final holder or waiter exits, preventing memory growth as episodes are downloaded over time.
 - Downloads: keep Anime and Manga download-cache entries when their backing directory or empty source-folder deletion fails, and log the filesystem failure instead of reporting a successful cleanup.

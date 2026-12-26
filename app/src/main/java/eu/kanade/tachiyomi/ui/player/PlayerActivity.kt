@@ -1530,7 +1530,11 @@ class PlayerActivity : BaseActivity() {
         // check if link is from localSource
         if (videoUrl.startsWith("content://")) {
             val videoInputStream = applicationContext.contentResolver.openInputStream(videoUrl.toUri())
-            val torrent = torrentServerApi.uploadTorrent(videoInputStream!!, title, false)
+            if (videoInputStream == null) {
+                withUIContext<Unit> { toast(MR.strings.unknown_error) }
+                return
+            }
+            val torrent = videoInputStream.use { torrentServerApi.uploadTorrent(it, title, false) }
             val torrentUrl = torrentServerUtils.getTorrentPlayLink(torrent, 0)
 
             mpv.command(

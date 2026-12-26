@@ -87,7 +87,16 @@ class NetworkConnectionSecurityTest {
         val international = connection(NetworkProtocol.FTP, "bücher.example", 21)
 
         assertEquals("smb://[2001:db8::1]:445/share/video.mkv", buildNetworkPlaybackUriString(ipv6, "", "share/video.mkv"))
+        assertEquals("[2001:db8::1]", formatNetworkUriHost(ipv6.host))
         assertEquals("xn--bcher-kva.example", normalizeNetworkHost(international.host))
+    }
+
+    @Test
+    fun `failed password decryption blocks saving until re-entry or anonymous mode`() {
+        assertFalse(canSaveNetworkConnection(passwordLoadFailed = true, passwordWasReentered = false, anonymous = false))
+        assertTrue(canSaveNetworkConnection(passwordLoadFailed = true, passwordWasReentered = true, anonymous = false))
+        assertTrue(canSaveNetworkConnection(passwordLoadFailed = true, passwordWasReentered = false, anonymous = true))
+        assertTrue(canSaveNetworkConnection(passwordLoadFailed = false, passwordWasReentered = false, anonymous = false))
     }
 
     @Test

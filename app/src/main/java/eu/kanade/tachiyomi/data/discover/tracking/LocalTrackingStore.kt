@@ -132,6 +132,40 @@ data class PendingTrackerChange(
     val permanentFailure: Boolean = false,
 )
 
+/**
+ * Coalesces local edits for every selected provider, including paused providers.
+ * Paused queues are retained by syncPending and must contain the newest local revision
+ * when the user re-enables provider sync.
+ */
+internal fun coalescePendingTrackerChanges(
+    pendingChanges: List<PendingTrackerChange>,
+    entry: LocalTrackerEntry,
+    updatedEntry: LocalTrackerEntry,
+    targetTrackerIds: Set<Long>?,
+    now: Long,
+): List<PendingTrackerChange> {
+    var queue = pendingChanges
+    entry.providers
+        .filter { targetTrackerIds == null || it.trackerId in targetTrackerIds }
+        .forEach { provider ->
+            val queueId = "${entry.id}:${provider.trackerId}"
+            val next = PendingTrackerChange(
+                id = queueId,
+                entryId = entry.id,
+                trackerId = provider.trackerId,
+                mediaType = entry.mediaType,
+                progress = updatedEntry.progress,
+                status = updatedEntry.status,
+                score = updatedEntry.score,
+                startedAt = updatedEntry.startedAt,
+                finishedAt = updatedEntry.finishedAt,
+                createdAt = now,
+            )
+            queue = queue.filterNot { it.id == queueId } + next
+        }
+    return queue
+}
+
 class LocalTrackingStore(context: Context) {
     private val atomicFile = AtomicFile(File(context.applicationContext.filesDir, "tracker_library_v1.json"))
     // ScreenModel and WorkManager create separate store objects; serialize all file access
@@ -441,25 +475,13 @@ class LocalTrackingStore(context: Context) {
             modifiedAt = now,
         )
 
-        var queue = current.pendingChanges
-        target.providers
-            .filter { it.syncEnabled && (targetTrackerIds == null || it.trackerId in targetTrackerIds) }
-            .forEach { provider ->
-                val queueId = "${entryId}:${provider.trackerId}"
-                val next = PendingTrackerChange(
-                    id = queueId,
-                    entryId = entryId,
-                    trackerId = provider.trackerId,
-                    mediaType = target.mediaType,
-                    progress = boundedProgress,
-                    status = updatedEntry.status,
-                    score = safeScore,
-                    startedAt = updatedEntry.startedAt,
-                    finishedAt = updatedEntry.finishedAt,
-                    createdAt = now,
-                )
-                queue = queue.filterNot { it.id == queueId } + next
-            }
+        val queue = coalescePendingTrackerChanges(
+            pendingChanges = current.pendingChanges,
+            entry = target,
+            updatedEntry = updatedEntry,
+            targetTrackerIds = targetTrackerIds,
+            now = now,
+        )
 
         current.copy(
             entries = current.entries.map { if (it.id == entryId) updatedEntry else it },

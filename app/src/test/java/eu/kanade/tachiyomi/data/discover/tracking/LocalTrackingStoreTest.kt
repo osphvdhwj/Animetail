@@ -107,6 +107,64 @@ class LocalTrackingStoreTest {
         )
     }
 
+
+    @Test
+    fun `edits made while provider sync is paused replace the queued revision`() {
+        val provider = ProviderTrackingState(
+            trackerId = 1L,
+            providerName = "Provider",
+            remoteId = 101L,
+            syncEnabled = false,
+        )
+        val entry = LocalTrackerEntry(
+            id = "entry",
+            mediaType = "ANIME",
+            title = "Example",
+            providers = listOf(provider),
+        )
+        val updatedEntry = entry.copy(
+            progress = 8.0,
+            status = "CURRENT",
+            score = 7.5,
+            startedAt = 10L,
+            finishedAt = 0L,
+        )
+        val staleChange = PendingTrackerChange(
+            id = "entry:1",
+            entryId = "entry",
+            trackerId = 1L,
+            mediaType = "ANIME",
+            progress = 3.0,
+            status = "PLANNING",
+            score = 0.0,
+            startedAt = 0L,
+            finishedAt = 0L,
+            createdAt = 1L,
+        )
+
+        val queued = coalescePendingTrackerChanges(
+            pendingChanges = listOf(staleChange),
+            entry = entry,
+            updatedEntry = updatedEntry,
+            targetTrackerIds = null,
+            now = 2L,
+        )
+
+        assertEquals(
+            listOf(
+                staleChange.copy(
+                    progress = 8.0,
+                    status = "CURRENT",
+                    score = 7.5,
+                    startedAt = 10L,
+                    finishedAt = 0L,
+                    createdAt = 2L,
+                ),
+            ),
+            queued,
+        )
+    }
+
     @Test
     fun `provider entry identity uses remote IDs rather than shared titles`() {
         val first = makeProviderTrackerEntryId("ANIME", trackerId = 1L, remoteId = 101L)

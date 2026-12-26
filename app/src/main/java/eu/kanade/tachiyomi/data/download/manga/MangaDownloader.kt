@@ -404,7 +404,20 @@ class MangaDownloader(
      * @param slots the page download slots of the chapter's source.
      * @param pagesStarted completed once every page has a slot.
      */
+    private val chapterLocks = MangaChapterLocks()
+
+    suspend fun <T> withChapterLocks(chapterIds: Collection<Long>, block: suspend () -> T): T =
+        chapterLocks.withLocks(chapterIds, block)
+
     private suspend fun downloadChapter(
+        download: MangaDownload,
+        slots: Semaphore,
+        pagesStarted: CompletableDeferred<Unit>,
+    ) = chapterLocks.withLock(download.chapter.id) {
+        downloadChapterLocked(download, slots, pagesStarted)
+    }
+
+    private suspend fun downloadChapterLocked(
         download: MangaDownload,
         slots: Semaphore,
         pagesStarted: CompletableDeferred<Unit>,

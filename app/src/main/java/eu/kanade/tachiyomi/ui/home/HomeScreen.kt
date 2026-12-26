@@ -59,6 +59,9 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.result.LocalResultEventBus
 import androidx.navigation3.runtime.result.ResultEffect
+import eu.kanade.presentation.components.FloatingIslandNavigationBar
+import eu.kanade.presentation.components.FloatingIslandNavItem
+import eu.kanade.presentation.components.navPillItemWeight
 import eu.kanade.presentation.util.rememberAnimatedVectorPainter
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.browse.BrowseShowExtensionsEvent
@@ -236,6 +239,8 @@ fun HomeScreen() {
     val appGraph = remember(context) { context.appGraph }
     val uiPreferences = appGraph.uiPreferences
     val navStyle by uiPreferences.navStyle.collectAsState()
+    val bottomBarStyle by uiPreferences.navBarStyle.collectAsState()
+    val navPillDensity by uiPreferences.navPillDensity.collectAsState()
     val navigator = LocalNavigator.current
     val resultEventBus = LocalResultEventBus.current
     val alwaysShowLabel by uiPreferences.bottomBarLabels.collectAsState()
@@ -313,12 +318,32 @@ fun HomeScreen() {
                             enter = expandVertically(),
                             exit = shrinkVertically(),
                         ) {
-                            NavigationBar {
-                                navStyle.tabs
-                                    .fastFilter { it.isEnabled() }
-                                    .fastForEach {
+                            val visibleTabs = navStyle.tabs.fastFilter { it.isEnabled() }
+                            when (bottomBarStyle) {
+                                NavBarStyle.STANDARD -> NavigationBar {
+                                    visibleTabs.fastForEach {
                                         NavigationBarItem(it, tabNavigator, alwaysShowLabel)
                                     }
+                                }
+
+                                NavBarStyle.FLOATING_PILL -> {
+                                    val selectedIndex = visibleTabs.indexOf(tabNavigator.current).coerceAtLeast(0)
+                                    FloatingIslandNavigationBar(
+                                        selectedIndex = selectedIndex,
+                                        itemCount = visibleTabs.size,
+                                        alwaysShowLabel = alwaysShowLabel,
+                                        density = navPillDensity,
+                                    ) {
+                                        visibleTabs.fastForEach { tab ->
+                                            FloatingIslandNavigationItem(
+                                                tab = tab,
+                                                tabNavigator = tabNavigator,
+                                                alwaysShowLabel = alwaysShowLabel,
+                                                density = navPillDensity,
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -417,6 +442,39 @@ fun HomeScreen() {
             navigator.push(DownloadQueueRoute)
         }
     }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun RowScope.FloatingIslandNavigationItem(
+    tab: TopLevelRoute,
+    tabNavigator: Navigator,
+    alwaysShowLabel: Boolean,
+    density: NavPillDensity,
+) {
+    val resultEventBus = LocalResultEventBus.current
+    val selected = tabNavigator.current == tab
+    val options = tab.options(selected)
+    val onClick = {
+        if (!selected) {
+            tabNavigator.replaceAll(tab)
+        } else {
+            resultEventBus.sendResult(resultKey = tab.reselectEventKey, result = Unit)
+        }
+    }
+    FloatingIslandNavItem(
+        selected = selected,
+        onClick = onClick,
+        icon = { NavigationIconItem(tab, options) },
+        label = options.title,
+        alwaysShowLabel = alwaysShowLabel,
+        density = density,
+        onLongClick = {
+            if (!selected) tabNavigator.replaceAll(tab)
+            resultEventBus.sendResult(resultKey = tab.reselectEventKey, result = Unit)
+        },
+        modifier = Modifier.weight(navPillItemWeight(selected, alwaysShowLabel, density)),
+    )
 }
 
 @OptIn(ExperimentalFoundationApi::class)

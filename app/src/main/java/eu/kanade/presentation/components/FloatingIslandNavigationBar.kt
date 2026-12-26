@@ -34,7 +34,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -79,7 +78,7 @@ internal fun navPillItemWeight(
 fun FloatingIslandGlassPill(
     modifier: Modifier = Modifier,
     containerColor: Color = DS.Surface.raised(),
-    contentColor: Color = Color.White,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
     elevation: Dp = DS.elevationNavigation,
     content: @Composable () -> Unit,
 ) {
@@ -186,10 +185,10 @@ fun FloatingIslandNavigationBar(
                             )
                             .align(Alignment.CenterStart)
                             .clip(DS.radiusPill)
-                            .background(Color.White.copy(alpha = 0.14f), DS.radiusPill)
+                            .background(contentColor.copy(alpha = 0.14f), DS.radiusPill)
                             .border(
                                 width = DS.strokeHairline,
-                                color = Color.White.copy(alpha = 0.30f),
+                                color = contentColor.copy(alpha = 0.30f),
                                 shape = DS.radiusPill,
                             ),
                     )
@@ -276,8 +275,7 @@ fun RowScope.FloatingIslandNavItem(
             .padding(horizontal = horizontalPad),
         contentAlignment = Alignment.Center,
     ) {
-        CompositionLocalProvider(LocalContentColor provides Color.White) {
-            Row(
+        Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
@@ -303,13 +301,12 @@ fun RowScope.FloatingIslandNavItem(
                             style = MaterialTheme.typography.labelMedium,
                             fontSize = DS.TypeScale.compact,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color.White,
+                            color = LocalContentColor.current,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                }
             }
         }
     }

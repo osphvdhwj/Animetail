@@ -1,13 +1,12 @@
 # Resume checkpoint
 
-Active item: - [ ] 170. Add unit tests for persisted Browse/Sources sorting and collapsed-section behavior for both Anime and Manga.
+Active item: - [ ] 171. Restore per-item pause/resume actions in Anime and Manga download queue overflow menus.
 
 Files in flight:
-- app/src/main/java/eu/kanade/tachiyomi/ui/browse/anime/AnimeSourcesViewModel.kt
-- app/src/main/java/eu/kanade/tachiyomi/ui/browse/manga/MangaSourcesViewModel.kt
-- app/src/main/java/eu/kanade/tachiyomi/ui/browse/SourcePreferences.kt
-- app/src/test/java/eu/kanade/tachiyomi/ui/browse
-- .agent/backlog.md
+- app/src/main/java/eu/kanade/presentation/download/DownloadQueueList.kt
+- app/src/main/java/eu/kanade/tachiyomi/ui/download/anime/AnimeDownloadQueueViewModel.kt
+- app/src/main/java/eu/kanade/tachiyomi/ui/download/manga/MangaDownloadQueueViewModel.kt
+- download manager queue-item pause/resume methods and tests
 
 Last passing checks:
 - Item 160: migration editor/replay-safety audit; static proxy 10/10; evidence .agent/preference-migration-static-proxy.md. Migration test sources added/extended; JUnit not run.
@@ -20,9 +19,10 @@ Last passing checks:
 - Item 167: hardened saved Network Stream credentials, AndroidKeyStore invalidation, fail-closed password editing, URI host/path encoding, and redaction across diagnostics/player errors. NetworkConnectionSecurityTest source added; static proxy 18/18; evidence .agent/network-stream-security-static-proxy.md. JUnit/Android/live-server tests not run.
 - Item 168: added generated-SQL regression tests for Manga/Anime pagination/search/recently deleted/cleanup, stable page ordering, shared 30/60/90-day retention policy, and purge of expired deleted records. Existing restore tests cover deletion metadata/timestamp behavior. Static proxy 16/16; evidence .agent/history-query-retention-static-proxy.md. SQLite/JUnit not run.
 - Item 169: added all 13 missing Anime4K GLSL assets and MIT license; catalog now has 22/22 required files, validates missing/duplicate/invalid references, and tests deterministic preset order and unmanaged shader retention. Static proxy 12/12; evidence .agent/anime4k-catalog-static-proxy.md. JUnit/GLSL/MPV runtime not run.
+- Item 170: centralized Browse source sorting/collapse/search policies; made NAME/LANGUAGE/PINNED_FIRST section ordering distinct, namespaced Anime/Manga/category collapse keys, and trimmed search. SourceBrowsePolicyTest added; static proxy 13/13; evidence .agent/browse-source-policy-static-proxy.md. JUnit/Compose tests not run.
 - Item 158 Unreleased inventory updated to 84 categorized bullets (48 Added, 7 Fixed, 29 Other) plus 6 preamble format-description bullets; 20 imported-history entries remain explicitly attributed.
 - No Gradle/JUnit/Compose/device checks or APK builds were run.
 - Existing audit artifact is stale after later code commits; re-audit current HEAD before any DONE stop.
 
 Exact next command:
-- Fetch SourcePreferences.kt, AnimeSourcesViewModel.kt, MangaSourcesViewModel.kt, source models and existing browse tests; trace sort comparator stability, pinned ordering, language fallback, per-section collapsed-state persistence, and search normalization before extracting shared policy functions and tests.
+- Fetch DownloadQueueList.kt, both Anime/Manga queue ViewModels, download manager APIs, queue item models, and existing tests; trace per-item pause/resume wiring, global pause interactions, queue status transitions, and active worker cancellation before changing the overflow menu.

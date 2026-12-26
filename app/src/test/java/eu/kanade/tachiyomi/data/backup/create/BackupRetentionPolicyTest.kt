@@ -35,6 +35,49 @@ class BackupRetentionPolicyTest {
     }
 
     @Test
+    fun `failed cleanup reports a false delete result`() {
+        var failure: Exception? = null
+
+        cleanupIncompleteBackup(
+            file = "backup.tachibk",
+            isValidated = false,
+            delete = { false },
+            onFailure = { failure = it },
+        )
+
+        failure?.message shouldBe "Failed to delete incomplete backup file"
+    }
+
+    @Test
+    fun `validated backup is never deleted during cleanup`() {
+        var deleted = false
+
+        cleanupIncompleteBackup(
+            file = "backup.tachibk",
+            isValidated = true,
+            delete = { deleted = true; true },
+            onFailure = {},
+        )
+
+        deleted shouldBe false
+    }
+
+    @Test
+    fun `cleanup forwards thrown delete failures`() {
+        val error = IOException("provider delete failed")
+        var failure: Exception? = null
+
+        cleanupIncompleteBackup(
+            file = "backup.tachibk",
+            isValidated = false,
+            delete = { throw error },
+            onFailure = { failure = it },
+        )
+
+        failure shouldBe error
+    }
+
+    @Test
     fun `validated backup survives a partial rotation failure`() {
         val backups = listOf(
             Backup("backup-2026-01"),

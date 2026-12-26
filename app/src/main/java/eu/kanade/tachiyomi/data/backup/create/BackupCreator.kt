@@ -177,13 +177,12 @@ class BackupCreator(
             return fileUri.toString()
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
-            if (shouldDeleteIncompleteBackup(isValidated)) {
-                try {
-                    file?.delete()
-                } catch (cleanupError: Exception) {
-                    e.addSuppressed(cleanupError)
-                }
-            }
+            cleanupIncompleteBackup(
+                file = file,
+                isValidated = isValidated,
+                delete = { it.delete() },
+                onFailure = e::addSuppressed,
+            )
             throw e
         }
     }

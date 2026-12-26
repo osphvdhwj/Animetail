@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Fixed
+- Backups: report incomplete-backup cleanup failures when a storage provider returns false instead of throwing, while preserving validated backups.
 - Navigation: wire Anime, Manga, Browse, and Tracking visibility preferences to their bottom-bar tabs, fall back to a visible tab when the active destination is hidden, and use localized style/density labels without duplicate settings.
 - Downloads: reject reads from closed relay streams, preserve zero-length InputStream reads, restore interruption during network retries, validate parallel-range configuration, avoid offset overflow, and report executor shutdown as an I/O failure.
 - Casting: reject truncated source streams when seeking to a requested byte range instead of returning a partial response with an incorrect advertised length.

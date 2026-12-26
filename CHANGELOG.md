@@ -2,6 +2,7 @@
 ### Fixed
 - Security: remove the Trakt OAuth client secret from tracked Kotlin source, load it from local Gradle configuration, and document the APK/history exposure limitations.
 - Tracking: ignore unsupported score selections instead of converting an unknown score index into a negative rating for Anime and Manga trackers.
+- Player: stop local-file casting with a clear error when the LAN HTTP server never becomes reachable, rather than handing the receiver a URL that cannot load; cover the readiness check with socket tests.
 - Backup: add regression coverage for round-tripping Anime and Manga entries together through the streaming writer and reader.
 
 ### Changed

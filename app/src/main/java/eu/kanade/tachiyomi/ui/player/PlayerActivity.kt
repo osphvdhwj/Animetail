@@ -93,6 +93,7 @@ import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils
 import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils.Companion.getStringRes
 import eu.kanade.tachiyomi.ui.player.utils.DownloadSegmentStamps
 import eu.kanade.tachiyomi.ui.player.utils.LanguageTags
+import eu.kanade.tachiyomi.ui.player.utils.isCurrentPlaybackEvent
 import eu.kanade.tachiyomi.ui.player.utils.VerticalVideoMemory
 import eu.kanade.tachiyomi.ui.player.utils.isNearSquare
 import eu.kanade.tachiyomi.ui.player.utils.isVerticalVideo
@@ -970,10 +971,12 @@ class PlayerActivity : BaseActivity() {
     }
 
     internal fun event(eventId: Int, data: MPVNode, playbackId: Int) {
-        if (player.isExiting) return
+        if (player.isExiting || !isCurrentPlaybackEvent(playbackId, viewModel.playbackId)) return
         when (eventId) {
             MPV.mpvEvent.MPV_EVENT_FILE_LOADED -> {
-                viewModel.viewModelScope.launchIO { fileLoaded() }
+                viewModel.viewModelScope.launchIO {
+                    if (isCurrentPlaybackEvent(playbackId, viewModel.playbackId)) fileLoaded(playbackId)
+                }
             }
 
             MPV.mpvEvent.MPV_EVENT_SEEK -> viewModel.isLoading.update { true }
@@ -1435,12 +1438,15 @@ class PlayerActivity : BaseActivity() {
         ) {
             lifecycleScope.launchIO {
                 TorrentServerService.start(this@PlayerActivity)
-                torrentLinkHandler(video.videoUrl, video.videoTitle, videoOptions)
+                if (playbackId == viewModel.playbackId) {
+                    torrentLinkHandler(video.videoUrl, video.videoTitle, videoOptions, playbackId)
+                }
             }
         } else {
             lifecycleScope.launchIO {
                 val httpSource = viewModel.currentSource.value as? AnimeHttpSource
                 var videoUrl: String = video.videoUrl
+                if (playbackId != viewModel.playbackId) return@launchIO
                 if (video.usesHttpServer() && httpSource != null) {
                     val server = httpSource.createHttpServer()
                     val port = server?.let { SourceServerLeases.acquire(viewModel, it) }
@@ -1467,6 +1473,7 @@ class PlayerActivity : BaseActivity() {
                     }
                 }
 
+                if (playbackId != viewModel.playbackId) return@launchIO
                 mpv.command(
                     "loadfile",
                     parseVideoUrl(videoUrl) ?: return@launchIO,
@@ -1506,11 +1513,16 @@ class PlayerActivity : BaseActivity() {
         }
     }
 
-    private suspend fun torrentLinkHandler(videoUrl: String, title: String, videoOptions: String) {
+    private suspend fun torrentLinkHandler(
+        videoUrl: String,
+        title: String,
+        videoOptions: String,
+        playbackId: Int,
+    ) {
         var index = 0
 
         // Wait for torrent server to be ready
-        if (!TorrentServerService.wait(this@PlayerActivity, 20)) {
+        if (!TorrentServerService.wait(this@PlayerActivity, 20) || playbackId != viewModel.playbackId) {
             withUIContext<Unit> { toast(MR.strings.unknown_error) }
             return
         }
@@ -1527,7 +1539,9 @@ class PlayerActivity : BaseActivity() {
                 return
             }
             val torrent = torrentServerApi.uploadTorrent(videoInputStream, title, false)
+            if (playbackId != viewModel.playbackId) return
             val torrentUrl = torrentServerUtils.getTorrentPlayLink(torrent, 0)
+            if (playbackId != viewModel.playbackId) return
 
             mpv.command(
                 "loadfile",
@@ -1551,11 +1565,13 @@ class PlayerActivity : BaseActivity() {
         }
 
         val currentTorrent = torrentServerApi.addTorrent(videoUrl, title, "", "", false)
+        if (playbackId != viewModel.playbackId) return
         val videoTorrentUrl = torrentServerUtils.getTorrentPlayLink(
             currentTorrent,
             index,
             title,
         )
+        if (playbackId != viewModel.playbackId) return
 
         mpv.command(
             "loadfile",
@@ -1654,12 +1670,13 @@ class PlayerActivity : BaseActivity() {
     // at void eu.kanade.tachiyomi.ui.player.PlayerActivity.fileLoaded() (PlayerActivity.kt:1874)
     // at void eu.kanade.tachiyomi.ui.player.PlayerActivity.event(int) (PlayerActivity.kt:1566)
     // at void is.xyz.mpv.MPV.event(int, MPVNode) (MPV.java)
-    private suspend fun fileLoaded() {
-        if (player.isExiting) return
+    private suspend fun fileLoaded(playbackId: Int) {
+        if (player.isExiting || !isCurrentPlaybackEvent(playbackId, viewModel.playbackId)) return
         viewModel.onFileLoaded()
         setMpvOptions()
         setMpvMediaTitle()
         setupChapters()
+        if (!isCurrentPlaybackEvent(playbackId, viewModel.playbackId)) return
         // A downloaded file has none of the source's timestamps; use the ones saved at download
         setupDownloadSegments(EpisodeSegment.Source.Source)
         setupTracks()
@@ -1670,7 +1687,9 @@ class PlayerActivity : BaseActivity() {
             playerPreferences.aniSkipEnabled().get() &&
             !(playerPreferences.disableAniSkipOnChapters().get() && viewModel.chapters.value.isNotEmpty())
         ) {
-            viewModel.aniSkipResponse(mpv.getPropertyInt("duration"))?.let {
+            val aniSkipStamps = viewModel.aniSkipResponse(mpv.getPropertyInt("duration"))
+            if (!isCurrentPlaybackEvent(playbackId, viewModel.playbackId)) return
+            aniSkipStamps?.let {
                 viewModel.updateChapters(
                     ChapterUtils.mergeChapters(
                         currentChapters = viewModel.chapters.value,
@@ -1681,6 +1700,7 @@ class PlayerActivity : BaseActivity() {
                 viewModel.setChapter(viewModel.pos.value)
             }
         }
+        if (!isCurrentPlaybackEvent(playbackId, viewModel.playbackId)) return
         setupDownloadSegments(EpisodeSegment.Source.Detected)
     }
 

@@ -745,13 +745,29 @@ class PlayerViewModel(
         mpv.setPropertyInt("sid", subtitle.id)
     }
 
+    private val audioLanguageUpdateMutex = Mutex()
+    private val audioLanguageUpdateGeneration = java.util.concurrent.atomic.AtomicLong()
+
     private fun saveAudioLanguage(setting: String) {
         val anime = currentAnime.value?.takeIf { it.id >= 0 } ?: return
+        val generation = audioLanguageUpdateGeneration.incrementAndGet()
         viewModelScope.launchIO {
-            val current = getAnime.await(anime.id) ?: return@launchIO
-            if (current.audioLanguage == setting) return@launchIO
-            setAnimeAudioLanguage.await(anime.id, setting)
-            audioTarget = getAnimeAudioLanguage.await(current.copy(audioLanguage = setting))
+            audioLanguageUpdateMutex.withLock {
+                // A newer selection supersedes a queued write for the same or previous anime.
+                if (generation != audioLanguageUpdateGeneration.get()) return@withLock
+                val current = getAnime.await(anime.id) ?: return@withLock
+                if (current.audioLanguage != setting) {
+                    setAnimeAudioLanguage.await(anime.id, setting)
+                }
+                val updatedTarget = getAnimeAudioLanguage.await(current.copy(audioLanguage = setting))
+                // Do not let a slow lookup from the previous anime overwrite the active target.
+                if (
+                    generation == audioLanguageUpdateGeneration.get() &&
+                    currentAnime.value?.id == anime.id
+                ) {
+                    audioTarget = updatedTarget
+                }
+            }
         }
     }
 

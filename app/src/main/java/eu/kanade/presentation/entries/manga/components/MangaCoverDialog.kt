@@ -39,6 +39,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.view.updatePadding
 import ca.mpreg.webgpuviewer.renderer.GainmapInput
 import ca.mpreg.webgpuviewer.renderer.Image
+import ca.mpreg.webgpuviewer.renderer.WebGpuRenderer
 import ca.mpreg.webgpuviewer.viewer.ImagePage
 import ca.mpreg.webgpuviewer.viewer.ImageViewer
 import ca.mpreg.webgpuviewer.viewer.ImageViewerState
@@ -178,11 +179,31 @@ fun MangaCoverDialog(
                         .newDecoder(true)
                         .build()
                     val result = view.context.imageLoader.execute(request)
-                    val res = (result.image as? ImageDecoder.DecodeResultImage)?.res ?: return@LaunchedEffect
-                    val page = withContext(WebGpuRenderer.dispatcher) {
-                        ImagePage(res.image, res.width, res.height)
-                    }.apply {
-                        image?.backgroundColor = 0
+                    val decoded = result.image as? ImageDecoder.DecodeResultImage ?: return@LaunchedEffect
+                    val image = withContext(WebGpuRenderer.dispatcher) {
+                        Image(
+                            pixels = decoded.image,
+                            width = decoded.width,
+                            height = decoded.height,
+                            hdr = decoded.isHdr,
+                            hdrHeadroom = decoded.hdrHeadroom,
+                            gainmap = decoded.gainmap?.let { gainmap ->
+                                GainmapInput(
+                                    pixels = gainmap.pixels,
+                                    width = gainmap.width,
+                                    height = gainmap.height,
+                                    channels = gainmap.channels,
+                                    gamma = gainmap.gamma,
+                                    minContentBoost = gainmap.minContentBoost,
+                                    maxContentBoost = gainmap.maxContentBoost,
+                                    offsetSdr = gainmap.offsetSdr,
+                                    offsetHdr = gainmap.offsetHdr,
+                                )
+                            },
+                        )
+                    }
+                    val page = ImagePage.ImageSingle(image).apply {
+                        this.image?.backgroundColor = 0
                     }
                     state.apply {
                         fetchPage = { index ->

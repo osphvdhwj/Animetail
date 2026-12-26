@@ -145,6 +145,7 @@ private fun getMarkdownTypography(): MarkdownTypography {
 }
 
 private val markdownPadding = object : MarkdownPadding {
+    override val alert: MarkdownAlertPadding = markdownAlertPadding()
     override val block: Dp = DS.Spacing.xxs
     override val blockQuote: PaddingValues = PaddingValues(horizontal = DS.Spacing.lg, vertical = DS.Spacing.none)
     override val blockQuoteBar: PaddingValues.Absolute = PaddingValues.Absolute(

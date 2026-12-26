@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.data.download.anime
 import java.io.IOException
 import java.io.InputStream
 import java.util.ArrayDeque
+import java.util.concurrent.CancellationException
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Future
@@ -26,7 +27,9 @@ internal class ParallelRangeStream(
     private val fetchChunk: (Long, Long) -> ByteArray,
 ) : InputStream() {
 
+    private val lock = Any()
     private val pending = ArrayDeque<Future<ByteArray>>()
+    private var active: Future<ByteArray>? = null
     private var nextChunkStart = start
     private var chunk = ByteArray(0)
     private var chunkPosition = 0
@@ -53,12 +56,20 @@ internal class ParallelRangeStream(
     }
 
     private fun nextChunk(): Boolean {
-        if (closed) throw IOException("Stream closed")
-        val future = pending.pollFirst() ?: return false
+        val future = synchronized(lock) {
+            if (closed) throw IOException("Stream closed")
+            pending.pollFirst()?.also { active = it }
+        } ?: return false
         chunk = try {
             future.get()
         } catch (e: ExecutionException) {
             throw e.cause as? IOException ?: IOException(e.cause)
+        } catch (e: CancellationException) {
+            throw IOException("Stream closed", e)
+        } finally {
+            synchronized(lock) {
+                if (active === future) active = null
+            }
         }
         chunkPosition = 0
         fillQueue()
@@ -66,17 +77,29 @@ internal class ParallelRangeStream(
     }
 
     private fun fillQueue() {
-        while (pending.size < parallelism && nextChunkStart < end) {
-            val from = nextChunkStart
-            val to = minOf(from + chunkSize, end) - 1
-            pending.addLast(executor.submit<ByteArray> { fetchChunk(from, to) })
-            nextChunkStart = to + 1
+        synchronized(lock) {
+            if (closed) return
+            while (pending.size < parallelism && nextChunkStart < end) {
+                val from = nextChunkStart
+                val to = minOf(from + chunkSize, end) - 1
+                pending.addLast(executor.submit<ByteArray> { fetchChunk(from, to) })
+                nextChunkStart = to + 1
+            }
         }
     }
 
     override fun close() {
-        closed = true
-        pending.forEach { it.cancel(true) }
-        pending.clear()
+        val toCancel = synchronized(lock) {
+            if (closed) return
+            closed = true
+            buildList {
+                active?.let(::add)
+                addAll(pending)
+            }.also {
+                active = null
+                pending.clear()
+            }
+        }
+        toCancel.forEach { it.cancel(true) }
     }
 }

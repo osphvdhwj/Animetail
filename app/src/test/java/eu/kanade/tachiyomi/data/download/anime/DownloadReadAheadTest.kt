@@ -10,7 +10,10 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.io.IOException
 import java.util.Collections
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 class DownloadReadAheadTest {
 
@@ -44,6 +47,38 @@ class DownloadReadAheadTest {
 
         assertEquals(listOf(0L, 1_000L, 2_000L), requested.sorted())
         stream.close()
+    }
+
+    @Test
+    fun `closing the stream interrupts an in-flight range request`() {
+        val started = CountDownLatch(1)
+        val interrupted = CountDownLatch(1)
+        val failure = AtomicReference<Throwable?>()
+        val stream = ParallelRangeStream(0, 1_000, 1_000, 1, executor) { _, _ ->
+            started.countDown()
+            try {
+                CountDownLatch(1).await()
+                ByteArray(1_000)
+            } catch (error: InterruptedException) {
+                interrupted.countDown()
+                throw IOException("Range request interrupted", error)
+            }
+        }
+        val reader = Thread {
+            try {
+                stream.read(ByteArray(1))
+            } catch (error: Throwable) {
+                failure.set(error)
+            }
+        }
+
+        reader.start()
+        assertEquals(true, started.await(1, TimeUnit.SECONDS))
+        stream.close()
+        assertEquals(true, interrupted.await(1, TimeUnit.SECONDS))
+        reader.join(1_000)
+        assertEquals(false, reader.isAlive)
+        assertEquals(true, failure.get() is IOException)
     }
 
     @Test

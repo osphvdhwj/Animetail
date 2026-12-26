@@ -30,10 +30,10 @@ class MangaDownloadPendingDeleterTest {
 
     @Test
     fun `reading pending entries does not consume them`() {
-        val deleter = deleter()
-        deleter.addChapters(listOf(chapter(1), chapter(2)), manga)
+        val pendingDeleter = deleter()
+        pendingDeleter.addChapters(listOf(chapter(1), chapter(2)), manga)
 
-        val firstRead = deleter.getPendingChapters()
+        val firstRead = pendingDeleter.getPendingChapters()
         val secondRead = deleter().getPendingChapters()
 
         assertEquals(setOf(1L, 2L), firstRead.values.single().map { it.id }.toSet())
@@ -44,18 +44,18 @@ class MangaDownloadPendingDeleterTest {
     @Test
     fun `acknowledging a partial deletion retains the failed ids`() {
         val deleter = deleter()
-        deleter.addChapters(listOf(chapter(1), chapter(2), chapter(3)), manga)
+        pendingDeleter.addChapters(listOf(chapter(1), chapter(2), chapter(3)), manga)
 
-        deleter.acknowledgeDeleted(manga.id, setOf(1L, 3L))
+        pendingDeleter.acknowledgeDeleted(manga.id, setOf(1L, 3L))
 
-        assertEquals(setOf(2L), deleter.getPendingChapters().values.single().map { it.id }.toSet())
+        assertEquals(setOf(2L), pendingDeleter.getPendingChapters().values.single().map { it.id }.toSet())
     }
 
     @Test
     fun `items added during cleanup survive acknowledgement of the snapshot`() {
         val deleter = deleter()
         deleter.addChapters(listOf(chapter(1)), manga)
-        val snapshot = deleter.getPendingChapters().values.single()
+        val snapshot = pendingDeleter.getPendingChapters().values.single()
 
         deleter.addChapters(listOf(chapter(2)), manga)
         deleter.acknowledgeDeleted(manga.id, snapshot.map { it.id }.toSet())

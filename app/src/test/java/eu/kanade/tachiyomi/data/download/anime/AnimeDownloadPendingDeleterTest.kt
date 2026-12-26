@@ -30,10 +30,10 @@ class AnimeDownloadPendingDeleterTest {
 
     @Test
     fun `reading pending entries does not consume them`() {
-        val deleter = deleter()
-        deleter.addEpisodes(listOf(episode(1), episode(2)), anime)
+        val pendingDeleter = deleter()
+        pendingDeleter.addEpisodes(listOf(episode(1), episode(2)), anime)
 
-        val firstRead = deleter.getPendingEpisodes()
+        val firstRead = pendingDeleter.getPendingEpisodes()
         val secondRead = deleter().getPendingEpisodes()
 
         assertEquals(setOf(1L, 2L), firstRead.values.single().map { it.id }.toSet())
@@ -44,18 +44,18 @@ class AnimeDownloadPendingDeleterTest {
     @Test
     fun `acknowledging a partial deletion retains the failed ids`() {
         val deleter = deleter()
-        deleter.addEpisodes(listOf(episode(1), episode(2), episode(3)), anime)
+        pendingDeleter.addEpisodes(listOf(episode(1), episode(2), episode(3)), anime)
 
-        deleter.acknowledgeDeleted(anime.id, setOf(1L, 3L))
+        pendingDeleter.acknowledgeDeleted(anime.id, setOf(1L, 3L))
 
-        assertEquals(setOf(2L), deleter.getPendingEpisodes().values.single().map { it.id }.toSet())
+        assertEquals(setOf(2L), pendingDeleter.getPendingEpisodes().values.single().map { it.id }.toSet())
     }
 
     @Test
     fun `items added during cleanup survive acknowledgement of the snapshot`() {
         val deleter = deleter()
         deleter.addEpisodes(listOf(episode(1)), anime)
-        val snapshot = deleter.getPendingEpisodes().values.single()
+        val snapshot = pendingDeleter.getPendingEpisodes().values.single()
 
         deleter.addEpisodes(listOf(episode(2)), anime)
         deleter.acknowledgeDeleted(anime.id, snapshot.map { it.id }.toSet())

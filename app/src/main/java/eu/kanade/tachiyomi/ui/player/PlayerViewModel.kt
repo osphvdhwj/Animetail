@@ -157,7 +157,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
@@ -1427,7 +1426,8 @@ class PlayerViewModel(
 
     // ====== OLD ======
 
-    val incognitoMode: Boolean by lazy { runBlocking { getIncognitoState.await(currentAnime.value?.source) } }
+    var incognitoMode: Boolean = false
+        private set
     private val downloadAheadAmount = downloadPreferences.autoDownloadWhileWatching.get()
 
     internal val relativeTime = uiPreferences.relativeTime.get()
@@ -1617,6 +1617,7 @@ class PlayerViewModel(
         val defaultResult = InitResult(currentHosterList, qualityIndex, null)
         isNetworkStreamSession = false
         networkStreamRequest = null
+        incognitoMode = false
         if (!needsInit(animeId, initialEpisodeId) && downloadQueue == downloads) {
             return Pair(defaultResult, Result.success(true))
         }
@@ -1627,6 +1628,7 @@ class PlayerViewModel(
             if (anime != null) {
                 _currentAnime.update { _ -> anime }
                 animeTitle.update { _ -> anime.title }
+                incognitoMode = getIncognitoState.await(anime.source)
                 sourceManager.isInitialized.first { it }
                 episodeId = initialEpisodeId
 
@@ -1692,6 +1694,7 @@ class PlayerViewModel(
                 Pair(defaultResult, Result.success(false))
             }
         } catch (e: Throwable) {
+            if (e is CancellationException) throw e
             logcat(LogPriority.ERROR, e) { "Failed to initialize the player" }
             Pair(defaultResult, Result.failure(e))
         }
@@ -1710,6 +1713,7 @@ class PlayerViewModel(
     suspend fun prepareNetworkStream(request: NetworkStreamRequest) {
         cancelHosterVideoLinksJob()
         isNetworkStreamSession = true
+        incognitoMode = false
         downloadQueue = emptyList()
         audioTarget = null
         isLoading.update { false }
@@ -1813,8 +1817,8 @@ class PlayerViewModel(
         mpv.setPropertyDouble("user-data/current-anime/episode-number", episode.episode_number.toDouble())
     }
 
-    private fun initEpisodeList(anime: Anime): List<Episode> {
-        val episodes = runBlocking { getEpisodesByAnimeId.await(anime.id) }
+    private suspend fun initEpisodeList(anime: Anime): List<Episode> {
+        val episodes = getEpisodesByAnimeId.await(anime.id)
         if (downloadQueue.isNotEmpty()) return episodes.map { it.toDbEpisode() }
 
         return episodes
@@ -1830,9 +1834,9 @@ class PlayerViewModel(
     }
 
     private var hasTrackers: Boolean = false
-    private val checkTrackers: (Anime) -> Unit = { anime ->
-        val tracks = runBlocking { getTracks.await(anime.id) }
-        hasTrackers = tracks.isNotEmpty()
+
+    private suspend fun checkTrackers(anime: Anime) {
+        hasTrackers = getTracks.await(anime.id).isNotEmpty()
     }
 
     private var getHosterVideoLinksJob: Job? = null

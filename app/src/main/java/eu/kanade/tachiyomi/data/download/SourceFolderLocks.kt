@@ -17,6 +17,7 @@ internal class SourceFolderLocks {
         var readers = 0
         var writer = false
         var waitingWriters = 0
+        var users = 0
         var changed = CompletableDeferred<Unit>()
 
         fun signalWaiters() {
@@ -28,23 +29,59 @@ internal class SourceFolderLocks {
 
     private val entries = ConcurrentHashMap<Long, Entry>()
 
+    internal val entryCount: Int get() = entries.size
+
+    private fun retainEntry(sourceId: Long): Entry = entries.compute(sourceId) { _, current ->
+        (current ?: Entry()).also { entry ->
+            synchronized(entry.monitor) {
+                entry.users++
+            }
+        }
+    }!!
+
+    private fun releaseEntry(sourceId: Long, entry: Entry) {
+        entries.computeIfPresent(sourceId) { _, current ->
+            if (current !== entry) {
+                current
+            } else {
+                synchronized(entry.monitor) {
+                    check(entry.users > 0) { "Source lock entry released without a matching retain" }
+                    entry.users--
+                    if (entry.users == 0 && entry.readers == 0 && !entry.writer && entry.waitingWriters == 0) {
+                        null
+                    } else {
+                        entry
+                    }
+                }
+            }
+        }
+    }
+
     suspend fun <T> withReadLock(sourceId: Long, block: suspend () -> T): T {
-        val entry = entries.computeIfAbsent(sourceId) { Entry() }
-        acquireRead(entry)
+        val entry = retainEntry(sourceId)
         try {
-            return block()
+            acquireRead(entry)
+            try {
+                return block()
+            } finally {
+                releaseRead(entry)
+            }
         } finally {
-            releaseRead(entry)
+            releaseEntry(sourceId, entry)
         }
     }
 
     suspend fun <T> withWriteLock(sourceId: Long, block: suspend () -> T): T {
-        val entry = entries.computeIfAbsent(sourceId) { Entry() }
-        acquireWrite(entry)
+        val entry = retainEntry(sourceId)
         try {
-            return block()
+            acquireWrite(entry)
+            try {
+                return block()
+            } finally {
+                releaseWrite(entry)
+            }
         } finally {
-            releaseWrite(entry)
+            releaseEntry(sourceId, entry)
         }
     }
 

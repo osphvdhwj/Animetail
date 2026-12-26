@@ -7,12 +7,24 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.concurrent.atomic.AtomicInteger
 
 class SourceFolderLocksTest {
+
+    @Test
+    fun `idle source lock entries are removed after the final reader and writer exit`() = runBlocking {
+        val locks = SourceFolderLocks()
+
+        locks.withReadLock(100L) { }
+        assertEquals(0, locks.entryCount)
+
+        locks.withWriteLock(200L) { }
+        assertEquals(0, locks.entryCount)
+    }
 
     @Test
     fun `downloads from the same source can run concurrently`() = runBlocking {

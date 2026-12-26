@@ -134,6 +134,7 @@ import eu.kanade.tachiyomi.util.system.animatorDurationScale
 import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.isDebugBuildType
 import eu.kanade.tachiyomi.util.system.notify
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -419,19 +420,22 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         initializeMigrator()
 
         scope.launch(Dispatchers.Default) {
-            with(mangaWidgetManager) { init(scope) }
-            with(animeWidgetManager) { init(scope) }
-
-            if (startupPlan.shouldSyncOnStart) {
-                SyncDataJob.startNow(this@App)
-            }
-
-            // Keep the airing-episode check scheduled (worker no-ops when disabled)
-            try {
-                eu.kanade.tachiyomi.data.airing.AiringNotificationJob.setupTask(this@App)
-            } catch (e: Exception) {
-                logcat(LogPriority.WARN, e) { "Failed to schedule airing notifications" }
-            }
+            runStartupTasks(
+                tasks = listOf(
+                    "Manga widget initialization" to { with(mangaWidgetManager) { init(scope) } },
+                    "Anime widget initialization" to { with(animeWidgetManager) { init(scope) } },
+                    "Sync on app start" to {
+                        if (startupPlan.shouldSyncOnStart) SyncDataJob.startNow(this@App)
+                    },
+                    // Keep the airing-episode check scheduled (worker no-ops when disabled).
+                    "airing notifications" to {
+                        eu.kanade.tachiyomi.data.airing.AiringNotificationJob.setupTask(this@App)
+                    },
+                ),
+                onFailure = { task, error ->
+                    logcat(LogPriority.WARN, error) { "Failed to run startup task: $task" }
+                },
+            )
         }
     }
 
@@ -821,3 +825,19 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 }
 
 private const val ACTION_DISABLE_INCOGNITO_MODE = "tachi.action.DISABLE_INCOGNITO_MODE"
+
+
+internal fun runStartupTasks(
+    tasks: List<Pair<String, () -> Unit>>,
+    onFailure: (String, Exception) -> Unit,
+) {
+    tasks.forEach { (name, task) ->
+        try {
+            task()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            onFailure(name, e)
+        }
+    }
+}

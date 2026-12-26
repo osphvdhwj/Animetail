@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Fixed
+- Startup: isolate Manga/Anime widget initialization, sync-on-start scheduling, and airing notifications so one failed startup task does not skip the others; preserve coroutine cancellation.
 - Sync: clear the in-app syncing state even if progress-notification cleanup fails, without masking worker cancellation.
 - Torrent server: cancel an in-flight startup before stopping, stop the native server if startup is canceled after it begins, and release the server/port when the Android service is destroyed.
 - Downloads: clarify that the shared speed-limit setting applies to Manga chapter downloads only; it does not limit Anime MP4/HLS streams.

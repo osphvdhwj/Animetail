@@ -38,6 +38,7 @@ class HttpServerService : Service() {
         val serverPort = server?.let { SourceServerLeases.acquire(this, it) }
         if (serverPort == null) {
             if (server != null) logcat(LogPriority.ERROR) { "Failed to start http server" }
+            port = 0
             SourceServerLeases.release(this)
             stopSelf()
             return START_NOT_STICKY
@@ -84,8 +85,12 @@ class HttpServerService : Service() {
 
     override fun onDestroy() {
         _isRunning.update { _ -> false }
-        SourceServerLeases.release(this)
-        super.onDestroy()
+        port = 0
+        try {
+            SourceServerLeases.release(this)
+        } finally {
+            super.onDestroy()
+        }
     }
 
     companion object {

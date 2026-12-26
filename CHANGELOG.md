@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Fixed
+- Services: always call the Android lifecycle superclass for Anime/Manga extension installers, clear stale source-server ports on teardown, and isolate server-stop failures so final-lease and local-server cleanup can complete.
 - WorkManager: propagate cancellation from nested Anime/Manga library and metadata operations and OP/ED file resolution instead of recording cancellation as a recoverable per-item error.
 - Backup progress: always clear backup/restore banner state even if progress-notification cancellation throws.
 - Airing notifications: do not persist an episode as notified when Android notification permission or app notifications are disabled, so granting permission within the airing window can still show it.

@@ -48,7 +48,11 @@ object SourceServerLeases {
             val (server, serverHolders) = iterator.next()
             if (server === except || !serverHolders.remove(holder) || serverHolders.isNotEmpty()) continue
             iterator.remove()
-            server.stop()
+            try {
+                server.stop()
+            } catch (error: Exception) {
+                logcat(LogPriority.ERROR, error) { "Failed to stop a source's http server after its final lease" }
+            }
         }
     }
 

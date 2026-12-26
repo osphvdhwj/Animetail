@@ -125,7 +125,15 @@ class LocalHttpServerService : Service() {
 
     private fun ensureServerRunning(): Boolean {
         if (server?.isAlive == true) return true
-        server?.stop()
+        server?.let { previous ->
+            try {
+                previous.stop()
+            } catch (error: Exception) {
+                logcat(LogPriority.ERROR, error) { "Couldn't stop the previous local HTTP server" }
+                return false
+            }
+        }
+        server = null
         val port = holder.port().get()
         return try {
             server = LocalHttpServer(port, contentResolver).apply { start(SOCKET_READ_TIMEOUT, true) }
@@ -143,12 +151,17 @@ class LocalHttpServerService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacks(idleCheck)
-        server?.stop()
-        server = null
-        _running.value = false
-        releaseWifiLock()
-        logcat(LogPriority.DEBUG) { "Stopping local HTTP server" }
-        super.onDestroy()
+        try {
+            server?.stop()
+        } catch (error: Exception) {
+            logcat(LogPriority.ERROR, error) { "Couldn't stop local HTTP server during service destruction" }
+        } finally {
+            server = null
+            _running.value = false
+            releaseWifiLock()
+            logcat(LogPriority.DEBUG) { "Stopping local HTTP server" }
+            super.onDestroy()
+        }
     }
 
     private fun acquireWifiLock() {

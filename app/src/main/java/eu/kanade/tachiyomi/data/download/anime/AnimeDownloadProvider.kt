@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.data.download.anime
 
+import kotlinx.coroutines.CancellationException
 import android.content.Context
 import com.hippo.unifile.UniFile
 import dev.zacsweers.metro.AppScope
@@ -57,6 +58,8 @@ class AnimeDownloadProvider(
             return downloadsDir!!
                 .createDirectory(getSourceDirName(source))!!
                 .createDirectory(getAnimeDirName(animeTitle))!!
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Throwable) {
             logcat(LogPriority.ERROR, e) { "Invalid download directory" }
             throw Exception(

@@ -12,6 +12,7 @@ class MyAnimeListInterceptor(
     private val json: Json,
 ) : Interceptor {
 
+    @Volatile
     private var oauth: MALOAuth? = myanimelist.loadOAuth()
     private val tokenExpired get() = myanimelist.getIfAuthExpired()
 
@@ -43,36 +44,37 @@ class MyAnimeListInterceptor(
      * and the oauth object.
      */
     fun setAuth(oauth: MALOAuth?) {
-        this.oauth = oauth
-        myanimelist.saveOAuth(oauth)
+        synchronized(this) {
+            this.oauth = oauth
+            myanimelist.saveOAuth(oauth)
+        }
     }
 
     private fun refreshToken(chain: Interceptor.Chain): MALOAuth = synchronized(this) {
         if (tokenExpired) throw MALTokenExpired()
-        oauth?.takeUnless { it.isExpired() }?.let { return@synchronized it }
+        val currentOAuth = oauth
+            ?: throw IOException("MAL: User is not authenticated")
+        currentOAuth.takeUnless { it.isExpired() }?.let { return@synchronized it }
 
-        val response = try {
-            chain.proceed(MyAnimeListApi.refreshTokenRequest(oauth!!))
-        } catch (_: Throwable) {
-            throw MALTokenRefreshFailed()
-        }
-
-        if (response.code == 401) {
-            myanimelist.setAuthExpired()
-            throw MALTokenExpired()
-        }
-
-        return runCatching {
-            if (response.isSuccessful) {
+        val refreshedOAuth = try {
+            chain.proceed(MyAnimeListApi.refreshTokenRequest(currentOAuth)).use { response ->
+                if (response.code == 401) {
+                    myanimelist.setAuthExpired()
+                    throw MALTokenExpired()
+                }
+                if (!response.isSuccessful) {
+                    throw MALTokenRefreshFailed()
+                }
                 with(json) { response.parseAs<MALOAuth>() }
-            } else {
-                response.close()
-                null
             }
+        } catch (e: MALTokenExpired) {
+            throw e
+        } catch (e: Exception) {
+            throw MALTokenRefreshFailed(e)
         }
-            .getOrNull()
-            ?.also { setAuth(it) }
-            ?: throw MALTokenRefreshFailed()
+
+        setAuth(refreshedOAuth)
+        refreshedOAuth
     }
 }
 

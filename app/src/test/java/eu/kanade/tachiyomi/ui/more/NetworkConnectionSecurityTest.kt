@@ -155,7 +155,8 @@ class NetworkConnectionSecurityTest {
 
     @Test
     fun `URI user info is redacted from diagnostic text`() {
-        val diagnostic = "Failed smb://user%40domain:p%40ss@server/share/video.mkv and ftp://anonymous:secret@host/file\nAuthorization: Basic secret-token\nX-Api-Key: private-api-key"
+        val diagnostic = "Failed smb://user%40domain:p%40ss@server/share/video.mkv " +
+            "and ftp://anonymous:secret@host/file\nAuthorization: Basic secret-token\nX-Api-Key: private-api-key"
         val redacted = redactUriUserInfo(diagnostic)
 
         assertFalse(redacted.contains("p%40ss"))

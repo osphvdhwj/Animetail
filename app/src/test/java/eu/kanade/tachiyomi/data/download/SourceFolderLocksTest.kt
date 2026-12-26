@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.data.download
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
@@ -83,6 +84,46 @@ class SourceFolderLocksTest {
         releaseWriter.complete(Unit)
         reader.await()
         writer.await()
+        laterReader.await()
+        assertTrue(laterReaderEntered.isCompleted)
+    }
+
+    @Test
+    fun `cancelled waiting rename releases writer priority`() = runBlocking {
+        val locks = SourceFolderLocks()
+        val readerEntered = CompletableDeferred<Unit>()
+        val releaseReader = CompletableDeferred<Unit>()
+        val writerAttempting = CompletableDeferred<Unit>()
+        val laterReaderEntered = CompletableDeferred<Unit>()
+
+        val reader = async {
+            locks.withReadLock(10L) {
+                readerEntered.complete(Unit)
+                releaseReader.await()
+            }
+        }
+        readerEntered.await()
+
+        val writer = async {
+            writerAttempting.complete(Unit)
+            locks.withWriteLock(10L) {}
+        }
+        writerAttempting.await()
+        yield()
+
+        val laterReader = async {
+            locks.withReadLock(10L) {
+                laterReaderEntered.complete(Unit)
+            }
+        }
+        yield()
+        assertFalse(laterReaderEntered.isCompleted)
+
+        writer.cancelAndJoin()
+        withTimeout(1_000) { laterReaderEntered.await() }
+
+        releaseReader.complete(Unit)
+        reader.await()
         laterReader.await()
         assertTrue(laterReaderEntered.isCompleted)
     }

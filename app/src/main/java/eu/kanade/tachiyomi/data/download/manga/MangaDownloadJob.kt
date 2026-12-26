@@ -126,6 +126,12 @@ class MangaDownloadJob(context: Context, workerParams: WorkerParameters) : Corou
             if (!supervision.startSupervised { downloader.start() }) start(context)
         }
 
+        fun retryHeld(context: Context, downloader: MangaDownloader) {
+            if (downloader.isPaused || downloader.isRunning) return
+            if (downloader.queueState.value.none { it.status != MangaDownload.State.DOWNLOADED }) return
+            start(context, downloader)
+        }
+
         fun start(context: Context) {
             val request = OneTimeWorkRequestBuilder<MangaDownloadJob>()
                 .addTag(TAG)

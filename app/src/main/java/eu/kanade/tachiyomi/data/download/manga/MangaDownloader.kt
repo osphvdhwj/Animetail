@@ -22,6 +22,7 @@ import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.storage.DiskUtil.NOMEDIA_FILE
 import eu.kanade.tachiyomi.util.storage.renameToOrCopy
 import eu.kanade.tachiyomi.util.storage.saveTo
+import eu.kanade.tachiyomi.util.system.networkStateFlow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -142,6 +143,10 @@ class MangaDownloader(
         addAllToQueue(chapters.await())
     }
 
+    init {
+        resumeWhenNetworkReturns()
+    }
+
     /**
      * Suspends until the saved queue has been restored, which waits for the sources to load.
      */
@@ -222,6 +227,32 @@ class MangaDownloader(
         removeFromQueueIf { it.status == MangaDownload.State.ERROR }
     }
 
+    private fun resumeWhenNetworkReturns() {
+        scope.launchIO {
+            combine(
+                context.networkStateFlow(),
+                downloadPreferences.downloadOnlyOverWifi.changes(),
+                queueState,
+            ) { network, onlyOnWifi, queue -> Triple(network, onlyOnWifi, queue) }
+                .collectLatest { (network, onlyOnWifi, queue) ->
+                    if (!network.isOnline) return@collectLatest
+                    delay(15.seconds)
+                    if (
+                        shouldResumeMangaDownloads(
+                            isOnline = network.isOnline,
+                            isWifi = network.isWifi,
+                            onlyOnWifi = onlyOnWifi,
+                            isPaused = isPaused,
+                            isRunning = isRunning,
+                            hasPendingDownloads = queue.any { it.status != MangaDownload.State.DOWNLOADED },
+                        )
+                    ) {
+                        MangaDownloadJob.retryHeld(context, this@MangaDownloader)
+                    }
+                }
+        }
+    }
+
     /**
      * Prepares the subscriptions to start downloading.
      */
@@ -235,24 +266,26 @@ class MangaDownloader(
             val activeDownloadsFlow = combine(
                 queueState,
                 downloadPreferences.parallelSourceLimit.changes(),
-            ) { a, b -> a to b }.transformLatest { (queue, parallelCount) ->
-                while (true) {
-                    val activeDownloads = queue.asSequence()
-                        .filter { it.status.value <= MangaDownload.State.DOWNLOADING.value }
-                        .groupBy { it.source }
-                        .toList()
-                        .take(parallelCount)
-                        .map { (_, downloads) -> downloads.first() }
-                    emit(activeDownloads)
+                downloadPreferences.parallelPageLimit.changes(),
+            ) { queue, parallelCount, pageLimit -> Triple(queue, parallelCount, pageLimit) }
+                .transformLatest { (queue, parallelCount, pageLimit) ->
+                    while (true) {
+                        val activeDownloads = queue.asSequence()
+                            .filter { it.status.value <= MangaDownload.State.DOWNLOADING.value }
+                            .groupBy { it.source }
+                            .toList()
+                            .take(parallelCount)
+                            .map { (_, downloads) -> downloads.first() }
+                        emit(activeDownloads to pageLimit)
 
-                    if (activeDownloads.isEmpty()) break
-                    val activeDownloadsErroredFlow =
-                        combine(activeDownloads.map(MangaDownload::statusFlow)) { states ->
-                            states.contains(MangaDownload.State.ERROR)
-                        }.filter { it }
-                    activeDownloadsErroredFlow.first()
-                }
-            }.distinctUntilChanged()
+                        if (activeDownloads.isEmpty()) break
+                        val activeDownloadsErroredFlow =
+                            combine(activeDownloads.map(MangaDownload::statusFlow)) { states ->
+                                states.contains(MangaDownload.State.ERROR)
+                            }.filter { it }
+                        activeDownloadsErroredFlow.first()
+                    }
+                }.distinctUntilChanged()
 
             // Use supervisorScope to cancel child jobs when the downloader job is cancelled
             supervisorScope {
@@ -265,7 +298,13 @@ class MangaDownloader(
                     }
                 }
 
-                activeDownloadsFlow.collectLatest { activeDownloads ->
+                var currentPageLimit = downloadPreferences.parallelPageLimit.get()
+                activeDownloadsFlow.collectLatest { (activeDownloads, pageLimit) ->
+                    if (shouldRestartMangaSourceJobs(currentPageLimit, pageLimit)) {
+                        sourceJobs.values.forEach(Job::cancel)
+                        sourceJobs.clear()
+                        currentPageLimit = pageLimit
+                    }
                     val activeSources = activeDownloads.map { it.source }
                     val sourceJobsToStop = sourceJobs.filter { it.key !in activeSources }
                     sourceJobsToStop.forEach { (source, job) ->
@@ -275,7 +314,7 @@ class MangaDownloader(
 
                     val sourcesToStart = activeSources.filter { it !in sourceJobs }
                     sourcesToStart.forEach { source ->
-                        sourceJobs[source] = launchSourceJob(source, downloadJobs)
+                        sourceJobs[source] = launchSourceJob(source, downloadJobs, pageLimit)
                     }
                 }
             }
@@ -290,8 +329,9 @@ class MangaDownloader(
     private fun CoroutineScope.launchSourceJob(
         source: HttpSource,
         downloadJobs: MutableMap<MangaDownload, Job>,
+        pageLimit: Int,
     ) = launchIO {
-        val slots = Semaphore(downloadPreferences.parallelPageLimit.get())
+        val slots = Semaphore(pageLimit.coerceAtLeast(1))
         while (true) {
             val download = queueState
                 .map { queue ->

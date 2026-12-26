@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Fixed
+- Manga downloads: automatically restart network-held queues when the required network returns, and apply page-concurrency preference changes to active source workers without waiting for a manual restart.
 - Casting/torrent: document stream ownership at the upload boundary, avoid double-closing ContentResolver streams, and stop before network upload if cancellation occurred while reading the torrent.
 - Sources: replace Anime/Manga persisted stub-source caches as atomic snapshots so deleted database rows disappear without a transient empty cache or stale metadata.
 - Downloads: add the shared Queue settings dialog to Anime/Manga queues (including empty queues) for retry count, notification visibility, and persisted Added time/Title/Size/Progress sorting; retry count preserves the prior three-retry default, and the notifications toggle also gates automatic-completion summaries.

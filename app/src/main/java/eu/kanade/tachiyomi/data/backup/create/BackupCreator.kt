@@ -90,7 +90,8 @@ class BackupCreator(
                 UniFile.fromUri(context, uri)
             }
 
-            if (file == null || !file.isFile) {
+            val backupFile = file
+            if (backupFile == null || !backupFile.isFile) {
                 throw IllegalStateException(context.stringResource(MR.strings.create_backup_file_error))
             }
 
@@ -108,8 +109,8 @@ class BackupCreator(
             val backupManga = backupMangas(getMangaFavorites.await() + nonFavoriteManga, options)
 
             val fileUri = writeAndValidateBackupFile(
-                openOutputStream = { file.openOutputStream() },
-                fileUri = { file.uri },
+                openOutputStream = { backupFile.openOutputStream() },
+                fileUri = { backupFile.uri },
                 parser = parser,
                 emptyBackupError = context.stringResource(MR.strings.empty_backup_error),
                 write = { writer ->

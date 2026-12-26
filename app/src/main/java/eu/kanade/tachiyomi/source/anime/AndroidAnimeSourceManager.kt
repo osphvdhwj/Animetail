@@ -26,6 +26,7 @@ import tachiyomi.domain.source.anime.repository.AnimeStubSourceRepository
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import tachiyomi.source.local.entries.anime.LocalAnimeSource
 import java.util.concurrent.ConcurrentHashMap
+import eu.kanade.tachiyomi.source.StubSourceSnapshot
 
 @Inject
 @SingleIn(AppScope::class)
@@ -44,7 +45,7 @@ class AndroidAnimeSourceManager(
 
     private val sourcesMapFlow = MutableStateFlow(ConcurrentHashMap<Long, AnimeSource>())
 
-    private val stubSourcesMap = ConcurrentHashMap<Long, StubAnimeSource>()
+    private val stubSourcesMap = StubSourceSnapshot<StubAnimeSource> { it.id }
 
     override val sources: Flow<List<AnimeSource>> = sourcesMapFlow.map { it.values.toList() }
 
@@ -69,9 +70,7 @@ class AndroidAnimeSourceManager(
         scope.launchIO {
             sourceRepository.subscribeAllAnime()
                 .collectLatest { sources ->
-                    sources.forEach {
-                        stubSourcesMap[it.id] = it
-                    }
+                    stubSourcesMap.replace(sources)
                 }
         }
     }
@@ -81,8 +80,8 @@ class AndroidAnimeSourceManager(
     }
 
     override fun getOrStub(sourceKey: Long): AnimeSource {
-        return sourcesMapFlow.value[sourceKey] ?: stubSourcesMap.getOrPut(sourceKey) {
-            runBlocking { createStubSource(sourceKey) }
+        return sourcesMapFlow.value[sourceKey] ?: stubSourcesMap.get(sourceKey) ?: runBlocking {
+            createStubSource(sourceKey)
         }
     }
 
@@ -98,7 +97,7 @@ class AndroidAnimeSourceManager(
 
     override fun getStubSources(): List<StubAnimeSource> {
         val onlineSourceIds = getAll().map { it.id }
-        return stubSourcesMap.values.filterNot { it.id in onlineSourceIds }
+        return stubSourcesMap.values().filterNot { it.id in onlineSourceIds }
     }
 
     private suspend fun registerStubSource(source: StubAnimeSource) {

@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Fixed
+- Sources: replace Anime/Manga persisted stub-source caches as atomic snapshots so deleted database rows disappear without a transient empty cache or stale metadata.
 - Downloads: add the shared Queue settings dialog to Anime/Manga queues (including empty queues) for retry count, notification visibility, and persisted Added time/Title/Size/Progress sorting; retry count preserves the prior three-retry default, and the notifications toggle also gates automatic-completion summaries.
 - Tracker sync: propagate cancellation from MangaBaka detail lookups instead of persisting placeholder metadata for a canceled provider request.
 - Local files: once a multi-item SAF delete/move/copy is confirmed and started, finish the approved batch despite the screen coroutine being canceled, preventing silent partial operations; individual provider failures remain reported per item.

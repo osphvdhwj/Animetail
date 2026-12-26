@@ -24,6 +24,7 @@ import tachiyomi.domain.source.manga.repository.MangaStubSourceRepository
 import tachiyomi.domain.source.manga.service.MangaSourceManager
 import tachiyomi.source.local.entries.manga.LocalMangaSource
 import java.util.concurrent.ConcurrentHashMap
+import eu.kanade.tachiyomi.source.StubSourceSnapshot
 
 @Inject
 @SingleIn(AppScope::class)
@@ -42,7 +43,7 @@ class AndroidMangaSourceManager(
      */
     private val sourcesMapFlow = MutableStateFlow<Map<Long, MangaSource>?>(null)
 
-    private val stubSourcesMap = ConcurrentHashMap<Long, StubMangaSource>()
+    private val stubSourcesMap = StubSourceSnapshot<StubMangaSource> { it.id }
 
     override val catalogueSources: Flow<List<CatalogueSource>> = sourcesMapFlow
         .filterNotNull()
@@ -68,9 +69,7 @@ class AndroidMangaSourceManager(
         scope.launchIO {
             sourceRepository.subscribeAllManga()
                 .collectLatest { sources ->
-                    sources.forEach {
-                        stubSourcesMap[it.id] = it
-                    }
+                    stubSourcesMap.replace(sources)
                 }
         }
     }
@@ -85,9 +84,7 @@ class AndroidMangaSourceManager(
     }
 
     override suspend fun getOrStub(sourceKey: Long): MangaSource {
-        return sourcesMap()[sourceKey] ?: stubSourcesMap.getOrPut(sourceKey) {
-            createStubSource(sourceKey)
-        }
+        return sourcesMap()[sourceKey] ?: stubSourcesMap.get(sourceKey) ?: createStubSource(sourceKey)
     }
 
     override suspend fun getOnlineSources(): List<HttpSource> {
@@ -100,7 +97,7 @@ class AndroidMangaSourceManager(
 
     override suspend fun getStubSources(): List<StubMangaSource> {
         val onlineSourceIds = getOnlineSources().map { it.id }
-        return stubSourcesMap.values.filterNot { it.id in onlineSourceIds }
+        return stubSourcesMap.values().filterNot { it.id in onlineSourceIds }
     }
 
     private suspend fun registerStubSource(source: StubMangaSource) {

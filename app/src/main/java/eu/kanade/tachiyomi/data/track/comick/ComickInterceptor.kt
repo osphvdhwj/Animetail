@@ -17,21 +17,18 @@ class ComickInterceptor(
     override fun intercept(chain: Interceptor.Chain): Response {
         val originalRequest = chain.request()
 
-        var currentAuth = oauth ?: throw Exception("Not authenticated with Comick")
+        var currentAuth = oauth ?: throw java.io.IOException("Not authenticated with Comick")
 
         if (currentAuth.isExpired()) {
             currentAuth = synchronized(this) {
-                val latest = oauth ?: throw Exception("Not authenticated with Comick")
+                val latest = oauth ?: throw java.io.IOException("Not authenticated with Comick")
                 if (!latest.isExpired()) return@synchronized latest
 
-                val response = chain.proceed(ComickApi.refreshTokenRequest(currentAuth.refreshToken))
-                if (response.isSuccessful) {
-                    with(json) {
-                        response.parseAs<ComickOAuth>()
-                    }.also(::setAuth)
-                } else {
-                    response.close()
-                    latest
+                chain.proceed(ComickApi.refreshTokenRequest(latest.refreshToken)).use { response ->
+                    if (!response.isSuccessful) {
+                        throw java.io.IOException("Comick token refresh failed: HTTP ${response.code}")
+                    }
+                    with(json) { response.parseAs<ComickOAuth>() }.also(::setAuth)
                 }
             }
         }
@@ -43,8 +40,9 @@ class ComickInterceptor(
     }
 
     fun setAuth(oauth: ComickOAuth?) {
-        this.oauth = oauth
-
-        comick.saveToken(oauth)
+        synchronized(this) {
+            this.oauth = oauth
+            comick.saveToken(oauth)
+        }
     }
 }

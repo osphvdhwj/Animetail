@@ -74,6 +74,7 @@ class AnimeDownloadQueueViewModel(
         val download: AnimeDownload,
         val status: AnimeDownload.State,
         val failure: AnimeDownload.Failure?,
+        val isPaused: Boolean,
         val active: Boolean,
         val transfer: AnimeDownload.Transfer?,
     )
@@ -87,10 +88,11 @@ class AnimeDownloadQueueViewModel(
                     combine(
                         download.statusFlow,
                         download.failureFlow,
+                        download.pausedFlow,
                         download.activeFlow,
                         download.transferFlow,
-                    ) { s, f, a, t ->
-                        QueueItem(download, status = s, failure = f, active = a, transfer = t)
+                    ) { s, f, paused, a, t ->
+                        QueueItem(download, status = s, failure = f, isPaused = paused, active = a, transfer = t)
                     }
                 },
             ) { it.toList() }
@@ -125,6 +127,7 @@ class AnimeDownloadQueueViewModel(
                 estimate = estimate,
                 downloaderRunning = running,
                 nowMs = now,
+                isPaused = item.isPaused,
             )
         }
         estimates.keys.retainAll(states.keys)

@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Fixed
+- Local files: once a multi-item SAF delete/move/copy is confirmed and started, finish the approved batch despite the screen coroutine being canceled, preventing silent partial operations; individual provider failures remain reported per item.
 - Sources: await Anime/Manga stub-source persistence and rename work inside the latest extension emission, so collectLatest cancellation cannot leave detached stale registration jobs racing newer metadata.
 - Extensions: serialize Anime/Manga catalog refresh requests, reset refresh indicators in finally, and propagate cancellation through extension loading and store checks.
 - Player/casting: guard mpv property callbacks and source-server lease acquisition by playback identity, invalidate pending loads on final exit, close the event channel with its ViewModel, and propagate torrent readiness cancellation.

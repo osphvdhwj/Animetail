@@ -60,8 +60,8 @@ fun TachiyomiTheme(
 ) {
     val context = LocalContext.current
     val uiPreferences = remember { context.appGraph.uiPreferences }
-    val appTheme by uiPreferences.appTheme.collectAsState()
-    val isAmoled by uiPreferences.themeDarkAmoled.collectAsState()
+    val preferredAppTheme by uiPreferences.appTheme.collectAsState()
+    val preferredAmoled by uiPreferences.themeDarkAmoled.collectAsState()
     val appearanceStyle by uiPreferences.appearanceStyle.collectAsState()
     val appearanceBlurIntensity by uiPreferences.appearanceBlurIntensity.collectAsState()
     val blurQuality by uiPreferences.blurQuality.collectAsState()
@@ -71,8 +71,8 @@ fun TachiyomiTheme(
     val blurApplyCards by uiPreferences.blurApplyCards.collectAsState()
     val blurApplyControls by uiPreferences.blurApplyControls.collectAsState()
     BaseTachiyomiTheme(
-        appTheme = appTheme ?: appTheme,
-        isAmoled = amoled ?: isAmoled,
+        appTheme = appTheme ?: preferredAppTheme,
+        isAmoled = amoled ?: preferredAmoled,
         appearanceStyle = appearanceStyle,
         appearanceBlurIntensity = appearanceBlurIntensity,
         blurQuality = blurQuality,

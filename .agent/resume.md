@@ -1,20 +1,19 @@
 # Resume checkpoint
 
-Active item: - [ ] 122. Audit deep-link intent-filter resolution for ACTION_SEARCH, ACTION_SEND, Google SEARCH_ACTION, and custom SEARCH/ANIMESEARCH actions. Files: app/src/main/AndroidManifest.xml, app/src/main/java/eu/kanade/tachiyomi/ui/deeplink/anime/DeepLinkAnimeActivity.kt, app/src/main/java/eu/kanade/tachiyomi/ui/deeplink/manga/DeepLinkMangaActivity.kt, app/src/main/java/eu/kanade/tachiyomi/ui/main/MainActivity.kt, app/src/main/res/xml/searchable.xml. Verify: each action reaches exactly the intended Anime or Manga screen without chooser ambiguity, wrong media routing, or duplicate filters; preserve extension custom actions and explicit type extras.
+Active item: - [ ] 123. Verify launcher shortcut ID rename compatibility for existing pinned shortcuts. Files: app/src/main/res/xml/shortcuts.xml, app/src/main/AndroidManifest.xml, shortcut label/resources, shortcut upgrade tests. Verify: determine how launchers reconcile the former duplicate History ID and new show_recently_read ID; preserve the Updates shortcut and avoid stale History shortcuts where platform APIs permit.
 
 Files in flight:
+- app/src/main/res/xml/shortcuts.xml
 - app/src/main/AndroidManifest.xml
-- app/src/main/java/eu/kanade/tachiyomi/ui/deeplink/anime/DeepLinkAnimeActivity.kt
-- app/src/main/java/eu/kanade/tachiyomi/ui/deeplink/manga/DeepLinkMangaActivity.kt
-- app/src/main/java/eu/kanade/tachiyomi/ui/main/MainActivity.kt
-- app/src/main/res/xml/searchable.xml
+- app/src/main/res/values/strings.xml and translated shortcut labels if referenced
+- app/src/test/java/eu/kanade/tachiyomi (locate existing shortcut-related tests)
 
 Last passing checks:
+- Item 122 deep-link intent routing static proxy: 13/13 assertions passed; evidence in .agent/deeplink-intent-routing-static-proxy.md.
 - Item 121 grouped notification dismissal static proxy: 17/17 assertions passed; evidence in .agent/grouped-notification-dismissal-static-proxy.md.
 - Item 120 notification ID extra-presence static proxy: 10/10 assertions passed; evidence in .agent/notification-id-extra-static-proxy.md.
 - Item 118/119 hidden Browse extension destination static proxy: 16/16 assertions passed; evidence in .agent/hidden-browse-extension-static-proxy.md.
-- Item 117 migration failure policy proxy: 21/21 assertions passed; Gradle/JUnit execution unavailable.
 - No APK build was triggered; no build verification is claimed.
 
 Exact next command:
-- Read backlog item 122; map every manifest intent-filter action/data tuple to its Activity, inspect both DeepLink activities' onCreate/onNewIntent behavior, MainActivity.handleIntentAction, searchable.xml, and extension SEARCH/ANIMESEARCH producers; build an action-to-screen matrix before changing code.
+- Read backlog item 123; inspect shortcuts.xml, all shortcut ID references, AndroidManifest launcher registration, labels/resources, and available tests; compare the former duplicate History ID with show_recently_read and verify Updates retains a unique stable ID before editing.

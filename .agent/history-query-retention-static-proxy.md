@@ -1,0 +1,42 @@
+# History pagination, cleanup retention, and restoration static proxy
+
+## Inspected
+- `data/src/main/sqldelight/view/historyView.sq`
+- `data/src/main/sqldelightanime/view/animehistoryView.sq`
+- `data/src/main/sqldelight/data/history.sq`
+- `data/src/main/sqldelightanime/dataanime/animehistory.sq`
+- `data/src/main/java/tachiyomi/data/history/manga/MangaHistoryRepositoryImpl.kt`
+- `data/src/main/java/tachiyomi/data/history/anime/AnimeHistoryRepositoryImpl.kt`
+- `domain/src/main/java/tachiyomi/domain/history/manga/repository/MangaHistoryRepository.kt`
+- `domain/src/main/java/tachiyomi/domain/history/anime/repository/AnimeHistoryRepository.kt`
+- `domain/src/main/java/tachiyomi/domain/history/manga/interactor/CleanupMangaHistory.kt`
+- `domain/src/main/java/tachiyomi/domain/history/anime/interactor/CleanupAnimeHistory.kt`
+- `domain/src/main/java/tachiyomi/domain/history/interactor/HistoryRetentionPolicy.kt`
+- `data/src/test/java/tachiyomi/data/HistoryQueryRegressionTest.kt`
+- `data/src/test/java/tachiyomi/data/HistoryRestoreQueryTest.kt`
+- `domain/src/test/java/tachiyomi/domain/history/HistoryRetentionPolicyTest.kt`
+
+## Findings and corrections
+1. Manga and Anime paged History queries apply positive-read/seen and latest-entry filters plus title/name/number/source search predicates before LIMIT/OFFSET. Added deterministic ID tie-breakers after the selected timestamp sort so equal timestamps do not cause unstable page boundaries.
+2. Recently deleted lists already filtered on deleted_at and were capped at 100, but equal deletion timestamps lacked a stable order. Added descending history row ID tie-breakers for Manga and Anime.
+3. SQL already contained `purgeDeletedHistoryBefore` queries, but cleanup interactors and repository contracts never called them. Added Manga/Anime repository methods and wired both cleanup interactors to purge deleted rows older than the selected retention cutoff, alongside old active read/watch history.
+4. Extracted `historyRetentionCutoff`; only the supported 30/60/90-day options produce a cutoff. Added exact cutoff and invalid-value tests.
+5. Existing `HistoryRestoreQueryTest` verifies reset snapshots the original read/seen timestamp, restore clears deletion metadata, and restore does not add read duration again. Restore SQL updates only the history tables; it does not update Manga/Anime library or download tables.
+6. Added `HistoryQueryRegressionTest`, using a recording SQLDelight driver to capture generated SQL and assert pagination/filter/search/sort shape, recently-deleted ordering/cap, and active/deleted cleanup predicates.
+7. CHANGELOG.md records stable ordering and deleted-history retention behavior.
+
+## Static verification
+16/16 source assertions passed:
+- Manga/Anime pagination filters and search precede LIMIT/OFFSET.
+- Both paged queries have stable ID tie-breakers.
+- Recently deleted queries filter deleted_at, sort deterministically, and cap at 100.
+- Active cleanup targets positive read/seen timestamps; deleted cleanup targets deleted_at.
+- 30/60/90-day retention cutoff is shared by both cleanup interactors.
+- Repository interfaces/implementations and cleanup interactors call the deleted-history purge.
+- Query regression test source captures generated SQL.
+- Existing restore regression tests verify deletion metadata clearing and timestamp preservation.
+- Restore SQL does not mutate library/download tables.
+- Changelog entry exists.
+
+## Limitations
+The new query tests capture SQLDelight-generated SQL through a fake SqlDriver; they do not execute against SQLite. JUnit/Gradle, generated SQLDelight compilation, and Android database runtime checks were not run. A separate gap remains: the view-level GROUP BY/MAX subqueries select a non-aggregated chapter/episode ID when timestamps tie, which SQLite may choose arbitrarily; backlog item 200 tracks deterministic latest-row selection.

@@ -1,5 +1,6 @@
 package eu.kanade.domain.ui
 
+import android.content.SharedPreferences
 import eu.kanade.domain.ui.model.NavBarStyle
 import eu.kanade.domain.ui.model.NavPillDensity
 import eu.kanade.domain.ui.model.NavStyle
@@ -8,7 +9,9 @@ import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.util.system.isDynamicColorAvailable
 import io.kotest.matchers.shouldBe
 import io.mockk.every
+import io.mockk.mockk
 import io.mockk.mockkStatic
+import io.mockk.verify
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -18,6 +21,7 @@ import kotlinx.coroutines.flow.flowOf
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import tachiyomi.core.common.preference.AndroidPreferenceStore
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.presentation.core.design.AppearanceStyle
@@ -187,4 +191,43 @@ class UiPreferencesNavigationTest {
             override fun stateIn(scope: CoroutineScope): StateFlow<T> = MutableStateFlow(get())
         }
     }
+
+    @Test
+    fun `AndroidPreferenceStore falls back for malformed navigation enums without repairing stored values`() {
+        val storedValues = mutableMapOf<String, Any>(
+            "bottom_rail_nav_style" to "REMOVED_NAV_STYLE",
+            "pref_nav_bar_style" to "REMOVED_BAR_STYLE",
+            "pref_nav_pill_density" to 7,
+            "start_screen" to "REMOVED_START_SCREEN",
+        )
+        val sharedPreferences = mockk<SharedPreferences>()
+        every { sharedPreferences.getString(any(), any()) } answers {
+            val key = firstArg<String>()
+            val defaultValue = secondArg<String?>()
+            val stored = storedValues[key]
+            if (stored != null && stored !is String) throw ClassCastException("Unexpected preference type")
+            stored as? String ?: defaultValue
+        }
+        every { sharedPreferences.contains(any()) } answers {
+            storedValues.containsKey(firstArg<String>())
+        }
+
+        val preferences = UiPreferences(AndroidPreferenceStore(sharedPreferences))
+
+        preferences.navStyle.get() shouldBe NavStyle.MOVE_HISTORY_TO_MORE
+        preferences.navBarStyle.get() shouldBe NavBarStyle.STANDARD
+        preferences.navPillDensity.get() shouldBe NavPillDensity.STANDARD
+        preferences.startScreen.get() shouldBe StartScreen.HOME
+        preferences.navStyle.isSet() shouldBe true
+        preferences.navBarStyle.isSet() shouldBe true
+        preferences.navPillDensity.isSet() shouldBe true
+        preferences.startScreen.isSet() shouldBe true
+
+        storedValues["bottom_rail_nav_style"] shouldBe "REMOVED_NAV_STYLE"
+        storedValues["pref_nav_bar_style"] shouldBe "REMOVED_BAR_STYLE"
+        storedValues["pref_nav_pill_density"] shouldBe 7
+        storedValues["start_screen"] shouldBe "REMOVED_START_SCREEN"
+        verify(exactly = 0) { sharedPreferences.edit() }
+    }
+
 }

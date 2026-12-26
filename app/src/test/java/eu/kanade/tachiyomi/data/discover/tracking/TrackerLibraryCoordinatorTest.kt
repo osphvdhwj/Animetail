@@ -1,0 +1,234 @@
+package eu.kanade.tachiyomi.data.discover.tracking
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+class TrackerLibraryCoordinatorTest {
+
+    private val queuedChange = PendingTrackerChange(
+        id = "entry:1",
+        entryId = "entry",
+        trackerId = 1L,
+        mediaType = "ANIME",
+        progress = 8.0,
+        status = "CURRENT",
+        score = 7.5,
+        startedAt = 10L,
+        finishedAt = 0L,
+        createdAt = 100L,
+        attempts = 3,
+        lastError = "Temporary API error",
+        nextAttemptAt = 5_000L,
+    )
+
+    @Test
+    fun `paused provider keeps queued change without scheduling a retry deadline`() {
+        val eligibility = trackerSyncEligibility(
+            change = queuedChange,
+            providerSyncEnabled = false,
+            accountConnected = null,
+            now = 10_000L,
+        )
+
+        assertEquals(TrackerSyncBlockReason.PAUSED, eligibility.reason)
+        assertFalse(eligibility.shouldMarkDisconnected)
+        assertFalse(eligibility.shouldResumeDeferred)
+        assertEquals(5_000L, queuedChange.nextAttemptAt)
+    }
+
+    @Test
+    fun `disconnected provider defers only when the existing deadline is due`() {
+        val due = trackerSyncEligibility(
+            change = queuedChange.copy(nextAttemptAt = 0L),
+            providerSyncEnabled = true,
+            accountConnected = false,
+            now = 10_000L,
+        )
+        val alreadyDeferred = trackerSyncEligibility(
+            change = queuedChange.copy(nextAttemptAt = 20_000L),
+            providerSyncEnabled = true,
+            accountConnected = false,
+            now = 10_000L,
+        )
+
+        assertEquals(TrackerSyncBlockReason.DISCONNECTED, due.reason)
+        assertTrue(due.shouldMarkDisconnected)
+        assertEquals(TrackerSyncBlockReason.DISCONNECTED, alreadyDeferred.reason)
+        assertFalse(alreadyDeferred.shouldMarkDisconnected)
+    }
+
+    @Test
+    fun `reconnected account resumes its disconnect-deferred change immediately`() {
+        val eligibility = trackerSyncEligibility(
+            change = queuedChange.copy(
+                lastError = "Trakt is disconnected. Reconnect the account to resume sync.",
+                nextAttemptAt = 50_000L,
+            ),
+            providerSyncEnabled = true,
+            accountConnected = true,
+            now = 10_000L,
+        )
+
+        assertEquals(TrackerSyncBlockReason.READY, eligibility.reason)
+        assertTrue(eligibility.shouldResumeDeferred)
+    }
+
+    @Test
+    fun `transient retry deadline blocks sync without changing its timestamp`() {
+        val eligibility = trackerSyncEligibility(
+            change = queuedChange.copy(nextAttemptAt = 20_000L),
+            providerSyncEnabled = true,
+            accountConnected = true,
+            now = 10_000L,
+        )
+
+        assertEquals(TrackerSyncBlockReason.BACKOFF, eligibility.reason)
+        assertFalse(eligibility.shouldResumeDeferred)
+        assertEquals(20_000L, queuedChange.copy(nextAttemptAt = 20_000L).nextAttemptAt)
+    }
+
+    @Test
+    fun `worker retries transient failures and backoff but not paused or disconnected queues alone`() {
+        assertFalse(shouldRetryTrackerSync(TrackerSyncReport(waiting = 2, paused = 1, disconnected = 1)))
+        assertTrue(shouldRetryTrackerSync(TrackerSyncReport(waiting = 2, paused = 1)))
+        assertTrue(shouldRetryTrackerSync(TrackerSyncReport(retryableFailed = 1)))
+    }
+
+    @Test
+    fun `permanent failure requeue resets only the selected failed change`() {
+        val permanent = queuedChange.copy(
+            attempts = 7,
+            lastError = "Unsupported provider operation",
+            nextAttemptAt = Long.MAX_VALUE,
+            permanentFailure = true,
+        )
+        val other = queuedChange.copy(id = "other:1", entryId = "other")
+        val requeued = requeuePermanentTrackerChange(listOf(permanent, other), permanent.id, now = 99L)
+
+        assertEquals(
+            permanent.copy(
+                attempts = 0,
+                lastError = null,
+                nextAttemptAt = 0L,
+                permanentFailure = false,
+                createdAt = 99L,
+            ),
+            requeued.first(),
+        )
+        assertEquals(other, requeued.last())
+    }
+
+    @Test
+    fun `remote progress divergence from a successful baseline creates a conflict`() {
+        val previous = previousProvider()
+        val incoming = previous.copy(progress = 7.0)
+        val conflict = detectTrackerSyncConflict(
+            existingEntryId = "entry",
+            remoteStatus = "CURRENT",
+            incomingProvider = incoming,
+            previousProvider = previous,
+            pendingChange = queuedChange.copy(progress = 6.0),
+        )
+
+        assertEquals("entry:1", conflict?.id)
+        assertEquals(6.0, conflict?.localProgress)
+        assertEquals(7.0, conflict?.remoteProgress)
+    }
+
+    @Test
+    fun `remote state matching the pending edit does not create a conflict`() {
+        val previous = previousProvider()
+        val conflict = detectTrackerSyncConflict(
+            existingEntryId = "entry",
+            remoteStatus = "CURRENT",
+            incomingProvider = previous.copy(progress = 8.0, score = 7.5),
+            previousProvider = previous,
+            pendingChange = queuedChange,
+        )
+
+        assertNull(conflict)
+    }
+
+    @Test
+    fun `remote status divergence creates a conflict only against a known normalized baseline`() {
+        val previous = previousProvider()
+        val conflict = detectTrackerSyncConflict(
+            existingEntryId = "entry",
+            remoteStatus = "COMPLETED",
+            incomingProvider = previous,
+            previousProvider = previous,
+            pendingChange = queuedChange.copy(status = "CURRENT"),
+        )
+        val withoutBaseline = detectTrackerSyncConflict(
+            existingEntryId = "entry",
+            remoteStatus = "COMPLETED",
+            incomingProvider = previous,
+            previousProvider = previous.copy(lastSyncedAt = 0L),
+            pendingChange = queuedChange.copy(status = "CURRENT"),
+        )
+
+        assertEquals("COMPLETED", conflict?.remoteStatus)
+        assertNull(withoutBaseline)
+    }
+
+    @Test
+    fun `remote matching pending edit or returning to baseline resolves a conflict`() {
+        val previous = previousProvider()
+        val pending = queuedChange.copy(progress = 8.0, score = 7.5, status = "CURRENT")
+
+        assertTrue(
+            remoteTrackerStateResolvesConflict(
+                incomingProvider = previous.copy(progress = 8.0, score = 7.5),
+                previousProvider = previous,
+                pendingChange = pending,
+                remoteStatus = "CURRENT",
+            ),
+        )
+        assertTrue(
+            remoteTrackerStateResolvesConflict(
+                incomingProvider = previous,
+                previousProvider = previous,
+                pendingChange = pending,
+                remoteStatus = "CURRENT",
+            ),
+        )
+        assertFalse(
+            remoteTrackerStateResolvesConflict(
+                incomingProvider = previous.copy(progress = 7.0),
+                previousProvider = previous,
+                pendingChange = pending,
+                remoteStatus = "CURRENT",
+            ),
+        )
+    }
+
+    @Test
+    fun `Trakt watchlist import excludes items already present in watched history`() {
+        data class TraktItem(val traktId: Long)
+
+        val shows = listOf(TraktItem(10L), TraktItem(20L), TraktItem(30L))
+        val movies = listOf(TraktItem(40L), TraktItem(50L))
+
+        assertEquals(
+            listOf(TraktItem(20L), TraktItem(30L)),
+            filterUnwatchedTraktItems(shows, setOf(10L)) { it.traktId },
+        )
+        assertEquals(
+            listOf(TraktItem(50L)),
+            filterUnwatchedTraktItems(movies, setOf(40L)) { it.traktId },
+        )
+    }
+
+    private fun previousProvider() = ProviderTrackingState(
+        trackerId = 1L,
+        providerName = "Provider",
+        remoteId = 101L,
+        progress = 5.0,
+        score = 6.0,
+        normalizedStatus = "CURRENT",
+        lastSyncedAt = 1_000L,
+    )
+}

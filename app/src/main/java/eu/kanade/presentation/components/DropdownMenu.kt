@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
 import eu.kanade.presentation.design.appearanceSurface
+import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.ArrowRight
 import mihon.icons.materialsymbols.rounded.RadioButtonChecked
@@ -75,6 +76,7 @@ fun DropdownMenu(
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,
                     borderWidth = 0.dp,
                     shadowElevation = 3.dp,
+                    category = AppearanceSurfaceCategory.CONTROL,
                 )
                 .heightIn(max = 360.dp),
             offset = offset,
@@ -137,6 +139,7 @@ fun DropdownMenu(
                                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
                                 borderWidth = 0.dp,
                                 shadowElevation = 3.dp,
+                                category = AppearanceSurfaceCategory.CONTROL,
                             )
                             .consumeUnconsumedPointerEvents()
                             .heightIn(max = 360.dp)

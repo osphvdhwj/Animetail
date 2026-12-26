@@ -82,6 +82,7 @@ fun mangaHistoryTab(
                 onToggleHideCompleted = { viewModel.setHideCompleted(!state.hideCompleted) },
                 onSetRelativeDates = viewModel::setRelativeDates,
                 onSetGroupingMode = viewModel::setGroupingMode,
+                onSetCollapsedGroups = viewModel::setCollapsedGroups,
                 onSetTapResumes = viewModel::setTapResumes,
                 onSetAutoCleanupDays = viewModel::setAutoCleanupDays,
                 onRestoreRecentlyDeleted = viewModel::restoreRecentlyDeleted,

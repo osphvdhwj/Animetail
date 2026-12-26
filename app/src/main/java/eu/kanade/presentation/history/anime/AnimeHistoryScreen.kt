@@ -90,6 +90,7 @@ fun AnimeHistoryScreen(
     onToggleHideCompleted: () -> Unit = {},
     onSetRelativeDates: (Boolean) -> Unit = {},
     onSetGroupingMode: (Int) -> Unit = {},
+    onSetCollapsedGroups: (Set<String>) -> Unit = {},
     onSetTapResumes: (Boolean) -> Unit = {},
     onSetAutoCleanupDays: (Int) -> Unit = {},
     onRestoreRecentlyDeleted: (Long) -> Unit = {},
@@ -154,6 +155,8 @@ fun AnimeHistoryScreen(
                 onSetRelativeDates = onSetRelativeDates,
                 groupingMode = state.groupingMode,
                 onSetGroupingMode = onSetGroupingMode,
+                collapsedGroups = state.collapsedGroups,
+                onSetCollapsedGroups = onSetCollapsedGroups,
                 tapResumes = state.tapResumes,
                 onSetTapResumes = onSetTapResumes,
                 autoCleanupDays = state.autoCleanupDays,
@@ -205,6 +208,8 @@ private fun AnimeHistoryScreenContent(
     onSetRelativeDates: (Boolean) -> Unit,
     groupingMode: Int,
     onSetGroupingMode: (Int) -> Unit,
+    collapsedGroups: Set<String>,
+    onSetCollapsedGroups: (Set<String>) -> Unit,
     tapResumes: Boolean,
     onSetTapResumes: (Boolean) -> Unit,
     autoCleanupDays: Int,
@@ -339,7 +344,6 @@ private fun AnimeHistoryScreenContent(
             if (totalItems > 0 && lastVisible >= totalItems - 8) onLoadMore()
         }
     }
-    var collapsedGroups by rememberSaveable { mutableStateOf(emptySet<String>()) }
     val groupCounts = remember(filteredHistory) {
         buildMap<String, Int> {
             var activeGroup: String? = null
@@ -490,7 +494,9 @@ private fun AnimeHistoryScreenContent(
                                 HistoryDateHeader(
                                     text = if (collapsed) "$label · ${groupCounts[groupKey] ?: 0} items" else label,
                                     onClick = {
-                                        collapsedGroups = if (groupKey in collapsedGroups) collapsedGroups - groupKey else collapsedGroups + groupKey
+                                        onSetCollapsedGroups(
+                                            if (groupKey in collapsedGroups) collapsedGroups - groupKey else collapsedGroups + groupKey,
+                                        )
                                     },
                                     alternateText = historyDateLabel(entry.date, false),
                                     onLongClick = { onToggleSelectDate(entry.date) },

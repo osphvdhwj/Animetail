@@ -127,6 +127,8 @@ class UiPreferences(
     val historyRelativeDates: Preference<Boolean> = preferenceStore.getBoolean("history_relative_dates", true)
     /** 0 = day, 1 = week, 2 = month. */
     val historyGroupingMode: Preference<Int> = preferenceStore.getInt("history_grouping_mode", 0)
+    val animeHistoryCollapsedGroups: Preference<String> = preferenceStore.getString("anime_history_collapsed_groups", "")
+    val mangaHistoryCollapsedGroups: Preference<String> = preferenceStore.getString("manga_history_collapsed_groups", "")
     val historyTapResumes: Preference<Boolean> = preferenceStore.getBoolean("history_tap_resumes", false)
     /** 0 = disabled; supported retention windows are 30, 60, and 90 days. */
     val historyAutoCleanupDays: Preference<Int> = preferenceStore.getInt("history_auto_cleanup_days", 0)

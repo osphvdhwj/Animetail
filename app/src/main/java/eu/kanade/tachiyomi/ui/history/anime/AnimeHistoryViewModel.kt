@@ -190,7 +190,8 @@ class AnimeHistoryViewModel(
             recentlyDeletedHistory,
             combine(weeklyUsageStats, monthlyUsageStats) { weekly, monthly -> weekly to monthly },
         ) { deleted, stats -> deleted to stats },
-    ) { (triple, sortAndErr), selected, (swipeRight, swipeLeft), (displayPreferences, tapPreferences), deletedAndUsage ->
+        uiPreferences.animeHistoryCollapsedGroups.changes(),
+    ) { (triple, sortAndErr), selected, (swipeRight, swipeLeft), (displayPreferences, tapPreferences), deletedAndUsage, collapsedGroupsStorage ->
         val validIds = triple.second
             ?.mapNotNull { (it as? AnimeHistoryUiModel.Item)?.item?.id }
             ?.toSet()
@@ -209,6 +210,7 @@ class AnimeHistoryViewModel(
             groupingMode = displayPreferences.third.coerceIn(0, 2),
             tapResumes = tapPreferences.first,
             autoCleanupDays = tapPreferences.second,
+            collapsedGroups = collapsedGroupsStorage.split('\n').filter { it.isNotBlank() }.toSet(),
             recentlyDeleted = deletedAndUsage.first,
             weeklyUsageStats = deletedAndUsage.second.first,
             monthlyUsageStats = deletedAndUsage.second.second,
@@ -275,6 +277,10 @@ class AnimeHistoryViewModel(
 
     fun setGroupingMode(mode: Int) {
         uiPreferences.historyGroupingMode.set(mode.coerceIn(0, 2))
+    }
+
+    fun setCollapsedGroups(groups: Set<String>) {
+        uiPreferences.animeHistoryCollapsedGroups.set(groups.sorted().joinToString("\n"))
     }
 
     fun setTapResumes(enabled: Boolean) {
@@ -696,6 +702,7 @@ class AnimeHistoryViewModel(
         val groupingMode: Int = 0,
         val tapResumes: Boolean = false,
         val autoCleanupDays: Int = 0,
+        val collapsedGroups: Set<String> = emptySet(),
         val recentlyDeleted: List<AnimeHistoryWithRelations> = emptyList(),
         val weeklyUsageStats: HistoryUsageStats = HistoryUsageStats(),
         val monthlyUsageStats: HistoryUsageStats = HistoryUsageStats(),

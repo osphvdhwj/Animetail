@@ -80,7 +80,8 @@ interface MangaTracker : Tracker {
     }
 
     suspend fun setRemoteScore(track: MangaTrack, scoreString: String) {
-        track.score = indexToScore(getScoreList().indexOf(scoreString))
+        val scoreIndex = scoreIndexOrNull(getScoreList(), scoreString) ?: return
+        track.score = indexToScore(scoreIndex)
         updateRemote(track)
     }
 

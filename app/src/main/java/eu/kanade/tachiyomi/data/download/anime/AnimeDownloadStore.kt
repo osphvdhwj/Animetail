@@ -183,4 +183,4 @@ class AnimeDownloadStore(
  * @param automatic whether the library update queued it, see [AnimeDownload.automatic].
  */
 @Serializable
-private data class AnimeDownloadObject(val animeId: Long, val episodeId: Long, val order: Int, val status: Int = 0, val isPaused: Boolean = false)
+internal data class AnimeDownloadObject(val animeId: Long, val episodeId: Long, val order: Int, val status: Int = 0, val isPaused: Boolean = false)

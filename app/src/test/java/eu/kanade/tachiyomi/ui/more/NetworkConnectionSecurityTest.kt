@@ -116,7 +116,10 @@ class NetworkConnectionSecurityTest {
         val request = NetworkStreamRequest(
             url = url,
             title = "Video",
-            headers = listOf(NetworkStreamRequest.NetworkHeader("Authorization", "Basic secret-token")),
+            headers = listOf(
+                NetworkStreamRequest.NetworkHeader("Authorization", "Basic secret-token"),
+                NetworkStreamRequest.NetworkHeader("X-Api-Key", "private-api-key"),
+            ),
             playlist = listOf(NetworkStreamRequest.NetworkStreamItem(url, "Video")),
         )
 
@@ -124,19 +127,22 @@ class NetworkConnectionSecurityTest {
         assertFalse(connection.toString().contains("encrypted-secret"))
         assertFalse(request.toString().contains("secret-password"))
         assertFalse(request.toString().contains("secret-token"))
+        assertFalse(request.toString().contains("private-api-key"))
         assertFalse(request.toString().contains("secret-user"))
         assertFalse(request.playlist.first().toString().contains("secret-password"))
     }
 
     @Test
     fun `URI user info is redacted from diagnostic text`() {
-        val diagnostic = "Failed smb://user%40domain:p%40ss@server/share/video.mkv and ftp://anonymous:secret@host/file\\nAuthorization: Basic secret-token"
+        val diagnostic = "Failed smb://user%40domain:p%40ss@server/share/video.mkv and ftp://anonymous:secret@host/file\\nAuthorization: Basic secret-token\\nX-Api-Key: private-api-key"
         val redacted = redactUriUserInfo(diagnostic)
 
         assertFalse(redacted.contains("p%40ss"))
         assertFalse(redacted.contains("secret@"))
         assertFalse(redacted.contains("secret-token"))
+        assertFalse(redacted.contains("private-api-key"))
         assertTrue(redacted.contains("Authorization: [redacted]"))
+        assertTrue(redacted.contains("X-Api-Key: [redacted]"))
         assertTrue(redacted.contains("smb://[redacted]@server"))
         assertTrue(redacted.contains("ftp://[redacted]@host"))
     }

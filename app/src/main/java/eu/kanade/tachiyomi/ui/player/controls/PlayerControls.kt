@@ -120,6 +120,7 @@ fun PlayerControls(
     modifier: Modifier = Modifier,
 ) {
     val layout by windowLayout.collectAsState()
+    val abLoopState by viewModel.abLoopState.collectAsState()
     var showCastSheet by remember { mutableStateOf(false) }
     val castState by castManager.castState.collectAsState()
     val dlnaConnected = rememberConnectedCast() == ConnectedCast.DLNA
@@ -636,6 +637,9 @@ fun PlayerControls(
                             viewModel.mpv.setPropertyDouble("speed", it.toDouble())
                         },
                         onOpenSheet = viewModel::showSheet,
+                        abLoopState = abLoopState,
+                        onToggleABLoop = viewModel::toggleABLoop,
+                        onClearABLoop = viewModel::clearABLoop,
                     )
                 }
 

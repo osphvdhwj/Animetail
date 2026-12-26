@@ -21,6 +21,9 @@
  */
 package eu.kanade.tachiyomi.ui.player
 
+/** Current A-B repeat points, expressed in playback seconds. */
+data class ABLoopState(val pointA: Float? = null, val pointB: Float? = null)
+
 import android.app.Application
 import android.content.Context
 import android.content.pm.ActivityInfo
@@ -383,6 +386,36 @@ class PlayerViewModel(
 
     private val _pos = MutableStateFlow(0f)
     val pos = _pos.asStateFlow()
+
+    private val _abLoopState = MutableStateFlow(ABLoopState())
+    val abLoopState = _abLoopState.asStateFlow()
+
+    fun toggleABLoop() {
+        val position = pos.value.coerceAtLeast(0f)
+        val current = _abLoopState.value
+        when {
+            current.pointA == null -> {
+                mpv.setPropertyDouble("ab-loop-a", position.toDouble())
+                mpv.setPropertyString("ab-loop-b", "no")
+                _abLoopState.value = ABLoopState(pointA = position)
+            }
+            current.pointB == null && position > current.pointA -> {
+                mpv.setPropertyDouble("ab-loop-b", position.toDouble())
+                _abLoopState.value = current.copy(pointB = position)
+            }
+            current.pointB == null -> {
+                mpv.setPropertyDouble("ab-loop-a", position.toDouble())
+                _abLoopState.value = ABLoopState(pointA = position)
+            }
+            else -> clearABLoop()
+        }
+    }
+
+    fun clearABLoop() {
+        mpv.setPropertyString("ab-loop-a", "no")
+        mpv.setPropertyString("ab-loop-b", "no")
+        _abLoopState.value = ABLoopState()
+    }
 
     private var castProgressJob: Job? = null
     private val _seekPosition = MutableStateFlow(0f)

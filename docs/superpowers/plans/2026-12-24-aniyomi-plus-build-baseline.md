@@ -1,12 +1,14 @@
 # Aniyomi Plus Build Baseline Repair Plan
 
+> **Superseded policy (2026-12-26):** The maintainer requires a single `master` branch, no GitHub Actions/CI workflows, and no APK builds during routine code work. The release-build goal and workflow/APK verification steps below are inactive unless the maintainer explicitly requests an APK. Continue source-level compatibility work with focused tests and compile-only Gradle tasks; never add CI automation.
+
 > **For agentic workers:** Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox syntax for tracking.
 
 **Goal:** Restore a compiling Aniyomi Plus arm64-v8a standard release build without removing existing app features.
 
-**Architecture:** Keep the fork's existing Navigation3, Metro DI, player, tracker, and backup architecture. Repair compile failures at their source by matching current declarations and implementations; do not silence errors by disabling functionality. Validate each coherent batch through the repository's single-APK GitHub Actions workflow.
+**Architecture:** Keep the fork's existing Navigation3, Metro DI, player, tracker, and backup architecture. Repair compile failures at their source by matching current declarations and implementations; do not silence errors by disabling functionality. Validate each coherent batch with focused unit tests and compile-only Gradle tasks; do not assemble an APK unless explicitly requested.
 
-**Tech Stack:** Kotlin, Jetpack Compose, AndroidX Navigation3, Metro DI, Gradle, Rust Android target, GitHub Actions.
+**Tech Stack:** Kotlin, Jetpack Compose, AndroidX Navigation3, Metro DI, Gradle, Rust Android target.
 
 **Spec:** AGENTS.md, docs/architecture/OVERVIEW.md, docs/development/AI_WORKFLOW.md, docs/development/FEATURES.md.
 

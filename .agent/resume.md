@@ -4,16 +4,17 @@ Active item: - [ ] 158. Audit older Unreleased changelog claims for source/test 
 
 Files in flight:
 - CHANGELOG.md
-- Remaining current-project Unreleased claim groups and imported upstream entries
+- Player HUD component implementations and settings consumers
+- Episode/chapter timestamp settings and render consumers
 - .agent/backlog.md
 
 Last passing checks:
-- Unreleased structural inventory: 68 bullets including nested bullets; 19 upstream-attributed; 0 exact duplicate bullet strings.
-- Tracker source proxy 19/19; History source/UI 29/29; Downloads/Browse 15/15; Player HUD/Network Stream 15/15; Local Media/Anime4K 9 Local Media assertions; storyboard 12/12. Evidence: corresponding .agent/*-static-proxy.md artifacts.
-- Fixed Anime/Manga paged History source-ID matching, scoped Download retry claim to Anime, consolidated duplicate Network Stream Scaffold/form, clarified Anime4K as internal-only foundation, and fixed stale storyboard metadata/late results/cache concurrency.
-- Local Video resume setting is exposed but no inspected player path writes positions; item 180 tracks it. Anime4K playback integration remains open in item 181. Items 182/183 completed with static proxy; items 184/185 track regression tests.
+- Current Unreleased inventory: 72 bullets (48 Added, 4 Fixed, 20 Other); 20 imported-history bullets (19 upstream-attributed and one prior Animetail2 fork PR); 0 exact duplicate strings. Imported entries were moved into a distinct Other section.
+- Tracker 19/19; History 29/29; Downloads/Browse 15/15; Player HUD/Network Stream 15/15; Local Media 9 assertions; storyboard 12/12; SAF sharing 6/6. Evidence is in corresponding .agent static-proxy artifacts; prior completed audit items 26, 32, 45, 50, 91, 98, and 165 cover additional claims.
+- Fixed History paged source-ID matching, Anime-only retry wording, duplicate Network Stream layout, stale storyboard state/late results/cache concurrency, and mixed/unknown SAF MIME fallback. Added a five-case MIME unit test source; JUnit not run.
+- Local Video resume setting remains unwired (item 180); Anime4K manager remains unwired to settings/playback (item 181); storyboard tests (184/185) and SAF runtime test (187) remain open.
 - Prior audit artifact covers HEAD 52f57e447e030e2df58a8919cf01d8ea054c7008 and is stale after code commits; re-audit current HEAD before any DONE stop.
 - No Gradle/JUnit/Compose/device checks or APK builds were run.
 
 Exact next command:
-- Re-read all 68 Unreleased bullets and map each current-project claim to prior completed audit/backlog evidence or a new source path; verify the 19 upstream-attributed entries are clearly historical and do not present imported upstream behavior as current Animetail implementation.
+- Trace the remaining player HUD component claims (ControlsSurface/ControlsGroup/FilledControlsButton, MpvExSeekbar/SeekbarWithTimers, timers, chapter/decoder controls, speed/brightness/volume/frame-navigation, sleep timer) and the episode/chapter timestamp settings to their actual rendering/interaction code; attach source assertions and close any contradicted claim.

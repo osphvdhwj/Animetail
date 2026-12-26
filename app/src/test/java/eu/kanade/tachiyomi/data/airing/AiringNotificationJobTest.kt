@@ -1,6 +1,9 @@
 package eu.kanade.tachiyomi.data.airing
 
+import eu.kanade.tachiyomi.data.notification.notificationPendingIntentData
+
 import io.kotest.matchers.shouldBe
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
 
@@ -62,6 +65,18 @@ class AiringNotificationJobTest {
             notificationsEnabled = true,
             channelEnabled = false,
         ) shouldBe false
+    }
+
+    @Test
+    fun `airing PendingIntent data distinguishes Anime IDs with colliding request code hashes`() {
+        val firstAnimeId = 1L
+        val secondAnimeId = 4_294_967_296L
+
+        assertEquals(firstAnimeId.hashCode(), secondAnimeId.hashCode())
+        assertNotEquals(
+            notificationPendingIntentData("anime-airing", firstAnimeId),
+            notificationPendingIntentData("anime-airing", secondAnimeId),
+        )
     }
 
 }

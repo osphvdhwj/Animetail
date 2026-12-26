@@ -161,23 +161,24 @@ class BackupCreator(
             if (isAutoBackup) {
                 // The replacement is already valid. Rotation and timestamp bookkeeping are
                 // maintenance: a failure here must not delete the only newly validated backup.
-                try {
-                    autoBackupFilesToPrune(
-                        autoBackupDirectory?.listFiles { _, filename -> FILENAME_REGEX.matches(filename) }.orEmpty(),
-                        MAX_AUTO_BACKUPS,
-                    ) { it.name }.forEach { it.delete() }
-                    backupPreferences.lastAutoBackupTimestamp.set(Clock.System.now().toEpochMilliseconds())
-                } catch (cancellation: CancellationException) {
-                    throw cancellation
-                } catch (maintenanceError: Exception) {
-                    logcat(LogPriority.WARN, maintenanceError) { "Backup succeeded but automatic rotation failed" }
-                }
+                rotateValidatedAutoBackups(
+                    files = autoBackupDirectory?.listFiles { _, filename -> FILENAME_REGEX.matches(filename) }.orEmpty(),
+                    maxBackups = MAX_AUTO_BACKUPS,
+                    fileName = { it.name },
+                    delete = { it.delete() },
+                    updateTimestamp = {
+                        backupPreferences.lastAutoBackupTimestamp.set(Clock.System.now().toEpochMilliseconds())
+                    },
+                    onMaintenanceFailure = { maintenanceError ->
+                        logcat(LogPriority.WARN, maintenanceError) { "Backup succeeded but automatic rotation failed" }
+                    },
+                )
             }
 
             return fileUri.toString()
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
-            if (!isValidated) {
+            if (shouldDeleteIncompleteBackup(isValidated)) {
                 try {
                     file?.delete()
                 } catch (cleanupError: Exception) {

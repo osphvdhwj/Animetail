@@ -1186,7 +1186,6 @@
     <string name="download_settings">Download settings</string>
     <string name="pref_download_retry_count">Retry failed downloads</string>
     <string name="pref_download_notifications_enabled">Download notifications</string>
-    <string name="pref_download_multi_thread_mp4">Multi-thread MP4 downloads</string>
     <string name="pref_download_queue_sort">Queue sorting</string>
     <string name="download_sort_queue">Sort queue</string>
     <string name="download_sort_added_time">Added time</string>

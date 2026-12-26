@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Fixed
+- Downloads: remove the unused duplicate multi-thread MP4 preference; the existing Download ahead over several connections setting already controls validated parallel byte-range MP4 reads and HLS read-ahead.
 - Backup: retain existing automatic recovery files until the replacement backup is written and validated; prune older files only after success.
 - Backup: propagate WorkManager cancellation from backup creation, cloud mirroring, and restore instead of reporting canceled work as completed or ordinary failure.
 - Sync: preserve WorkManager cancellation instead of converting a stopped sync into a failure result; keep syncing-state cleanup in `finally`.

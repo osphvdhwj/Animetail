@@ -124,7 +124,6 @@ class DownloadPreferences(
 
     val downloadRetryCount: Preference<Int> = preferenceStore.getInt("pref_download_retry_count", 3)
     val downloadNotificationsEnabled: Preference<Boolean> = preferenceStore.getBoolean("pref_download_notifications_enabled", true)
-    val multiThreadMp4Download: Preference<Boolean> = preferenceStore.getBoolean("pref_download_multi_thread_mp4", false)
     val downloadQueueSort: Preference<String> = preferenceStore.getString("pref_download_queue_sort", DownloadQueueSort.ADDED_TIME.name)
 
     val downloadNewUnreadChaptersOnly: Preference<Boolean> = preferenceStore.getBoolean(

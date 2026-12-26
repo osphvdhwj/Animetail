@@ -18,7 +18,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
 import tachiyomi.core.common.i18n.stringResource
@@ -107,15 +108,24 @@ class MangaDownloadManager(
     }
 
     fun startDownloadNow(chapterId: Long) {
-        val existingDownload = getQueuedDownloadOrNull(chapterId)
-        // If not in queue try to start a new download
-        val toAdd = existingDownload ?: runBlocking { downloadFromChapterId(chapterId) } ?: return
-        queueState.value.toMutableList().apply {
-            existingDownload?.let { remove(it) }
-            add(0, toAdd)
-            reorderQueue(this)
+        scope.launch {
+            // Resolve database/source data off the UI thread instead of blocking the caller.
+            val existingDownload = getQueuedDownloadOrNull(chapterId)
+            val toAdd = existingDownload ?: downloadFromChapterId(chapterId) ?: return@launch
+
+            // Queue state is owned by the main thread; re-check there to avoid inserting a
+            // duplicate if another action queued this chapter while its data was loading.
+            withContext(Dispatchers.Main.immediate) {
+                val currentDownload = getQueuedDownloadOrNull(chapterId)
+                val download = currentDownload ?: toAdd
+                queueState.value.toMutableList().apply {
+                    currentDownload?.let { remove(it) }
+                    add(0, download)
+                    reorderQueue(this)
+                }
+                startDownloads()
+            }
         }
-        startDownloads()
     }
 
     private suspend fun downloadFromChapterId(chapterId: Long): MangaDownload? {

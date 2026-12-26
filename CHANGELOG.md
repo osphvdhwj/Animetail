@@ -12,7 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Fixed
-- Downloads: reject reads from a closed parallel-range stream, validate its chunk configuration, avoid offset overflow near the maximum resource length, preserve thread interruption while waiting for range requests, and report executor shutdown as an I/O failure.
+- Downloads: reject reads from closed relay streams, preserve zero-length InputStream reads, restore interruption during network retries, validate parallel-range configuration, avoid offset overflow, and report executor shutdown as an I/O failure.
 - Casting: reject truncated source streams when seeking to a requested byte range instead of returning a partial response with an incorrect advertised length.
 - Local file operations: persist an interrupted journal state when WorkManager stops a copy before retrying, so recovery UI does not leave a cancelled worker appearing active.
 - Manga downloads: apply speed-limit preference changes to active page streams immediately, not only to pages started after the setting changes.

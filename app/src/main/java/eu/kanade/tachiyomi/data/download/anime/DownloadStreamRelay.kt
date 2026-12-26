@@ -204,6 +204,15 @@ class DownloadStreamRelay(
     }
 
     /** Requests [url], retrying network errors and server errors. */
+    private fun sleepBeforeRetry(attempt: Int) {
+        try {
+            Thread.sleep(retryDelayMillis(attempt))
+        } catch (error: InterruptedException) {
+            Thread.currentThread().interrupt()
+            throw IOException("Interrupted while waiting to retry network request", error)
+        }
+    }
+
     private fun fetch(url: HttpUrl, range: String?): okhttp3.Response {
         val request = Request.Builder()
             .url(url)
@@ -213,7 +222,7 @@ class DownloadStreamRelay(
         val client = clientFor(url)
         var lastError: IOException? = null
         repeat(MAX_ATTEMPTS) { attempt ->
-            if (attempt > 0) Thread.sleep(retryDelayMillis(attempt))
+            if (attempt > 0) sleepBeforeRetry(attempt)
             try {
                 val response = client.newCall(request).execute()
                 if (response.code < 500 || attempt == MAX_ATTEMPTS - 1) return response
@@ -275,15 +284,19 @@ class DownloadStreamRelay(
      * The body of a media response. When the connection fails before the body is complete, the rest
      * is requested with a Range request from the first missing byte, so the reader never sees the gap.
      */
-    private inner class ResumingInputStream(
+    internal inner class ResumingInputStream(
         private val url: HttpUrl,
         first: okhttp3.Response,
         requestedRange: String?,
         private val reportsFailure: Boolean = true,
     ) : InputStream() {
 
+        @Volatile
         private var current: okhttp3.Response = first
         private var input: InputStream = first.body.byteStream()
+
+        @Volatile
+        private var closed = false
 
         // Absolute offsets in the resource of the next byte to read and of the end (exclusive),
         // when known.
@@ -298,6 +311,8 @@ class DownloadStreamRelay(
         }
 
         override fun read(b: ByteArray, off: Int, len: Int): Int {
+            if (len == 0) return 0
+            if (closed) throw IOException("Stream closed")
             while (true) {
                 val error = try {
                     val n = input.read(b, off, len)
@@ -315,6 +330,7 @@ class DownloadStreamRelay(
         }
 
         private fun resume(cause: IOException) {
+            if (closed) throw IOException("Stream closed", cause)
             current.close()
             // Interrupted when the relay stops, e.g. a cancelled read ahead: nothing to resume
             if (Thread.currentThread().isInterrupted) throw cause
@@ -326,7 +342,8 @@ class DownloadStreamRelay(
             logcat(LogPriority.INFO) {
                 "Download relay resuming ${url.redacted()} at $position of $end (${cause.message})"
             }
-            Thread.sleep(retryDelayMillis(resumes))
+            sleepBeforeRetry(resumes)
+            if (closed) throw IOException("Stream closed", cause)
             val response = try {
                 fetch(url, "bytes=$position-${end - 1}")
             } catch (e: IOException) {
@@ -340,11 +357,17 @@ class DownloadStreamRelay(
                 if (reportsFailure) fail(url, error)
                 throw error
             }
+            if (closed) {
+                response.close()
+                throw IOException("Stream closed", cause)
+            }
             current = response
             input = response.body.byteStream()
         }
 
         override fun close() {
+            if (closed) return
+            closed = true
             current.close()
         }
     }

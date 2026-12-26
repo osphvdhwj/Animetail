@@ -9,6 +9,7 @@ import okhttp3.Headers
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -159,6 +160,25 @@ class DownloadStreamRelayTest {
         assertThrows<IOException> { response.use { it.body.bytes() } }
         rangeRelay.failure.shouldNotBeNull()
         rangeHost.requests.any { it.range?.startsWith("bytes=2097152-") == true } shouldBe true
+    }
+
+    @Test
+    fun `resuming input stream returns zero for an empty read and rejects reads after close`() {
+        val url = "https://cdn.example.org/segment.ts".toHttpUrl()
+        val request = Request.Builder().url(url).build()
+        val response = okhttp3.Response.Builder()
+            .request(request)
+            .protocol(okhttp3.Protocol.HTTP_1_1)
+            .code(200)
+            .message("OK")
+            .body("segment".toResponseBody())
+            .build()
+        val stream = relay.ResumingInputStream(url, response, null)
+
+        stream.read(ByteArray(0), 0, 0) shouldBe 0
+        stream.close()
+        stream.read(ByteArray(0), 0, 0) shouldBe 0
+        assertThrows<IOException> { stream.read() }
     }
 
     @Test

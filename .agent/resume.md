@@ -1,17 +1,17 @@
 # Resume checkpoint
 
-Active item: - [ ] 141. Verify grouped notification dismissal under activeNotifications races. Files: app/src/main/java/eu/kanade/tachiyomi/data/notification/NotificationReceiver.kt, app/src/test/java/eu/kanade/tachiyomi/data/notification/NotificationsTest.kt. Original Android instrumentation race test is unavailable here; rewrite as a static-proxy audit of group/tag identity, active-notification snapshots, child/summary cancellation order, and race-safe behavior.
+Active item: - [ ] 142. Audit CHANGELOG.md drift and test coverage for all recent user-visible fixes. Files: CHANGELOG.md, changed source/test files from recent commits. Verify: every user-visible fix has one accurate entry, no duplicate or obsolete claims remain, and each entry links to an existing regression test or explicitly records an environment limitation.
 
 Files in flight:
-- app/src/main/java/eu/kanade/tachiyomi/data/notification/NotificationReceiver.kt
-- app/src/test/java/eu/kanade/tachiyomi/data/notification/NotificationsTest.kt
+- CHANGELOG.md
+- source and test files from recent commits, selected from git log --stat rather than guessed from older scope
 
 Last passing checks:
+- Item 141 grouped notification dismissal race static proxy: 19/19 assertions passed; evidence in .agent/grouped-notification-dismissal-race-static-proxy.md. Added regression tests; JUnit not run.
+- Re-audit of HEAD a87c299d643f1e6665966b04dede09d20b02ab87: 0 findings within six inspected files; partial due no Gradle/JUnit/Android runtime. Audit: .agent/audit-a87c299d643f1e6665966b04dede09d20b02ab87.md.
 - Item 140 legacy Airing cleanup static proxy: 14/14 assertions passed; evidence in .agent/legacy-airing-notification-cleanup-static-proxy.md.
 - Item 139 PendingIntent callsite static proxy: 22/22 assertions passed; evidence in .agent/pending-intent-callsites-static-proxy.md (partial: code-search index unavailable).
-- Item 138 standalone extension navigation static proxy: 12/12 assertions passed; evidence in .agent/standalone-extension-navigation-static-proxy.md.
-- Item 135 sorting preference repair static proxy: 11/11 assertions passed; evidence in .agent/sorting-preference-repair-static-proxy.md.
 - No APK build was triggered; no build verification is claimed.
 
 Exact next command:
-- Read backlog item 141; inspect NotificationReceiver group dismissal, activeNotifications iteration, group tags/IDs, summary repost/cancel logic, and existing NotificationsTest coverage; identify any stale-snapshot cancellation race and make the task a static proxy if Android runtime is unavailable.
+- Read backlog item 142; inspect the Unreleased changelog section and compare each recent user-visible source change against its regression tests and commit diff; identify duplicate, stale, missing, or unsupported changelog claims and correct only evidence-backed entries.

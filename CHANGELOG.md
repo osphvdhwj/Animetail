@@ -1,6 +1,8 @@
 ## Unreleased
 ### Fixed
 - Security: remove the Trakt OAuth client secret from tracked Kotlin source, load it from local Gradle configuration, and document the APK/history exposure limitations.
+- Tracking: ignore unsupported score selections instead of converting an unknown score index into a negative rating for Anime and Manga trackers.
+- Backup: add regression coverage for round-tripping Anime and Manga entries together through the streaming writer and reader.
 
 ### Changed
 - Development documentation: remove obsolete GitHub Actions/CI and automatic APK-release instructions; document manual-only verification and release policy, mark the old APK build plan superseded, and ignore local signing credentials and keystore files.

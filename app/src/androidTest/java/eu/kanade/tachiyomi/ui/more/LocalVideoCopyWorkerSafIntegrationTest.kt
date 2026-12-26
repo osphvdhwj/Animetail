@@ -2,7 +2,7 @@ package eu.kanade.tachiyomi.ui.more
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
-import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.ForegroundInfo
 import androidx.work.ForegroundUpdater
@@ -25,7 +25,7 @@ import java.util.concurrent.TimeUnit
 class LocalVideoCopyWorkerSafIntegrationTest {
 
     private val context: Context
-        get() = ApplicationProvider.getApplicationContext()
+        get() = InstrumentationRegistry.getInstrumentation().context
 
     @Before
     fun setUp() {

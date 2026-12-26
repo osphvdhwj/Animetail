@@ -28,32 +28,45 @@ class NavigationOptionsMigration(
         val bottomNavStyle = preferenceStore.getInt("bottom_nav_style", 0)
         val isDefaultTabManga = preferenceStore.getBoolean("default_home_tab_library", false)
 
-        // Capture legacy values before removing them. If a legacy key was never stored,
-        // leave the current preference (or its current default) untouched.
+        // Capture legacy values before removing them. Missing legacy keys must not replace
+        // current defaults, and an already-migrated modern preference always takes precedence.
         val legacyBottomNavStyle = bottomNavStyle.takeIf { it.isSet() }?.get()
         val legacyDefaultTabManga = isDefaultTabManga.takeIf { it.isSet() }?.get()
+        val startScreenPreference = preferenceStore.getEnum("start_screen", StartScreen.HOME)
+        val navStylePreference = preferenceStore.getEnum(
+            "bottom_rail_nav_style",
+            NavStyle.MOVE_HISTORY_TO_MORE,
+        )
 
         prefs.edit {
             remove("bottom_nav_style")
             remove("default_home_tab_library")
         }
 
-        migratedStartScreen(legacyDefaultTabManga)?.let { startScreen ->
-            preferenceStore.getEnum("start_screen", StartScreen.HOME).set(startScreen)
+        migratedStartScreen(legacyDefaultTabManga, startScreenPreference.isSet())?.let {
+            startScreenPreference.set(it)
         }
-        migratedNavStyle(legacyBottomNavStyle)?.let { navStyle ->
-            preferenceStore.getEnum("bottom_rail_nav_style", NavStyle.MOVE_HISTORY_TO_MORE).set(navStyle)
+        migratedNavStyle(legacyBottomNavStyle, navStylePreference.isSet())?.let {
+            navStylePreference.set(it)
         }
 
         return true
     }
 }
 
-internal fun migratedStartScreen(defaultTabLibrary: Boolean?): StartScreen? =
-    defaultTabLibrary?.let { if (it) StartScreen.MANGA else StartScreen.ANIME }
+internal fun migratedStartScreen(
+    defaultTabLibrary: Boolean?,
+    hasCurrentPreference: Boolean,
+): StartScreen? = defaultTabLibrary
+    ?.takeUnless { hasCurrentPreference }
+    ?.let { if (it) StartScreen.MANGA else StartScreen.ANIME }
 
-internal fun migratedNavStyle(bottomNavStyle: Int?): NavStyle? =
-    bottomNavStyle?.let {
+internal fun migratedNavStyle(
+    bottomNavStyle: Int?,
+    hasCurrentPreference: Boolean,
+): NavStyle? = bottomNavStyle
+    ?.takeUnless { hasCurrentPreference }
+    ?.let {
         when (it) {
             0 -> NavStyle.MOVE_HISTORY_TO_MORE
             1 -> NavStyle.MOVE_UPDATES_TO_MORE

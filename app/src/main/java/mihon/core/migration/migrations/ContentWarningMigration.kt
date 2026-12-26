@@ -21,8 +21,9 @@ class ContentWarningMigration(
         val showNsfwSource = preferenceStore.getBoolean("show_nsfw_source", true)
         if (!showNsfwSource.isSet()) return true
 
-        if (!showNsfwSource.get()) {
-            sourcePreferences.enabledContentWarnings.set(setOf(ContentWarning.SAFE))
+        val enabledContentWarnings = sourcePreferences.enabledContentWarnings
+        if (!showNsfwSource.get() && !enabledContentWarnings.isSet()) {
+            enabledContentWarnings.set(setOf(ContentWarning.SAFE))
         }
         showNsfwSource.delete()
 

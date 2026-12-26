@@ -5,7 +5,7 @@ Verification note: run the narrowest available tests/static checks; Gradle build
 
 Status legend: `[ ]` pending, `[x]` completed.
 
-1. [ ] Implement History row swipe-to-favorite and swipe-to-remove interactions while retaining accessible alternatives and long-press selection. Files: `app/src/main/java/eu/kanade/presentation/history/components/HistoryMediaCard.kt`, Anime/Manga history item composables and screens. Verify: focused Compose tests or existing UI tests; inspect both Anime and Manga call sites and accessibility semantics.
+1. [x] Implement History row swipe-to-favorite and swipe-to-remove interactions while retaining accessible alternatives and long-press selection. Files: `app/src/main/java/eu/kanade/presentation/history/components/HistoryMediaCard.kt`, Anime/Manga history item composables and screens. Verify: focused Compose tests or existing UI tests; inspect both Anime and Manga call sites and accessibility semantics.
 2. [ ] Add reliable Undo for single History deletion, restoring the exact prior history state without duplicate rows. Files: Anime/Manga History ViewModels, screens, history interactors/repositories. Verify: unit tests for delete/undo ordering and re-fetch state.
 3. [ ] Complete bulk History selection actions and undo-safe bulk removal; ensure Back exits selection. Files: Anime/Manga History screens and ViewModels. Verify: ViewModel tests for selected IDs, bulk state restoration, and selection clearing.
 4. [ ] Add a compact continue-watching row for recent in-progress History entries. Files: Anime/Manga History screen content and shared History components. Verify: UI tests for empty, 3–5 entries, completed exclusion, and resume callback.

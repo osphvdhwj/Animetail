@@ -11,21 +11,21 @@ class LocalMediaBrowserSharingResolveMimeTypeTest {
 
     @Test
     fun heterogeneousTypesUseWildcard() {
-        assertEquals("/*", LocalMediaBrowserSharing.resolveMimeType(listOf("video/mp4", "image/jpeg")))
+        assertEquals("*/*", LocalMediaBrowserSharing.resolveMimeType(listOf("video/mp4", "image/jpeg")))
     }
 
     @Test
     fun unknownProviderTypeUsesWildcard() {
-        assertEquals("/*", LocalMediaBrowserSharing.resolveMimeType(listOf("video/mp4", null)))
+        assertEquals("*/*", LocalMediaBrowserSharing.resolveMimeType(listOf("video/mp4", null)))
     }
 
     @Test
     fun blankProviderTypeUsesWildcard() {
-        assertEquals("/*", LocalMediaBrowserSharing.resolveMimeType(listOf("video/mp4", "  ")))
+        assertEquals("*/*", LocalMediaBrowserSharing.resolveMimeType(listOf("video/mp4", "  ")))
     }
 
     @Test
     fun emptySelectionUsesWildcard() {
-        assertEquals("/*", LocalMediaBrowserSharing.resolveMimeType(emptyList()))
+        assertEquals("*/*", LocalMediaBrowserSharing.resolveMimeType(emptyList()))
     }
 }

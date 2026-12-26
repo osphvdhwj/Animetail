@@ -95,4 +95,21 @@ class NotificationsTest {
         assertEquals(listOf(27), notificationIdsToDismiss(27, -301, "", groupNotificationCount = 2))
     }
 
+    @Test
+    fun `notification PendingIntent data distinguishes media entry and item identities`() {
+        assertNotEquals(
+            notificationPendingIntentData("manga-entry", 7L),
+            notificationPendingIntentData("anime-entry", 7L),
+        )
+        assertNotEquals(
+            notificationPendingIntentData("manga-reader", 7L, 11L),
+            notificationPendingIntentData("manga-reader", 7L, 12L),
+        )
+        assertEquals(1L.hashCode(), 4_294_967_296L.hashCode())
+        assertNotEquals(
+            notificationPendingIntentData("manga-entry", 1L),
+            notificationPendingIntentData("manga-entry", 4_294_967_296L),
+        )
+    }
+
 }

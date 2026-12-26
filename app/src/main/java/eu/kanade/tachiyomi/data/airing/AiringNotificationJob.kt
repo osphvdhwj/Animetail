@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.data.airing
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
@@ -9,6 +10,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import eu.kanade.tachiyomi.core.common.Constants
 import eu.kanade.tachiyomi.data.notification.Notifications
+import eu.kanade.tachiyomi.data.notification.notificationPendingIntentData
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import mihon.app.di.appGraph
 import tachiyomi.core.common.i18n.stringResource
@@ -81,6 +83,7 @@ class AiringNotificationJob(private val context: Context, workerParams: WorkerPa
         val contentIntent = Intent(context, MainActivity::class.java).apply {
             action = Constants.SHORTCUT_ANIME
             putExtra(Constants.ANIME_EXTRA, anime.id)
+            data = Uri.parse(notificationPendingIntentData("anime-airing", anime.id))
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
 

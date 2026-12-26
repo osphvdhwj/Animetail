@@ -546,11 +546,12 @@ class NotificationReceiver : BroadcastReceiver() {
         internal fun shareImagePendingBroadcast(context: Context, uri: Uri): PendingIntent {
             val intent = Intent(context, NotificationReceiver::class.java).apply {
                 action = ACTION_SHARE_IMAGE
+                data = uri
                 putExtra(EXTRA_URI, uri.toString())
             }
             return PendingIntent.getBroadcast(
                 context,
-                0,
+                uri.hashCode(),
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
@@ -564,7 +565,9 @@ class NotificationReceiver : BroadcastReceiver() {
          * @param chapter chapter that needs to be opened
          */
         internal fun openChapterPendingActivity(context: Context, manga: Manga, chapter: Chapter): PendingIntent {
-            val newIntent = ReaderActivity.newIntent(context, manga.id, chapter.id)
+            val newIntent = ReaderActivity.newIntent(context, manga.id, chapter.id).apply {
+                data = Uri.parse(notificationPendingIntentData("manga-reader", manga.id, chapter.id))
+            }
             return PendingIntent.getActivity(
                 context,
                 manga.id.hashCode(),
@@ -574,7 +577,9 @@ class NotificationReceiver : BroadcastReceiver() {
         }
 
         internal fun openEpisodePendingActivity(context: Context, anime: Anime, episode: Episode): PendingIntent {
-            val newIntent = PlayerActivity.newIntent(context, anime.id, episode.id)
+            val newIntent = PlayerActivity.newIntent(context, anime.id, episode.id).apply {
+                data = Uri.parse(notificationPendingIntentData("anime-player", anime.id, episode.id))
+            }
             return PendingIntent.getActivity(
                 context,
                 anime.id.hashCode(),
@@ -592,6 +597,7 @@ class NotificationReceiver : BroadcastReceiver() {
         internal fun openChapterPendingActivity(context: Context, manga: Manga, groupId: Int): PendingIntent {
             val newIntent =
                 Intent(context, MainActivity::class.java).setAction(Constants.SHORTCUT_MANGA)
+                    .setData(Uri.parse(notificationPendingIntentData("manga-update", manga.id)))
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
                     .putExtra(Constants.MANGA_EXTRA, manga.id)
                     .putExtra("notificationId", manga.id.hashCode())
@@ -607,6 +613,7 @@ class NotificationReceiver : BroadcastReceiver() {
         internal fun openEpisodePendingActivity(context: Context, anime: Anime, groupId: Int): PendingIntent {
             val newIntent =
                 Intent(context, MainActivity::class.java).setAction(Constants.SHORTCUT_ANIME)
+                    .setData(Uri.parse(notificationPendingIntentData("anime-update", anime.id)))
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
                     .putExtra(Constants.ANIME_EXTRA, anime.id)
                     .putExtra("notificationId", anime.id.hashCode())
@@ -633,6 +640,7 @@ class NotificationReceiver : BroadcastReceiver() {
         ): PendingIntent {
             val newIntent = Intent(context, NotificationReceiver::class.java).apply {
                 action = ACTION_MARK_AS_READ
+                data = Uri.parse(notificationPendingIntentData("manga-mark-read", manga.id))
                 putExtra(EXTRA_CHAPTER_URL, chapters.map { it.url }.toTypedArray())
                 putExtra(EXTRA_MANGA_ID, manga.id)
                 putExtra(EXTRA_NOTIFICATION_ID, manga.id.hashCode())
@@ -663,6 +671,7 @@ class NotificationReceiver : BroadcastReceiver() {
         ): PendingIntent {
             val newIntent = Intent(context, NotificationReceiver::class.java).apply {
                 action = ACTION_MARK_AS_VIEWED
+                data = Uri.parse(notificationPendingIntentData("anime-mark-viewed", anime.id))
                 putExtra(EXTRA_EPISODE_URL, episodes.map { it.url }.toTypedArray())
                 putExtra(EXTRA_ANIME_ID, anime.id)
                 putExtra(EXTRA_NOTIFICATION_ID, anime.id.hashCode())
@@ -690,6 +699,7 @@ class NotificationReceiver : BroadcastReceiver() {
         ): PendingIntent {
             val newIntent = Intent(context, NotificationReceiver::class.java).apply {
                 action = ACTION_DOWNLOAD_CHAPTER
+                data = Uri.parse(notificationPendingIntentData("manga-download", manga.id))
                 putExtra(EXTRA_CHAPTER_URL, chapters.map { it.url }.toTypedArray())
                 putExtra(EXTRA_MANGA_ID, manga.id)
                 putExtra(EXTRA_NOTIFICATION_ID, manga.id.hashCode())
@@ -711,6 +721,7 @@ class NotificationReceiver : BroadcastReceiver() {
          */
         internal fun openEntryPendingActivity(context: Context, mangaId: Long): PendingIntent {
             val newIntent = Intent(context, MainActivity::class.java).setAction(Constants.SHORTCUT_MANGA)
+                .setData(Uri.parse(notificationPendingIntentData("manga-entry", mangaId)))
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 .putExtra(Constants.MANGA_EXTRA, mangaId)
                 .putExtra("notificationId", mangaId.hashCode())
@@ -729,6 +740,7 @@ class NotificationReceiver : BroadcastReceiver() {
 
         internal fun openAnimeEntryPendingActivity(context: Context, animeId: Long): PendingIntent {
             val newIntent = Intent(context, MainActivity::class.java).setAction(Constants.SHORTCUT_ANIME)
+                .setData(Uri.parse(notificationPendingIntentData("anime-entry", animeId)))
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 .putExtra(Constants.ANIME_EXTRA, animeId)
                 .putExtra("notificationId", animeId.hashCode())
@@ -778,7 +790,7 @@ class NotificationReceiver : BroadcastReceiver() {
             }
             return PendingIntent.getBroadcast(
                 context,
-                0,
+                notificationId,
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
@@ -829,7 +841,7 @@ class NotificationReceiver : BroadcastReceiver() {
             }
             return PendingIntent.getActivity(
                 context,
-                0,
+                uri.hashCode(),
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
@@ -869,7 +881,7 @@ class NotificationReceiver : BroadcastReceiver() {
             }
             return PendingIntent.getBroadcast(
                 context,
-                0,
+                notificationId,
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
@@ -883,6 +895,7 @@ class NotificationReceiver : BroadcastReceiver() {
         ): PendingIntent {
             val newIntent = Intent(context, NotificationReceiver::class.java).apply {
                 action = ACTION_DOWNLOAD_EPISODE
+                data = Uri.parse(notificationPendingIntentData("anime-download", anime.id))
                 putExtra(EXTRA_EPISODE_URL, episodes.map { it.url }.toTypedArray())
                 putExtra(EXTRA_ANIME_ID, anime.id)
                 putExtra(EXTRA_NOTIFICATION_ID, anime.id.hashCode())
@@ -918,3 +931,8 @@ internal fun notificationIdsToDismiss(
     }
     return if (summaryId == null) listOf(notificationId) else listOf(notificationId, summaryId).distinct()
 }
+
+
+/** Stable Intent.data identity because PendingIntent extras are not part of Intent.filterEquals. */
+internal fun notificationPendingIntentData(kind: String, entryId: Long, itemId: Long? = null): String =
+    "animetail://notification/$kind/$entryId" + (itemId?.let { "/$it" } ?: "/entry")

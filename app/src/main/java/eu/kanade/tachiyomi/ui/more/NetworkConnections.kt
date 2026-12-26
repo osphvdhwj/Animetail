@@ -70,9 +70,11 @@ import org.json.JSONObject
 import org.w3c.dom.Element
 import java.nio.charset.StandardCharsets
 import java.security.KeyStore
+import java.security.UnrecoverableKeyException
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 
 internal enum class NetworkProtocol(val defaultPort: Int, val label: String) {
@@ -185,7 +187,13 @@ private class NetworkConnectionStorage(context: Context) {
 
     private fun secretKey(): SecretKey {
         val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (keyStore.getKey(keyAlias, null) as? SecretKey)?.let { return it }
+        val existingKey = try {
+            keyStore.getKey(keyAlias, null) as? SecretKey
+        } catch (_: UnrecoverableKeyException) {
+            keyStore.deleteEntry(keyAlias)
+            null
+        }
+        existingKey?.let { return it }
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
         generator.init(
             KeyGenParameterSpec.Builder(
@@ -200,11 +208,26 @@ private class NetworkConnectionStorage(context: Context) {
         return generator.generateKey()
     }
 
-    private fun encryptBlob(value: String): String =
+    private fun encryptBlob(value: String): String = try {
         NetworkCredentialCipher.encrypt(value, secretKey())
+    } catch (_: KeyPermanentlyInvalidatedException) {
+        resetSecretKey()
+        NetworkCredentialCipher.encrypt(value, secretKey())
+    }
 
-    private fun decryptBlob(value: String): String =
+    private fun decryptBlob(value: String): String = try {
         NetworkCredentialCipher.decrypt(value, secretKey())
+    } catch (error: KeyPermanentlyInvalidatedException) {
+        resetSecretKey()
+        throw error
+    }
+
+    private fun resetSecretKey() {
+        KeyStore.getInstance("AndroidKeyStore").apply {
+            load(null)
+            deleteEntry(keyAlias)
+        }
+    }
 }
 
 private object NetworkRemoteBrowser {

@@ -419,7 +419,7 @@ class DownloadStreamRelay(
 
         internal data class ContentRange(val start: Long, val end: Long, val total: Long)
 
-        private val CONTENT_RANGE_REGEX = Regex("""bytes (\\d+)-(\\d+)/(\\d+)""")
+        private val CONTENT_RANGE_REGEX = Regex("""bytes (\d+)-(\d+)/(\d+)""")
 
         internal fun parseContentRange(contentRange: String?): ContentRange? {
             val match = CONTENT_RANGE_REGEX.matchEntire(contentRange?.trim() ?: return null) ?: return null

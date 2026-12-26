@@ -125,6 +125,30 @@ class DownloadStreamRelayTest {
     }
 
     @Test
+    fun `host with mismatched subrange end metadata fails instead of returning incomplete media`() {
+        val file = Random(5).nextBytes(9 * 1024 * 1024)
+        val (rangeHost, rangeRelay) = startRangeRelay(file)
+        rangeHost.wrongRangeEnd = true
+        val url = "http://cdn.example.org:${rangeHost.listeningPort}/episode.mp4"
+
+        val response = get(rangeRelay, url, "bytes=0-")
+        assertThrows<IOException> { response.use { it.body.bytes() } }
+        rangeRelay.failure.shouldNotBeNull()
+    }
+
+    @Test
+    fun `host with mismatched subrange total metadata fails instead of returning incomplete media`() {
+        val file = Random(6).nextBytes(9 * 1024 * 1024)
+        val (rangeHost, rangeRelay) = startRangeRelay(file)
+        rangeHost.wrongRangeTotal = true
+        val url = "http://cdn.example.org:${rangeHost.listeningPort}/episode.mp4"
+
+        val response = get(rangeRelay, url, "bytes=0-")
+        assertThrows<IOException> { response.use { it.body.bytes() } }
+        rangeRelay.failure.shouldNotBeNull()
+    }
+
+    @Test
     fun `host that rejects a parallel subrange fails instead of returning incomplete media`() {
         val file = Random(4).nextBytes(9 * 1024 * 1024)
         val (rangeHost, rangeRelay) = startRangeRelay(file, rejectSubRanges = true)
@@ -372,6 +396,10 @@ class DownloadStreamRelayTest {
 
         @Volatile var rejectSubRanges = false
 
+        @Volatile var wrongRangeEnd = false
+
+        @Volatile var wrongRangeTotal = false
+
         val url get() = "http://127.0.0.1:$listeningPort"
 
         override fun serve(session: IHTTPSession): Response {
@@ -385,9 +413,7 @@ class DownloadStreamRelayTest {
                     playlist.size.toLong(),
                 )
             }
-            if (session.uri !=
-                "/seg005.ts"
-            ) {
+            if (session.uri != "/seg005.ts" && session.uri != "/episode.mp4") {
                 return newFixedLengthResponse(Response.Status.NOT_FOUND, MIME_PLAINTEXT, "")
             }
 
@@ -398,8 +424,11 @@ class DownloadStreamRelayTest {
             val start = parsedRange?.substringBefore('-')?.toLongOrNull() ?: 0L
             val requestedEnd = parsedRange?.substringAfter('-', "")?.toLongOrNull()
                 ?.coerceAtMost(segment.size - 1L) ?: (segment.size - 1L)
-            val rangeAccepted = parsedRange != null &&
-                ((supportRanges && !(rejectSubRanges && start > 0)) || start > 0)
+            val rangeAccepted = parsedRange != null && if (supportRanges) {
+                !(rejectSubRanges && start > 0)
+            } else {
+                start > 0
+            }
             val responseStart = if (rangeAccepted) start else 0L
             val responseEnd = if (rangeAccepted) requestedEnd else segment.size - 1L
             val bytes = segment.copyOfRange(responseStart.toInt(), responseEnd.toInt() + 1)
@@ -407,9 +436,11 @@ class DownloadStreamRelayTest {
             val body: InputStream = if (cut) CutStream(bytes, segment.size / 2) else bytes.inputStream()
             val mime = if (session.uri.endsWith(".mp4")) "video/mp4" else "video/mp2t"
 
+            val reportedEnd = if (wrongRangeEnd && responseStart > 0) responseEnd - 1 else responseEnd
+            val reportedTotal = if (wrongRangeTotal) segment.size + 1 else segment.size
             val response = if (rangeAccepted) {
                 newFixedLengthResponse(Response.Status.PARTIAL_CONTENT, mime, body, bytes.size.toLong())
-                    .apply { addHeader("Content-Range", "bytes $responseStart-$responseEnd/${segment.size}") }
+                    .apply { addHeader("Content-Range", "bytes $responseStart-$reportedEnd/$reportedTotal") }
             } else {
                 newFixedLengthResponse(Response.Status.OK, mime, body, bytes.size.toLong())
             }

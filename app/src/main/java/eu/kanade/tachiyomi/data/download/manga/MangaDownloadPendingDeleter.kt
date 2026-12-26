@@ -89,15 +89,33 @@ class MangaDownloadPendingDeleter(
      */
     @Synchronized
     fun getPendingChapters(): Map<Manga, List<Chapter>> {
-        val entries = decodeAll()
+        return decodeAll().associate { (items, parent) ->
+            parent.toModel() to items.map { it.toModel() }
+        }
+    }
+
+    /**
+     * Acknowledges only items whose filesystem deletion completed successfully.
+     * Items added while deletion was running are retained unless their IDs match.
+     */
+    @Synchronized
+    fun acknowledgeDeleted(mangaId: Long, chapterIds: Set<Long>) {
+        if (chapterIds.isEmpty()) return
+        val rawEntry = preferences.getString(mangaId.toString(), null) ?: return
+        val entry = try {
+            json.decodeFromString<Entry>(rawEntry)
+        } catch (e: Exception) {
+            return
+        }
+        val remaining = entry.chapters.filterNot { it.id in chapterIds }
         preferences.edit {
-            clear()
+            if (remaining.isEmpty()) {
+                remove(mangaId.toString())
+            } else {
+                putString(mangaId.toString(), json.encodeToString(entry.copy(chapters = remaining)))
+            }
         }
         lastAddedEntry = null
-
-        return entries.associate { (chapters, manga) ->
-            manga.toModel() to chapters.map { it.toModel() }
-        }
     }
 
     /**

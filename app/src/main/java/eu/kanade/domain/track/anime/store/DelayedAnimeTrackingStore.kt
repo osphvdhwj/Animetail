@@ -1,5 +1,6 @@
 package eu.kanade.domain.track.anime.store
 
+import eu.kanade.domain.track.store.parseDelayedTrackingQueueEntries
 import android.content.Context
 import androidx.core.content.edit
 import dev.zacsweers.metro.AppScope
@@ -34,10 +35,10 @@ class DelayedAnimeTrackingStore(context: Context) {
     }
 
     fun getAnimeItems(): List<DelayedAnimeTrackingItem> {
-        return preferences.all.mapNotNull {
+        return parseDelayedTrackingQueueEntries(preferences.all).map {
             DelayedAnimeTrackingItem(
-                trackId = it.key.toLong(),
-                lastEpisodeSeen = it.value.toString().toFloat(),
+                trackId = it.trackId,
+                lastEpisodeSeen = it.position,
             )
         }
     }

@@ -90,6 +90,7 @@ class AnimeRestorer(
                     history = backupSeason.history,
                     tracks = backupSeason.tracking,
                     excludedScanlators = backupSeason.excludedScanlators,
+                    excludedScanlatorsIncluded = backupSeason.excludedScanlatorsIncluded,
                     isSync = isSync,
                     restoreCategoryAssignments = restoreCategoryAssignments,
                 )
@@ -103,6 +104,7 @@ class AnimeRestorer(
                 history = backupAnime.history,
                 tracks = backupAnime.tracking,
                 excludedScanlators = backupAnime.excludedScanlators,
+                excludedScanlatorsIncluded = backupAnime.excludedScanlatorsIncluded,
                 isSync = isSync,
                 restoreCategoryAssignments = restoreCategoryAssignments,
             )
@@ -338,6 +340,7 @@ class AnimeRestorer(
         history: List<BackupAnimeHistory>,
         tracks: List<BackupAnimeTracking>,
         excludedScanlators: List<String>,
+        excludedScanlatorsIncluded: Boolean,
         isSync: Boolean = false,
         restoreCategoryAssignments: Boolean = true,
     ): Anime {
@@ -345,7 +348,7 @@ class AnimeRestorer(
         restoreEpisodes(anime, episodes, isSync)
         restoreTracking(anime, tracks)
         restoreHistory(anime, history)
-        restoreExcludedScanlators(anime, excludedScanlators)
+        if (excludedScanlatorsIncluded) restoreExcludedScanlators(anime, excludedScanlators)
         updateAnime.awaitUpdateFetchInterval(anime, now, currentFetchWindow)
         return anime
     }

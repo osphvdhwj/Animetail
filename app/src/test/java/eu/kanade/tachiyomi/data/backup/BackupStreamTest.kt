@@ -57,6 +57,28 @@ class BackupStreamTest {
     }
 
     @Test
+    fun `anime backup records excluded scanlator field presence`() {
+        val legacy = BackupAnime(source = 1L, url = "/anime/legacy")
+        val current = legacy.copy(
+            excludedScanlators = emptyList(),
+            excludedScanlatorsIncluded = true,
+        )
+
+        val decodedLegacy = parser.decodeFromByteArray(
+            BackupAnime.serializer(),
+            parser.encodeToByteArray(BackupAnime.serializer(), legacy),
+        )
+        val decodedCurrent = parser.decodeFromByteArray(
+            BackupAnime.serializer(),
+            parser.encodeToByteArray(BackupAnime.serializer(), current),
+        )
+
+        decodedLegacy.excludedScanlatorsIncluded shouldBe false
+        decodedCurrent.excludedScanlatorsIncluded shouldBe true
+        decodedCurrent.excludedScanlators shouldBe emptyList()
+    }
+
+    @Test
     fun `writer output is the plain encoding`() {
         val backup = backup()
 

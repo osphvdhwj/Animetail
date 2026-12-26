@@ -25,3 +25,9 @@ getExcludedScanlatorsByAnimeId:
 SELECT scanlator
 FROM excluded_scanlators
 WHERE anime_id = :animeId;
+
+getExcludedScanlatorsByAnimeIds:
+SELECT anime_id AS animeId, scanlator
+FROM excluded_scanlators
+WHERE anime_id IN :animeIds
+ORDER BY anime_id, scanlator;

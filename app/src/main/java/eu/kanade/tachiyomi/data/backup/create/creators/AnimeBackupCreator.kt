@@ -9,6 +9,7 @@ import eu.kanade.tachiyomi.data.backup.models.toBackupTracking
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import tachiyomi.data.MemoColumnAdapter
+import tachiyomi.data.handlers.anime.AnimeDatabaseHandler
 import tachiyomi.domain.category.anime.repository.AnimeCategoryRepository
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.history.anime.repository.AnimeHistoryRepository
@@ -21,6 +22,7 @@ class AnimeBackupCreator(
     private val categoryRepository: AnimeCategoryRepository,
     private val historyRepository: AnimeHistoryRepository,
     private val trackRepository: AnimeTrackRepository,
+    private val handler: AnimeDatabaseHandler,
 ) {
 
     /**
@@ -34,6 +36,9 @@ class AnimeBackupCreator(
 
     private suspend fun backupAnimes(animes: List<Anime>, options: BackupOptions): List<BackupAnime> {
         val animeIds = animes.map { it.id }
+        val excludedScanlatorsByAnimeId = handler.awaitList {
+            excluded_scanlatorsQueries.getExcludedScanlatorsByAnimeIds(animeIds)
+        }.groupBy({ it.animeId }, { it.scanlator })
 
         // History is backed up by episode URL, so it needs the episodes too
         val episodesByAnimeId = if (options.chapters || options.history) {
@@ -56,6 +61,8 @@ class AnimeBackupCreator(
         return animes.map { anime ->
             val animeObject = anime.toBackupAnime()
             val episodes = episodesByAnimeId[anime.id].orEmpty()
+            animeObject.excludedScanlators = excludedScanlatorsByAnimeId[anime.id].orEmpty()
+            animeObject.excludedScanlatorsIncluded = true
 
             if (options.chapters) {
                 animeObject.episodes = episodes.map { it.toBackupEpisode() }

@@ -223,7 +223,7 @@ class AnimeDownloadManager(
         val filteredEpisodes = getEpisodesToDownload(episodes).filterNot {
             it.id in queued || isEpisodeDownloaded(it.name, it.scanlator, it.url, anime.title, anime.source)
         }
-        if (filteredEpisodes.isEmpty()) return
+        if (filteredEpisodes.isEmpty()) return false
         val priority = downloadPriority(queueState.value.map { it.anime.id }.toSet() + anime.id)
         downloader.queueEpisodes(anime, filteredEpisodes, autoStart, automatic = automatic, priority = priority)
     }

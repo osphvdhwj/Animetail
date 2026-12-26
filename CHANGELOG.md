@@ -1,4 +1,5 @@
 ## Unreleased
+- Player: handle unavailable local torrent content URIs without a null-pointer crash and close the opened stream after upload.
 - Player: resolve incognito mode for each loaded anime instead of caching the first source's privacy state for the ViewModel lifetime; remove blocking repository calls from player initialization and propagate cancellation correctly.
 - Downloads: restore persisted Anime/Manga queue entries with their suspending repository APIs instead of nesting `runBlocking` inside suspend restoration.
 - Downloads: use the app's supervised application coroutine scope for Anime download-manager background work, so one failed cleanup operation cannot permanently cancel later manager tasks.

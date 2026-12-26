@@ -205,6 +205,10 @@ class AnimeDownloadQueueViewModel(
 
     fun pauseDownloads() = downloadManager.pauseDownloads()
 
+    fun pauseDownload(download: AnimeDownload) = downloadManager.pauseDownload(download)
+
+    fun resumeDownload(download: AnimeDownload) = downloadManager.resumeDownload(download)
+
     fun clearQueue() = downloadManager.clearQueue()
 
     fun reorder(downloads: List<AnimeDownload>) {

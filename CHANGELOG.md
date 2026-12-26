@@ -17,6 +17,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Airing notifications now remove only legacy untagged alerts from the dedicated Airing channel and old modulo-ID range; new full-ID tagged alerts are preserved.
 - Hidden Browse extension shortcuts now return to the Home tab before opening the standalone Anime or Manga extension list, so Back returns to the selected top-level tab.
 - Existing Anime and Manga library sort preferences are repaired to valid serializer values, including direction and Anime-specific aliases.
+- Legacy sort direction, reader orientation, chapter/episode preference types, and player orientation migrations now preserve already-converted values and commit each conversion atomically so interrupted migration batches can safely replay.
 - External extension repository URL migration is idempotent and leaves already-normalized raw GitHub URLs unchanged.
 - Extension repository migration retains URLs whose database upsert fails and rethrows cancellation so interrupted migrations can safely resume.
 - Library sorting: migrate Anime/Manga sort types and direction together in one durable preference write, using the current serializer format and preserving values on repeat execution.

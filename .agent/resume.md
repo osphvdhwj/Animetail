@@ -1,12 +1,12 @@
 # Resume checkpoint
 
-Active item: - [ ] 154. Add focused regression coverage for backup-share PendingIntent URI identity. Files: app/src/main/java/eu/kanade/tachiyomi/data/notification/NotificationReceiver.kt, app/src/test/java/eu/kanade/tachiyomi/data/notification/NotificationsTest.kt. Verify: prove distinct backup URIs produce distinct Intent.filterEquals identities even when their hash codes collide; avoid relying on Android framework stubs in local JVM tests, and use an Android-capable test only if a runner is available.
+Active item: - [ ] 155. Consolidate repeated headings in the Unreleased changelog without changing or dropping any bullet. Files: CHANGELOG.md. Verify: preserve every existing entry exactly once, group entries under the established categories, and ensure the Unreleased section has one occurrence per category.
 
 Files in flight:
-- app/src/main/java/eu/kanade/tachiyomi/data/notification/NotificationReceiver.kt
-- app/src/test/java/eu/kanade/tachiyomi/data/notification/NotificationsTest.kt
+- CHANGELOG.md
 
 Last passing checks:
+- Item 154 backup-share PendingIntent URI identity static proxy: 9/9 assertions passed; evidence in .agent/backup-share-pending-intent-identity-static-proxy.md. Added pure URI identity test; JUnit not run.
 - Item 153 grouped notification post/dismiss serialization static proxy: 20/20 assertions passed; evidence in .agent/grouped-notification-post-dismiss-serialization-static-proxy.md. JUnit not run; Android auto-cancel race tracked in item 162.
 - Item 145 MovePlayerPreferencesMigration static proxy: 13/13 assertions passed; evidence in .agent/move-player-preferences-migration-static-proxy.md.
 - Item 144 tri-state/enum replay migration static proxy: 20/20 assertions passed; evidence in .agent/tri-state-enum-replay-migrations-static-proxy.md.
@@ -16,4 +16,4 @@ Last passing checks:
 - No APK build was triggered; no build verification is claimed.
 
 Exact next command:
-- Read backlog item 154; inspect backup-share PendingIntent producer and current PendingIntent identity tests; identify how to test complete URI filterEquals identity and deliberate hash collisions without Android runtime stubs; add a pure identity helper/test if possible, otherwise rewrite as static proxy.
+- Read backlog item 155; inspect the full Unreleased changelog section, count category headings and bullets, compare normalized bullet text and preserve original order within each category; consolidate only repeated headings without dropping or rewriting entries.

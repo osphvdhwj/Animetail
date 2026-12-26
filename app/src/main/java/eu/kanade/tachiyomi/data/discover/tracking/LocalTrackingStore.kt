@@ -166,6 +166,80 @@ internal fun coalescePendingTrackerChanges(
     return queue
 }
 
+internal fun detectTrackerSyncConflict(
+    existingEntryId: String,
+    remoteStatus: String,
+    incomingProvider: ProviderTrackingState?,
+    previousProvider: ProviderTrackingState?,
+    pendingChange: PendingTrackerChange?,
+): TrackerSyncConflict? {
+    if (incomingProvider == null || previousProvider == null || previousProvider.lastSyncedAt <= 0L || pendingChange == null) {
+        return null
+    }
+    val remoteProgressChanged =
+        kotlin.math.abs(incomingProvider.progress - previousProvider.progress) > 0.0001
+    val remoteScoreChanged =
+        kotlin.math.abs(incomingProvider.score - previousProvider.score) > 0.0001
+    val progressConflict = remoteProgressChanged &&
+        kotlin.math.abs(incomingProvider.progress - pendingChange.progress) > 0.0001
+    val scoreConflict = remoteScoreChanged &&
+        kotlin.math.abs(incomingProvider.score - pendingChange.score) > 0.0001
+    // Compare normalized snapshots only; provider-native status codes are deliberately not compared.
+    val remoteStatusChanged = previousProvider.normalizedStatus.isNotBlank() &&
+        remoteStatus.isNotBlank() &&
+        remoteStatus != previousProvider.normalizedStatus
+    val statusConflict = remoteStatusChanged && remoteStatus != pendingChange.status
+    if (!progressConflict && !scoreConflict && !statusConflict) return null
+
+    return TrackerSyncConflict(
+        id = "$existingEntryId:${incomingProvider.trackerId}",
+        entryId = existingEntryId,
+        trackerId = incomingProvider.trackerId,
+        providerName = incomingProvider.providerName,
+        localProgress = pendingChange.progress,
+        remoteProgress = incomingProvider.progress,
+        localScore = pendingChange.score,
+        remoteScore = incomingProvider.score,
+        localStatus = pendingChange.status,
+        remoteStatus = remoteStatus,
+    )
+}
+
+internal fun remoteTrackerStateResolvesConflict(
+    incomingProvider: ProviderTrackingState,
+    previousProvider: ProviderTrackingState,
+    pendingChange: PendingTrackerChange,
+    remoteStatus: String,
+): Boolean {
+    val remoteMatchesPending =
+        kotlin.math.abs(incomingProvider.progress - pendingChange.progress) <= 0.0001 &&
+            kotlin.math.abs(incomingProvider.score - pendingChange.score) <= 0.0001 &&
+            (remoteStatus.isBlank() || remoteStatus == pendingChange.status)
+    val remoteReturnedToBaseline =
+        kotlin.math.abs(incomingProvider.progress - previousProvider.progress) <= 0.0001 &&
+            kotlin.math.abs(incomingProvider.score - previousProvider.score) <= 0.0001 &&
+            (previousProvider.normalizedStatus.isBlank() || remoteStatus == previousProvider.normalizedStatus)
+    return remoteMatchesPending || remoteReturnedToBaseline
+}
+
+internal fun requeuePermanentTrackerChange(
+    pendingChanges: List<PendingTrackerChange>,
+    changeId: String,
+    now: Long,
+): List<PendingTrackerChange> = pendingChanges.map { change ->
+    if (change.id == changeId && change.permanentFailure) {
+        change.copy(
+            attempts = 0,
+            lastError = null,
+            nextAttemptAt = 0L,
+            permanentFailure = false,
+            createdAt = now,
+        )
+    } else {
+        change
+    }
+}
+
 class LocalTrackingStore(context: Context) {
     private val atomicFile = AtomicFile(File(context.applicationContext.filesDir, "tracker_library_v1.json"))
     // ScreenModel and WorkManager create separate store objects; serialize all file access
@@ -260,62 +334,29 @@ class LocalTrackingStore(context: Context) {
                             it.entryId == existing.id && it.trackerId == incoming.trackerId
                         }
                     }
-                    val detectedConflict = if (
-                        incomingProvider != null &&
-                        previousProvider != null &&
-                        previousProvider.lastSyncedAt > 0L &&
-                        pendingChange != null
-                    ) {
-                        val remoteProgressChanged =
-                            kotlin.math.abs(incomingProvider.progress - previousProvider.progress) > 0.0001
-                        val remoteScoreChanged =
-                            kotlin.math.abs(incomingProvider.score - previousProvider.score) > 0.0001
-                        val progressConflict = remoteProgressChanged &&
-                            kotlin.math.abs(incomingProvider.progress - pendingChange.progress) > 0.0001
-                        val scoreConflict = remoteScoreChanged &&
-                            kotlin.math.abs(incomingProvider.score - pendingChange.score) > 0.0001
-                        // Compare normalized snapshots only; provider-native status codes
-                        // are deliberately not compared across services.
-                        val remoteStatusChanged = previousProvider.normalizedStatus.isNotBlank() &&
-                            remote.status.isNotBlank() &&
-                            remote.status != previousProvider.normalizedStatus
-                        val statusConflict = remoteStatusChanged && remote.status != pendingChange.status
-                        if (progressConflict || scoreConflict || statusConflict) {
-                            TrackerSyncConflict(
-                                id = "${existing.id}:${incomingProvider.trackerId}",
-                                entryId = existing.id,
-                                trackerId = incomingProvider.trackerId,
-                                providerName = incomingProvider.providerName,
-                                localProgress = pendingChange.progress,
-                                remoteProgress = incomingProvider.progress,
-                                localScore = pendingChange.score,
-                                remoteScore = incomingProvider.score,
-                                localStatus = pendingChange.status,
-                                remoteStatus = remote.status,
-                            )
-                        } else null
-                    } else null
+                    val detectedConflict = detectTrackerSyncConflict(
+                        existingEntryId = existing.id,
+                        remoteStatus = remote.status,
+                        incomingProvider = incomingProvider,
+                        previousProvider = previousProvider,
+                        pendingChange = pendingChange,
+                    )
                     if (detectedConflict != null) {
                         conflicts = (conflicts.filterNot { it.id == detectedConflict.id } + detectedConflict)
                             .takeLast(MAX_SYNC_CONFLICTS)
                     } else if (
                         incomingProvider != null &&
                         previousProvider != null &&
-                        pendingChange != null
+                        pendingChange != null &&
+                        remoteTrackerStateResolvesConflict(
+                            incomingProvider = incomingProvider,
+                            previousProvider = previousProvider,
+                            pendingChange = pendingChange,
+                            remoteStatus = remote.status,
+                        )
                     ) {
-                        val remoteMatchesPending =
-                            kotlin.math.abs(incomingProvider.progress - pendingChange.progress) <= 0.0001 &&
-                                kotlin.math.abs(incomingProvider.score - pendingChange.score) <= 0.0001 &&
-                                (remote.status.isBlank() || remote.status == pendingChange.status)
-                        val remoteReturnedToBaseline =
-                            kotlin.math.abs(incomingProvider.progress - previousProvider.progress) <= 0.0001 &&
-                                kotlin.math.abs(incomingProvider.score - previousProvider.score) <= 0.0001 &&
-                                (previousProvider.normalizedStatus.isBlank() ||
-                                    remote.status == previousProvider.normalizedStatus)
-                        if (remoteMatchesPending || remoteReturnedToBaseline) {
-                            conflicts = conflicts.filterNot {
-                                it.entryId == existing.id && it.trackerId == incomingProvider.trackerId
-                            }
+                        conflicts = conflicts.filterNot {
+                            it.entryId == existing.id && it.trackerId == incomingProvider.trackerId
                         }
                     }
                     val refreshedProvider = incomingProvider?.copy(
@@ -657,17 +698,7 @@ class LocalTrackingStore(context: Context) {
     suspend fun retryPermanentFailure(changeId: String): LocalTrackerSnapshot = mutate { current ->
         val now = System.currentTimeMillis()
         current.copy(
-            pendingChanges = current.pendingChanges.map { change ->
-                if (change.id == changeId && change.permanentFailure) {
-                    change.copy(
-                        attempts = 0,
-                        lastError = null,
-                        nextAttemptAt = 0L,
-                        permanentFailure = false,
-                        createdAt = now,
-                    )
-                } else change
-            },
+            pendingChanges = requeuePermanentTrackerChange(current.pendingChanges, changeId, now),
             updatedAt = now,
         )
     }

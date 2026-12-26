@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Fixed
+- Manga downloads: apply speed-limit preference changes to active page streams immediately, not only to pages started after the setting changes.
 - Widgets: propagate lifecycle cancellation from Anime/Manga Glance widget updates instead of logging it as a recoverable widget failure.
 - Torrent service: enter foreground before starting native work and stop the service/notification with a cleared API port when native startup or tracker initialization fails.
 - Appearance/navigation: apply the NAVIGATION blur category to the standard Home bottom bar as well as the floating pill, keep its content colors theme-derived, and show the navigation blur toggle only with the other Frosted Glass controls.

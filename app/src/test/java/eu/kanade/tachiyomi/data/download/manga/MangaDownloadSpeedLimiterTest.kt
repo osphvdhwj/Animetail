@@ -1,6 +1,8 @@
 package eu.kanade.tachiyomi.data.download.manga
 
 import okio.Buffer
+import okio.Source
+import okio.Timeout
 import okio.buffer
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -52,6 +54,47 @@ class MangaDownloadSpeedLimiterTest {
         assertTrue(workers.none { it.isAlive }, "Expected both page streams to finish")
         failure.get()?.let { throw AssertionError("Page stream failed", it) }
         assertTrue(elapsedMillis >= 3_000, "Expected a shared 128 KiB/s cap, took ${elapsedMillis}ms")
+    }
+
+    @Test
+    fun `changing the limit updates an active page source`() {
+        val limiter = MangaDownloadSpeedLimiter().apply { setLimit(0) }
+        val payload = ByteArray(128 * 1024)
+        val firstRead = CountDownLatch(1)
+        val failure = AtomicReference<Throwable?>()
+        val source = object : Source {
+            private var offset = 0
+
+            override fun read(sink: Buffer, byteCount: Long): Long {
+                if (offset == payload.size) return -1
+                val count = minOf(byteCount, (payload.size - offset).toLong()).toInt()
+                sink.write(payload, offset, count)
+                offset += count
+                firstRead.countDown()
+                return count.toLong()
+            }
+
+            override fun timeout(): Timeout = Timeout.NONE
+
+            override fun close() = Unit
+        }
+        val worker = thread {
+            try {
+                limiter.source(source).buffer().readByteArray()
+            } catch (error: Throwable) {
+                failure.set(error)
+            }
+        }
+
+        assertTrue(firstRead.await(1, TimeUnit.SECONDS))
+        val startedAt = System.nanoTime()
+        limiter.setLimit(32)
+        worker.join(6_000)
+        val elapsedMillis = (System.nanoTime() - startedAt) / 1_000_000
+
+        assertTrue(!worker.isAlive, "Expected the active page source to finish")
+        failure.get()?.let { throw AssertionError("Page source failed", it) }
+        assertTrue(elapsedMillis >= 2_500, "Expected the active source to adopt 32 KiB/s, took ${elapsedMillis}ms")
     }
 
     @Test

@@ -48,6 +48,8 @@ import kotlinx.coroutines.flow.flatMapMerge
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
@@ -144,6 +146,10 @@ class MangaDownloader(
     }
 
     init {
+        speedLimiter.setLimit(downloadPreferences.downloadSpeedLimit.get())
+        downloadPreferences.downloadSpeedLimit.changes()
+            .onEach(speedLimiter::setLimit)
+            .launchIn(scope)
         resumeWhenNetworkReturns()
     }
 
@@ -676,7 +682,6 @@ class MangaDownloader(
 
             val image = try {
                 source.getImage(page, dataSaver, file.length()).use {
-                    speedLimiter.setLimit(downloadPreferences.downloadSpeedLimit.get())
                     val throttledSource = speedLimiter.source(it.body.source()).buffer()
                     throttledSource.saveTo(
                         // If the server supports partial downloads (HTTP 206),

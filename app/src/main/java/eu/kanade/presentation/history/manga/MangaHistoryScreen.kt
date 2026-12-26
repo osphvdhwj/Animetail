@@ -585,7 +585,7 @@ internal fun HistoryScreenPreviews(
     }
 }
 
-private fun buildMangaHistoryJson(entries: List<MangaHistoryUiModel>): String {
+internal fun buildMangaHistoryJson(entries: List<MangaHistoryUiModel>): String {
     val items = JSONArray()
     entries.filterIsInstance<MangaHistoryUiModel.Item>().forEach { row ->
         val item = row.item
@@ -605,7 +605,7 @@ private fun buildMangaHistoryJson(entries: List<MangaHistoryUiModel>): String {
     return JSONObject().put("version", 1).put("mediaType", "manga").put("items", items).toString(2)
 }
 
-private fun buildMangaHistoryCsv(entries: List<MangaHistoryUiModel>): String = buildString {
+internal fun buildMangaHistoryCsv(entries: List<MangaHistoryUiModel>): String = buildString {
     appendLine("id,mangaId,title,chapterId,chapterNumber,chapterName,sourceId,timestamp,completed")
     entries.filterIsInstance<MangaHistoryUiModel.Item>().forEach { row ->
         val item = row.item

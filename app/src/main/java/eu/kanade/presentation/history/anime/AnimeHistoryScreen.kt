@@ -591,7 +591,7 @@ internal fun HistoryScreenPreviews(
     }
 }
 
-private fun buildAnimeHistoryJson(entries: List<AnimeHistoryUiModel>): String {
+internal fun buildAnimeHistoryJson(entries: List<AnimeHistoryUiModel>): String {
     val items = JSONArray()
     entries.filterIsInstance<AnimeHistoryUiModel.Item>().forEach { row ->
         val item = row.item
@@ -611,7 +611,7 @@ private fun buildAnimeHistoryJson(entries: List<AnimeHistoryUiModel>): String {
     return JSONObject().put("version", 1).put("mediaType", "anime").put("items", items).toString(2)
 }
 
-private fun buildAnimeHistoryCsv(entries: List<AnimeHistoryUiModel>): String = buildString {
+internal fun buildAnimeHistoryCsv(entries: List<AnimeHistoryUiModel>): String = buildString {
     appendLine("id,animeId,title,episodeId,episodeNumber,episodeName,sourceId,timestamp,completed")
     entries.filterIsInstance<AnimeHistoryUiModel.Item>().forEach { row ->
         val item = row.item

@@ -13,6 +13,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 - Keep Anime/Manga entry and Downloads notification/shortcut payload destinations when their top-level tab is hidden; give the History launcher shortcut a unique ID and route Anime-only search intents to the Anime deep-link activity.
 ### Fixed
+- External extension repository URL migration is idempotent and leaves already-normalized raw GitHub URLs unchanged.
 - Extension repository migration retains URLs whose database upsert fails and rethrows cancellation so interrupted migrations can safely resume.
 - Library sorting: migrate Anime/Manga sort types and direction together in one durable preference write, using the current serializer format and preserving values on repeat execution.
 - Search intents: route generic Android/Google search and shared text through one Anime-capable resolver, preserve explicit Manga type, and handle repeated deep-link intents; keep the Manga extension-search action distinct.

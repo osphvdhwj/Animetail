@@ -16,6 +16,11 @@ internal object LocalVideoRecentHistoryPolicy {
         fun encode(): String = "$timestampSeconds|$encodedUri|$encodedTitle"
     }
 
+    fun isLocalUri(uri: String): Boolean {
+        val scheme = uri.substringBefore(':', "").lowercase()
+        return scheme == "content" || scheme == "file"
+    }
+
     fun parse(encoded: String, limit: Int = DEFAULT_LIMIT): List<Entry> {
         if (limit <= 0) return emptyList()
         val seen = HashSet<String>()

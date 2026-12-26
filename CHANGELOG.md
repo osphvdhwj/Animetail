@@ -241,7 +241,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - UI: rounded adaptive sheet tops with gesture-bar clearance; unified Library Filter, Sort, Display and Group tabs with a 40–80% height range and scrolling; standardized overflow menu surfaces and compact neutral items.
 - Entry Details: fixed episode/chapter filtering by passing downloadedOnly from UI state instead of reading global preference inside domain filter (fixes 0 episodes when Downloaded only is active).
 - Entry Details: fixed cover-theme surface/text contrast and title/author wrapping for Anime and Manga; chapter titles now constrain to available row width.
-- History: record Anime playback and local video recents only after MPV confirms playback has started; opening a file or a failed launch no longer counts as played.
+- History: persist Anime progress/history only after the current playback emits MPV_EVENT_PLAYBACK_RESTART, and record local content/file URIs once per started playback; opening a file or a failed launch no longer counts as played.
 
 ### Changed
 - UI: migrated shared AdaptiveSheet, AppAlertDialog, Dialog/BasicAlertDialog wrappers and shared DropdownMenu to in-window overlays; activity roots now place the overlay host after a full-root Haze source. Dialog and menu public call signatures remain compatible for migrated call sites.

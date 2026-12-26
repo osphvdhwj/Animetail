@@ -8,3 +8,7 @@ package eu.kanade.tachiyomi.ui.player.utils
  */
 internal fun isCurrentPlaybackEvent(eventPlaybackId: Int, currentPlaybackId: Int): Boolean =
     eventPlaybackId == currentPlaybackId
+
+internal fun hasPlaybackStartedForPlayback(startedPlaybackId: Int?, currentPlaybackId: Int): Boolean =
+    startedPlaybackId == currentPlaybackId
+

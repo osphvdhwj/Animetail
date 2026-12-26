@@ -15,4 +15,11 @@ class PlaybackEventGuardTest {
     fun stalePlaybackEventIsRejected() {
         assertFalse(isCurrentPlaybackEvent(eventPlaybackId = 7, currentPlaybackId = 8))
     }
+
+    @Test
+    fun historyIsSavedOnlyForPlaybackThatRestarted() {
+        assertTrue(hasPlaybackStartedForPlayback(startedPlaybackId = 8, currentPlaybackId = 8))
+        assertFalse(hasPlaybackStartedForPlayback(startedPlaybackId = null, currentPlaybackId = 8))
+        assertFalse(hasPlaybackStartedForPlayback(startedPlaybackId = 7, currentPlaybackId = 8))
+    }
 }

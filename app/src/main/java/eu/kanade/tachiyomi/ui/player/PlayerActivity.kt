@@ -92,6 +92,7 @@ import eu.kanade.tachiyomi.ui.player.settings.SubtitlePreferences
 import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils
 import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils.Companion.getStringRes
 import eu.kanade.tachiyomi.ui.player.utils.DownloadSegmentStamps
+import eu.kanade.tachiyomi.ui.more.LocalVideoRecentHistoryPolicy
 import eu.kanade.tachiyomi.ui.player.utils.isCurrentPlaybackEvent
 import eu.kanade.tachiyomi.ui.player.utils.LanguageTags
 import eu.kanade.tachiyomi.ui.player.utils.VerticalVideoMemory
@@ -975,6 +976,32 @@ class PlayerActivity : BaseActivity() {
         logcat(LogPriority.ERROR) { "Failed to load track: $url" }
     }
 
+    private var lastRecordedLocalRecentPlaybackId: Int? = null
+
+    private fun recordLocalVideoRecent(playbackId: Int) {
+        if (
+            !viewModel.isNetworkStreamSession ||
+            lastRecordedLocalRecentPlaybackId == playbackId ||
+            !isCurrentPlaybackEvent(playbackId, viewModel.playbackId)
+        ) {
+            return
+        }
+        val video = viewModel.currentVideo.value ?: return
+        if (!LocalVideoRecentHistoryPolicy.isLocalUri(video.videoUrl)) return
+        val uri = Uri.parse(video.videoUrl)
+        val title = video.videoTitle.takeIf(String::isNotBlank) ?: uri.lastPathSegment ?: "Local media"
+        val preference = playerPreferences.localVideoRecentHistory()
+        preference.set(
+            LocalVideoRecentHistoryPolicy.record(
+                existing = preference.get(),
+                encodedUri = Uri.encode(uri.toString()),
+                encodedTitle = Uri.encode(title),
+                timestampSeconds = System.currentTimeMillis() / 1_000L,
+            ),
+        )
+        lastRecordedLocalRecentPlaybackId = playbackId
+    }
+
     internal fun event(eventId: Int, data: MPVNode, playbackId: Int) {
         if (player.isExiting || !isCurrentPlaybackEvent(playbackId, viewModel.playbackId)) return
         when (eventId) {
@@ -997,6 +1024,7 @@ class PlayerActivity : BaseActivity() {
                     mpv.getPropertyDouble("time-pos")?.toFloat() ?: 0f,
                     mpv.getPropertyDouble("duration")?.toFloat() ?: 0f,
                 )
+                recordLocalVideoRecent(playbackId)
             }
 
             MPV.mpvEvent.MPV_EVENT_END_FILE -> {

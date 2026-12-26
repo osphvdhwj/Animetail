@@ -2220,6 +2220,7 @@ class PlayerViewModel(
     @Volatile
     var playbackId = 0
         private set
+    @Volatile private var lastStartedPlaybackId: Int? = null
     private var failedPlaybackId = -1
 
     /**
@@ -2233,6 +2234,7 @@ class PlayerViewModel(
         // Before mpv gets the file, so its first playback restart is never missed
         stallDetector.start()
         earlyEndDetector.start()
+        lastStartedPlaybackId = null
         ++playbackId
     }
 
@@ -2249,6 +2251,7 @@ class PlayerViewModel(
     fun invalidatePlayback() = synchronized(stallDetector) {
         stallWatchdogJob?.cancel()
         stallDetector.stop()
+        lastStartedPlaybackId = null
         ++playbackId
     }
 
@@ -2310,6 +2313,7 @@ class PlayerViewModel(
     /** mpv is ready to play the video handed to it as [playbackId] from [position], after loading it or a seek. */
     fun onPlaybackRestart(playbackId: Int, position: Float, duration: Float) {
         if (playbackId != this.playbackId) return
+        lastStartedPlaybackId = playbackId
         stallDetector.onPlaybackRestart(position)
         earlyEndDetector.onPlaybackRestart(position, duration)
     }
@@ -2863,6 +2867,7 @@ class PlayerViewModel(
      * Called when episode is changed in player or when activity is paused.
      */
     private fun saveWatchingProgress(episode: Episode) {
+        if (!hasPlaybackStartedForPlayback(lastStartedPlaybackId, playbackId)) return
         viewModelScope.launchNonCancellable {
             saveEpisodeProgress(episode)
             saveEpisodeHistory(episode)
@@ -2871,6 +2876,7 @@ class PlayerViewModel(
 
     /** Saves the final position after ViewModel teardown, when viewModelScope is no longer active. */
     private fun saveWatchingProgressAfterClear(episode: Episode) {
+        if (!hasPlaybackStartedForPlayback(lastStartedPlaybackId, playbackId)) return
         ProcessLifecycleOwner.get().lifecycleScope.launchIO {
             saveEpisodeProgress(episode)
             saveEpisodeHistory(episode)

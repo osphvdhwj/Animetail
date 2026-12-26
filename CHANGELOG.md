@@ -1,4 +1,7 @@
 ## Unreleased
+### Fixed
+- Security: remove the Trakt OAuth client secret from tracked Kotlin source, load it from local Gradle configuration, and document the APK/history exposure limitations.
+
 - Player: persist the final episode position and history from the process lifecycle scope during `onCleared`, because the ViewModel scope is already canceled at that point.
 - Player: handle unavailable local torrent content URIs without a null-pointer crash and close the opened stream after upload.
 - Player: resolve incognito mode for each loaded anime instead of caching the first source's privacy state for the ViewModel lifetime; remove blocking repository calls from player initialization and propagate cancellation correctly.

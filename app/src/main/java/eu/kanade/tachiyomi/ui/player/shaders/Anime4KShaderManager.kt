@@ -23,6 +23,10 @@ internal class Anime4KShaderManager(private val context: Context) {
         }
 
         return runCatching {
+            val bundledAssets = context.assets.list(Anime4KShaderCatalog.ASSET_DIRECTORY).orEmpty().toSet()
+            check(Anime4KShaderCatalog.isComplete(bundledAssets)) {
+                "Anime4K shader catalog references missing or duplicate assets"
+            }
             if (!installDirectory.exists() && !installDirectory.mkdirs()) {
                 error("Unable to create Anime4K shader directory")
             }

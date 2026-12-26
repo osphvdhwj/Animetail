@@ -6,11 +6,14 @@ import com.apollographql.apollo.network.okHttpClient
 import eu.kanade.tachiyomi.data.database.models.anime.AnimeTrack
 import eu.kanade.tachiyomi.data.database.models.manga.MangaTrack
 import eu.kanade.tachiyomi.data.track.kitsu.dto.KitsuOAuth
+import eu.kanade.tachiyomi.data.track.kitsu.dto.KitsuListSearchResult
 import eu.kanade.tachiyomi.data.track.kitsu.dto.KitsuUser
 import eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch
+import eu.kanade.tachiyomi.ui.discover.DailyALUserListEntry
 import eu.kanade.tachiyomi.data.track.model.MangaTrackSearch
 import eu.kanade.tachiyomi.data.track.model.TrackAnimeMetadata
 import eu.kanade.tachiyomi.data.track.model.TrackMangaMetadata
+import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.network.POST
 import eu.kanade.tachiyomi.network.awaitSuccess
@@ -352,6 +355,52 @@ class KitsuApi(
             ?: throw Exception("Failed to get Kitsu user data")
     }
 
+    suspend fun getUserId(): String = getCurrentUser().id
+
+    suspend fun getUserLibraryEntries(userId: String, isManga: Boolean): Result<List<DailyALUserListEntry>> = runCatching {
+        withIOContext {
+            val kind = if (isManga) "manga" else "anime"
+            val entries = mutableListOf<DailyALUserListEntry>()
+            var offset = 0
+            while (true) {
+                val url = "$REST_API_URL/users/$userId/library-entries?filter[kind]=$kind&include=$kind&page[limit]=20&page[offset]=$offset"
+                val response = authClient.newCall(GET(url)).awaitSuccess().parseAs<KitsuListSearchResult>()
+                val included = response.included.associateBy { it.id.toString() }
+                val page = response.data.mapNotNull { entry ->
+                    val relationship = if (isManga) entry.relationships?.manga?.data else entry.relationships?.anime?.data
+                    val media = relationship?.id?.let(included::get) ?: return@mapNotNull null
+                    val attributes = entry.attributes
+                    val mediaAttributes = media.attributes
+                    val mediaId = media.id
+                    DailyALUserListEntry(
+                        entryId = entry.id,
+                        mediaId = mediaId,
+                        title = mediaAttributes.canonicalTitle,
+                        coverUrl = mediaAttributes.posterImage?.original,
+                        scoreRaw = attributes.ratingTwenty ?: 0,
+                        progress = attributes.progress,
+                        status = attributes.status.uppercase(),
+                        format = if (isManga) mediaAttributes.mangaType else mediaAttributes.showType,
+                        mediaStatus = mediaAttributes.status,
+                        averageScore = mediaAttributes.averageRating?.toDoubleOrNull()?.toInt() ?: -1,
+                        totalEpisodes = (if (isManga) mediaAttributes.chapterCount else mediaAttributes.episodeCount)?.toInt() ?: 0,
+                        isManga = isManga,
+                        trackingUrl = if (isManga) mangaUrl(mediaId) else animeUrl(mediaId),
+                        startedAt = KitsuDateHelper.parse(attributes.startedAt),
+                        finishedAt = KitsuDateHelper.parse(attributes.finishedAt),
+                        isPrivate = attributes.private,
+                        mediaType = if (isManga) "MANGA" else "ANIME",
+                        providerStatusCode = attributes.status,
+                    )
+                }
+                entries += page
+                if (response.data.size < 20) break
+                offset += response.data.size
+            }
+            entries
+        }
+    }
+
     suspend fun getMangaDetails(search: String): MangaTrackSearch? {
         val isSearchById = search.matches(Regex("\\d+"))
 
@@ -517,6 +566,7 @@ class KitsuApi(
         private const val CLIENT_SECRET = "54d7307928f63414defd96399fc31ba847961ceaecef3a5fd93144e960c0e151"
 
         private const val GRAPHQL_API_URL = "https://kitsu.app/api/graphql"
+        private const val REST_API_URL = "https://kitsu.io/api/edge"
         private const val LOGIN_URL = "https://kitsu.app/api/oauth/token"
 
         fun refreshTokenRequest(token: String) = POST(

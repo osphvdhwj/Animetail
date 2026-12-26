@@ -375,12 +375,13 @@ class AnimeDownloadManager(
         val filteredEpisodes = getEpisodesToDelete(episodes, anime)
         if (filteredEpisodes.isEmpty()) return
         removeFromDownloadQueue(filteredEpisodes)
-        val animeDirectoryIsEmpty = downloader.withEpisodeLocks(filteredEpisodes.map { it.id }) {
+        val (deletionSucceeded, animeDirectoryIsEmpty) = downloader.withEpisodeLocks(filteredEpisodes.map { it.id }) {
             val (animeDir, episodeDirs) = provider.findEpisodeDirs(filteredEpisodes, anime, source)
-            episodeDirs.forEach { it.delete() }
-            cache.removeEpisodes(filteredEpisodes, anime)
-            animeDir?.listFiles()?.isEmpty() == true
+            val deleted = episodeDirs.all { it.delete() }
+            if (deleted) cache.removeEpisodes(filteredEpisodes, anime)
+            deleted to (deleted && animeDir?.listFiles()?.isEmpty() == true)
         }
+        if (!deletionSucceeded) return false
         if (animeDirectoryIsEmpty) deleteAnimeNow(anime, source, removeQueued = false)
         return true
     }

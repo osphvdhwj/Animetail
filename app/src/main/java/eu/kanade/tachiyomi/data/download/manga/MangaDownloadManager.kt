@@ -345,25 +345,29 @@ class MangaDownloadManager(
 
         if (oldFolder.name == newName) return
 
+        val chapterIds = queueState.value.filter { it.manga.id == manga.id }.map { it.chapter.id }
         downloader.removeFromQueue(manga)
 
-        val capitalizationChanged = oldFolder.name.equals(newName, ignoreCase = true)
-        if (capitalizationChanged) {
-            val tempName = newName + MangaDownloader.TMP_DIR_SUFFIX
-            if (!oldFolder.renameTo(tempName)) {
-                logcat(LogPriority.ERROR) { "Failed to rename manga download folder: ${oldFolder.name}" }
-                return
+        downloader.withChapterLocks(chapterIds) {
+            val capitalizationChanged = oldFolder.name.equals(newName, ignoreCase = true)
+            if (capitalizationChanged) {
+                val tempName = newName + MangaDownloader.TMP_DIR_SUFFIX
+                if (!oldFolder.renameTo(tempName)) {
+                    logcat(LogPriority.ERROR) { "Failed to rename manga download folder: ${oldFolder.name}" }
+                    return@withChapterLocks
+                }
             }
-        }
 
-        if (oldFolder.renameTo(newName)) {
-            cache.renameManga(manga, oldFolder, newTitle)
-        } else {
-            logcat(LogPriority.ERROR) { "Failed to rename manga download folder: ${oldFolder.name}" }
+            if (oldFolder.renameTo(newName)) {
+                cache.renameManga(manga, oldFolder, newTitle)
+            } else {
+                logcat(LogPriority.ERROR) { "Failed to rename manga download folder: ${oldFolder.name}" }
+            }
         }
     }
 
-    suspend fun renameChapter(source: MangaSource, manga: Manga, oldChapter: Chapter, newChapter: Chapter) {
+    suspend fun renameChapter(source: MangaSource, manga: Manga, oldChapter: Chapter, newChapter: Chapter) =
+        downloader.withChapterLocks(listOf(oldChapter.id)) {
         val oldNames = provider.getValidChapterDirNames(oldChapter.name, oldChapter.scanlator, oldChapter.url)
         val mangaDir = try {
             provider.getMangaDir(manga.title, source)

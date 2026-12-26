@@ -4,20 +4,16 @@ Active item: - [ ] 158. Audit older Unreleased changelog claims for source/test 
 
 Files in flight:
 - CHANGELOG.md
-- Player storyboard metadata/tiles, seek preview cache, cancellation paths, and tests
-- Remaining current-project Unreleased claims and imported-history boundaries
+- Remaining current-project Unreleased claim groups and imported upstream entries
 - .agent/backlog.md
 
 Last passing checks:
 - Unreleased structural inventory: 68 bullets including nested bullets; 19 upstream-attributed; 0 exact duplicate bullet strings.
-- Tracker source proxy: 19/19; .agent/tracker-changelog-static-proxy.md.
-- History source/UI proxy: 29/29; .agent/history-changelog-static-proxy.md. Fixed Anime/Manga paged source-ID search.
-- Downloads/Browse source proxy: 15/15; .agent/download-browse-changelog-static-proxy.md. Scoped retry execution to Anime-only.
-- Player HUD/Network Stream source proxy: 15/15; .agent/network-stream-static-proxy.md. Fixed duplicate nested NetworkStreamScreen Scaffold/form; preserved local-file picker and saved SMB/FTP/WebDAV connection browser.
-- Local Media/Anime4K source evidence: .agent/local-media-shader-static-proxy.md. Verified selection Play/Info/Share/Blacklist and player request-envelope flow; identified Local Video resume preference with no writer in inspected player callsites; Anime4K manager/catalog/assets have no player settings or runtime callsites. CHANGELOG now explicitly scopes Anime4K as internal foundation.
-- Backlog items 180 (Local Video resume wiring) and 181 (Anime4K playback integration boundary) added. Existing item 169 covers shader catalog/asset tests.
+- Tracker source proxy 19/19; History source/UI 29/29; Downloads/Browse 15/15; Player HUD/Network Stream 15/15; Local Media/Anime4K 9 Local Media assertions; storyboard 12/12. Evidence: corresponding .agent/*-static-proxy.md artifacts.
+- Fixed Anime/Manga paged History source-ID matching, scoped Download retry claim to Anime, consolidated duplicate Network Stream Scaffold/form, clarified Anime4K as internal-only foundation, and fixed stale storyboard metadata/late results/cache concurrency.
+- Local Video resume setting is exposed but no inspected player path writes positions; item 180 tracks it. Anime4K playback integration remains open in item 181. Items 182/183 completed with static proxy; items 184/185 track regression tests.
 - Prior audit artifact covers HEAD 52f57e447e030e2df58a8919cf01d8ea054c7008 and is stale after code commits; re-audit current HEAD before any DONE stop.
 - No Gradle/JUnit/Compose/device checks or APK builds were run.
 
 Exact next command:
-- Trace the Provider storyboard seek-preview Unreleased claim through source metadata parsing, tile prefetch/cancellation, seek-to-tile selection/cropping, bitmap cache behavior, and tests; verify each claimed behavior and record any source contradiction or untested path.
+- Re-read all 68 Unreleased bullets and map each current-project claim to prior completed audit/backlog evidence or a new source path; verify the 19 upstream-attributed entries are clearly historical and do not present imported upstream behavior as current Animetail implementation.

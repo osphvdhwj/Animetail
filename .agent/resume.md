@@ -1,0 +1,6 @@
+# Resume checkpoint
+
+Active item: 93 — Audit appearance settings resource completeness and locale fallback.
+Files in flight: i18n-tail/src/commonMain/moko-resources/base/strings.xml; translated strings.xml files; app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsAppearanceScreen.kt; app/src/main/java/eu/kanade/domain/ui/model/NavBarStyle.kt; app/src/main/java/eu/kanade/domain/ui/model/NavPillDensity.kt. No source edits in flight.
+Last passing check: item 92 static proxy passed 15/15 assertions. Verified stable legacy navigation key/default and enum-name serialization; invalid enum/SharedPreferences reads fall back safely; settings/runtime bindings cover visibility, style, density, labels, and start-screen preferences; hidden configured/active tabs resolve to visible routes. Existing tests cover visible, hidden, and empty start-tab cases. Missing dedicated migration/default tests are tracked by item 100. Gradle tests were unavailable through the GitHub connector; no runtime pass is claimed.
+Exact next command: GET https://api.github.com/repos/osphvdhwj/Animetail/git/trees/master?recursive=1 — enumerate base and translated strings.xml files; inspect navbar resource IDs, translations, duplicate IDs, and fallback coverage before editing.

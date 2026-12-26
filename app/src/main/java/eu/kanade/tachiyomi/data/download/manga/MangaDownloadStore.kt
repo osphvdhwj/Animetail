@@ -2,7 +2,6 @@ package eu.kanade.tachiyomi.data.download.manga
 
 import android.content.Context
 import androidx.core.content.edit
-import kotlinx.coroutines.runBlocking
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -72,11 +71,13 @@ class MangaDownloadStore(
         if (objs.isNotEmpty()) {
             val cachedManga = mutableMapOf<Long, Manga?>()
             for (obj in objs) {
-                val manga = cachedManga.getOrPut(obj.mangaId) {
-                    runBlocking { getManga.await(obj.mangaId) }
+                val manga = if (cachedManga.containsKey(obj.mangaId)) {
+                    cachedManga[obj.mangaId]
+                } else {
+                    getManga.await(obj.mangaId).also { cachedManga[obj.mangaId] = it }
                 } ?: continue
                 val source = sourceManager.get(manga.source) as? HttpSource ?: continue
-                val chapter = runBlocking { getChapter.await(obj.chapterId) } ?: continue
+                val chapter = getChapter.await(obj.chapterId) ?: continue
                 
                 val download = MangaDownload(source, manga, chapter)
                 

@@ -70,6 +70,11 @@ internal fun normalizeNetworkHost(rawHost: String): String {
     return asciiHost
 }
 
+internal fun formatNetworkUriHost(rawHost: String): String {
+    val host = normalizeNetworkHost(rawHost)
+    return if (host.contains(':')) "[$host]" else host
+}
+
 /** Encodes one URI component without converting spaces to '+' or escaping path separators. */
 internal fun encodeNetworkUriComponent(value: String): String {
     val hex = "0123456789ABCDEF"
@@ -105,8 +110,7 @@ internal fun buildNetworkPlaybackUriString(
         NetworkProtocol.FTP -> "ftp"
         NetworkProtocol.WEBDAV -> if (connection.port == 443) "https" else "http"
     }
-    val host = normalizeNetworkHost(connection.host)
-    val uriHost = if (host.contains(':')) "[$host]" else host
+    val uriHost = formatNetworkUriHost(connection.host)
     val userInfo = if (connection.useAnonymous || connection.username.isBlank()) {
         ""
     } else {

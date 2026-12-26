@@ -310,6 +310,7 @@ private fun AnimeHistoryScreenContent(
             .map { it.item }
             .asSequence()
             .filter { !it.seen }
+            .sortedByDescending { it.seenAt?.time ?: Long.MIN_VALUE }
             .distinctBy { it.animeId }
             .take(5)
             .map { item ->
@@ -439,7 +440,7 @@ private fun AnimeHistoryScreenContent(
         ) {
         if (!selectionMode && continueWatchingItems.isNotEmpty()) {
             item(key = "history_continue_watching", contentType = "continue_watching") {
-                HistoryContinueWatchingRow(items = continueWatchingItems)
+                HistoryContinueWatchingRow(items = continueWatchingItems, heading = "Continue watching")
             }
         }
         if (weeklyUsageStats.entryCount > 0 || monthlyUsageStats.entryCount > 0) {

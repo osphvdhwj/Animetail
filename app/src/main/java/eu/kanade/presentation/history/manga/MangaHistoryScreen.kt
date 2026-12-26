@@ -309,6 +309,7 @@ private fun MangaHistoryScreenContent(
             .map { it.item }
             .asSequence()
             .filter { !it.isRead }
+            .sortedByDescending { it.readAt?.time ?: Long.MIN_VALUE }
             .distinctBy { it.mangaId }
             .take(5)
             .map { item ->
@@ -434,7 +435,7 @@ private fun MangaHistoryScreenContent(
         ) {
         if (!selectionMode && continueWatchingItems.isNotEmpty()) {
             item(key = "history_continue_watching", contentType = "continue_watching") {
-                HistoryContinueWatchingRow(items = continueWatchingItems)
+                HistoryContinueWatchingRow(items = continueWatchingItems, heading = "Continue reading")
             }
         }
         if (weeklyUsageStats.entryCount > 0 || monthlyUsageStats.entryCount > 0) {

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -39,6 +38,7 @@ internal data class HistoryContinueWatchingItem(
 @Composable
 internal fun HistoryContinueWatchingRow(
     items: List<HistoryContinueWatchingItem>,
+    heading: String,
     modifier: Modifier = Modifier,
 ) {
     if (items.isEmpty()) return
@@ -50,7 +50,7 @@ internal fun HistoryContinueWatchingRow(
         verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
     ) {
         Text(
-            text = "Continue watching",
+            text = heading,
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(horizontal = DS.Spacing.lg),

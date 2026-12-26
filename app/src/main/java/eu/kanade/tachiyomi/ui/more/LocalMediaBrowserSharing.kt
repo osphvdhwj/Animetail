@@ -14,7 +14,8 @@ internal object LocalMediaBrowserSharing {
     }
 
     fun resolveMimeType(types: List<String?>): String {
-        val concreteTypes = types.filterNotNull().filter(String::isNotBlank).distinct()
+        if (types.isEmpty() || types.any { it.isNullOrBlank() }) return "*/*"
+        val concreteTypes = types.filterNotNull().map(String::trim).distinct()
         return concreteTypes.singleOrNull() ?: "*/*"
     }
 

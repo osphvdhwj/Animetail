@@ -1,6 +1,16 @@
 # Resume checkpoint
 
-Active item: 105 — Audit the in-window overlay Haze sampling pipeline with a static proxy.
-Files in flight: presentation-core/src/main/java/tachiyomi/presentation/core/components/InWindowOverlay.kt; app/src/main/java/eu/kanade/presentation/theme/TachiyomiTheme.kt; app/src/main/java/eu/kanade/presentation/design/Design.kt; presentation-core/src/main/java/tachiyomi/presentation/core/design/Design.kt; AppearanceSurfaceCategory consumers; Haze dependency declarations. No source edits in flight.
-Last passing check: item 102 audit recorded 0 findings within its scoped resource files; both base Moko XML files have unique string IDs (911/911 in i18n-tail and 1066/1066 in i18n), with 14/14 resource/callsite assertions passing. XML generation and Gradle tests were not run.
-Exact next command: GET https://api.github.com/repos/osphvdhwj/Animetail/git/trees/master?recursive=1 — locate Haze dependencies, HazeState creation/provision, all Haze source/effect wrappers, appearance category consumers, and overlay host draw-order callsites.
+Active item: - [ ] 108. Continue the appearanceSurface/glassSurface/glassIsland/glassBento/glassPill inventory across remaining screen-level presentation sources. Files: remaining Kotlin files under `app/src/main/java/eu/kanade/presentation/**` plus presentation-core surface consumers. Verify: read each relevant screen/component source, enumerate every direct surface helper call, assign NAVIGATION/TOP_BAR/CARD/CONTROL intentionally, and add a focused fix plus CHANGELOG entry for any misclassified interactive control. Do not rely on the incomplete GitHub code-search index.
+
+Files in flight:
+- app/src/main/java/eu/kanade/presentation/**
+- presentation-core/src/main/java/tachiyomi/presentation/core/design/Design.kt
+- .agent/backlog.md
+
+Last passing checks:
+- Item 105 Haze overlay static proxy: 14/14 assertions passed.
+- Item 102 resource dedup static proxy: 14 formerly duplicated IDs reduced to one definition each; both base XML files have balanced string/resource tags.
+- No Gradle, Android instrumentation, or APK build was run.
+
+Exact next command:
+- Fetch and inspect the remaining Kotlin files under app/src/main/java/eu/kanade/presentation/** that contain appearanceSurface/glassSurface/glassIsland/glassBento/glassPill calls; enumerate direct callsites, classify category, and add a static inventory proxy without relying on GitHub code search.

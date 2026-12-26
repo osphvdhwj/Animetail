@@ -1091,7 +1091,11 @@ class PlayerViewModel(
     }
 
     fun togglePlaybackSpeedLock() {
-        isPlaybackSpeedLocked.update { !it }
+        val locked = !isPlaybackSpeedLocked.value
+        isPlaybackSpeedLocked.value = locked
+        if (!locked && playerUpdate.value is PlayerUpdates.Speed) {
+            playerUpdate.update { PlayerUpdates.None }
+        }
     }
 
     fun setAutoPlay(value: Boolean) {

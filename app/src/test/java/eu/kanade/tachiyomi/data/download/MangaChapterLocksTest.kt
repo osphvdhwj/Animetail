@@ -5,6 +5,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
+import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -88,7 +89,9 @@ class MangaChapterLocksTest {
         val waiter = async {
             locks.withLock(7L) {}
         }
-        yield()
+        withTimeout(1_000) {
+            while (locks.retainedLockCount < 2) yield()
+        }
         waiter.cancel()
         waiter.join()
 
@@ -96,5 +99,4 @@ class MangaChapterLocksTest {
         holder.await()
         assertEquals(0, locks.retainedLockCount)
     }
-
 }

@@ -34,4 +34,25 @@ class AiringNotificationJobTest {
         isLegacyAiringNotification(tag = null, id = -5001, channelId = "airing_channel") shouldBe false
     }
 
+    @Test
+    fun `permission denial leaves the airing key eligible for a later granted run`() {
+        val deniedPost = canPostAiringNotification(hasPermission = false, notificationsEnabled = true)
+        deniedPost shouldBe false
+        shouldRememberAiringNotification(alreadyNotified = false, notificationPosted = deniedPost) shouldBe false
+
+        val grantedPost = canPostAiringNotification(hasPermission = true, notificationsEnabled = true)
+        grantedPost shouldBe true
+        shouldRememberAiringNotification(alreadyNotified = false, notificationPosted = grantedPost) shouldBe true
+        shouldRememberAiringNotification(alreadyNotified = true, notificationPosted = false) shouldBe true
+    }
+
+    @Test
+    fun `disabled app notifications also leave an airing key eligible`() {
+        canPostAiringNotification(hasPermission = true, notificationsEnabled = false) shouldBe false
+        shouldRememberAiringNotification(
+            alreadyNotified = false,
+            notificationPosted = canPostAiringNotification(hasPermission = true, notificationsEnabled = false),
+        ) shouldBe false
+    }
+
 }

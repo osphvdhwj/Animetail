@@ -92,13 +92,11 @@ class AiringNotificationJob(private val context: Context, workerParams: WorkerPa
 
     private fun notifyAiring(anime: Anime, episodeNumber: Int): Boolean {
         val notificationManager = androidx.core.app.NotificationManagerCompat.from(context)
-        if (
-            androidx.core.content.ContextCompat.checkSelfPermission(
-                context,
-                android.Manifest.permission.POST_NOTIFICATIONS,
-            ) != android.content.pm.PackageManager.PERMISSION_GRANTED ||
-            !notificationManager.areNotificationsEnabled()
-        ) {
+        val hasPermission = androidx.core.content.ContextCompat.checkSelfPermission(
+            context,
+            android.Manifest.permission.POST_NOTIFICATIONS,
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!canPostAiringNotification(hasPermission, notificationManager.areNotificationsEnabled())) {
             return false
         }
 
@@ -129,8 +127,13 @@ class AiringNotificationJob(private val context: Context, workerParams: WorkerPa
             .setAutoCancel(true)
             .build()
 
-        notificationManager.notify(airingNotificationTag(anime.id), NOTIFICATION_ID_BASE, notification)
-        return true
+        return try {
+            notificationManager.notify(airingNotificationTag(anime.id), NOTIFICATION_ID_BASE, notification)
+            true
+        } catch (_: SecurityException) {
+            // Permission can be revoked after the preflight check; leave the key eligible for retry.
+            false
+        }
     }
 
     private fun getNotifiedKeys(): Set<String> {
@@ -170,6 +173,10 @@ class AiringNotificationJob(private val context: Context, workerParams: WorkerPa
         }
     }
 }
+
+
+internal fun canPostAiringNotification(hasPermission: Boolean, notificationsEnabled: Boolean): Boolean =
+    hasPermission && notificationsEnabled
 
 
 internal fun shouldRememberAiringNotification(alreadyNotified: Boolean, notificationPosted: Boolean): Boolean =

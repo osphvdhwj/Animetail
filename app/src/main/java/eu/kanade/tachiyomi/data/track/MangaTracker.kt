@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.data.track
 
 import dev.icerock.moko.resources.StringResource
+import kotlinx.coroutines.CancellationException
 import eu.kanade.domain.track.manga.model.toDomainTrack
 import eu.kanade.tachiyomi.data.database.models.manga.MangaTrack
 import eu.kanade.tachiyomi.data.track.model.MangaTrackSearch
@@ -49,7 +50,9 @@ interface MangaTracker : Tracker {
         item.manga_id = mangaId
         try {
             dependencies.addMangaTracks.value.bind(this, item, mangaId)
-        } catch (e: Throwable) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
             withUIContext { dependencies.context.toast(e.message) }
         }
     }
@@ -110,6 +113,8 @@ interface MangaTracker : Tracker {
             track.toDomainTrack(idRequired = false)?.let {
                 dependencies.upsertMangaTrack.value.await(it)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Failed to update remote track data id=${track.id}" }
             withUIContext { dependencies.context.toast(e.message) }

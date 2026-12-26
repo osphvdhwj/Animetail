@@ -1,5 +1,6 @@
 package eu.kanade.domain.track.manga.store
 
+import eu.kanade.domain.track.store.parseDelayedTrackingQueueEntries
 import android.content.Context
 import androidx.core.content.edit
 import dev.zacsweers.metro.AppScope
@@ -34,10 +35,10 @@ class DelayedMangaTrackingStore(context: Context) {
     }
 
     fun getMangaItems(): List<DelayedTrackingItem> {
-        return preferences.all.mapNotNull {
+        return parseDelayedTrackingQueueEntries(preferences.all).map {
             DelayedTrackingItem(
-                trackId = it.key.toLong(),
-                lastChapterRead = it.value.toString().toFloat(),
+                trackId = it.trackId,
+                lastChapterRead = it.position,
             )
         }
     }

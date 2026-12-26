@@ -1,0 +1,4 @@
+Active backlog item: 30 — Audit database backup serialization and restore transaction boundaries for schema-version compatibility, malformed records, and partial restore recovery.
+Files in flight: backup serializers, backup stream reader/writer, restore interactors, SQLDelight repositories (no source edits in flight).
+Last passing check: static proxy assertions passed for TorrentServerService lifecycle scope/Mutex/onDestroy cancellation, SyncDataJob cancellation propagation/finally cleanup, AppBindings process scope, and App ProcessLifecycleOwner scope at HEAD e3990c4f59a4f341290d8799bed05b86fcee6afd.
+Exact next command: fetch .agent/backlog.md and then fetch the backup serializer, backup reader/writer, BackupRestorer, restore interactor, and SQLDelight repository source paths from master for item 30; do not run setup/audit again.

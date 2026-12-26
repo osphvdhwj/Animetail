@@ -547,7 +547,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ### Fixed
 - Keep Anime/Manga entry and Downloads notification/shortcut payload destinations when their top-level tab is hidden; give the History launcher shortcut a unique ID and route Anime-only search intents to the Anime deep-link activity.
 - Grouped notification dismissal now serializes app-owned Anime/Manga group posts with action-driven child/summary removal, rechecks active notifications, and preserves summaries when a child was already auto-cancelled but other children remain.
-- Airing notifications now remove only legacy untagged alerts from the dedicated Airing channel and old modulo-ID range; new full-ID tagged alerts are preserved.
+- Airing notifications now remove only legacy untagged alerts from the dedicated Airing channel and old modulo-ID range; new full-ID tagged alerts are preserved, and denied/disabled posting leaves episodes eligible for retry after permission or channel access is restored.
 - Hidden Browse extension shortcuts now return to the Home tab before opening the standalone Anime or Manga extension list, so Back returns to the selected top-level tab.
 - Existing Anime and Manga library sort preferences are repaired to valid serializer values, including direction and Anime-specific aliases.
 - Legacy sort direction, reader orientation, chapter/episode preference types, and player orientation migrations now preserve already-converted values and commit each conversion atomically so interrupted migration batches can safely replay.

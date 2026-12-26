@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.player
 
 import `is`.xyz.mpv.MPV
 import `is`.xyz.mpv.MPVNode
+import eu.kanade.tachiyomi.ui.player.utils.isCurrentPlaybackEvent
 import logcat.LogPriority
 
 // Takes the view model directly: mpv calls back on its own thread, and the activity's lazy
@@ -10,29 +11,36 @@ class PlayerObserver(val activity: PlayerActivity, private val viewModel: Player
     MPV.EventObserver,
     MPV.LogObserver {
 
+    private fun runForCurrentPlayback(block: () -> Unit) {
+        val playbackId = viewModel.playbackId
+        activity.runOnUiThread {
+            if (isCurrentPlaybackEvent(playbackId, viewModel.playbackId)) block()
+        }
+    }
+
     override fun eventProperty(property: String) {
-        activity.runOnUiThread { activity.onObserverEvent(property) }
+        runForCurrentPlayback { activity.onObserverEvent(property) }
     }
 
     override fun eventProperty(property: String, value: Long) {
-        activity.runOnUiThread { activity.onObserverEvent(property, value) }
+        runForCurrentPlayback { activity.onObserverEvent(property, value) }
     }
 
     override fun eventProperty(property: String, value: Boolean) {
-        activity.runOnUiThread { activity.onObserverEvent(property, value) }
+        runForCurrentPlayback { activity.onObserverEvent(property, value) }
     }
 
     override fun eventProperty(property: String, value: String) {
-        activity.runOnUiThread { activity.onObserverEvent(property, value) }
+        runForCurrentPlayback { activity.onObserverEvent(property, value) }
     }
 
     override fun eventProperty(property: String, value: Double) {
-        activity.runOnUiThread { activity.onObserverEvent(property, value) }
+        runForCurrentPlayback { activity.onObserverEvent(property, value) }
     }
 
     @Suppress("unused")
     override fun eventProperty(property: String, value: MPVNode) {
-        activity.runOnUiThread { activity.onObserverEvent(property, value) }
+        runForCurrentPlayback { activity.onObserverEvent(property, value) }
     }
 
     override fun event(eventId: Int, data: MPVNode) {

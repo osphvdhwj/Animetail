@@ -70,6 +70,7 @@ import eu.kanade.tachiyomi.animesource.model.SerializableHoster.Companion.toHost
 import eu.kanade.tachiyomi.animesource.model.ThumbnailInfo
 import eu.kanade.tachiyomi.animesource.model.TileInfo
 import eu.kanade.tachiyomi.animesource.model.TimeStamp
+import eu.kanade.tachiyomi.animesource.model.HttpServer
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.data.cache.AnimeBackgroundCache
@@ -1399,6 +1400,7 @@ class PlayerViewModel(
 
     override fun onCleared() {
         VideoCacheProxy.stopPrefetching()
+        eventChannel.close()
         trackChoiceWrites.close()
         currentEpisode.value?.let { episode ->
             // viewModelScope is already canceled by onCleared; use the process scope for the
@@ -2231,6 +2233,22 @@ class PlayerViewModel(
         // Before mpv gets the file, so its first playback restart is never missed
         stallDetector.start()
         earlyEndDetector.start()
+        ++playbackId
+    }
+
+    /**
+     * Acquires a source server only if this playback is still current. The same monitor guards
+     * playbackId changes, preventing an older IO request from replacing a newer video's lease.
+     */
+    fun acquireSourceServer(playbackId: Int, server: HttpServer): Int? = synchronized(stallDetector) {
+        if (playbackId != this.playbackId) return@synchronized null
+        SourceServerLeases.acquire(this, server)
+    }
+
+    /** Invalidates in-flight IO work before the activity releases its final source-server lease. */
+    fun invalidatePlayback() = synchronized(stallDetector) {
+        stallWatchdogJob?.cancel()
+        stallDetector.stop()
         ++playbackId
     }
 

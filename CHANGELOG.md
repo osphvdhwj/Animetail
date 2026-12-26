@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Fixed
+- Player/casting: guard mpv property callbacks and source-server lease acquisition by playback identity, invalidate pending loads on final exit, close the event channel with its ViewModel, and propagate torrent readiness cancellation.
 - Casting: close a tracked local-file stream when range skipping or response construction fails, so a failed request cannot keep the local server marked busy indefinitely.
 - Casting: fail local-file casting when the phone has no cast-reachable LAN address instead of sending the receiver an unusable loopback URL.
 - Downloads: release idle source-folder lock entries after the last reader/writer exits, preventing the per-source lock map from growing across removed or replaced sources.

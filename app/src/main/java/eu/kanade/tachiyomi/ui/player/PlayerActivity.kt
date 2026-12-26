@@ -534,8 +534,12 @@ class PlayerActivity : BaseActivity() {
     override fun onDestroy() {
         player.isExiting = true
 
-        // The view model holds the server, so a video kept playing across recreation keeps it
-        if (!isChangingConfigurations) SourceServerLeases.release(viewModel)
+        // The view model holds the server, so a video kept playing across recreation keeps it.
+        // Invalidate pending IO loads before releasing the final lease on a real exit.
+        if (!isChangingConfigurations) {
+            viewModel.invalidatePlayback()
+            SourceServerLeases.release(viewModel)
+        }
 
         audioFocusRequest?.let {
             AudioManagerCompat.abandonAudioFocusRequest(audioManager, it)
@@ -1455,7 +1459,7 @@ class PlayerActivity : BaseActivity() {
                 if (playbackId != viewModel.playbackId) return@launchIO
                 if (video.usesHttpServer() && httpSource != null) {
                     val server = httpSource.createHttpServer()
-                    val port = server?.let { SourceServerLeases.acquire(viewModel, it) }
+                    val port = server?.let { viewModel.acquireSourceServer(playbackId, it) }
                     if (playbackId != viewModel.playbackId) return@launchIO
                     if (server != null && port == null) {
                         logcat(LogPriority.ERROR) { "Failed to start http server" }

@@ -40,6 +40,18 @@ class LocalTrackingStoreTest {
     }
 
     @Test
+    fun `provider entry identity falls back to local IDs when remote IDs are absent`() {
+        val first = makeProviderTrackerEntryId("ANIME", trackerId = 1L, remoteId = 0L, localId = 11L)
+        val second = makeProviderTrackerEntryId("ANIME", trackerId = 1L, remoteId = 0L, localId = 22L)
+
+        assertNotEquals(first, second)
+        assertEquals(
+            first,
+            makeProviderTrackerEntryId("ANIME", trackerId = 1L, remoteId = 0L, localId = 11L),
+        )
+    }
+
+    @Test
     fun `provider entry identity uses remote IDs rather than shared titles`() {
         val first = makeProviderTrackerEntryId("ANIME", trackerId = 1L, remoteId = 101L)
         val second = makeProviderTrackerEntryId("ANIME", trackerId = 1L, remoteId = 202L)

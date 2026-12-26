@@ -9,6 +9,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkerParameters
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.CancellationException
 import eu.kanade.domain.track.manga.interactor.TrackChapter
 import eu.kanade.domain.track.manga.store.DelayedMangaTrackingStore
 import eu.kanade.tachiyomi.util.system.workManager
@@ -37,8 +38,9 @@ class DelayedMangaTrackingUpdateJob(private val context: Context, workerParams: 
         if (runAttemptCount > 3) {
             return Result.failure()
         }
-        withIOContext {
-            delayedTrackingStore.getMangaItems()
+        return try {
+            withIOContext {
+                delayedTrackingStore.getMangaItems()
                 .mapNotNull {
                     val track = getTracks.awaitOne(it.trackId)
                     if (track == null) {
@@ -52,9 +54,15 @@ class DelayedMangaTrackingUpdateJob(private val context: Context, workerParams: 
                     }
                     trackChapter.await(context, track.mangaId, track.lastChapterRead, setupJobOnFailure = false)
                 }
-        }
+            }
 
-        return if (delayedTrackingStore.getMangaItems().isEmpty()) Result.success() else Result.retry()
+            if (delayedTrackingStore.getMangaItems().isEmpty()) Result.success() else Result.retry()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logcat(LogPriority.WARN, e) { "Delayed Manga tracking update failed; retrying" }
+            Result.retry()
+        }
     }
 
     companion object {

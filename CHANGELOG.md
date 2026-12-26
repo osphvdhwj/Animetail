@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Fixed
+- Tracking: retry delayed Anime/Manga tracking updates when a provider or database operation throws, while still propagating WorkManager cancellation.
 - Library updates: propagate WorkManager cancellation from Anime/Manga library and metadata updates instead of reporting canceled work as successful; progress state cleanup survives notification cleanup failures.
 - Startup: isolate Manga/Anime widget initialization, sync-on-start scheduling, and airing notifications so one failed startup task does not skip the others; preserve coroutine cancellation.
 - Sync: clear the in-app syncing state even if progress-notification cleanup fails, without masking worker cancellation.

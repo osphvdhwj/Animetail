@@ -9,6 +9,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkerParameters
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.CancellationException
 import eu.kanade.domain.track.anime.interactor.TrackEpisode
 import eu.kanade.domain.track.anime.store.DelayedAnimeTrackingStore
 import eu.kanade.tachiyomi.util.system.workManager
@@ -39,8 +40,9 @@ class DelayedAnimeTrackingUpdateJob(private val context: Context, workerParams: 
             return Result.failure()
         }
 
-        withIOContext {
-            delayedTrackingStore.getAnimeItems()
+        return try {
+            withIOContext {
+                delayedTrackingStore.getAnimeItems()
                 .mapNotNull {
                     val track = getTracks.awaitOne(it.trackId)
                     if (track == null) {
@@ -60,9 +62,15 @@ class DelayedAnimeTrackingUpdateJob(private val context: Context, workerParams: 
                         setupJobOnFailure = false,
                     )
                 }
-        }
+            }
 
-        return if (delayedTrackingStore.getAnimeItems().isEmpty()) Result.success() else Result.retry()
+            if (delayedTrackingStore.getAnimeItems().isEmpty()) Result.success() else Result.retry()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logcat(LogPriority.WARN, e) { "Delayed Anime tracking update failed; retrying" }
+            Result.retry()
+        }
     }
 
     companion object {

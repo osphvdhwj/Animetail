@@ -73,6 +73,7 @@ import eu.kanade.presentation.more.settings.screen.player.custombutton.getButton
 import eu.kanade.presentation.theme.playerRippleConfiguration
 import eu.kanade.tachiyomi.ui.player.CastManager
 import eu.kanade.tachiyomi.ui.player.Dialogs
+import eu.kanade.tachiyomi.ui.player.Decoder
 import eu.kanade.tachiyomi.ui.player.Panels
 import eu.kanade.tachiyomi.ui.player.PlayerActivity
 import eu.kanade.tachiyomi.ui.player.PlayerUpdates
@@ -157,6 +158,7 @@ fun PlayerControls(
     val showSeekTime by playerPreferences.showSeekTimeWhileSeeking().collectAsState()
     val seekText by viewModel.seekText.collectAsState()
     val currentChapter by viewModel.currentChapter.collectAsState()
+    val decoder by viewModel.currentDecoder.collectAsState()
     val indexedChapters by viewModel.chapters.collectAsState()
     val currentBrightness by viewModel.currentBrightness.collectAsState()
 
@@ -544,6 +546,8 @@ fun PlayerControls(
                     },
                 ) {
                     TopRightPlayerControls(
+                        decoderTitle = decoder.title,
+                        onDecoderClick = { viewModel.updateDecoder(decoder.next()) },
                         autoPlayEnabled = autoPlayEnabled,
                         onToggleAutoPlay = { viewModel.setAutoPlay(it) },
                         onSubtitlesClick = { viewModel.showSheet(Sheets.SubtitleTracks) },

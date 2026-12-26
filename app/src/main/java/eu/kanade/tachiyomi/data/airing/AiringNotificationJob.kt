@@ -50,9 +50,14 @@ class AiringNotificationJob(private val context: Context, workerParams: WorkerPa
                 val key = "${anime.id}_${anime.nextEpisodeToAir}"
                 val inWindow = airingAt <= now && now - airingAt < windowSeconds
                 if (inWindow) {
-                    stillInWindow.add(key)
-                    if (key !in notified) {
+                    val alreadyNotified = key in notified
+                    val notificationPosted = if (alreadyNotified) {
+                        false
+                    } else {
                         notifyAiring(anime, anime.nextEpisodeToAir)
+                    }
+                    if (shouldRememberAiringNotification(alreadyNotified, notificationPosted)) {
+                        stillInWindow.add(key)
                     }
                 }
             }
@@ -61,8 +66,18 @@ class AiringNotificationJob(private val context: Context, workerParams: WorkerPa
         Result.success()
     }
 
-    private fun notifyAiring(anime: Anime, episodeNumber: Int) {
+    private fun notifyAiring(anime: Anime, episodeNumber: Int): Boolean {
         val notificationManager = androidx.core.app.NotificationManagerCompat.from(context)
+        if (
+            androidx.core.content.ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.POST_NOTIFICATIONS,
+            ) != android.content.pm.PackageManager.PERMISSION_GRANTED ||
+            !notificationManager.areNotificationsEnabled()
+        ) {
+            return false
+        }
+
         val contentIntent = Intent(context, MainActivity::class.java).apply {
             action = Constants.SHORTCUT_ANIME
             putExtra(Constants.ANIME_EXTRA, anime.id)
@@ -89,13 +104,8 @@ class AiringNotificationJob(private val context: Context, workerParams: WorkerPa
             .setAutoCancel(true)
             .build()
 
-        if (androidx.core.content.ContextCompat.checkSelfPermission(
-                context,
-                android.Manifest.permission.POST_NOTIFICATIONS,
-            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        ) {
-            notificationManager.notify((NOTIFICATION_ID_BASE + (anime.id % NOTIFICATION_ID_RANGE)).toInt(), notification)
-        }
+        notificationManager.notify((NOTIFICATION_ID_BASE + (anime.id % NOTIFICATION_ID_RANGE)).toInt(), notification)
+        return true
     }
 
     private fun getNotifiedKeys(): Set<String> {
@@ -136,3 +146,7 @@ class AiringNotificationJob(private val context: Context, workerParams: WorkerPa
         }
     }
 }
+
+
+internal fun shouldRememberAiringNotification(alreadyNotified: Boolean, notificationPosted: Boolean): Boolean =
+    alreadyNotified || notificationPosted

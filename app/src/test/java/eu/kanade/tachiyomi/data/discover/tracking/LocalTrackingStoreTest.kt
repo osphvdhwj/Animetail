@@ -94,7 +94,13 @@ class LocalTrackingStoreTest {
             selectedConflict,
         )
 
-        assertEquals(listOf(otherChange.copy(progress = 10.0, status = "COMPLETED", score = 7.0), unrelatedChange), rebasedChanges)
+        assertEquals(
+            listOf(
+                otherChange.copy(progress = 10.0, status = "COMPLETED", score = 7.0),
+                unrelatedChange,
+            ),
+            rebasedChanges,
+        )
         assertEquals(
             listOf(otherConflict.copy(localProgress = 10.0, localScore = 7.0, localStatus = "COMPLETED")),
             rebasedConflicts,

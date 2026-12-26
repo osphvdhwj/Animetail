@@ -142,8 +142,8 @@ class AnimeExtensionStoreService(
                 val response = network.client.newCall(GET("$storeBaseUrl/repo.json")).awaitSuccess()
                 response.body.source().decompressIfGzipped().use { source ->
                     source.stripBom()
-                    val legacy = json.decodeFromBufferedSource<NetworkLegacyExtensionRepo>(source)
-                    toAvailableExtensions(legacy.toAnimeExtensionList(), store)
+                    val legacyExtensions = json.decodeFromBufferedSource<List<NetworkLegacyExtension>>(source)
+                    legacyExtensions.map { extension -> toAvailableExtension(extension, store, storeBaseUrl) }
                 }
             }
             Result.success(extensions)
@@ -177,31 +177,6 @@ class AnimeExtensionStoreService(
                             homeUrl = source.homeUrl,
                             mirrorUrls = source.mirrorUrls,
                             message = source.message,
-                        )
-                    },
-                )
-            },
-        )
-
-    private fun NetworkLegacyExtensionRepo.toAnimeExtensionList() =
-        NetworkAnimeExtensionStore.ExtensionList(
-            extensions = extensions.map { extension ->
-                NetworkAnimeExtensionStore.Extension(
-                    name = extension.name,
-                    packageName = extension.pkg,
-                    resources = NetworkAnimeExtensionStore.Resources(
-                        apkUrl = extension.apk,
-                        iconUrl = extension.icon,
-                    ),
-                    extensionLib = extension.extensionLib,
-                    versionCode = extension.code.toLong(),
-                    versionName = extension.version,
-                    sources = extension.sources.map { source ->
-                        NetworkAnimeExtensionStore.Source(
-                            id = source.id,
-                            name = source.name,
-                            language = source.lang,
-                            homeUrl = source.baseUrl,
                         )
                     },
                 )

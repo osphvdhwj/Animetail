@@ -75,6 +75,12 @@ internal fun formatNetworkUriHost(rawHost: String): String {
     return if (host.contains(':')) "[$host]" else host
 }
 
+internal fun canSaveNetworkConnection(
+    passwordLoadFailed: Boolean,
+    passwordWasReentered: Boolean,
+    anonymous: Boolean,
+): Boolean = !passwordLoadFailed || passwordWasReentered || anonymous
+
 internal fun encodeNetworkPath(path: String): String =
     path.trim('/').split('/').filter(String::isNotBlank).joinToString("/") { encodeNetworkUriComponent(it) }
 

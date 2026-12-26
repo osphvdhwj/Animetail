@@ -52,6 +52,7 @@ import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
 import kotlin.time.Clock
 
 @AssistedInject
@@ -167,6 +168,8 @@ class BackupCreator(
                         .drop(MAX_AUTO_BACKUPS)
                         .forEach { it.delete() }
                     backupPreferences.lastAutoBackupTimestamp.set(Clock.System.now().toEpochMilliseconds())
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
                 } catch (maintenanceError: Exception) {
                     logcat(LogPriority.WARN, maintenanceError) { "Backup succeeded but automatic rotation failed" }
                 }

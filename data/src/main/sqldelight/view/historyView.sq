@@ -54,7 +54,7 @@ AND (
     OR CAST(historyView.chapterNumber AS TEXT) LIKE ('%' || :query || '%')
     OR CAST(historyView.source AS TEXT) LIKE ('%' || :query || '%')
 )
-ORDER BY historyView.readAt DESC;
+ORDER BY historyView.readAt DESC, historyView.id DESC;
 
 getLatestHistory:
 SELECT

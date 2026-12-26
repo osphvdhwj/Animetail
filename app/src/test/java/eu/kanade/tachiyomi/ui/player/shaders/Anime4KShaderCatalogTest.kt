@@ -94,6 +94,26 @@ class Anime4KShaderCatalogTest {
     }
 
     @Test
+    fun `applying a preset replaces only managed files and retains custom shaders`() {
+        val directory = "/data/user/0/app/files/shaders/anime4k"
+        val current = listOf(
+            "$directory/Anime4K_Restore_CNN_M.glsl",
+            "/sdcard/shaders/FilmGrain.glsl",
+            "$directory/custom-user-shader.glsl",
+            "C:\\app\\files\\shaders\\anime4k\\Anime4K_Thin_HQ.glsl",
+        )
+        val selected = listOf("$directory/Anime4K_Clamp_Highlights.glsl")
+
+        assertEquals(
+            selected + listOf(
+                "/sdcard/shaders/FilmGrain.glsl",
+                "$directory/custom-user-shader.glsl",
+            ),
+            Anime4KShaderCatalog.mergeManagedShaderPaths(current, selected, directory),
+        )
+    }
+
+    @Test
     fun `off preset produces no shader chain`() {
         Anime4KShaderCatalog.Quality.entries.forEach { quality ->
             assertTrue(Anime4KShaderCatalog.shadersFor(Anime4KShaderCatalog.Preset.OFF, quality).isEmpty())

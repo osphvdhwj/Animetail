@@ -10,10 +10,19 @@ class DeepLinkMangaActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        forwardIntent(intent)
+    }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        forwardIntent(intent)
+    }
+
+    private fun forwardIntent(intent: Intent) {
         intent.apply {
             flags = flags or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
-            putExtra(MainActivity.INTENT_SEARCH_TYPE, DeepLinkScreenType.MANGA.toString())
+            putExtra(MainActivity.INTENT_SEARCH_TYPE, DeepLinkScreenType.MANGA.name)
             setClass(applicationContext, MainActivity::class.java)
         }
         startActivity(intent)

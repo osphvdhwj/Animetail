@@ -497,6 +497,8 @@ class MangaDownloadCache(
             ensureActive()
             try {
                 diskCacheFile.writeBytes(bytes)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Throwable) {
                 logcat(
                     priority = LogPriority.ERROR,

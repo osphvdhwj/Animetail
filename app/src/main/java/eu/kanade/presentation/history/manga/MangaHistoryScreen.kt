@@ -338,25 +338,8 @@ private fun MangaHistoryScreenContent(
         }
     }
 
-    val continueWatchingItems = remember(history) {
-        history.filterIsInstance<MangaHistoryUiModel.Item>()
-            .map { it.item }
-            .asSequence()
-            .filter { !it.isRead }
-            .sortedByDescending { it.readAt?.time ?: Long.MIN_VALUE }
-            .distinctBy { it.mangaId }
-            .take(5)
-            .map { item ->
-                HistoryContinueWatchingItem(
-                    key = item.mangaId.toString(),
-                    title = item.title,
-                    subtitle = item.chapterName.takeIf { it.isNotBlank() } ?: "Chapter ${item.chapterNumber}",
-                    coverData = item.coverData,
-                    progress = null,
-                    onClick = { onClickResume(item) },
-                )
-            }
-            .toList()
+    val continueWatchingItems = remember(history, onClickResume) {
+        buildMangaContinueReadingItems(history, onClickResume)
     }
 
     val historyListState = rememberLazyListState()
@@ -589,6 +572,30 @@ internal fun HistoryScreenPreviews(
 }
 
 private val historyExportJson = Json { prettyPrint = true }
+
+
+internal fun buildMangaContinueReadingItems(
+    history: List<MangaHistoryUiModel>,
+    onClickResume: (MangaHistoryWithRelations) -> Unit,
+): List<HistoryContinueWatchingItem> = history
+    .filterIsInstance<MangaHistoryUiModel.Item>()
+    .map { it.item }
+    .asSequence()
+    .filter { !it.isRead }
+    .sortedByDescending { it.readAt?.time ?: Long.MIN_VALUE }
+    .distinctBy { it.mangaId }
+    .take(5)
+    .map { item ->
+        HistoryContinueWatchingItem(
+            key = item.mangaId.toString(),
+            title = item.title,
+            subtitle = item.chapterName.takeIf { it.isNotBlank() } ?: "Chapter ${item.chapterNumber}",
+            coverData = item.coverData,
+            progress = null,
+            onClick = { onClickResume(item) },
+        )
+    }
+    .toList()
 
 internal fun buildMangaHistoryJson(entries: List<MangaHistoryUiModel>): String {
     val items = buildJsonArray {

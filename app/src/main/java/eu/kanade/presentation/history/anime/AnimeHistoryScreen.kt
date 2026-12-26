@@ -339,29 +339,8 @@ private fun AnimeHistoryScreenContent(
         }
     }
 
-    val continueWatchingItems = remember(history) {
-        history.filterIsInstance<AnimeHistoryUiModel.Item>()
-            .map { it.item }
-            .asSequence()
-            .filter { !it.seen }
-            .sortedByDescending { it.seenAt?.time ?: Long.MIN_VALUE }
-            .distinctBy { it.animeId }
-            .take(5)
-            .map { item ->
-                HistoryContinueWatchingItem(
-                    key = item.animeId.toString(),
-                    title = item.title,
-                    subtitle = item.episodeName.takeIf { it.isNotBlank() } ?: "Episode ${item.episodeNumber}",
-                    coverData = item.coverData,
-                    progress = if (item.totalSeconds > 0L) {
-                        (item.lastSecondSeen.toFloat() / item.totalSeconds.toFloat()).coerceIn(0f, 1f)
-                    } else {
-                        null
-                    },
-                    onClick = { onClickResume(item) },
-                )
-            }
-            .toList()
+    val continueWatchingItems = remember(history, onClickResume) {
+        buildAnimeContinueWatchingItems(history, onClickResume)
     }
 
     val historyListState = rememberLazyListState()
@@ -595,6 +574,34 @@ internal fun HistoryScreenPreviews(
 }
 
 private val historyExportJson = Json { prettyPrint = true }
+
+
+internal fun buildAnimeContinueWatchingItems(
+    history: List<AnimeHistoryUiModel>,
+    onClickResume: (AnimeHistoryWithRelations) -> Unit,
+): List<HistoryContinueWatchingItem> = history
+    .filterIsInstance<AnimeHistoryUiModel.Item>()
+    .map { it.item }
+    .asSequence()
+    .filter { !it.seen }
+    .sortedByDescending { it.seenAt?.time ?: Long.MIN_VALUE }
+    .distinctBy { it.animeId }
+    .take(5)
+    .map { item ->
+        HistoryContinueWatchingItem(
+            key = item.animeId.toString(),
+            title = item.title,
+            subtitle = item.episodeName.takeIf { it.isNotBlank() } ?: "Episode ${item.episodeNumber}",
+            coverData = item.coverData,
+            progress = if (item.totalSeconds > 0L) {
+                (item.lastSecondSeen.toFloat() / item.totalSeconds.toFloat()).coerceIn(0f, 1f)
+            } else {
+                null
+            },
+            onClick = { onClickResume(item) },
+        )
+    }
+    .toList()
 
 internal fun buildAnimeHistoryJson(entries: List<AnimeHistoryUiModel>): String {
     val items = buildJsonArray {

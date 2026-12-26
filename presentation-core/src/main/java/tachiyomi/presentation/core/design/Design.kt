@@ -521,6 +521,33 @@ object DS {
 }
 
 /**
+ * Resolves the per-category appearance toggle independently of the surface renderer.
+ * Kept pure so category routing can be regression-tested without Compose rendering.
+ */
+fun isAppearanceSurfaceCategoryEnabled(
+    category: AppearanceSurfaceCategory,
+    navigationEnabled: Boolean,
+    topBarEnabled: Boolean,
+    cardsEnabled: Boolean,
+    controlsEnabled: Boolean,
+): Boolean = when (category) {
+    AppearanceSurfaceCategory.NAVIGATION -> navigationEnabled
+    AppearanceSurfaceCategory.TOP_BAR -> topBarEnabled
+    AppearanceSurfaceCategory.CARD -> cardsEnabled
+    AppearanceSurfaceCategory.CONTROL -> controlsEnabled
+}
+
+/**
+ * The single gate controlling whether an appearance surface installs a Haze effect.
+ */
+fun shouldApplyAppearanceBlur(
+    style: AppearanceStyle,
+    categoryEnabled: Boolean,
+    blurIntensity: Int,
+    hasHazeState: Boolean,
+): Boolean = style == AppearanceStyle.FROSTED_GLASS && categoryEnabled && blurIntensity > 0 && hasHazeState
+
+/**
  * Applies the active app-wide appearance treatment to a semantic component surface.
  *
  * This is the canonical surface entry point for shared components. The legacy glass-named
@@ -541,19 +568,20 @@ fun Modifier.appearanceSurface(
     val blurIntensity = LocalAppearanceBlurIntensity.current
     val blurQuality = LocalAppearanceBlurQuality.current
     val tintAlpha = LocalAppearanceBlurTintAlpha.current
-    val categoryEnabled = when (category) {
-        AppearanceSurfaceCategory.NAVIGATION -> LocalAppearanceBlurApplyNavigation.current
-        AppearanceSurfaceCategory.TOP_BAR -> LocalAppearanceBlurApplyTopBar.current
-        AppearanceSurfaceCategory.CARD -> LocalAppearanceBlurApplyCards.current
-        AppearanceSurfaceCategory.CONTROL -> LocalAppearanceBlurApplyControls.current
-    }
+    val categoryEnabled = isAppearanceSurfaceCategoryEnabled(
+        category = category,
+        navigationEnabled = LocalAppearanceBlurApplyNavigation.current,
+        topBarEnabled = LocalAppearanceBlurApplyTopBar.current,
+        cardsEnabled = LocalAppearanceBlurApplyCards.current,
+        controlsEnabled = LocalAppearanceBlurApplyControls.current,
+    )
     val hazeState = LocalHazeState.current
     val qualityScale = when (blurQuality) {
         AppearanceBlurQuality.AUTO -> 1f
         AppearanceBlurQuality.PERFORMANCE -> 0.65f
         AppearanceBlurQuality.QUALITY -> 1.25f
     }
-    val blurModifier = if (style == AppearanceStyle.FROSTED_GLASS && categoryEnabled && blurIntensity > 0 && hazeState != null) {
+    val blurModifier = if (shouldApplyAppearanceBlur(style, categoryEnabled, blurIntensity, hazeState != null)) {
         Modifier.hazeEffect(state = hazeState) {
             blurRadius = (blurIntensity * qualityScale).dp
             noiseFactor = 0f

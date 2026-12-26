@@ -8,6 +8,7 @@
 - Player: discard queued mpv events and asynchronous video/torrent loads when their playback is no longer current, preventing a slow earlier selection from replacing a newer one.
 - Player: cancel an in-flight episode transition when a newer episode is selected, preventing overlapping hoster lookups from racing over shared player state.
 - Backup: add regression coverage for round-tripping Anime and Manga entries together through the streaming writer and reader.
+- Backup restore: propagate coroutine cancellation from extension-store restoration and post-restore cache invalidation instead of reporting a canceled restore as completed.
 
 ### Changed
 - Development documentation: remove obsolete GitHub Actions/CI and automatic APK-release instructions; document manual-only verification and release policy, mark the old APK build plan superseded, and ignore local signing credentials and keystore files.

@@ -233,9 +233,9 @@ class Bangumi(
             val currentUser = api.getCurrentUser()
             saveDisplayUsername(currentUser.nickname?.takeIf { it.isNotBlank() } ?: currentUser.username)
             saveCredentials(currentUser.username, oauth.accessToken)
-        } catch (e: Throwable) {
+        } catch (e: Exception) {
             interceptor.newAuth(previousOAuth)
-            if (e is kotlinx.coroutines.CancellationException) throw e
+            throw e
         }
     }
 

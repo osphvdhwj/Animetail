@@ -10,41 +10,64 @@ import eu.kanade.tachiyomi.ui.player.Debanding
 import eu.kanade.tachiyomi.ui.player.VideoAspect
 import mihon.core.migration.Migration
 import mihon.core.migration.MigrationContext
-import tachiyomi.core.common.preference.PreferenceStore
-import tachiyomi.core.common.preference.getEnum
 
 @Inject
 @ContributesIntoSet(AppScope::class)
 class EnumsMigration(
     private val context: Context,
-    private val preferenceStore: PreferenceStore,
 ) : Migration {
     override val version = 123f
 
-    // refactor(player): Implement more enums
+    // Refactor player preferences to enum-backed values.
     override suspend fun invoke(migrationContext: MigrationContext): Boolean {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val existing = prefs.all
 
-        val deband = preferenceStore.getInt("pref_deband", 0)
-        val playerViewMode = preferenceStore.getInt("pref_player_view_mode", 1)
-        val gpuNext = preferenceStore.getBoolean("gpu_next", false)
+        val oldDebandingKey = "pref_deband"
+        val newDebandingKey = "pref_video_debanding"
+        val oldAspectKey = "pref_player_view_mode"
+        val newAspectKey = "pref_player_aspect_state"
+        val oldGpuKey = "gpu_next"
+        val newGpuKey = "pref_gpu_next"
 
-        prefs.edit {
+        prefs.edit(commit = true) {
             remove("pref_invert_playback_txt")
             remove("pref_invert_duration_txt")
             remove("pref_hwdec")
-            remove("pref_deband")
-            remove("pref_player_view_mode")
-            remove("gpu_next")
 
-            val videoDebanding = Debanding.entries.first { it.ordinal == deband.get() }
-            val aspectState = VideoAspect.entries.first { it.ordinal == playerViewMode.get() }
+            val debanding = legacyDebanding(existing[oldDebandingKey])
+            if (existing[newDebandingKey] !is String) {
+                if (debanding != null) putString(newDebandingKey, debanding.name)
+                else if (existing[newDebandingKey] != null) remove(newDebandingKey)
+            }
 
-            preferenceStore.getEnum("pref_video_debanding", Debanding.None).set(videoDebanding)
-            preferenceStore.getEnum("pref_player_aspect_state", VideoAspect.Fit).set(aspectState)
-            preferenceStore.getBoolean("pref_gpu_next", false).set(gpuNext.get())
+            val aspect = legacyVideoAspect(existing[oldAspectKey])
+            if (existing[newAspectKey] !is String) {
+                if (aspect != null) putString(newAspectKey, aspect.name)
+                else if (existing[newAspectKey] != null) remove(newAspectKey)
+            }
+
+            val gpuNext = existing[oldGpuKey] as? Boolean
+            if (existing[newGpuKey] !is Boolean) {
+                if (gpuNext != null) putBoolean(newGpuKey, gpuNext)
+                else if (existing[newGpuKey] != null) remove(newGpuKey)
+            }
+
+            remove(oldDebandingKey)
+            remove(oldAspectKey)
+            remove(oldGpuKey)
         }
 
         return true
     }
+}
+
+internal fun legacyDebanding(value: Any?): Debanding? = when (value) {
+    is Int -> Debanding.entries.getOrNull(value) ?: Debanding.None
+    else -> null
+}
+
+internal fun legacyVideoAspect(value: Any?): VideoAspect? = when (value) {
+    is Int -> VideoAspect.entries.getOrNull(value) ?: VideoAspect.Fit
+    else -> null
 }

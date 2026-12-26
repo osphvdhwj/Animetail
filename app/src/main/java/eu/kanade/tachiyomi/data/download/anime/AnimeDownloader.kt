@@ -904,7 +904,9 @@ class AnimeDownloader(
         }
             // Retry 3 times, waiting 2, 4 and 8 seconds between attempts.
             .retryWhen { cause, attempt ->
-                if (attempt < 3 && (retryVideoFailures || !cause.isVideoFailure())) {
+                if (attempt < preferences.downloadRetryCount.get().coerceIn(0, 5).toLong() &&
+                    (retryVideoFailures || !cause.isVideoFailure())
+                ) {
                     delay((2L shl attempt.toInt()) * 1000)
                     true
                 } else {

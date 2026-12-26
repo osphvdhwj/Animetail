@@ -659,7 +659,7 @@ class MangaDownloader(
         }
             // Retry 3 times, waiting 2, 4 and 8 seconds between attempts.
             .retryWhen { _, attempt ->
-                if (attempt < 3) {
+                if (attempt < preferences.downloadRetryCount.get().coerceIn(0, 5).toLong()) {
                     delay((2L shl attempt.toInt()).seconds)
                     true
                 } else {

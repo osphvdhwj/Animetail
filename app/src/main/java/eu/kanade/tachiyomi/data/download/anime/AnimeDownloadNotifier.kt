@@ -187,7 +187,7 @@ class AnimeDownloadNotifier(
      */
     @Synchronized
     fun onAutomaticDownloadsFinished(downloads: List<AnimeDownload>) {
-        if (downloads.isEmpty()) return
+        if (downloads.isEmpty() || !downloadPreferences.downloadNotificationsEnabled.get()) return
         val hideContent = preferences.hideNotificationContent().get()
         val title = context.pluralStringResource(
             TLMR.plurals.notification_new_episodes_downloaded,

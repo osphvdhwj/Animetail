@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Fixed
+- Downloads: make the retry-count preference control Anime/Manga network retry attempts (defaulting to the existing three retries) and honor the notifications toggle for automatic-completion summaries.
 - Tracker sync: propagate cancellation from MangaBaka detail lookups instead of persisting placeholder metadata for a canceled provider request.
 - Local files: once a multi-item SAF delete/move/copy is confirmed and started, finish the approved batch despite the screen coroutine being canceled, preventing silent partial operations; individual provider failures remain reported per item.
 - Sources: await Anime/Manga stub-source persistence and rename work inside the latest extension emission, so collectLatest cancellation cannot leave detached stale registration jobs racing newer metadata.

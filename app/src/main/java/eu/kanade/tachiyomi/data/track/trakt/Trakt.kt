@@ -56,14 +56,16 @@ class Trakt(
         const val DROPPED = 4L
         const val PLAN_TO_WATCH = 5L
 
-        // Replace these with your app credentials (user provided values are filled here)
+        // The public client ID is required for API headers and the OAuth authorization URL.
         const val CLIENT_ID = "8c0053aa008708d212e8d6651194866455110802f33c8ba82c5e7ee5f15d3a16"
-        private const val CLIENT_SECRET = "24b1314e8a6f0176eb6c4249c72381e7aa1ef91f64743293676476a461fb20d4"
         const val REDIRECT_URI = "animetail://trakt-auth"
         const val SCOPES = "public,private"
 
         private const val SEARCH_ID_PREFIX = "id:"
     }
+
+    // OAuth client secret is injected at build time and is never committed to source.
+    private val clientSecret = resolveTraktClientSecret(BuildConfig.TRAKT_CLIENT_SECRET)
 
     // Interceptor and API built with injected OKHttp client
     private val interceptor by lazy { TraktInterceptor(this, null, CLIENT_ID) }
@@ -284,7 +286,11 @@ class Trakt(
     fun login(code: String) = synchronized(authLock) {
         val previousOAuth = restoreToken()
         try {
-            val token = api.loginOAuth(code, CLIENT_ID, CLIENT_SECRET, REDIRECT_URI)
+            val configuredClientSecret = clientSecret
+                ?: throw IOException(
+                    "Trakt OAuth is not configured. Set TRAKT_CLIENT_SECRET in your local Gradle properties or build environment.",
+                )
+            val token = api.loginOAuth(code, CLIENT_ID, configuredClientSecret, REDIRECT_URI)
                 ?: throw IOException("Failed to get token from Trakt")
             oauth = token
             interceptor.setAuth(token.access_token)
@@ -311,8 +317,9 @@ class Trakt(
      */
     fun refreshAuthBlocking(): Boolean = synchronized(authLock) {
         try {
+            val configuredClientSecret = clientSecret ?: return@synchronized false
             val saved = restoreToken() ?: return@synchronized false
-            val refreshed = api.refreshOAuth(saved.refresh_token, CLIENT_ID, CLIENT_SECRET) ?: return@synchronized false
+            val refreshed = api.refreshOAuth(saved.refresh_token, CLIENT_ID, configuredClientSecret) ?: return@synchronized false
             oauth = refreshed
             interceptor.setAuth(refreshed.access_token)
             saveToken(refreshed)

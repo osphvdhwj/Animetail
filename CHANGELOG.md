@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Fixed
+- Torrent service: enter foreground before starting native work and stop the service/notification with a cleared API port when native startup or tracker initialization fails.
 - Appearance/navigation: apply the NAVIGATION blur category to the standard Home bottom bar as well as the floating pill, keep its content colors theme-derived, and show the navigation blur toggle only with the other Frosted Glass controls.
 - Navigation: connect the persisted standard/floating bottom-bar and density preferences to Home, expose them in Appearance settings, and use theme-aware on-surface contrast for the floating pill.
 - Appearance: observe app-theme and AMOLED preferences in the shared theme so palette and pure-black changes apply immediately without relying on an unrelated recomposition or Activity recreation.

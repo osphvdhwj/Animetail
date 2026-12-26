@@ -54,8 +54,8 @@ class TorrentServerService : Service() {
             if (it.action != null) {
                 when (it.action) {
                     ACTION_START -> {
-                        startServer()
                         notification(applicationContext)
+                        startServer()
                         return START_STICKY
                     }
 
@@ -96,20 +96,33 @@ class TorrentServerService : Service() {
                         proxyMode = proxyMode.value,
                         proxyUrl = if (proxyMode == ProxyMode.None) "" else torrentPreferences.torrServerProxyUrl().get(),
                     )
-                    if (port != -1) {
-                        serverStarted.set(true)
-                        api.setPort(port)
-                        currentCoroutineContext().ensureActive()
-                        wait(this@TorrentServerService, 20)
-                        currentCoroutineContext().ensureActive()
-                        torrentServerUtils.setTrackersList()
+                    if (port == -1) {
+                        logcat(LogPriority.ERROR) { "Native torrent server returned an invalid port" }
+                        api.setPort(0)
+                        applicationContext.cancelNotification(Notifications.ID_TORRENT_SERVER)
+                        stopSelf()
+                        return@withLock
                     }
+
+                    serverStarted.set(true)
+                    api.setPort(port)
+                    currentCoroutineContext().ensureActive()
+                    wait(this@TorrentServerService, 20)
+                    currentCoroutineContext().ensureActive()
+                    torrentServerUtils.setTrackersList()
                 } catch (e: CancellationException) {
                     stopRunningServer()
                     throw e
                 } catch (e: Exception) {
                     logcat(LogPriority.ERROR, e) { "Failed to start torrent server" }
-                    stopRunningServer()
+                    try {
+                        stopRunningServer()
+                    } catch (stopError: Exception) {
+                        logcat(LogPriority.ERROR, stopError) { "Failed to clean up the torrent server after startup failure" }
+                    } finally {
+                        applicationContext.cancelNotification(Notifications.ID_TORRENT_SERVER)
+                        stopSelf()
+                    }
                 }
             }
         }

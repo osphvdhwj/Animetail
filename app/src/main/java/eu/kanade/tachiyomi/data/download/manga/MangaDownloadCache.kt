@@ -123,8 +123,16 @@ class MangaDownloadCache(
         rootDownloadsDir.getOrCreate { RootDirectory(storageManager.getDownloadsDirectory()) }
 
     /** Reads the mutable index while excluding its synchronous map/set mutations. */
-    private fun <T> readRootDownloadsDir(block: (RootDirectory) -> T): T =
-        rootDownloadsDir.read(block)
+    private fun <T> readRootDownloadsDir(block: (RootDirectory) -> T): T {
+        getRootDownloadsDir()
+        return rootDownloadsDir.read(block)
+    }
+
+    /** Mutates the initialized index while excluding synchronous readers. */
+    private fun <T> mutateRootDownloadsDir(block: (RootDirectory) -> T): T {
+        getRootDownloadsDir()
+        return rootDownloadsDir.mutate(block)
+    }
 
     init {
         // Attempt to read cache file
@@ -237,7 +245,7 @@ class MangaDownloadCache(
      */
     suspend fun addChapter(chapterDirName: String, mangaUniFile: UniFile, manga: Manga) {
         rootDownloadsDirMutex.withLock {
-            rootDownloadsDir.mutate { _ ->
+            mutateRootDownloadsDir { _ ->
             // Retrieve the cached source directory or cache a new one
             var sourceDir = getRootDownloadsDir().sourceDirs[manga.source]
             if (sourceDir == null) {
@@ -271,7 +279,7 @@ class MangaDownloadCache(
      */
     suspend fun removeChapter(chapter: Chapter, manga: Manga) {
         rootDownloadsDirMutex.withLock {
-            rootDownloadsDir.mutate { _ ->
+            mutateRootDownloadsDir { _ ->
             val sourceDir = getRootDownloadsDir().sourceDirs[manga.source] ?: return
             val mangaDir = sourceDir.mangaDirs[provider.getMangaDirName(manga.title)] ?: return
             provider.getValidChapterDirNames(chapter.name, chapter.scanlator, chapter.url).forEach {
@@ -293,7 +301,7 @@ class MangaDownloadCache(
      */
     suspend fun removeChapters(chapters: List<Chapter>, manga: Manga) {
         rootDownloadsDirMutex.withLock {
-            rootDownloadsDir.mutate { _ ->
+            mutateRootDownloadsDir { _ ->
             val sourceDir = getRootDownloadsDir().sourceDirs[manga.source] ?: return
             val mangaDir = sourceDir.mangaDirs[provider.getMangaDirName(manga.title)] ?: return
             chapters.forEach { chapter ->
@@ -316,7 +324,7 @@ class MangaDownloadCache(
      */
     suspend fun removeManga(manga: Manga) {
         rootDownloadsDirMutex.withLock {
-            rootDownloadsDir.mutate { _ ->
+            mutateRootDownloadsDir { _ ->
             val sourceDir = getRootDownloadsDir().sourceDirs[manga.source] ?: return
             val mangaDirName = provider.getMangaDirName(manga.title)
             if (sourceDir.mangaDirs.containsKey(mangaDirName)) {
@@ -330,7 +338,7 @@ class MangaDownloadCache(
 
     suspend fun renameManga(manga: Manga, oldDir: UniFile, newTitle: String) {
         rootDownloadsDirMutex.withLock {
-            rootDownloadsDir.mutate { _ ->
+            mutateRootDownloadsDir { _ ->
             val sourceDir = getRootDownloadsDir().sourceDirs[manga.source] ?: return
             val oldName = oldDir.name ?: provider.getMangaDirName(manga.title)
             val mangaDir = sourceDir.mangaDirs[oldName] ?: return
@@ -348,7 +356,7 @@ class MangaDownloadCache(
 
     suspend fun removeSource(source: MangaSource) {
         rootDownloadsDirMutex.withLock {
-            rootDownloadsDir.mutate { _ ->
+            mutateRootDownloadsDir { _ ->
             getRootDownloadsDir().sourceDirs -= source.id
             }
         }

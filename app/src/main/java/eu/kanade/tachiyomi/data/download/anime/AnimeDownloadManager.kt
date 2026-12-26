@@ -401,12 +401,19 @@ class AnimeDownloadManager(
         val episodeIds = if (removeQueued) queueState.value.filter { it.anime.id == anime.id }.map { it.episode.id } else emptyList()
         if (removeQueued) downloader.removeFromQueue(anime)
         downloader.withEpisodeLocks(episodeIds) {
-            provider.findAnimeDir(anime.title, source)?.delete()
-            cache.removeAnime(anime)
+            val animeDir = provider.findAnimeDir(anime.title, source)
+            if (animeDir == null || animeDir.delete()) {
+                cache.removeAnime(anime)
+            } else {
+                logcat(LogPriority.ERROR) { "Failed to delete anime download folder: ${animeDir.name}" }
+            }
             val sourceDir = provider.findSourceDir(source)
             if (sourceDir?.listFiles()?.isEmpty() == true) {
-                sourceDir.delete()
-                cache.removeSource(source)
+                if (sourceDir.delete()) {
+                    cache.removeSource(source)
+                } else {
+                    logcat(LogPriority.ERROR) { "Failed to delete source download folder: ${sourceDir.name}" }
+                }
             }
         }
     }

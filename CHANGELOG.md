@@ -1,5 +1,6 @@
 ## Unreleased
 ### Fixed
+- Downloads: keep Anime and Manga download-cache entries when their backing directory or empty source-folder deletion fails, and log the filesystem failure instead of reporting a successful cleanup.
 - Downloads: retain pending Anime and Manga deletion records until filesystem cleanup completes; await cleanup, acknowledge only successful deletions, and retry missing-source or failed-deletion entries on a later run.
 - Security: remove the Trakt OAuth client secret from tracked Kotlin source, load it from local Gradle configuration, and document the APK/history exposure limitations.
 - Tracking: ignore unsupported score selections instead of converting an unknown score index into a negative rating for Anime and Manga trackers.

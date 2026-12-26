@@ -272,12 +272,19 @@ class MangaDownloadManager(
         val chapterIds = if (removeQueued) queueState.value.filter { it.manga.id == manga.id }.map { it.chapter.id } else emptyList()
         if (removeQueued) downloader.removeFromQueue(manga)
         downloader.withChapterLocks(chapterIds) {
-            provider.findMangaDir(manga.title, source)?.delete()
-            cache.removeManga(manga)
+            val mangaDir = provider.findMangaDir(manga.title, source)
+            if (mangaDir == null || mangaDir.delete()) {
+                cache.removeManga(manga)
+            } else {
+                logcat(LogPriority.ERROR) { "Failed to delete manga download folder: ${mangaDir.name}" }
+            }
             val sourceDir = provider.findSourceDir(source)
             if (sourceDir?.listFiles()?.isEmpty() == true) {
-                sourceDir.delete()
-                cache.removeSource(source)
+                if (sourceDir.delete()) {
+                    cache.removeSource(source)
+                } else {
+                    logcat(LogPriority.ERROR) { "Failed to delete source download folder: ${sourceDir.name}" }
+                }
             }
         }
     }

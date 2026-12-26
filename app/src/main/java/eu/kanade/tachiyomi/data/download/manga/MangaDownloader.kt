@@ -214,6 +214,14 @@ class MangaDownloader(
         notifier.dismissProgress()
     }
 
+    fun clearCompletedDownloads() {
+        removeFromQueueIf { it.status == MangaDownload.State.DOWNLOADED }
+    }
+
+    fun clearErrorDownloads() {
+        removeFromQueueIf { it.status == MangaDownload.State.ERROR }
+    }
+
     /**
      * Prepares the subscriptions to start downloading.
      */

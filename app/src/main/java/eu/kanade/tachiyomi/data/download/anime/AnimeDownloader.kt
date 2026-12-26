@@ -6,7 +6,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.core.net.toUri
-import aniyomi.core.common.torrent.TorrentFileIndex
 import aniyomi.core.common.torrent.TorrentPreferences
 import aniyomi.core.common.torrent.TorrentServerApi
 import aniyomi.core.common.torrent.TorrentServerUtils
@@ -318,6 +317,14 @@ class AnimeDownloader(
         notifier.dismissProgress()
         // The new episodes that did download before the rest were cancelled
         notifyAutomaticDownloadsIfDone()
+    }
+
+    fun clearCompletedDownloads() {
+        removeFromQueueIf { it.status == AnimeDownload.State.DOWNLOADED }
+    }
+
+    fun clearErrorDownloads() {
+        removeFromQueueIf { it.status == AnimeDownload.State.ERROR || it.failure != null }
     }
 
     /**
@@ -925,12 +932,7 @@ class AnimeDownloader(
                 0
             }
         }
-        val fileIndex = if (isServerLink) {
-            TorrentFileIndex.ServerId(index)
-        } else {
-            TorrentFileIndex.OriginalOrder(index)
-        }
-        val torrentUrl = torrentServerUtils.getTorrentPlayLink(currentTorrent, fileIndex, video.videoTitle)
+        val torrentUrl = torrentServerUtils.getTorrentPlayLink(currentTorrent, index, video.videoTitle)
         video.videoUrl = torrentUrl
         ffmpegDownload(download, tmpDir, videoFile, filename)
     }

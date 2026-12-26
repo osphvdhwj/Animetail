@@ -6,10 +6,13 @@ import kotlinx.serialization.Serializable
 import okhttp3.Headers
 
 private val uriUserInfoPattern = Regex("""(?i)(\b[a-z][a-z0-9+.-]*://)([^/\s?#@]+)@""")
+private val sensitiveHeaderPattern = Regex("""(?i)\b(authorization|proxy-authorization|cookie|set-cookie)\s*:\s*[^\r\n]*""")
 
-/** Removes URI user-info before stream URLs or MPV messages reach logs and UI errors. */
-internal fun redactUriUserInfo(value: String): String =
-    uriUserInfoPattern.replace(value) { match -> "${match.groupValues[1]}[redacted]@" }
+/** Removes URI user-info and secret HTTP headers before diagnostics reach logs or UI errors. */
+internal fun redactUriUserInfo(value: String): String {
+    val redactedUris = uriUserInfoPattern.replace(value) { match -> "${match.groupValues[1]}[redacted]@" }
+    return sensitiveHeaderPattern.replace(redactedUris) { match -> "${match.groupValues[1]}: [redacted]" }
+}
 
 @Serializable
 data class NetworkStreamRequest(

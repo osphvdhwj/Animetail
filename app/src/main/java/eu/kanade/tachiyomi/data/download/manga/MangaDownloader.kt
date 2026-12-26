@@ -11,6 +11,7 @@ import eu.kanade.domain.entries.manga.model.getComicInfo
 import eu.kanade.domain.items.chapter.model.toSChapter
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
+import eu.kanade.tachiyomi.data.download.shouldRunQueuedDownload
 import eu.kanade.tachiyomi.data.library.manga.MangaLibraryUpdateNotifier
 import eu.kanade.tachiyomi.data.notification.NotificationHandler
 import eu.kanade.tachiyomi.network.HttpException
@@ -115,6 +116,7 @@ class MangaDownloader(
      * Queue where active downloads are kept.
      */
     private val _queueState = MutableStateFlow<List<MangaDownload>>(emptyList())
+    private val selectionRevision = MutableStateFlow(0)
     val queueState = _queueState.asStateFlow()
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -171,14 +173,15 @@ class MangaDownloader(
             return false
         }
 
-        val pending = queueState.value.filter { it.status != MangaDownload.State.DOWNLOADED }
+        val pending = queueState.value.filter { it.status != MangaDownload.State.DOWNLOADED && !it.isPaused }
+        if (pending.isEmpty()) return false
         pending.forEach { if (it.status != MangaDownload.State.QUEUE) it.status = MangaDownload.State.QUEUE }
 
         isPaused = false
 
         launchDownloaderJob()
 
-        return pending.isNotEmpty()
+        return true
     }
 
     /**
@@ -202,6 +205,25 @@ class MangaDownloader(
         }
 
         isPaused = false
+    }
+
+    fun pauseDownload(download: MangaDownload) {
+        if (download !in queueState.value || download.status == MangaDownload.State.DOWNLOADED || download.status == MangaDownload.State.ERROR) return
+        if (download.isPaused) return
+        download.isPaused = true
+        selectionRevision.update { it + 1 }
+        val hasRunnableDownloads = queueState.value.any {
+            shouldRunQueuedDownload(it.status.value, MangaDownload.State.DOWNLOADING.value, it.isPaused)
+        }
+        if (!hasRunnableDownloads) pause()
+    }
+
+    fun resumeDownload(download: MangaDownload) {
+        if (download !in queueState.value || !download.isPaused) return
+        download.isPaused = false
+        download.status = MangaDownload.State.QUEUE
+        selectionRevision.update { it + 1 }
+        start()
     }
 
     /**
@@ -250,7 +272,7 @@ class MangaDownloader(
                             onlyOnWifi = onlyOnWifi,
                             isPaused = isPaused,
                             isRunning = isRunning,
-                            hasPendingDownloads = queue.any { it.status != MangaDownload.State.DOWNLOADED },
+                            hasPendingDownloads = queue.any { it.status != MangaDownload.State.DOWNLOADED && !it.isPaused },
                         )
                     ) {
                         MangaDownloadJob.retryHeld(context, this@MangaDownloader)
@@ -273,11 +295,12 @@ class MangaDownloader(
                 queueState,
                 downloadPreferences.parallelSourceLimit.changes(),
                 downloadPreferences.parallelPageLimit.changes(),
-            ) { queue, parallelCount, pageLimit -> Triple(queue, parallelCount, pageLimit) }
+                selectionRevision,
+            ) { queue, parallelCount, pageLimit, _ -> Triple(queue, parallelCount, pageLimit) }
                 .transformLatest { (queue, parallelCount, pageLimit) ->
                     while (true) {
                         val activeDownloads = queue.asSequence()
-                            .filter { it.status.value <= MangaDownload.State.DOWNLOADING.value }
+                            .filter { shouldRunQueuedDownload(it.status.value, MangaDownload.State.DOWNLOADING.value, it.isPaused) }
                             .groupBy { it.source }
                             .toList()
                             .take(parallelCount)
@@ -339,11 +362,11 @@ class MangaDownloader(
     ) = launchIO {
         val slots = Semaphore(pageLimit.coerceAtLeast(1))
         while (true) {
-            val download = queueState
+            val download = combine(queueState, selectionRevision) { queue, _ -> queue }
                 .map { queue ->
                     queue.firstOrNull {
                         it.source == source &&
-                            (it.status == MangaDownload.State.QUEUE || it.status == MangaDownload.State.DOWNLOADING) &&
+                            shouldRunQueuedDownload(it.status.value, MangaDownload.State.DOWNLOADING.value, it.isPaused) &&
                             it !in downloadJobs
                     }
                 }
@@ -352,10 +375,18 @@ class MangaDownloader(
             val pagesStarted = CompletableDeferred<Unit>()
             val job = launchDownloadJob(download, slots, pagesStarted)
             downloadJobs[download] = job
-            // A job canceled before it starts never runs its body, which would leave this source waiting forever
+            val pauseWatcher = launch {
+                download.pausedFlow.first { it }
+                job.cancel()
+            }
+            // A job canceled before it starts never runs its body, which would leave this source waiting forever.
             job.invokeOnCompletion {
                 downloadJobs.remove(download, job)
+                if (download.isPaused && download.status != MangaDownload.State.DOWNLOADED) {
+                    download.status = MangaDownload.State.QUEUE
+                }
                 pagesStarted.complete(Unit)
+                pauseWatcher.cancel()
             }
             pagesStarted.await()
         }

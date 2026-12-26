@@ -95,33 +95,34 @@ internal object LocalMediaBrowserDocumentOperations {
             val failedSources = mutableListOf<Uri>()
             sources.forEach { source ->
                 val result = runCatching {
-                val sourceId = DocumentsContract.getDocumentId(source)
-                val destinationIsDescendant = runCatching {
-                    DocumentsContract.isChildDocument(resolver, source, destinationDocumentUri)
-                }.getOrDefault(
-                    LocalMediaBrowserDocumentOperationPolicy.isSameOrDescendant(sourceId, destinationDocumentId),
-                )
-                require(
-                    !LocalMediaBrowserDocumentOperationPolicy.isSameOrDescendant(sourceId, destinationDocumentId) &&
-                        !destinationIsDescendant,
-                ) {
-                    "Cannot copy or move a folder into itself or one of its subfolders."
-                }
+                    val sourceId = DocumentsContract.getDocumentId(source)
+                    val destinationIsDescendant = runCatching {
+                        DocumentsContract.isChildDocument(resolver, source, destinationDocumentUri)
+                    }.getOrDefault(
+                        LocalMediaBrowserDocumentOperationPolicy.isSameOrDescendant(sourceId, destinationDocumentId),
+                    )
+                    require(
+                        !LocalMediaBrowserDocumentOperationPolicy.isSameOrDescendant(sourceId, destinationDocumentId) &&
+                            !destinationIsDescendant,
+                    ) {
+                        "Cannot copy or move a folder into itself or one of its subfolders."
+                    }
 
-                val destination = if (operation == "move") {
-                    DocumentsContract.moveDocument(resolver, source, sourceParent!!, destinationParent)
-                } else {
-                    DocumentsContract.copyDocument(resolver, source, destinationParent)
+                    val destination = if (operation == "move") {
+                        DocumentsContract.moveDocument(resolver, source, sourceParent!!, destinationParent)
+                    } else {
+                        DocumentsContract.copyDocument(resolver, source, destinationParent)
+                    }
+                    destination ?: error("The storage provider does not support this operation.")
                 }
-                destination ?: error("The storage provider does not support this operation.")
-            }
-            if (result.isSuccess) {
-                succeeded++
-            } else {
-                val error = result.exceptionOrNull()
-                if (error is kotlinx.coroutines.CancellationException) throw error
-                failed++
-                failedSources += source
+                if (result.isSuccess) {
+                    succeeded++
+                } else {
+                    val error = result.exceptionOrNull()
+                    if (error is kotlinx.coroutines.CancellationException) throw error
+                    failed++
+                    failedSources += source
+                }
             }
             LocalMediaBrowserDocumentOperationResult(succeeded, failed, failedSources)
         }

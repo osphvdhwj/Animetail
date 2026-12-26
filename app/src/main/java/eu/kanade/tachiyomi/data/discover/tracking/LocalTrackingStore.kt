@@ -240,6 +240,10 @@ internal fun requeuePermanentTrackerChange(
     }
 }
 
+internal fun pendingTrackerChangesForSync(
+    pendingChanges: List<PendingTrackerChange>,
+): List<PendingTrackerChange> = pendingChanges.filterNot { it.permanentFailure }.sortedBy { it.createdAt }
+
 class LocalTrackingStore(context: Context) {
     private val atomicFile = AtomicFile(File(context.applicationContext.filesDir, "tracker_library_v1.json"))
     // ScreenModel and WorkManager create separate store objects; serialize all file access
@@ -692,7 +696,7 @@ class LocalTrackingStore(context: Context) {
         }
 
     suspend fun pendingChanges(): List<PendingTrackerChange> =
-        mutex.withLock { readUnlocked().pendingChanges.filterNot { it.permanentFailure }.sortedBy { it.createdAt } }
+        mutex.withLock { pendingTrackerChangesForSync(readUnlocked().pendingChanges) }
 
     /** Explicitly reactivates one permanent failure after the user has corrected its cause. */
     suspend fun retryPermanentFailure(changeId: String): LocalTrackerSnapshot = mutate { current ->

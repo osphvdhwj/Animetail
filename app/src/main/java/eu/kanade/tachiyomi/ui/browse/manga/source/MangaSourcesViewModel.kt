@@ -14,6 +14,8 @@ import eu.kanade.domain.source.manga.interactor.ToggleExcludeFromMangaDataSaver
 import eu.kanade.domain.source.manga.interactor.ToggleMangaSource
 import eu.kanade.domain.source.manga.interactor.ToggleMangaSourcePin
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.domain.source.service.sortBrowseSources
+import eu.kanade.domain.source.service.toggleCollapsedSourceSection
 import eu.kanade.domain.source.service.SourcePreferences.DataSaver
 import eu.kanade.presentation.browse.manga.MangaSourceUiModel
 import eu.kanade.tachiyomi.util.system.LAST_USED_KEY
@@ -108,11 +110,13 @@ class MangaSourcesViewModel(
             var hasDownloads = false
             for ((language, sourcesForLanguage) in byLang) {
                 add(MangaSourceUiModel.Header(language))
-                val sortedSources = when (sort) {
-                    SourcePreferences.BrowseSourceSort.NAME -> sourcesForLanguage.sortedBy { it.name.lowercase() }
-                    SourcePreferences.BrowseSourceSort.LANGUAGE -> sourcesForLanguage.sortedWith(compareBy({ it.lang }, { it.name.lowercase() }))
-                    SourcePreferences.BrowseSourceSort.PINNED_FIRST -> sourcesForLanguage.sortedWith(compareByDescending<Source> { Pin.Actual in it.pin }.thenBy { it.name.lowercase() })
-                }
+                val sortedSources = sortBrowseSources(
+                    sources = sourcesForLanguage,
+                    sort = sort,
+                    name = { it.name },
+                    language = { it.lang },
+                    isPinned = { Pin.Actual in it.pin },
+                )
                 sortedSources.forEach { add(MangaSourceUiModel.Item(it)) }
                 if (language == "other") {
                     add(MangaSourceUiModel.Downloads)
@@ -131,8 +135,9 @@ class MangaSourcesViewModel(
     }
 
     fun toggleCollapsedSection(key: String) {
-        val collapsed = sourcePreferences.browseSourceCollapsedSections.get()
-        sourcePreferences.browseSourceCollapsedSections.set(if (key in collapsed) collapsed - key else collapsed + key)
+        sourcePreferences.browseSourceCollapsedSections.set(
+            toggleCollapsedSourceSection(sourcePreferences.browseSourceCollapsedSections.get(), key),
+        )
     }
 
     fun toggleSource(source: Source) {

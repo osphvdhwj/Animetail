@@ -34,7 +34,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Library: play/read card icons now use the loaded thumbnail's vibrant/dominant palette color with a luminance-based black/white glyph; missing or failed covers retain the theme primary-container color.
 
 - Browse/Sources: search by name/language, sort menu with persistence, section counts, collapsible sections.
-- Download queue: queue settings dialog for retry count, notification visibility, and queue sorting; the Download settings screen exposes concurrency, speed limit, Wi-Fi-only, auto-delete-after-read, and read-ahead preferences. Queue-wide pause/resume, retry execution, notification gating, persistent sorting, and confirmed clear controls are supported.
+- Download queue: queue settings dialog for retry count, notification visibility, and queue sorting; the Download settings screen exposes concurrency, speed limit, Wi-Fi-only, auto-delete-after-read, and read-ahead preferences. Anime queue retry and retry-with-another-video actions; Anime/Manga queue-wide pause/resume; notification gating, persistent sorting, and confirmed clear controls.
 - Network Stream: Local Network connections (SMB/FTP/WebDAV) with encrypted credentials, connection manager, remote folder browsing, and direct playback via mpv URL schemes.
 - More → Play Video File: Blacklist selection action — exclude selected videos from the library; manage the blacklist from the More menu.
 - More → Play Video File: Play selection action — play one or more selected local videos as a queue in library order.

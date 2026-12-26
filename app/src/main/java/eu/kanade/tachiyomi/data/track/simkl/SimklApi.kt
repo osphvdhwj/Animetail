@@ -5,6 +5,7 @@ import androidx.core.net.toUri
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.data.database.models.anime.AnimeTrack
 import eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch
+import eu.kanade.tachiyomi.ui.discover.DailyALUserListEntry
 import eu.kanade.tachiyomi.data.track.model.TrackAnimeMetadata
 import eu.kanade.tachiyomi.data.track.simkl.dto.SimklAnimeResponse
 import eu.kanade.tachiyomi.data.track.simkl.dto.SimklOAuth
@@ -221,6 +222,50 @@ class SimklApi internal constructor(
                     .awaitSuccess()
                     .parseAs<SimklUser>()
                     .account.id
+            }
+        }
+    }
+
+    suspend fun getUserLibraryEntries(type: String): Result<List<DailyALUserListEntry>> = runCatching {
+        withIOContext {
+            val queryType = if (type == "tv") "shows" else type
+            val mediaType = when (type) {
+                "anime" -> "ANIME"
+                "tv" -> "TV"
+                "movies" -> "MOVIE"
+                else -> throw IllegalArgumentException("Unsupported Simkl media type: $type")
+            }
+            val statuses = listOf("watching", "completed", "hold", "dropped", "plantowatch")
+            buildList {
+                for (status in statuses) {
+                    val url = "$apiUrl/sync/all-items/$queryType/$status"
+                    val response = authClient.newCall(GET(url)).awaitSuccess().parseAs<SimklSyncResult>()
+                    response.getFromType(type).orEmpty().forEach { item ->
+                        val kind = if (type == "movies") "movie" else "show"
+                        val media = item.getFromType(kind)
+                        val mediaId = media.ids.simkl
+                        add(
+                            DailyALUserListEntry(
+                                entryId = mediaId,
+                                mediaId = mediaId,
+                                title = media.title,
+                                scoreRaw = item.userRating ?: 0,
+                                progress = item.watchedEpisodesCount?.toInt() ?: if (type == "movies" && status == "completed") 1 else 0,
+                                status = when (status) {
+                                    "watching" -> "CURRENT"
+                                    "completed" -> "COMPLETED"
+                                    "hold" -> "PAUSED"
+                                    "dropped" -> "DROPPED"
+                                    else -> "PLANNING"
+                                },
+                                totalEpisodes = item.totalEpisodesCount?.toInt() ?: if (type == "movies") 1 else 0,
+                                trackingUrl = "/$type/$mediaId",
+                                mediaType = mediaType,
+                                providerStatusCode = status,
+                            ),
+                        )
+                    }
+                }
             }
         }
     }

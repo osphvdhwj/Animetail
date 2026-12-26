@@ -1,6 +1,8 @@
 package mihon.core.migration.migrations
 
 import android.content.SharedPreferences
+import eu.kanade.domain.ui.model.NavStyle
+import eu.kanade.domain.ui.model.StartScreen
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -12,8 +14,6 @@ import mihon.core.migration.Migration
 import mihon.core.migration.MigrationContext
 import mihon.core.migration.MigrationJobFactory
 import mihon.core.migration.MigrationStrategyFactory
-import eu.kanade.domain.ui.model.NavStyle
-import eu.kanade.domain.ui.model.StartScreen
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -132,5 +132,4 @@ class NavigationOptionsMigrationTest {
             migratedNavStyle(1, hasCurrentPreference = false),
         )
     }
-
 }

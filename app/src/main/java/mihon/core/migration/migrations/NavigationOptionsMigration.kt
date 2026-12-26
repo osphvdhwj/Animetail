@@ -68,7 +68,6 @@ internal fun migratedNavStyle(
         }
     }
 
-
 internal fun commitNavigationOptionsMigration(
     preferences: SharedPreferences,
     startScreen: StartScreen?,

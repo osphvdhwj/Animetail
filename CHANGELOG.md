@@ -87,6 +87,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 
 ### Fixed
+- Browse Sources sorting now changes visible section order (name, language, or a dedicated pinned-first section); search trims surrounding whitespace, and Anime/Manga/category collapse keys remain isolated while persisting through the shared preference.
 - History: Anime/Manga pagination and recently deleted lists now use deterministic ID tie-breakers; automatic cleanup also purges recently deleted records older than the selected retention period, while restore continues to preserve the original read/watch timestamp.
 - Network Stream credentials are redacted from MPV logs, player errors, and diagnostic string representations; failed saved-password decryption now requires explicit re-entry or anonymous mode before a connection can be overwritten. SMB/FTP/WebDAV hosts and URI path/user-info components are validated and encoded.
 - Fixed preference migration replay overwriting already-set destination values: preserve current destinations, retain legacy data when destination types conflict, and commit removed-sort resets together.

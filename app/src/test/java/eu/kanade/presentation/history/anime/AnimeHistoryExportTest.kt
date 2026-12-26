@@ -1,6 +1,5 @@
 package eu.kanade.presentation.history.anime
 
-import eu.kanade.presentation.history.anime.components.AnimeHistoryItem
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject

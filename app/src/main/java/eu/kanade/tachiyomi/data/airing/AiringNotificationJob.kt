@@ -96,7 +96,14 @@ class AiringNotificationJob(private val context: Context, workerParams: WorkerPa
             context,
             android.Manifest.permission.POST_NOTIFICATIONS,
         ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        if (!canPostAiringNotification(hasPermission, notificationManager.areNotificationsEnabled())) {
+        val channelEnabled = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            notificationManager.getNotificationChannel(Notifications.CHANNEL_AIRING)
+                ?.importance
+                ?.let { it != NotificationManagerCompat.IMPORTANCE_NONE } == true
+        } else {
+            true
+        }
+        if (!canPostAiringNotification(hasPermission, notificationManager.areNotificationsEnabled(), channelEnabled)) {
             return false
         }
 
@@ -175,8 +182,11 @@ class AiringNotificationJob(private val context: Context, workerParams: WorkerPa
 }
 
 
-internal fun canPostAiringNotification(hasPermission: Boolean, notificationsEnabled: Boolean): Boolean =
-    hasPermission && notificationsEnabled
+internal fun canPostAiringNotification(
+    hasPermission: Boolean,
+    notificationsEnabled: Boolean,
+    channelEnabled: Boolean = true,
+): Boolean = hasPermission && notificationsEnabled && channelEnabled
 
 
 internal fun shouldRememberAiringNotification(alreadyNotified: Boolean, notificationPosted: Boolean): Boolean =

@@ -55,4 +55,13 @@ class AiringNotificationJobTest {
         ) shouldBe false
     }
 
+    @Test
+    fun `disabled Airing notification channel leaves the key eligible`() {
+        canPostAiringNotification(
+            hasPermission = true,
+            notificationsEnabled = true,
+            channelEnabled = false,
+        ) shouldBe false
+    }
+
 }

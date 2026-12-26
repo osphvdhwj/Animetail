@@ -494,9 +494,13 @@ class AnimeDownloadManager(
             } else {
                 refreshCache = true
             }
+
+            // Keep same-source downloads out until the new UniFile paths have been indexed.
+            if (refreshCache) {
+                cache.invalidateCache()
+                cache.awaitIndex()
+            }
         }
-        // The cache stores UniFile handles for the old source path; rebuild it after any move.
-        if (refreshCache) cache.invalidateCache()
     }
 
     suspend fun renameAnime(anime: Anime, newTitle: String) {

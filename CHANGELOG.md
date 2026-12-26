@@ -1,4 +1,5 @@
 ## Unreleased
+- Downloads: restore persisted Anime/Manga queue entries with their suspending repository APIs instead of nesting `runBlocking` inside suspend restoration.
 - Downloads: use the app's supervised application coroutine scope for Anime download-manager background work, so one failed cleanup operation cannot permanently cancel later manager tasks.
 - Downloads: move Manga's Start now lookup off the caller thread and apply queue mutations on Main, avoiding a blocking database lookup and duplicate queue insertion races.
 - Tracker documentation: align the rebuild research capability summary with the actual MyAnimeList, Kitsu, Shikimori, Bangumi, Simkl, MangaBaka, Hikka and partial Trakt import implementations; clarify AniList's current import limitation.

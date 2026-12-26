@@ -484,7 +484,9 @@ class MangaDownloadCache(
         updateDiskCacheJob = scope.launchIO {
             delay(1.seconds)
             ensureActive()
-            val bytes = ProtoBuf.encodeToByteArray(getRootDownloadsDir())
+            val bytes = rootDownloadsDirMutex.withLock {
+                ProtoBuf.encodeToByteArray(getRootDownloadsDir())
+            }
             ensureActive()
             try {
                 diskCacheFile.writeBytes(bytes)

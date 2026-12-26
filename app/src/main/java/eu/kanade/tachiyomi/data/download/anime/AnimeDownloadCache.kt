@@ -126,6 +126,10 @@ class AnimeDownloadCache(
         }
     }
 
+    /** Reads the mutable index while excluding its synchronous map/set mutations. */
+    private fun <T> readRootDownloadsDir(block: (RootDirectory) -> T): T =
+        synchronized(rootDownloadsDirLock) { block(getRootDownloadsDir()) }
+
     init {
         // Attempt to read cache file
         initJob = scope.launch {
@@ -176,7 +180,8 @@ class AnimeDownloadCache(
 
         renewCache()
 
-        val sourceDir = getRootDownloadsDir().sourceDirs[sourceId]
+        return readRootDownloadsDir { root ->
+            val sourceDir = root.sourceDirs[sourceId]
         if (sourceDir != null) {
             val animeDir = sourceDir.animeDirs[provider.getAnimeDirName(animeTitle)]
             if (animeDir != null) {
@@ -187,7 +192,8 @@ class AnimeDownloadCache(
                 ).any { it in animeDir.episodeDirs }
             }
         }
-        return false
+            false
+        }
     }
 
     /**
@@ -195,10 +201,9 @@ class AnimeDownloadCache(
      */
     fun getTotalDownloadCount(): Int {
         renewCache()
-
-        return getRootDownloadsDir().sourceDirs.values.sumOf { sourceDir ->
-            sourceDir.animeDirs.values.sumOf { animeDir ->
-                animeDir.episodeDirs.size
+        return readRootDownloadsDir { root ->
+            root.sourceDirs.values.sumOf { sourceDir ->
+                sourceDir.animeDirs.values.sumOf { animeDir -> animeDir.episodeDirs.size }
             }
         }
     }
@@ -210,15 +215,10 @@ class AnimeDownloadCache(
      */
     fun getDownloadCount(anime: Anime): Int {
         renewCache()
-
-        val sourceDir = getRootDownloadsDir().sourceDirs[anime.source]
-        if (sourceDir != null) {
-            val animeDir = sourceDir.animeDirs[provider.getAnimeDirName(anime.title)]
-            if (animeDir != null) {
-                return animeDir.episodeDirs.size
-            }
+        return readRootDownloadsDir { root ->
+            val sourceDir = root.sourceDirs[anime.source]
+            sourceDir?.animeDirs?.get(provider.getAnimeDirName(anime.title))?.episodeDirs?.size ?: 0
         }
-        return 0
     }
 
     /**
@@ -226,9 +226,8 @@ class AnimeDownloadCache(
      */
     fun getTotalDownloadSize(): Long {
         renewCache()
-
-        return getRootDownloadsDir().sourceDirs.values.sumOf { sourceDir ->
-            sourceDir.dir?.size() ?: 0L
+        return readRootDownloadsDir { root ->
+            root.sourceDirs.values.sumOf { sourceDir -> sourceDir.dir?.size() ?: 0L }
         }
     }
 
@@ -241,12 +240,9 @@ class AnimeDownloadCache(
 
     internal fun getDownloadDirectory(anime: Anime): UniFile? {
         renewCache()
-
-        return getRootDownloadsDir().sourceDirs[anime.source]?.animeDirs?.get(
-            provider.getAnimeDirName(
-                anime.title,
-            ),
-        )?.dir
+        return readRootDownloadsDir { root ->
+            root.sourceDirs[anime.source]?.animeDirs?.get(provider.getAnimeDirName(anime.title))?.dir
+        }
     }
 
     /**
@@ -258,6 +254,7 @@ class AnimeDownloadCache(
      */
     suspend fun addEpisode(episodeDirName: String, animeUniFile: UniFile, anime: Anime) {
         rootDownloadsDirMutex.withLock {
+            synchronized(rootDownloadsDirLock) {
             // Retrieve the cached source directory or cache a new one
             var sourceDir = getRootDownloadsDir().sourceDirs[anime.source]
             if (sourceDir == null) {
@@ -277,6 +274,7 @@ class AnimeDownloadCache(
 
             // Save the chapter directory
             animeDir.episodeDirs += episodeDirName
+            }
         }
 
         notifyChanges()
@@ -290,12 +288,14 @@ class AnimeDownloadCache(
      */
     suspend fun removeEpisode(episode: Episode, anime: Anime) {
         rootDownloadsDirMutex.withLock {
+            synchronized(rootDownloadsDirLock) {
             val sourceDir = getRootDownloadsDir().sourceDirs[anime.source] ?: return
             val animeDir = sourceDir.animeDirs[provider.getAnimeDirName(anime.title)] ?: return
             provider.getValidEpisodeDirNames(episode.name, episode.scanlator, episode.url).forEach {
                 if (it in animeDir.episodeDirs) {
                     animeDir.episodeDirs -= it
                 }
+            }
             }
         }
 
@@ -310,6 +310,7 @@ class AnimeDownloadCache(
      */
     suspend fun removeEpisodes(episodes: List<Episode>, anime: Anime) {
         rootDownloadsDirMutex.withLock {
+            synchronized(rootDownloadsDirLock) {
             val sourceDir = getRootDownloadsDir().sourceDirs[anime.source] ?: return
             val animeDir = sourceDir.animeDirs[provider.getAnimeDirName(anime.title)] ?: return
             episodes.forEach { episode ->
@@ -318,6 +319,7 @@ class AnimeDownloadCache(
                         animeDir.episodeDirs -= it
                     }
                 }
+            }
             }
         }
 
@@ -331,10 +333,12 @@ class AnimeDownloadCache(
      */
     suspend fun removeAnime(anime: Anime) {
         rootDownloadsDirMutex.withLock {
+            synchronized(rootDownloadsDirLock) {
             val sourceDir = getRootDownloadsDir().sourceDirs[anime.source] ?: return
             val animeDirName = provider.getAnimeDirName(anime.title)
             if (sourceDir.animeDirs.containsKey(animeDirName)) {
                 sourceDir.animeDirs -= animeDirName
+            }
             }
         }
 
@@ -343,6 +347,7 @@ class AnimeDownloadCache(
 
     suspend fun renameAnime(anime: Anime, oldDir: UniFile, newTitle: String) {
         rootDownloadsDirMutex.withLock {
+            synchronized(rootDownloadsDirLock) {
             val sourceDir = getRootDownloadsDir().sourceDirs[anime.source] ?: return
             val oldName = oldDir.name ?: provider.getAnimeDirName(anime.title)
             val animeDir = sourceDir.animeDirs[oldName] ?: return
@@ -352,6 +357,7 @@ class AnimeDownloadCache(
 
             sourceDir.animeDirs -= oldName
             sourceDir.animeDirs += newName to animeDir
+            }
         }
 
         notifyChanges()
@@ -359,7 +365,9 @@ class AnimeDownloadCache(
 
     suspend fun removeSource(source: AnimeSource) {
         rootDownloadsDirMutex.withLock {
+            synchronized(rootDownloadsDirLock) {
             getRootDownloadsDir().sourceDirs -= source.id
+            }
         }
 
         notifyChanges()

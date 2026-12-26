@@ -1,5 +1,6 @@
 ## Unreleased
 ### Fixed
+- Downloads: synchronize synchronous Anime/Manga cache lookups with index mutations, preventing map/set iteration and lookup races while preserving the asynchronous cache refresh path.
 - Downloads: coordinate Anime and Manga source-folder renames with active downloads, deletions, and per-entry renames using stable source-ID locks while preserving parallel work across different sources.
 - History: write SAF JSON/CSV exports off the main thread and report unavailable destinations or write failures instead of silently dropping the export.
 - History: persist collapsed date-group state independently for Anime and Manga across app restarts.

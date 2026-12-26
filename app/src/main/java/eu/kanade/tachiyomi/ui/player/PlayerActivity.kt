@@ -1534,7 +1534,7 @@ class PlayerActivity : BaseActivity() {
                 withUIContext<Unit> { toast(MR.strings.unknown_error) }
                 return
             }
-            val torrent = videoInputStream.use { torrentServerApi.uploadTorrent(it, title, false) }
+            val torrent = torrentServerApi.uploadTorrent(videoInputStream, title, false)
             val torrentUrl = torrentServerUtils.getTorrentPlayLink(torrent, 0)
 
             mpv.command(

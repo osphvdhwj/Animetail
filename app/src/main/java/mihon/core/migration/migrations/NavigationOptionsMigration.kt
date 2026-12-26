@@ -1,7 +1,7 @@
 package mihon.core.migration.migrations
 
 import android.content.Context
-import androidx.core.content.edit
+import android.content.SharedPreferences
 import androidx.preference.PreferenceManager
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
@@ -38,16 +38,10 @@ class NavigationOptionsMigration(
             NavStyle.MOVE_HISTORY_TO_MORE,
         )
 
-        prefs.edit {
-            remove("bottom_nav_style")
-            remove("default_home_tab_library")
-        }
-
-        migratedStartScreen(legacyDefaultTabManga, startScreenPreference.isSet())?.let {
-            startScreenPreference.set(it)
-        }
-        migratedNavStyle(legacyBottomNavStyle, navStylePreference.isSet())?.let {
-            navStylePreference.set(it)
+        val migratedStartScreen = migratedStartScreen(legacyDefaultTabManga, startScreenPreference.isSet())
+        val migratedNavStyle = migratedNavStyle(legacyBottomNavStyle, navStylePreference.isSet())
+        check(commitNavigationOptionsMigration(prefs, migratedStartScreen, migratedNavStyle)) {
+            "Failed to commit navigation preference migration"
         }
 
         return true
@@ -73,3 +67,17 @@ internal fun migratedNavStyle(
             else -> NavStyle.MOVE_MANGA_TO_MORE
         }
     }
+
+
+internal fun commitNavigationOptionsMigration(
+    preferences: SharedPreferences,
+    startScreen: StartScreen?,
+    navStyle: NavStyle?,
+): Boolean {
+    val editor = preferences.edit()
+    startScreen?.let { editor.putString("start_screen", it.name) }
+    navStyle?.let { editor.putString("bottom_rail_nav_style", it.name) }
+    editor.remove("bottom_nav_style")
+    editor.remove("default_home_tab_library")
+    return editor.commit()
+}

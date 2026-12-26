@@ -14,7 +14,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ### Fixed
 - Localization: deduplicate base string resources and give Cast quality actions and Cast-specific load errors distinct labels.
 - Navigation: resolve incoming tab events against the currently visible tabs and avoid dispatching search/extension results to hidden tabs.
-- Preserve existing start-screen and navigation-style preferences during migration; migrate legacy values only when the corresponding modern preference is unset.
+- Migrate legacy navigation settings in one durable SharedPreferences transaction while preserving modern preferences that are already set.
 - Classify the segmented pill switcher, home-feed segmented controls, and wheel-picker selection as CONTROL blur surfaces so the Controls preference governs their frosted treatment.
 - Classify the navigation rail as a NAVIGATION blur surface so its treatment follows the Navigation preference.
 - Accessibility: move focus into in-window overlays, restore the previous focus target when nested overlays close, and expose pane titles to assistive technology.

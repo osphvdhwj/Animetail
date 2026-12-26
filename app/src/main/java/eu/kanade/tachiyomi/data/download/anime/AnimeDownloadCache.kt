@@ -382,6 +382,7 @@ class AnimeDownloadCache(
     }
 
     fun invalidateCache(notifyOnIndexStart: Boolean = true) {
+        lastRenew = 0L
         renewCache(force = true, notifyOnIndexStart = notifyOnIndexStart)
     }
 

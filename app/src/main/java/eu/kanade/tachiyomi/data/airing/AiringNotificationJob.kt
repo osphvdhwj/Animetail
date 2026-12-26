@@ -107,7 +107,7 @@ class AiringNotificationJob(private val context: Context, workerParams: WorkerPa
             .setAutoCancel(true)
             .build()
 
-        notificationManager.notify((NOTIFICATION_ID_BASE + (anime.id % NOTIFICATION_ID_RANGE)).toInt(), notification)
+        notificationManager.notify(airingNotificationTag(anime.id), NOTIFICATION_ID_BASE, notification)
         return true
     }
 
@@ -128,7 +128,6 @@ class AiringNotificationJob(private val context: Context, workerParams: WorkerPa
         private const val KEY_NOTIFIED = "notified_keys"
         private const val NOTIFY_WINDOW_HOURS = 12L
         private const val NOTIFICATION_ID_BASE = -5000
-        private const val NOTIFICATION_ID_RANGE = 900
 
         /**
          * Schedules the hourly airing check, replacing any prior schedule.
@@ -153,3 +152,6 @@ class AiringNotificationJob(private val context: Context, workerParams: WorkerPa
 
 internal fun shouldRememberAiringNotification(alreadyNotified: Boolean, notificationPosted: Boolean): Boolean =
     alreadyNotified || notificationPosted
+
+
+internal fun airingNotificationTag(animeId: Long): String = "airing:$animeId"

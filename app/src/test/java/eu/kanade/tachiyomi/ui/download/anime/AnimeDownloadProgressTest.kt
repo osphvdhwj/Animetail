@@ -92,6 +92,7 @@ class AnimeDownloadProgressTest {
         val failure: AnimeDownload.Failure? = null,
         val active: Boolean = false,
         val downloaderRunning: Boolean = true,
+        val isPaused: Boolean = false,
         val expected: AnimeDownloadItemState,
     ) {
         override fun toString() = description
@@ -107,6 +108,7 @@ class AnimeDownloadProgressTest {
             estimate = null,
             downloaderRunning = case.downloaderRunning,
             nowMs = 0,
+            isPaused = case.isPaused,
         )
         assertEquals(case.expected, state, case.description)
     }
@@ -331,6 +333,13 @@ class AnimeDownloadProgressTest {
                 "queued with the downloader stopped is paused, not queued",
                 status = AnimeDownload.State.QUEUE,
                 downloaderRunning = false,
+                expected = AnimeDownloadItemState.Paused,
+            ),
+            StateCase(
+                "an explicitly paused item stays paused even while the rest of the downloader is running",
+                status = AnimeDownload.State.DOWNLOADING,
+                active = true,
+                isPaused = true,
                 expected = AnimeDownloadItemState.Paused,
             ),
             StateCase(

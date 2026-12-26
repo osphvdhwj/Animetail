@@ -1,0 +1,4 @@
+Active backlog item: 34 — verify TorrentServerService lifecycle behavior after binding its coroutine scope to the service and serializing start/stop.
+Files in flight: TorrentServerService.kt, service tests, TorrentServerApi.kt, service start/stop callers (no source edits in flight).
+Last passing check: static proxy assertions passed for Manga-only download speed-limit consumer and updated Manga-specific title/help, with no AnimeDownloader/DownloadStreamRelay consumer; previous overlay and Haze checks also passed at HEAD 39a48ca23bea5351099c2d5bac2fbd8de30f09d8.
+Exact next command: fetch .agent/backlog.md, then inspect TorrentServerService, TorrentServerApi, every start/stop caller, and existing service tests; identify Android service lifecycle test infrastructure before adding or documenting runtime verification.

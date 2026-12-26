@@ -2,9 +2,12 @@ package eu.kanade.tachiyomi.ui.more
 
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -13,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertDoesNotExist
@@ -31,6 +35,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import eu.kanade.presentation.components.AppDropdownMenuItem
+import eu.kanade.presentation.components.DropdownMenu
 import tachiyomi.presentation.core.components.InWindowOverlay
 import tachiyomi.presentation.core.components.InWindowOverlayRoot
 
@@ -198,6 +204,38 @@ class InWindowOverlayFocusTest {
 
         assertEquals(1, backgroundBackCount.get())
         composeRule.onNode(paneTitle("Non-consuming pane")).assertExists()
+    }
+
+
+    @Test
+    fun dropdownMenuConsumesUnclaimedPointerEventsInsideItsBounds() {
+        val dismissCount = AtomicInteger()
+        val actionCount = AtomicInteger()
+        composeRule.setContent {
+            MaterialTheme {
+                InWindowOverlayRoot {
+                    Box(modifier = Modifier.size(48.dp)) {
+                        DropdownMenu(
+                            expanded = true,
+                            onDismissRequest = { dismissCount.incrementAndGet() },
+                        ) {
+                            Text("Non-clickable menu area", modifier = Modifier.testTag("menu-body"))
+                            AppDropdownMenuItem(
+                                text = { Text("Menu action") },
+                                onClick = { actionCount.incrementAndGet() },
+                                modifier = Modifier.testTag("menu-action"),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag("menu-body").performTouchInput { click() }
+        assertEquals(0, dismissCount.get())
+        composeRule.onNodeWithTag("menu-action").performClick()
+        assertEquals(1, actionCount.get())
+        assertEquals(0, dismissCount.get())
     }
 
     private fun paneTitle(title: String) =

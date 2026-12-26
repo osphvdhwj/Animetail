@@ -1,4 +1,5 @@
 ## Unreleased
+- Backup: report a missing content stream as a recoverable invalid-backup error instead of crashing with a null-pointer exception.
 - Tracker: preserve provider records with distinct remote IDs even when titles collide, and surface corrupt local snapshots instead of silently resetting the library. Reconcile account-import and sync capability documentation with implemented adapters.
 - Library UI: preserve conditional sync actions in the overflow menu, fix callback nullability, and reconcile source-tab/extension search IDs with their current APIs.
 - Profile/settings: correct the profile ViewModel constructor, evaluate tablet layout during composition, and restore the settings search icon import.

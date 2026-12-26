@@ -74,25 +74,27 @@ class LocalHttpServer(
             } ?: return newFixedLengthResponse(Response.Status.NOT_FOUND, "text/plain", "File not found")
         }
 
-        val response = when {
-            range != null -> {
-                skipFully(inputStream, range.first)
-                newFixedLengthResponse(
-                    Response.Status.PARTIAL_CONTENT,
-                    mimeType,
-                    inputStream,
-                    range.last - range.first + 1,
-                )
-                    .apply { addHeader("Content-Range", "bytes ${range.first}-${range.last}/$fileLength") }
+        return closeOnFailure(inputStream) { stream ->
+            val response = when {
+                range != null -> {
+                    skipFully(stream, range.first)
+                    newFixedLengthResponse(
+                        Response.Status.PARTIAL_CONTENT,
+                        mimeType,
+                        stream,
+                        range.last - range.first + 1,
+                    )
+                        .apply { addHeader("Content-Range", "bytes ${range.first}-${range.last}/$fileLength") }
+                }
+
+                // Receivers probe with HEAD or a plain GET first; without a length they can't seek to the
+                // index at the end of an MKV and read the whole file before playing.
+                fileLength > 0 -> newFixedLengthResponse(Response.Status.OK, mimeType, stream, fileLength)
+
+                else -> newChunkedResponse(Response.Status.OK, mimeType, stream)
             }
-
-            // Receivers probe with HEAD or a plain GET first; without a length they can't seek to the
-            // index at the end of an MKV and read the whole file before playing.
-            fileLength > 0 -> newFixedLengthResponse(Response.Status.OK, mimeType, inputStream, fileLength)
-
-            else -> newChunkedResponse(Response.Status.OK, mimeType, inputStream)
+            withCorsHeaders(response)
         }
-        return withCorsHeaders(response)
     }
 
     private fun withCorsHeaders(response: Response): Response = response.apply {
@@ -130,5 +132,23 @@ class LocalHttpServer(
                 super.close()
             }
         }
+    }
+}
+
+
+/**
+ * Closes a response stream if NanoHTTPD response preparation fails before ownership transfers to
+ * the response object. Preserve the original failure if closing the stream also fails.
+ */
+internal fun <T> closeOnFailure(stream: InputStream, block: (InputStream) -> T): T {
+    try {
+        return block(stream)
+    } catch (error: Throwable) {
+        try {
+            stream.close()
+        } catch (closeError: Throwable) {
+            error.addSuppressed(closeError)
+        }
+        throw error
     }
 }

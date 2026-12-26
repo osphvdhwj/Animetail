@@ -7,6 +7,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -44,7 +45,7 @@ class InWindowOverlayFocusTest {
         val firstVisible = mutableStateOf(false)
         val secondVisible = mutableStateOf(false)
         composeRule.setContent {
-            var value by mutableStateOf("")
+            var value by remember { mutableStateOf("") }
             InWindowOverlayRoot {
                 Column {
                     BasicTextField(

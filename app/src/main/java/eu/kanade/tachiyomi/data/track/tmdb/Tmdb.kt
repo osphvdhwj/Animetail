@@ -25,6 +25,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import java.io.IOException
 import java.util.Locale
 import tachiyomi.domain.track.anime.model.AnimeTrack as DomainAnimeTrack
 import tachiyomi.domain.track.manga.model.MangaTrack as DomainMangaTrack
@@ -281,10 +282,13 @@ class Tmdb(
     override suspend fun login(username: String, password: String) = login(username)
 
     suspend fun login(code: String) {
+        val previousSessionId = sessionId
+        val previousUsername = getUsername()
+        val previousPassword = getPassword()
         try {
             val oauth = api.createSession(code)
             val sessionId = oauth.optString("session_id")
-            if (sessionId.isBlank()) throw Exception("Session ID is blank")
+            if (sessionId.isBlank()) throw IOException("TMDB session ID is blank")
             trackPreferences.trackToken(this).set(sessionId)
             val username = try {
                 val account = api.getAccount()
@@ -293,10 +297,11 @@ class Tmdb(
                 "tmdb"
             }
             saveCredentials(username, sessionId)
-        } catch (e: Throwable) {
-            logcat(LogPriority.ERROR) { "TMDB login: failed with error ${e.message}" }
-            trackPreferences.setCredentials(this, "", "")
-            trackPreferences.trackToken(this).delete()
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR, e) { "TMDB login failed; keeping the previous account" }
+            trackPreferences.setCredentials(this, previousUsername, previousPassword)
+            trackPreferences.trackToken(this).set(previousSessionId)
+            throw e
         }
     }
 

@@ -78,8 +78,9 @@ class TrackerLibraryCoordinatorTest {
 
     @Test
     fun `transient retry deadline blocks sync without changing its timestamp`() {
+        val change = queuedChange.copy(nextAttemptAt = 20_000L)
         val eligibility = trackerSyncEligibility(
-            change = queuedChange.copy(nextAttemptAt = 20_000L),
+            change = change,
             providerSyncEnabled = true,
             accountConnected = true,
             now = 10_000L,
@@ -87,7 +88,7 @@ class TrackerLibraryCoordinatorTest {
 
         assertEquals(TrackerSyncBlockReason.BACKOFF, eligibility.reason)
         assertFalse(eligibility.shouldResumeDeferred)
-        assertEquals(20_000L, queuedChange.copy(nextAttemptAt = 20_000L).nextAttemptAt)
+        assertEquals(20_000L, change.nextAttemptAt)
     }
 
     @Test
@@ -95,6 +96,23 @@ class TrackerLibraryCoordinatorTest {
         assertFalse(shouldRetryTrackerSync(TrackerSyncReport(waiting = 2, paused = 1, disconnected = 1)))
         assertTrue(shouldRetryTrackerSync(TrackerSyncReport(waiting = 2, paused = 1)))
         assertTrue(shouldRetryTrackerSync(TrackerSyncReport(retryableFailed = 1)))
+    }
+
+    @Test
+    fun `sync queue retains paused and disconnected changes but omits permanent failures`() {
+        val paused = queuedChange.copy(id = "paused:1", entryId = "paused", createdAt = 1L)
+        val disconnected = queuedChange.copy(id = "disconnected:1", entryId = "disconnected", createdAt = 2L)
+        val permanent = queuedChange.copy(
+            id = "permanent:1",
+            entryId = "permanent",
+            permanentFailure = true,
+            createdAt = 3L,
+        )
+
+        assertEquals(
+            listOf(paused, disconnected),
+            pendingTrackerChangesForSync(listOf(permanent, disconnected, paused)),
+        )
     }
 
     @Test

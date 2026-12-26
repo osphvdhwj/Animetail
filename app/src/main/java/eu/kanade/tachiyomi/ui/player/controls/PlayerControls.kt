@@ -185,7 +185,7 @@ fun PlayerControls(
     }
 
     LaunchedEffect(currentPlayerUpdate, aspectRatio) {
-        if (currentPlayerUpdate is PlayerUpdates.DoubleSpeed || currentPlayerUpdate is PlayerUpdates.None) {
+        if (currentPlayerUpdate is PlayerUpdates.Speed || currentPlayerUpdate is PlayerUpdates.None) {
             return@LaunchedEffect
         }
         delay(2000)
@@ -398,7 +398,7 @@ fun PlayerControls(
                     },
                 ) {
                     when (currentPlayerUpdate) {
-                        is PlayerUpdates.DoubleSpeed -> SpeedPlayerUpdate(
+                        is PlayerUpdates.Speed -> SpeedPlayerUpdate(
                             speed = currentPlayerUpdate.speed,
                             isLocked = isPlaybackSpeedLocked,
                             onToggleLock = viewModel::togglePlaybackSpeedLock,
@@ -685,7 +685,7 @@ fun PlayerControls(
                                             speedBeforeHold = null
                                         } else {
                                             viewModel.playerUpdate.update {
-                                                PlayerUpdates.DoubleSpeed(HOLD_FOR_2X_SPEED.toDouble())
+                                                PlayerUpdates.Speed(HOLD_FOR_2X_SPEED.toDouble())
                                             }
                                         }
                                         applied
@@ -699,7 +699,13 @@ fun PlayerControls(
                                             viewModel.mpv.setPropertyDouble("speed", restoreSpeed.toDouble())
                                         }
                                     }
-                                    viewModel.playerUpdate.update { PlayerUpdates.None }
+                                    viewModel.playerUpdate.update {
+                                        if (viewModel.isPlaybackSpeedLocked.value && restoreSpeed != null) {
+                                            PlayerUpdates.Speed(restoreSpeed.toDouble())
+                                        } else {
+                                            PlayerUpdates.None
+                                        }
+                                    }
                                 },
                             )
                         },

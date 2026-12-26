@@ -180,8 +180,8 @@ data object PlayerSettingsPlayerScreen : SearchableSettings {
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = playerPreferences.holdSpeedSliderExpanded(),
-                    title = "Expanded hold-to-speed slider",
-                    subtitle = "Show the full speed slider card immediately on long-press instead of a compact speed pill",
+                    title = "Expanded hold-to-speed HUD",
+                    subtitle = "Show the full speed card immediately on long-press instead of a compact speed pill",
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = playerPreferences.showDecoderButton(),

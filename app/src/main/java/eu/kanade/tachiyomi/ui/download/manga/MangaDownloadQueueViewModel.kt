@@ -8,6 +8,8 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
+import tachiyomi.domain.download.service.DownloadPreferences
+import tachiyomi.domain.download.service.DownloadQueueSort
 import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
 import eu.kanade.tachiyomi.ui.download.DownloadQueueEntry
 import eu.kanade.tachiyomi.ui.download.DownloadQueueSection
@@ -25,7 +27,10 @@ import kotlin.time.Duration.Companion.seconds
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 class MangaDownloadQueueViewModel(
     private val downloadManager: MangaDownloadManager,
+    private val downloadPreferences: DownloadPreferences,
 ) : ViewModel() {
+    val queuePreferences: DownloadPreferences get() = downloadPreferences
+
     val composeState: StateFlow<List<DownloadQueueSection>> = downloadManager.queueState
         .map { downloads ->
             downloads.groupBy { it.source }.map { (source, entries) ->
@@ -47,6 +52,19 @@ class MangaDownloadQueueViewModel(
         val current = downloadManager.queueState.value
         val reordered = reconcileQueueOrder(downloads, current) { it.chapter.id }
         if (reordered != current) downloadManager.reorderQueue(reordered)
+        downloadPreferences.downloadQueueSort.set(DownloadQueueSort.ADDED_TIME.name)
+    }
+
+    fun sortQueue(sort: DownloadQueueSort) {
+        val current = downloadManager.queueState.value
+        val sorted = when (sort) {
+            DownloadQueueSort.ADDED_TIME -> current
+            DownloadQueueSort.TITLE -> current.sortedBy { it.manga.title.lowercase() }
+            DownloadQueueSort.SIZE -> current.sortedByDescending { it.pages?.size ?: 0 }
+            DownloadQueueSort.PROGRESS -> current.sortedByDescending { it.progress }
+        }
+        reorder(sorted)
+        downloadPreferences.downloadQueueSort.set(sort.name)
     }
 
     fun cancel(downloads: List<MangaDownload>) = downloadManager.cancelQueuedDownloads(downloads)

@@ -11,6 +11,8 @@ import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
+import tachiyomi.domain.download.service.DownloadPreferences
+import tachiyomi.domain.download.service.DownloadQueueSort
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
 import eu.kanade.tachiyomi.data.download.anime.videoLabel
 import eu.kanade.tachiyomi.ui.download.DownloadQueueEntry
@@ -50,7 +52,10 @@ import kotlin.time.Duration.Companion.seconds
 class AnimeDownloadQueueViewModel(
     private val context: Context,
     private val downloadManager: AnimeDownloadManager,
+    private val downloadPreferences: DownloadPreferences,
 ) : ViewModel() {
+    val queuePreferences: DownloadPreferences get() = downloadPreferences
+
     val composeState: StateFlow<List<DownloadQueueSection>> = downloadManager.queueState
         .map { downloads ->
             downloads.groupBy { it.source }.map { (source, entries) ->
@@ -203,6 +208,19 @@ class AnimeDownloadQueueViewModel(
         val current = downloadManager.queueState.value
         val reordered = reconcileQueueOrder(downloads, current) { it.episode.id }
         if (reordered != current) downloadManager.reorderQueue(reordered)
+        downloadPreferences.downloadQueueSort.set(DownloadQueueSort.ADDED_TIME.name)
+    }
+
+    fun sortQueue(sort: DownloadQueueSort) {
+        val current = downloadManager.queueState.value
+        val sorted = when (sort) {
+            DownloadQueueSort.ADDED_TIME -> current
+            DownloadQueueSort.TITLE -> current.sortedBy { it.anime.title.lowercase() }
+            DownloadQueueSort.SIZE -> current.sortedByDescending { it.transfer?.totalBytes ?: 0L }
+            DownloadQueueSort.PROGRESS -> current.sortedByDescending { it.progress }
+        }
+        reorder(sorted)
+        downloadPreferences.downloadQueueSort.set(sort.name)
     }
 
     fun cancel(downloads: List<AnimeDownload>) = downloadManager.cancelQueuedDownloads(downloads)

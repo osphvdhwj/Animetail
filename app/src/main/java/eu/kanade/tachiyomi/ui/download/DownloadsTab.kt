@@ -35,6 +35,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -284,6 +285,18 @@ private fun AnimeActions(
     animeDownloadList: List<DownloadQueueSection>,
 ) {
     val navigator = LocalNavigator.current
+    var showQueueSettings by rememberSaveable { mutableStateOf(false) }
+    val queueSettingsAction = AppBar.OverflowAction(
+        title = stringResource(MR.strings.download_settings),
+        onClick = { showQueueSettings = true },
+    )
+    if (showQueueSettings) {
+        DownloadQueueSettingsDialog(
+            preferences = animeViewModel.queuePreferences,
+            onSort = animeViewModel::sortQueue,
+            onDismissRequest = { showQueueSettings = false },
+        )
+    }
     val libraryAction = AppBar.OverflowAction(
         title = stringResource(TLMR.strings.downloads_library_title),
         onClick = { navigator.push(DownloadedTitlesRoute(anime = true)) },
@@ -293,7 +306,7 @@ private fun AnimeActions(
         onClick = { navigator.push(AnimeDownloadIssuesRoute) },
     )
     if (animeDownloadList.isEmpty()) {
-        AppBarActions(persistentListOf(libraryAction, issuesAction))
+        AppBarActions(persistentListOf(queueSettingsAction, libraryAction, issuesAction))
     } else {
         var sortExpanded by remember { mutableStateOf(false) }
         val onDismissRequest = { sortExpanded = false }
@@ -378,6 +391,7 @@ private fun AnimeActions(
                     title = stringResource(MR.strings.action_cancel_all),
                     onClick = { animeViewModel.clearQueue() },
                 ),
+                queueSettingsAction,
                 libraryAction,
                 issuesAction,
             ),
@@ -391,12 +405,24 @@ private fun MangaActions(
     mangaDownloadList: List<DownloadQueueSection>,
 ) {
     val navigator = LocalNavigator.current
+    var showQueueSettings by rememberSaveable { mutableStateOf(false) }
+    val queueSettingsAction = AppBar.OverflowAction(
+        title = stringResource(MR.strings.download_settings),
+        onClick = { showQueueSettings = true },
+    )
+    if (showQueueSettings) {
+        DownloadQueueSettingsDialog(
+            preferences = mangaScreenModel.queuePreferences,
+            onSort = mangaScreenModel::sortQueue,
+            onDismissRequest = { showQueueSettings = false },
+        )
+    }
     val libraryAction = AppBar.OverflowAction(
         title = stringResource(TLMR.strings.downloads_library_title),
         onClick = { navigator.push(DownloadedTitlesRoute(anime = false)) },
     )
     if (mangaDownloadList.isEmpty()) {
-        AppBarActions(persistentListOf(libraryAction))
+        AppBarActions(persistentListOf(queueSettingsAction, libraryAction))
     } else {
         var sortExpanded by remember { mutableStateOf(false) }
         val onDismissRequest = { sortExpanded = false }
@@ -481,6 +507,7 @@ private fun MangaActions(
                     title = stringResource(MR.strings.action_cancel_all),
                     onClick = { mangaScreenModel.clearQueue() },
                 ),
+                queueSettingsAction,
                 libraryAction,
             ),
         )

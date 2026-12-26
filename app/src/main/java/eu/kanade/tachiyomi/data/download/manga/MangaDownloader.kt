@@ -414,6 +414,12 @@ class MangaDownloader(
         slots: Semaphore,
         pagesStarted: CompletableDeferred<Unit>,
     ) = chapterLocks.withLock(download.chapter.id) {
+        // A source worker can select a queued chapter just before deletion removes it, then reach
+        // this lock after the deletion has already completed. Recheck ownership under the lock.
+        if (download !in queueState.value) {
+            pagesStarted.complete(Unit)
+            return@withLock
+        }
         downloadChapterLocked(download, slots, pagesStarted)
     }
 

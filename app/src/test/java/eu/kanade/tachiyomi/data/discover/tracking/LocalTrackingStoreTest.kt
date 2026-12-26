@@ -52,6 +52,56 @@ class LocalTrackingStoreTest {
     }
 
     @Test
+    fun `accepting remote conflict rebases other provider queues and conflicts`() {
+        val selectedChange = PendingTrackerChange(
+            id = "entry:1",
+            entryId = "entry",
+            trackerId = 1L,
+            mediaType = "ANIME",
+            progress = 12.0,
+            status = "CURRENT",
+            score = 8.0,
+            startedAt = 1L,
+            finishedAt = 0L,
+        )
+        val otherChange = selectedChange.copy(id = "entry:2", trackerId = 2L)
+        val unrelatedChange = selectedChange.copy(id = "other:2", entryId = "other", trackerId = 2L)
+        val selectedConflict = TrackerSyncConflict(
+            id = "entry:1",
+            entryId = "entry",
+            trackerId = 1L,
+            providerName = "Provider A",
+            localProgress = 12.0,
+            remoteProgress = 10.0,
+            localScore = 8.0,
+            remoteScore = 7.0,
+            localStatus = "CURRENT",
+            remoteStatus = "COMPLETED",
+        )
+        val otherConflict = selectedConflict.copy(
+            id = "entry:2",
+            trackerId = 2L,
+            providerName = "Provider B",
+            remoteProgress = 9.0,
+        )
+
+        val rebasedChanges = rebasePendingChangesForAcceptedRemote(
+            listOf(selectedChange, otherChange, unrelatedChange),
+            selectedConflict,
+        )
+        val rebasedConflicts = rebaseConflictsForAcceptedRemote(
+            listOf(selectedConflict, otherConflict),
+            selectedConflict,
+        )
+
+        assertEquals(listOf(otherChange.copy(progress = 10.0, status = "COMPLETED", score = 7.0), unrelatedChange), rebasedChanges)
+        assertEquals(
+            listOf(otherConflict.copy(localProgress = 10.0, localScore = 7.0, localStatus = "COMPLETED")),
+            rebasedConflicts,
+        )
+    }
+
+    @Test
     fun `provider entry identity uses remote IDs rather than shared titles`() {
         val first = makeProviderTrackerEntryId("ANIME", trackerId = 1L, remoteId = 101L)
         val second = makeProviderTrackerEntryId("ANIME", trackerId = 1L, remoteId = 202L)

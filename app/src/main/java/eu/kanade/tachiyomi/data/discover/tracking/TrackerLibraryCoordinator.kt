@@ -52,6 +52,46 @@ internal data class TrackerCatalogSupport(
     val supportsAdd: Boolean,
 )
 
+internal enum class TrackerCatalogAddBlockReason {
+    UNSUPPORTED,
+    LOGIN_REQUIRED,
+}
+
+internal fun trackerCatalogAddBlockReason(
+    support: TrackerCatalogSupport,
+    loggedIn: Boolean,
+): TrackerCatalogAddBlockReason? = when {
+    !support.supportsAdd -> TrackerCatalogAddBlockReason.UNSUPPORTED
+    !loggedIn -> TrackerCatalogAddBlockReason.LOGIN_REQUIRED
+    else -> null
+}
+
+internal data class TrackerCatalogUiPolicy(
+    val showSearch: Boolean,
+    val showAddUnavailable: Boolean,
+    val showConnectAccount: Boolean,
+    val canAdd: Boolean,
+)
+
+internal fun trackerCatalogUiPolicy(
+    capability: TrackerProviderCapabilities,
+    alreadyLinked: Boolean,
+): TrackerCatalogUiPolicy = TrackerCatalogUiPolicy(
+    showSearch = capability.supportsCatalogSearch,
+    showAddUnavailable = capability.supportsCatalogSearch && !capability.supportsCatalogAdd && !alreadyLinked,
+    showConnectAccount = capability.supportsCatalogAdd && !capability.loggedIn && !alreadyLinked,
+    canAdd = capability.supportsCatalogAdd && capability.loggedIn && !alreadyLinked,
+)
+
+internal suspend fun <T> bindThenMerge(
+    bind: suspend () -> T,
+    merge: (T) -> Unit,
+): T {
+    val confirmed = bind()
+    merge(confirmed)
+    return confirmed
+}
+
 internal fun trackerCatalogSupport(trackerId: Long): TrackerCatalogSupport = when (trackerId) {
     1L,
     TrackerManager.ANILIST,

@@ -1,5 +1,6 @@
 ## Unreleased
 ### Fixed
+- Downloads: centralize monitor-protected cache index reads, in-place mutations, and atomic replacements in a reusable index wrapper with concurrent access regression coverage.
 - History: preserve the original read/watch timestamp and Manga read-duration when restoring Recently deleted entries; new schema columns retain pre-deletion timestamps, while existing rows fall back to their deletion time.
 - Downloads: invalidate Anime/Manga download indexes after source-folder renames (including a failed second step of a case-only rename), so cached UniFile paths cannot keep pointing at the old directory.
 - Downloads: retry persisted pending deletions independently of current auto-delete exclusions/bookmark settings, and cover snapshot retention, partial acknowledgement, and concurrent additions with Anime/Manga regression tests.

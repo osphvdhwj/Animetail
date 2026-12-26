@@ -1,9 +1,9 @@
 package eu.kanade.tachiyomi.ui.home
 
+import eu.kanade.domain.ui.model.StartScreen
 import mihon.core.navigation.AnimeRoute
 import mihon.core.navigation.DownloadQueueRoute
 import mihon.core.navigation.MangaRoute
-import eu.kanade.domain.ui.model.StartScreen
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

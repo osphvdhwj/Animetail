@@ -76,8 +76,9 @@ Total: 32 producers.
 16. Backup URI hash collision regression is present.
 17. Airing-specific Long hash collision regression is present.
 18. No CI/workflow files or APK build paths were touched.
+19. No producer uses FLAG_MUTABLE.
 
-Static proxy result: 18/18 assertions passed.
+Static proxy result: 19/19 assertions passed. The post-commit parser found 13 hash-based request-code producers among the 32 total creation sites; every one retains full identity in Intent.data.
 
 ## Limitations
 

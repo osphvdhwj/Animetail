@@ -12,7 +12,7 @@ class TrackerOptionalDetailsTest {
 
     @Test
     fun `returns provider details when lookup succeeds`() = runTest {
-        fetchTrackerDetailsOrNull { "details" } shouldBe "details"
+        assertEquals("details", fetchTrackerDetailsOrNull { "details" })
     }
 
     @Test
@@ -21,7 +21,7 @@ class TrackerOptionalDetailsTest {
     }
 
     @Test
-    fun `propagates provider lookup cancellation`() = runTest {
+    fun `propagates provider lookup cancellation`() {
         val cancellation = CancellationException("lookup cancelled")
         val thrown = assertThrows(CancellationException::class.java) {
             runTest {

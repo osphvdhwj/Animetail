@@ -2,7 +2,6 @@ package eu.kanade.presentation.components
 
 import eu.kanade.domain.ui.model.NavPillDensity
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import io.kotest.matchers.shouldBe
 import androidx.compose.ui.unit.dp
 import org.junit.Test

@@ -238,7 +238,7 @@ class AnimeDownloader(
         }
 
         // Failed downloads stay failed, with their reason, until they're retried
-        val pending = queueState.value.filter { it.status != AnimeDownload.State.DOWNLOADED && it.failure == null }
+        val pending = queueState.value.filter { it.status != AnimeDownload.State.DOWNLOADED && it.failure == null && !it.isPaused }
         if (pending.isEmpty()) return false
         pending.forEach { if (it.status != AnimeDownload.State.QUEUE) it.status = AnimeDownload.State.QUEUE }
 
@@ -255,13 +255,27 @@ class AnimeDownloader(
         return true
     }
 
+    fun pauseDownload(download: AnimeDownload) {
+        if (download !in queueState.value || download.status == AnimeDownload.State.DOWNLOADED || download.failure != null) return
+        if (download.isPaused) return
+        download.isPaused = true
+        retries.update { it + 1 }
+        if (pendingDownloads().isEmpty()) stop()
+    }
+
+    fun resumeDownload(download: AnimeDownload) {
+        if (download !in queueState.value || !download.isPaused) return
+        download.isPaused = false
+        retries.update { it + 1 }
+    }
+
     fun setHolds(holds: AnimeDownloadConditions.Holds) {
         this.holds.value = holds
     }
 
     /** The queued downloads the downloader would start: not downloaded, and not failed. */
     fun pendingDownloads(): List<AnimeDownload> {
-        return queueState.value.filter { it.status.value <= AnimeDownload.State.DOWNLOADING.value }
+        return queueState.value.filter { shouldRunQueuedDownload(it.status.value, AnimeDownload.State.DOWNLOADING.value, it.isPaused) }
     }
 
     /**
@@ -364,7 +378,7 @@ class AnimeDownloader(
                         anySource = sameSource,
                         // Ignore completed downloads and leave held ones queued
                         isRunnable = {
-                            it.status.value <= AnimeDownload.State.DOWNLOADING.value && holds.of(it.automatic) == null
+                            shouldRunQueuedDownload(it.status.value, AnimeDownload.State.DOWNLOADING.value, it.isPaused) && holds.of(it.automatic) == null
                         },
                         source = { it.source },
                     )

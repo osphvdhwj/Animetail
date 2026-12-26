@@ -2218,6 +2218,7 @@ class PlayerViewModel(
      * be delivered after the next video was loaded.
      */
     @Volatile
+    @Volatile
     var playbackId = 0
         private set
     @Volatile private var lastStartedPlaybackId: Int? = null

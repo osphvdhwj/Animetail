@@ -380,14 +380,6 @@ class PlayerActivity : BaseActivity() {
         setupPlayerOrientation()
         windowLayoutObserver.start()
 
-        Thread.setDefaultUncaughtExceptionHandler { _, throwable ->
-            runOnUiThread {
-                toast(throwable.message)
-            }
-            logcat(LogPriority.ERROR, throwable)
-            finish()
-        }
-
         viewModel.eventFlow
             .onEach { event ->
                 when (event) {

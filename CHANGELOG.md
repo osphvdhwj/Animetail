@@ -34,21 +34,21 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Library: play/read card icons now use the loaded thumbnail's vibrant/dominant palette color with a luminance-based black/white glyph; missing or failed covers retain the theme primary-container color.
 
 - Browse/Sources: search by name/language, sort menu with persistence, section counts, collapsible sections.
-- Download queue: settings dialog (concurrency, speed limit, Wi-Fi only, auto-delete, retry, notifications, read-ahead), per-item pause/resume, retry execution, notification gating, persistent queue sorting.
+- Download queue: queue settings dialog for retry count, notification visibility, and queue sorting; the Download settings screen exposes concurrency, speed limit, Wi-Fi-only, auto-delete-after-read, and read-ahead preferences. Per-item pause/resume, retry execution, and notification gating are supported.
 - Download queue: global pause/resume and confirmed clear queue controls.
 - Network Stream: Local Network connections (SMB/FTP/WebDAV) with encrypted credentials, connection manager, remote folder browsing, and direct playback via mpv URL schemes.
 - More → Play Video File: Blacklist selection action — exclude selected videos from the library; manage the blacklist from the More menu.
 - More → Play Video File: Play selection action — play one or more selected local videos as a queue in library order.
-- More → Play Video File: Info selection action — view details for selected local video(s).
+- More → Play Video File: Info selection action — view file details for the first selected local video.
 - More → Play Video File: Share selection action — share one or more selected local videos via Android's share sheet.
 - Appearance settings: new Blur intensity slider controlling backdrop blur strength in Frosted Glass mode (0–32 dp, default 16).
-- Player: accessible hold-to-2× control; existing surface gestures unchanged.
-- Player: add an explicit local-file intent and initialize local playback independently of network-stream sessions.
+
+- Player: add an explicit local-file intent that packages a content URI and optional playlist through the shared player request envelope for direct playback.
 
 - **SAF file sharing**: Add selected-file sharing through Android Sharesheet, including multi-file streams, provider MIME resolution, and temporary read grants. Folders are excluded from file sharing.
 
-- **Anime4K shader foundation for the MPV player**: Added the Anime4K shader catalog and manager plus bundled Anime4K shader assets, including CNN restoration and common preprocessing/debanding/detail filters. Shader availability depends on renderer/device support.
-- **Live seek-frame previews**: Extract actual frames from the playing video around the seek position, scale and cache preview frames, serialize retriever access, and ignore stale requests; use the source thumbnail as a fallback for unsupported/protected streams.
+- **Anime4K shader foundation for the MPV player**: Added the Anime4K shader catalog and manager plus bundled shader assets for CNN restoration/upscaling, denoise/deblur, highlight clamping, downscale preprocessing, darken, and thin passes. Shader availability depends on renderer/device support.
+- **Provider storyboard seek previews**: Load source-provided tile metadata, prefetch the first two tiles, fetch additional tiles on demand while seeking, crop the matching tile, and retain a small three-entry bitmap cache. Superseded tile-fetch jobs are cancelled; the last rendered preview remains visible while a replacement tile is unavailable. This path uses provider storyboard tiles rather than extracting frames from the playing video.
 - **Tracker synchronization recovery**: Added provider-level recovery for failed syncs, queued-edit visibility, actionable conflict resolution, remote conflict detection, conflict refresh/clearing, and Trakt watchlist import.
 
 - **mpvEx M3 Expressive Player UI Port**: Completely overhauled the video player HUD to match the Material 3 Expressive design from [mpvEx](https://github.com/marlboro-advance/mpvEx).
@@ -57,10 +57,10 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
   - `FilledControlsButton` for high-emphasis primary actions
   - Animated squiggly / standard / thick `MpvExSeekbar` with Canvas-drawn wavy sine-wave, A-B loop gold markers, chapter dots, and detached vertical pill thumb
   - `SeekbarWithTimers` wiring new seekbar with Monospace `VideoTimer`
-  - `SlideToUnlock` pill (200×64dp) replacing the corner lock button — 85% swipe threshold, haptic on unlock, Lock→LockOpen crossfade
-  - `SpeedControlSlider` expandable speed stops bar (0.5×–4×) with `CompactSpeedIndicator` collapsed pill
-  - `SeekPlayerUpdate` HUD overlay ("MM:SS [+00:10]" in Monospace) shown while seeking
-  - `SpeedPlayerUpdate` HUD animating expanded → compact after 1500 ms
+  
+  - Gesture speed overlay: the existing `SpeedSlider` appears during horizontal speed adjustment and displays the current playback-speed value.
+  
+  
   - Monospace title pill + `basicMarquee` chapter pill in `CurrentChapter` and `TopLeftPlayerControls`
   - Circular back button in `TopLeftPlayerControls`
   - Decoder badge pill + quick-cycle tap in `TopRightPlayerControls`
@@ -70,13 +70,13 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
   - Frame Navigation expandable pill (`−1f | Camera | +1f`) in `BottomRightPlayerControls`
   - Slim 10dp rounded `BrightnessSlider` / `VolumeSlider` with `ControlsSurface` card wrapper
   - `SeekbarStyle` preference (`Wavy` / `Standard` / `Thick`) in `PlayerPreferences`
-  - `hidePlayerButtonsBackground` ("Minimal HUD") preference toggle in `MoreSheet`
-  - mpvEx-style Sleep Timer header in `MoreSheet` with Quick Presets (15 m / 30 m / 45 m / 60 m)
-  - Dark `mpvExPlayerScheme` (`surfaceContainer #1E1B24`) applied around the whole player controls tree
+  - `hidePlayerButtonsBackground` ("Minimal HUD") preference in Player Settings, applied to shared player button surfaces
+  - `MoreSheet` exposes a sleep-timer action with a Material time-picker/time-input dialog and start/cancel controls
+  
 
 - **Unified Frosted Glass & Spring Design System (`DS`)**: Added core `DS` tokens, specular glass surface modifiers (`glassSurface`, `glassIsland`, `glassBento`, `glassPill`, `playerFrostedGlass`), and shared-`MutableInteractionSource` bouncy press helpers (`bouncyPress`, `bouncyClickable`, `bouncyCombinedClickable`) inside `presentation-core` and re-exported in `:app`.
-- **Frosted Dialogs (`AppAlertDialog`)**: Added a unified frosted dialog wrapper (`DS.radiusBento`, hairline border, high-legibility `0.96f` overlay fill) and migrated Browse, History, Library, Updates, Extensions, and Settings list dialogs.
-- **Native Rust Core Engine (`rust/animetail_core` & `RustCoreEngine`)**: Added Rust-backed title canonicalization, fuzzy relevance ranking, natural sorting, entry filtering, video aspect/gesture/A-B loop math, and storage path sanitization packaged as `libanimetail_rust.so` (`arm64-v8a`) with JVM fallback and `RustCoreEngineTest` unit coverage.
+- **Frosted Dialogs (`AppAlertDialog`)**: Added a shared dialog wrapper using the bento radius, raised design-system surface, and dialog elevation; adopted by Browse source dialogs, History removal confirmations, Library entry-removal confirmation, and Updates deletion confirmation.
+- **Native Rust Core Engine (`rust/animetail_core` & `RustCoreEngine`)**: Added Rust-backed title canonicalization, fuzzy relevance ranking, natural sorting, entry filtering, video aspect/gesture/A-B loop math, and storage path sanitization; the Android build packages `libanimetail_rust.so` for `arm64-v8a`. Kotlin parity helpers are used by host-JVM unit tests; Android startup requires the native library.
 
 - Add Category filtering for the Updates tab ([@MajorTanya](https://github.com/MajorTanya)) ([#3589](https://github.com/mihonapp/mihon/pull/3589))
 - Add Category filtering for the Upcoming calendar ([@MajorTanya](https://github.com/MajorTanya)) ([#3607](https://github.com/mihonapp/mihon/pull/3607))
@@ -658,7 +658,6 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 - Local Video: save and restore folder/video sort selections through a Compose Saver, preventing crashes when the screen state is saved.
 
-
 - Build: split the Tracker product shell into smaller Compose functions to prevent Kotlin backend heap exhaustion during release compilation.
 - Build: repaired Kotlin compile failures in filter propagation, browse source imports, category drag-handle scope import, duplicate AppBar shape import, navigation padding overload, and player queue accessibility labels.
 - Navigation: restored Library tab tap / double-tap (reselect) in bottom nav bar.
@@ -828,7 +827,6 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix some malformed translated strings that made the player quit when Aniskip was enabled ([@686udjie](https://github.com/686udjie)) ([#2217](https://github.com/aniyomiorg/aniyomi/pull/2217))
 - Fix extension install/update stuck at pending ([@AntsyLich](https://github.com/AntsyLich)) ([#3000](https://github.com/mihonapp/mihon/pull/3000))
 - Fix crash when downloading multiple chapters with Arabic locale ([@MajorTanya](https://github.com/MajorTanya)) ([#2676](https://github.com/mihonapp/mihon/pull/2676))
-
 
 ## [v0.18.1.2] - 2025-10-28
 

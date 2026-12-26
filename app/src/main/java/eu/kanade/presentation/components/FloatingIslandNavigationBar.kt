@@ -13,6 +13,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -34,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -43,12 +46,14 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.roundToPx
 import eu.kanade.domain.ui.model.NavPillDensity
 import eu.kanade.presentation.design.DS
 import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
@@ -99,6 +104,36 @@ internal fun navPillIndicatorWidth(
     itemCount: Int,
     selectedWeight: Float,
 ): Dp = if (itemCount <= 0) 0.dp else unitWidth * selectedWeight
+
+internal fun navPillContentWidth(
+    viewportWidth: Dp,
+    itemCount: Int,
+    unselectedWeight: Float,
+    selectedWeight: Float,
+    gap: Dp,
+    minimumUnitWidth: Dp,
+): Dp {
+    val safeItemCount = itemCount.coerceAtLeast(1)
+    val unitWidth = navPillUnitWidth(
+        maxWidth = viewportWidth,
+        itemCount = itemCount,
+        unselectedWeight = unselectedWeight,
+        selectedWeight = selectedWeight,
+        gap = gap,
+    ).coerceAtLeast(minimumUnitWidth)
+    val totalWeight = (safeItemCount - 1) * unselectedWeight + selectedWeight
+    return maxOf(viewportWidth, unitWidth * totalWeight + gap * (safeItemCount - 1))
+}
+
+internal fun navPillScrollOffset(
+    indicatorOffset: Dp,
+    indicatorWidth: Dp,
+    viewportWidth: Dp,
+    contentWidth: Dp,
+): Dp {
+    val maxScroll = (contentWidth - viewportWidth).coerceAtLeast(0.dp)
+    return (indicatorOffset + indicatorWidth / 2 - viewportWidth / 2).coerceIn(0.dp, maxScroll)
+}
 
 /**
  * Gives the selected destination extra room for its label while keeping the other
@@ -199,69 +234,115 @@ fun FloatingIslandNavigationBar(
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(barHeight)
-                    .padding(
-                        horizontal = DS.Spacing.navigationContentHorizontal,
-                        vertical = DS.Spacing.navigationContentVertical,
-                    ),
+                    .height(barHeight),
             ) {
+                val safeItemCount = itemCount.coerceAtLeast(1)
+                val safeSelectedIndex = selectedIndex.coerceIn(0, safeItemCount - 1)
+                val unselectedItemWeight = navPillItemWeight(
+                    selected = false,
+                    alwaysShowLabel = effectiveAlwaysShowLabel,
+                    density = effectiveDensity,
+                )
+                val selectedItemWeight = navPillItemWeight(
+                    selected = true,
+                    alwaysShowLabel = effectiveAlwaysShowLabel,
+                    density = effectiveDensity,
+                )
+                val minimumUnitWidth = if (effectiveDensity == NavPillDensity.ICON_ONLY) {
+                    48.dp
+                } else {
+                    maxOf(48.dp, 96.dp / selectedItemWeight)
+                }
+                val contentWidth = navPillContentWidth(
+                    viewportWidth = maxWidth,
+                    itemCount = itemCount,
+                    unselectedWeight = unselectedItemWeight,
+                    selectedWeight = selectedItemWeight,
+                    gap = DS.Spacing.tight,
+                    minimumUnitWidth = minimumUnitWidth,
+                )
                 val unitWidth = navPillUnitWidth(
-                    maxWidth = maxWidth,
+                    maxWidth = contentWidth,
                     itemCount = itemCount,
                     unselectedWeight = unselectedItemWeight,
                     selectedWeight = selectedItemWeight,
                     gap = DS.Spacing.tight,
                 )
+                val targetIndicatorOffset = navPillIndicatorOffset(
+                    unitWidth = unitWidth,
+                    gap = DS.Spacing.tight,
+                    unselectedWeight = unselectedItemWeight,
+                    selectedIndex = safeSelectedIndex,
+                    itemCount = itemCount,
+                )
+                val targetIndicatorWidth = navPillIndicatorWidth(unitWidth, itemCount, selectedItemWeight)
                 val indicatorOffset by animateDpAsState(
-                    targetValue = navPillIndicatorOffset(
-                        unitWidth = unitWidth,
-                        gap = DS.Spacing.tight,
-                        unselectedWeight = unselectedItemWeight,
-                        selectedIndex = safeSelectedIndex,
-                        itemCount = itemCount,
-                    ),
+                    targetValue = targetIndicatorOffset,
                     animationSpec = DS.Motion.slide(),
                     label = "floating_nav_indicator_offset",
                 )
                 val indicatorWidth by animateDpAsState(
-                    targetValue = navPillIndicatorWidth(unitWidth, itemCount, selectedItemWeight),
+                    targetValue = targetIndicatorWidth,
                     animationSpec = DS.Motion.slide(),
                     label = "floating_nav_indicator_width",
                 )
+                val scrollState = rememberScrollState()
+                val localDensity = LocalDensity.current
+                val targetScroll = navPillScrollOffset(
+                    indicatorOffset = targetIndicatorOffset,
+                    indicatorWidth = targetIndicatorWidth,
+                    viewportWidth = maxWidth,
+                    contentWidth = contentWidth,
+                )
+                LaunchedEffect(targetScroll) {
+                    scrollState.animateScrollTo(with(localDensity) { targetScroll.roundToPx() })
+                }
 
-                Box(modifier = Modifier.fillMaxSize()) {
-                    if (itemCount > 0) {
-                        Box(
-                            modifier = Modifier
-                                .offset(x = indicatorOffset)
-                                .width(indicatorWidth)
-                                .height(
-                                    when (effectiveDensity) {
-                                        NavPillDensity.COMPACT -> DS.Size.navigationItemCompactHeight
-                                        NavPillDensity.ICON_ONLY -> DS.Size.navigationItemIconOnlyHeight
-                                        NavPillDensity.STANDARD -> DS.Size.navigationItemStandardHeight
-                                    },
-                                )
-                                .align(Alignment.CenterStart)
-                                .clip(DS.radiusPill)
-                                .background(contentColor.copy(alpha = 0.14f), DS.radiusPill)
-                                .border(
-                                    width = DS.strokeHairline,
-                                    color = contentColor.copy(alpha = 0.30f),
-                                    shape = DS.radiusPill,
-                                ),
-                        )
-                    }
-                    Row(
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .horizontalScroll(scrollState),
+                ) {
+                    Box(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .selectableGroup(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
-                        content = {
-                            content(effectiveDensity, effectiveAlwaysShowLabel)
-                        },
-                    )
+                            .width(contentWidth)
+                            .fillMaxHeight(),
+                    ) {
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            if (itemCount > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .offset(x = indicatorOffset)
+                                        .width(indicatorWidth)
+                                        .height(
+                                            when (effectiveDensity) {
+                                                NavPillDensity.COMPACT -> DS.Size.navigationItemCompactHeight
+                                                NavPillDensity.ICON_ONLY -> DS.Size.navigationItemIconOnlyHeight
+                                                NavPillDensity.STANDARD -> DS.Size.navigationItemStandardHeight
+                                            },
+                                        )
+                                        .align(Alignment.CenterStart)
+                                        .clip(DS.radiusPill)
+                                        .background(contentColor.copy(alpha = 0.14f), DS.radiusPill)
+                                        .border(
+                                            width = DS.strokeHairline,
+                                            color = contentColor.copy(alpha = 0.30f),
+                                            shape = DS.radiusPill,
+                                        ),
+                                )
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .selectableGroup(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
+                                content = {
+                                    content(effectiveDensity, effectiveAlwaysShowLabel)
+                                },
+                            )
+                        }
+                    }
                 }
             }
         }

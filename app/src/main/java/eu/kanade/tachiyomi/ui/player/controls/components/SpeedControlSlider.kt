@@ -123,8 +123,6 @@ fun SpeedControlSlider(
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
-
-
             }
 
             Box(

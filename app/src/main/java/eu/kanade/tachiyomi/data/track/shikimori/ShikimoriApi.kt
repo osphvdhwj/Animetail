@@ -7,6 +7,7 @@ import com.apollographql.apollo.network.okHttpClient
 import eu.kanade.tachiyomi.data.database.models.anime.AnimeTrack
 import eu.kanade.tachiyomi.data.database.models.manga.MangaTrack
 import eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch
+import eu.kanade.tachiyomi.ui.discover.DailyALUserListEntry
 import eu.kanade.tachiyomi.data.track.model.MangaTrackSearch
 import eu.kanade.tachiyomi.data.track.model.TrackAnimeMetadata
 import eu.kanade.tachiyomi.data.track.model.TrackMangaMetadata
@@ -14,6 +15,7 @@ import eu.kanade.tachiyomi.data.track.shikimori.dto.SMLibraryIdResponse
 import eu.kanade.tachiyomi.data.track.shikimori.dto.SMOAuth
 import eu.kanade.tachiyomi.data.track.shikimori.dto.SMUser
 import eu.kanade.tachiyomi.network.DELETE
+import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.POST
 import eu.kanade.tachiyomi.network.PUT
 import eu.kanade.tachiyomi.network.awaitSuccess
@@ -21,6 +23,7 @@ import eu.kanade.tachiyomi.network.dataOrElse
 import eu.kanade.tachiyomi.network.jsonMime
 import eu.kanade.tachiyomi.network.parseAs
 import kotlinx.coroutines.Dispatchers
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -313,6 +316,48 @@ class ShikimoriApi(
             ?: throw Exception("Failed to get Shikimori user data")
     }
 
+    suspend fun getUserLibraryEntries(isManga: Boolean): Result<List<DailyALUserListEntry>> = runCatching {
+        withIOContext {
+            val userId = getCurrentUser().id
+            val resource = if (isManga) "manga_rates" else "anime_rates"
+            val result = mutableListOf<DailyALUserListEntry>()
+            var page = 1
+            while (true) {
+                val url = "$API_URL/users/$userId/$resource?limit=50&page=$page"
+                val rates = authClient.newCall(GET(url)).awaitSuccess().parseAs<List<ShikimoriUserRate>>()
+                result += rates.mapNotNull { rate ->
+                    val media = if (isManga) rate.manga else rate.anime
+                    media ?: return@mapNotNull null
+                    val progress = if (isManga) rate.chapters else rate.episodes
+                    val total = if (isManga) media.chapters else media.episodes
+                    val cover = media.image?.original?.let { image ->
+                        if (image.startsWith("http")) image else "${BASE_URL}${image}"
+                    }
+                    DailyALUserListEntry(
+                        entryId = rate.id,
+                        mediaId = media.id,
+                        title = media.name,
+                        coverUrl = cover,
+                        scoreRaw = rate.score,
+                        progress = progress,
+                        status = rate.status.uppercase(),
+                        format = media.kind,
+                        mediaStatus = media.status,
+                        averageScore = media.score?.toDoubleOrNull()?.let { (it * 10).toInt() } ?: -1,
+                        totalEpisodes = total,
+                        isManga = isManga,
+                        trackingUrl = "${BASE_URL}${media.url}",
+                        mediaType = if (isManga) "MANGA" else "ANIME",
+                        providerStatusCode = rate.status,
+                    )
+                }
+                if (rates.size < 50) break
+                page++
+            }
+            result
+        }
+    }
+
     suspend fun getMangaMetadata(track: DomainMangaTrack): TrackMangaMetadata {
         return graphQlClient
             .query(
@@ -422,3 +467,33 @@ class ShikimoriApi(
         )
     }
 }
+
+
+@Serializable
+private data class ShikimoriUserRate(
+    val id: Long,
+    val status: String,
+    val score: Int = 0,
+    val episodes: Int = 0,
+    val chapters: Int = 0,
+    val anime: ShikimoriRateMedia? = null,
+    val manga: ShikimoriRateMedia? = null,
+)
+
+@Serializable
+private data class ShikimoriRateMedia(
+    val id: Long,
+    val name: String,
+    val url: String,
+    val image: ShikimoriRateImage? = null,
+    val kind: String? = null,
+    val status: String? = null,
+    val episodes: Int = 0,
+    val chapters: Int = 0,
+    val score: String? = null,
+)
+
+@Serializable
+private data class ShikimoriRateImage(
+    val original: String? = null,
+)

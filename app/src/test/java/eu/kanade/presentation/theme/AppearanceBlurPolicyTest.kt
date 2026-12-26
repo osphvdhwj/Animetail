@@ -1,13 +1,12 @@
 package eu.kanade.presentation.theme
 
 import io.kotest.matchers.shouldBe
+import org.junit.jupiter.api.Test
 import tachiyomi.presentation.core.design.AppearanceBlurQuality
 import tachiyomi.presentation.core.design.AppearanceStyle
 import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 import tachiyomi.presentation.core.design.isAppearanceSurfaceCategoryEnabled
 import tachiyomi.presentation.core.design.shouldApplyAppearanceBlur
-import org.junit.jupiter.api.Test
-import tachiyomi.presentation.core.design.AppearanceBlurQuality
 
 class AppearanceBlurPolicyTest {
 

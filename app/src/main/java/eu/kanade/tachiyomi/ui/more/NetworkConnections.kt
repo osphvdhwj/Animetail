@@ -562,14 +562,17 @@ private fun NetworkConnectionDialog(
     var port by remember(initial) { mutableStateOf((initial?.port ?: NetworkProtocol.SMB.defaultPort).toString()) }
     var path by remember(initial) { mutableStateOf(initial?.path ?: "") }
     var username by remember(initial) { mutableStateOf(initial?.username.orEmpty()) }
-    var passwordLoadError by remember(initial) { mutableStateOf(false) }
+    var passwordLoadError by remember(initial) { mutableStateOf(!initial?.passwordEncrypted.isNullOrBlank()) }
     var passwordWasReentered by remember(initial) { mutableStateOf(false) }
     var password by remember(initial) { mutableStateOf("") }
     LaunchedEffect(initial) {
         val encryptedPassword = initial?.passwordEncrypted.orEmpty()
         if (encryptedPassword.isNotBlank()) {
             runCatching { storage.decryptPassword(encryptedPassword) }
-                .onSuccess { password = it }
+                .onSuccess {
+                    if (!passwordWasReentered) password = it
+                    passwordLoadError = false
+                }
                 .onFailure { passwordLoadError = true }
         }
     }

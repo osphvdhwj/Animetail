@@ -1389,9 +1389,9 @@ class PlayerViewModel(
             // final progress/history write so the last playback position is not discarded.
             saveWatchingProgressAfterClear(episode)
             clearVideoCacheIfSeen(episode)
-        }
-        episodeToDownload?.let {
-            downloadManager.addDownloadsToStartOfQueue(listOf(it))
+            episodeToDownload?.let {
+                downloadManager.addDownloadsToStartOfQueue(listOf(it))
+            }
         }
     }
 

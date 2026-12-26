@@ -137,5 +137,6 @@ AND (
 )
 ORDER BY
     CASE WHEN :sortMode = 1 THEN animehistoryView.seenAt END ASC,
-    CASE WHEN :sortMode != 1 THEN animehistoryView.seenAt END DESC
+    CASE WHEN :sortMode != 1 THEN animehistoryView.seenAt END DESC,
+    animehistoryView.id DESC
 LIMIT :limit OFFSET :offset;

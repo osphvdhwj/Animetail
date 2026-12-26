@@ -37,6 +37,7 @@ import androidx.compose.material3.TextButton
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,10 +70,8 @@ import org.json.JSONObject
 import org.w3c.dom.Element
 import java.nio.charset.StandardCharsets
 import java.security.KeyStore
-import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
-import javax.crypto.spec.GCMParameterSpec
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 
@@ -92,7 +91,11 @@ internal data class NetworkConnection(
     val username: String,
     val useAnonymous: Boolean,
     val passwordEncrypted: String,
-)
+) {
+    override fun toString(): String =
+        "NetworkConnection(id=$id, name=$name, protocol=$protocol, host=$host, port=$port, path=$path, " +
+            "useAnonymous=$useAnonymous, credentials=[redacted])"
+}
 
 internal data class NetworkRemoteEntry(
     val name: String,
@@ -197,20 +200,11 @@ private class NetworkConnectionStorage(context: Context) {
         return generator.generateKey()
     }
 
-    private fun encryptBlob(value: String): String {
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, secretKey())
-        val encrypted = cipher.doFinal(value.toByteArray(StandardCharsets.UTF_8))
-        return Base64.encodeToString(cipher.iv + encrypted, Base64.NO_WRAP)
-    }
+    private fun encryptBlob(value: String): String =
+        NetworkCredentialCipher.encrypt(value, secretKey())
 
-    private fun decryptBlob(value: String): String {
-        val combined = Base64.decode(value, Base64.NO_WRAP)
-        require(combined.size > 12) { "Invalid encrypted network credential" }
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(128, combined.copyOfRange(0, 12)))
-        return String(cipher.doFinal(combined.copyOfRange(12, combined.size)), StandardCharsets.UTF_8)
-    }
+    private fun decryptBlob(value: String): String =
+        NetworkCredentialCipher.decrypt(value, secretKey())
 }
 
 private object NetworkRemoteBrowser {
@@ -269,7 +263,7 @@ private object NetworkRemoteBrowser {
             } else {
                 client.login(connection.username, password)
             }
-            check(loggedIn) { "FTP login failed: ${client.replyString.orEmpty()}" }
+            check(loggedIn) { "FTP login failed." }
             client.enterLocalPassiveMode()
             client.setFileType(FTP.BINARY_FILE_TYPE)
             val directory = path.ifBlank { "/" }
@@ -335,18 +329,8 @@ private object NetworkRemoteBrowser {
         }
     }
 
-    fun playbackUri(connection: NetworkConnection, password: String, remotePath: String): Uri {
-        val scheme = when (connection.protocol) {
-            NetworkProtocol.SMB -> "smb"
-            NetworkProtocol.FTP -> "ftp"
-            NetworkProtocol.WEBDAV -> if (connection.port == 443) "https" else "http"
-        }
-        val userInfo = if (connection.useAnonymous || connection.username.isBlank()) "" else {
-            "${Uri.encode(connection.username)}:${Uri.encode(password)}@"
-        }
-        val encodedPath = remotePath.trim('/').split('/').filter(String::isNotBlank).joinToString("/") { Uri.encode(it) }
-        return "$scheme://$userInfo${connection.host}:${connection.port}/$encodedPath".toUri()
-    }
+    fun playbackUri(connection: NetworkConnection, password: String, remotePath: String): Uri =
+        buildNetworkPlaybackUriString(connection, password, remotePath).toUri()
 }
 
 @Composable
@@ -578,8 +562,16 @@ private fun NetworkConnectionDialog(
     var port by remember(initial) { mutableStateOf((initial?.port ?: NetworkProtocol.SMB.defaultPort).toString()) }
     var path by remember(initial) { mutableStateOf(initial?.path ?: "") }
     var username by remember(initial) { mutableStateOf(initial?.username.orEmpty()) }
-    var password by remember(initial) {
-        mutableStateOf(initial?.passwordEncrypted?.let { runCatching { storage.decryptPassword(it) }.getOrDefault("") }.orEmpty())
+    var passwordLoadError by remember(initial) { mutableStateOf(false) }
+    var passwordWasReentered by remember(initial) { mutableStateOf(false) }
+    var password by remember(initial) { mutableStateOf("") }
+    LaunchedEffect(initial) {
+        val encryptedPassword = initial?.passwordEncrypted.orEmpty()
+        if (encryptedPassword.isNotBlank()) {
+            runCatching { storage.decryptPassword(encryptedPassword) }
+                .onSuccess { password = it }
+                .onFailure { passwordLoadError = true }
+        }
     }
     var anonymous by remember(initial) { mutableStateOf(initial?.useAnonymous ?: false) }
     var saveError by remember { mutableStateOf<String?>(null) }
@@ -618,13 +610,23 @@ private fun NetworkConnectionDialog(
                 OutlinedTextField(username, { username = it }, label = { Text(stringResource(TLMR.strings.local_video_network_username)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(
                     password,
-                    { password = it },
+                    {
+                        password = it
+                        passwordWasReentered = true
+                    },
                     label = { Text(stringResource(TLMR.strings.local_video_network_password)) },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     enabled = !anonymous,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                if (passwordLoadError && !passwordWasReentered && !anonymous) {
+                    Text(
+                        "Saved password could not be decrypted. Re-enter it before saving.",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(TLMR.strings.local_video_network_anonymous), modifier = Modifier.weight(1f))
                     Switch(checked = anonymous, onCheckedChange = { anonymous = it })
@@ -634,10 +636,14 @@ private fun NetworkConnectionDialog(
         },
         confirmButton = {
             TextButton(onClick = {
-                val cleanHost = host.trim().removePrefix("https://").removePrefix("http://").trimEnd('/')
+                val cleanHost = runCatching { normalizeNetworkHost(host) }.getOrNull()
                 val parsedPort = port.toIntOrNull()
-                if (name.isBlank() || cleanHost.isBlank() || parsedPort !in 1..65535) {
-                    saveError = "Enter a name, host, and valid port."
+                if (name.isBlank() || cleanHost == null || parsedPort !in 1..65535) {
+                    saveError = "Enter a name, valid host, and valid port."
+                    return@TextButton
+                }
+                if (passwordLoadError && !passwordWasReentered && !anonymous) {
+                    saveError = "Re-enter the saved password or choose anonymous access before saving."
                     return@TextButton
                 }
                 runCatching {
@@ -655,7 +661,7 @@ private fun NetworkConnectionDialog(
                             passwordEncrypted = encrypted,
                         ),
                     )
-                }.onFailure { saveError = it.message ?: "Unable to encrypt credentials." }
+                }.onFailure { saveError = "Unable to protect credentials on this device." }
             }) { Text(stringResource(TLMR.strings.local_video_network_save)) }
         },
         dismissButton = {

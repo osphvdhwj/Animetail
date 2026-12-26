@@ -49,5 +49,6 @@ internal fun repairSortingModePreferences(
     if (mangaChanged) editor.putString(mangaKey, repairedManga)
     if (animeChanged) editor.putString(animeKey, repairedAnime)
     if (removeLegacyDirection) editor.remove(LEGACY_SORTING_DIRECTION_KEY)
-    return editor.commit()
+    check(editor.commit()) { "Failed to commit legacy sorting preference repair" }
+    return true
 }

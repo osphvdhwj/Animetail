@@ -7,6 +7,7 @@ import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import tachiyomi.domain.library.anime.model.AnimeLibrarySort
 import tachiyomi.domain.library.manga.model.MangaLibrarySort
@@ -85,6 +86,8 @@ class RepairSortingModeMigrationTest {
         every { editor.putString(any(), any()) } returns editor
         every { editor.commit() } returns false
 
-        assertFalse(repairSortingModePreferences(preferences, "library_sorting_mode", "animelib_sorting_mode"))
+        assertThrows(IllegalStateException::class.java) {
+            repairSortingModePreferences(preferences, "library_sorting_mode", "animelib_sorting_mode")
+        }
     }
 }

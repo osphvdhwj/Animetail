@@ -24,9 +24,12 @@ class HorizontalSwipeGestureMigration(
         val horizontalSeek = preferenceStore.getBoolean("pref_gesture_horizontal_seek", true)
         if (!horizontalSeek.isSet()) return true
 
-        gesturePreferences.horizontalSwipeGesture().set(
-            if (horizontalSeek.get()) HorizontalSwipeGesture.Seek else HorizontalSwipeGesture.Off,
-        )
+        val horizontalSwipeGesture = gesturePreferences.horizontalSwipeGesture()
+        if (!horizontalSwipeGesture.isSet()) {
+            horizontalSwipeGesture.set(
+                if (horizontalSeek.get()) HorizontalSwipeGesture.Seek else HorizontalSwipeGesture.Off,
+            )
+        }
         horizontalSeek.delete()
 
         return true

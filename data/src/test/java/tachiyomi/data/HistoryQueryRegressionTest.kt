@@ -55,7 +55,7 @@ class HistoryQueryRegressionTest {
         assertTrue(sql.contains("animehistoryview.maxseenatepisodeid = animehistoryview.episodeid"))
         assertTrue(sql.contains("lower(animehistoryview.title) like"))
         assertTrue(sql.contains("lower(episodes.name) like"))
-        assertTrue(sql.contains("cast(animehistoryview.eposodenumber as text) like"))
+        assertTrue(sql.contains("cast(animehistoryview.episodenumber as text) like"))
         assertTrue(sql.contains("cast(animehistoryview.source as text) like"))
         assertTrue(sql.contains("case when ? = 1 then animehistoryview.seenat end asc"))
         assertTrue(sql.contains("case when ? != 1 then animehistoryview.seenat end desc"))

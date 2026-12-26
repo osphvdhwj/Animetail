@@ -1557,7 +1557,7 @@ class PlayerActivity : BaseActivity() {
         val currentTorrent = torrentServerApi.addTorrent(videoUrl, title, "", "", false)
         val videoTorrentUrl = torrentServerUtils.getTorrentPlayLink(
             currentTorrent,
-            TorrentFileIndex.OriginalOrder(index),
+            index,
             title,
         )
 

@@ -14,6 +14,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.Cast
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.GetApp
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
@@ -86,6 +88,8 @@ fun MoreScreen(
     onClickAlt: () -> Unit,
     onClickDownloads: () -> Unit,
     onClickDownloadQueue: () -> Unit,
+    onClickLibraryUpdateErrors: () -> Unit = {},
+    onClickNetworkStream: () -> Unit = {},
     onClickCategories: () -> Unit,
     onClickStats: () -> Unit,
     onClickPlayLocalVideo: () -> Unit = {},
@@ -210,6 +214,22 @@ fun MoreScreen(
                     subtitle = downloadSubtitle,
                     icon = Icons.Outlined.GetApp,
                     onPreferenceClick = onClickDownloadQueue,
+                )
+            }
+
+            item(key = "library_update_errors") {
+                TextPreferenceWidget(
+                    title = "Library update errors",
+                    icon = Icons.Outlined.ErrorOutline,
+                    onPreferenceClick = onClickLibraryUpdateErrors,
+                )
+            }
+
+            item(key = "network_stream") {
+                TextPreferenceWidget(
+                    title = "Network stream",
+                    icon = Icons.Outlined.Cast,
+                    onPreferenceClick = onClickNetworkStream,
                 )
             }
 

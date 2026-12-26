@@ -3,7 +3,6 @@ package eu.kanade.tachiyomi.ui.deeplink.anime
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
-import eu.kanade.tachiyomi.ui.deeplink.DeepLinkScreenType
 import eu.kanade.tachiyomi.ui.deeplink.resolveDeepLinkScreenType
 import eu.kanade.tachiyomi.ui.main.MainActivity
 

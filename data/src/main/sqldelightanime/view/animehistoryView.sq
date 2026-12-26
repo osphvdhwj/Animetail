@@ -105,7 +105,7 @@ JOIN episodes ON animes._id = episodes.anime_id
 JOIN animehistory ON episodes._id = animehistory.episode_id
 JOIN animehistorystatsView ON animes._id = animehistorystatsView.anime_id
 WHERE animehistory.deleted_at > 0
-ORDER BY animehistory.deleted_at DESC
+ORDER BY animehistory.deleted_at DESC, animehistory._id DESC
 LIMIT 100;
 
 animehistoryPaged:

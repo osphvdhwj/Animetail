@@ -1,0 +1,2 @@
+ALTER TABLE history ADD COLUMN deleted_read_at INTEGER;
+UPDATE history SET deleted_read_at = deleted_at WHERE deleted_at > 0;

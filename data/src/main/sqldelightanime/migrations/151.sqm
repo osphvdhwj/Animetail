@@ -1,0 +1,2 @@
+ALTER TABLE animehistory ADD COLUMN deleted_last_seen INTEGER;
+UPDATE animehistory SET deleted_last_seen = deleted_at WHERE deleted_at > 0;

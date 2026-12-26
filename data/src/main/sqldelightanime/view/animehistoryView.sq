@@ -98,7 +98,7 @@ SELECT
     episodes.seen,
     episodes.last_second_seen,
     episodes.total_seconds,
-    animehistory.last_seen,
+    animehistory.deleted_last_seen,
     animehistorystatsView.watchedCount
 FROM animes
 JOIN episodes ON animes._id = episodes.anime_id

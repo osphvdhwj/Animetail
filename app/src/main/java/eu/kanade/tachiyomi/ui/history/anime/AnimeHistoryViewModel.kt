@@ -380,12 +380,7 @@ class AnimeHistoryViewModel(
     fun restoreRecentlyDeleted(historyId: Long) {
         val item = state.value.recentlyDeleted.firstOrNull { it.id == historyId } ?: return
         viewModelScope.launchIO {
-            upsertHistory.await(
-                AnimeHistoryUpdate(
-                    episodeId = item.episodeId,
-                    seenAt = Date(),
-                )
-            )
+            upsertHistory.restore(historyId = item.id, seenAt = item.seenAt ?: Date())
         }
     }
 

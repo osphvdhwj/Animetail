@@ -27,6 +27,8 @@ interface MangaHistoryRepository {
 
     suspend fun resetMangaHistory(historyId: Long)
 
+    suspend fun restoreMangaHistory(historyId: Long, readAt: Date)
+
     suspend fun resetHistoryByMangaId(mangaId: Long)
 
     suspend fun deleteAllMangaHistory(): Boolean

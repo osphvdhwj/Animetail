@@ -5,6 +5,7 @@ CREATE TABLE animehistory(
     episode_id INTEGER NOT NULL UNIQUE,
     last_seen INTEGER AS Date,
     deleted_at INTEGER AS Date,
+    deleted_last_seen INTEGER AS Date,
     FOREIGN KEY(episode_id) REFERENCES episodes (_id)
     ON DELETE CASCADE
 );
@@ -56,7 +57,7 @@ LIMIT 1;
 
 resetAnimeHistoryById:
 UPDATE animehistory
-SET last_seen = 0, deleted_at = :deletedAt
+SET deleted_last_seen = last_seen, last_seen = 0, deleted_at = :deletedAt
 WHERE _id = :historyId;
 
 resetHistoryByAnimeId:
@@ -86,7 +87,8 @@ ON CONFLICT(episode_id)
 DO UPDATE
 SET
     last_seen = :seenAt,
-    deleted_at = NULL
+    deleted_at = NULL,
+    deleted_last_seen = NULL
 WHERE episode_id = :episodeId;
 
 removeHistoryBefore:
@@ -106,3 +108,8 @@ SELECT
 FROM animehistory
 JOIN episodes ON animehistory.episode_id = episodes._id
 WHERE animehistory.last_seen > 0 AND animehistory.last_seen >= :cutoff;
+
+restoreAnimeHistory:
+UPDATE animehistory
+SET last_seen = :seenAt, deleted_at = NULL, deleted_last_seen = NULL
+WHERE _id = :historyId;

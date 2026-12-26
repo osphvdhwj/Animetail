@@ -93,7 +93,7 @@ SELECT
     chapter.remote_name,
     chapter.user_read,
     chapter.user_last_page_read,
-    history.read_at,
+    history.deleted_read_at,
     history.read_duration,
     historyStatsView.readCount
 FROM manga

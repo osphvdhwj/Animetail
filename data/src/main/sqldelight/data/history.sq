@@ -7,6 +7,7 @@ CREATE TABLE history(
     read_at INTEGER AS Date,
     read_duration INTEGER NOT NULL,
     deleted_at INTEGER AS Date,
+    deleted_read_at INTEGER AS Date,
     FOREIGN KEY(manga_id) REFERENCES manga (id)
     ON DELETE CASCADE,
     FOREIGN KEY(chapter_id) REFERENCES chapter (id)
@@ -29,7 +30,7 @@ ORDER BY manga_id, id;
 
 resetHistoryById:
 UPDATE history
-SET read_at = 0, deleted_at = :deletedAt
+SET deleted_read_at = read_at, read_at = 0, deleted_at = :deletedAt
 WHERE id = :historyId;
 
 resetHistoryByMangaId:
@@ -60,6 +61,7 @@ DO UPDATE
 SET
     read_at = :readAt,
     deleted_at = NULL,
+    deleted_read_at = NULL,
     read_duration = read_duration + :readDuration
 WHERE chapter_id = :chapterId;
 
@@ -84,3 +86,8 @@ SELECT
     COALESCE(SUM(read_duration), 0) AS duration
 FROM history
 WHERE read_at > 0 AND read_at >= :cutoff;
+
+restoreHistory:
+UPDATE history
+SET read_at = :readAt, deleted_at = NULL, deleted_read_at = NULL
+WHERE id = :historyId;

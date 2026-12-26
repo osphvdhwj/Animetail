@@ -21,6 +21,8 @@ interface AnimeHistoryRepository {
 
     suspend fun resetAnimeHistory(historyId: Long)
 
+    suspend fun restoreAnimeHistory(historyId: Long, seenAt: Date)
+
     suspend fun getHistoryByAnimeId(animeId: Long): List<AnimeHistory>
 
     suspend fun getHistoryByAnimeIds(animeIds: List<Long>): Map<Long, List<AnimeHistory>>

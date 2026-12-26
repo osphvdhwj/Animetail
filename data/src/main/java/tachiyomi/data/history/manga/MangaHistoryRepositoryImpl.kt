@@ -182,6 +182,14 @@ class MangaHistoryRepositoryImpl(
         }
     }
 
+    override suspend fun restoreMangaHistory(historyId: Long, readAt: Date) {
+        try {
+            database.historyQueries.restoreHistory(readAt, historyId)
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR, throwable = e)
+        }
+    }
+
     override suspend fun resetHistoryByMangaId(mangaId: Long) {
         try {
             database.historyQueries.resetHistoryByMangaId(Date(), mangaId)

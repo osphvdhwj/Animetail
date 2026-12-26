@@ -368,13 +368,7 @@ class MangaHistoryViewModel(
     fun restoreRecentlyDeleted(historyId: Long) {
         val item = state.value.recentlyDeleted.firstOrNull { it.id == historyId } ?: return
         viewModelScope.launchIO {
-            upsertHistory.await(
-                MangaHistoryUpdate(
-                    chapterId = item.chapterId,
-                    readAt = Date(),
-                    sessionReadDuration = 0L,
-                )
-            )
+            upsertHistory.restore(historyId = item.id, readAt = item.readAt ?: Date())
         }
     }
 

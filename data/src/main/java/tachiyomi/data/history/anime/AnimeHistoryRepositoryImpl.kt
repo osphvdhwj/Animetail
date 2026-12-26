@@ -177,6 +177,14 @@ class AnimeHistoryRepositoryImpl(
         }
     }
 
+    override suspend fun restoreAnimeHistory(historyId: Long, seenAt: Date) {
+        try {
+            handler.await { animehistoryQueries.restoreAnimeHistory(seenAt, historyId) }
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR, throwable = e)
+        }
+    }
+
     override suspend fun resetHistoryByAnimeId(animeId: Long) {
         try {
             handler.await { animehistoryQueries.resetHistoryByAnimeId(Date(), animeId) }

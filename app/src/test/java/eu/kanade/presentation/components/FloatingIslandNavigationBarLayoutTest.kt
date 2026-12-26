@@ -2,8 +2,8 @@ package eu.kanade.presentation.components
 
 import eu.kanade.domain.ui.model.NavPillDensity
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.doubles.shouldBeGreaterThanOrEqualTo
 import androidx.compose.ui.unit.dp
 import org.junit.Test
 
@@ -38,7 +38,7 @@ class FloatingIslandNavigationBarLayoutTest {
         )
 
         unit shouldBe 34.25.dp
-        unit shouldBeGreaterThanOrEqualTo 34.dp
+        assertTrue(unit >= 34.dp)
     }
 
     @Test

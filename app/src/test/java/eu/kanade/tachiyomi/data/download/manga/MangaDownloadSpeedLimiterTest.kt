@@ -67,7 +67,7 @@ class MangaDownloadSpeedLimiterTest {
 
             override fun read(sink: Buffer, byteCount: Long): Long {
                 if (offset == payload.size) return -1
-                val count = minOf(byteCount, (payload.size - offset).toLong()).toInt()
+                val count = minOf(byteCount, 1024L, (payload.size - offset).toLong()).toInt()
                 sink.write(payload, offset, count)
                 offset += count
                 firstRead.countDown()

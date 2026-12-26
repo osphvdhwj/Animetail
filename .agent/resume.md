@@ -1,20 +1,20 @@
 # Resume checkpoint
 
-Active item: - [ ] 127. Audit process-death replay safety for partially completed migration batches. Files: app/src/main/java/mihon/core/migration/Migrator.kt, app/src/main/java/mihon/core/migration/MigrationJobFactory.kt, app/src/main/java/mihon/core/migration/MigrationStrategyFactory.kt, all registered app/src/main/java/mihon/core/migration/migrations/*.kt implementations, and migration tests. Verify: simulate cancellation after one migration succeeds and before the next completes; confirm last_version_code remains unchanged and the full version range is selected again. Classify every migration for replay idempotency; make unsafe multi-step migrations atomic or persist per-migration completion state before claiming retry safety.
+Active item: - [ ] 128. Preserve failed legacy extension repositories during TrustExtensionRepositoryMigration. Files: app/src/main/java/mihon/core/migration/migrations/TrustExtensionRepositoryMigration.kt, app/src/main/java/eu/kanade/domain/source/service/SourcePreferences.kt, app/src/main/java/mihon/data/extension/repository/AnimeExtensionStoreRepositoryImpl.kt, app/src/main/java/mihon/data/extension/repository/MangaExtensionStoreRepositoryImpl.kt, app/src/test/java/mihon/core/migration/migrations/TrustExtensionRepositoryMigrationTest.kt (new). Verify: if any DB upsert fails, do not delete that source URL from the legacy preference set; test Anime and Manga failures independently and confirm successful URLs are upserted idempotently while failed URLs remain recoverable.
 
 Files in flight:
-- app/src/main/java/mihon/core/migration/Migrator.kt
-- app/src/main/java/mihon/core/migration/MigrationJobFactory.kt
-- app/src/main/java/mihon/core/migration/MigrationStrategyFactory.kt
-- app/src/main/java/mihon/core/migration/migrations/ (all registered migrations)
-- app/src/test/java/mihon/core/migration/
+- app/src/main/java/mihon/core/migration/migrations/TrustExtensionRepositoryMigration.kt
+- app/src/main/java/eu/kanade/domain/source/service/SourcePreferences.kt
+- app/src/main/java/mihon/data/extension/repository/AnimeExtensionStoreRepositoryImpl.kt
+- app/src/main/java/mihon/data/extension/repository/MangaExtensionStoreRepositoryImpl.kt
+- app/src/test/java/mihon/core/migration/migrations/TrustExtensionRepositoryMigrationTest.kt (new)
 
 Last passing checks:
+- Item 127 migration process-death replay static proxy: 10/10 assertions passed; classification in .agent/migration-replay-audit.md.
 - Item 126 subtitle migration skip static proxy: 12/12 assertions passed; evidence in .agent/subtitle-migration-skip-static-proxy.md.
 - Item 125 atomic sorting migration static proxy: 19/19 assertions passed; evidence in .agent/sorting-migration-atomic-static-proxy.md.
 - Item 124 PendingIntent identity static proxy: 21/21 assertions passed; evidence in .agent/pending-intent-identity-static-proxy.md.
-- Item 123 launcher shortcut ID static proxy: 11/11 assertions passed; evidence in .agent/shortcut-id-compat-static-proxy.md.
 - No APK build was triggered; no build verification is claimed.
 
 Exact next command:
-- Read backlog item 127; inspect Migrator version persistence, MigrationStrategyFactory range selection, MigrationJobFactory cancellation/exception aggregation, migration completion listener, and every registered migration's writes/side effects; classify replay-safe vs non-idempotent before changing code.
+- Read backlog item 128; inspect legacy Anime/Manga repository preference types, repository insertFromPreference transaction/error behavior, and migration loop; determine how to retain only failed URLs without duplicating successful DB rows on replay.

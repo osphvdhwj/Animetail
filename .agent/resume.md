@@ -1,12 +1,12 @@
 # Resume checkpoint
 
-Active item: - [ ] 169. Add regression tests for Anime4K shader catalog completeness and preset ordering.
+Active item: - [ ] 170. Add unit tests for persisted Browse/Sources sorting and collapsed-section behavior for both Anime and Manga.
 
 Files in flight:
-- app/src/main/java/eu/kanade/tachiyomi/ui/player/shaders/Anime4KShaderCatalog.kt
-- app/src/main/java/eu/kanade/tachiyomi/ui/player/shaders/Anime4KShaderManager.kt
-- app/src/main/assets/shaders/anime4k
-- app/src/test/java/eu/kanade/tachiyomi/ui/player/shaders
+- app/src/main/java/eu/kanade/tachiyomi/ui/browse/anime/AnimeSourcesViewModel.kt
+- app/src/main/java/eu/kanade/tachiyomi/ui/browse/manga/MangaSourcesViewModel.kt
+- app/src/main/java/eu/kanade/tachiyomi/ui/browse/SourcePreferences.kt
+- app/src/test/java/eu/kanade/tachiyomi/ui/browse
 - .agent/backlog.md
 
 Last passing checks:
@@ -19,9 +19,10 @@ Last passing checks:
 - Item 166: extracted tracker sync eligibility/retry/Trakt filtering/queue/conflict policies and added TrackerLibraryCoordinatorTest. Static proxy 16/16; evidence .agent/tracker-offline-sync-static-proxy.md. JUnit/provider integration not run.
 - Item 167: hardened saved Network Stream credentials, AndroidKeyStore invalidation, fail-closed password editing, URI host/path encoding, and redaction across diagnostics/player errors. NetworkConnectionSecurityTest source added; static proxy 18/18; evidence .agent/network-stream-security-static-proxy.md. JUnit/Android/live-server tests not run.
 - Item 168: added generated-SQL regression tests for Manga/Anime pagination/search/recently deleted/cleanup, stable page ordering, shared 30/60/90-day retention policy, and purge of expired deleted records. Existing restore tests cover deletion metadata/timestamp behavior. Static proxy 16/16; evidence .agent/history-query-retention-static-proxy.md. SQLite/JUnit not run.
+- Item 169: added all 13 missing Anime4K GLSL assets and MIT license; catalog now has 22/22 required files, validates missing/duplicate/invalid references, and tests deterministic preset order and unmanaged shader retention. Static proxy 12/12; evidence .agent/anime4k-catalog-static-proxy.md. JUnit/GLSL/MPV runtime not run.
 - Item 158 Unreleased inventory updated to 84 categorized bullets (48 Added, 7 Fixed, 29 Other) plus 6 preamble format-description bullets; 20 imported-history entries remain explicitly attributed.
 - No Gradle/JUnit/Compose/device checks or APK builds were run.
 - Existing audit artifact is stale after later code commits; re-audit current HEAD before any DONE stop.
 
 Exact next command:
-- Fetch Anime4KShaderCatalog.kt, Anime4KShaderManager.kt, all shader asset paths and existing tests; compare every required path to the tree, inspect preset order/duplicate validation/quality fallbacks, then add focused catalog/manager tests for missing assets, duplicates, and deterministic chain order.
+- Fetch SourcePreferences.kt, AnimeSourcesViewModel.kt, MangaSourcesViewModel.kt, source models and existing browse tests; trace sort comparator stability, pinned ordering, language fallback, per-section collapsed-state persistence, and search normalization before extracting shared policy functions and tests.

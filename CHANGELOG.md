@@ -1,5 +1,6 @@
 ## Unreleased
 ### Fixed
+- Player: serialize audio-language preference writes and ignore stale asynchronous results, preventing a delayed selection from a previous anime or superseded track from overwriting the active audio target.
 - Downloads: cache initialization and persistence now propagate coroutine cancellation without deleting a valid persisted index as if it were corrupt or swallowing a cancelled cache-write job.
 - Downloads: centralize monitor-protected cache index reads, in-place mutations, and atomic replacements in a reusable index wrapper with concurrent access regression coverage.
 - History: preserve the original read/watch timestamp and Manga read-duration when restoring Recently deleted entries; new schema columns retain pre-deletion timestamps, while existing rows fall back to their deletion time.

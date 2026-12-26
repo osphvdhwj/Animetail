@@ -286,7 +286,8 @@ private object NetworkRemoteBrowser {
         val scheme = if (secure) "https" else "http"
         val encodedPath = encodeNetworkPath(path)
         val normalizedPath = if (encodedPath.isBlank()) "/" else "/$encodedPath"
-        val base = "$scheme://${formatNetworkUriHost(connection.host)}:${connection.port}${if (normalizedPath == "/") "/" else "$normalizedPath/"}"
+        val basePath = if (normalizedPath == "/") "/" else "$normalizedPath/"
+        val base = "$scheme://${formatNetworkUriHost(connection.host)}:${connection.port}$basePath"
         val body = """<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getcontentlength/></d:prop></d:propfind>"""
         val requestBuilder = Request.Builder()
             .url(base)
@@ -358,7 +359,10 @@ internal fun LocalNetworkConnectionsSection() {
                 NetworkRemoteBrowser.list(connection, storage.decryptPassword(connection.passwordEncrypted), path)
             }
             result.onSuccess { entries = it }
-                .onFailure { error = redactUriUserInfo(it.message ?: context.getString(android.R.string.unknownName)); entries = emptyList() }
+                .onFailure {
+                    error = redactUriUserInfo(it.message ?: context.getString(android.R.string.unknownName))
+                    entries = emptyList()
+                }
             loading = false
         }
     }

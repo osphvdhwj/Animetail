@@ -2964,8 +2964,8 @@ class PlayerViewModel(
         val seconds = timePos?.let { Utils.prettyTime(it) } ?: return
         val filename = generateFilename(anime, seconds) ?: return
 
-        try {
-            viewModelScope.launchIO {
+        viewModelScope.launchIO {
+            try {
                 destDir.deleteRecursively()
                 val uri = imageSaver.save(
                     image = Image.Page(
@@ -2975,9 +2975,11 @@ class PlayerViewModel(
                     ),
                 )
                 eventChannel.send(Event.ShareImage(uri, seconds))
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                logcat(LogPriority.ERROR, e) { "Failed to prepare screenshot for sharing" }
+                eventChannel.send(Event.ShowToast(e.message ?: "Failed to share screenshot"))
             }
-        } catch (e: Throwable) {
-            logcat(LogPriority.ERROR, e)
         }
     }
 

@@ -36,6 +36,7 @@ interface MangaHistoryRepository {
     suspend fun getMangaHistoryUsageStatsSince(cutoff: Date): HistoryUsageStats
 
     suspend fun deleteMangaHistoryBefore(cutoff: Date)
+    suspend fun purgeDeletedMangaHistoryBefore(cutoff: Date)
 
     suspend fun upsertMangaHistory(historyUpdate: MangaHistoryUpdate)
 }

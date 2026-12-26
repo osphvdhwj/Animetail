@@ -69,6 +69,28 @@ class AppearanceBlurPolicyTest {
             cardsEnabled = false,
             controlsEnabled = true,
         ) shouldBe true
+
+        isAppearanceSurfaceCategoryEnabled(
+            AppearanceSurfaceCategory.TOP_BAR,
+            navigationEnabled = true,
+            topBarEnabled = false,
+            cardsEnabled = true,
+            controlsEnabled = true,
+        ) shouldBe false
+        isAppearanceSurfaceCategoryEnabled(
+            AppearanceSurfaceCategory.CARD,
+            navigationEnabled = true,
+            topBarEnabled = true,
+            cardsEnabled = false,
+            controlsEnabled = true,
+        ) shouldBe false
+        isAppearanceSurfaceCategoryEnabled(
+            AppearanceSurfaceCategory.CONTROL,
+            navigationEnabled = true,
+            topBarEnabled = true,
+            cardsEnabled = true,
+            controlsEnabled = false,
+        ) shouldBe false
     }
 
     @Test

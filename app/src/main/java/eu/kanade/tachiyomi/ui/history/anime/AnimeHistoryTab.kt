@@ -255,6 +255,19 @@ fun animeHistoryTab(
                                 }
                             }
                         }
+
+                        is AnimeHistoryViewModel.Event.HistoryRemovedForAnime -> {
+                            scope.launch {
+                                val result = snackbarHostState.showDataLossSnackbar(
+                                    message = "Removed all history for ${e.title.ifBlank { "anime" }}",
+                                    actionLabel = "Undo",
+                                    maxDurationMs = 4_000L,
+                                )
+                                if (result == SnackbarResult.ActionPerformed) {
+                                    viewModel.restoreHistoryRecords(e.items)
+                                }
+                            }
+                        }
                     }
                 }
             }

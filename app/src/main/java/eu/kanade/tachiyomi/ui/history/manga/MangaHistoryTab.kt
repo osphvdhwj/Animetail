@@ -248,6 +248,19 @@ fun mangaHistoryTab(
                                 }
                             }
                         }
+
+                        is MangaHistoryViewModel.Event.HistoryRemovedForManga -> {
+                            scope.launch {
+                                val result = snackbarHostState.showDataLossSnackbar(
+                                    message = "Removed all history for ${e.title.ifBlank { "manga" }}",
+                                    actionLabel = "Undo",
+                                    maxDurationMs = 4_000L,
+                                )
+                                if (result == SnackbarResult.ActionPerformed) {
+                                    viewModel.restoreHistoryRecords(e.items)
+                                }
+                            }
+                        }
                     }
                 }
             }

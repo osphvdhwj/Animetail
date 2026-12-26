@@ -57,6 +57,7 @@ import tachiyomi.domain.history.manga.interactor.GetNextChapters
 import tachiyomi.domain.history.manga.interactor.RemoveMangaHistory
 import tachiyomi.domain.history.manga.interactor.UpsertMangaHistory
 import tachiyomi.domain.history.manga.model.MangaHistoryUpdate
+import tachiyomi.domain.history.manga.model.MangaHistory
 import tachiyomi.domain.history.manga.model.MangaHistoryWithRelations
 import tachiyomi.domain.items.chapter.interactor.GetChapter
 import tachiyomi.domain.items.chapter.model.Chapter
@@ -344,14 +345,16 @@ class MangaHistoryViewModel(
     }
 
     fun removeAllFromHistory(mangaId: Long) {
-        val snapshot = state.value.list
-            ?.mapNotNull { (it as? MangaHistoryUiModel.Item)?.item }
-            ?.filter { it.mangaId == mangaId }
-            .orEmpty()
         viewModelScope.launchIO {
+            // The visible list is paged; capture the complete database history before deleting it.
+            val snapshot = getHistory.await(mangaId)
             removeHistory.await(mangaId)
             if (snapshot.isNotEmpty()) {
-                _events.send(Event.HistoryRemoved(snapshot))
+                val manga = state.value.list
+                    ?.filterIsInstance<MangaHistoryUiModel.Item>()
+                    ?.firstOrNull { it.item.mangaId == mangaId }
+                    ?.item
+                _events.send(Event.HistoryRemovedForManga(manga?.title.orEmpty(), snapshot))
             }
         }
     }
@@ -377,7 +380,22 @@ class MangaHistoryViewModel(
                     MangaHistoryUpdate(
                         chapterId = item.chapterId,
                         readAt = item.readAt ?: Date(),
-                        sessionReadDuration = 0L,
+                        sessionReadDuration = item.readDuration,
+                    ),
+                )
+            }
+        }
+    }
+
+    fun restoreHistoryRecords(items: List<MangaHistory>) {
+        if (items.isEmpty()) return
+        viewModelScope.launchIO {
+            items.forEach { item ->
+                upsertHistory.await(
+                    MangaHistoryUpdate(
+                        chapterId = item.chapterId,
+                        readAt = item.readAt ?: Date(),
+                        sessionReadDuration = item.readDuration,
                     ),
                 )
             }
@@ -700,6 +718,7 @@ class MangaHistoryViewModel(
         data object InternalError : Event
         data object HistoryCleared : Event
         data class HistoryRemoved(val items: List<MangaHistoryWithRelations>) : Event
+        data class HistoryRemovedForManga(val title: String, val items: List<MangaHistory>) : Event
         data class FavoriteChanged(val mangaId: Long, val title: String, val wasFavorite: Boolean) : Event
     }
 }

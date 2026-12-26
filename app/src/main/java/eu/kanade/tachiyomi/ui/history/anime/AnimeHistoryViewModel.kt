@@ -60,6 +60,7 @@ import tachiyomi.domain.history.anime.interactor.GetNextEpisodes
 import tachiyomi.domain.history.anime.interactor.RemoveAnimeHistory
 import tachiyomi.domain.history.anime.interactor.UpsertAnimeHistory
 import tachiyomi.domain.history.anime.model.AnimeHistoryUpdate
+import tachiyomi.domain.history.anime.model.AnimeHistory
 import tachiyomi.domain.history.anime.model.AnimeHistoryWithRelations
 import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.domain.library.service.LibraryPreferences
@@ -356,14 +357,16 @@ class AnimeHistoryViewModel(
     }
 
     fun removeAllFromHistory(animeId: Long) {
-        val snapshot = state.value.list
-            ?.mapNotNull { (it as? AnimeHistoryUiModel.Item)?.item }
-            ?.filter { it.animeId == animeId }
-            .orEmpty()
         viewModelScope.launchIO {
+            // The visible list is paged; capture the complete database history before deleting it.
+            val snapshot = getHistory.await(animeId)
             removeHistory.await(animeId)
             if (snapshot.isNotEmpty()) {
-                _events.send(Event.HistoryRemoved(snapshot))
+                val anime = state.value.list
+                    ?.filterIsInstance<AnimeHistoryUiModel.Item>()
+                    ?.firstOrNull { it.item.animeId == animeId }
+                    ?.item
+                _events.send(Event.HistoryRemovedForAnime(anime?.title.orEmpty(), snapshot))
             }
         }
     }
@@ -381,6 +384,20 @@ class AnimeHistoryViewModel(
     }
 
     fun restoreHistory(items: List<AnimeHistoryWithRelations>) {
+        if (items.isEmpty()) return
+        viewModelScope.launchIO {
+            items.forEach { item ->
+                upsertHistory.await(
+                    AnimeHistoryUpdate(
+                        episodeId = item.episodeId,
+                        seenAt = item.seenAt ?: Date(),
+                    ),
+                )
+            }
+        }
+    }
+
+    fun restoreHistoryRecords(items: List<AnimeHistory>) {
         if (items.isEmpty()) return
         viewModelScope.launchIO {
             items.forEach { item ->
@@ -703,6 +720,7 @@ class AnimeHistoryViewModel(
         data object InternalError : Event
         data object HistoryCleared : Event
         data class HistoryRemoved(val items: List<AnimeHistoryWithRelations>) : Event
+        data class HistoryRemovedForAnime(val title: String, val items: List<AnimeHistory>) : Event
         data class FavoriteChanged(val animeId: Long, val title: String, val wasFavorite: Boolean) : Event
     }
 }

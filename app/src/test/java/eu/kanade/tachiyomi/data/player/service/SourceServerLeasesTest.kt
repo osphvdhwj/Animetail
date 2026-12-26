@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.data.player.service
 
 import eu.kanade.tachiyomi.animesource.model.HttpServer
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertDoesNotThrow
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -60,6 +61,21 @@ class SourceServerLeasesTest {
 
         assertFalse(sourceServer.isRunning())
         assertTrue(otherSourceServer.isRunning())
+    }
+
+    @Test
+    fun `a stop failure does not escape final lease release`() {
+        val failingServer = object : HttpServer() {
+            override fun stop() {
+                super.stop()
+                throw IOException("stop failed after closing")
+            }
+        }
+
+        assertNotNull(SourceServerLeases.acquire(cast, failingServer))
+
+        assertDoesNotThrow { SourceServerLeases.release(cast) }
+        assertFalse(failingServer.isRunning())
     }
 
     @Test

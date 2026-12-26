@@ -192,8 +192,88 @@ class DownloadStreamRelayTest {
         relay.clientFor("https://cdn.example.org/seg.ts".toHttpUrl()).readTimeoutMillis shouldBe 20_000
     }
 
+    @Test
+    fun `MP4 byte ranges are fetched in parallel and assembled in exact order`() {
+        val bytes = Random(2).nextBytes(9 * 1024 * 1024)
+        val rangeHost = RangeHost(bytes)
+        rangeHost.start(NanoHTTPD.SOCKET_READ_TIMEOUT, true)
+        relay.open()
+        relay.readAhead = true
+        try {
+            val body = ffmpeg.newCall(
+                Request.Builder()
+                    .url(relay.relayUrl("${rangeHost.url}/movie.mp4"))
+                    .header("Range", "bytes=0-")
+                    .build(),
+            ).execute().use { it.body.bytes() }
+
+            body.contentEquals(bytes) shouldBe true
+            rangeHost.ranges.contains("bytes=0-2097151") shouldBe true
+            rangeHost.ranges.contains("bytes=2097152-4194303") shouldBe true
+            rangeHost.ranges.contains("bytes=4194304-6291455") shouldBe true
+            rangeHost.ranges.contains("bytes=6291456-8388607") shouldBe true
+            relay.failure.shouldBeNull()
+        } finally {
+            rangeHost.stop()
+        }
+    }
+
+    @Test
+    fun `MP4 relay fails when the host refuses a parallel range request`() {
+        val bytes = Random(3).nextBytes(9 * 1024 * 1024)
+        val rangeHost = RangeHost(bytes).apply { rejectNonInitialRanges = true }
+        rangeHost.start(NanoHTTPD.SOCKET_READ_TIMEOUT, true)
+        relay.open()
+        relay.readAhead = true
+        try {
+            assertThrows<IOException> {
+                ffmpeg.newCall(
+                    Request.Builder()
+                        .url(relay.relayUrl("${rangeHost.url}/movie.mp4"))
+                        .header("Range", "bytes=0-")
+                        .build(),
+                ).execute().use { it.body.bytes() }
+            }
+            relay.failure.shouldNotBeNull()
+        } finally {
+            rangeHost.stop()
+        }
+    }
+
     private fun relayGet(relay: DownloadStreamRelay, url: String) =
         ffmpeg.newCall(Request.Builder().url(relay.relayUrl(url)).build()).execute().use { it.body.bytes() }
+
+    private class RangeHost(private val bytes: ByteArray) : NanoHTTPD("127.0.0.1", 0) {
+        val ranges: MutableList<String?> = Collections.synchronizedList(mutableListOf())
+
+        @Volatile var rejectNonInitialRanges = false
+
+        val url get() = "http://127.0.0.1:$listeningPort"
+
+        override fun serve(session: IHTTPSession): Response {
+            val range = session.headers["range"]
+            ranges += range
+            if (range == null) {
+                return newFixedLengthResponse(Response.Status.OK, "video/mp4", bytes.inputStream(), bytes.size.toLong())
+            }
+            val start = range.substringAfter("bytes=").substringBefore('-').toLongOrNull() ?: 0L
+            if (rejectNonInitialRanges && start > 0) {
+                return newFixedLengthResponse(Response.Status.OK, "video/mp4", bytes.inputStream(), bytes.size.toLong())
+            }
+            val end = range.substringAfter('-').toLongOrNull()?.coerceAtMost(bytes.lastIndex.toLong())
+                ?: bytes.lastIndex.toLong()
+            val chunk = bytes.copyOfRange(start.toInt(), end.toInt() + 1)
+            return newFixedLengthResponse(
+                Response.Status.PARTIAL_CONTENT,
+                "video/mp4",
+                chunk.inputStream(),
+                chunk.size.toLong(),
+            ).apply {
+                addHeader("Content-Range", "bytes $start-$end/${bytes.size}")
+                addHeader("Accept-Ranges", "bytes")
+            }
+        }
+    }
 
     private class FakeHost(private val segment: ByteArray) : NanoHTTPD("127.0.0.1", 0) {
         data class Received(val range: String?, val referer: String?, val acceptEncoding: String?, val host: String?)

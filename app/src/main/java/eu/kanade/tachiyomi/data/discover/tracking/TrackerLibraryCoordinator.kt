@@ -925,12 +925,17 @@ class TrackerLibraryCoordinator(
         require(item.title.isNotBlank()) { "This catalogue result has no title." }
         val tracker = trackerManager.get(trackerId)
             ?: throw IllegalArgumentException("The selected tracking provider is unavailable.")
-        check(trackerCatalogSupport(trackerId).supportsAdd) {
-            "Adding catalogue titles is not supported by this provider adapter."
+        when (trackerCatalogAddBlockReason(trackerCatalogSupport(trackerId), tracker.isLoggedIn)) {
+            TrackerCatalogAddBlockReason.UNSUPPORTED ->
+                error("Adding catalogue titles is not supported by this provider adapter.")
+            TrackerCatalogAddBlockReason.LOGIN_REQUIRED ->
+                error("Connect ${tracker.name} before adding titles to its account.")
+            null -> Unit
         }
-        check(tracker.isLoggedIn) { "Connect ${tracker.name} before adding titles to its account." }
 
-        val entry = if (isManga) {
+        bindThenMerge(
+            bind = {
+                if (isManga) {
             val adapter = tracker as? MangaTracker
                 ?: throw UnsupportedOperationException("${tracker.name} does not support manga.")
             val candidate = DbMangaTrack.create(trackerId).apply {
@@ -1042,9 +1047,10 @@ class TrackerLibraryCoordinator(
                     ),
                 ),
             )
-        }
-
-        store.mergeProviderEntries(listOf(entry))
+                }
+            },
+            merge = { confirmedEntry -> store.mergeProviderEntries(listOf(confirmedEntry)) },
+        )
         return store.refresh()
     }
 

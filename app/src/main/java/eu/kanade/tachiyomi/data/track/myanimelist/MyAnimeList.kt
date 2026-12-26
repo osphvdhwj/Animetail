@@ -274,9 +274,9 @@ class MyAnimeList(
             saveCredentials(username, oauth.accessToken)
             // A successful re-authentication clears the expired-token warning from the prior session.
             trackPreferences.trackAuthExpired(this).set(false)
-        } catch (e: Throwable) {
+        } catch (e: Exception) {
             interceptor.setAuth(previousOAuth)
-            if (e is kotlinx.coroutines.CancellationException) throw e
+            throw e
         }
     }
 

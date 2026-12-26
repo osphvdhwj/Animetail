@@ -2,7 +2,6 @@ package tachiyomi.domain.history.anime.interactor
 
 import dev.zacsweers.metro.Inject
 import tachiyomi.domain.history.anime.repository.AnimeHistoryRepository
-import java.util.Date
 
 @Inject
 class CleanupAnimeHistory(

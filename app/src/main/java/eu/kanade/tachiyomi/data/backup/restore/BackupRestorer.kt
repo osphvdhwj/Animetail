@@ -255,7 +255,13 @@ class BackupRestorer(
                 ensureActive()
                 val seasons = anime.id?.let(seasonsByParent::get).orEmpty()
                 try {
-                    animeRestorer.restore(anime, backupAnimeCategories, seasons, isSync = isSync)
+                    animeRestorer.restore(
+                        anime,
+                        backupAnimeCategories,
+                        seasons,
+                        isSync = isSync,
+                        restoreCategoryAssignments = categoriesRestoreJob != null,
+                    )
                 } catch (e: Exception) {
                     ensureActive()
                     val sourceName = animeSourceMapping[anime.source] ?: anime.source.toString()
@@ -278,7 +284,11 @@ class BackupRestorer(
             .chunked(100)
             .collect { chunk ->
                 try {
-                    mangaRestorer.restore(chunk, backupMangaCategories)
+                    mangaRestorer.restore(
+                        chunk,
+                        backupMangaCategories,
+                        restoreCategoryAssignments = categoriesRestoreJob != null,
+                    )
                     restoreProgress.addAndGet(chunk.size)
                 } catch (e: Exception) {
                     ensureActive()
@@ -286,7 +296,11 @@ class BackupRestorer(
                     chunk.forEach { manga ->
                         ensureActive()
                         try {
-                            mangaRestorer.restore(listOf(manga), backupMangaCategories)
+                            mangaRestorer.restore(
+                                listOf(manga),
+                                backupMangaCategories,
+                                restoreCategoryAssignments = categoriesRestoreJob != null,
+                            )
                         } catch (entryError: Exception) {
                             ensureActive()
                             val sourceName = mangaSourceMapping[manga.source] ?: manga.source.toString()

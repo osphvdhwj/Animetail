@@ -32,6 +32,7 @@ class MangaRestorer(
     suspend fun restore(
         backupMangas: List<BackupManga>,
         backupCategories: List<BackupCategory>,
+        restoreCategoryAssignments: Boolean = true,
     ) {
         val dbCategoriesByName = getCategories.await().associateBy { it.name }
         val backupCategoriesByOrder = backupCategories.associateBy { it.order }
@@ -54,7 +55,7 @@ class MangaRestorer(
             )
         }
 
-        restoreRepository.restoreManga(entries) {
+        restoreRepository.restoreManga(entries, restoreCategoryAssignments) {
             fetchInterval.withFetchInterval(it, now, timeZone, currentFetchWindow)
         }
     }

@@ -34,7 +34,11 @@ class RestoreRepositoryImpl(
     private val trackRepository: MangaTrackRepository,
 ) : RestoreRepository {
 
-    override suspend fun restoreManga(entries: List<RestoredManga>, update: suspend (Manga) -> MangaUpdate) {
+    override suspend fun restoreManga(
+        entries: List<RestoredManga>,
+        restoreCategoryAssignments: Boolean,
+        update: suspend (Manga) -> MangaUpdate,
+    ) {
         database.transaction {
             entries.forEach { entry ->
                 // A cancelled restore stops between entries and rolls the whole batch back
@@ -52,7 +56,8 @@ class RestoreRepositoryImpl(
             updateManga(mergeManga(entry.manga, dbManga))
         }
 
-        if (entry.categoryIds.isNotEmpty()) {
+        if (restoreCategoryAssignments) {
+            // An empty list is meaningful when category restoration is enabled: clear old assignments.
             mangaRepository.setMangaCategories(manga.id, entry.categoryIds)
         }
         restoreChapters(manga, entry.chapters)

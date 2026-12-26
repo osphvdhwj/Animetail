@@ -58,6 +58,7 @@ class AnimeRestorer(
         backupCategories: List<BackupCategory>,
         backupSeasons: List<BackupAnime>,
         isSync: Boolean = false,
+        restoreCategoryAssignments: Boolean = true,
     ) {
         handler.await(inTransaction = true) {
             val dbAnime = findExistingAnime(backupAnime)
@@ -89,6 +90,7 @@ class AnimeRestorer(
                 tracks = backupAnime.tracking,
                 excludedScanlators = backupAnime.excludedScanlators,
                 isSync = isSync,
+                restoreCategoryAssignments = restoreCategoryAssignments,
             )
 
             // Always clear is_syncing after restore because updateAnime sets is_syncing = 1
@@ -323,8 +325,9 @@ class AnimeRestorer(
         tracks: List<BackupAnimeTracking>,
         excludedScanlators: List<String>,
         isSync: Boolean = false,
+        restoreCategoryAssignments: Boolean = true,
     ): Anime {
-        restoreCategories(anime, categories, backupCategories)
+        if (restoreCategoryAssignments) restoreCategories(anime, categories, backupCategories)
         restoreEpisodes(anime, episodes, isSync)
         restoreTracking(anime, tracks)
         restoreHistory(anime, history)
@@ -375,12 +378,11 @@ class AnimeRestorer(
             }
         }
 
-        if (animeCategoriesToUpdate.isNotEmpty()) {
-            handler.await(true) {
-                animes_categoriesQueries.deleteAnimeCategoryByAnimeId(anime.id)
-                animeCategoriesToUpdate.forEach { (animeId, categoryId) ->
-                    animes_categoriesQueries.insert(animeId, categoryId)
-                }
+        handler.await(true) {
+            // Replace assignments even when the backup list is empty; that means no categories.
+            animes_categoriesQueries.deleteAnimeCategoryByAnimeId(anime.id)
+            animeCategoriesToUpdate.forEach { (animeId, categoryId) ->
+                animes_categoriesQueries.insert(animeId, categoryId)
             }
         }
     }

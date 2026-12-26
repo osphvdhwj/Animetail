@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Fixed
+- Classify the segmented pill switcher as a CONTROL blur surface so the Controls preference governs its frosted treatment.
 - Accessibility: move focus into in-window overlays, restore the previous focus target when nested overlays close, and expose pane titles to assistive technology.
 - Appearance: apply the Controls blur toggle to both platform and in-window dropdown menu surfaces.
 - Navigation: adapt the floating pill to dense tab counts, scroll when 48 dp tab hit targets do not fit, preserve 48 dp touch targets, and prevent an empty navigation bar from drawing a full-width selected indicator.

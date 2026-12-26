@@ -74,7 +74,7 @@ class BackupCreateJob(private val context: Context, workerParams: WorkerParamete
             try {
                 val syncPreferences = context.appGraph.syncPreferences
                 if (syncPreferences.googleDriveRefreshToken().get().isNotEmpty()) {
-                    val service = eu.kanade.tachiyomi.data.sync.service.GoogleDriveSyncService(context)
+                    val service = eu.kanade.tachiyomi.data.sync.service.GoogleDriveSyncService(context, graph.json, graph.syncPreferences, graph.protoBuf)
                     service.uploadBackupFile(location.toUri())
                 }
             } catch (e: Exception) {

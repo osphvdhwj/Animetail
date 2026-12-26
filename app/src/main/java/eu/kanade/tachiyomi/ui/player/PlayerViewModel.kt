@@ -1727,7 +1727,7 @@ class PlayerViewModel(
 
         currentHosterList = listOf(hoster)
         qualityIndex = Pair(0, 0)
-        episodeId = episode.id
+        episodeId = episode.id ?: return
         episodePosition = 0L
 
         animeTitle.update { fallbackTitle }

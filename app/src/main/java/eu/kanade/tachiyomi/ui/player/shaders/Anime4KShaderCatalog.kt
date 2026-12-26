@@ -68,6 +68,19 @@ internal object Anime4KShaderCatalog {
         return isValidCatalog(requiredFiles, availableAssets, chains)
     }
 
+    internal fun mergeManagedShaderPaths(
+        current: List<String>,
+        selected: List<String>,
+        installDirectory: String,
+    ): List<String> {
+        val managedRoot = installDirectory.replace('\\', '/').trimEnd('/') + "/"
+        val retained = current.filterNot { path ->
+            val normalized = path.replace('\\', '/')
+            normalized.startsWith(managedRoot) && normalized.substringAfterLast('/') in requiredFiles
+        }
+        return selected + retained
+    }
+
     fun shadersFor(preset: Preset, quality: Quality): List<String> {
         if (preset == Preset.OFF) return emptyList()
         val q = quality.suffix

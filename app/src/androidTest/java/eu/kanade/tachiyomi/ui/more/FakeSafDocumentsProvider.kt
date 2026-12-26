@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.ui.more
 
-import android.content.res.AssetFileDescriptor
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri

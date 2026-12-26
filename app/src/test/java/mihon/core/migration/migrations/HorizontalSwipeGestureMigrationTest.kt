@@ -49,6 +49,17 @@ class HorizontalSwipeGestureMigrationTest {
         assertFalse(gesturePreferences.horizontalSwipeGesture().isSet())
     }
 
+    @Test
+    fun `existing new preference wins over legacy value`() = runTest {
+        values[OLD_KEY] = false
+        gesturePreferences.horizontalSwipeGesture().set(HorizontalSwipeGesture.Speed)
+
+        migrate()
+
+        assertEquals(HorizontalSwipeGesture.Speed, gesturePreferences.horizontalSwipeGesture().get())
+        assertFalse(OLD_KEY in values)
+    }
+
     private companion object {
         const val OLD_KEY = "pref_gesture_horizontal_seek"
     }

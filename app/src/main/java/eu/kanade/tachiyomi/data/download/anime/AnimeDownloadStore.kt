@@ -180,7 +180,8 @@ class AnimeDownloadStore(
  * @param animeId the id of the anime.
  * @param episodeId the id of the episode.
  * @param order the order of the download in the queue.
- * @param automatic whether the library update queued it, see [AnimeDownload.automatic].
+ * @param status the last persisted download status.
+ * @param isPaused whether this individual queue item is paused.
  */
 @Serializable
 internal data class AnimeDownloadObject(val animeId: Long, val episodeId: Long, val order: Int, val status: Int = 0, val isPaused: Boolean = false)

@@ -170,14 +170,14 @@ class LocalTrackingStore(context: Context) {
                                     it.remoteId == remoteProvider.remoteId
                             }
                     }
-                    localAnimeId != null -> entries.indexOfFirst { existing ->
+                    remoteProvider != null && localAnimeId != null -> entries.indexOfFirst { existing ->
                         existing.mediaType == remote.mediaType &&
                             existing.providers.any {
                                 it.trackerId == remoteProvider.trackerId &&
                                     it.localAnimeId == localAnimeId
                             }
                     }
-                    localMangaId != null -> entries.indexOfFirst { existing ->
+                    remoteProvider != null && localMangaId != null -> entries.indexOfFirst { existing ->
                         existing.mediaType == remote.mediaType &&
                             existing.providers.any {
                                 it.trackerId == remoteProvider.trackerId &&

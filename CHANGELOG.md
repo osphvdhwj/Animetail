@@ -1,5 +1,6 @@
 ## Unreleased
 ### Fixed
+- History: add a compact Continue watching row for the five most recent in-progress Anime and Manga entries, with one-tap resume and Anime progress indication.
 - History: make per-series delete undo restore every entry, including history beyond the visible page; preserve Manga read-duration data when restoring individual or bulk deletions.
 - History: enable safe, configurable swipe actions by default (swipe right toggles Library membership; swipe left removes the entry), while preserving existing user overrides and long-press selection.
 - Downloads: release idle Manga chapter-lock entries after the final holder or waiter exits, preventing memory growth as chapters are downloaded over time.

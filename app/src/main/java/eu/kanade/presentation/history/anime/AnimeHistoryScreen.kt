@@ -38,6 +38,8 @@ import eu.kanade.domain.ui.model.HistorySwipeAction
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.history.anime.components.AnimeHistoryItem
 import eu.kanade.presentation.history.components.HistoryDateHeader
+import eu.kanade.presentation.history.components.HistoryContinueWatchingItem
+import eu.kanade.presentation.history.components.HistoryContinueWatchingRow
 import eu.kanade.presentation.history.components.HistoryQuickFilterBar
 import eu.kanade.presentation.history.components.HistoryTimeFilter
 import eu.kanade.presentation.history.components.filterHistoryByTimeRange
@@ -303,6 +305,30 @@ private fun AnimeHistoryScreenContent(
         }
     }
 
+    val continueWatchingItems = remember(history) {
+        history.filterIsInstance<AnimeHistoryUiModel.Item>()
+            .map { it.item }
+            .asSequence()
+            .filter { !it.seen }
+            .distinctBy { it.animeId }
+            .take(5)
+            .map { item ->
+                HistoryContinueWatchingItem(
+                    key = item.animeId.toString(),
+                    title = item.title,
+                    subtitle = item.episodeName.takeIf { it.isNotBlank() } ?: "Episode ${item.episodeNumber}",
+                    coverData = item.coverData,
+                    progress = if (item.totalSeconds > 0L) {
+                        (item.lastSecondSeen.toFloat() / item.totalSeconds.toFloat()).coerceIn(0f, 1f)
+                    } else {
+                        null
+                    },
+                    onClick = { onClickResume(item) },
+                )
+            }
+            .toList()
+    }
+
     val historyListState = rememberLazyListState()
     LaunchedEffect(historyListState, filteredHistory.size) {
         snapshotFlow {
@@ -411,6 +437,11 @@ private fun AnimeHistoryScreenContent(
             state = historyListState,
             contentPadding = contentPadding,
         ) {
+        if (!selectionMode && continueWatchingItems.isNotEmpty()) {
+            item(key = "history_continue_watching", contentType = "continue_watching") {
+                HistoryContinueWatchingRow(items = continueWatchingItems)
+            }
+        }
         if (weeklyUsageStats.entryCount > 0 || monthlyUsageStats.entryCount > 0) {
             item(key = "history_usage_summary", contentType = "summary") {
                 Column(

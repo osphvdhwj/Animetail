@@ -258,18 +258,6 @@ data object SettingsAppearanceScreen : SearchableSettings {
     ): Preference.PreferenceGroup {
         val context = LocalContext.current
         val navigator = LocalNavigator.current
-        val bottomBarStyle by uiPreferences.navBarStyle.collectAsState()
-        val densityPreferenceItems = if (bottomBarStyle == NavBarStyle.FLOATING_PILL) {
-            listOf(
-                Preference.PreferenceItem.ListPreference(
-                    preference = uiPreferences.navPillDensity,
-                    entries = NavPillDensity.entries.associateWith { stringResource(it.titleRes) },
-                    title = stringResource(MR.strings.pref_bottom_bar_density),
-                ),
-            )
-        } else {
-            emptyList()
-        }
         val locale = LocalLocale.current
         val is24HourSystem = DateFormat.is24HourFormat(context)
 
@@ -315,16 +303,6 @@ data object SettingsAppearanceScreen : SearchableSettings {
                         .toMap(),
                     title = stringResource(MR.strings.pref_navigation_style),
                     onValueChanged = { true },
-                ),
-                Preference.PreferenceItem.ListPreference(
-                    preference = uiPreferences.navBarStyle,
-                    entries = NavBarStyle.entries.associateWith { stringResource(it.titleRes) },
-                    title = stringResource(MR.strings.pref_bottom_bar_style),
-                ),
-                *densityPreferenceItems.toTypedArray(),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = uiPreferences.bottomBarLabels,
-                    title = stringResource(MR.strings.pref_show_bottom_bar_labels),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.showHomeTab,
@@ -471,11 +449,11 @@ data object SettingsAppearanceScreen : SearchableSettings {
             preferenceItems = listOf(
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.showNavAnime,
-                    title = "Show Anime library button",
+                    title = stringResource(TLMR.strings.pref_show_anime_library_button),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.showNavManga,
-                    title = "Show Manga library button",
+                    title = stringResource(TLMR.strings.pref_show_manga_library_button),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.showNavUpdates,
@@ -487,11 +465,11 @@ data object SettingsAppearanceScreen : SearchableSettings {
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.showNavDiscover,
-                    title = "Show Tracking/Discover button",
+                    title = stringResource(TLMR.strings.pref_show_tracking_button),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.showNavBrowse,
-                    title = "Show Browse button",
+                    title = stringResource(TLMR.strings.pref_show_browse_button),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.bottomBarLabels,
@@ -499,13 +477,13 @@ data object SettingsAppearanceScreen : SearchableSettings {
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = uiPreferences.navBarStyle,
-                    entries = eu.kanade.domain.ui.model.NavBarStyle.entries.associateWith { it.label },
-                    title = "Navigation bar style",
+                    entries = NavBarStyle.entries.associateWith { stringResource(it.titleRes) },
+                    title = stringResource(MR.strings.pref_bottom_bar_style),
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = uiPreferences.navPillDensity,
-                    entries = NavPillDensity.entries.associateWith { it.label },
-                    title = "Floating pill density",
+                    entries = NavPillDensity.entries.associateWith { stringResource(it.titleRes) },
+                    title = stringResource(MR.strings.pref_bottom_bar_density),
                     enabled = navBarStyle == eu.kanade.domain.ui.model.NavBarStyle.FLOATING_PILL,
                 ),
             ),

@@ -185,6 +185,10 @@
 
 
     <string name="pref_category_navbar">Navbar</string>
+    <string name="pref_show_anime_library_button">Show Anime library button</string>
+    <string name="pref_show_manga_library_button">Show Manga library button</string>
+    <string name="pref_show_tracking_button">Show Tracking button</string>
+    <string name="pref_show_browse_button">Show Browse button</string>
     <string name="pref_hide_updates_button">Show updates in the nav</string>
     <string name="pref_hide_history_button">Show history in the nav</string>
     <string name="pref_show_bottom_bar_labels">Always show nav labels</string>

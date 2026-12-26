@@ -143,6 +143,13 @@ sealed interface TopLevelRoute : NavKey {
 
     @Serializable
     data object AnimeLibrary : TopLevelRoute {
+        @Composable
+        override fun isEnabled(): Boolean {
+            val context = LocalContext.current
+            val showNavAnime by remember { context.appGraph.uiPreferences.showNavAnime }.collectAsState()
+            return showNavAnime
+        }
+
         @OptIn(ExperimentalAnimationGraphicsApi::class)
         @Composable
         override fun options(isSelected: Boolean): TabOptions {
@@ -156,6 +163,13 @@ sealed interface TopLevelRoute : NavKey {
 
     @Serializable
     data object MangaLibrary : TopLevelRoute {
+        @Composable
+        override fun isEnabled(): Boolean {
+            val context = LocalContext.current
+            val showNavManga by remember { context.appGraph.uiPreferences.showNavManga }.collectAsState()
+            return showNavManga
+        }
+
         @OptIn(ExperimentalAnimationGraphicsApi::class)
         @Composable
         override fun options(isSelected: Boolean): TabOptions {
@@ -208,6 +222,13 @@ sealed interface TopLevelRoute : NavKey {
     @Serializable
     data object Browse : TopLevelRoute {
         @Composable
+        override fun isEnabled(): Boolean {
+            val context = LocalContext.current
+            val showNavBrowse by remember { context.appGraph.uiPreferences.showNavBrowse }.collectAsState()
+            return showNavBrowse
+        }
+
+        @Composable
         override fun options(isSelected: Boolean): TabOptions {
             val image = AnimatedImageVector.animatedVectorResource(R.drawable.anim_browse_enter)
             return TabOptions(
@@ -219,6 +240,13 @@ sealed interface TopLevelRoute : NavKey {
 
     @Serializable
     data object Tracker : TopLevelRoute {
+        @Composable
+        override fun isEnabled(): Boolean {
+            val context = LocalContext.current
+            val showNavDiscover by remember { context.appGraph.uiPreferences.showNavDiscover }.collectAsState()
+            return showNavDiscover
+        }
+
         @Composable
         override fun options(isSelected: Boolean): TabOptions = TabOptions(
             title = "Tracker",
@@ -265,21 +293,17 @@ fun HomeScreen() {
     val showHomeTab by uiPreferences.showHomeTab.collectAsState()
     val startScreenPref by uiPreferences.startScreen.collectAsState()
 
-    val effectiveStartTab = remember(showHomeTab, startScreenPref, navStyle) {
-        val configuredTab = startScreenPref.tab
-        val resolved = if (configuredTab == TopLevelRoute.Home && !showHomeTab) {
-            TopLevelRoute.AnimeLibrary
-        } else {
-            configuredTab
-        }
-        if (resolved == navStyle.moreTab) {
-            if (showHomeTab) TopLevelRoute.Home else TopLevelRoute.AnimeLibrary
-        } else {
-            resolved
-        }
+    val visibleTabs = navStyle.tabs.fastFilter { it.isEnabled() }
+    val effectiveStartTab = remember(startScreenPref, visibleTabs) {
+        resolveStartTab(startScreenPref.tab, visibleTabs)
     }
 
     val tabNavigator = rememberNavigator(effectiveStartTab)
+    LaunchedEffect(visibleTabs, tabNavigator.current) {
+        if (tabNavigator.current !in visibleTabs) {
+            tabNavigator.replaceAll(resolveStartTab(tabNavigator.current, visibleTabs))
+        }
+    }
     var bottomNavVisible by remember { mutableStateOf(true) }
 
     ResultEffect<ShowBottomNavEvent> {
@@ -325,7 +349,6 @@ fun HomeScreen() {
                             enter = expandVertically(),
                             exit = shrinkVertically(),
                         ) {
-                            val visibleTabs = navStyle.tabs.fastFilter { it.isEnabled() }
                             when (bottomBarStyle) {
                                 NavBarStyle.STANDARD -> NavigationBar(
                                     modifier = Modifier.appearanceSurface(
@@ -462,6 +485,13 @@ fun HomeScreen() {
         }
     }
 }
+
+internal fun resolveStartTab(
+    configuredTab: TopLevelRoute,
+    visibleTabs: List<TopLevelRoute>,
+): TopLevelRoute = configuredTab.takeIf { it in visibleTabs }
+    ?: visibleTabs.firstOrNull()
+    ?: TopLevelRoute.More
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

@@ -61,6 +61,8 @@ fun AnimeDownloadQueueScreen(
                 },
                 onCancel = { viewModel.cancel(listOf((it as DownloadQueueEntry.Anime).download)) },
                 onCancelSeries = { viewModel.cancelSeries((it as DownloadQueueEntry.Anime).download) },
+                onPause = { viewModel.pauseDownload((it as DownloadQueueEntry.Anime).download) },
+                onResume = { viewModel.resumeDownload((it as DownloadQueueEntry.Anime).download) },
                 animeItemState = { episodeId -> queueProgress.items[episodeId] },
                 modifier = Modifier.nestedScroll(nestedScrollConnection),
                 onRetry = { viewModel.retry((it as DownloadQueueEntry.Anime).download) },

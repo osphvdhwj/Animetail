@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
@@ -19,6 +20,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusGroup
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -45,11 +50,27 @@ class InWindowOverlayEntry internal constructor(
     var consumeBack by mutableStateOf(consumeBack)
     var dismissOnScrimClick by mutableStateOf(dismissOnScrimClick)
     var paneTitle by mutableStateOf(paneTitle)
+    val focusRequester = FocusRequester()
 }
 
 @Stable
 class InWindowOverlayHostState {
     internal val entries = mutableStateListOf<InWindowOverlayEntry>()
+    internal val baseFocusRequester = FocusRequester()
+
+    internal fun saveFocusBefore(entry: InWindowOverlayEntry) {
+        val previous = entries.lastOrNull { it !== entry }?.focusRequester ?: baseFocusRequester
+        previous.saveFocusedChild()
+    }
+
+    internal fun restoreFocusAfter(entry: InWindowOverlayEntry) {
+        val previous = entries.lastOrNull { it !== entry }?.focusRequester
+        if (previous != null) {
+            if (!previous.restoreFocusedChild()) previous.requestFocus()
+        } else {
+            baseFocusRequester.restoreFocusedChild()
+        }
+    }
 
     internal fun add(entry: InWindowOverlayEntry) {
         entries.removeAll { it.key == entry.key }
@@ -78,6 +99,8 @@ fun InWindowOverlayRoot(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .focusRequester(hostState.baseFocusRequester)
+                    .focusGroup()
                     .then(hazeState?.let { Modifier.hazeSource(state = it) } ?: Modifier),
             ) {
                 content()
@@ -99,6 +122,7 @@ fun InWindowOverlayHost(
         state.entries.forEachIndexed { index, entry ->
             key(entry.key) {
                 InWindowOverlayEntryContent(
+                    state = state,
                     entry = entry,
                     modifier = Modifier
                         .fillMaxSize()
@@ -111,9 +135,17 @@ fun InWindowOverlayHost(
 
 @Composable
 private fun InWindowOverlayEntryContent(
+    state: InWindowOverlayHostState,
     entry: InWindowOverlayEntry,
     modifier: Modifier = Modifier,
 ) {
+    LaunchedEffect(state, entry) {
+        state.saveFocusBefore(entry)
+        entry.focusRequester.requestFocus()
+    }
+    DisposableEffect(state, entry) {
+        onDispose { state.restoreFocusAfter(entry) }
+    }
     BackHandler(enabled = entry.consumeBack) {
         entry.onDismissRequest()
     }
@@ -134,10 +166,18 @@ private fun InWindowOverlayEntryContent(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .then(if (title != null) Modifier.semantics { paneTitle = title } else Modifier),
-            contentAlignment = Alignment.Center,
+                .focusRequester(entry.focusRequester)
+                .focusGroup(),
         ) {
-            entry.content()
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(if (title != null) Modifier.semantics { paneTitle = title } else Modifier)
+                    .focusable(),
+                contentAlignment = Alignment.Center,
+            ) {
+                entry.content()
+            }
         }
     }
 }

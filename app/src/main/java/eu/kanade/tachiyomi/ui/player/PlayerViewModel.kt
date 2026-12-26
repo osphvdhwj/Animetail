@@ -855,6 +855,7 @@ class PlayerViewModel(
         _seekPosition.update { _ -> pos }
 
         val thumbInfo = thumbnailInfo.value ?: return
+        val video = currentVideo.value ?: return
         val info = thumbInfo.tileInfo.lastOrNull { it.timeMs <= pos * 1000L }
         if (info != null) {
             val tileBitmap = thumbnailTileCache[info.imageIndex]
@@ -867,15 +868,18 @@ class PlayerViewModel(
 
                 thumbnailFetchJob?.cancel()
                 thumbnailFetchJob = viewModelScope.launchIO {
+                    if (currentVideo.value !== video || thumbnailInfo.value !== thumbInfo) return@launchIO
                     val source = currentSource.value as? AnimeHttpSource ?: return@launchIO
 
                     try {
-                        val tileUrl = thumbInfo.imageTileUrls[info.imageIndex]
+                        val tileUrl = thumbInfo.imageTileUrls.getOrNull(info.imageIndex) ?: return@launchIO
                         val bitmap = source.getImageTile(tileUrl)
-                        if (bitmap != null) {
+                        if (bitmap != null && currentVideo.value === video && thumbnailInfo.value === thumbInfo) {
                             withUIContext {
-                                thumbnailTileCache[info.imageIndex] = bitmap
-                                createThumbnail(bitmap, info)
+                                if (currentVideo.value === video && thumbnailInfo.value === thumbInfo) {
+                                    thumbnailTileCache[info.imageIndex] = bitmap
+                                    createThumbnail(bitmap, info)
+                                }
                             }
                         }
                     } catch (e: Exception) {
@@ -885,6 +889,15 @@ class PlayerViewModel(
                 }
             }
         }
+    }
+
+    private fun clearThumbnailState() {
+        thumbnailInfo.value = null
+        _thumbnailImage.value = null
+        thumbnailTileCache.clear()
+        thumbnailFetchJob?.cancel()
+        thumbnailFetchJob = null
+        lastThumbnailFetch = 0L
     }
 
     private fun createThumbnail(tileBitmap: Bitmap, tileInfo: TileInfo) {
@@ -1312,9 +1325,7 @@ class PlayerViewModel(
         _hosterExpandedList.update { _ -> emptyList() }
         _selectedHosterVideoIndex.update { _ -> Pair(-1, -1) }
         stopStallWatchdog()
-        thumbnailTileCache.clear()
-        thumbnailFetchJob?.cancel()
-        lastThumbnailFetch = 0L
+        clearThumbnailState()
         _currentVideo.update { _ -> null }
     }
 
@@ -2140,6 +2151,7 @@ class PlayerViewModel(
         qualityIndex = Pair(hosterIndex, videoIndex)
 
         thumbnailJob?.cancel()
+        clearThumbnailState()
         thumbnailJob = viewModelScope.launchIO {
             // Seek previews often come from the video's host, which may rate limit the video itself
             // if both are asked for while it opens.
@@ -2647,26 +2659,29 @@ class PlayerViewModel(
         if (source is AnimeHttpSource) {
             try {
                 val thumbInfo = source.getVideoThumbnails(video)
-                if (thumbInfo != null) {
-                    thumbnailInfo.update { _ ->
-                        ThumbnailInfo(
-                            tileInfo = thumbInfo.tileInfo.sortedBy { it.timeMs },
-                            imageTileUrls = thumbInfo.imageTileUrls,
-                        )
-                    }
+                if (currentVideo.value !== video) return
+                thumbnailInfo.value = thumbInfo?.let {
+                    ThumbnailInfo(
+                        tileInfo = it.tileInfo.sortedBy { tile -> tile.timeMs },
+                        imageTileUrls = it.imageTileUrls,
+                    )
+                }
 
-                    // Preload first 2 tilemaps
+                // Preload first 2 tilemaps, discarding late results from a superseded video.
+                if (thumbInfo != null) {
                     thumbInfo.imageTileUrls.take(2).forEachIndexed { index, tileUrl ->
+                        if (currentVideo.value !== video) return
                         val bitmap = source.getImageTile(tileUrl)
-                        if (bitmap != null) {
-                            thumbnailTileCache[index] = bitmap
-                        }
+                        if (currentVideo.value !== video) return
+                        if (bitmap != null) thumbnailTileCache[index] = bitmap
                     }
                 }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 logcat(LogPriority.ERROR, e) { "Failed to fetch thumbnails" }
             }
+        } else {
+            thumbnailInfo.value = null
         }
     }
 

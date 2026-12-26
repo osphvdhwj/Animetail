@@ -507,32 +507,23 @@ class NotificationReceiver : BroadcastReceiver() {
          * @return [PendingIntent]
          */
         internal fun dismissNotification(context: Context, notificationId: Int, groupId: Int? = null) {
-            val activeNotifications = context.notificationManager.activeNotifications
-            val groupSummary = groupId
-                ?.takeIf { it != 0 }
-                ?.let { summaryId ->
-                    activeNotifications.firstOrNull {
-                        it.id == summaryId && it.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0
-                    }
-                }
-            val targetGroupKey = activeNotifications.firstOrNull {
-                it.id == notificationId && (groupSummary == null || it.groupKey == groupSummary.groupKey)
-            }?.groupKey
-            val groupKey = targetGroupKey ?: groupSummary?.groupKey
-            val hasTargetInAnotherGroup = groupSummary != null && activeNotifications.any {
-                it.id == notificationId && it.groupKey != groupSummary.groupKey
+            val notificationManager = context.notificationManager
+            val activeNotifications = notificationManager.activeNotifications.map { notification ->
+                ActiveNotificationIdentity(
+                    tag = notification.tag,
+                    id = notification.id,
+                    groupKey = notification.groupKey,
+                    isGroupSummary = notification.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0,
+                )
             }
-            val effectiveGroupId = groupId?.takeIf { it != 0 && !hasTargetInAnotherGroup }
-            val groupNotificationCount = groupKey?.let { key ->
-                activeNotifications.count { it.groupKey == key }
-            } ?: 0
 
-            notificationIdsToDismiss(
+            notificationIdentitiesToDismiss(
                 notificationId = notificationId,
-                groupId = effectiveGroupId,
-                groupKey = groupKey,
-                groupNotificationCount = groupNotificationCount,
-            ).forEach(context::cancelNotification)
+                groupId = groupId,
+                activeNotifications = activeNotifications,
+            ).forEach { notification ->
+                notificationManager.cancel(notification.tag, notification.id)
+            }
         }
 
         /**
@@ -918,19 +909,52 @@ internal fun notificationIdFromExtra(hasExtra: Boolean, value: Int): Int? = valu
 
 
 /**
- * Returns the child ID and, when no other child remains, its group-summary ID.
- * A group contains the summary plus one notification per entry.
+ * Identity snapshot for a currently active notification.
  */
-internal fun notificationIdsToDismiss(
+internal data class ActiveNotificationIdentity(
+    val tag: String?,
+    val id: Int,
+    val groupKey: String?,
+    val isGroupSummary: Boolean,
+)
+
+/**
+ * Returns only the exact active child and, when no children remain after its
+ * dismissal, the matching group summary. Missing/ambiguous targets are never
+ * cancelled by numeric ID alone.
+ */
+internal fun notificationIdentitiesToDismiss(
     notificationId: Int,
     groupId: Int?,
-    groupKey: String?,
-    groupNotificationCount: Int,
-): List<Int> {
-    val summaryId = groupId?.takeIf {
-        it != 0 && !groupKey.isNullOrEmpty() && groupNotificationCount <= 2
+    activeNotifications: List<ActiveNotificationIdentity>,
+): List<ActiveNotificationIdentity> {
+    val groupSummaries = groupId
+        ?.takeIf { it != 0 }
+        ?.let { summaryId ->
+            activeNotifications.filter { it.id == summaryId && it.isGroupSummary }
+        }.orEmpty()
+    val groupSummary = groupSummaries.singleOrNull()
+
+    val targetCandidates = activeNotifications.filter { it.id == notificationId && !it.isGroupSummary }
+    val target = when {
+        groupSummary != null -> targetCandidates.singleOrNull { it.groupKey == groupSummary.groupKey }
+        targetCandidates.size == 1 -> targetCandidates.single()
+        else -> null
     }
-    return if (summaryId == null) listOf(notificationId) else listOf(notificationId, summaryId).distinct()
+    val hasTargetInAnotherGroup = groupSummary != null &&
+        targetCandidates.any { it.groupKey != groupSummary.groupKey }
+    val groupKey = target?.groupKey ?: groupSummary?.groupKey
+    val groupNotificationCount = groupKey?.let { key ->
+        activeNotifications.count { it.groupKey == key }
+    } ?: 0
+    val summaryCanBeDismissed = groupSummary != null &&
+        !hasTargetInAnotherGroup &&
+        groupNotificationCount <= if (target != null) 2 else 1
+
+    return buildList {
+        target?.let(::add)
+        if (summaryCanBeDismissed) add(groupSummary)
+    }.distinctBy { it.tag to it.id }
 }
 
 

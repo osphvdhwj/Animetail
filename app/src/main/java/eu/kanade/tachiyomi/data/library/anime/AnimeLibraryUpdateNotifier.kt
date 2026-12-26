@@ -307,7 +307,7 @@ class AnimeLibraryUpdateNotifier(
                     context,
                     anime,
                     episodes,
-                    Notifications.ID_NEW_EPISODES,
+                    libraryUpdateGroupSummaryId(isAnime = true),
                 ),
             )
             // View episodes action
@@ -317,7 +317,7 @@ class AnimeLibraryUpdateNotifier(
                 NotificationReceiver.openEpisodePendingActivity(
                     context,
                     anime,
-                    Notifications.ID_NEW_EPISODES,
+                    libraryUpdateGroupSummaryId(isAnime = true),
                 ),
             )
             // Download chapters action
@@ -330,7 +330,7 @@ class AnimeLibraryUpdateNotifier(
                         context,
                         anime,
                         episodes,
-                        Notifications.ID_NEW_EPISODES,
+                        libraryUpdateGroupSummaryId(isAnime = true),
                     ),
                 )
             }

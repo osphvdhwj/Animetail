@@ -2,7 +2,6 @@ package eu.kanade.tachiyomi.data.notification
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -78,8 +77,8 @@ class NotificationsTest {
 
     @Test
     fun `anime and manga download actions use their own summary IDs`() {
-        assertEquals(Notifications.ID_NEW_EPISODES, Notifications.ID_NEW_EPISODES)
-        assertFalse(Notifications.ID_NEW_EPISODES == Notifications.ID_NEW_CHAPTERS)
+        assertEquals(Notifications.ID_NEW_EPISODES, libraryUpdateGroupSummaryId(isAnime = true))
+        assertEquals(Notifications.ID_NEW_CHAPTERS, libraryUpdateGroupSummaryId(isAnime = false))
     }
 
 }

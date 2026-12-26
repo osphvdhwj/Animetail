@@ -294,7 +294,7 @@ class MangaLibraryUpdateNotifier(
                     context,
                     manga,
                     chapters,
-                    Notifications.ID_NEW_CHAPTERS,
+                    libraryUpdateGroupSummaryId(isAnime = false),
                 ),
             )
             // View chapters action
@@ -304,7 +304,7 @@ class MangaLibraryUpdateNotifier(
                 NotificationReceiver.openChapterPendingActivity(
                     context,
                     manga,
-                    Notifications.ID_NEW_CHAPTERS,
+                    libraryUpdateGroupSummaryId(isAnime = false),
                 ),
             )
             // Download chapters action
@@ -317,7 +317,7 @@ class MangaLibraryUpdateNotifier(
                         context,
                         manga,
                         chapters,
-                        Notifications.ID_NEW_CHAPTERS,
+                        libraryUpdateGroupSummaryId(isAnime = false),
                     ),
                 )
             }

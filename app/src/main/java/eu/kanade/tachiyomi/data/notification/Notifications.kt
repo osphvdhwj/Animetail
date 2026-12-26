@@ -206,3 +206,8 @@ object Notifications {
         )
     }
 }
+
+
+/** Returns the summary notification ID for the Anime or Manga update group. */
+internal fun libraryUpdateGroupSummaryId(isAnime: Boolean): Int =
+    if (isAnime) Notifications.ID_NEW_EPISODES else Notifications.ID_NEW_CHAPTERS

@@ -371,7 +371,7 @@ class AnimeDownloadManager(
         scope.launchIO { deleteEpisodesNow(episodes, anime, source) }
     }
 
-    private suspend fun deleteEpisodesNow(episodes: List<Episode>, anime: Anime, source: AnimeSource) {
+    private suspend fun deleteEpisodesNow(episodes: List<Episode>, anime: Anime, source: AnimeSource): Boolean {
         val filteredEpisodes = getEpisodesToDelete(episodes, anime)
         if (filteredEpisodes.isEmpty()) return
         removeFromDownloadQueue(filteredEpisodes)
@@ -382,6 +382,7 @@ class AnimeDownloadManager(
             animeDir?.listFiles()?.isEmpty() == true
         }
         if (animeDirectoryIsEmpty) deleteAnimeNow(anime, source, removeQueued = false)
+        return true
     }
 
     /**
@@ -437,8 +438,9 @@ class AnimeDownloadManager(
         scope.launchIO {
             for ((anime, episodes) in pendingDeleter.getPendingEpisodes()) {
                 val source = sourceManager.get(anime.source) ?: continue
-                deleteEpisodesNow(episodes, anime, source)
-                pendingDeleter.acknowledgeDeleted(anime.id, episodes.map { it.id }.toSet())
+                if (deleteEpisodesNow(episodes, anime, source)) {
+                    pendingDeleter.acknowledgeDeleted(anime.id, episodes.map { it.id }.toSet())
+                }
             }
         }
     }

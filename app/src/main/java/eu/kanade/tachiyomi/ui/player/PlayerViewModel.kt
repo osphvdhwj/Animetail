@@ -1384,12 +1384,14 @@ class PlayerViewModel(
     override fun onCleared() {
         VideoCacheProxy.stopPrefetching()
         trackChoiceWrites.close()
-        if (currentEpisode.value != null) {
-            saveWatchingProgress(currentEpisode.value!!)
-            clearVideoCacheIfSeen(currentEpisode.value!!)
-            episodeToDownload?.let {
-                downloadManager.addDownloadsToStartOfQueue(listOf(it))
-            }
+        currentEpisode.value?.let { episode ->
+            // viewModelScope is already canceled by onCleared; use the process scope for the
+            // final progress/history write so the last playback position is not discarded.
+            saveWatchingProgressAfterClear(episode)
+            clearVideoCacheIfSeen(episode)
+        }
+        episodeToDownload?.let {
+            downloadManager.addDownloadsToStartOfQueue(listOf(it))
         }
     }
 
@@ -2828,6 +2830,14 @@ class PlayerViewModel(
      */
     private fun saveWatchingProgress(episode: Episode) {
         viewModelScope.launchNonCancellable {
+            saveEpisodeProgress(episode)
+            saveEpisodeHistory(episode)
+        }
+    }
+
+    /** Saves the final position after ViewModel teardown, when viewModelScope is no longer active. */
+    private fun saveWatchingProgressAfterClear(episode: Episode) {
+        ProcessLifecycleOwner.get().lifecycleScope.launchIO {
             saveEpisodeProgress(episode)
             saveEpisodeHistory(episode)
         }

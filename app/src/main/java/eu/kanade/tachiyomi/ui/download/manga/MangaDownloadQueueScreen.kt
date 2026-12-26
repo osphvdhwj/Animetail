@@ -37,6 +37,8 @@ fun DownloadQueueScreen(
             },
             onCancel = { screenModel.cancel(listOf((it as DownloadQueueEntry.Manga).download)) },
             onCancelSeries = { screenModel.cancelSeries((it as DownloadQueueEntry.Manga).download) },
+            onPause = { screenModel.pauseDownload((it as DownloadQueueEntry.Manga).download) },
+            onResume = { screenModel.resumeDownload((it as DownloadQueueEntry.Manga).download) },
             modifier = Modifier.nestedScroll(nestedScrollConnection),
         )
     }

@@ -135,7 +135,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - History: add a Library-style bulk-selection action bar for Anime and Manga with select all, favorite toggle, mark watched/read, bulk delete, selected count, and Done/clear-selection action.
 - History: replace per-row favorite/delete buttons with swipe-right favorite and swipe-left delete; keep long-press selection and shorten the existing Undo snackbar to 4 seconds.
 - Navigation: show every label when bottom-bar labels are enabled, retain only the selected label when disabled, and keep Icons Only strictly icon-only.
-- Navigation: keep standard and floating bars on the same appearance-aware navigation surface so blur follows the enabled/disabled preference and rounded surfaces clip their backgrounds.
+- Navigation: shared appearance-aware navigation surfaces use the NAVIGATION blur category; FloatingIslandGlassPill uses that surface, while HomeScreen's Material 3 NavigationBar retains its theme-derived container and content colors.
 - Navigation: apply the standard bar's rounded top shape to the Material surface itself as well as its appearance layer, preventing rectangular surface bleed at the corners.
 - Menus: route app-bar and Library overflow items through the shared Animetail dropdown-item component.
 - Sorting: standardize local-media sort choices on the shared checked menu-item presentation while retaining all existing sort orders.
@@ -208,13 +208,13 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Library: keep the original filter/sort/display/group settings workflow; category tabs retain drag reordering with the original full-width selected indicator.
 - Library: restore the original full-width top app bar layout on Anime and Manga screens instead of the fork's extra header wrapper and unused folding-header logic.
 - Library: standardize the Anime/Manga mode pill with white icons and labels in both states; the active option retains its animated selected surface and stronger typography.
-- Navigation: keep standard and floating bottom-navigation icons and labels white in selected and unselected states; use a restrained translucent white selected indicator so it does not obscure the content.
+- Navigation: FloatingIslandNavigationBar uses white icon/label content in both states and a restrained translucent white selected indicator; the Home screen's Material 3 standard bar retains theme-derived content colors.
 
 ### Fixed
 - Build: handle the optional shared Haze state safely when attaching the navigator backdrop source, fixing the Kotlin type mismatch.
 
 ### Improved
-- CI: make test APK builds manual-only to avoid wasting runner time on every push; reuse the Gradle daemon and build cache for faster requested builds.
+
 
 ### Changed
 
@@ -233,13 +233,13 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ### Changed
 - Popup migration: dialogs, sheets, and menus moved to in-window overlays so Haze blur applies to them; remaining platform-window popups keep translucent fallback.
 - Appearance: renamed Frost Glass to Blur; enabled category-gated Haze on in-window navigation bars, AppBar/Library/Browse/LocalVideo top bars and strips, shared cards/pills/buttons and player controls; Reader/LocalVideo surfaces use the matching top-bar/control categories, with translucent fallback where native media layers cannot provide a Compose backdrop; added advanced quality, tint opacity and per-category controls. AUTO caps blur intensity at 10 dp below a 192 MB memory class.
-- Appearance: connected the shared Haze state to the active navigator content so navigation and top-bar surfaces can sample the screen behind them; made the app and Local Video scaffolds transparent so rounded navigation surfaces do not reveal an opaque black/solid parent strip.
+- Appearance: provide a shared Haze state through TachiyomiTheme and install InWindowOverlayRoot at Activity/ComposeView content roots; Local Video uses a transparent Scaffold while MainActivity retains its themed root Scaffold background.
 
 
 ### Fixed
 - Local Video: save and restore folder/video sort selections through a Compose Saver, preventing crashes when the screen state is saved.
-- CI: locate release APKs recursively under the actual Gradle variant output directory before packaging the test artifact.
-- CI: run Kotlin compilation in the Gradle process with a 5 GiB heap, disable parallel project execution, and cap Gradle workers to reduce compiler memory exhaustion.
+
+
 - Build: split the Tracker product shell into smaller Compose functions to prevent Kotlin backend heap exhaustion during release compilation.
 - Build: repaired Kotlin compile failures in filter propagation, browse source imports, category drag-handle scope import, duplicate AppBar shape import, navigation padding overload, and player queue accessibility labels.
 - Navigation: restored Library tab tap / double-tap (reselect) in bottom nav bar.
@@ -272,7 +272,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - More → Play Video File: selection action bar moved from bottom to top app bar (mpvEx style).
 - More → Play Video File: sort control now opens a dedicated dialog instead of a dropdown menu.
 - More → Play Video File: metadata chips in grid card show only in single-column mode, matching mpvEx behavior.
-- Appearance: Frost Glass uses the existing Haze backdrop blur. Standard mode remains unchanged; API < 31 falls back to translucent surfaces.
+- Appearance: Blur mode uses the Haze backdrop when its NAVIGATION/TOP_BAR/CARD/CONTROL category is enabled and a source is available; Standard mode keeps normal theme surfaces, and surfaces without an active Haze effect retain their configured tinted background.
 - More → Play Video File: empty, loading, and permission-required states aligned with mpvEx layout; state actions and behavior preserved.
 - More → Play Video File: video thumbnail container and shape aligned with the shared design system (appearance-aware surface, 12dp radius).
 - More → Play Video File: video grid card container, shape, selection tint, duration/progress overlays, and title/metadata hierarchy aligned with mpvEx grid card; playback and click handlers preserved.
@@ -295,14 +295,14 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ### Added
 - Browse/Sources: search by name/language, sort menu with persistence, section counts, collapsible sections.
-- Download queue: settings dialog (concurrent, speed limit, Wi-Fi only, auto-delete, retry, notifications, multi-thread MP4), per-item pause/resume, retry execution, notification gating, persistent queue sorting.
+- Download queue: settings dialog (concurrency, speed limit, Wi-Fi only, auto-delete, retry, notifications, read-ahead), per-item pause/resume, retry execution, notification gating, persistent queue sorting.
 - Download queue: global pause/resume and confirmed clear queue controls.
 - Network Stream: Local Network connections (SMB/FTP/WebDAV) with encrypted credentials, connection manager, remote folder browsing, and direct playback via mpv URL schemes.
 - More → Play Video File: Blacklist selection action — exclude selected videos from the library; manage the blacklist from the More menu.
 - More → Play Video File: Play selection action — play one or more selected local videos as a queue in library order.
 - More → Play Video File: Info selection action — view details for selected local video(s).
 - More → Play Video File: Share selection action — share one or more selected local videos via Android's share sheet.
-- Appearance settings: new Blur intensity slider controlling backdrop blur strength in Frosted Glass and Liquid Glass modes (0–32 dp, default 16).
+- Appearance settings: new Blur intensity slider controlling backdrop blur strength in Frosted Glass mode (0–32 dp, default 16).
 - Player: accessible hold-to-2× control; existing surface gestures unchanged.
 - Player: add an explicit local-file intent and initialize local playback independently of network-stream sessions.
 
@@ -312,6 +312,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ### Removed
 - Remove the unused Diegopyl `torrentserver-aniyomi` dependency; retain the Secozzi TorrServer implementation.
 - Remove the unused Conscrypt Android dependency and its native debug-symbol packaging entry; rely on the platform TLS provider.
+
+### Historical / superseded CI notes
+- Earlier iterations added a manual-only test APK workflow, recursive release APK artifact discovery, and Gradle compiler memory tuning. These changes were superseded when GitHub Actions workflows were removed; none of those CI jobs currently exist.
 
 - T1 (EPUB metadata → Rust) is complete; this repository currently has no GitHub Actions workflows, so formatting and compilation are not automatically gated.
 
@@ -478,7 +481,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ### Changed
 - **Download and playback settings surfaces**: Refreshed the Download Queue, Storage, and Play Video pages while keeping them within the app's shared visual language.
-- **Release build setup**: Standardized the APK workflow on JDK 21 and added explicit installation of Rust's `aarch64-linux-android` target before the native Rust build.
+- **Native build setup**: Configure the Rust core for the `aarch64-linux-android` target before the native library build. The JDK 21 APK workflow was part of the historical CI setup and is no longer present.
 
 ### Fixed
 - **Tracker sync edge cases**: Preserve sync preferences during library refresh, avoid retry loops for disconnected tracker accounts, and correct conflict collection scope during provider imports.

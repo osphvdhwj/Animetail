@@ -45,6 +45,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.DropdownMenu
+import eu.kanade.tachiyomi.data.download.canPauseQueuedDownload
+import eu.kanade.tachiyomi.data.download.canResumeQueuedDownload
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.download.DownloadQueueEntry
 import eu.kanade.tachiyomi.ui.download.DownloadQueueSection
@@ -60,6 +62,7 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import sh.calvin.reorderable.rememberScroller
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.ListGroupHeader
 import tachiyomi.presentation.core.components.material.padding
@@ -75,6 +78,8 @@ fun DownloadQueueList(
     onMoveSeries: (DownloadQueueEntry, toTop: Boolean) -> Unit,
     onCancel: (DownloadQueueEntry) -> Unit,
     onCancelSeries: (DownloadQueueEntry) -> Unit,
+    onPause: (DownloadQueueEntry) -> Unit,
+    onResume: (DownloadQueueEntry) -> Unit,
     modifier: Modifier = Modifier,
     /** What an anime row shows, by episode id; read from Compose state so only changed rows recompose. */
     animeItemState: (episodeId: Long) -> AnimeDownloadItemState? = { null },
@@ -200,6 +205,8 @@ fun DownloadQueueList(
                             onMoveSeries = { toTop -> onMoveSeries(download, toTop) },
                             onCancel = { onCancel(download) },
                             onCancelSeries = { onCancelSeries(download) },
+                            onPause = { onPause(download) },
+                            onResume = { onResume(download) },
                             onRetry = onRetry?.let { retry -> { retry(download) } },
                             onRetryWithOtherVideo = onRetryWithOtherVideo?.let { retry -> { retry(download) } },
                         )
@@ -324,6 +331,8 @@ private fun ReorderableCollectionItemScope.DownloadQueueItem(
     onMoveSeries: (toTop: Boolean) -> Unit,
     onCancel: () -> Unit,
     onCancelSeries: () -> Unit,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
     onRetry: (() -> Unit)?,
     onRetryWithOtherVideo: (() -> Unit)?,
     modifier: Modifier = Modifier,
@@ -358,6 +367,22 @@ private fun ReorderableCollectionItemScope.DownloadQueueItem(
 
                 is DownloadQueueEntry.Manga -> MangaDownloadItemBody(download, bodyModifier)
             }
+            val canPause = when (download) {
+                is DownloadQueueEntry.Anime -> canPauseQueuedDownload(
+                    isPaused = download.download.isPaused,
+                    isCompleted = download.download.status == eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload.State.DOWNLOADED,
+                    isFailed = download.download.failure != null,
+                )
+                is DownloadQueueEntry.Manga -> canPauseQueuedDownload(
+                    isPaused = download.download.isPaused,
+                    isCompleted = download.download.status == eu.kanade.tachiyomi.data.download.manga.model.MangaDownload.State.DOWNLOADED,
+                    isFailed = download.download.status == eu.kanade.tachiyomi.data.download.manga.model.MangaDownload.State.ERROR,
+                )
+            }
+            val canResume = when (download) {
+                is DownloadQueueEntry.Anime -> canResumeQueuedDownload(download.download.isPaused)
+                is DownloadQueueEntry.Manga -> canResumeQueuedDownload(download.download.isPaused)
+            }
             DownloadQueueItemMenu(
                 canMoveToTop = canMoveToTop,
                 canMoveToBottom = canMoveToBottom,
@@ -365,6 +390,8 @@ private fun ReorderableCollectionItemScope.DownloadQueueItem(
                 onMoveSeries = onMoveSeries,
                 onCancel = onCancel,
                 onCancelSeries = onCancelSeries,
+                onPause = onPause.takeIf { canPause },
+                onResume = onResume.takeIf { canResume },
                 onRetry = onRetry.takeIf { animeState is AnimeDownloadItemState.Failed },
                 onRetryWithOtherVideo = onRetryWithOtherVideo.takeIf { animeState is AnimeDownloadItemState.Failed },
             )
@@ -375,6 +402,8 @@ private fun ReorderableCollectionItemScope.DownloadQueueItem(
 @Composable
 private fun MangaDownloadItemBody(download: DownloadQueueEntry.Manga, modifier: Modifier) {
     val progress by remember(download) { download.progressFlow() }.collectAsState(null)
+    val status by download.download.statusFlow.collectAsState()
+    val isPaused by download.download.pausedFlow.collectAsState()
     val animatedProgress by animateFloatAsState(progress?.fraction ?: 0f, label = "progress")
     Column(
         modifier = modifier,
@@ -408,6 +437,24 @@ private fun MangaDownloadItemBody(download: DownloadQueueEntry.Manga, modifier: 
                 .fillMaxWidth()
                 .padding(top = MaterialTheme.padding.extraSmall),
         )
+        Text(
+            text = when {
+                isPaused -> stringResource(AYMR.strings.download_paused)
+                status == eu.kanade.tachiyomi.data.download.manga.model.MangaDownload.State.DOWNLOADING ->
+                    stringResource(AYMR.strings.downloading)
+                status == eu.kanade.tachiyomi.data.download.manga.model.MangaDownload.State.ERROR ->
+                    stringResource(TLMR.strings.download_state_unfinished)
+                status == eu.kanade.tachiyomi.data.download.manga.model.MangaDownload.State.DOWNLOADED ->
+                    stringResource(TLMR.strings.download_state_finished)
+                else -> stringResource(TLMR.strings.download_state_queued)
+            },
+            color = if (status == eu.kanade.tachiyomi.data.download.manga.model.MangaDownload.State.ERROR) {
+                MaterialTheme.colorScheme.tertiary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
 
@@ -433,6 +480,8 @@ private fun DownloadQueueItemMenu(
     onMoveSeries: (toTop: Boolean) -> Unit,
     onCancel: () -> Unit,
     onCancelSeries: () -> Unit,
+    onPause: (() -> Unit)?,
+    onResume: (() -> Unit)?,
     onRetry: (() -> Unit)?,
     onRetryWithOtherVideo: (() -> Unit)?,
 ) {
@@ -446,6 +495,24 @@ private fun DownloadQueueItemMenu(
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = closeMenu) {
+            if (onPause != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(MR.strings.action_pause)) },
+                    onClick = {
+                        closeMenu()
+                        onPause()
+                    },
+                )
+            }
+            if (onResume != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(MR.strings.action_resume)) },
+                    onClick = {
+                        closeMenu()
+                        onResume()
+                    },
+                )
+            }
             if (onRetry != null) {
                 DropdownMenuItem(
                     text = { Text(stringResource(MR.strings.action_retry)) },

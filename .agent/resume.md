@@ -1,4 +1,0 @@
-Active backlog item: 32 — trace uninspected historical Unreleased Haze/popup, appearance, navigation, reader, and release-build notes against current code; distinguish historical changes from current guarantees and remove only proven stale claims.
-Files in flight: CHANGELOG.md lines 170–546 and related appearance/navigation/reader/build sources (no source edits in flight).
-Last passing check: static proxy assertions passed for existing downloadReadAhead wiring, strict MP4 HTTP 206/Content-Range/exact-byte guards, dead multi-thread preference/resource removal, and ParallelRangeStream active-future cancellation regression test at HEAD 229fc398bcbf46a37a4dde9050b82e1de1c98150.
-Exact next command: fetch .agent/backlog.md, then fetch CHANGELOG.md lines 170–546 in bounded ranges and map each Haze, popup, appearance, navigation, reader, and release-build claim to the corresponding current source paths before editing.

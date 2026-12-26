@@ -351,6 +351,7 @@ private fun MangaScreenSmallImpl(
     val relatedMangasEnabled by sourcePreferences.relatedAnimes.collectAsState()
     val expandRelatedMangas by uiPreferences.expandRelatedAnimes.collectAsState()
     val showRelatedMangasInOverflow by uiPreferences.relatedAnimesInOverflow.collectAsState()
+    val showChapterTimestamps by uiPreferences.showChapterTimestamps.collectAsState()
     // KMK <--
 
     BackHandler(onBack = {
@@ -1001,10 +1002,14 @@ private fun LazyListScope.sharedChapterItems(
                     } else {
                         item.chapter.name
                     },
-                    date = relativeDateTimeText(
-                        item.chapter.dateUploadOverride.takeIf { it > 0 }
-                            ?: item.chapter.dateUpload,
-                    ),
+                    date = if (showChapterTimestamps) {
+                        relativeDateTimeText(
+                            item.chapter.dateUploadOverride.takeIf { it > 0 }
+                                ?: item.chapter.dateUpload,
+                        )
+                    } else {
+                        null
+                    },
                     readProgress = item.chapter.lastPageRead
                         .takeIf { !item.chapter.read && it > 0L }
                         ?.let {

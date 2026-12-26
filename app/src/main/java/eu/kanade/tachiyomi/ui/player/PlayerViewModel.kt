@@ -858,7 +858,7 @@ class PlayerViewModel(
         val video = currentVideo.value ?: return
         val info = thumbInfo.tileInfo.lastOrNull { it.timeMs <= pos * 1000L }
         if (info != null) {
-            val tileBitmap = thumbnailTileCache[info.imageIndex]
+            val tileBitmap = synchronized(thumbnailTileCache) { thumbnailTileCache[info.imageIndex] }
             if (tileBitmap != null) {
                 createThumbnail(tileBitmap, info)
             } else {
@@ -877,7 +877,7 @@ class PlayerViewModel(
                         if (bitmap != null && currentVideo.value === video && thumbnailInfo.value === thumbInfo) {
                             withUIContext {
                                 if (currentVideo.value === video && thumbnailInfo.value === thumbInfo) {
-                                    thumbnailTileCache[info.imageIndex] = bitmap
+                                    synchronized(thumbnailTileCache) { thumbnailTileCache[info.imageIndex] = bitmap }
                                     createThumbnail(bitmap, info)
                                 }
                             }
@@ -894,7 +894,7 @@ class PlayerViewModel(
     private fun clearThumbnailState() {
         thumbnailInfo.value = null
         _thumbnailImage.value = null
-        thumbnailTileCache.clear()
+        synchronized(thumbnailTileCache) { thumbnailTileCache.clear() }
         thumbnailFetchJob?.cancel()
         thumbnailFetchJob = null
         lastThumbnailFetch = 0L
@@ -2673,7 +2673,7 @@ class PlayerViewModel(
                         if (currentVideo.value !== video) return
                         val bitmap = source.getImageTile(tileUrl)
                         if (currentVideo.value !== video) return
-                        if (bitmap != null) thumbnailTileCache[index] = bitmap
+                        if (bitmap != null) synchronized(thumbnailTileCache) { thumbnailTileCache[index] = bitmap }
                     }
                 }
             } catch (e: Exception) {

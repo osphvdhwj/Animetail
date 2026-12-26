@@ -1437,6 +1437,7 @@ class PlayerActivity : BaseActivity() {
                 )
         ) {
             lifecycleScope.launchIO {
+                if (playbackId != viewModel.playbackId) return@launchIO
                 TorrentServerService.start(this@PlayerActivity)
                 if (playbackId == viewModel.playbackId) {
                     torrentLinkHandler(video.videoUrl, video.videoTitle, videoOptions, playbackId)
@@ -1450,6 +1451,7 @@ class PlayerActivity : BaseActivity() {
                 if (video.usesHttpServer() && httpSource != null) {
                     val server = httpSource.createHttpServer()
                     val port = server?.let { SourceServerLeases.acquire(viewModel, it) }
+                    if (playbackId != viewModel.playbackId) return@launchIO
                     if (server != null && port == null) {
                         logcat(LogPriority.ERROR) { "Failed to start http server" }
                         launchUI {
@@ -1468,7 +1470,7 @@ class PlayerActivity : BaseActivity() {
                     val cacheKey = viewModel.videoCacheKey(video)
                     VideoCacheProxy.shared(applicationContext)?.proxyUrl(videoUrl, cacheKey)?.let {
                         videoUrl = it
-                        viewModel.videoCachePlaybackId = viewModel.playbackId
+                        viewModel.videoCachePlaybackId = playbackId
                         cacheKey?.let(viewModel::preferEvictingOtherVideos)
                     }
                 }

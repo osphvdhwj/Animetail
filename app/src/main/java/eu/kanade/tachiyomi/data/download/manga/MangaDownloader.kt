@@ -60,7 +60,6 @@ import mihon.core.archive.ZipWriter
 import mihon.data.cache.ChapterCache
 import nl.adaptivity.xmlutil.serialization.XML
 import okhttp3.Response
-import okio.Throttler
 import okio.buffer
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
@@ -121,7 +120,7 @@ class MangaDownloader(
     /**
      * The throttler used to control the download speed.
      */
-    private val throttler = Throttler()
+    private val speedLimiter = MangaDownloadSpeedLimiter()
     private var downloaderJob: Job? = null
 
     /**
@@ -677,10 +676,8 @@ class MangaDownloader(
 
             val image = try {
                 source.getImage(page, dataSaver, file.length()).use {
-                    throttler.apply {
-                        bytesPerSecond(downloadPreferences.downloadSpeedLimit.get().toLong() * 1024)
-                    }
-                    val throttledSource = throttler.source(it.body.source()).buffer()
+                    speedLimiter.setLimit(downloadPreferences.downloadSpeedLimit.get())
+                    val throttledSource = speedLimiter.source(it.body.source()).buffer()
                     throttledSource.saveTo(
                         // If the server supports partial downloads (HTTP 206),
                         // append to the existing file.

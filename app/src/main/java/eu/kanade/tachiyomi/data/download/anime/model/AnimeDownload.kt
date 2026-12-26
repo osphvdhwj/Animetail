@@ -31,6 +31,17 @@ class AnimeDownload(
 ) : ProgressListener {
 
     @Transient
+    private val _pausedFlow = MutableStateFlow(false)
+
+    @Transient
+    val pausedFlow = _pausedFlow.asStateFlow()
+    var isPaused: Boolean
+        get() = _pausedFlow.value
+        set(value) {
+            _pausedFlow.value = value
+        }
+
+    @Transient
     private val _statusFlow = MutableStateFlow(State.NOT_DOWNLOADED)
 
     @Transient

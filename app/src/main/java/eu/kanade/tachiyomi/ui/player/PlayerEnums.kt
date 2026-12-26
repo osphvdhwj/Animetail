@@ -99,7 +99,9 @@ enum class Decoder(val title: String, val value: String) {
     Auto("Auto", "auto"),
     SW("SW", "no"),
     HW("HW", "mediacodec-copy"),
-    HWPlus("HW+", "mediacodec"),
+    HWPlus("HW+", "mediacodec");
+
+    fun next(): Decoder = entries[(ordinal + 1) % entries.size]
 }
 
 fun getDecoderFromValue(value: String): Decoder {

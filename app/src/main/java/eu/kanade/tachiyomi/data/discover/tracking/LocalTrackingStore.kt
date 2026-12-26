@@ -828,7 +828,9 @@ class LocalTrackingStore(context: Context) {
         }
 
     private fun readUnlocked(): LocalTrackerSnapshot = decodeTrackerSnapshot(
-        fileExists = atomicFile.baseFile.exists(),
+        // AtomicFile may have a recoverable .bak after an interrupted write. Include it
+        // in the existence check so openRead() can restore it before decoding.
+        fileExists = atomicFile.baseFile.exists() || File("${atomicFile.baseFile.path}.bak").exists(),
         readBytes = { atomicFile.openRead().use { it.readBytes() } },
         json = json,
     )

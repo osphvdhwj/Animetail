@@ -454,7 +454,7 @@ private fun MiniDiscover(
     var error by remember { mutableStateOf<String?>(null) }
     var addError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    if (!capability.supportsCatalogSearch) {
+    if (!trackerCatalogUiPolicy(capability, alreadyLinked = false).showSearch) {
         Column(
             Modifier.fillMaxSize().padding(DS.Spacing.screenHorizontal),
             verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
@@ -584,6 +584,7 @@ private fun MiniDiscover(
 
     selected?.let { item ->
         val alreadyLinked = item.remoteId in linkedIds
+        val catalogUi = trackerCatalogUiPolicy(capability, alreadyLinked)
         InWindowAlertDialog(
             onDismissRequest = {
                 if (addingRemoteId == null) {
@@ -606,7 +607,7 @@ private fun MiniDiscover(
                     ).joinToString(" · ")
                     if (metadata.isNotBlank()) Text(metadata, style = MaterialTheme.typography.bodySmall)
                     if (alreadyLinked) Text("This title is already linked to this provider account.", color = MaterialTheme.colorScheme.primary)
-                    if (!capability.supportsCatalogAdd && !alreadyLinked) {
+                    if (catalogUi.showAddUnavailable) {
                         Text(
                             "This adapter supports catalogue search but does not expose an account add action. Use Open provider instead.",
                             style = MaterialTheme.typography.bodySmall,
@@ -614,15 +615,15 @@ private fun MiniDiscover(
                         )
                     }
                     addError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-                    if (!capability.loggedIn && !alreadyLinked) Text("Connect your ${spec.name} account before adding this title.", style = MaterialTheme.typography.bodySmall)
+                    if (catalogUi.showConnectAccount) Text("Connect your ${spec.name} account before adding this title.", style = MaterialTheme.typography.bodySmall)
                 }
             },
             confirmButton = {
                 when {
                     alreadyLinked -> TextButton(onClick = { selected = null }) { Text("In library") }
-                    !capability.supportsCatalogAdd -> Text("Add unavailable", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    !capability.loggedIn -> TextButton(onClick = actions.manage) { Text("Connect account") }
-                    else -> Button(
+                    catalogUi.showAddUnavailable -> Text("Add unavailable", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    catalogUi.showConnectAccount -> TextButton(onClick = actions.manage) { Text("Connect account") }
+                    catalogUi.canAdd -> Button(
                         onClick = {
                             scope.launch {
                                 addingRemoteId = item.remoteId

@@ -486,6 +486,7 @@ class MangaDownloader(
                             try {
                                 page.imageUrl = download.source.getImageUrl(page)
                             } catch (e: Throwable) {
+                                if (e is CancellationException) throw e
                                 page.status = Page.State.ERROR
                             }
                         }

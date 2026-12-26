@@ -1539,7 +1539,7 @@ class PlayerActivity : BaseActivity() {
         if (error is PlayerViewModel.ExceptionWithStringResource) {
             toast(error.stringResource)
         } else {
-            toast(error.message)
+            toast(error.message?.let(::redactUriUserInfo))
         }
         logcat(LogPriority.ERROR) { redactUriUserInfo(error.stackTraceToString()) }
         finish()

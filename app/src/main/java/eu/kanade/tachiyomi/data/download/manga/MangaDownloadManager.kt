@@ -82,6 +82,13 @@ class MangaDownloadManager(
         downloader.pause()
     }
 
+    fun pauseDownload(download: MangaDownload) = downloader.pauseDownload(download)
+
+    fun resumeDownload(download: MangaDownload) {
+        downloader.resumeDownload(download)
+        startDownloads()
+    }
+
     /**
      * Empties the download queue.
      */

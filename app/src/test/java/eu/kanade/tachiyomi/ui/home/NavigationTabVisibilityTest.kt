@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.ui.home
 import mihon.core.navigation.AnimeRoute
 import mihon.core.navigation.DownloadQueueRoute
 import mihon.core.navigation.MangaRoute
+import eu.kanade.domain.ui.model.StartScreen
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -115,6 +116,54 @@ class NavigationTabVisibilityTest {
 
         assertEquals(TopLevelRoute.More, resolveTabEventRoute(event, false, emptyList()))
         assertEquals(DownloadQueueRoute, tabEventPayloadRoute(event))
+    }
+
+
+    @Test
+    fun everyStartScreenPreservesItsRouteWhenAllTabsAreVisible() {
+        val allVisibleTabs = listOf(
+            TopLevelRoute.Home,
+            TopLevelRoute.AnimeLibrary,
+            TopLevelRoute.MangaLibrary,
+            TopLevelRoute.Updates,
+            TopLevelRoute.History,
+            TopLevelRoute.Browse,
+            TopLevelRoute.Tracker,
+            TopLevelRoute.More,
+        )
+
+        StartScreen.values().forEach { startScreen ->
+            assertEquals(startScreen.tab, resolveStartTab(startScreen.tab, allVisibleTabs))
+        }
+    }
+
+    @Test
+    fun everyStartScreenFallsBackToFirstVisibleTabWhenItsRouteIsHidden() {
+        val visibleTabs = listOf(TopLevelRoute.Tracker, TopLevelRoute.More)
+
+        StartScreen.values().forEach { startScreen ->
+            assertEquals(TopLevelRoute.Tracker, resolveStartTab(startScreen.tab, visibleTabs))
+        }
+    }
+
+    @Test
+    fun everyStartScreenFallsBackToMoreWhenNoTabsAreVisible() {
+        StartScreen.values().forEach { startScreen ->
+            assertEquals(TopLevelRoute.More, resolveStartTab(startScreen.tab, emptyList()))
+        }
+    }
+
+    @Test
+    fun configuredMoreRouteIsPreservedOrFallsBackSafely() {
+        assertEquals(
+            TopLevelRoute.More,
+            resolveStartTab(TopLevelRoute.More, listOf(TopLevelRoute.AnimeLibrary, TopLevelRoute.More)),
+        )
+        assertEquals(
+            TopLevelRoute.AnimeLibrary,
+            resolveStartTab(TopLevelRoute.More, listOf(TopLevelRoute.AnimeLibrary)),
+        )
+        assertEquals(TopLevelRoute.More, resolveStartTab(TopLevelRoute.More, emptyList()))
     }
 
 }

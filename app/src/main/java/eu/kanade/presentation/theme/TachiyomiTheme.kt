@@ -116,9 +116,11 @@ private fun BaseTachiyomiTheme(
     val memoryClass = remember(context) {
         (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.memoryClass ?: 256
     }
-    val effectiveBlurIntensity = if (blurQuality == AppearanceBlurQuality.AUTO && memoryClass < 192) {
-        appearanceBlurIntensity.coerceAtMost(10)
-    } else appearanceBlurIntensity
+    val effectiveBlurIntensity = effectiveAppearanceBlurIntensity(
+        configuredIntensity = appearanceBlurIntensity,
+        quality = blurQuality,
+        memoryClassMb = memoryClass,
+    )
     val isDark = isSystemInDarkTheme()
     MaterialExpressiveTheme(
         colorScheme = remember(appTheme, isDark, isAmoled) {

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.shape.RectangleShape
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
@@ -51,6 +53,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.util.fastFilter
 import androidx.compose.ui.util.fastForEach
@@ -101,6 +104,8 @@ import soup.compose.material.motion.animation.materialFadeThroughOut
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
+import tachiyomi.presentation.core.design.appearanceSurface
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -322,7 +327,19 @@ fun HomeScreen() {
                         ) {
                             val visibleTabs = navStyle.tabs.fastFilter { it.isEnabled() }
                             when (bottomBarStyle) {
-                                NavBarStyle.STANDARD -> NavigationBar {
+                                NavBarStyle.STANDARD -> NavigationBar(
+                                    modifier = Modifier.appearanceSurface(
+                                        shape = RectangleShape,
+                                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                        accentTint = MaterialTheme.colorScheme.primary,
+                                        borderColor = Color.Transparent,
+                                        borderWidth = 0.dp,
+                                        shadowElevation = 0.dp,
+                                        category = AppearanceSurfaceCategory.NAVIGATION,
+                                    ),
+                                    containerColor = Color.Transparent,
+                                    contentColor = MaterialTheme.colorScheme.onSurface,
+                                ) {
                                     visibleTabs.fastForEach {
                                         NavigationBarItem(it, tabNavigator, alwaysShowLabel)
                                     }

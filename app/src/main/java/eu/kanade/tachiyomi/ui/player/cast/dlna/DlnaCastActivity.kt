@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
+import eu.kanade.tachiyomi.util.view.setComposeContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
 import eu.kanade.presentation.theme.TachiyomiTheme
@@ -28,10 +28,8 @@ class DlnaCastActivity : ComponentActivity() {
             .onEach { finish() }
             .launchIn(lifecycleScope)
 
-        setContent {
-            TachiyomiTheme {
-                DlnaCastScreen(playback = playback, onMinimize = ::finish)
-            }
+        setComposeContent {
+            DlnaCastScreen(playback = playback, onMinimize = ::finish)
         }
     }
 

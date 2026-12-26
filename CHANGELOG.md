@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Fixed
+- Player/casting: route player, direct-cast, and DLNA ComposeView/activity roots through the shared in-window overlay host so dialogs and sheets remain inside their owning window.
 - Downloads: require exact Content-Range start/end/total metadata before splitting MP4 responses into parallel byte ranges; fall back to sequential reads when the initial range metadata is incomplete.
 - Backups: keep a newly validated automatic backup if rotation or timestamp bookkeeping fails; incomplete files are deleted only before validation succeeds.
 - Backup/sync: propagate coroutine cancellation through Google Drive backup upload, sync, and deletion instead of converting canceled operations into ordinary failures; keep restore cancellation intact if its notification fails.

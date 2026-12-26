@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
+import eu.kanade.tachiyomi.util.view.setComposeContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,8 +38,7 @@ class DirectCastActivity : ComponentActivity() {
             .onEach { finish() }
             .launchIn(lifecycleScope)
 
-        setContent {
-            TachiyomiTheme {
+        setComposeContent {
                 var showSubtitleSettings by remember { mutableStateOf(false) }
                 DirectCastScreen(
                     controls = rememberDirectCastControls(),
@@ -53,7 +52,6 @@ class DirectCastActivity : ComponentActivity() {
                         onSettingsChanged = castManager::applySubtitleSettings,
                     )
                 }
-            }
         }
     }
 

@@ -100,6 +100,7 @@ import eu.kanade.tachiyomi.ui.player.utils.isNearSquare
 import eu.kanade.tachiyomi.ui.player.utils.isVerticalVideo
 import eu.kanade.tachiyomi.ui.player.utils.shouldStartInPortrait
 import eu.kanade.tachiyomi.ui.player.utils.toRequestedOrientation
+import eu.kanade.tachiyomi.util.view.setComposeContent
 import eu.kanade.tachiyomi.util.system.powerManager
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
@@ -490,9 +491,8 @@ class PlayerActivity : BaseActivity() {
         castManager
         // <-- Cast
 
-        binding.controls.setContent {
-            TachiyomiTheme {
-                PlayerControls(
+        binding.controls.setComposeContent {
+            PlayerControls(
                     viewModel = viewModel,
                     castManager = castManager, // Pass the castManager instance
                     windowLayout = windowLayoutObserver.layout,
@@ -517,7 +517,6 @@ class PlayerActivity : BaseActivity() {
                         }
                     },
                 )
-            }
         }
 
         if (!isRecreated) {

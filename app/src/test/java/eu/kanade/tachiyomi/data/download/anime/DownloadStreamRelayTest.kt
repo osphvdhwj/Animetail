@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.io.IOException
 import java.io.InputStream
+import java.net.InetAddress
 import java.net.UnknownHostException
 import java.util.Collections
 import kotlin.random.Random
@@ -39,11 +40,15 @@ class DownloadStreamRelayTest {
         ),
     )
     private val ffmpeg = OkHttpClient()
+    private var rangeHost: FakeHost? = null
+    private var rangeRelay: DownloadStreamRelay? = null
 
     @AfterEach
     fun afterEach() {
         relay.stop()
         host.stop()
+        rangeRelay?.stop()
+        rangeHost?.stop()
     }
 
     private fun startAll() {
@@ -51,7 +56,86 @@ class DownloadStreamRelayTest {
         relay.open()
     }
 
-    private fun get(url: String) = ffmpeg.newCall(Request.Builder().url(relay.relayUrl(url)).build()).execute()
+    private fun get(url: String) = get(relay, url)
+
+    private fun get(relay: DownloadStreamRelay, url: String, range: String? = null) =
+        ffmpeg.newCall(
+            Request.Builder()
+                .url(relay.relayUrl(url))
+                .apply { range?.let { header("Range", it) } }
+                .build(),
+        ).execute()
+
+    private fun startRangeRelay(
+        segment: ByteArray,
+        supportRanges: Boolean = true,
+        rejectSubRanges: Boolean = false,
+    ): Pair<FakeHost, DownloadStreamRelay> {
+        val rangeHost = FakeHost(segment).apply {
+            this.supportRanges = supportRanges
+            this.rejectSubRanges = rejectSubRanges
+            start(NanoHTTPD.SOCKET_READ_TIMEOUT, true)
+        }
+        val dns = Dns { host ->
+            if (host.equals("cdn.example.org", ignoreCase = true)) {
+                listOf(InetAddress.getByAddress(host, byteArrayOf(127, 0, 0, 1)))
+            } else {
+                Dns.SYSTEM.lookup(host)
+            }
+        }
+        val rangeRelay = DownloadStreamRelay(OkHttpClient.Builder().dns(dns).build(), Headers.headersOf())
+            .apply { readAhead = true }
+            .open()
+        this.rangeHost = rangeHost
+        this.rangeRelay = rangeRelay
+        return rangeHost to rangeRelay
+    }
+
+    @Test
+    fun `large byte range is assembled from exact parallel ranges`() {
+        val file = Random(2).nextBytes(9 * 1024 * 1024)
+        val (rangeHost, rangeRelay) = startRangeRelay(file)
+        val url = "http://cdn.example.org:${rangeHost.listeningPort}/episode.mp4"
+
+        val response = get(rangeRelay, url, "bytes=0-")
+        response.code shouldBe 206
+        response.header("Content-Range") shouldBe "bytes 0-${file.size - 1}/${file.size}"
+        val body = response.use { it.body.bytes() }
+
+        body.contentEquals(file) shouldBe true
+        val expectedRanges = (0 until file.size step (2 * 1024 * 1024)).map { from ->
+            "bytes=$from-${minOf(from + 2 * 1024 * 1024, file.size) - 1}"
+        }
+        rangeHost.requests.first().range shouldBe "bytes=0-"
+        rangeHost.requests.drop(1).mapNotNull { it.range }.toSet() shouldBe expectedRanges.toSet()
+        rangeRelay.failure.shouldBeNull()
+    }
+
+    @Test
+    fun `host without initial byte range support falls back to a sequential response`() {
+        val file = Random(3).nextBytes(9 * 1024 * 1024)
+        val (rangeHost, rangeRelay) = startRangeRelay(file, supportRanges = false)
+        val url = "http://cdn.example.org:${rangeHost.listeningPort}/episode.mp4"
+
+        val response = get(rangeRelay, url, "bytes=0-")
+        response.code shouldBe 200
+        response.use { it.body.bytes().contentEquals(file) } shouldBe true
+        rangeHost.requests.map { it.range } shouldBe listOf("bytes=0-")
+        rangeRelay.failure.shouldBeNull()
+    }
+
+    @Test
+    fun `host that rejects a parallel subrange fails instead of returning incomplete media`() {
+        val file = Random(4).nextBytes(9 * 1024 * 1024)
+        val (rangeHost, rangeRelay) = startRangeRelay(file, rejectSubRanges = true)
+        val url = "http://cdn.example.org:${rangeHost.listeningPort}/episode.mp4"
+
+        val response = get(rangeRelay, url, "bytes=0-")
+        response.code shouldBe 206
+        assertThrows<IOException> { response.use { it.body.bytes() } }
+        rangeRelay.failure.shouldNotBeNull()
+        rangeHost.requests.any { it.range?.startsWith("bytes=2097152-") == true } shouldBe true
+    }
 
     @Test
     fun `a segment cut halfway is resumed from where it stopped`() {
@@ -284,6 +368,10 @@ class DownloadStreamRelayTest {
 
         @Volatile var ignoreRanges = false
 
+        @Volatile var supportRanges = false
+
+        @Volatile var rejectSubRanges = false
+
         val url get() = "http://127.0.0.1:$listeningPort"
 
         override fun serve(session: IHTTPSession): Response {
@@ -306,17 +394,24 @@ class DownloadStreamRelayTest {
             val range = session.headers["range"]
             requests +=
                 Received(range, session.headers["referer"], session.headers["accept-encoding"], session.headers["host"])
-            val start =
-                range?.takeUnless { ignoreRanges }?.substringAfter("bytes=")?.substringBefore('-')?.toLong() ?: 0L
-            val bytes = segment.copyOfRange(start.toInt(), segment.size)
+            val parsedRange = range?.takeUnless { ignoreRanges }?.substringAfter("bytes=")
+            val start = parsedRange?.substringBefore('-')?.toLongOrNull() ?: 0L
+            val requestedEnd = parsedRange?.substringAfter('-', "")?.toLongOrNull()
+                ?.coerceAtMost(segment.size - 1L) ?: (segment.size - 1L)
+            val rangeAccepted = parsedRange != null &&
+                ((supportRanges && !(rejectSubRanges && start > 0)) || start > 0)
+            val responseStart = if (rangeAccepted) start else 0L
+            val responseEnd = if (rangeAccepted) requestedEnd else segment.size - 1L
+            val bytes = segment.copyOfRange(responseStart.toInt(), responseEnd.toInt() + 1)
             val cut = cutFirstResponse && requests.size == 1
             val body: InputStream = if (cut) CutStream(bytes, segment.size / 2) else bytes.inputStream()
+            val mime = if (session.uri.endsWith(".mp4")) "video/mp4" else "video/mp2t"
 
-            val response = if (start > 0) {
-                newFixedLengthResponse(Response.Status.PARTIAL_CONTENT, "video/mp2t", body, bytes.size.toLong())
-                    .apply { addHeader("Content-Range", "bytes $start-${segment.size - 1}/${segment.size}") }
+            val response = if (rangeAccepted) {
+                newFixedLengthResponse(Response.Status.PARTIAL_CONTENT, mime, body, bytes.size.toLong())
+                    .apply { addHeader("Content-Range", "bytes $responseStart-$responseEnd/${segment.size}") }
             } else {
-                newFixedLengthResponse(Response.Status.OK, "video/mp2t", body, bytes.size.toLong())
+                newFixedLengthResponse(Response.Status.OK, mime, body, bytes.size.toLong())
             }
             if (!ignoreRanges) response.addHeader("Accept-Ranges", "bytes")
             return response

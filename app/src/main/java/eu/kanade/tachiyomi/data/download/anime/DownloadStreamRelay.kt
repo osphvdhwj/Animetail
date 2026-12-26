@@ -174,14 +174,21 @@ class DownloadStreamRelay(
         }
 
         val length = upstream.body.contentLength()
-        val body = if (readAhead && code == 206 && length >= MIN_PARALLEL_BYTES && url.host !in LOOPBACK_HOSTS) {
-            val start = startOffset(upstream, range)
+        val contentRange = upstream.header("Content-Range")?.let(::parseContentRange)
+        val body = if (
+            readAhead &&
+            code == 206 &&
+            length >= MIN_PARALLEL_BYTES &&
+            url.host !in LOOPBACK_HOSTS &&
+            contentRange != null &&
+            contentRange.end - contentRange.start + 1 == length
+        ) {
+            val start = contentRange.start
+            val end = contentRange.end + 1
+            val total = contentRange.total
             upstream.close()
-            ParallelRangeStream(start, start + length, RANGE_CHUNK_BYTES, PARALLEL_RANGES, readAheadExecutor) {
-                    from,
-                    to,
-                ->
-                fetchRange(url, from, to)
+            ParallelRangeStream(start, end, RANGE_CHUNK_BYTES, PARALLEL_RANGES, readAheadExecutor) { from, to ->
+                fetchRange(url, from, to, total)
             }
         } else {
             ResumingInputStream(url, upstream, range)
@@ -229,13 +236,19 @@ class DownloadStreamRelay(
         return ResumingInputStream(url, response, null, reportsFailure = false).use { it.readBytes() }
     }
 
-    private fun fetchRange(url: HttpUrl, from: Long, to: Long): ByteArray {
+    private fun fetchRange(url: HttpUrl, from: Long, to: Long, expectedTotal: Long): ByteArray {
         val range = "bytes=$from-$to"
         val response = fetch(url, range)
-        val start = response.header("Content-Range")?.let(::contentRangeStart)
-        if (response.code != 206 || start != from) {
+        val contentRange = response.header("Content-Range")?.let(::parseContentRange)
+        if (
+            response.code != 206 ||
+            contentRange == null ||
+            contentRange.start != from ||
+            contentRange.end != to ||
+            contentRange.total != expectedTotal
+        ) {
             response.close()
-            val error = IOException("Host didn't send $range (HTTP ${response.code}, starts at $start)")
+            val error = IOException("Host didn't send exact $range/$expectedTotal (HTTP ${response.code}, Content-Range=${response.header("Content-Range")})")
             fail(url, error)
             throw error
         }
@@ -404,8 +417,20 @@ class DownloadStreamRelay(
             .mapNotNull { base.resolve(it) }
             .toList()
 
-        internal fun contentRangeStart(contentRange: String): Long? =
-            contentRange.substringAfter("bytes ", "").substringBefore('-').trim().toLongOrNull()
+        internal data class ContentRange(val start: Long, val end: Long, val total: Long)
+
+        private val CONTENT_RANGE_REGEX = Regex("""bytes (\\d+)-(\\d+)/(\\d+)""")
+
+        internal fun parseContentRange(contentRange: String?): ContentRange? {
+            val match = CONTENT_RANGE_REGEX.matchEntire(contentRange?.trim() ?: return null) ?: return null
+            val start = match.groupValues[1].toLongOrNull() ?: return null
+            val end = match.groupValues[2].toLongOrNull() ?: return null
+            val total = match.groupValues[3].toLongOrNull() ?: return null
+            if (start > end || end >= total) return null
+            return ContentRange(start, end, total)
+        }
+
+        internal fun contentRangeStart(contentRange: String): Long? = parseContentRange(contentRange)?.start
 
         private fun startOffset(response: okhttp3.Response, requestedRange: String?): Long {
             if (response.code != 206) return 0

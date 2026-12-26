@@ -624,7 +624,7 @@ private fun NetworkConnectionDialog(
                     enabled = !anonymous,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                if (passwordLoadError && !passwordWasReentered && !anonymous) {
+                if (!canSaveNetworkConnection(passwordLoadError, passwordWasReentered, anonymous)) {
                     Text(
                         "Saved password could not be decrypted. Re-enter it before saving.",
                         color = MaterialTheme.colorScheme.error,
@@ -646,7 +646,7 @@ private fun NetworkConnectionDialog(
                     saveError = "Enter a name, valid host, and valid port."
                     return@TextButton
                 }
-                if (passwordLoadError && !passwordWasReentered && !anonymous) {
+                if (!canSaveNetworkConnection(passwordLoadError, passwordWasReentered, anonymous)) {
                     saveError = "Re-enter the saved password or choose anonymous access before saving."
                     return@TextButton
                 }

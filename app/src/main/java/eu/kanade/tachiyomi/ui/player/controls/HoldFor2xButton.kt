@@ -55,7 +55,7 @@ internal fun validHoldRestoreSpeed(speed: Float): Float? =
     speed.takeIf { it.isFinite() && it > 0f }
 
 /**
- * An accessible alternative to the player-surface hold gesture.
+ * An accessible temporary 2× playback-speed control.
  *
  * A short tap only keeps the player controls visible. Holding temporarily applies 2× speed
  * and restores the exact pre-hold speed when the pointer is released or cancelled.

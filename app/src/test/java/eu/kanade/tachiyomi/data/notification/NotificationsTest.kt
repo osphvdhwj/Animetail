@@ -202,4 +202,16 @@ class NotificationsTest {
         }
     }
 
+    @Test
+    fun `backup share PendingIntent data preserves full URI when request code hashes collide`() {
+        val firstUri = "content://backup-provider/export/Aa"
+        val secondUri = "content://backup-provider/export/BB"
+
+        assertEquals(firstUri.hashCode(), secondUri.hashCode())
+        assertNotEquals(
+            backupSharePendingIntentData(firstUri),
+            backupSharePendingIntentData(secondUri),
+        )
+    }
+
 }

@@ -35,3 +35,14 @@ fun displayedAspect(width: Int?, height: Int?, rotation: Int): Double? {
     if (width == null || height == null || width <= 0 || height <= 0) return null
     return displayedAspect(width.toDouble() / height.toDouble(), rotation)
 }
+
+/** True when a video's display aspect ratio is portrait. */
+fun isVerticalVideo(videoAspect: Double?): Boolean = videoAspect != null && videoAspect < 1.0
+
+/** Uses remembered per-anime/source shape only when automatic portrait is enabled and the user has not overridden it. */
+fun shouldStartInPortrait(
+    autoPortraitEnabled: Boolean,
+    orientationChosenInPlayer: Boolean,
+    animeVertical: Boolean?,
+    sourceVertical: Boolean?,
+): Boolean = autoPortraitEnabled && !orientationChosenInPlayer && (animeVertical ?: sourceVertical ?: false)

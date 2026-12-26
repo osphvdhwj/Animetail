@@ -252,12 +252,13 @@ fun FilledControlsButton(
             clickEvent()
             onClick()
         },
-        onLongClick = {
-            clickEvent()
-            onLongClick()
+        onLongClick = onLongClick?.let { handler ->
+            {
+                clickEvent()
+                handler()
+            }
         },
         modifier = modifier.padding(end = MaterialTheme.padding.small),
-        onLongClick = onLongClick,
     ) {
         Text(text = text)
     }

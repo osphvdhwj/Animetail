@@ -68,8 +68,12 @@ class BackupRestoreJob(private val context: Context, workerParams: WorkerParamet
             notifier.showRestoreError(e.message)
             Result.failure()
         } finally {
-            context.cancelNotification(Notifications.ID_RESTORE_PROGRESS)
             libraryJobProgress.finishRestore()
+            try {
+                context.cancelNotification(Notifications.ID_RESTORE_PROGRESS)
+            } catch (error: Exception) {
+                logcat(LogPriority.WARN, error) { "Failed to cancel restore progress notification" }
+            }
         }
     }
 

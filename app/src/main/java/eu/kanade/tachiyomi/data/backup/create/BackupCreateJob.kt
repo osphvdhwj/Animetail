@@ -91,8 +91,12 @@ class BackupCreateJob(private val context: Context, workerParams: WorkerParamete
             if (!isAutoBackup) notifier.showBackupError(e.message)
             Result.failure()
         } finally {
-            context.cancelNotification(Notifications.ID_BACKUP_PROGRESS)
             libraryJobProgress.finishBackup()
+            try {
+                context.cancelNotification(Notifications.ID_BACKUP_PROGRESS)
+            } catch (error: Exception) {
+                logcat(LogPriority.WARN, error) { "Failed to cancel backup progress notification" }
+            }
         }
     }
 

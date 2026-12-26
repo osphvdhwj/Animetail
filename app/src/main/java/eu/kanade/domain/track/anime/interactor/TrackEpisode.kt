@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.util.system.isOnline
 import eu.kanade.tachiyomi.rust.RustCoreEngine
 import kotlinx.coroutines.async
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitAll
 import logcat.LogPriority
 import tachiyomi.core.common.util.lang.withNonCancellableContext
@@ -58,6 +59,7 @@ class TrackEpisode(
             }
                 .awaitAll()
                 .mapNotNull { it.exceptionOrNull() }
+                .also { failures -> failures.firstOrNull { it is CancellationException }?.let { throw it } }
                 .forEach { logcat(LogPriority.INFO, it) }
         }
     }

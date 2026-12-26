@@ -9,6 +9,7 @@ import eu.kanade.domain.track.manga.store.DelayedMangaTrackingStore
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.rust.RustCoreEngine
 import kotlinx.coroutines.async
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitAll
 import logcat.LogPriority
 import tachiyomi.core.common.util.lang.withNonCancellableContext
@@ -46,6 +47,8 @@ class TrackChapter(
                             service.mangaService.update(updatedTrack.toDbTrack(), true)
                             insertTrack.await(updatedTrack)
                             delayedTrackingStore.removeMangaItem(track.id)
+                        } catch (e: CancellationException) {
+                            throw e
                         } catch (e: Exception) {
                             delayedTrackingStore.addManga(track.id, chapterNumber)
                             if (setupJobOnFailure) {
@@ -58,6 +61,7 @@ class TrackChapter(
             }
                 .awaitAll()
                 .mapNotNull { it.exceptionOrNull() }
+                .also { failures -> failures.firstOrNull { it is CancellationException }?.let { throw it } }
                 .forEach { logcat(LogPriority.INFO, it) }
         }
     }

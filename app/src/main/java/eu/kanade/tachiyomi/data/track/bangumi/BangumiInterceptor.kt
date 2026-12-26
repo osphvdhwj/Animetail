@@ -33,8 +33,9 @@ internal class BangumiOAuthState(
     }
 
     private fun updateAuth(auth: BGMOAuth?) {
-        oauth = auth?.copy(createdAt = System.currentTimeMillis() / 1000)
-        persist(auth)
+        val updatedAuth = auth?.copy(createdAt = System.currentTimeMillis() / 1000)
+        oauth = updatedAuth
+        persist(updatedAuth)
     }
 }
 

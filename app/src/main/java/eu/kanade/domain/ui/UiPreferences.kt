@@ -131,16 +131,18 @@ class UiPreferences(
     /** 0 = disabled; supported retention windows are 30, 60, and 90 days. */
     val historyAutoCleanupDays: Preference<Int> = preferenceStore.getInt("history_auto_cleanup_days", 0)
 
-    val historySwipeGesturesEnabled: Preference<Boolean> = preferenceStore.getBoolean("history_swipe_gestures_enabled", false)
+    // History defaults: swipe right to toggle Library membership and left to remove from history.
+    // Users can still disable gestures or customize either direction through their stored preferences.
+    val historySwipeGesturesEnabled: Preference<Boolean> = preferenceStore.getBoolean("history_swipe_gestures_enabled", true)
 
     val historySwipeRightAction: Preference<HistorySwipeAction> = preferenceStore.getEnum(
         "history_swipe_right_action",
-        HistorySwipeAction.DISABLED,
+        HistorySwipeAction.TOGGLE_LIBRARY,
     )
 
     val historySwipeLeftAction: Preference<HistorySwipeAction> = preferenceStore.getEnum(
         "history_swipe_left_action",
-        HistorySwipeAction.DISABLED,
+        HistorySwipeAction.REMOVE_FROM_HISTORY,
     )
 
     val homeShowFeatured: Preference<Boolean> = preferenceStore.getBoolean("home_show_featured", true)

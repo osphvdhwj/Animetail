@@ -1,5 +1,6 @@
 ## Unreleased
 ### Fixed
+- History: enable safe, configurable swipe actions by default (swipe right toggles Library membership; swipe left removes the entry), while preserving existing user overrides and long-press selection.
 - Downloads: release idle Manga chapter-lock entries after the final holder or waiter exits, preventing memory growth as chapters are downloaded over time.
 - Downloads: take Anime and Manga disk-cache snapshots under the same mutex as index mutations, preventing concurrent map/set changes from corrupting or crashing cache serialization.
 - Downloads: release idle Anime episode-lock entries after the final holder or waiter exits, preventing memory growth as episodes are downloaded over time.

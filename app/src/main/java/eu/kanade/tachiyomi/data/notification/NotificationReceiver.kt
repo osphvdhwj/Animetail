@@ -837,6 +837,7 @@ class NotificationReceiver : BroadcastReceiver() {
          */
         internal fun shareBackupPendingActivity(context: Context, uri: Uri): PendingIntent {
             val intent = uri.toShareIntent(context, "application/x-protobuf+gzip").apply {
+                data = uri
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             return PendingIntent.getActivity(

@@ -24,3 +24,9 @@ SELECT DISTINCT MC.manga_id
 FROM manga_category AS MC
 JOIN category AS C ON C.id = MC.category_id
 WHERE C.secret = 1;
+
+getHiddenMangaIds:
+SELECT DISTINCT MC.manga_id
+FROM manga_category AS MC
+JOIN categories AS C ON C._id = MC.category_id
+WHERE C.hidden = 1;

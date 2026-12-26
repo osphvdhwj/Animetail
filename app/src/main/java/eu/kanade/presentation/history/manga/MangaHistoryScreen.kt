@@ -3,6 +3,9 @@ package eu.kanade.presentation.history.manga
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,11 +29,13 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import eu.kanade.presentation.history.components.writeHistoryExport
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
@@ -64,7 +69,6 @@ import tachiyomi.presentation.core.util.plus
 @Composable
 fun MangaHistoryScreen(
     state: MangaHistoryViewModel.State,
-    @Suppress("UNUSED_PARAMETER")
     snackbarHostState: SnackbarHostState,
     onClickCover: (mangaId: Long) -> Unit,
     onClickResume: (mangaId: Long, chapterId: Long) -> Unit,
@@ -99,13 +103,36 @@ fun MangaHistoryScreen(
 ) {
     val list = state.list
     val context = LocalContext.current
+    val exportScope = rememberCoroutineScope()
     var pendingJson by remember { mutableStateOf("") }
     var pendingCsv by remember { mutableStateOf("") }
     val jsonExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(pendingJson) }
+        if (uri != null) {
+            val content = pendingJson
+            exportScope.launch {
+                try {
+                    writeHistoryExport(context, uri, content)
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    snackbarHostState.showSnackbar("Couldn't export Manga History: ${error.localizedMessage ?: "destination unavailable"}")
+                }
+            }
+        }
     }
     val csvExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-        if (uri != null) context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(pendingCsv) }
+        if (uri != null) {
+            val content = pendingCsv
+            exportScope.launch {
+                try {
+                    writeHistoryExport(context, uri, content)
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    snackbarHostState.showSnackbar("Couldn't export Manga History: ${error.localizedMessage ?: "destination unavailable"}")
+                }
+            }
+        }
     }
     val exportJson = {
         pendingJson = buildMangaHistoryJson(list.orEmpty())

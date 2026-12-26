@@ -1,5 +1,6 @@
 ## Unreleased
 ### Fixed
+- History: write SAF JSON/CSV exports off the main thread and report unavailable destinations or write failures instead of silently dropping the export.
 - History: persist collapsed date-group state independently for Anime and Manga across app restarts.
 - History: add a compact Continue watching row for the five most recent in-progress Anime and Manga entries, with one-tap resume and Anime progress indication.
 - History: make per-series delete undo restore every entry, including history beyond the visible page; preserve Manga read-duration data when restoring individual or bulk deletions.

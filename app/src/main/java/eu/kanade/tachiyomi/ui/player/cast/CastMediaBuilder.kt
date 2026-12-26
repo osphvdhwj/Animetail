@@ -14,6 +14,7 @@ import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.data.torrent.service.TorrentServerService
 import eu.kanade.tachiyomi.ui.player.PlayerActivity
 import eu.kanade.tachiyomi.ui.player.PlayerViewModel
+import eu.kanade.tachiyomi.util.LocalHttpServer
 import eu.kanade.tachiyomi.util.LocalHttpServerHolder
 import eu.kanade.tachiyomi.util.LocalHttpServerService
 import kotlinx.coroutines.Dispatchers
@@ -106,8 +107,8 @@ class CastMediaBuilder(context: Context) {
     }
 
     private suspend fun torrentLinkHandler(videoUrl: String, quality: String): String {
-        TorrentServerService.start()
-        if (!TorrentServerService.wait(20)) {
+        TorrentServerService.start(context)
+        if (!TorrentServerService.wait(context, 20)) {
             throw IllegalStateException("TorrentServer failed to start for casting")
         }
         torrentServerUtils.setTrackersList()

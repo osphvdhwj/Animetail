@@ -167,7 +167,7 @@ fun CastSheet(
         }
 
     if (castState == CastManager.CastState.CONNECTED) {
-        if (showQualityDialog) {
+        if (showQualityDialog && viewModel != null) {
             CastQualityDialog(
                 viewModel = viewModel,
                 castManager = castManager,

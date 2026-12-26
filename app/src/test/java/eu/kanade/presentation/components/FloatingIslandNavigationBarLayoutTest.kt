@@ -3,6 +3,7 @@ package eu.kanade.presentation.components
 import eu.kanade.domain.ui.model.NavPillDensity
 import org.junit.Assert.assertEquals
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.doubles.shouldBeGreaterThanOrEqualTo
 import androidx.compose.ui.unit.dp
 import org.junit.Test
 
@@ -24,6 +25,20 @@ class FloatingIslandNavigationBarLayoutTest {
     fun threeItemsRespectAlwaysShowLabel() {
         navPillPresentation(NavPillDensity.COMPACT, alwaysShowLabel = true, itemCount = 3) shouldBe
             NavPillPresentation(NavPillDensity.COMPACT, alwaysShowLabel = true)
+    }
+
+    @Test
+    fun eightIconOnlyItemsFitTheAvailable320DpContentWidth() {
+        val unit = navPillUnitWidth(
+            maxWidth = 288.dp,
+            itemCount = 8,
+            unselectedWeight = 1f,
+            selectedWeight = 1f,
+            gap = 2.dp,
+        )
+
+        unit shouldBe 34.25.dp
+        unit shouldBeGreaterThanOrEqualTo 34.dp
     }
 
     @Test

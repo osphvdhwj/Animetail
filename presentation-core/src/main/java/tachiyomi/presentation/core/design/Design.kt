@@ -101,7 +101,7 @@ object DS {
         val segmentedVertical = 6.dp
         val navigationBarHorizontal = 16.dp
         val navigationBarVertical = 10.dp
-        val navigationContentHorizontal = 6.dp
+        val navigationContentHorizontal = 0.dp
         val navigationContentVertical = 0.dp
         val navigationItemCompactHorizontal = 9.dp
         val navigationItemCompactExpandedHorizontal = 11.dp

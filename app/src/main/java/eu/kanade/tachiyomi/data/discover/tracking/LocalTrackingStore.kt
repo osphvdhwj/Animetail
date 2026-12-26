@@ -496,8 +496,9 @@ class LocalTrackingStore(context: Context) {
     }
 
     /**
-     * Accepts the provider's values as the local values and discards only this provider's
-     * queued revision. Other provider queues and private local annotations are preserved.
+     * Accepts the provider's values as the local values, removes that provider's queued
+     * revision, and rebases other provider queues/conflicts so stale values are not synced
+     * after the local entry has adopted the accepted remote state.
      */
     suspend fun acceptRemoteConflict(conflictId: String): LocalTrackerSnapshot = mutate { current ->
         val conflict = current.syncConflicts.firstOrNull { it.id == conflictId }
@@ -519,10 +520,8 @@ class LocalTrackingStore(context: Context) {
                     modifiedAt = now,
                 )
             },
-            pendingChanges = current.pendingChanges.filterNot {
-                it.entryId == conflict.entryId && it.trackerId == conflict.trackerId
-            },
-            syncConflicts = current.syncConflicts.filterNot { it.id == conflictId },
+            pendingChanges = rebasePendingChangesForAcceptedRemote(current.pendingChanges, conflict),
+            syncConflicts = rebaseConflictsForAcceptedRemote(current.syncConflicts, conflict),
             updatedAt = now,
         )
     }
@@ -925,4 +924,37 @@ internal fun makeProviderTrackerEntryId(
         .take(12)
         .joinToString("") { "%02x".format(it) }
     return "${mediaType.lowercase()}_$digest"
+}
+
+
+/** Removes the accepted provider revision and rebases every other queued provider to the new local value. */
+internal fun rebasePendingChangesForAcceptedRemote(
+    pendingChanges: List<PendingTrackerChange>,
+    acceptedConflict: TrackerSyncConflict,
+): List<PendingTrackerChange> = pendingChanges.mapNotNull { change ->
+    when {
+        change.entryId != acceptedConflict.entryId -> change
+        change.trackerId == acceptedConflict.trackerId -> null
+        else -> change.copy(
+            progress = acceptedConflict.remoteProgress,
+            status = acceptedConflict.remoteStatus.ifBlank { change.status },
+            score = acceptedConflict.remoteScore,
+        )
+    }
+}
+
+/** Keeps unresolved conflicts for other providers, but updates their local-side comparison values. */
+internal fun rebaseConflictsForAcceptedRemote(
+    conflicts: List<TrackerSyncConflict>,
+    acceptedConflict: TrackerSyncConflict,
+): List<TrackerSyncConflict> = conflicts.mapNotNull { conflict ->
+    when {
+        conflict.id == acceptedConflict.id -> null
+        conflict.entryId != acceptedConflict.entryId -> conflict
+        else -> conflict.copy(
+            localProgress = acceptedConflict.remoteProgress,
+            localScore = acceptedConflict.remoteScore,
+            localStatus = acceptedConflict.remoteStatus.ifBlank { conflict.localStatus },
+        )
+    }
 }

@@ -5,7 +5,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
-import org.junit.jupiter.api.Assertions.assertEquals\nimport org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -58,4 +59,42 @@ class MangaChapterLocksTest {
         first.await()
         second.await()
     }
+
+    @Test
+    fun `released chapter locks are removed from the registry`() = runBlocking {
+        val locks = MangaChapterLocks()
+
+        repeat(1_000) { chapterId ->
+            locks.withLock(chapterId.toLong()) {}
+        }
+
+        assertEquals(0, locks.retainedLockCount)
+    }
+
+    @Test
+    fun `cancelled lock waiters release their registry references`() = runBlocking {
+        val locks = MangaChapterLocks()
+        val entered = CompletableDeferred<Unit>()
+        val finish = CompletableDeferred<Unit>()
+
+        val holder = async {
+            locks.withLock(7L) {
+                entered.complete(Unit)
+                finish.await()
+            }
+        }
+        entered.await()
+
+        val waiter = async {
+            locks.withLock(7L) {}
+        }
+        yield()
+        waiter.cancel()
+        waiter.join()
+
+        finish.complete(Unit)
+        holder.await()
+        assertEquals(0, locks.retainedLockCount)
+    }
+
 }

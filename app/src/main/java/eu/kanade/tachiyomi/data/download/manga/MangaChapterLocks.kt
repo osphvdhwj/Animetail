@@ -1,7 +1,6 @@
 package eu.kanade.tachiyomi.data.download.manga
 
 import kotlinx.coroutines.sync.Mutex
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Serializes filesystem operations for a chapter.

@@ -15,8 +15,12 @@ import eu.kanade.tachiyomi.util.system.notificationBuilder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -28,12 +32,15 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import xyz.secozzi.torrserver.TorrServer
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration.Companion.seconds
 
 class TorrentServerService : Service() {
     // Service work must be canceled when Android destroys this service instance.
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val serverOperationMutex = Mutex()
+    private val serverStarted = AtomicBoolean(false)
+    private var startJob: Job? = null
     private val appGraph by lazy { applicationContext.appGraph }
     private val networkPreferences get() = appGraph.networkPreferences
     private val torrentPreferences get() = appGraph.torrentPreferences
@@ -63,14 +70,17 @@ class TorrentServerService : Service() {
     }
 
     private fun startServer() {
-        serviceScope.launch {
+        if (startJob?.isActive == true) return
+        startJob = serviceScope.launch {
             serverOperationMutex.withLock {
                 val preferredPortStr = torrentPreferences.torrServerPort().get()
                 val preferredPort = preferredPortStr.toIntOrNull() ?: 8090
                 if (api.getPort() == 0) {
                     api.setPort(preferredPort)
                 }
-                if (api.echo() == "") {
+                if (api.echo() != "") return@withLock
+
+                try {
                     if (networkPreferences.verboseLogging().get()) {
                         TorrServer.registerLogCallback()
                     }
@@ -83,19 +93,44 @@ class TorrentServerService : Service() {
                         proxyUrl = if (proxyMode == ProxyMode.None) "" else torrentPreferences.torrServerProxyUrl().get(),
                     )
                     if (port != -1) {
+                        serverStarted.set(true)
                         api.setPort(port)
+                        currentCoroutineContext().ensureActive()
                         wait(this@TorrentServerService, 20)
+                        currentCoroutineContext().ensureActive()
                         torrentServerUtils.setTrackersList()
                     }
+                } catch (e: CancellationException) {
+                    stopRunningServer()
+                    throw e
+                } catch (e: Exception) {
+                    logcat(LogPriority.ERROR, e) { "Failed to start torrent server" }
+                    stopRunningServer()
                 }
             }
         }
     }
 
-    private fun stopServer() {
-        serviceScope.launch {
-            serverOperationMutex.withLock {
+    private fun stopRunningServer() {
+        try {
+            if (serverStarted.getAndSet(false)) {
                 TorrServer.stopServer()
+            }
+        } finally {
+            api.setPort(0)
+        }
+    }
+
+    private fun stopServer() {
+        val startingJob = startJob
+        serviceScope.launch {
+            startingJob?.cancelAndJoin()
+            serverOperationMutex.withLock {
+                try {
+                    stopRunningServer()
+                } catch (e: Exception) {
+                    logcat(LogPriority.ERROR, e) { "Failed to stop torrent server" }
+                }
                 applicationContext.cancelNotification(Notifications.ID_TORRENT_SERVER)
             }
             stopSelf()
@@ -104,6 +139,11 @@ class TorrentServerService : Service() {
 
     override fun onDestroy() {
         serviceScope.cancel()
+        try {
+            stopRunningServer()
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR, e) { "Failed to stop torrent server during service destruction" }
+        }
         super.onDestroy()
     }
 

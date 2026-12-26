@@ -13,6 +13,7 @@
 - Downloads: propagate coroutine cancellation from Manga download-folder lookup during chapter rename instead of treating cancellation as a missing folder.
 - Downloads: serialize Manga chapter download, deletion, and rename filesystem operations; skip a queued chapter if deletion removes it before its worker starts.
 - Downloads: serialize Anime episode download, deletion, and rename filesystem operations; skip a queued episode if deletion removes it before its worker starts.
+- Downloads: propagate coroutine cancellation from Anime and Manga download-directory creation instead of wrapping cancellation as an invalid storage location.
 
 ### Changed
 - Development documentation: remove obsolete GitHub Actions/CI and automatic APK-release instructions; document manual-only verification and release policy, mark the old APK build plan superseded, and ignore local signing credentials and keystore files.

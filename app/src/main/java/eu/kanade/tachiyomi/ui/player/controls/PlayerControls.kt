@@ -161,6 +161,16 @@ fun PlayerControls(
     val decoder by viewModel.currentDecoder.collectAsState()
     val indexedChapters by viewModel.chapters.collectAsState()
     val currentBrightness by viewModel.currentBrightness.collectAsState()
+    val currentPlaybackSpeed by viewModel.playbackSpeed.collectAsState()
+    val holdSpeedSliderExpanded by playerPreferences.holdSpeedSliderExpanded().collectAsState()
+    val speedPresets by playerPreferences.speedPresets().collectAsState()
+    val speedStops = remember(speedPresets) {
+        speedPresets.mapNotNull { it.toFloatOrNull()?.takeIf { speed -> speed.isFinite() && speed > 0f } }
+            .distinct()
+            .sorted()
+            .ifEmpty { listOf(0.5f, 1f, 1.5f, 2f, 3f, 4f) }
+    }
+    var speedBeforeHold by remember(viewModel) { mutableStateOf<Float?>(null) }
 
     val playerTimeToDisappear by playerPreferences.playerTimeToDisappear().collectAsState()
     var resetControls by remember { mutableStateOf(true) }
@@ -649,6 +659,36 @@ fun PlayerControls(
                         abLoopState = abLoopState,
                         onToggleABLoop = viewModel::toggleABLoop,
                         onClearABLoop = viewModel::clearABLoop,
+                        holdFor2xButton = {
+                            HoldFor2xButton(
+                                reduceMotion = reduceMotion,
+                                currentSpeed = currentPlaybackSpeed,
+                                expandedIndicator = holdSpeedSliderExpanded,
+                                speedStops = speedStops,
+                                onHoldStart = {
+                                    val previousSpeed = validHoldRestoreSpeed(viewModel.playbackSpeed.value)
+                                    if (previousSpeed == null) {
+                                        false
+                                    } else {
+                                        speedBeforeHold = previousSpeed
+                                        val applied = runCatching {
+                                            viewModel.mpv.setPropertyDouble("speed", HOLD_FOR_2X_SPEED.toDouble())
+                                        }.isSuccess
+                                        if (!applied) speedBeforeHold = null
+                                        applied
+                                    }
+                                },
+                                onHoldEnd = {
+                                    val restoreSpeed = speedBeforeHold
+                                    speedBeforeHold = null
+                                    if (restoreSpeed != null) {
+                                        runCatching {
+                                            viewModel.mpv.setPropertyDouble("speed", restoreSpeed.toDouble())
+                                        }
+                                    }
+                                },
+                            )
+                        },
                     )
                 }
 

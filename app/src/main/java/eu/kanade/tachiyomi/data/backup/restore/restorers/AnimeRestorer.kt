@@ -354,16 +354,11 @@ class AnimeRestorer(
      * Restores the excluded scanlators for the anime.
      */
     private suspend fun restoreExcludedScanlators(anime: Anime, excludedScanlators: List<String>) {
-        if (excludedScanlators.isEmpty()) return
-        val existing = handler.awaitList {
-            excluded_scanlatorsQueries.getExcludedScanlatorsByAnimeId(anime.id)
-        }
-        val toInsert = excludedScanlators.filter { it !in existing }
-        if (toInsert.isNotEmpty()) {
-            handler.await {
-                toInsert.forEach {
-                    excluded_scanlatorsQueries.insert(anime.id, it)
-                }
+        // The backup is the source of truth, including an intentionally empty list.
+        handler.await {
+            excluded_scanlatorsQueries.deleteByAnimeId(anime.id)
+            excludedScanlators.forEach { scanlator ->
+                excluded_scanlatorsQueries.insert(anime.id, scanlator)
             }
         }
     }

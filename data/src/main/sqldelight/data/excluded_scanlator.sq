@@ -17,6 +17,10 @@ DELETE FROM excluded_scanlator
 WHERE manga_id = :mangaId
 AND scanlator IN :scanlators;
 
+deleteByMangaId:
+DELETE FROM excluded_scanlator
+WHERE manga_id = :mangaId;
+
 getExcludedScanlatorsByMangaId:
 SELECT scanlator
 FROM excluded_scanlator

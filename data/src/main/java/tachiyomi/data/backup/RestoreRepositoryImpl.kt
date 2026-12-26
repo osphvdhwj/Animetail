@@ -293,6 +293,7 @@ class RestoreRepositoryImpl(
     }
 
     private suspend fun restoreExcludedScanlators(manga: Manga, excludedScanlators: List<String>) {
+        database.excluded_scanlatorQueries.deleteByMangaId(manga.id)
         excludedScanlators.forEach { database.excluded_scanlatorQueries.insert(manga.id, it) }
     }
 }

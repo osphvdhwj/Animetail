@@ -89,6 +89,7 @@ fun GestureHandler(
     val position by viewModel.pos.collectAsState()
     val controlsShown by viewModel.controlsShown.collectAsState()
     val areControlsLocked by viewModel.areControlsLocked.collectAsState()
+    val isPlaybackSpeedLocked by viewModel.isPlaybackSpeedLocked.collectAsState()
     val seekAmount by viewModel.doubleTapSeekAmount.collectAsState()
     val isSeekingForwards by viewModel.isSeekingForwards.collectAsState()
     var isDoubleTapSeeking by remember { mutableStateOf(false) }
@@ -218,8 +219,10 @@ fun GestureHandler(
                     if (showSeekbar) viewModel.showSeekBar()
                 }
             }
-            .pointerInput(areControlsLocked, horizontalSwipeGesture) {
-                if (horizontalSwipeGesture != HorizontalSwipeGesture.Speed || areControlsLocked) return@pointerInput
+            .pointerInput(areControlsLocked, horizontalSwipeGesture, isPlaybackSpeedLocked) {
+                if (horizontalSwipeGesture != HorizontalSwipeGesture.Speed || areControlsLocked || isPlaybackSpeedLocked) {
+                    return@pointerInput
+                }
                 var startingSpeed = viewModel.playbackSpeed.value
                 var swipeSpeed = startingSpeed
                 var startingX = 0f

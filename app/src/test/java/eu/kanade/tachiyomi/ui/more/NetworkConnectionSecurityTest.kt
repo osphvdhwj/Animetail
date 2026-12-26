@@ -66,6 +66,27 @@ class NetworkConnectionSecurityTest {
     }
 
     @Test
+    fun `SMB and WebDAV preserve path boundaries while encoding reserved segment characters`() {
+        val smb = connection(NetworkProtocol.SMB, "2001:db8::1", 445)
+        val webDav = connection(
+            protocol = NetworkProtocol.WEBDAV,
+            host = "dav.example",
+            port = 443,
+            username = "user@domain",
+        )
+
+        assertEquals(
+            "smb://[2001:db8::1]:445/share%20name/file%231.mkv",
+            buildNetworkPlaybackUriString(smb, "", "share name/file#1.mkv"),
+        )
+        assertEquals(
+            "https://user%40domain:p%40ss@dav.example:443/media/Season%20%231/clip%3Fx%3D1",
+            buildNetworkPlaybackUriString(webDav, "p@ss", "media/Season #1/clip?x=1"),
+        )
+        assertEquals("media/Season%20%231/clip%3Fx%3D1", encodeNetworkPath("media/Season #1/clip?x=1"))
+    }
+
+    @Test
     fun `anonymous URI omits user info and WebDAV uses HTTPS on port 443`() {
         val anonymous = connection(
             protocol = NetworkProtocol.WEBDAV,

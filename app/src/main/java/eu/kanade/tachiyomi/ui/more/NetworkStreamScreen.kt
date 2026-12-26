@@ -52,6 +52,7 @@ import eu.kanade.tachiyomi.ui.player.network.NetworkStreamRequest
 import eu.kanade.tachiyomi.ui.player.network.NetworkStreamRequest.NetworkHeader
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.launch
+import okhttp3.Headers
 import mihon.core.navigation.LocalNavigator
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
@@ -522,7 +523,7 @@ private fun String.isValidStreamUrl(): Boolean {
 
 data class HeaderFormatException(val lineIndex: Int) : IllegalArgumentException()
 
-private fun parseHeaderLines(raw: String): Result<List<NetworkHeader>> {
+internal fun parseHeaderLines(raw: String): Result<List<NetworkHeader>> {
     val headers = mutableListOf<NetworkHeader>()
     raw.lineSequence().forEachIndexed { index, line ->
         val trimmed = line.trim()
@@ -534,6 +535,13 @@ private fun parseHeaderLines(raw: String): Result<List<NetworkHeader>> {
         val name = trimmed.substring(0, separatorIndex).trim()
         val value = trimmed.substring(separatorIndex + 1).trim()
         if (name.isEmpty() || value.isEmpty()) {
+            return Result.failure(HeaderFormatException(index))
+        }
+        try {
+            // Use OkHttp's own validation so malformed names/values fail here, not later when
+            // the player constructs its Video and applies request headers.
+            Headers.Builder().add(name, value)
+        } catch (_: IllegalArgumentException) {
             return Result.failure(HeaderFormatException(index))
         }
         headers.add(NetworkHeader(name, value))

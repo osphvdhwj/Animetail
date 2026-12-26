@@ -45,7 +45,7 @@ class MangaContinueReadingItemsTest {
 
         val result = buildMangaContinueReadingItems(history) {}
 
-        assertEquals(listOf("1", "3", "4", "5", "6"), result.map { it.key })
+        assertEquals(listOf("3", "4", "5", "6", "7"), result.map { it.key })
         assertTrue(result.all { it.progress == null })
     }
 

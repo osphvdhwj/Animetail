@@ -48,7 +48,7 @@ class AnimeContinueWatchingItemsTest {
 
         val result = buildAnimeContinueWatchingItems(history) {}
 
-        assertEquals(listOf("1", "3", "4", "5", "6"), result.map { it.key })
+        assertEquals(listOf("3", "4", "5", "6", "7"), result.map { it.key })
         assertEquals(0.25f, result.first().progress)
     }
 

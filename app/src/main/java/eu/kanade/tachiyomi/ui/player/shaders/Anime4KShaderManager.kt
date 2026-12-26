@@ -68,19 +68,17 @@ internal class Anime4KShaderManager(private val context: Context) {
             ?.filter(String::isNotEmpty)
             .orEmpty()
 
-        val retained = current.filterNot(::isManagedShader)
         val selected = Anime4KShaderCatalog.shadersFor(preset, quality)
             .map { File(installDirectory, it).absolutePath }
+        val merged = Anime4KShaderCatalog.mergeManagedShaderPaths(
+            current = current,
+            selected = selected,
+            installDirectory = installDirectory.absolutePath,
+        )
 
         return runCatching {
-            mpv.setPropertyString("glsl-shaders", (selected + retained).joinToString(":"))
+            mpv.setPropertyString("glsl-shaders", merged.joinToString(":"))
             true
         }.getOrDefault(false)
-    }
-
-    private fun isManagedShader(path: String): Boolean {
-        val normalized = path.replace('\\', '/')
-        return normalized.startsWith(installDirectory.absolutePath.replace('\\', '/') + "/") &&
-            File(normalized).name in Anime4KShaderCatalog.requiredFiles
     }
 }

@@ -1,4 +1,5 @@
 ## Unreleased
+- Downloads: move Manga's Start now lookup off the caller thread and apply queue mutations on Main, avoiding a blocking database lookup and duplicate queue insertion races.
 - Tracker documentation: align the rebuild research capability summary with the actual MyAnimeList, Kitsu, Shikimori, Bangumi, Simkl, MangaBaka, Hikka and partial Trakt import implementations; clarify AniList's current import limitation.
 - Tracker: surface local-library read failures in the tracker sync report instead of letting the initial library load crash the screen; correct the documented full-import provider list.
 - Backup: report a missing content stream as a recoverable invalid-backup error instead of crashing with a null-pointer exception.

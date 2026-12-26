@@ -5,7 +5,7 @@ import eu.kanade.tachiyomi.animesource.model.Video
 import kotlinx.serialization.Serializable
 import okhttp3.Headers
 
-private val uriUserInfoPattern = Regex("""(?i)(\\b[a-z][a-z0-9+.-]*://)([^/\\s?#@]+)@""")
+private val uriUserInfoPattern = Regex("""(?i)(\b[a-z][a-z0-9+.-]*://)([^/\s?#@]+)@""")
 
 /** Removes URI user-info before stream URLs or MPV messages reach logs and UI errors. */
 internal fun redactUriUserInfo(value: String): String =

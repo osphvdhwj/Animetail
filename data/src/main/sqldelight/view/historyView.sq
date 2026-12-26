@@ -129,6 +129,7 @@ AND (
     lower(historyView.title) LIKE ('%' || :query || '%')
     OR lower(chapter.remote_name) LIKE ('%' || :query || '%')
     OR CAST(historyView.chapterNumber AS TEXT) LIKE ('%' || :query || '%')
+    OR CAST(historyView.source AS TEXT) LIKE ('%' || :query || '%')
 )
 ORDER BY
     CASE WHEN :sortMode = 1 THEN historyView.readAt END ASC,

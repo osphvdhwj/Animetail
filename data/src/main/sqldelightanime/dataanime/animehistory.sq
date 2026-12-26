@@ -58,11 +58,11 @@ LIMIT 1;
 resetAnimeHistoryById:
 UPDATE animehistory
 SET deleted_last_seen = last_seen, last_seen = 0, deleted_at = :deletedAt
-WHERE _id = :historyId;
+WHERE _id = :historyId AND deleted_at IS NULL;
 
 resetHistoryByAnimeId:
 UPDATE animehistory
-SET last_seen = 0, deleted_at = :deletedAt
+SET deleted_last_seen = last_seen, last_seen = 0, deleted_at = :deletedAt
 WHERE _id IN (
     SELECT H._id
     FROM animes M
@@ -71,7 +71,7 @@ WHERE _id IN (
     INNER JOIN animehistory H
     ON EP._id = H.episode_id
     WHERE M._id = :animeId
-);
+) AND deleted_at IS NULL;
 
 removeAllHistory:
 DELETE FROM animehistory;

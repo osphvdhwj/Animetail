@@ -31,11 +31,11 @@ ORDER BY manga_id, id;
 resetHistoryById:
 UPDATE history
 SET deleted_read_at = read_at, read_at = 0, deleted_at = :deletedAt
-WHERE id = :historyId;
+WHERE id = :historyId AND deleted_at IS NULL;
 
 resetHistoryByMangaId:
 UPDATE history
-SET read_at = 0, deleted_at = :deletedAt
+SET deleted_read_at = read_at, read_at = 0, deleted_at = :deletedAt
 WHERE id IN (
     SELECT H.id
     FROM manga M
@@ -44,7 +44,7 @@ WHERE id IN (
     INNER JOIN history H
     ON C.id = H.chapter_id
     WHERE M.id = :mangaId
-);
+) AND deleted_at IS NULL;
 
 removeAllHistory:
 DELETE FROM history;

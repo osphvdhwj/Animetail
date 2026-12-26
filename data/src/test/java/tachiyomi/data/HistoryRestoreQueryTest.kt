@@ -26,6 +26,7 @@ class HistoryRestoreQueryTest {
         driver.statements[0].replace(Regex("\\s+"), " ").also {
             assertTrue(it.contains("deleted_read_at = read_at"))
             assertTrue(it.contains("read_at = 0"))
+            assertTrue(it.contains("deleted_at IS NULL"))
         }
         driver.statements[1].replace(Regex("\\s+"), " ").also {
             assertTrue(it.contains("SET read_at = ?"))
@@ -46,11 +47,40 @@ class HistoryRestoreQueryTest {
         driver.statements[0].replace(Regex("\\s+"), " ").also {
             assertTrue(it.contains("deleted_last_seen = last_seen"))
             assertTrue(it.contains("last_seen = 0"))
+            assertTrue(it.contains("deleted_at IS NULL"))
         }
         driver.statements[1].replace(Regex("\\s+"), " ").also {
             assertTrue(it.contains("SET last_seen = ?"))
             assertTrue(it.contains("deleted_at = NULL"))
             assertTrue(it.contains("deleted_last_seen = NULL"))
+        }
+    }
+
+    @Test
+    fun `Manga bulk restore snapshot preserves timestamps and leaves deleted rows untouched`() = runTest {
+        val driver = RecordingSqlDriver()
+        val database = Database(driver)
+
+        database.historyQueries.resetHistoryByMangaId(Date(500L), 9L).await()
+
+        driver.statements.single().replace(Regex("\\s+"), " ").also {
+            assertTrue(it.contains("deleted_read_at = read_at"))
+            assertTrue(it.contains("read_at = 0"))
+            assertTrue(it.contains("AND deleted_at IS NULL"))
+        }
+    }
+
+    @Test
+    fun `Anime bulk restore snapshot preserves timestamps and leaves deleted rows untouched`() = runTest {
+        val driver = RecordingSqlDriver()
+        val database = AnimeDatabase(driver)
+
+        database.animehistoryQueries.resetHistoryByAnimeId(Date(500L), 9L).await()
+
+        driver.statements.single().replace(Regex("\\s+"), " ").also {
+            assertTrue(it.contains("deleted_last_seen = last_seen"))
+            assertTrue(it.contains("last_seen = 0"))
+            assertTrue(it.contains("AND deleted_at IS NULL"))
         }
     }
 

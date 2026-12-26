@@ -1,5 +1,6 @@
 ## Unreleased
 ### Fixed
+- History: preserve original read/watch timestamps during per-series bulk soft-delete and avoid overwriting already-deleted restore metadata on repeated deletion.
 - History: show weekly time usage with the episode/chapter count and hide weekly or monthly summary lines when that period has no entries.
 - Downloads: make Anime cache invalidation wait for any active scan and cache-file initialization before forcing a replacement scan; canceled scans no longer mark stale indexes fresh.
 - Backup restore: rethrow cancellation from individual Anime/Manga entry restores instead of recording it as a recoverable item failure or retrying a canceled batch.

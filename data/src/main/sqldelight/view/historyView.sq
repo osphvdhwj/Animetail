@@ -133,5 +133,6 @@ AND (
 )
 ORDER BY
     CASE WHEN :sortMode = 1 THEN historyView.readAt END ASC,
-    CASE WHEN :sortMode != 1 THEN historyView.readAt END DESC
+    CASE WHEN :sortMode != 1 THEN historyView.readAt END DESC,
+    historyView.id DESC
 LIMIT :limit OFFSET :offset;

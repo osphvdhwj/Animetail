@@ -3,6 +3,7 @@ package mihon.core.migration
 interface Migration {
     val version: Float
 
+    /** Returns true when this migration applied a change, false when it was skipped or had no work. */
     suspend operator fun invoke(migrationContext: MigrationContext): Boolean
 
     val isAlways: Boolean

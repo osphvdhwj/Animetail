@@ -23,7 +23,9 @@ class MigrationJobFactory(
                     }
                     async(start = CoroutineStart.DEFAULT) {
                         val prev = acc.await()
-                        // A failure would cancel the rest of the chain and leave the app waiting on it for good
+                        // This Boolean reports whether this migration changed data, not whether the batch should retry.
+                        // Complete the selected version range after attempting every migration: replaying the whole
+                        // batch could repeat successful, non-idempotent operations.
                         val ran = try {
                             migration(migrationContext)
                         } catch (e: CancellationException) {

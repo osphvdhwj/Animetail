@@ -14,6 +14,7 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -136,6 +137,76 @@ class MigratorTest {
         verify { migrationJobFactory.create(capture(migrations)) }
         assertEquals(2, migrations.captured.size)
         verify(timeout = 3000) { migrationCompletedListener() }
+    }
+
+
+    @Test
+    fun `failed migrations before and after success complete the batch without replay`() = runBlocking {
+        migrationContext = MigrationContext(false, 1)
+        migrationJobFactory = spyk(MigrationJobFactory(migrationContext, CoroutineScope(Dispatchers.Main + Job())))
+        migrationStrategyFactory = spyk(MigrationStrategyFactory(migrationJobFactory, migrationCompletedListener))
+
+        val attemptedVersions = mutableListOf<Float>()
+        val execute = migrationStrategyFactory.create(1, 4)(
+            listOf(
+                Migration.of(3f) {
+                    attemptedVersions += 3f
+                    true
+                },
+                Migration.of(2f) {
+                    attemptedVersions += 2f
+                    throw IllegalStateException("expected failure before a successful migration")
+                },
+                Migration.of(4f) {
+                    attemptedVersions += 4f
+                    throw IllegalStateException("expected failure after a successful migration")
+                },
+            ),
+        )
+
+        assertTrue(execute.await())
+        assertEquals(listOf(2f, 3f, 4f), attemptedVersions)
+        verify(timeout = 3000, exactly = 1) { migrationCompletedListener() }
+
+        // Simulate the completion listener having advanced last_version_code to 4.
+        val sameVersion = migrationStrategyFactory.create(4, 4)
+        assertFalse(
+            sameVersion(
+                listOf(
+                    Migration.of(2f) {
+                        attemptedVersions += 2f
+                        true
+                    },
+                ),
+            ).await(),
+        )
+        assertEquals(listOf(2f, 3f, 4f), attemptedVersions)
+        verify(exactly = 1) { migrationJobFactory.create(any()) }
+    }
+
+    @Test
+    fun `false migration result is a no-op but still completes the selected batch`() = runBlocking {
+        migrationContext = MigrationContext(false, 1)
+        migrationJobFactory = spyk(MigrationJobFactory(migrationContext, CoroutineScope(Dispatchers.Main + Job())))
+        migrationStrategyFactory = spyk(MigrationStrategyFactory(migrationJobFactory, migrationCompletedListener))
+
+        val attemptedVersions = mutableListOf<Float>()
+        val execute = migrationStrategyFactory.create(1, 3)(
+            listOf(
+                Migration.of(2f) {
+                    attemptedVersions += 2f
+                    false
+                },
+                Migration.of(3f) {
+                    attemptedVersions += 3f
+                    true
+                },
+            ),
+        )
+
+        assertTrue(execute.await())
+        assertEquals(listOf(2f, 3f), attemptedVersions)
+        verify(timeout = 3000, exactly = 1) { migrationCompletedListener() }
     }
 
     companion object {

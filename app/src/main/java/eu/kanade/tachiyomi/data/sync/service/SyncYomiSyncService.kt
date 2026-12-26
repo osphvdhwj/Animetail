@@ -165,6 +165,24 @@ class SyncYomiSyncService(
         }
     }
 
+    override suspend fun doSync(syncData: SyncData): Backup? {
+        return try {
+            val (remoteSyncData, eTag) = pullSyncData()
+            val localDeviceId = syncPreferences.uniqueDeviceID()
+            val resolved = when {
+                remoteSyncData == null -> syncData
+                remoteSyncData.deviceId == localDeviceId -> syncData
+                else -> mergeSyncData(syncData, remoteSyncData)
+            }
+            pushSyncData(resolved, eTag)
+            resolved.backup
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR, e) { "SyncYomi sync failed" }
+            notifier.showSyncError(e.message ?: "Sync failed")
+            null
+        }
+    }
+
     private companion object {
         const val APP_NAME = "Aniyomi Plus"
     }

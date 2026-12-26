@@ -51,7 +51,6 @@ import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.launchUI
 import tachiyomi.core.common.util.lang.withNonCancellableContext
 import tachiyomi.domain.entries.manga.repository.MangaRepository
-import tachiyomi.domain.history.manga.repository.MangaHistoryRepository
 import tachiyomi.domain.source.manga.interactor.GetMangaSourcesWithNonLibraryManga
 import tachiyomi.domain.source.manga.model.MangaSourceWithCount
 import tachiyomi.domain.source.manga.model.Source
@@ -226,7 +225,6 @@ private fun ClearDatabaseItem(
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 class ClearDatabaseViewModel(
     private val mangaRepository: MangaRepository,
-    private val historyRepository: MangaHistoryRepository,
     private val getSourcesWithNonLibraryManga: GetMangaSourcesWithNonLibraryManga,
 ) : ViewModel() {
 
@@ -250,7 +248,6 @@ class ClearDatabaseViewModel(
     suspend fun removeMangaBySourceId(keepReadManga: Boolean) = withNonCancellableContext {
         val state = state.value as? State.Ready ?: return@withNonCancellableContext
         mangaRepository.deleteNonLibraryManga(state.selection, keepReadManga)
-        historyRepository.deleteResetHistory()
     }
 
     fun toggleSelection(source: Source) = state.update { state ->

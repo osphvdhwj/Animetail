@@ -70,6 +70,8 @@ fun MoreTab() {
         onClickDownloadQueue = { navigator.push(DownloadQueueRoute) },
         onClickCategories = { navigator.push(CategoryRoute) },
         onClickStats = { navigator.push(StatsRoute) },
+        onClickLibraryUpdateErrors = { navigator.push(LibraryUpdateErrorsRoute) },
+        onClickNetworkStream = { navigator.push(NetworkStreamRoute) },
         onClickPlayLocalVideo = { navigator.push(LocalVideoScreen) },
         onClickStorage = { navigator.push(StorageRoute) },
         onClickDataAndStorage = { navigator.openSettings(SettingsDataScreen, twoPane = twoPane) },

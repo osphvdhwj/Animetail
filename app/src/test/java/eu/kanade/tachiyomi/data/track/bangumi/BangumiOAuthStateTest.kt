@@ -22,6 +22,7 @@ class BangumiOAuthStateTest {
         val state = BangumiOAuthState(expired) {}
         val refreshStarted = CountDownLatch(1)
         val releaseRefresh = CountDownLatch(1)
+        val secondAttempting = CountDownLatch(1)
         val refreshCount = AtomicInteger()
         val executor = Executors.newFixedThreadPool(2)
 
@@ -44,8 +45,10 @@ class BangumiOAuthStateTest {
             assertEquals(true, refreshStarted.await(5, TimeUnit.SECONDS))
 
             val second = executor.submit<BGMOAuth> {
+                secondAttempting.countDown()
                 state.currentOrRefresh { refresh() }
             }
+            assertEquals(true, secondAttempting.await(5, TimeUnit.SECONDS))
 
             releaseRefresh.countDown()
 
@@ -61,7 +64,7 @@ class BangumiOAuthStateTest {
     @Test
     fun `updated auth is persisted and returned for later requests`() {
         val persisted = mutableListOf<BGMOAuth?>()
-        val state = BangumiOAuthState(null, persisted::add)
+        val state = BangumiOAuthState(null) { persisted.add(it) }
         val fresh = BGMOAuth(
             accessToken = "fresh-access",
             createdAt = System.currentTimeMillis() / 1000,

@@ -284,7 +284,8 @@ private object NetworkRemoteBrowser {
     private fun listWebDav(connection: NetworkConnection, password: String, path: String): List<NetworkRemoteEntry> {
         val secure = connection.port == 443
         val scheme = if (secure) "https" else "http"
-        val normalizedPath = "/" + path.trim('/')
+        val encodedPath = encodeNetworkPath(path)
+        val normalizedPath = if (encodedPath.isBlank()) "/" else "/$encodedPath"
         val base = "$scheme://${formatNetworkUriHost(connection.host)}:${connection.port}${if (normalizedPath == "/") "/" else "$normalizedPath/"}"
         val body = """<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getcontentlength/></d:prop></d:propfind>"""
         val requestBuilder = Request.Builder()

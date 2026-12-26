@@ -55,7 +55,9 @@ class KitsuInterceptor(
     }
 
     fun newAuth(oauth: KitsuOAuth?) {
-        this.oauth = oauth
-        kitsu.saveToken(oauth)
+        synchronized(this) {
+            this.oauth = oauth
+            kitsu.saveToken(oauth)
+        }
     }
 }

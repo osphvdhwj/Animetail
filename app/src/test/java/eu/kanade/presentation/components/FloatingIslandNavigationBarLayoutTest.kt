@@ -28,17 +28,27 @@ class FloatingIslandNavigationBarLayoutTest {
     }
 
     @Test
-    fun eightIconOnlyItemsFitTheAvailable320DpContentWidth() {
+    fun eightIconOnlyItemsReserve48DpAndScrollWithinThe320DpViewport() {
+        val contentWidth = navPillContentWidth(
+            viewportWidth = 288.dp,
+            itemCount = 8,
+            unselectedWeight = 1f,
+            selectedWeight = 1f,
+            gap = 2.dp,
+            minimumUnitWidth = 48.dp,
+        )
         val unit = navPillUnitWidth(
-            maxWidth = 288.dp,
+            maxWidth = contentWidth,
             itemCount = 8,
             unselectedWeight = 1f,
             selectedWeight = 1f,
             gap = 2.dp,
         )
 
-        unit shouldBe 34.25.dp
-        assertTrue(unit >= 34.dp)
+        contentWidth shouldBe 398.dp
+        unit shouldBe 48.dp
+        navPillScrollOffset(0.dp, 48.dp, 288.dp, contentWidth) shouldBe 0.dp
+        navPillScrollOffset(350.dp, 48.dp, 288.dp, contentWidth) shouldBe 110.dp
     }
 
     @Test

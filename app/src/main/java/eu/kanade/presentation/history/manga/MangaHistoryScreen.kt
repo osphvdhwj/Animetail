@@ -460,16 +460,25 @@ private fun MangaHistoryScreenContent(
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.xs),
                 ) {
-                    Text(
-                        text = "This week · ${weeklyUsageStats.entryCount} chapters",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = "This month · ${monthlyUsageStats.entryCount} chapters · ${monthlyUsageStats.duration / 60000L}m recorded reading time",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    if (weeklyUsageStats.entryCount > 0) {
+                        val weeklyDuration = weeklyUsageStats.duration / 60000L
+                        Text(
+                            text = if (weeklyUsageStats.duration > 0L) {
+                                "This week · ${weeklyUsageStats.entryCount} chapters · ${weeklyDuration}m recorded reading time"
+                            } else {
+                                "This week · ${weeklyUsageStats.entryCount} chapters"
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    if (monthlyUsageStats.entryCount > 0) {
+                        Text(
+                            text = "This month · ${monthlyUsageStats.entryCount} chapters · ${monthlyUsageStats.duration / 60000L}m recorded reading time",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }

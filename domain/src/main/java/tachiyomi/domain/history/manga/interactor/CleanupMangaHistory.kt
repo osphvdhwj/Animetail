@@ -1,6 +1,7 @@
 package tachiyomi.domain.history.manga.interactor
 
 import dev.zacsweers.metro.Inject
+import tachiyomi.domain.history.interactor.historyRetentionCutoff
 import tachiyomi.domain.history.manga.repository.MangaHistoryRepository
 
 @Inject

@@ -92,7 +92,9 @@ class BackupDecoder(
     }
 
     private inline fun <T> read(uri: Uri, block: (BackupReader) -> T): T {
-        return context.contentResolver.openInputStream(uri)!!.use { inputStream ->
+        val inputStream = context.contentResolver.openInputStream(uri)
+            ?: throw IOException(context.stringResource(MR.strings.invalid_backup_file_unknown))
+        return inputStream.use { inputStream ->
             val source = inputStream.source().buffer()
 
             val peeked = source.peek().apply {

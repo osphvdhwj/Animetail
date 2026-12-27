@@ -272,20 +272,35 @@ private suspend fun queryLocalTreeEntries(
     return entries.sortedWith(compareBy<LocalTreeEntry> { !it.isDirectory }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
 }
 
-private fun readRecentLocalVideos(encoded: String): List<LocalVideoItem> =
-    LocalVideoRecentHistoryPolicy.parse(encoded).mapNotNull { entry ->
-        runCatching {
-            LocalVideoItem(
-                uri = Uri.parse(Uri.decode(entry.encodedUri)),
-                title = Uri.decode(entry.encodedTitle),
-                durationMs = 0L,
-                sizeBytes = 0L,
-                filePath = null,
-                folderName = null,
+private fun readRecentLocalVideos(
+    encoded: String,
+    availableByUri: Map<Uri, LocalVideoItem>,
+): List<LocalVideoItem> {
+    val availableByEncodedUri = availableByUri.entries.associate { (uri, item) -> Uri.encode(uri.toString()) to item }
+    return LocalVideoRecentHistoryPolicy.mergeRecentEntries(
+        entries = LocalVideoRecentHistoryPolicy.parse(encoded),
+        availableByEncodedUri = availableByEncodedUri,
+        fallback = { entry ->
+            runCatching {
+                LocalVideoItem(
+                    uri = Uri.parse(Uri.decode(entry.encodedUri)),
+                    title = Uri.decode(entry.encodedTitle),
+                    durationMs = 0L,
+                    sizeBytes = 0L,
+                    filePath = null,
+                    folderName = null,
+                    dateAddedSeconds = entry.timestampSeconds,
+                )
+            }.getOrNull()
+        },
+        mergeAvailable = { entry, item ->
+            item.copy(
+                title = Uri.decode(entry.encodedTitle).takeIf(String::isNotBlank) ?: item.title,
                 dateAddedSeconds = entry.timestampSeconds,
             )
-        }.getOrNull()
-    }
+        },
+    )
+}
 
 private fun folderSummaryLabel(context: android.content.Context, summary: LocalMediaBrowserFolderSummaryPolicy.Summary): String {
     val count = "${summary.videoCount} videos"
@@ -2187,8 +2202,8 @@ data object LocalVideoScreen : NavKey {
                             video.folderName?.takeIf(String::isNotBlank)?.let { folder -> folder to video }
                         }.groupBy({ it.first }, { it.second })
                     }
-                    val recentVideos = remember(localVideoRecentHistoryEncoded) {
-                        readRecentLocalVideos(localVideoRecentHistoryEncoded)
+                    val recentVideos = remember(localVideoRecentHistoryEncoded, videoByUri) {
+                        readRecentLocalVideos(localVideoRecentHistoryEncoded, videoByUri)
                     }
                     val recentlyPlayedUris = remember(recentVideos) {
                         recentVideos.mapTo(mutableSetOf()) { it.uri.toString() }
@@ -2196,7 +2211,7 @@ data object LocalVideoScreen : NavKey {
                     val selectedPlaylistItems = savedPlaylists.firstOrNull { it.name == selectedPlaylist }?.items
                     val sourceVideos = when {
                         selectedPage == LocalVideoPage.RECENT || selectedFolder == RECENT_FOLDER_FILTER ->
-                            recentVideos.mapNotNull { recent -> videoByUri[recent.uri] }
+                            recentVideos
                         selectedPlaylistItems != null ->
                             selectedPlaylistItems.mapNotNull { saved -> videoByUri[saved.uri] }
                         else -> libraryVideos

@@ -42,3 +42,10 @@ No Gradle/JUnit execution was available. These tests are source-added and static
 - Conflict detection compares progress, score, and normalized status only. `PendingTrackerChange` and `ProviderTrackingState` also carry started/finished dates, but those fields are absent from `TrackerSyncConflict` and conflict/rebase helpers. Item 230 tracks this.
 - Generic linked Anime/Manga fallback adapters only map CURRENT/WATCHING, COMPLETED, and REPEATING; PLANNING, PAUSED, and DROPPED fall through to the existing provider-native status while the change can still be marked synced. Item 232 tracks explicit mapping or safe failure behavior.
 - Durable AtomicFile write/recovery and cross-instance persistence are not covered by current JVM source tests; item 231 tracks instrumentation coverage.
+
+
+## Current session re-audit (2026-12-27)
+
+23/23 focused assertions passed for pause/disconnect eligibility, deadline preservation, reconnect resume, backoff/retry policy, pending queue filtering/order, permanent-failure requeue, progress/score/normalized-status conflicts, conflict resolution, Trakt watched-history filtering, coordinator serialization, and AtomicFile start/finish/fail plus process-wide mutex/snapshot wiring. Date conflict semantics remain separately tracked by item 230.
+
+Gradle/JUnit, WorkManager, live provider APIs and real AtomicFile recovery were not run; runtime item 268.

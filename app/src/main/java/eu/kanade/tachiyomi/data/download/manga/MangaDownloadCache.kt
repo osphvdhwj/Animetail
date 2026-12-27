@@ -258,7 +258,7 @@ class MangaDownloadCache(
             mutateRootDownloadsDir { root ->
             // Retrieve the cached source directory or cache a new one
             val sourceDir = root.sourceDirs[manga.source]
-                ?: sourceDirToCreate?.also { root.sourceDirs[manga.source] = it }
+                ?: sourceDirToCreate?.also { root.sourceDirs += manga.source to it }
                 ?: return@mutateRootDownloadsDir
 
             // Retrieve the cached manga directory or cache a new one

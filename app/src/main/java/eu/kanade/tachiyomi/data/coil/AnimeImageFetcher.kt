@@ -17,6 +17,8 @@ import eu.kanade.tachiyomi.data.cache.AnimeBackgroundCache
 import eu.kanade.tachiyomi.data.cache.AnimeCoverCache
 import eu.kanade.tachiyomi.data.coil.AnimeImageFetcher.Companion.USE_CUSTOM_COVER_KEY
 import eu.kanade.tachiyomi.network.await
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import logcat.LogPriority
 import okhttp3.CacheControl
 import okhttp3.Call
@@ -45,6 +47,15 @@ import java.io.IOException
  * Available request parameter:
  * - [USE_CUSTOM_COVER_KEY]: Use custom cover if set by user, default is true
  */
+
+internal suspend fun <T> awaitAnimeSourceInitialization(
+    isInitialized: StateFlow<Boolean>,
+    getSource: () -> T,
+): T {
+    isInitialized.first { it }
+    return getSource()
+}
+
 class AnimeImageFetcher(
     private val url: String?,
     private val isLibraryAnime: Boolean,
@@ -52,7 +63,7 @@ class AnimeImageFetcher(
     private val coverFileLazy: Lazy<File?>,
     private val customCoverFileLazy: Lazy<File>,
     private val diskCacheKeyLazy: Lazy<String>,
-    private val sourceLazy: Lazy<AnimeHttpSource?>,
+    private val getSource: suspend () -> AnimeHttpSource?,
     private val callFactoryLazy: Lazy<Call.Factory>,
     private val imageLoader: ImageLoader,
 ) : Fetcher {
@@ -191,8 +202,9 @@ class AnimeImageFetcher(
     }
 
     private suspend fun executeNetworkRequest(): Response {
-        val client = sourceLazy.value?.client ?: callFactoryLazy.value
-        val response = client.newCall(newRequest()).await()
+        val source = getSource()
+        val client = source?.client ?: callFactoryLazy.value
+        val response = client.newCall(newRequest(source)).await()
         if (!response.isSuccessful && response.code != HTTP_NOT_MODIFIED) {
             response.close()
             throw IOException(response.message)
@@ -200,11 +212,11 @@ class AnimeImageFetcher(
         return response
     }
 
-    private fun newRequest(): Request {
+    private fun newRequest(source: AnimeHttpSource?): Request {
         val request = Request.Builder().apply {
             url(url!!)
 
-            val sourceHeaders = sourceLazy.value?.headers
+            val sourceHeaders = source?.headers
             if (sourceHeaders != null) {
                 headers(sourceHeaders)
             }
@@ -349,7 +361,11 @@ class AnimeImageFetcher(
                 coverFileLazy = coverCacheLazy,
                 customCoverFileLazy = customCoverCacheLazy,
                 diskCacheKeyLazy = lazy { imageLoader.components.key(data, options)!! },
-                sourceLazy = lazy { sourceManager.get(data.source) as? AnimeHttpSource },
+                getSource = {
+                    awaitAnimeSourceInitialization(sourceManager.isInitialized) {
+                        sourceManager.get(data.source) as? AnimeHttpSource
+                    }
+                },
                 callFactoryLazy = callFactoryLazy,
                 imageLoader = imageLoader,
             )
@@ -370,7 +386,11 @@ class AnimeImageFetcher(
                 coverFileLazy = lazy { coverCache.getCoverFile(data.url) },
                 customCoverFileLazy = lazy { coverCache.getCustomCoverFile(data.animeId) },
                 diskCacheKeyLazy = lazy { imageLoader.components.key(data, options)!! },
-                sourceLazy = lazy { sourceManager.get(data.sourceId) as? AnimeHttpSource },
+                getSource = {
+                    awaitAnimeSourceInitialization(sourceManager.isInitialized) {
+                        sourceManager.get(data.sourceId) as? AnimeHttpSource
+                    }
+                },
                 callFactoryLazy = callFactoryLazy,
                 imageLoader = imageLoader,
             )

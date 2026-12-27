@@ -2,9 +2,11 @@ package eu.kanade.tachiyomi.data.discover.tracking
 
 import android.content.Context
 import android.content.ContextWrapper
+import android.os.StrictMode
 import android.util.AtomicFile
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +22,30 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class LocalTrackingStoreAtomicFileTest {
+
+    @Test
+    fun `store snapshot transactions do not perform disk IO on main`() = withStoreContext { context, _ ->
+        val store = LocalTrackingStore(context)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val previousPolicy = StrictMode.getThreadPolicy()
+            StrictMode.setThreadPolicy(
+                StrictMode.ThreadPolicy.Builder(previousPolicy)
+                    .detectDiskReads()
+                    .detectDiskWrites()
+                    .penaltyDeath()
+                    .build(),
+            )
+            try {
+                runBlocking {
+                    store.addLocalEntry(entry("strict-mode", "Strict mode"))
+                    store.refresh()
+                    store.pendingChanges()
+                }
+            } finally {
+                StrictMode.setThreadPolicy(previousPolicy)
+            }
+        }
+    }
 
     @Test
     fun `local store writes a snapshot that a separate instance can read`() = withStoreContext { context, _ ->

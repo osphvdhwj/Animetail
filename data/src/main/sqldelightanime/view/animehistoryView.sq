@@ -21,12 +21,26 @@ ON animes._id = animehistorystatsView.anime_id
 JOIN animehistory
 ON episodes._id = animehistory.episode_id
 JOIN (
-    SELECT episodes.anime_id,episodes._id AS episode_id, MAX(animehistory.last_seen) AS last_seen
-    FROM episodes JOIN animehistory
-    ON episodes._id = animehistory.episode_id
-    GROUP BY episodes.anime_id
+    SELECT episodes.anime_id, episodes._id AS episode_id, animehistory.last_seen
+    FROM episodes
+    JOIN animehistory ON episodes._id = animehistory.episode_id
+    WHERE animehistory.last_seen > 0
+    AND NOT EXISTS (
+        SELECT 1
+        FROM episodes AS newer_episode
+        JOIN animehistory AS newer_history ON newer_episode._id = newer_history.episode_id
+        WHERE newer_episode.anime_id = episodes.anime_id
+        AND (
+            newer_history.last_seen > animehistory.last_seen
+            OR (
+                newer_history.last_seen = animehistory.last_seen
+                AND newer_episode._id > episodes._id
+            )
+        )
+    )
 ) AS max_last_seen
-ON episodes.anime_id = max_last_seen.anime_id;
+ON episodes.anime_id = max_last_seen.anime_id
+AND episodes._id = max_last_seen.episode_id;
 
 animehistory:
 SELECT

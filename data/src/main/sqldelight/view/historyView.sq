@@ -20,12 +20,26 @@ JOIN chapter ON manga.id = chapter.manga_id
 JOIN historyStatsView ON manga.id = historyStatsView.manga_id
 JOIN history ON chapter.id = history.chapter_id
 JOIN (
-    SELECT chapter.manga_id, chapter.id AS chapter_id, MAX(history.read_at) AS read_at
+    SELECT chapter.manga_id, chapter.id AS chapter_id, history.read_at
     FROM chapter
     JOIN history ON chapter.id = history.chapter_id
-    GROUP BY chapter.manga_id
+    WHERE history.read_at > 0
+    AND NOT EXISTS (
+        SELECT 1
+        FROM chapter AS newer_chapter
+        JOIN history AS newer_history ON newer_chapter.id = newer_history.chapter_id
+        WHERE newer_chapter.manga_id = chapter.manga_id
+        AND (
+            newer_history.read_at > history.read_at
+            OR (
+                newer_history.read_at = history.read_at
+                AND newer_chapter.id > chapter.id
+            )
+        )
+    )
 ) AS max_read
-ON chapter.manga_id = max_read.manga_id;
+ON chapter.manga_id = max_read.manga_id
+AND chapter.id = max_read.chapter_id;
 
 history:
 SELECT

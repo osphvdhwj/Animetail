@@ -39,6 +39,9 @@ class HistoryQueryRegressionTest {
         assertTrue(sql.contains("case when ? = 1 then historyview.readat end asc"))
         assertTrue(sql.contains("case when ? != 1 then historyview.readat end desc"))
         assertTrue(sql.contains("historyview.id desc limit ? offset ?"))
+        assertTrue(sql.contains("not exists ( select 1 from chapter as newer_chapter"))
+        assertTrue(sql.contains("newer_history.read_at > history.read_at"))
+        assertTrue(sql.contains("newer_history.read_at = history.read_at and newer_chapter.id > chapter.id"))
     }
 
     @Test
@@ -62,6 +65,9 @@ class HistoryQueryRegressionTest {
         assertTrue(sql.contains("case when ? = 1 then animehistoryview.seenat end asc"))
         assertTrue(sql.contains("case when ? != 1 then animehistoryview.seenat end desc"))
         assertTrue(sql.contains("animehistoryview.id desc limit ? offset ?"))
+        assertTrue(sql.contains("not exists ( select 1 from episodes as newer_episode"))
+        assertTrue(sql.contains("newer_history.last_seen > animehistory.last_seen"))
+        assertTrue(sql.contains("newer_history.last_seen = animehistory.last_seen and newer_episode._id > episodes._id"))
     }
 
     @Test
@@ -88,6 +94,50 @@ class HistoryQueryRegressionTest {
         assertTrue(animeSql.contains("where animehistory.deleted_at > 0"))
         assertTrue(animeSql.contains("order by animehistory.deleted_at desc, animehistory._id desc limit 100"))
         assertTrue(animeSql.contains("animehistory.deleted_last_seen"))
+    }
+
+    @Test
+    fun `Manga latest history selects the highest chapter ID when timestamps tie`() = runTest {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        try {
+            Database.Schema.create(driver).await()
+            seedMangaTiedHistory(driver)
+
+            val latestChapterIds = Database(driver).historyViewQueries.historyPaged(
+                query = "",
+                sortMode = 0L,
+                limit = 10L,
+                offset = 0L,
+            ) { _, _, chapterId, _, _, _, _, _, _, _, _, _, _, _, _ ->
+                chapterId ?: -1L
+            }.awaitAsList()
+
+            assertEquals(listOf(20L), latestChapterIds)
+        } finally {
+            driver.close()
+        }
+    }
+
+    @Test
+    fun `Anime latest history selects the highest episode ID when timestamps tie`() = runTest {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        try {
+            AnimeDatabase.Schema.create(driver).await()
+            seedAnimeTiedHistory(driver)
+
+            val latestEpisodeIds = AnimeDatabase(driver).animehistoryViewQueries.animehistoryPaged(
+                query = "",
+                sortMode = 0L,
+                limit = 10L,
+                offset = 0L,
+            ) { _, _, episodeId, _, _, _, _, _, _, _, _, _, _, _, _ ->
+                episodeId ?: -1L
+            }.awaitAsList()
+
+            assertEquals(listOf(20L), latestEpisodeIds)
+        } finally {
+            driver.close()
+        }
     }
 
     @Test
@@ -164,6 +214,100 @@ class HistoryQueryRegressionTest {
         } finally {
             driver.close()
         }
+    }
+
+    private suspend fun seedMangaTiedHistory(driver: SqlDriver) {
+        driver.execute(
+            null,
+            """
+            INSERT INTO manga(
+                id, source_id, remote_url, remote_title, remote_status,
+                remote_update_strategy, remote_memo, user_notes, user_reader_flags,
+                user_chapter_flags, state_chapter_fetch_interval, state_cover_last_modified,
+                state_initialized
+            ) VALUES (1, 1, 'manga-1', 'Manga 1', 0, 0, x'7b7d', '', 0, 0, 0, 0, 0)
+            """.trimIndent(),
+            0,
+            null,
+        ).await()
+        listOf(10L, 20L).forEach { chapterId ->
+            driver.execute(
+                null,
+                """
+                INSERT INTO chapter(
+                    id, manga_id, remote_url, remote_name, remote_chapter_number,
+                    remote_date_upload, remote_order, remote_memo, user_read, user_bookmark,
+                    user_last_page_read, user_date_upload_override, state_date_fetch
+                ) VALUES (
+                    $chapterId, 1, 'chapter-$chapterId', 'Chapter $chapterId', 1,
+                    0, 0, x'7b7d', 0, 0, 0, 0, 0
+                )
+                """.trimIndent(),
+                0,
+                null,
+            ).await()
+        }
+        driver.execute(
+            null,
+            "INSERT INTO history(id, manga_id, chapter_id, read_at, read_duration) VALUES (200, 1, 10, 100, 0)",
+            0,
+            null,
+        ).await()
+        driver.execute(
+            null,
+            "INSERT INTO history(id, manga_id, chapter_id, read_at, read_duration) VALUES (100, 1, 20, 100, 0)",
+            0,
+            null,
+        ).await()
+    }
+
+    private suspend fun seedAnimeTiedHistory(driver: SqlDriver) {
+        driver.execute(
+            null,
+            """
+            INSERT INTO animes(
+                _id, source, url, title, status, favorite, initialized, viewer,
+                episode_flags, cover_last_modified, date_added, update_strategy,
+                calculate_interval, version, fetch_type, season_flags, season_number,
+                season_source_order, background_last_modified, memo, notes,
+                audio_language, original_language, auto_download
+            ) VALUES (
+                1, 1, 'anime-1', 'Anime 1', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                1, 0, 0, 0, 0, x'7b7d', '', '', '', 0
+            )
+            """.trimIndent(),
+            0,
+            null,
+        ).await()
+        listOf(10L, 20L).forEach { episodeId ->
+            driver.execute(
+                null,
+                """
+                INSERT INTO episodes(
+                    _id, anime_id, url, name, seen, bookmark, last_second_seen,
+                    total_seconds, episode_number, source_order, date_fetch, date_upload,
+                    fillermark, memo
+                ) VALUES (
+                    $episodeId, 1, 'episode-$episodeId', 'Episode $episodeId', 0, 0, 0,
+                    0, 1, 1, 0, 0, 0, x'7b7d'
+                )
+                """.trimIndent(),
+                0,
+                null,
+            ).await()
+        }
+        driver.execute(
+            null,
+            "INSERT INTO animehistory(_id, episode_id, last_seen) VALUES (200, 10, 100)",
+            0,
+            null,
+        ).await()
+        driver.execute(
+            null,
+            "INSERT INTO animehistory(_id, episode_id, last_seen) VALUES (100, 20, 100)",
+            0,
+            null,
+        ).await()
     }
 
     private suspend fun seedMangaHistory(driver: SqlDriver) {

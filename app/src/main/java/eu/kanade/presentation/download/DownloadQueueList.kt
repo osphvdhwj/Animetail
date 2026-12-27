@@ -503,7 +503,7 @@ private fun DownloadQueueItemMenu(
         DropdownMenu(expanded = expanded, onDismissRequest = closeMenu) {
             if (onPause != null) {
                 DropdownMenuItem(
-                    text = { Text(stringResource(MR.strings.download_action_pause)) },
+                    text = { Text(stringResource(MR.strings.action_pause)) },
                     onClick = {
                         closeMenu()
                         onPause()
@@ -512,7 +512,7 @@ private fun DownloadQueueItemMenu(
             }
             if (onResume != null) {
                 DropdownMenuItem(
-                    text = { Text(stringResource(MR.strings.download_action_resume)) },
+                    text = { Text(stringResource(MR.strings.action_resume)) },
                     onClick = {
                         closeMenu()
                         onResume()

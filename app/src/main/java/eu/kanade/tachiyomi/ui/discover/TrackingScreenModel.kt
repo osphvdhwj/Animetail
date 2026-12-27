@@ -894,8 +894,15 @@ class TrackingScreenModel(
             _isRefreshing.value = true
             try {
                 cacheStore.preloadAllTrackers(force = true)
+                val trackingRequest = trackingGeneration.next()
                 coroutineScope {
-                    launch { refreshTracking(query = _searchQuery.value.orEmpty(), forceRefresh = true) }
+                    launch {
+                        refreshTracking(
+                            query = _searchQuery.value.orEmpty(),
+                            forceRefresh = true,
+                            generation = trackingRequest,
+                        )
+                    }
                     launch { refreshAiringSchedule(forceRefresh = true) }
                 }
             } finally {

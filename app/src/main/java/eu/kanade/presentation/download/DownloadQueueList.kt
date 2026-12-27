@@ -383,10 +383,12 @@ private fun ReorderableCollectionItemScope.DownloadQueueItem(
                 is DownloadQueueEntry.Anime -> canResumeQueuedDownload(
                     isPaused = download.download.isPaused,
                     isFailed = download.download.failure != null || download.download.status == eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload.State.ERROR,
+                    isCompleted = download.download.status == eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload.State.DOWNLOADED,
                 )
                 is DownloadQueueEntry.Manga -> canResumeQueuedDownload(
                     isPaused = download.download.isPaused,
                     isFailed = download.download.status == eu.kanade.tachiyomi.data.download.manga.model.MangaDownload.State.ERROR,
+                    isCompleted = download.download.status == eu.kanade.tachiyomi.data.download.manga.model.MangaDownload.State.DOWNLOADED,
                 )
             }
             DownloadQueueItemMenu(

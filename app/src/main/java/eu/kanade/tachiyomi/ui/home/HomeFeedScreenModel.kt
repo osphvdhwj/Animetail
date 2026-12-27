@@ -87,6 +87,25 @@ internal data class HomeCandidateKey(
     val canonicalHash: Long,
 )
 
+internal fun topLibraryGenres(
+    genreLists: Sequence<String>,
+    limit: Int = 6,
+): String {
+    val counts = linkedMapOf<String, Int>()
+    for (genreList in genreLists) {
+        for (genre in genreList.splitToSequence(',')) {
+            val normalized = genre.trim().lowercase()
+            if (normalized.isNotEmpty()) {
+                counts[normalized] = (counts[normalized] ?: 0) + 1
+            }
+        }
+    }
+    return counts.entries
+        .sortedByDescending { it.value }
+        .take(limit)
+        .joinToString(",") { it.key }
+}
+
 internal fun <K> distinctIndicesByKey(
     size: Int,
     keyAt: (Int) -> K,
@@ -943,16 +962,11 @@ class HomeFeedScreenModel(
 
                 val filteredRecs = candidatePool
                     .filter { !hideCompleted || it.progress < 1.0f }
-                val libraryTopGenres = (animeItems + mangaItems)
-                    .flatMap { it.genres.split(",") }
-                    .map { it.trim() }
-                    .filter { it.isNotEmpty() }
-                    .groupingBy { it.lowercase() }
-                    .eachCount()
-                    .entries
-                    .sortedByDescending { it.value }
-                    .take(6)
-                    .joinToString(",") { it.key }
+                val libraryTopGenres = topLibraryGenres(
+                    sequenceOf(animeItems.asSequence(), mangaItems.asSequence())
+                        .flatten()
+                        .map { it.genres },
+                )
                 val rankedRecs = if (libraryTopGenres.isNotEmpty()) {
                     val affinityRanked = eu.kanade.tachiyomi.rust.RustCoreEngine.rankByGenreAffinity(
                         targetGenres = libraryTopGenres,

@@ -15,17 +15,23 @@ import eu.kanade.presentation.home.MediaType
 import eu.kanade.tachiyomi.data.discover.cache.DiscoverCacheStore
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.model.AiringEpisode
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicLong
 import tachiyomi.domain.entries.anime.interactor.GetLibraryAnime
 import tachiyomi.domain.entries.manga.interactor.GetLibraryManga
 import tachiyomi.domain.history.anime.interactor.GetAnimeHistory
@@ -132,6 +138,8 @@ class HomeFeedScreenModel(
     private var cachedRemoteAnime: List<HomeItemData> = emptyList()
     private var cachedRemoteManga: List<HomeItemData> = emptyList()
     private var cachedRemoteMovieSeries: List<HomeItemData> = emptyList()
+    private val stateUpdateGeneration = AtomicLong()
+    private var stateUpdateJob: Job? = null
 
     private val remoteAnimeState = MutableStateFlow<List<HomeItemData>>(emptyList())
     private val remoteMangaState = MutableStateFlow<List<HomeItemData>>(emptyList())
@@ -165,9 +173,14 @@ class HomeFeedScreenModel(
      */
     private fun loadAiringToday() {
         viewModelScope.launch(Dispatchers.IO) {
-            val airing = runCatching {
+            val airing = try {
                 discoverCacheStore.loadAiringCache(maxAgeMs = 3 * 3600 * 1000L)
-            }.getOrNull().orEmpty()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logcat(LogPriority.WARN, e) { "Failed to load cached airing episodes" }
+                emptyList()
+            }
             _state.update { it.copy(airingToday = airing.take(15)) }
         }
     }
@@ -282,6 +295,8 @@ class HomeFeedScreenModel(
                 }
                 remoteAnimeState.value = animeItems
                 logcat(LogPriority.DEBUG) { "remoteAnimeState updated with ${animeItems.size} items" }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e) { "Failed to fetch AniList popular anime" }
             }
@@ -445,6 +460,7 @@ class HomeFeedScreenModel(
         viewModelScope.launch {
             try {
                 getLibraryAnime.subscribe()
+                    .flowOn(Dispatchers.IO)
                     .catch { e -> logcat(LogPriority.ERROR, e) { "Error observing library anime" } }
                     .collect { libraryAnimeList ->
                         logcat(LogPriority.DEBUG) { "Library anime collected: size=${libraryAnimeList.size}" }
@@ -459,6 +475,7 @@ class HomeFeedScreenModel(
         viewModelScope.launch {
             try {
                 getLibraryManga.subscribe()
+                    .flowOn(Dispatchers.IO)
                     .catch { e -> logcat(LogPriority.ERROR, e) { "Error observing library manga" } }
                     .collect { libraryMangaList ->
                         logcat(LogPriority.DEBUG) { "Library manga collected: size=${libraryMangaList.size}" }
@@ -473,6 +490,7 @@ class HomeFeedScreenModel(
         viewModelScope.launch {
             try {
                 getAnimeHistory.subscribe("")
+                    .flowOn(Dispatchers.IO)
                     .catch { e -> logcat(LogPriority.ERROR, e) { "Error observing anime history" } }
                     .collect { histories ->
                         logcat(LogPriority.DEBUG) { "Anime history collected: size=${histories.size}" }
@@ -487,6 +505,7 @@ class HomeFeedScreenModel(
         viewModelScope.launch {
             try {
                 getMangaHistory.subscribe("")
+                    .flowOn(Dispatchers.IO)
                     .catch { e -> logcat(LogPriority.ERROR, e) { "Error observing manga history" } }
                     .collect { histories ->
                         logcat(LogPriority.DEBUG) { "Manga history collected: size=${histories.size}" }

@@ -1,19 +1,21 @@
 # Resume checkpoint
 
-Active item: 300. Audit HomeRoute/HomeViewModel first composition for synchronous database, preference, extension, or file work on Main. Trace first-frame flows and move only blocking upstream work to IO while keeping Compose state publication on Main.
+Active item: 300. Audit HomeRoute/HomeViewModel first composition for synchronous database, preference, extension, or file work on Main; defer any synchronous first-frame service initialization while preserving state updates and lifecycle.
 
 Files in flight:
-- app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeScreen.kt and related HomeRoute composables
-- app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeViewModel.kt or current HomeFeedScreenModel callsites
-- relevant Home screen ViewModel tests
+- app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeScreen.kt
+- app/src/main/java/eu/kanade/tachiyomi/ui/player/cast/components/ConnectedCast.kt
+- app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeTab.kt
+- app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeFeedScreenModel.kt
+- app/src/main/java/eu/kanade/tachiyomi/data/discover/cache/DiscoverCacheStore.kt (startup constructor file work identified for separate item)
 
 Last passing checks:
-- Current scoped re-audit: HomeFeed/MainActivity/widgets/MPV/external-player 12/12; extension-store insert cancellation 11/11; HomeFeed generation declaration uniqueness 7/7.
-- Audit artifact: .agent/audit-3db0af08912b7a39743752d7c31c6189665df0d0.md; audited tree 3db0af08912b7a39743752d7c31c6189665df0d0; audit commit d82e204604a5194fe579efc1632e0182f115ea2e.
-- HomeFeed off-main work and latest-generation publication source proxy 15/15; widget dispatcher 6/6 and independent failure isolation 11/11; lazy MainActivity dependency resolution 10/10; extension insert cancellation 11/11.
-- Latest code commit 2e8cc29575a7839e6bf30f257cac89f626429e49 adds CancellationException propagation to the Compose app-update check and carries [skip ci]. The most recent non-skipped code run 52080153490 (commit 4152e5f25046d8a800e78858191cb2b1f906c57d) concluded cancelled. No green CI run covers the latest code tree.
+- HomeScreen and Google Cast first-frame deferral static proxy: 6/6. CastManager creation and CastContext session lookup now wait until after a frame; listener lifecycle and null-state handling preserved.
+- HomeFeed/MainActivity/widgets/MPV/external-player source audit: 12/12; extension insert cancellation: 11/11; HomeFeed generation declarations: 7/7.
+- Audit artifact .agent/audit-3db0af08912b7a39743752d7c31c6189665df0d0.md is stale due subsequent code commits; current re-audit is pending.
+- The latest build run is 52081030918 for commit 953ab009cdd7bfb7bad4cbd56bdd384b810d7820. The Build release APK step concluded failure, but the workflow job remains in post-cleanup and GitHub does not yet serve its logs. Do not claim build verification. This run predates later [skip ci] HomeFeed changes and current Cast manager follow-up commit 953ab009... was followed by another code commit; a later code push is required to verify the complete tree.
 
-Pending CI run ID: none.
+Pending CI run ID: 52081030918 (Build release APK step failed; overall job still in progress; retrieve logs once completed).
 
 Exact next command:
-- Locate and fetch HomeRoute/HomeScreen and HomeViewModel or current screen model callsites, plus their database/preferences/extension/file dependencies. Trace every first-composition path and identify only synchronous/blocking upstream work on Main. Preserve initial state, ordering, cancellation, and Compose StateFlow publication context. Fix only demonstrated defects, add focused tests or a static proxy, update CHANGELOG only for user-visible behavior, run available checks, commit the coherent fix, and inspect the triggered CI run.
+- Poll workflow run 52081030918 until completed, then fetch job logs for job 161037606964 and inspect the failing Gradle task. If failure is caused by repository code, fix and push a correction (do not edit workflow); if infrastructure/configuration, stop for user decision. After CI diagnosis, finish the HomeRoute audit: confirm no remaining synchronous database/preference/extension/file work in first composition, inspect DiscoverCacheStore startup mkdirs as a separate backlog item, add a source proxy, update CHANGELOG for deferred Cast UI initialization, close item 300, and checkpoint.

@@ -120,6 +120,7 @@ import eu.kanade.tachiyomi.util.system.requiresTabletUi
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.updaterEnabled
 import eu.kanade.tachiyomi.util.view.setComposeContent
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
@@ -272,7 +273,7 @@ class MainActivity : BaseActivity() {
         }
         // Uncaught on purpose: a failed database migration otherwise leaves the migrating screen up for good,
         // while the crash screen tells what went wrong and lets the logs be shared
-        lifecycleScope.launch { databaseRepository.awaitOpen() }
+        lifecycleScope.launch(start = CoroutineStart.UNDISPATCHED) { databaseRepository.awaitOpen() }
 
         // Do not let the launcher create a new activity http://stackoverflow.com/questions/16283079
         if (!isTaskRoot) {

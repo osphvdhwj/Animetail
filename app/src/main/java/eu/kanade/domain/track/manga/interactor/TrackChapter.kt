@@ -6,6 +6,7 @@ import eu.kanade.domain.track.manga.model.toDbTrack
 import eu.kanade.domain.track.manga.model.toDomainTrack
 import eu.kanade.domain.track.manga.service.DelayedMangaTrackingUpdateJob
 import eu.kanade.domain.track.manga.store.DelayedMangaTrackingStore
+import eu.kanade.domain.track.store.withDelayedTrackingRetry
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.rust.RustCoreEngine
 import kotlinx.coroutines.async
@@ -40,21 +41,18 @@ class TrackChapter(
                 if (index !in eligibleIndices || service == null) return@mapIndexedNotNull null
                 async {
                     runCatching {
-                        try {
+                        withDelayedTrackingRetry(
+                            position = chapterNumber,
+                            setupJobOnFailure = setupJobOnFailure,
+                            enqueue = { delayedTrackingStore.addManga(track.id, it) },
+                            schedule = { DelayedMangaTrackingUpdateJob.setupTask(context) },
+                        ) {
                             val updatedTrack = service.mangaService.refresh(track.toDbTrack())
                                 .toDomainTrack(idRequired = true)!!
                                 .copy(lastChapterRead = chapterNumber)
                             service.mangaService.update(updatedTrack.toDbTrack(), true)
                             insertTrack.await(updatedTrack)
                             delayedTrackingStore.removeMangaItem(track.id, chapterNumber)
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            delayedTrackingStore.addManga(track.id, chapterNumber)
-                            if (setupJobOnFailure) {
-                                DelayedMangaTrackingUpdateJob.setupTask(context)
-                            }
-                            throw e
                         }
                     }
                 }

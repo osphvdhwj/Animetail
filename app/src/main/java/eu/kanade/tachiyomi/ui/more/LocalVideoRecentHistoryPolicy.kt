@@ -29,6 +29,14 @@ internal object LocalVideoRecentHistoryPolicy {
         isPlaylistsPage: Boolean,
     ): Boolean = videosEmpty && !isRecentPage && !isRecentFolder && !isFilesPage && !isPlaylistsPage
 
+    fun requiresVideoLibraryPermission(
+        hasPermission: Boolean,
+        isRecentPage: Boolean,
+        isRecentFolder: Boolean,
+        isFilesPage: Boolean,
+        isPlaylistsPage: Boolean,
+    ): Boolean = !hasPermission && !isRecentPage && !isRecentFolder && !isFilesPage && !isPlaylistsPage
+
     fun parse(encoded: String, limit: Int = DEFAULT_LIMIT): List<Entry> {
         if (limit <= 0) return emptyList()
         val seen = HashSet<String>()

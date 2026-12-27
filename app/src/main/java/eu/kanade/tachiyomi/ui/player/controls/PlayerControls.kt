@@ -397,9 +397,9 @@ fun PlayerControls(
                         linkTo(parent.top, parent.bottom, bias = 0.2f)
                     },
                 ) {
-                    when (currentPlayerUpdate) {
+                    when (val update = currentPlayerUpdate) {
                         is PlayerUpdates.Speed -> SpeedPlayerUpdate(
-                            speed = currentPlayerUpdate.speed,
+                            speed = update.speed,
                             isLocked = isPlaybackSpeedLocked,
                             onToggleLock = viewModel::togglePlaybackSpeedLock,
                         )
@@ -407,7 +407,7 @@ fun PlayerControls(
                         is PlayerUpdates.AspectRatio -> TextPlayerUpdate(stringResource(aspectRatio.titleRes))
 
                         is PlayerUpdates.ShowText -> TextPlayerUpdate(
-                            (currentPlayerUpdate as PlayerUpdates.ShowText).value,
+                            update.value,
                         )
 
                         is PlayerUpdates.ShowTextResource -> TextPlayerUpdate(

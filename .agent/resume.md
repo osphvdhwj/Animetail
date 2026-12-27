@@ -1,17 +1,18 @@
 # Resume checkpoint
 
-Active item: - [ ] 223. Add JVM coverage for the Anime/Manga delayed tracking stores' persistence boundaries: invalid incoming Double values must never be written, malformed legacy neighbors must not block valid entries, and valid progress must replace malformed prior values. Then run parser/migration/store tests on Gradle if a runner is available; otherwise attach static source assertions.
+Active item: - [ ] 224. Audit concurrent read-modify-write and key namespace behavior in the shared tracking_queue preference file. Anime/Manga stores both key by raw trackId and TrackEpisode/TrackChapter fan out concurrent per-tracker updates; verify same-ID cross-media collisions, higher/lower progress write races, and stale successful-sync removal racing a newer offline enqueue. Add atomic max/conditional-remove behavior only after confirming intended ID namespace semantics.
 
 Files in flight:
-- app/src/main/java/eu/kanade/domain/track/store/DelayedTrackingQueueItemParser.kt
 - app/src/main/java/eu/kanade/domain/track/anime/store/DelayedAnimeTrackingStore.kt
 - app/src/main/java/eu/kanade/domain/track/manga/store/DelayedMangaTrackingStore.kt
 - app/src/main/java/eu/kanade/domain/track/anime/service/DelayedAnimeTrackingUpdateJob.kt
 - app/src/main/java/eu/kanade/domain/track/manga/service/DelayedMangaTrackingUpdateJob.kt
+- app/src/main/java/eu/kanade/domain/track/store/DelayedTrackingQueueItemParser.kt
+- app/src/main/java/eu/kanade/domain/track/anime/usecase/TrackEpisode.kt
+- app/src/main/java/eu/kanade/domain/track/manga/usecase/TrackChapter.kt
 - app/src/main/java/mihon/core/migration/migrations/MovePlayerPreferencesMigration.kt
-- app/src/test/java/eu/kanade/domain/track/store/DelayedTrackingQueueItemParserTest.kt
-- app/src/test/java/mihon/core/migration/migrations/MovePlayerPreferencesMigrationTest.kt
 - .agent/tracking-queue-malformed-value-static-proxy.md
+- GitHub commit history for both delayed tracking stores
 
 Last passing checks:
 - Item 192: MigrationUtils helper/callsites and HorizontalSwipeGestureMigration statically audited; collision, identity mapping, malformed string-set handling and preservation of unrelated volume/brightness preferences covered by source tests. Static proxy 21/21; evidence .agent/preference-migration-static-proxy.md. No BRIGHTNESS→VOLUME migration exists among 53 migration files; item 222 tracks provenance clarification. JUnit not run.
@@ -46,10 +47,11 @@ Last passing checks:
 - Item 219: Anime/Manga timestamp visibility re-audited; preferences default visible, are exposed in Appearance, and only date text is conditional. Static assertions 8/8; evidence .agent/timestamp-visibility-static-proxy.md. Compose screenshot/device tests not run; runtime item 260.
 - Item 220: MigrationUtils and HorizontalSwipeGestureMigration re-audited; corrected the second-pass replay assertion to preserve `current`. Static assertions 15/15; evidence .agent/preference-migration-static-proxy.md. Gradle/JUnit/full migration suite not run; runtime item 261.
 - Item 222: repository history confirms the existing volume/brightness gesture preference keys were moved unchanged into GesturePreferences in 2024; VideoFilters.BRIGHTNESS is separate. No BRIGHTNESS→VOLUME migration exists in current or inspected historical source; no conversion made. Evidence .agent/preference-migration-static-proxy.md and .agent/audit-d423769c38250948a14154f8937362312284524f.md.
+- Item 223: added eight fake-SharedPreferences regression tests for Anime/Manga stores covering invalid values, malformed prior replacement, monotonic progress and valid neighbors. Static assertions 15/15; evidence .agent/tracking-queue-malformed-value-static-proxy.md. Gradle/JUnit/Android SharedPreferences/WorkManager not run; runtime item 263.
 - Item 262: corrected MigrationUtilsTest replay expectation; second pass now asserts the existing destination value.
 - Item 245: catalogue search/Add/Connect controls now respect the selected Anime/Manga capability; included in the 24/24 source proxy above.
-- Latest audit .agent/audit-d423769c38250948a14154f8937362312284524f.md covers the focused BRIGHTNESS→VOLUME provenance/history scope at code HEAD d423769c38250948a14154f8937362312284524f; it is partial and other changed paths remain outside scope.
+- Latest audit .agent/audit-2605fa2ae4affe4de8c21e3567d008ca4be500a3.md covers the focused delayed tracking queue parser/store/migration scope at code HEAD 2605fa2ae4affe4de8c21e3567d008ca4be500a3; it is partial and other changed paths remain outside scope.
 - No Gradle/JUnit/Compose/device checks or APK builds were run. GitHub connector has no local command runner.
 
 Exact next command:
-- Fetch DelayedAnimeTrackingStore, DelayedMangaTrackingStore, DelayedTrackingQueueItemParser, MovePlayerPreferencesMigration, their focused tests, and existing PreferenceStore test fakes. Trace read/add/write behavior for NaN, Infinity, negative progress, malformed legacy neighbors and valid replacement; add fake-backed store regression tests without introducing Android-only dependencies, then run static assertions and do not retry Gradle without a local runner.
+- Fetch TrackEpisode, TrackChapter, Track model/DB schema, both delayed stores and WorkManager consumers, plus GitHub commit history for each store. Trace whether IDs are global across media/tracker, inspect raw key format, lock scope and read-modify-write order, then model higher/lower enqueue and sync/remove interleavings. Do not add a namespace migration or atomic behavior until key identity semantics are evidenced.

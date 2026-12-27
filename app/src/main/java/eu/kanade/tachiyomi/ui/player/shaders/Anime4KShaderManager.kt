@@ -61,7 +61,10 @@ internal class Anime4KShaderManager(private val context: Context) {
     ): Boolean {
         if (preset != Anime4KShaderCatalog.Preset.OFF && !initialize()) return false
 
-        val current = mpv.getPropertyString("glsl-shaders")
+        val currentProperty = runCatching { mpv.getPropertyString("glsl-shaders") }.getOrElse {
+            return false
+        }
+        val current = currentProperty
             ?.split(':')
             ?.map(String::trim)
             ?.filter(String::isNotEmpty)

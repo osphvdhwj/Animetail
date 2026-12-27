@@ -917,14 +917,14 @@ class TrackingScreenModel(
                 val trackingRequest = trackingGeneration.next()
                 val airingRequest = airingGeneration.next()
                 coroutineScope {
-                    launch {
+                    currentJob = launch {
                         refreshTracking(
                             query = _searchQuery.value.orEmpty(),
                             forceRefresh = true,
                             generation = trackingRequest,
                         )
                     }
-                    launch {
+                    airingJob = launch {
                         refreshAiringSchedule(
                             forceRefresh = true,
                             generation = airingRequest,

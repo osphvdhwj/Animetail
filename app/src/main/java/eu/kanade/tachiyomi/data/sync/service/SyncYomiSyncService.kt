@@ -179,7 +179,7 @@ class SyncYomiSyncService(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            logcat(LogPriority.ERROR, e) { "SyncYomi sync failed" }
+            logcat(LogPriority.ERROR) { "SyncYomi sync failed: ${e.stackTraceToString()}" }
             notifier.showSyncError(e.message ?: "Sync failed")
             null
         }

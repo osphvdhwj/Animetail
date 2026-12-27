@@ -245,8 +245,8 @@ class MangaHistoryViewModel(
         val request = historyPageRequest.value
         if (!hasMoreHistory.value || loadingMoreHistory.value || request.sortMode >= 2) return
         val offset = baseHistoryCount.value + additionalHistory.value.size
+        loadingMoreHistory.value = true
         viewModelScope.launchIO {
-            loadingMoreHistory.value = true
             try {
                 val page = getHistory.awaitPage(
                     request.query,

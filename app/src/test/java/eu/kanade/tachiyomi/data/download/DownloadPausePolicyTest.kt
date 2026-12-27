@@ -23,10 +23,11 @@ class DownloadPausePolicyTest {
 
     @Test
     fun `paused Manga items return to QUEUE only after cancellation`() {
-        assertTrue(shouldRestorePausedDownloadToQueue(isPaused = true, isDownloaded = false, wasCancelled = true))
-        assertFalse(shouldRestorePausedDownloadToQueue(isPaused = true, isDownloaded = false, wasCancelled = false))
-        assertFalse(shouldRestorePausedDownloadToQueue(isPaused = false, isDownloaded = false, wasCancelled = true))
-        assertFalse(shouldRestorePausedDownloadToQueue(isPaused = true, isDownloaded = true, wasCancelled = true))
+        assertTrue(shouldRestorePausedDownloadToQueue(isPaused = true, isDownloaded = false, isFailed = false, wasCancelled = true))
+        assertFalse(shouldRestorePausedDownloadToQueue(isPaused = true, isDownloaded = false, isFailed = false, wasCancelled = false))
+        assertFalse(shouldRestorePausedDownloadToQueue(isPaused = false, isDownloaded = false, isFailed = false, wasCancelled = true))
+        assertFalse(shouldRestorePausedDownloadToQueue(isPaused = true, isDownloaded = true, isFailed = false, wasCancelled = true))
+        assertFalse(shouldRestorePausedDownloadToQueue(isPaused = true, isDownloaded = false, isFailed = true, wasCancelled = true))
     }
 
     @Test

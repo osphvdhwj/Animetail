@@ -389,6 +389,7 @@ class MangaDownloader(
                     shouldRestorePausedDownloadToQueue(
                         isPaused = download.isPaused,
                         isDownloaded = download.status == MangaDownload.State.DOWNLOADED,
+                        isFailed = download.status == MangaDownload.State.ERROR,
                         wasCancelled = cause is CancellationException,
                     )
                 ) {

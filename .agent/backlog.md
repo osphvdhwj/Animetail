@@ -321,7 +321,7 @@ Session setup: checked for .agent/resume.md (absent); reviewed open issues, late
 
 - [x] 208. Re-audited both Manga/Anime historyPaged query paths and source-ID pagination fixtures. Source predicates are applied before ordering/limit; 205-row fixtures place source ID 999 beyond the first page; parent/child fixture insertion and FK/schema columns match both databases. Static source assertions 26/26 and equivalent SQLite query proxy 2/2: .agent/history-source-id-pagination-static-proxy.md. Gradle/JUnit/SQLDelight generated-schema execution not run; runtime verification is item 247.
 
-- [ ] 209. Verify NetworkStreamScreen Compose rendering and local SAF picker behavior on a Compose runner/device: confirm OpenDocument opens directly without requesting broad media/storage permissions, and verify the single stream form, saved SMB/FTP/WebDAV browser, reset, headers, subtitles, and playback launch. Static source evidence: .agent/network-stream-static-proxy.md. Do not claim runtime verification until executed.
+- [x] 209. Re-audited NetworkStreamScreen, the OpenDocument local picker, PlayerActivity/PlayerViewModel handoff, URI-grant handling, stream request headers/subtitles, reset behavior, and saved SMB/FTP/WebDAV browsing. Static source assertions 20/20: .agent/network-stream-static-proxy.md. The manifest still declares broad media permissions for other app features, but this SAF picker path does not request them. Compose/device/remote-server verification not run; runtime item 248.
 
 - [x] 210. Fixed Network Stream phone layout by stacking the Reset action above LocalNetworkConnectionsSection in a full-width Column rather than placing the browser beside the button in a horizontal Row. CHANGELOG.md updated. Static proxy 18/18 verifies the single browser call and vertical full-width parent: .agent/network-stream-static-proxy.md. Compose/device rendering not run.
 
@@ -390,3 +390,6 @@ Session setup: checked for .agent/resume.md (absent); reviewed open issues, late
 
 
 247. [ ] Run HistoryQueryRegressionTest on Gradle with SQLDelight-generated Manga and Anime schemas. Verify JdbcSqliteDriver schema creation, FK-safe fixture inserts, source-ID matches beyond row 200, search-before-limit behavior, tied timestamps, cleanup predicates, and both restore/retention suites. Static proxy: .agent/history-source-id-pagination-static-proxy.md. Do not claim runtime verification until generated-code compilation and JUnit actually execute.
+
+
+248. [ ] Run NetworkStreamScreen Compose/UI tests and verify the OpenDocument picker on Android devices/API levels. Confirm selected content URI grants survive the PlayerActivity handoff and MPV can open the document; exercise stream form validation, headers, subtitles, reset, SMB/FTP/WebDAV browsing and playback, and permission-denied/invalid URI paths. Static proxy: .agent/network-stream-static-proxy.md. Do not claim Compose/device/server verification until actually executed.

@@ -1,14 +1,14 @@
 # Resume checkpoint
 
-Active item: - [ ] 209. Verify NetworkStreamScreen Compose rendering and local SAF picker behavior on a Compose runner/device: confirm OpenDocument opens directly without requesting broad media/storage permissions, and verify the single stream form, saved SMB/FTP/WebDAV browser, reset, headers, subtitles, and playback launch.
+Active item: - [ ] 212. Verify PlayerViewModel/PlayerActivity compile and run LocalVideoResumePlaybackPolicyTest; then exercise local content/file URI resume, pause/force-save, seek-back, playlist transition, completion removal, disabled preference, and remote-stream exclusion on device/MPV.
 
 Files in flight:
-- app/src/main/java/eu/kanade/tachiyomi/ui/more/NetworkStreamScreen.kt
-- app/src/main/java/eu/kanade/tachiyomi/ui/more/NetworkConnections.kt
-- app/src/main/java/eu/kanade/tachiyomi/ui/more/NetworkConnectionSecurity.kt
-- app/src/test/java/eu/kanade/tachiyomi/ui/more/NetworkConnectionSecurityTest.kt
-- app/src/main/AndroidManifest.xml
-- .agent/network-stream-static-proxy.md
+- app/src/main/java/eu/kanade/tachiyomi/ui/more/LocalVideoResumePolicy.kt
+- app/src/main/java/eu/kanade/tachiyomi/ui/more/LocalVideoResumeProgressPolicy.kt
+- app/src/main/java/eu/kanade/tachiyomi/ui/player/PlayerViewModel.kt
+- app/src/main/java/eu/kanade/tachiyomi/ui/player/PlayerActivity.kt
+- app/src/test/java/eu/kanade/tachiyomi/ui/more/LocalVideoResumePlaybackPolicyTest.kt
+- .agent/local-video-resume-lifecycle-static-proxy.md
 
 Last passing checks:
 - Item 192: MigrationUtils helper/callsites and HorizontalSwipeGestureMigration statically audited; collision, identity mapping, malformed string-set handling and preservation of unrelated volume/brightness preferences covered by source tests. Static proxy 21/21; evidence .agent/preference-migration-static-proxy.md. No BRIGHTNESS→VOLUME migration exists among 53 migration files; item 222 tracks provenance clarification. JUnit not run.
@@ -27,9 +27,10 @@ Last passing checks:
 - Item 244: failed paused Anime/Manga rows cannot expose Resume or be reset to QUEUE through downloader entry points; static proxy 11/11, evidence .agent/failed-download-resume-static-proxy.md. Gradle/JUnit/device tests not run.
 - Item 207: provider Home and catalogue behavior re-audited, including the media-type capability gate; static source assertions 24/24, evidence .agent/tracker-home-catalogue-static-proxy.md. Gradle/JUnit/provider/device checks not run; runtime item 246.
 - Item 208: Manga/Anime source-ID pagination queries, 205-row fixtures, schema/FK ordering and test dependencies re-audited; static assertions 26/26 and equivalent SQLite query proxy 2/2, evidence .agent/history-source-id-pagination-static-proxy.md. Gradle/JUnit/SQLDelight codegen not run; runtime item 247.
+- Item 209: NetworkStreamScreen and local SAF picker flow re-audited; OpenDocument uses the selected content URI directly and does not request broad permissions in this path. Static source assertions 20/20, evidence .agent/network-stream-static-proxy.md. Compose/device/remote-server checks not run; runtime item 248.
 - Item 245: catalogue search/Add/Connect controls now respect the selected Anime/Manga capability; included in the 24/24 source proxy above.
 - Latest audit .agent/audit-5b8a4b64e23334e8fcf51bf8ee6c72aa8f668db3.md covers the focused Tracker Home/catalogue scope at code HEAD 5b8a4b64e23334e8fcf51bf8ee6c72aa8f668db3; it is partial and other changed paths remain outside scope.
 - No Gradle/JUnit/Compose/device checks or APK builds were run. GitHub connector has no local command runner.
 
 Exact next command:
-- Fetch NetworkStreamScreen, NetworkConnections, NetworkConnectionSecurity, the focused security tests, AndroidManifest.xml, and .agent/network-stream-static-proxy.md. Trace the local SAF OpenDocument launch, URI grants, permission declarations, saved SMB/FTP/WebDAV connection flows, and playback handoff. Run static source assertions; keep Compose/device behavior as a runtime-only check.
+- Fetch LocalVideoResumePlaybackPolicyTest, LocalVideoResumePolicy, LocalVideoResumeProgressPolicy, PlayerViewModel, PlayerActivity, and .agent/local-video-resume-lifecycle-static-proxy.md. Trace URI classification, saved-position read/write/clamping, pause/force-save, seek-back, playlist transitions, completion removal, disabled-preference and remote-stream paths. Run static assertions; keep Gradle/JUnit/device/MPV behavior as runtime-only verification.

@@ -41,7 +41,7 @@ class MangaWidgetManager(
                 withContext(Dispatchers.Main) {
                     try {
                         MangaUpdatesGridGlanceWidget().updateAll(context)
-                    MangaUpdatesGridCoverScreenGlanceWidget().updateAll(context)
+                        MangaUpdatesGridCoverScreenGlanceWidget().updateAll(context)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {

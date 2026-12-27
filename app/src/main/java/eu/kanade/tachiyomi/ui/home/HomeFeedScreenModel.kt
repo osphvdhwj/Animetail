@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.joinAll
 import tachiyomi.domain.entries.anime.interactor.GetLibraryAnime
 import tachiyomi.domain.entries.manga.interactor.GetLibraryManga
 import tachiyomi.domain.history.anime.interactor.GetAnimeHistory
@@ -237,6 +238,9 @@ class HomeFeedScreenModel(
     private var stateUpdateJob: Job? = null
     private val remoteTrendGeneration = HomeFeedUpdateGeneration()
     private var remoteTrendJobs: List<Job> = emptyList()
+    private var airingTodayJob: Job? = null
+    private val refreshGeneration = HomeFeedUpdateGeneration()
+    private var refreshJob: Job? = null
 
     private val remoteAnimeState = MutableStateFlow<List<HomeItemData>>(emptyList())
     private val remoteMangaState = MutableStateFlow<List<HomeItemData>>(emptyList())
@@ -249,7 +253,9 @@ class HomeFeedScreenModel(
     }
 
     fun refresh() {
-        viewModelScope.launch {
+        val generation = refreshGeneration.next()
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
             _state.update { current ->
                 val newShuffledRecs = current.recommendedList.shuffled()
                 current.copy(
@@ -257,10 +263,17 @@ class HomeFeedScreenModel(
                     recommendedList = newShuffledRecs,
                 )
             }
-            fetchRemoteTrendsAsync()
-            loadAiringToday()
-            delay(600L)
-            _state.update { it.copy(isRefreshing = false) }
+            try {
+                val trendJobs = fetchRemoteTrendsAsync()
+                val airingJob = loadAiringToday()
+                (trendJobs + airingJob).joinAll()
+                // Keep the indicator visible long enough to register even on a warm cache.
+                delay(600L)
+            } finally {
+                if (refreshGeneration.isCurrent(generation)) {
+                    _state.update { it.copy(isRefreshing = false) }
+                }
+            }
         }
     }
 
@@ -268,8 +281,9 @@ class HomeFeedScreenModel(
      * Loads today's airing episodes from the Discover airing cache (refreshed by the
      * Discover tab). Cache-only: the rail hides itself when the cache is empty or stale.
      */
-    private fun loadAiringToday() {
-        viewModelScope.launch(Dispatchers.IO) {
+    private fun loadAiringToday(): Job {
+        airingTodayJob?.cancel()
+        val job = viewModelScope.launch(Dispatchers.IO) {
             val airing = try {
                 discoverCacheStore.loadAiringCache(maxAgeMs = 3 * 3600 * 1000L)
             } catch (e: CancellationException) {
@@ -280,6 +294,8 @@ class HomeFeedScreenModel(
             }
             _state.update { it.copy(airingToday = airing.orEmpty().take(15)) }
         }
+        airingTodayJob = job
+        return job
     }
 
     fun toggleSection(key: String) {
@@ -361,7 +377,7 @@ class HomeFeedScreenModel(
         fetchRemoteTrendsAsync()
     }
 
-    private fun fetchRemoteTrendsAsync() {
+    private fun fetchRemoteTrendsAsync(): List<Job> {
         val generation = remoteTrendGeneration.next()
         remoteTrendJobs.forEach { it.cancel() }
         remoteTrendJobs = emptyList()
@@ -514,6 +530,7 @@ class HomeFeedScreenModel(
             }
         }
         remoteTrendJobs = listOf(animeJob, mangaJob, tmdbJob)
+        return remoteTrendJobs
     }
 
     private fun observeHomeData() {

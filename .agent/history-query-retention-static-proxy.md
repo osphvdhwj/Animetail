@@ -40,8 +40,11 @@
 - Restore SQL does not mutate library/download tables.
 - Changelog entry exists.
 
+## Build/test compatibility checks
+14/14 source assertions passed for SQLDelight 2.4.1, the SQLite 3.38 dialect, bundled SQLite 2.7.1, the test sqliteDriver dependency, both generated-schema test entry points, restore/retention test coverage, and fixture columns against the Manga/Chapter/Anime/Episode table definitions. The new correlated NOT EXISTS/ORDER BY logic uses SQLite features available well before the configured 3.38 dialect.
+
 ## Limitations
-The new query tests capture SQLDelight-generated SQL through a fake SqlDriver; they do not execute against SQLite. JUnit/Gradle, generated SQLDelight compilation, and Android database runtime checks were not run. A separate gap remains: the view-level GROUP BY/MAX subqueries select a non-aggregated chapter/episode ID when timestamps tie, which SQLite may choose arbitrarily; backlog item 200 tracks deterministic latest-row selection.
+JUnit/Gradle and generated SQLDelight compilation were not run. The new query tests capture SQLDelight-generated SQL through a fake SqlDriver and execute tie fixtures through JdbcSqliteDriver when run, but this session only executed standalone SQLite fragments, not the repository test suite or Android database runtime. A separate gap remains: the view-level GROUP BY/MAX subqueries select a non-aggregated chapter/episode ID when timestamps tie, which SQLite may choose arbitrarily; backlog item 200 tracks deterministic latest-row selection.
 
 ## SQLite tie-selection proxy
 Executed the correlated selection logic against in-memory SQLite for both schemas with two equal-timestamp rows and inverse history-row/entity IDs. Manga selected chapter ID 20; Anime selected episode ID 20. This validates SQLite syntax and the tie-break result for the query fragment, but is not a Gradle/SQLDelight-generated-query run.

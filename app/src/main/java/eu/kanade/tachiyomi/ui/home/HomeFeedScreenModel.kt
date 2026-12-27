@@ -239,6 +239,7 @@ class HomeFeedScreenModel(
     private val remoteTrendGeneration = HomeFeedUpdateGeneration()
     private var remoteTrendJobs: List<Job> = emptyList()
     private var airingTodayJob: Job? = null
+    private val airingTodayGeneration = HomeFeedUpdateGeneration()
     private val refreshGeneration = HomeFeedUpdateGeneration()
     private var refreshJob: Job? = null
 
@@ -264,11 +265,31 @@ class HomeFeedScreenModel(
                 )
             }
             try {
-                val trendJobs = fetchRemoteTrendsAsync()
-                val airingJob = loadAiringToday()
-                (trendJobs + airingJob).joinAll()
-                // Keep the indicator visible long enough to register even on a warm cache.
-                delay(600L)
+                var awaitedTrendJobs = fetchRemoteTrendsAsync()
+                var awaitedAiringJob = loadAiringToday()
+                var minimumIndicatorDelayApplied = false
+                while (true) {
+                    (awaitedTrendJobs + awaitedAiringJob).joinAll()
+                    // Provider settings can replace these jobs while a refresh is suspended.
+                    // Keep waiting until the jobs currently owned by the ViewModel have settled.
+                    val latestTrendJobs = remoteTrendJobs
+                    val latestAiringJob = airingTodayJob
+                    if (awaitedTrendJobs !== latestTrendJobs || awaitedAiringJob !== latestAiringJob) {
+                        awaitedTrendJobs = latestTrendJobs
+                        awaitedAiringJob = latestAiringJob ?: loadAiringToday()
+                        continue
+                    }
+                    if (!minimumIndicatorDelayApplied) {
+                        // Keep the indicator visible long enough to register on a warm cache.
+                        delay(600L)
+                        minimumIndicatorDelayApplied = true
+                        continue
+                    }
+                    // Re-check after the delay because settings may have changed while suspended.
+                    if (awaitedTrendJobs === remoteTrendJobs && awaitedAiringJob === airingTodayJob) break
+                    awaitedTrendJobs = remoteTrendJobs
+                    awaitedAiringJob = airingTodayJob ?: loadAiringToday()
+                }
             } finally {
                 if (refreshGeneration.isCurrent(generation)) {
                     _state.update { it.copy(isRefreshing = false) }
@@ -282,6 +303,7 @@ class HomeFeedScreenModel(
      * Discover tab). Cache-only: the rail hides itself when the cache is empty or stale.
      */
     private fun loadAiringToday(): Job {
+        val generation = airingTodayGeneration.next()
         airingTodayJob?.cancel()
         val job = viewModelScope.launch(Dispatchers.IO) {
             val airing = try {
@@ -292,7 +314,9 @@ class HomeFeedScreenModel(
                 logcat(LogPriority.WARN, e) { "Failed to load cached airing episodes" }
                 emptyList()
             }
-            _state.update { it.copy(airingToday = airing.orEmpty().take(15)) }
+            airingTodayGeneration.publishIfCurrent(generation) {
+                _state.update { it.copy(airingToday = airing.orEmpty().take(15)) }
+            }
         }
         airingTodayJob = job
         return job

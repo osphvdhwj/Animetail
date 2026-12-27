@@ -1,5 +1,6 @@
 package tachiyomi.data.history.manga
 
+import app.cash.sqldelight.async.coroutines.await
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
@@ -176,7 +177,7 @@ class MangaHistoryRepositoryImpl(
 
     override suspend fun resetMangaHistory(historyId: Long) {
         try {
-            database.historyQueries.resetHistoryById(Date(), historyId)
+            database.historyQueries.resetHistoryById(Date(), historyId).await()
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
         }
@@ -184,7 +185,7 @@ class MangaHistoryRepositoryImpl(
 
     override suspend fun restoreMangaHistory(historyId: Long, readAt: Date) {
         try {
-            database.historyQueries.restoreHistory(readAt, historyId)
+            database.historyQueries.restoreHistory(readAt, historyId).await()
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
         }
@@ -192,7 +193,7 @@ class MangaHistoryRepositoryImpl(
 
     override suspend fun resetHistoryByMangaId(mangaId: Long) {
         try {
-            database.historyQueries.resetHistoryByMangaId(Date(), mangaId)
+            database.historyQueries.resetHistoryByMangaId(Date(), mangaId).await()
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
         }
@@ -200,7 +201,7 @@ class MangaHistoryRepositoryImpl(
 
     override suspend fun deleteAllMangaHistory(): Boolean {
         return try {
-            database.historyQueries.removeAllHistory()
+            database.historyQueries.removeAllHistory().await()
             true
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
@@ -218,7 +219,7 @@ class MangaHistoryRepositoryImpl(
 
     override suspend fun deleteMangaHistoryBefore(cutoff: Date) {
         try {
-            database.historyQueries.removeHistoryBefore(cutoff)
+            database.historyQueries.removeHistoryBefore(cutoff).await()
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
         }
@@ -226,7 +227,7 @@ class MangaHistoryRepositoryImpl(
 
     override suspend fun purgeDeletedMangaHistoryBefore(cutoff: Date) {
         try {
-            database.historyQueries.purgeDeletedHistoryBefore(cutoff)
+            database.historyQueries.purgeDeletedHistoryBefore(cutoff).await()
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
         }
@@ -238,7 +239,7 @@ class MangaHistoryRepositoryImpl(
                 chapterId = historyUpdate.chapterId,
                 readAt = historyUpdate.readAt,
                 readDuration = historyUpdate.sessionReadDuration,
-            )
+            ).await()
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
         }

@@ -8,8 +8,11 @@ import app.cash.sqldelight.db.SqlCursor
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.db.SqlPreparedStatement
 import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import tachiyomi.data.history.manga.MangaHistoryRepositoryImpl
+import tachiyomi.domain.history.manga.model.MangaHistoryUpdate
 import tachiyomi.mi.data.AnimeDatabase
 import java.util.Date
 
@@ -82,6 +85,22 @@ class HistoryRestoreQueryTest {
             assertTrue(it.contains("last_seen = 0"))
             assertTrue(it.contains("AND deleted_at IS NULL"))
         }
+    }
+
+    @Test
+    fun `Manga history repository awaits every mutation query`() = runTest {
+        val driver = RecordingSqlDriver()
+        val repository = MangaHistoryRepositoryImpl(Database(driver))
+
+        repository.resetMangaHistory(7L)
+        repository.restoreMangaHistory(7L, Date(100L))
+        repository.resetHistoryByMangaId(9L)
+        assertTrue(repository.deleteAllMangaHistory())
+        repository.deleteMangaHistoryBefore(Date(200L))
+        repository.purgeDeletedMangaHistoryBefore(Date(300L))
+        repository.upsertMangaHistory(MangaHistoryUpdate(8L, Date(400L), 5L))
+
+        assertEquals(7, driver.statements.size)
     }
 
     private class RecordingSqlDriver : SqlDriver {

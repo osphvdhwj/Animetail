@@ -235,6 +235,8 @@ class HomeFeedScreenModel(
     private var cachedRemoteMovieSeries: List<HomeItemData> = emptyList()
     private val stateUpdateGeneration = HomeFeedUpdateGeneration()
     private var stateUpdateJob: Job? = null
+    private val remoteTrendGeneration = HomeFeedUpdateGeneration()
+    private var remoteTrendJobs: List<Job> = emptyList()
 
     private val remoteAnimeState = MutableStateFlow<List<HomeItemData>>(emptyList())
     private val remoteMangaState = MutableStateFlow<List<HomeItemData>>(emptyList())
@@ -360,11 +362,15 @@ class HomeFeedScreenModel(
     }
 
     private fun fetchRemoteTrendsAsync() {
+        val generation = remoteTrendGeneration.next()
+        remoteTrendJobs.forEach(Job::cancel)
+        remoteTrendJobs = emptyList()
+
         // 1. Tendencias de AniList (Anime)
-        viewModelScope.launch(Dispatchers.IO) {
+        val animeJob = viewModelScope.launch(Dispatchers.IO) {
             try {
                 if (!uiPreferences.homeEnableAnilist.get()) {
-                    remoteAnimeState.value = emptyList()
+                    remoteTrendGeneration.publishIfCurrent(generation) { remoteAnimeState.value = emptyList() }
                     return@launch
                 }
                 logcat(LogPriority.DEBUG) { "Fetching AniList popular anime..." }
@@ -388,7 +394,7 @@ class HomeFeedScreenModel(
                         synopsis = track.summary,
                     )
                 }
-                remoteAnimeState.value = animeItems
+                remoteTrendGeneration.publishIfCurrent(generation) { remoteAnimeState.value = animeItems }
                 logcat(LogPriority.DEBUG) { "remoteAnimeState updated with ${animeItems.size} items" }
             } catch (e: CancellationException) {
                 throw e
@@ -398,10 +404,10 @@ class HomeFeedScreenModel(
         }
 
         // 2. Tendencias de AniList (Manga)
-        viewModelScope.launch(Dispatchers.IO) {
+        val mangaJob = viewModelScope.launch(Dispatchers.IO) {
             try {
                 if (!uiPreferences.homeEnableAnilist.get()) {
-                    remoteMangaState.value = emptyList()
+                    remoteTrendGeneration.publishIfCurrent(generation) { remoteMangaState.value = emptyList() }
                     return@launch
                 }
                 logcat(LogPriority.DEBUG) { "Fetching AniList popular manga..." }
@@ -421,7 +427,7 @@ class HomeFeedScreenModel(
                         synopsis = track.summary,
                     )
                 }
-                remoteMangaState.value = mangaItems
+                remoteTrendGeneration.publishIfCurrent(generation) { remoteMangaState.value = mangaItems }
                 logcat(LogPriority.DEBUG) { "remoteMangaState updated with ${mangaItems.size} items" }
             } catch (e: CancellationException) {
                 throw e
@@ -431,10 +437,10 @@ class HomeFeedScreenModel(
         }
 
         // 3. Tendencias de TMDB (Películas y Series)
-        viewModelScope.launch(Dispatchers.IO) {
+        val tmdbJob = viewModelScope.launch(Dispatchers.IO) {
             try {
                 if (!uiPreferences.homeEnableTmdb.get()) {
-                    remoteMovieSeriesState.value = emptyList()
+                    remoteTrendGeneration.publishIfCurrent(generation) { remoteMovieSeriesState.value = emptyList() }
                     return@launch
                 }
                 val tmdbAvailable = trackerManager.tmdb.isAvailableForUse()
@@ -493,11 +499,12 @@ class HomeFeedScreenModel(
                         emptyList()
                     }
 
-                    remoteMovieSeriesState.value = movies + series
+                    remoteTrendGeneration.publishIfCurrent(generation) { remoteMovieSeriesState.value = movies + series }
                     logcat(LogPriority.DEBUG) {
                         "remoteMovieSeriesState updated with ${movies.size + series.size} items"
                     }
                 } else {
+                    remoteTrendGeneration.publishIfCurrent(generation) { remoteMovieSeriesState.value = emptyList() }
                     logcat(LogPriority.WARN) { "TMDB skipped: not logged in and not available for use" }
                 }
             } catch (e: CancellationException) {
@@ -506,6 +513,7 @@ class HomeFeedScreenModel(
                 logcat(LogPriority.ERROR, e) { "Critical error in TMDB fetch coroutine" }
             }
         }
+        remoteTrendJobs = listOf(animeJob, mangaJob, tmdbJob)
     }
 
     private fun observeHomeData() {

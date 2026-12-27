@@ -25,7 +25,6 @@ import eu.kanade.tachiyomi.data.track.model.MangaTrackSearch
 import eu.kanade.tachiyomi.data.track.model.TrackAnimeMetadata
 import eu.kanade.tachiyomi.data.track.model.TrackMangaMetadata
 import kotlinx.serialization.json.Json
-import mihon.app.di.appGraph
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.domain.track.anime.model.AnimeTrack as DomainAnimeTrack
@@ -66,7 +65,6 @@ class Anilist(
         private const val SEARCH_ID_PREFIX = "id:"
     }
 
-    private val trackPreferences = dependencies.trackPreferences
     private val interceptor by lazy { AnilistInterceptor(this, getPassword()) }
 
     // Public so the Discover feed can reach the rich-content queries
@@ -174,7 +172,7 @@ class Anilist(
     override fun displayScore(track: DomainAnimeTrack): String {
         val score = track.score
         return RustCoreEngine.anilistDisplayScore(score, scorePreference.get())
-            ?: track.toApiScore(appGraph.trackPreferences)
+            ?: track.toApiScore(trackPreferences)
     }
 
     private suspend fun add(track: MangaTrack): MangaTrack {

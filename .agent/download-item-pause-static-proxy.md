@@ -29,7 +29,7 @@ Implemented a separate reactive, persisted `isPaused` flag on AnimeDownload and 
 7. Added `DownloadPausePolicyTest`, extended `AnimeDownloadProgressTest`, and added Anime/Manga store DTO round-trip and legacy-default tests. CHANGELOG.md records the behavior.
 
 ## Static verification
-17/17 source assertions passed, plus 10/10 persistence/resource assertions:
+28/28 source assertions passed on re-audit, plus the previously recorded persistence/resource assertions:
 - Reactive paused state exists on both models.
 - Anime/Manga start and worker selection exclude paused items.
 - Anime selection refresh, stop-when-no-runnable, and resume status restoration are present.
@@ -45,3 +45,9 @@ Implemented a separate reactive, persisted `isPaused` flag on AnimeDownload and 
 
 ## Limitations
 Gradle/JUnit, real network-transfer cancellation, service lifecycle, and app-restart/device verification were not run. Static source checks and test-source additions do not establish runtime correctness.
+
+## Re-audit corrections
+- Manga failure/pause race: the source completion callback previously reset ERROR to QUEUE whenever `isPaused` was true and the job ended with cancellation. A real failure can call `stop()` and cancel the parent worker, so cancellation cause alone was insufficient. `shouldRestorePausedDownloadToQueue` now also requires `!isFailed`; tests cover a failed cancellation.
+- Anime pause semantics: pausing the last runnable item and global pause previously called `stop()`, which marked active items ERROR. Added `pauseAll()` to cancel the worker, restore active rows to QUEUE, notify, and stop the service; both pause entry points use it.
+- Anime failed-row menu: a failed paused item could expose both Resume and Retry, and `resumeDownload` could mutate a failed item. Resume policy and downloader now reject the explicit failure state; restored ERROR rows also cannot be paused again when failure details are absent.
+- Re-audit static source assertions: 28/28. No Gradle/JUnit, actual transfer cancellation, service lifecycle, or app-restart device test was run.

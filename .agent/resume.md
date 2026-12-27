@@ -1,12 +1,13 @@
 # Resume checkpoint
 
-Completed through backlog item 320. Discord Rich Presence remains explicitly descoped; do not implement or restore any Discord dependencies or integration.
+Completed through backlog item 321. Discord Rich Presence remains explicitly descoped; do not implement or restore any Discord dependencies or integration.
 
 Recent source fixes on master:
 - `80f58e175d8e7dd436a6abe987e43dc0a33977b1`: all five Result-returning provider account-library imports now rethrow `CancellationException` instead of converting cancellation into an empty provider list.
 - `0720e2ccdbe81cacb385b1aec3d1e7b89ea76216`: LocalTrackingStore file transactions now acquire the process-wide mutex on `Dispatchers.IO`; reads, AtomicFile writes and JSON serialization no longer inherit Main from ViewModel callers.
 - `8154a7f6e8749fce90deedc2bb0f145b65d19752`: unit coverage for cancellation propagation and ordinary provider fallback.
 - `4f4044202b8efc5840c1165ec54f118f8b0e56c1`: StrictMode instrumentation regression test for tracker-store operations invoked from Main.
+- `e7daf3a2387262a88cb81621ee6127c2cedc2c37`: the complete provider account-import pipeline now runs on Dispatchers.IO, keeping large import mapping and merge preparation off Main for every caller.
 - Static source checks passed for all lock sites and all five provider fallback call sites. Gradle/JUnit and Android instrumentation were not run.
 
 User explicitly requested no CI run. Do not poll, dispatch, rerun, or otherwise interact with CI. Do not edit workflow files. Continue direct source audit and repairs on `master` only; preserve existing app features and do not create/switch branches.

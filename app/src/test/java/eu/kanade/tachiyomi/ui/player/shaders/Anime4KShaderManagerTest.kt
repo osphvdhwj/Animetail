@@ -7,9 +7,9 @@ import io.mockk.match
 import io.mockk.mockk
 import io.mockk.verify
 import java.io.ByteArrayInputStream
+import java.io.File
 import java.io.IOException
 import java.io.InputStream
-import java.io.File
 import java.nio.file.Files
 import `is`.xyz.mpv.MPV
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -47,8 +47,8 @@ class Anime4KShaderManagerTest {
 
     @Test
     fun `initialize rejects a bundle with a missing required shader`() = withFilesDir { filesDir ->
-        val missing = Anime4KShaderCatalog.requiredFiles.last()
-        val bundled = assets(available = Anime4KShaderCatalog.requiredFiles.dropLast(1))
+        val available = Anime4KShaderCatalog.requiredFiles.dropLast(1)
+        val bundled = assets(available = available)
         val manager = Anime4KShaderManager(context(filesDir, bundled))
 
         assertFalse(manager.initialize())

@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.data.discover.cache
 
 import android.content.Context
+import androidx.annotation.WorkerThread
 import android.text.format.Formatter
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
@@ -161,11 +162,13 @@ class DiscoverCacheStore(
     }
 
     /** Total bytes occupied by the Discover cache files. */
+    @WorkerThread
     fun sizeBytes(): Long {
         return cacheDir.walkBottomUp().filter { it.isFile }.sumOf { it.length() }
     }
 
     /** Human-readable total cache size (e.g. "1.2 MB"). */
+    @WorkerThread
     fun readableSize(): String {
         return Formatter.formatShortFileSize(context, sizeBytes())
     }

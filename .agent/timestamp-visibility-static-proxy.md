@@ -25,3 +25,10 @@ Anime timestamp visibility was already wired. MangaScreen previously always pass
 
 ## Limitations
 No Compose UI/JUnit/Gradle/device test was run. Static source assertions only; item 219 tracks runtime screenshot/Compose verification.
+
+
+## Current session re-audit (2026-12-27)
+
+8/8 source assertions passed again: default-visible preferences, Appearance switches, Anime list/grid collection and null date propagation, Manga null date propagation, and independent progress/scanlator rendering in both item components. No code change was required.
+
+Compose screenshots and device rendering remain unverified; runtime item 260.

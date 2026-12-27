@@ -1,15 +1,13 @@
 # Resume checkpoint
 
-Active item: - [ ] 216. Run ThumbnailTileCacheTest and ThumbnailPlaybackGuardTest on a JVM Gradle runner; execute the six-thread mixed read/write/clear stress case and verify LRU eviction and stale tile rejection after a video switch. Static proxy: .agent/storyboard-lru-cache-static-proxy.md. Do not claim runtime concurrency verification until tests actually run.
+Active item: - [ ] 217. Run LocalMediaBrowserSharingResolveMimeTypeTest and verify single/multi-file SAF Sharesheet handoff on Android, including ClipData URI grants, wildcard MIME fallback when a provider returns null/blank/throws, and target-app access to every selected content URI. Static source proxy: .agent/saf-sharing-static-proxy.md. Do not claim JUnit/device verification until executed.
 
 Files in flight:
-- app/src/main/java/eu/kanade/tachiyomi/ui/player/utils/ThumbnailTileCache.kt
-- app/src/main/java/eu/kanade/tachiyomi/ui/player/utils/ThumbnailPlaybackGuard.kt
-- app/src/main/java/eu/kanade/tachiyomi/ui/player/PlayerViewModel.kt
-- app/src/test/java/eu/kanade/tachiyomi/ui/player/utils/ThumbnailTileCacheTest.kt
-- app/src/test/java/eu/kanade/tachiyomi/ui/player/utils/ThumbnailPlaybackGuardTest.kt
-- .agent/storyboard-lru-cache-static-proxy.md
-- .agent/storyboard-lifecycle-static-proxy.md
+- app/src/main/java/eu/kanade/tachiyomi/ui/more/LocalMediaBrowserSharing.kt
+- app/src/main/java/eu/kanade/tachiyomi/ui/more/LocalMediaBrowserSharingPolicy.kt
+- app/src/test/java/eu/kanade/tachiyomi/ui/more/LocalMediaBrowserSharingResolveMimeTypeTest.kt
+- app/src/main/AndroidManifest.xml
+- .agent/saf-sharing-static-proxy.md
 
 Last passing checks:
 - Item 192: MigrationUtils helper/callsites and HorizontalSwipeGestureMigration statically audited; collision, identity mapping, malformed string-set handling and preservation of unrelated volume/brightness preferences covered by source tests. Static proxy 21/21; evidence .agent/preference-migration-static-proxy.md. No BRIGHTNESS→VOLUME migration exists among 53 migration files; item 222 tracks provenance clarification. JUnit not run.
@@ -34,9 +32,10 @@ Last passing checks:
 - Item 214: expanded Anime4KShaderManagerTest covers first install, stale refresh, missing assets, partial-copy retry, MPV read/write exceptions, OFF, and custom shader preservation. Static manager/catalog/asset assertions 21/21; evidence .agent/anime4k-catalog-static-proxy.md. Gradle/JUnit/MPV/GPU tests not run; runtime item 251.
 - Item 215: storyboard metadata/tile fetch and publication paths re-audited; delayed readiness coroutine now captures the token from its own setCurrentVideo selection before suspension. Static assertions 14/14; evidence .agent/storyboard-lifecycle-static-proxy.md and .agent/thumbnail-playback-aba-static-proxy.md. Gradle/JUnit/concurrency/device checks not run; runtime item 253.
 - Item 252: fixed delayed metadata preload capturing a newer shared token after isLoadingEpisode.first; static assertions 14/14, CHANGELOG.md updated.
+- Item 216: ThumbnailTileCache access-order LRU, synchronized operations, PlayerViewModel routing, six-thread stress-test source and late-completion guard re-audited; static assertions 21/21, evidence .agent/storyboard-lru-cache-static-proxy.md. Gradle/JUnit/concurrency stress not run; runtime item 253.
 - Item 245: catalogue search/Add/Connect controls now respect the selected Anime/Manga capability; included in the 24/24 source proxy above.
 - Latest audit .agent/audit-5638fc14ee483f3588f03a55481f4db95b6c625b.md covers the focused storyboard thumbnail lifecycle/cache scope at code HEAD 5638fc14ee483f3588f03a55481f4db95b6c625b; it is partial and other changed paths remain outside scope.
 - No Gradle/JUnit/Compose/device checks or APK builds were run. GitHub connector has no local command runner.
 
 Exact next command:
-- Fetch ThumbnailTileCacheTest, ThumbnailTileCache, ThumbnailPlaybackGuard, PlayerViewModel cache get/put/clear and cached/on-demand tile publication paths, and .agent/storyboard-lru-cache-static-proxy.md. Verify synchronized access-order LRU behavior, six-thread test setup, bounded size, late completion after clear, and token-gated cache publication; run static source assertions and do not retry Gradle/JUnit without a local runner.
+- Fetch LocalMediaBrowserSharingResolveMimeTypeTest, LocalMediaBrowserSharing and policy sources, AndroidManifest.xml, and .agent/saf-sharing-static-proxy.md. Trace provider MIME resolution, empty/null/blank/heterogeneous fallbacks, single/multi-file SEND actions, ClipData contents, read-grant flags, folder exclusion, and error feedback; run static source assertions and do not retry Android/JUnit without a runner.

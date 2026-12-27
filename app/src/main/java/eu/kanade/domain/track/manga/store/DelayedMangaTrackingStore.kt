@@ -32,10 +32,16 @@ class DelayedMangaTrackingStore(context: Context) {
         }
     }
 
-    fun removeMangaItem(trackId: Long) {
+    fun removeMangaItem(trackId: Long, syncedPosition: Double? = null) {
         synchronized(preferences) {
+            val key = trackId.toString()
+            if (syncedPosition != null) {
+                val expected = parseDelayedTrackingPosition(syncedPosition) ?: return@synchronized
+                val current = parseDelayedTrackingPosition(preferences.all[key]) ?: return@synchronized
+                if (current > expected) return@synchronized
+            }
             preferences.edit {
-                remove(trackId.toString())
+                remove(key)
             }
         }
     }

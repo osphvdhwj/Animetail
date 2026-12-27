@@ -43,13 +43,13 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
+import android.content.Intent
 import aniyomi.util.trimOrNull
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.tachiyomi.ui.player.PlayerActivity
 import eu.kanade.tachiyomi.ui.player.network.NetworkStreamRequest
-import eu.kanade.tachiyomi.ui.player.network.isValidNetworkStreamUrl
 import eu.kanade.tachiyomi.ui.player.network.NetworkStreamRequest.NetworkHeader
+import eu.kanade.tachiyomi.ui.player.network.isValidNetworkStreamUrl
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.launch
 import okhttp3.Headers
@@ -95,6 +95,12 @@ fun NetworkStreamScreen() {
             contract = androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
         ) { uri ->
             if (uri != null) {
+                runCatching {
+                    context.contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                    )
+                }
                 val intent = PlayerActivity.newFileIntent(context, uri)
                 context.startActivity(intent)
             }

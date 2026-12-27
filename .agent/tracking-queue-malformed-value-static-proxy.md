@@ -11,7 +11,7 @@
 - `app/src/test/java/mihon/core/migration/migrations/MovePlayerPreferencesMigrationTest.kt`
 
 ## Consumer trace
-The migration reads the legacy `tracking_queue` preference file and converts values only when `migratedTrackingQueuePosition` can extract a numeric second colon-delimited field. It intentionally leaves malformed, already-converted, and unsupported values untouched.
+The migration reads the legacy `tracking_queue` preference file and converts values only when `migratedTrackingQueuePosition` can extract a finite, non-negative numeric second colon-delimited field. Malformed, negative, non-finite, already-converted, and unsupported values remain unchanged for the defensive runtime parser to skip. Both Anime and Manga store add paths now validate incoming Double positions through the same parser before writing, preventing NaN/Infinity/negative queue writes.
 
 Both runtime stores open the same `tracking_queue` file:
 - Anime store: `DelayedAnimeTrackingStore`
@@ -24,6 +24,8 @@ The Anime and Manga WorkManager jobs consume only typed store entries. They do n
 ## Malformed-value behavior
 - Non-numeric keys, zero/negative IDs, null/unsupported values, malformed strings, negative positions, NaN, and infinities are skipped by the parser.
 - Numeric values and valid legacy numeric strings are accepted.
+- Migration conversion rejects negative, NaN, and positive/negative infinity strings; parser rejects non-finite/negative Float and Double inputs.
+- Anime/Manga store add methods reject invalid incoming Double values before comparing or writing.
 - Valid entries are preserved when malformed neighbors exist.
 - Existing tests cover all of these cases in `DelayedTrackingQueueItemParserTest`.
 - `MovePlayerPreferencesMigrationTest` covers malformed legacy strings and already-converted Float/Double values being left unconverted.
@@ -34,7 +36,9 @@ The Anime and Manga WorkManager jobs consume only typed store entries. They do n
 - Confirmed both store read paths and prior-value paths use the defensive parser.
 - Confirmed both workers consume typed store APIs rather than SharedPreferences.
 - Confirmed parser tests cover malformed keys/values, negative/non-finite positions, invalid IDs, and mixed valid/invalid entries.
-- Confirmed migration conversion is guarded by String type and `toFloatOrNull`.
+- Confirmed migration conversion is guarded by String type, `toFloatOrNull`, finiteness, and non-negative range.
+- Confirmed both store write paths validate the incoming Double and persist only the validated Float.
+- Static proxy result: 25/25 source assertions passed.
 
 ## Limitations
 GitHub code-search returned zero results with `incomplete_results=true`, so it cannot prove a global text search. The recursive Git tree is complete (`truncated=false`) and contains only the migration, parser, two stores, and two worker files relevant by path; all six production paths were inspected. No Gradle/JUnit execution was available, so tests are source-inspected, not executed.

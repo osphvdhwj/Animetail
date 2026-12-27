@@ -1120,6 +1120,7 @@ Same as v0.19.6
 ### Known limitations
 - Appearance blur: same-window app overlays (sheets, alert dialogs, dialogs and anchored dropdown menus) sample the activity's Haze source. TooltipBox popups remain separate by design; native reader pages and MPV SurfaceView/video layers are not Compose sources, and third-party/system windows remain outside the app overlay host.
 
+- MPV configuration copying now marks the session complete only after all files are copied successfully; failures are logged and remain retryable without cancelling the long-lived copy scope.
 - Returning from an external player no longer blocks MainActivity with runBlocking; saved Anime/Episode identity is restored asynchronously before progress is applied, and partial or invalid saved state cannot update a stale episode.
 - Startup now reports fully drawn after the first Compose content frame; the Macrobenchmark target package was corrected and named App, Activity, graph-injection, database and first-content trace spans were added for cold/warm/hot profiling.
 - MainActivity now installs the system splash before injecting its app-wide managers and caches, avoiding a blank launch frame while startup dependencies initialize.

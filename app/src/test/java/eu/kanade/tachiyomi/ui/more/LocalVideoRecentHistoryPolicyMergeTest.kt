@@ -71,6 +71,46 @@ class LocalVideoRecentHistoryPolicyMergeTest {
     }
 
     @Test
+    fun `stored recent and playlist pages do not require MediaStore permission`() {
+        assertFalse(
+            LocalVideoRecentHistoryPolicy.requiresVideoLibraryPermission(
+                hasPermission = false,
+                isRecentPage = true,
+                isRecentFolder = false,
+                isFilesPage = false,
+                isPlaylistsPage = false,
+            ),
+        )
+        assertFalse(
+            LocalVideoRecentHistoryPolicy.requiresVideoLibraryPermission(
+                hasPermission = false,
+                isRecentPage = false,
+                isRecentFolder = false,
+                isFilesPage = false,
+                isPlaylistsPage = true,
+            ),
+        )
+        assertFalse(
+            LocalVideoRecentHistoryPolicy.requiresVideoLibraryPermission(
+                hasPermission = false,
+                isRecentPage = false,
+                isRecentFolder = true,
+                isFilesPage = false,
+                isPlaylistsPage = false,
+            ),
+        )
+        assertTrue(
+            LocalVideoRecentHistoryPolicy.requiresVideoLibraryPermission(
+                hasPermission = false,
+                isRecentPage = false,
+                isRecentFolder = false,
+                isFilesPage = false,
+                isPlaylistsPage = false,
+            ),
+        )
+    }
+
+    @Test
     fun `invalid recent entries can be skipped without dropping other records`() {
         val entries = listOf(
             LocalVideoRecentHistoryPolicy.Entry(20L, "broken-uri", "Broken"),

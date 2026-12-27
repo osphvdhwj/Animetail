@@ -654,6 +654,8 @@ class HomeFeedScreenModel(
                         "libraryManga=${libraryMangaList.size}"
                 }
 
+                currentCoroutineContext().ensureActive()
+
                 // 1. Continue Watching (Anime)
                 val continueAnime = if (filter != HomeMediaFilter.MANGA_ONLY) {
                     animeHistories.map { relation ->
@@ -740,6 +742,8 @@ class HomeFeedScreenModel(
                     .sortedByDescending { it.lastUpdatedTimestamp }
                     .take(20)
 
+                currentCoroutineContext().ensureActive()
+
                 // 3. Library lists
                 val nonLocalAnime = if (filter != HomeMediaFilter.MANGA_ONLY) {
                     libraryAnimeList.filterNot { it.anime.isLocal() }
@@ -805,6 +809,8 @@ class HomeFeedScreenModel(
                     )
                 }
 
+                currentCoroutineContext().ensureActive()
+
                 // Cross-reference remote items with local library using batch Rust canonical title hashing
                 val processedRemoteAnime = crossReferenceWithLibrary(
                     remoteItems = rawRemoteAnime,
@@ -858,6 +864,8 @@ class HomeFeedScreenModel(
                 val displayPopularManga = if (filter != HomeMediaFilter.VIDEO_ONLY) finalPopularManga else emptyList()
                 val displayPopularMovies = if (filter != HomeMediaFilter.MANGA_ONLY) movieItems else emptyList()
                 val displayPopularSeries = if (filter != HomeMediaFilter.MANGA_ONLY) seriesItems else emptyList()
+
+                currentCoroutineContext().ensureActive()
 
                 // 4. "Because you watched" & personalized recommendations via Rust genre affinity
                 val lastInteractedItem = unifiedContinue.firstOrNull()

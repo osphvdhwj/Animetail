@@ -12,6 +12,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.os.Trace
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle

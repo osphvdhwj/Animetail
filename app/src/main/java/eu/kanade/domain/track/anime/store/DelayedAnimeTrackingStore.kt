@@ -32,10 +32,16 @@ class DelayedAnimeTrackingStore(context: Context) {
         }
     }
 
-    fun removeAnimeItem(trackId: Long) {
+    fun removeAnimeItem(trackId: Long, syncedPosition: Double? = null) {
         synchronized(preferences) {
+            val key = trackId.toString()
+            if (syncedPosition != null) {
+                val expected = parseDelayedTrackingPosition(syncedPosition) ?: return@synchronized
+                val current = parseDelayedTrackingPosition(preferences.all[key]) ?: return@synchronized
+                if (current > expected) return@synchronized
+            }
             preferences.edit {
-                remove(trackId.toString())
+                remove(key)
             }
         }
     }

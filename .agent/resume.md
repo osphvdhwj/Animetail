@@ -1,14 +1,14 @@
 # Resume checkpoint
 
-Active item: - [ ] 236. Audit history query/restore/retention SQLDelight queries, test fixtures, schema dialect and pagination behavior. Inspect source and tests, run static SQL/source assertions, and convert unavailable Gradle/SQLite runtime checks into explicit proxy coverage.
+Active item: - [ ] 237. Audit Anime4K shader catalog, preset chains, asset installation/refresh, player preference integration and MPV shader application. Inspect catalog/manager/tests and bundled shader assets; run static source assertions and convert unavailable renderer/device execution into explicit runtime verification backlog coverage.
 
 Files in flight:
-- app/src/main/sqldelight/
-- app/src/test/java/eu/kanade/tachiyomi/data/database/
-- app/src/test/java/eu/kanade/tachiyomi/data/history/
-- app/src/main/java/eu/kanade/tachiyomi/data/database/
-- .agent/history-query-retention-static-proxy.md
-- .agent/history-source-id-pagination-static-proxy.md
+- app/src/main/java/eu/kanade/tachiyomi/ui/player/shader/
+- app/src/main/assets/
+- app/src/test/java/eu/kanade/tachiyomi/ui/player/
+- app/src/main/java/eu/kanade/tachiyomi/ui/player/settings/
+- .agent/anime4k-catalog-static-proxy.md
+- CHANGELOG.md
 
 Last passing checks:
 - Item 192: MigrationUtils helper/callsites and HorizontalSwipeGestureMigration statically audited; collision, identity mapping, malformed string-set handling and preservation of unrelated volume/brightness preferences covered by source tests. Static proxy 21/21; evidence .agent/preference-migration-static-proxy.md. No BRIGHTNESS→VOLUME migration exists among 53 migration files; item 222 tracks provenance clarification. JUnit not run.
@@ -53,9 +53,10 @@ Last passing checks:
 - Item 245: catalogue search/Add/Connect controls now respect the selected Anime/Manga capability; included in the 24/24 source proxy above.
 - Item 232: linked Anime/Manga tracker status conversion now uses provider-native capability lists; unsupported statuses fail permanently. Provider matrix covers 8 provider/media combinations and normalized aliases. Static assertions 17/17; audit .agent/audit-12d268f7b8cc5b6b806ca9bd5c61c6d3d4ac0b6e.md. Gradle/JUnit/provider API runtime remains unverified (items 246 and 268).
 - Item 235: security audit found and fixed stale backup recovery and malformed-primary fallback. Static assertions 26/26; audit .agent/audit-995dbd29b2631c60e38feaf2ed810abb0a10e006.md. JVM/AndroidKeyStore/live-server verification moved to item 272.
-- Latest audit .agent/audit-995dbd29b2631c60e38feaf2ed810abb0a10e006.md covers network credential storage/stream security at code HEAD 995dbd29b2631c60e38feaf2ed810abb0a10e006; it is partial and other changed paths remain outside scope.
+- Item 236: history SQL audit found and fixed seven unawaited MangaHistoryRepositoryImpl async mutations; RecordingSqlDriver test covers all seven. Static assertions 13/13; standalone SQLite proxies 3/3. Audit .agent/audit-10d3fd95f3d21b008554860c135a8332e48734b6.md. Gradle/JUnit/Android runtime remains item 247.
+- Latest audit .agent/audit-10d3fd95f3d21b008554860c135a8332e48734b6.md covers history SQL/query/repository mutation scope at code HEAD 10d3fd95f3d21b008554860c135a8332e48734b6; it is partial and other changed paths remain outside scope.
 - Item 231: Added LocalTrackingStoreAtomicFileTest Android instrumentation coverage for separate-instance round trip, interrupted-write backup recovery, failWrite rollback, corrupt-primary recovery, and concurrent writes/shared snapshot. Static assertions 12/12; evidence .agent/tracker-offline-sync-static-proxy.md. Instrumentation/device execution not run; runtime item 270.
 - No Gradle/JUnit/Compose/device checks or APK builds were run. GitHub connector has no local command runner.
 
 Exact next command:
-- Fetch HistoryQueryRegressionTest, HistoryRestoreQueryTest, HistoryRetentionPolicyTest, History source-ID pagination tests, the generated SQLDelight query/schema sources, and Gradle SQLDelight dialect configuration. Trace latest-per-entry ordering/ties, search-before-limit, source ID matching, restore/purge predicates and fixture schema compatibility. Run static query/source assertions and any available SQLite proxy; do not retry Gradle/JUnit without a runner. Rewrite runtime-only checks as separate backlog verification items.
+- Fetch Anime4K shader catalog, shader manager, Anime4KShaderCatalogTest/Anime4KShaderManagerTest, preset model and preference/UI integration, bundled shader assets, and MPV property application/teardown paths. Trace asset copy/refresh atomicity, missing/partial asset recovery, preset-to-shader mapping, OFF behavior, unmanaged shader preservation, quality presets and lifecycle cancellation. Run static source assertions and convert renderer/GPU/device-only checks into explicit runtime backlog items.

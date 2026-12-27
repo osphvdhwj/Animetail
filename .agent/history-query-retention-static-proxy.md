@@ -44,7 +44,16 @@
 14/14 source assertions passed for SQLDelight 2.4.1, the SQLite 3.38 dialect, bundled SQLite 2.7.1, the test sqliteDriver dependency, both generated-schema test entry points, restore/retention test coverage, and fixture columns against the Manga/Chapter/Anime/Episode table definitions. The new correlated NOT EXISTS/ORDER BY logic uses SQLite features available well before the configured 3.38 dialect.
 
 ## Limitations
-JUnit/Gradle and generated SQLDelight compilation were not run. The new query tests capture SQLDelight-generated SQL through a fake SqlDriver and execute tie fixtures through JdbcSqliteDriver when run, but this session only executed standalone SQLite fragments, not the repository test suite or Android database runtime. A separate gap remains: the view-level GROUP BY/MAX subqueries select a non-aggregated chapter/episode ID when timestamps tie, which SQLite may choose arbitrarily; backlog item 200 tracks deterministic latest-row selection.
+JUnit/Gradle and generated SQLDelight compilation were not run. The query tests capture SQLDelight-generated SQL through a fake SqlDriver and execute tie/source-ID fixtures through JdbcSqliteDriver when run, but this session only executed standalone SQLite fragments, not the repository test suite or Android database runtime. The earlier GROUP BY/MAX tie-selection warning is stale: both current views use correlated NOT EXISTS with explicit timestamp and chapter/episode ID tie-breaks.
 
 ## SQLite tie-selection proxy
 Executed the correlated selection logic against in-memory SQLite for both schemas with two equal-timestamp rows and inverse history-row/entity IDs. Manga selected chapter ID 20; Anime selected episode ID 20. This validates SQLite syntax and the tie-break result for the query fragment, but is not a Gradle/SQLDelight-generated-query run.
+
+
+## Re-audit and async repository write correction (2026-12-27)
+
+The previous proxy's final GROUP BY/MAX warning was stale; current Manga and Anime views both use correlated NOT EXISTS selection, choosing highest positive read/seen timestamp and then highest chapter/episode ID, with the outer view joined to the exact selected entity ID.
+
+Found a separate execution defect in `MangaHistoryRepositoryImpl`: SQLDelight generation is asynchronous and production uses `AndroidxSqliteDriver`, but seven mutation calls returned unawaited `QueryResult` values. Reset, restore, bulk reset, delete-all, active retention deletion, deleted-history purge, and upsert could therefore be dropped without executing. Added `.await()` to all seven. Added a RecordingSqlDriver repository regression test that calls all seven methods and asserts seven SQL statements were actually executed; the fake driver's `AsyncValue` only records when awaited.
+
+Static assertions: 13/13 passed for all mutation await sites, repository test coverage, async driver configuration and CHANGELOG. Standalone SQLite proxies passed 3 checks: Manga and Anime equal-timestamp tie selection both chose entity ID 20; Manga source ID 999 matched row 205 despite a 200-row page limit; restore recovered read timestamp 100, preserved duration 45, and cleared deletion metadata. `HistoryQueryRegressionTest` has 9 tests, `HistoryRestoreQueryTest` now has 5, and `HistoryRetentionPolicyTest` has 2. Gradle/JUnit/generated SQLDelight/Android runtime remain unexecuted; runtime verification is backlog item 247.

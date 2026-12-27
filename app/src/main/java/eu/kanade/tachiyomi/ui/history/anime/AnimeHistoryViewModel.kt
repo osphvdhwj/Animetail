@@ -16,11 +16,14 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.HistorySwipeAction
 import eu.kanade.presentation.history.anime.AnimeHistoryUiModel
 import eu.kanade.tachiyomi.util.lang.toLocalDate
+import eu.kanade.tachiyomi.ui.history.HistoryPageRequest
+import eu.kanade.tachiyomi.ui.history.isCurrentHistoryPageRequest
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -118,6 +121,7 @@ class AnimeHistoryViewModel(
 
     /** 0 = newest, 1 = oldest, 2 = title A–Z. */
     private val sortMode = MutableStateFlow(uiPreferences.historySortMode.get())
+    private val historyPageRequest = MutableStateFlow(HistoryPageRequest("", sortMode.value, 0L))
 
     private val retryTrigger = MutableStateFlow(0)
     private val hasError = MutableStateFlow(false)
@@ -135,6 +139,12 @@ class AnimeHistoryViewModel(
     }
     private val history = combine(searchQuery.debounce(250), sortMode, uiPreferences.historyGroupingMode.changes(), retryTrigger) { query, sort, grouping, _ -> Triple(query, sort, grouping) }
         .flatMapLatest { (query, sort, grouping) ->
+            val request = HistoryPageRequest(query.orEmpty(), sort, historyPageRequest.value.generation + 1L)
+            historyPageRequest.value = request
+            additionalHistory.value = emptyList()
+            baseHistoryCount.value = 0
+            hasMoreHistory.value = sort < 2
+            loadingMoreHistory.value = false
             hasError.value = false
             val pageLimit = if (sort >= 2) 100_000L else HISTORY_PAGE_SIZE.toLong()
             combine(
@@ -234,21 +244,32 @@ class AnimeHistoryViewModel(
         }
     }
     fun loadMore() {
-        if (!hasMoreHistory.value || loadingMoreHistory.value || sortMode.value >= 2) return
-        val query = searchQuery.value.orEmpty()
-        val sort = sortMode.value
+        val request = historyPageRequest.value
+        if (!hasMoreHistory.value || loadingMoreHistory.value || request.sortMode >= 2) return
+        val offset = baseHistoryCount.value + additionalHistory.value.size
         viewModelScope.launchIO {
             loadingMoreHistory.value = true
             try {
-                val offset = baseHistoryCount.value + additionalHistory.value.size
-                val page = getHistory.awaitPage(query, sort.toLong(), HISTORY_PAGE_SIZE.toLong(), offset.toLong())
+                val page = getHistory.awaitPage(
+                    request.query,
+                    request.sortMode.toLong(),
+                    HISTORY_PAGE_SIZE.toLong(),
+                    offset.toLong(),
+                )
+                if (!isCurrentHistoryPageRequest(request, historyPageRequest.value)) return@launchIO
                 if (page.size < HISTORY_PAGE_SIZE) hasMoreHistory.value = false
                 if (page.isNotEmpty()) additionalHistory.update { current -> (current + page).distinctBy { it.id } }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
-                logcat(LogPriority.ERROR, error)
-                hasMoreHistory.value = false
+                if (isCurrentHistoryPageRequest(request, historyPageRequest.value)) {
+                    logcat(LogPriority.ERROR, error)
+                    hasMoreHistory.value = false
+                }
             } finally {
-                loadingMoreHistory.value = false
+                if (isCurrentHistoryPageRequest(request, historyPageRequest.value)) {
+                    loadingMoreHistory.value = false
+                }
             }
         }
     }

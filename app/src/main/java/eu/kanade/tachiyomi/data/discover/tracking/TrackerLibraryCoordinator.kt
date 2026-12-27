@@ -26,8 +26,10 @@ import eu.kanade.tachiyomi.data.track.anilist.AnilistApi
 import eu.kanade.tachiyomi.data.track.hikka.Hikka
 import eu.kanade.tachiyomi.data.track.hikka.stringToNumber
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
@@ -326,7 +328,12 @@ class TrackerLibraryCoordinator(
      * AniList currently has no full account-library listing API; its existing linked entries can still sync.
      * The local tracking store remains usable regardless of network availability.
      */
-    suspend fun importConnectedServices(importRemoteAccounts: Boolean = true): TrackerSyncReport {
+    suspend fun importConnectedServices(importRemoteAccounts: Boolean = true): TrackerSyncReport =
+        withContext(Dispatchers.IO) {
+            importConnectedServicesOnIo(importRemoteAccounts)
+        }
+
+    private suspend fun importConnectedServicesOnIo(importRemoteAccounts: Boolean): TrackerSyncReport {
         val imported = ArrayList<LocalTrackerEntry>()
         val providerErrors = linkedMapOf<Long, String>()
         val animeTracks = getAnimeTracks.await()

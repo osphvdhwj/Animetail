@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.more
 
 import android.content.Context
+import eu.kanade.tachiyomi.ui.player.network.redactUriUserInfo
 import android.net.Uri
 import android.util.Base64
 import androidx.compose.foundation.layout.Arrangement

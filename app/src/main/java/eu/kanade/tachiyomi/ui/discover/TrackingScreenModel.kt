@@ -915,7 +915,7 @@ class TrackingScreenModel(
                 }
 
                 val fresh = trackerManager.aniList.api.getDeepMediaDetails(resolvedAnilistId, isAnime)
-                    .getOrElse { e ->
+                    .getOrElseRethrowingCancellation { e ->
                         _deepDetailsState.value = DeepDetailsState.Error(e.message ?: "Failed to load details")
                         return@launch
                     }
@@ -964,7 +964,7 @@ class TrackingScreenModel(
                     results = cached.map { it.toAnimeTrackSearch() }
                 } else {
                     val fresh = trackerManager.aniList.api.searchAdvanced(filter)
-                        .getOrElse {
+                        .getOrElseRethrowingCancellation {
                             _advancedFilterResults.value = emptyList()
                             return@launch
                         }
@@ -1010,7 +1010,7 @@ class TrackingScreenModel(
             _profileState.value = ProfileState.Loading
             try {
                 val stats = aniList.api.getUserProfileStats()
-                    .getOrElse { e ->
+                    .getOrElseRethrowingCancellation { e ->
                         _profileState.value = ProfileState.Error(e.message ?: "Failed to load profile")
                         return@launch
                     }
@@ -1086,7 +1086,7 @@ class TrackingScreenModel(
                     aniList.api.getUserAnimeList(status)
                 }
                 val entries = result
-                    .getOrElse { e ->
+                    .getOrElseRethrowingCancellation { e ->
                         _userListState.value = UserListState.Error(e.message ?: "Failed to load list")
                         return@launch
                     }
@@ -1215,7 +1215,7 @@ class TrackingScreenModel(
             _trackedRailState.value = TrackedRailState.Loading
             try {
                 val entries = aniList.api.getUserAnimeList("CURRENT")
-                    .getOrElse {
+                    .getOrElseRethrowingCancellation {
                         _trackedRailState.value = TrackedRailState.Idle
                         return@launch
                     }
@@ -1262,7 +1262,7 @@ class TrackingScreenModel(
             _activityState.value = ActivityState.Loading
             try {
                 val entries = aniList.api.getUserActivityFeed()
-                    .getOrElse { e ->
+                    .getOrElseRethrowingCancellation { e ->
                         _activityState.value = ActivityState.Error(e.message ?: "Failed to load activity")
                         return@launch
                     }
@@ -1469,3 +1469,11 @@ internal suspend fun <T> runCatchingTrackerCall(block: suspend () -> T): Result<
         Result.failure(error)
     }
 }
+
+
+/** Result fallbacks for suspend provider APIs must not consume cancellation failures. */
+internal inline fun <T> Result<T>.getOrElseRethrowingCancellation(onFailure: (Throwable) -> T): T =
+    getOrElse { error ->
+        if (error is kotlinx.coroutines.CancellationException) throw error
+        onFailure(error)
+    }

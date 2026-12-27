@@ -21,6 +21,13 @@ internal object LocalVideoRecentHistoryPolicy {
         return scheme == "content" || scheme == "file"
     }
 
+    fun shouldShowMediaStoreEmptyState(
+        videosEmpty: Boolean,
+        isRecentPage: Boolean,
+        isRecentFolder: Boolean,
+        isFilesPage: Boolean,
+    ): Boolean = videosEmpty && !isRecentPage && !isRecentFolder && !isFilesPage
+
     fun parse(encoded: String, limit: Int = DEFAULT_LIMIT): List<Entry> {
         if (limit <= 0) return emptyList()
         val seen = HashSet<String>()

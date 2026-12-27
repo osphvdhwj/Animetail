@@ -35,5 +35,7 @@ class DownloadPausePolicyTest {
         assertTrue(canResumeQueuedDownload(isPaused = true))
         assertFalse(canResumeQueuedDownload(isPaused = false))
         assertFalse(canResumeQueuedDownload(isPaused = true, isFailed = true))
+        assertFalse(canResumeQueuedDownload(isPaused = true, isCompleted = true))
+        assertFalse(canResumeQueuedDownload(isPaused = false, isCompleted = true))
     }
 }

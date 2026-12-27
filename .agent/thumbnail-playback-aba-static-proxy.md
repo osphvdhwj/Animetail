@@ -27,3 +27,8 @@ The previous guard keyed its current identity directly to the `Video` object. An
 
 ## Limitations
 No Gradle/JUnit/Compose/device execution was performed. This is a source-level proxy only; race scheduling and actual MPV rendering remain unverified.
+
+
+## Selection-token capture correction
+
+The token returned by setCurrentVideo is now captured before thumbnailJob launch and reused after isLoadingEpisode.first. The delayed coroutine no longer rereads the shared current token after suspension. Static source assertions 14/14: old-selection token capture, guarded metadata/tile publication, cache synchronization, regression tests and changelog. Runtime scheduling remains unverified.

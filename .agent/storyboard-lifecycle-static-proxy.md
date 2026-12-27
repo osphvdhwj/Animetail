@@ -28,3 +28,8 @@
 
 ## Limitations
 No Gradle/JUnit execution, concurrent stress test, source network response, MPV seek, or device UI test was run. Static checks do not prove runtime scheduling behavior. Test execution is tracked in backlog item 215.
+
+
+## Current session re-audit (2026-12-27)
+
+Found and fixed a delayed metadata-load race: loadResolvedVideo previously read the shared thumbnailPlaybackIdentity after awaiting isLoadingEpisode, so a cancelled old coroutine could theoretically capture a newer selection token. setCurrentVideo now returns the unique token it creates, and loadResolvedVideo captures that token synchronously before launching/awaiting. The guard then rejects the old completion after any selection change. Current source assertions: 14/14. Gradle/JUnit/concurrency/device tests remain unavailable; runtime item 253.

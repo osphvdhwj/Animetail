@@ -257,7 +257,9 @@ class MainActivity : BaseActivity() {
     @Inject lateinit var mpvConfig: MpvConfig
     // <-- AM
 
-    override fun onCreate(savedInstanceState: Bundle?) = traceSection("Animetail.MainActivity.onCreate") {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        Trace.beginSection("Animetail.MainActivity.onCreate")
+        try {
         val isLaunch = savedInstanceState == null
 
         // Install the system splash before dependency injection. MainActivity injects several
@@ -537,6 +539,9 @@ class MainActivity : BaseActivity() {
 
                 ExternalIntents.externalIntents(this@MainActivity).onActivityResult(this@MainActivity, result.data)
             }
+        }
+        } finally {
+            Trace.endSection()
         }
     }
 

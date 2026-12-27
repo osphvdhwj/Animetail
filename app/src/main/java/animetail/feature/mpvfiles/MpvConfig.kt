@@ -50,7 +50,8 @@ class MpvConfig(
             if (shouldQueueMpvConfigCopy(force, copyActive)) forceCopyPending = true
             return
         }
-        if (force) forceCopyPending = false
+        // Any newly started copy reads the latest preferences and satisfies a queued refresh.
+        forceCopyPending = false
         copiedThisSession = false
 
         val job = scope.launchIO {

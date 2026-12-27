@@ -48,6 +48,7 @@ import aniyomi.util.trimOrNull
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.tachiyomi.ui.player.PlayerActivity
 import eu.kanade.tachiyomi.ui.player.network.NetworkStreamRequest
+import eu.kanade.tachiyomi.ui.player.network.isValidNetworkStreamUrl
 import eu.kanade.tachiyomi.ui.player.network.NetworkStreamRequest.NetworkHeader
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.launch
@@ -327,20 +328,7 @@ fun NetworkStreamScreen() {
     }
 }
 
-private fun String.isValidStreamUrl(): Boolean {
-    if (isBlank()) return false
-    val trimmed = trim()
-    return runCatching { trimmed.toUri() }
-        .mapCatching { uri ->
-            val scheme = uri.scheme?.lowercase()
-            when (scheme) {
-                "http", "https", "rtmp", "rtsp", "ftp", "magnet", "file", "content" -> true
-                else -> false
-            }
-        }
-        .getOrDefault(false)
-}
-
+private fun String.isValidStreamUrl(): Boolean = isValidNetworkStreamUrl(this)
 data class HeaderFormatException(val lineIndex: Int) : IllegalArgumentException()
 
 internal fun parseHeaderLines(raw: String): Result<List<NetworkHeader>> {

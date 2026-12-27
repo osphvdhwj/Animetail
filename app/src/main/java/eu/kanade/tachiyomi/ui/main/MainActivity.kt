@@ -909,7 +909,12 @@ class MainActivity : BaseActivity() {
                 null
             }
 
-            else -> return false
+            else -> {
+                // Normal launcher intents (ACTION_MAIN) are not navigation intents. They still
+                // complete startup, so release the splash screen instead of waiting for its timeout.
+                ready = true
+                return false
+            }
         }
 
         if (tabToOpen != null) {

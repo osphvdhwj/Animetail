@@ -179,6 +179,7 @@ class TrackingScreenModel(
     private var currentJob: Job? = null
     private val trackingGeneration = TrackingRequestGeneration()
     private var airingJob: Job? = null
+    private val airingGeneration = TrackingRequestGeneration()
     private var searchDebounceJob: Job? = null
     private var refreshJob: Job? = null
     private val refreshGeneration = TrackingRequestGeneration()
@@ -594,9 +595,10 @@ class TrackingScreenModel(
     }
 
     fun loadAiringSchedule(day: AiringDay = AiringDay.WEEK, forceRefresh: Boolean = false): Job {
+        val generation = airingGeneration.next()
         airingJob?.cancel()
         val job = viewModelScope.launch {
-            refreshAiringSchedule(day, forceRefresh)
+            refreshAiringSchedule(day, forceRefresh, generation)
         }
         airingJob = job
         return job
@@ -605,13 +607,14 @@ class TrackingScreenModel(
     private suspend fun refreshAiringSchedule(
         @Suppress("UNUSED_PARAMETER") day: AiringDay = AiringDay.WEEK,
         forceRefresh: Boolean = false,
+        generation: Long = airingGeneration.next(),
     ) {
         val cacheKey = "week"
         try {
             if (!forceRefresh) {
                 val cached = cacheStore.loadAiringCache(maxAgeMs = AIRING_CACHE_TTL_MS, key = cacheKey)
                 if (!cached.isNullOrEmpty()) {
-                    _airingSchedule.value = cached
+                    if (airingGeneration.isCurrent(generation)) _airingSchedule.value = cached
                     return
                 }
             }
@@ -638,13 +641,16 @@ class TrackingScreenModel(
                 emptyList()
             }
             val episodes = (page1 + page2).distinctBy { it.id }
+            if (!airingGeneration.isCurrent(generation)) return
             _airingSchedule.value = episodes
             if (episodes.isNotEmpty()) {
                 cacheStore.saveAiringCache(episodes, key = cacheKey)
             }
         } catch (e: Throwable) {
             if (e is kotlinx.coroutines.CancellationException) throw e
+            if (!airingGeneration.isCurrent(generation)) return
             val staleCached = cacheStore.loadAiringCache(maxAgeMs = null, key = cacheKey)
+            if (!airingGeneration.isCurrent(generation)) return
             if (!staleCached.isNullOrEmpty()) {
                 _airingSchedule.value = staleCached
             } else {

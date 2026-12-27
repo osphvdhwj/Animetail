@@ -510,7 +510,7 @@ private fun MangaScreenSmallImpl(
                         contentType = EntryScreenItem.DESCRIPTION_WITH_TAG,
                     ) {
                         ExpandableMangaDescription(
-                            defaultExpandState = false,
+                            defaultExpandState = state.isFromSource,
                             description = state.manga.description,
                             tagsProvider = { state.manga.genre },
                             notes = state.manga.notes,
@@ -540,7 +540,7 @@ private fun MangaScreenSmallImpl(
                                             onClick = onRelatedMangasScreenClick,
                                             onLongClick = null,
                                             modifier = Modifier
-                                                .padding(horizontal = MaterialTheme.padding.medium),
+                                                .padding(horizontal = DS.Spacing.lg),
                                         )
                                         RelatedMangasRow(
                                             relatedMangas = state.relatedMangasSorted,
@@ -849,7 +849,7 @@ fun MangaScreenLargeImpl(
                                         onClick = onRelatedMangasScreenClick,
                                         onLongClick = null,
                                         modifier = Modifier
-                                            .padding(horizontal = MaterialTheme.padding.medium),
+                                            .padding(horizontal = DS.Spacing.lg),
                                     )
                                     RelatedMangasRow(
                                         relatedMangas = state.relatedMangasSorted,

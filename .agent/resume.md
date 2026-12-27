@@ -1,6 +1,6 @@
 # Resume checkpoint
 
-Active item: - [ ] 246. Re-audit tracker Home/Discover provider capability gates, catalogue search/add/link flows, and connected/offline states. Fetch provider interfaces/adapters, ViewModels, Compose screens, tests and latest changelog; verify supported Anime/Manga matrix, Trakt search-only behavior, bind-before-local-write ordering, duplicate races and failure states. Fix concrete source defects and add focused regression coverage.
+Active item: - [ ] 247. Re-audit Anime/Manga History pagination and retention SQL against generated schema/query sources and tests. Trace source-ID predicates, ordering/limit, tied timestamps, restore/cleanup cutoffs, fixture schema/FK ordering and query callsites. Fix only concrete query or test defects; keep SQLite/Gradle execution limitations explicit.
 
 Files in flight:
 - app/src/main/java/eu/kanade/tachiyomi/data/preferences/SourcePreferences.kt
@@ -61,6 +61,7 @@ Last passing checks:
 
 Item 238 checkpoint: Added persistent-fake-PreferenceStore JUnit source coverage for default NAME, PINNED_FIRST reload, collapsed-section add/remove, and distinct Anime/Manga/category/Last Used/Pinned keys. Static proxy 10/10; evidence .agent/browse-source-policy-static-proxy.md. Test source was not executed. AndroidPreferenceStore process-restart verification is backlog item 273; Compose interaction/recreation tests are item 274.
 - Item 243 checkpoint: fixed completed-item Resume eligibility after a pause/completion race. Both queue menu callsites now pass completed state; both downloader resume methods reject DOWNLOADED; added policy regression assertion and changelog entry. Static proxy 9/9; evidence .agent/download-item-pause-static-proxy.md. Runtime tests moved to item 275.
+- Item 246 checkpoint: fixed tracker feed/detail cancellation swallowing in suspend `runCatching` and AniList Result fallback handlers. Added cancellation/failure regression tests and changelog. Static proxy 8/8; evidence .agent/tracker-home-catalogue-static-proxy.md. Runtime provider/JUnit verification moved to item 276.
 
 Exact next command:
-- Fetch tracker provider capability interfaces/adapters, Tracker Home/Discover ViewModels and Compose screens, provider-state tests, and the current offline sync/link persistence helpers. Trace provider capability matrix, catalogue request/add paths, duplicate and failure handling, and local persistence order. Fix only concrete defects with focused tests/static proxy. Do not run Gradle or trigger APK builds.
+- Fetch Manga/Anime history SQLDelight queries, generated schema/version files, query/repository callsites, and HistoryQueryRegressionTest/HistoryRestoreQueryTest/HistoryRetentionPolicyTest. Verify source filtering precedes limit, latest-row tie ordering, cutoff boundaries and schema fixture parity. Add/fix focused source tests only for demonstrated issues; no Gradle/SQLite driver run or APK build.

@@ -5,6 +5,10 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 
@@ -45,6 +49,27 @@ class TrackerLibraryCoordinatorTest {
             .getOrElseRethrowingTrackerCancellation { emptyList() }
 
         assertTrue(result.isEmpty())
+    }
+
+    @Test
+    fun `account imports share one process wide critical section`() = runTest {
+        var activeImports = 0
+        var maximumConcurrentImports = 0
+
+        coroutineScope {
+            (1..3).map {
+                async {
+                    withTrackerImportLock {
+                        activeImports++
+                        maximumConcurrentImports = maxOf(maximumConcurrentImports, activeImports)
+                        delay(10)
+                        activeImports--
+                    }
+                }
+            }.awaitAll()
+        }
+
+        assertEquals(1, maximumConcurrentImports)
     }
 
     @Test

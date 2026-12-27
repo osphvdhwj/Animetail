@@ -1,22 +1,15 @@
-# Startup preference, theme and locale reads
+# Startup preference/theme/localization static proxy
 
-## Item 302
-Inspected AndroidPreferenceStore, AndroidPreference, Preference, UiPreferences, AppGraph, App startup preference access, BaseActivity.attachBaseContext/onCreate and LocaleHelper.
+Audited `AndroidPreferenceStore`, `AndroidPreference`, `UiPreferences`, `AppGraph`/GraphProvider, `App.onCreate`, Activity context setup, theming, and LocaleHelper.
 
-Findings:
-- AndroidPreferenceStore wraps PreferenceManager.getDefaultSharedPreferences once per AppGraph. AndroidPreference.get() reads the already-created SharedPreferences in-memory map; it does not reopen or parse the XML file on every get.
-- UiPreferences is an AppScope singleton. It constructs typed Preference wrappers and performs one compatibility migration for the old LIQUID_GLASS appearance value. Subsequent BaseActivity theme/tablet reads reuse the same wrappers and SharedPreferences instance.
-- BaseActivity.attachBaseContext reads only tabletUiMode and passes the preference to tablet-context preparation. BaseActivity.onCreate reads the small set of theme preferences. The Application graph is already established before Activity attachment.
-- Application network/sync preferences and MainActivity's base/library preferences are now lazy graph accessors; MainActivity does not create a second graph or field-inject the entire dependency set.
-- LocaleHelper uses Locale/LocaleListCompat and localized string resources; it does not read SharedPreferences or perform disk/network work.
-- No repeated XML parse, duplicate graph construction, or expensive localization I/O was proven. No code change was justified.
+Checks:
+- `AndroidPreferenceStore` is `@SingleIn(AppScope::class)` and holds one `SharedPreferences` instance. Preference reads call the same instance; they do not reconstruct or reparse the XML per key.
+- `UiPreferences` is also `@SingleIn(AppScope::class)`; all typed Preference wrappers are created once for the Application graph. Its only constructor-time migration reads `appearance_style` and rewrites the legacy `LIQUID_GLASS` value when present.
+- `App.graph` is lazy and Application-owned; `Context.metroGraph<AppGraph>()` returns `applicationContext as GraphProvider<AppGraph>.graph`. Activity and Application lookups reuse the same graph.
+- `App.onCreate` resolves `uiPreferences` and reads `themeMode` before Activity creation to set the AppCompat night mode. `ThemingDelegate.applyAppTheme` reads app theme and AMOLED preference before `BaseActivity.onCreate` calls super, preserving the themed first frame.
+- `MainActivity.attachBaseContext` and `BaseActivity.attachBaseContext` both consult the same graph/preferences for tablet configuration. This repeats inexpensive in-memory preference getters, not SharedPreferences construction or disk parsing.
+- `LocaleHelper` uses Android/Java locale APIs and does not instantiate a preference store or perform file/database work.
 
-Static source proxy: 6/6:
-- PreferenceStore holds one SharedPreferences instance.
-- Preference.get uses typed SharedPreferences getters.
-- UiPreferences is AppScope singleton and compatibility migration is one-time.
-- Activity theme/tablet paths use the shared UiPreferences instance.
-- Application and MainActivity use lazy graph properties.
-- LocaleHelper uses platform Locale APIs/resources only.
+Result: no repeated SharedPreferences XML load or redundant graph construction was established. Theme reads remain before content creation; moving them after the first frame would risk a visibly incorrect initial theme.
 
-No StrictMode disk-read trace, cold-start timing, OEM locale switch, theme recreation or device verification was run.
+Limitations: no StrictMode or device cold-start trace was available; no change was justified by static evidence.

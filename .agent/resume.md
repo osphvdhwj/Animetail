@@ -1,6 +1,6 @@
 # Resume checkpoint
 
-Active item: 302. Audit startup preference/theme/localization reads for repeated SharedPreferences disk loads or redundant graph access. Keep the first theme frame correct and avoid moving required theme selection after content creation.
+Active item: 307. Audit startup memory/CPU behavior for large libraries: Home feed snapshots, cross-reference hashing, recommendation candidate allocation/shuffle, Anime/Manga cover requests and image loader caches. Add bounded batching or allocation reductions only when they preserve visible results.
 
 Files in flight:
 - app/src/main/java/eu/kanade/tachiyomi/ui/main/MainActivity.kt
@@ -18,4 +18,4 @@ Last passing checks:
 Latest code-commit CI: run 52087916062 for b3ea1a59c441e475c266fd2c67a26a8ba5cf4a34 was cancelled after subsequent documentation-only pushes. Agent-only commit run 52088071604 is in progress and does not verify code. A new code push is required to obtain a non-superseded build run.
 
 Exact next command:
-- Inspect UiPreferences, AndroidPreferenceStore, AppGraph, BaseActivity theme setup and MainActivity attachBaseContext; trace whether first-frame preference/theme reads hit disk or only the already-loaded in-memory preference map. Then check current workflow run state and continue the backlog.
+- Inspect HomeFeedScreenModel snapshot/update allocation bounds, batch hashing, recommendation candidate pool and shuffle; inspect Anime/Manga cover cache request fan-out and image-loader cache bounds. Use exact source limits and cancellation points before proposing any code change.

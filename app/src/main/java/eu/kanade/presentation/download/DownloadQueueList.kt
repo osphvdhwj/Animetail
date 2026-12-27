@@ -371,7 +371,7 @@ private fun ReorderableCollectionItemScope.DownloadQueueItem(
                 is DownloadQueueEntry.Anime -> canPauseQueuedDownload(
                     isPaused = download.download.isPaused,
                     isCompleted = download.download.status == eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload.State.DOWNLOADED,
-                    isFailed = download.download.failure != null,
+                    isFailed = download.download.failure != null || download.download.status == eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload.State.ERROR,
                 )
                 is DownloadQueueEntry.Manga -> canPauseQueuedDownload(
                     isPaused = download.download.isPaused,

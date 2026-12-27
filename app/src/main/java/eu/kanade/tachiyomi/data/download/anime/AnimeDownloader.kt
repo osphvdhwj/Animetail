@@ -257,7 +257,7 @@ class AnimeDownloader(
     }
 
     fun pauseDownload(download: AnimeDownload) {
-        if (download !in queueState.value || download.status == AnimeDownload.State.DOWNLOADED || download.failure != null) return
+        if (download !in queueState.value || download.status == AnimeDownload.State.DOWNLOADED || download.status == AnimeDownload.State.ERROR || download.failure != null) return
         if (download.isPaused) return
         download.isPaused = true
         retries.update { it + 1 }

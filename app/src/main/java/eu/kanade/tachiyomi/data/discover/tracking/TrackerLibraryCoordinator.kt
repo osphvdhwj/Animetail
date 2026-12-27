@@ -262,7 +262,8 @@ internal suspend fun <T> fetchTrackerDetailsOrNull(fetch: suspend () -> T): T? =
         fetch()
     } catch (error: kotlinx.coroutines.CancellationException) {
         throw error
-    } catch (_: Exception) {
+    } catch (_: Throwable) {
+        // Preserve runCatching's best-effort behavior for adapter stubs that throw Errors.
         null
     }
 

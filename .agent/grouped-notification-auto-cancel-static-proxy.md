@@ -20,7 +20,7 @@
 9. Existing tests also cover mutual exclusion between grouped posts and dismissals, plus the pending-post reference count.
 10. The only inspected producers of the new-episodes/new-chapters group keys are the Anime and Manga library update notifiers; other notification code does not post to those groups.
 
-Static proxy: 10/10 assertions passed.
+Static proxy: 11/11 assertions passed. Re-fetched the receiver, lock, Anime/Manga notifiers, and NotificationsTest; verified the current implementation against all 11 assertions.
 
 ## Race characterization
 Android's automatic cancellation of a child after a user taps it is platform-owned and cannot be performed under the app's JVM monitor. The implementation handles the observable race by resolving from a current snapshot, cancelling only the matching child identity, then taking a second snapshot before summary removal. App-owned summary/child posts share the same lock and pending-post count, so a concurrent app post cannot slip between the final snapshot and summary cancellation. If Android auto-cancels a child between snapshots, the second snapshot reflects the remaining active children; if another child remains, the summary is retained.

@@ -32,11 +32,10 @@ internal class Anime4KShaderManager(private val context: Context) {
             }
             Anime4KShaderCatalog.requiredFiles.forEach { name ->
                 val destination = File(installDirectory, name)
-                // Re-copy on each initialization if an asset changed or was truncated.
-                if (!destination.isFile || destination.length() == 0L) {
-                    context.assets.open("${Anime4KShaderCatalog.ASSET_DIRECTORY}/$name").use { input ->
-                        destination.outputStream().use(input::copyTo)
-                    }
+                // Refresh every bundled file on first initialization so app updates cannot leave
+                // stale non-empty shader files in filesDir.
+                context.assets.open("${Anime4KShaderCatalog.ASSET_DIRECTORY}/$name").use { input ->
+                    destination.outputStream().use(input::copyTo)
                 }
             }
             check(Anime4KShaderCatalog.requiredFiles.all { File(installDirectory, it).length() > 0 }) {

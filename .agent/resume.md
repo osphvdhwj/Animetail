@@ -1,6 +1,6 @@
 # Resume checkpoint
 
-Active item: - [ ] 250. Re-audit local video recent-history, playlist, resume-position and SAF grant persistence end-to-end. Trace recents read/write/prune, playlist serialization/mutations, document permission retention/release, and URI restoration; check for leaks, stale entries and inaccessible records. Fix only concrete persistence defects.
+Active item: - [ ] 251. Re-audit Anime4K shader catalog/manager integration. Trace bundled asset catalog, first-install and refresh copy semantics, stale/missing/partial-copy recovery, MPV shader property read/write behavior, OFF mode and unmanaged shader preservation. Add focused source tests/fixes only for concrete defects; keep AssetManager/MPV/GPU verification separate.
 
 Files in flight:
 - app/src/main/java/eu/kanade/tachiyomi/data/preferences/SourcePreferences.kt

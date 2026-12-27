@@ -4,6 +4,10 @@ import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerEntry
 import eu.kanade.tachiyomi.data.discover.tracking.ProviderTrackingState
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
 
 class TrackerHomeFeedTest {
@@ -122,3 +126,22 @@ class TrackerHomeFeedTest {
         )
     }
 }
+
+    @Test
+    fun `best effort tracker calls rethrow coroutine cancellation`() {
+        val cancellation = CancellationException("superseded search")
+        assertThrows(CancellationException::class.java) {
+            runBlocking {
+                runCatchingTrackerCall<List<String>> { throw cancellation }
+            }
+        }
+    }
+
+    @Test
+    fun `best effort tracker calls return ordinary provider failures`() {
+        val result = runBlocking {
+            runCatchingTrackerCall<List<String>> { throw IllegalStateException("offline") }
+        }
+        assertTrue(result.isFailure)
+    }
+

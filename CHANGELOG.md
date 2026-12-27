@@ -38,6 +38,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Network Stream: Local Network connections (SMB/FTP/WebDAV) with encrypted credentials, connection manager, remote folder browsing, and direct playback via mpv URL schemes.
 - More → Play Video File: Blacklist selection action — exclude selected videos from the library; manage the blacklist from the More menu.
 - More → Play Video File: Play selection action — play one or more selected local videos as a queue in library order.
+- More → Play Video File: local playback now restores saved positions when resume playback is enabled, saves progress periodically and on pause/playlist changes, and removes stale resume points when a video completes.
 - More → Play Video File: Info selection action — view file details for the first selected local video.
 - More → Play Video File: Share selection action — share one or more selected local videos via Android's share sheet.
 - Appearance settings: new Blur intensity slider controlling backdrop blur strength in Frosted Glass mode (0–32 dp, default 16).

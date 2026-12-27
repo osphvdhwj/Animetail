@@ -29,6 +29,34 @@ class LocalVideoRecentHistoryPolicyMergeTest {
     }
 
     @Test
+    fun `recent page is not hidden by an empty MediaStore library`() {
+        assertFalse(
+            LocalVideoRecentHistoryPolicy.shouldShowMediaStoreEmptyState(
+                videosEmpty = true,
+                isRecentPage = true,
+                isRecentFolder = false,
+                isFilesPage = false,
+            ),
+        )
+        assertTrue(
+            LocalVideoRecentHistoryPolicy.shouldShowMediaStoreEmptyState(
+                videosEmpty = true,
+                isRecentPage = false,
+                isRecentFolder = false,
+                isFilesPage = false,
+            ),
+        )
+        assertFalse(
+            LocalVideoRecentHistoryPolicy.shouldShowMediaStoreEmptyState(
+                videosEmpty = false,
+                isRecentPage = false,
+                isRecentFolder = false,
+                isFilesPage = false,
+            ),
+        )
+    }
+
+    @Test
     fun `invalid recent entries can be skipped without dropping other records`() {
         val entries = listOf(
             LocalVideoRecentHistoryPolicy.Entry(20L, "broken-uri", "Broken"),

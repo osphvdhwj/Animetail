@@ -48,7 +48,7 @@ class DelayedMangaTrackingUpdateJob(private val context: Context, workerParams: 
                     .mapNotNull {
                         val track = getTracks.awaitOne(it.trackId)
                         if (track == null) {
-                            delayedTrackingStore.removeMangaItem(it.trackId)
+                            delayedTrackingStore.removeMangaItem(it.trackId, it.lastChapterRead.toDouble())
                         }
                         track?.copy(lastChapterRead = it.lastChapterRead.toDouble())
                     }

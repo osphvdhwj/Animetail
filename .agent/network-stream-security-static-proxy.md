@@ -39,3 +39,12 @@ No Gradle/JUnit/Android instrumentation execution was performed. AndroidKeyStore
 - Saved-connection add/edit/delete UI state no longer changes before persistence succeeds. Delete failures close the confirmation and display an error without hiding the still-persisted connection.
 - URI user-info-only redaction missed signed query/fragment credentials. Redaction now covers sensitive query keys, including URL-encoded names, AWS-style signatures/credentials, and session tokens.
 - FTP command arguments reject control characters, and remote listing names with control characters are filtered before they can be re-used as paths.
+
+
+## Primary/fallback recovery re-audit (2026-12-27)
+
+Found a recovery gap: successful primary writes did not refresh the fallback snapshot, and fallback cleanup used asynchronous `apply()`. If the primary later became unreadable, a stale fallback could restore an older connection list. Also, a malformed-but-readable primary JSON payload returned an empty list rather than attempting fallback recovery.
+
+Corrected the write protocol: save the encrypted fallback snapshot and an authoritative marker in one checked `commit()` before writing the primary. When the primary write succeeds, remove fallback data and marker together; if cleanup fails, the fallback remains current and authoritative. When the primary write fails, the marker keeps fallback precedence even if stale-primary removal fails. Load parses primary JSON and falls back on parse failure; a valid empty primary array remains authoritative unless the marker is set. Added `decodeNetworkConnections` tests for malformed-primary recovery, marked fallback overriding stale primary, and intentional empty-primary preservation.
+
+Static assertions: 26/26 passed across storage ordering/recovery, cipher behavior, AndroidKeyStore exception paths, UI fail-closed behavior, URI/header redaction, MPV/player error handling, FTP argument filtering, host/path validation, WebDAV XML hardening and header parsing. NetworkConnectionSecurityTest now contains 15 source tests. Gradle/JUnit, AndroidKeyStore/SharedPreferences instrumentation and real SMB/FTP/WebDAV/MPV execution remain unrun; runtime item 272. Evidence: .agent/audit-995dbd29b2631c60e38feaf2ed810abb0a10e006.md.

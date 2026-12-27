@@ -1,13 +1,14 @@
 # Resume checkpoint
 
-Active item: - [ ] 235. Run a source-level security audit of NetworkConnectionSecurityTest, encrypted preference storage/fallback, SMB/FTP/WebDAV URI validation and diagnostic redaction. Because no Gradle runner or Android device is available, convert unavailable runtime checks into explicit static-proxy coverage rather than retrying them.
+Active item: - [ ] 236. Audit history query/restore/retention SQLDelight queries, test fixtures, schema dialect and pagination behavior. Inspect source and tests, run static SQL/source assertions, and convert unavailable Gradle/SQLite runtime checks into explicit proxy coverage.
 
 Files in flight:
-- app/src/test/java/eu/kanade/tachiyomi/data/network/NetworkConnectionSecurityTest.kt
-- app/src/main/java/eu/kanade/tachiyomi/data/network/
-- app/src/main/java/eu/kanade/tachiyomi/ui/player/
-- .agent/network-stream-security-static-proxy.md
-- CHANGELOG.md
+- app/src/main/sqldelight/
+- app/src/test/java/eu/kanade/tachiyomi/data/database/
+- app/src/test/java/eu/kanade/tachiyomi/data/history/
+- app/src/main/java/eu/kanade/tachiyomi/data/database/
+- .agent/history-query-retention-static-proxy.md
+- .agent/history-source-id-pagination-static-proxy.md
 
 Last passing checks:
 - Item 192: MigrationUtils helper/callsites and HorizontalSwipeGestureMigration statically audited; collision, identity mapping, malformed string-set handling and preservation of unrelated volume/brightness preferences covered by source tests. Static proxy 21/21; evidence .agent/preference-migration-static-proxy.md. No BRIGHTNESS→VOLUME migration exists among 53 migration files; item 222 tracks provenance clarification. JUnit not run.
@@ -51,9 +52,10 @@ Last passing checks:
 - Item 262: corrected MigrationUtilsTest replay expectation; second pass now asserts the existing destination value.
 - Item 245: catalogue search/Add/Connect controls now respect the selected Anime/Manga capability; included in the 24/24 source proxy above.
 - Item 232: linked Anime/Manga tracker status conversion now uses provider-native capability lists; unsupported statuses fail permanently. Provider matrix covers 8 provider/media combinations and normalized aliases. Static assertions 17/17; audit .agent/audit-12d268f7b8cc5b6b806ca9bd5c61c6d3d4ac0b6e.md. Gradle/JUnit/provider API runtime remains unverified (items 246 and 268).
-- Latest audit .agent/audit-12d268f7b8cc5b6b806ca9bd5c61c6d3d4ac0b6e.md covers linked tracker provider status mapping at code HEAD 12d268f7b8cc5b6b806ca9bd5c61c6d3d4ac0b6e; it is partial and all other changed paths remain outside scope.
+- Item 235: security audit found and fixed stale backup recovery and malformed-primary fallback. Static assertions 26/26; audit .agent/audit-995dbd29b2631c60e38feaf2ed810abb0a10e006.md. JVM/AndroidKeyStore/live-server verification moved to item 272.
+- Latest audit .agent/audit-995dbd29b2631c60e38feaf2ed810abb0a10e006.md covers network credential storage/stream security at code HEAD 995dbd29b2631c60e38feaf2ed810abb0a10e006; it is partial and other changed paths remain outside scope.
 - Item 231: Added LocalTrackingStoreAtomicFileTest Android instrumentation coverage for separate-instance round trip, interrupted-write backup recovery, failWrite rollback, corrupt-primary recovery, and concurrent writes/shared snapshot. Static assertions 12/12; evidence .agent/tracker-offline-sync-static-proxy.md. Instrumentation/device execution not run; runtime item 270.
 - No Gradle/JUnit/Compose/device checks or APK builds were run. GitHub connector has no local command runner.
 
 Exact next command:
-- Fetch NetworkConnectionSecurityTest, encrypted credential store/fallback implementation, stream URI parser/validators, and MPV diagnostic/error/toast paths. Trace key invalidation, corrupt ciphertext, primary/fallback read precedence, failed commits/removals, URI credentials/query/fragment/header redaction, and actual SMB/FTP/WebDAV URL construction. Run focused static source assertions; rewrite unavailable Gradle, AndroidKeyStore, UI and live-server checks into a clearly scoped static-proxy item with a separate runtime verification backlog item. Update CHANGELOG only if behavior changes.
+- Fetch HistoryQueryRegressionTest, HistoryRestoreQueryTest, HistoryRetentionPolicyTest, History source-ID pagination tests, the generated SQLDelight query/schema sources, and Gradle SQLDelight dialect configuration. Trace latest-per-entry ordering/ties, search-before-limit, source ID matching, restore/purge predicates and fixture schema compatibility. Run static query/source assertions and any available SQLite proxy; do not retry Gradle/JUnit without a runner. Rewrite runtime-only checks as separate backlog verification items.

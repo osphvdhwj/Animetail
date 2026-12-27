@@ -345,6 +345,8 @@ private fun MangaScreenSmallImpl(
     }
 
     // KMK -->
+    val context = LocalContext.current
+    val uiPreferences = remember { context.appGraph.uiPreferences }
     val sourcePreferences = remember { context.appGraph.sourcePreferences }
     val relatedMangasEnabled by sourcePreferences.relatedAnimes.collectAsState()
     val expandRelatedMangas by uiPreferences.expandRelatedAnimes.collectAsState()
@@ -683,8 +685,6 @@ fun MangaScreenLargeImpl(
     }
 
     // KMK -->
-    val context = LocalContext.current
-    val uiPreferences = remember { context.appGraph.uiPreferences }
     val sourcePreferences = remember { context.appGraph.sourcePreferences }
     val relatedMangasEnabled by sourcePreferences.relatedAnimes.collectAsState()
     val expandRelatedMangas by uiPreferences.expandRelatedAnimes.collectAsState()

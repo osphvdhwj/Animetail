@@ -19,9 +19,7 @@ import eu.kanade.presentation.browse.anime.AnimeSourcesScreen
 import eu.kanade.presentation.browse.manga.MangaSourceUiModel
 import eu.kanade.presentation.browse.manga.MangaSourcesScreen
 import eu.kanade.tachiyomi.ui.browse.anime.source.AnimeSourcesViewModel
-import eu.kanade.tachiyomi.ui.browse.anime.source.browse.BrowseAnimeSourceViewModel.Listing as AnimeListing
 import eu.kanade.tachiyomi.ui.browse.manga.source.MangaSourcesViewModel
-import eu.kanade.tachiyomi.ui.browse.manga.source.browse.BrowseMangaSourceViewModel.Listing as MangaListing
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Assert.assertEquals
 import org.junit.Rule

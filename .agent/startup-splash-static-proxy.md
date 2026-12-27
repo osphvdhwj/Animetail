@@ -102,3 +102,27 @@ Static source proxy: 14/14:
 - CHANGELOG records the first-request behavior.
 
 No Gradle/JUnit, Coil integration, image request, first-frame trace, network fixture, extension APK load or device test was run. Runtime verification remains item 291 and the Compose/device suites.
+
+
+## Item 291 — startup Macrobenchmark instrumentation
+
+The repository already contained cold/warm/hot Macrobenchmark suites, but StartupBenchmark targeted the obsolete package `com.dark.animetailv2.custom.benchmark` and measured only StartupTimingMetric. Corrected the target to `com.harry.aniyomiplus.custom.benchmark` (custom flavor + benchmark build type) and added TraceSectionMetric for guaranteed startup spans.
+
+Added named trace spans for synchronous Application.onCreate, MainActivity.onCreate, graph injection, main database onConfigure/onOpen, and the first content frame. Anime database onOpen and version-143 migration also have trace spans for Perfetto inspection when present, but optional sections are not required metrics for every run.
+
+MainActivity now waits for a Compose frame before setting splash readiness and calling reportFullyDrawn, including restored Activity instances. This gives StartupTimingMetric a real timeToFullDisplay signal and prevents the splash from leaving before first content has been presented. The existing bounded splash fallback and migration-screen release remain.
+
+Static source proxy: 15/15:
+- App/MainActivity trace sections use try/finally.
+- Graph injection has its own nested trace.
+- Splash installs before Activity super and graph injection.
+- First content frame precedes ready and reportFullyDrawn.
+- Normal intent handling no longer releases splash early; migration screen still can.
+- Main/Anime database lifecycle spans are traceable.
+- Macrobenchmark targets the current custom benchmark application ID.
+- StartupTimingMetric and six guaranteed trace metrics are configured.
+- Existing cold/warm/hot and compilation-mode coverage is preserved.
+- Target package matches the custom flavor + benchmark build type suffix.
+- Trace helper closes sections in finally.
+
+No Macrobenchmark APK build, Gradle task, emulator/device launch, baseline-profile run or cold/warm/hot timing capture was executed. No workflow was changed or build triggered. Runtime metrics and thresholds remain open in item 292.

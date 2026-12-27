@@ -1,6 +1,6 @@
 # Resume checkpoint
 
-Completed through backlog item 341. Discord Rich Presence remains explicitly descoped; do not implement or restore any Discord dependencies or integration.
+Completed through backlog item 342. Discord Rich Presence remains explicitly descoped; do not implement or restore any Discord dependencies or integration.
 
 Recent source fixes on master:
 - `80f58e175d8e7dd436a6abe987e43dc0a33977b1`: all five Result-returning provider account-library imports now rethrow `CancellationException` instead of converting cancellation into an empty provider list.
@@ -34,3 +34,4 @@ Current scope limitation: previous audit artifact `.agent/audit-b3ea1a59c441e475
 - `b13d702f43253afefd77eb00a0ce90f7d15ba36d`: Discover cache writes now use Android `AtomicFile`, fsync before commit, restore the prior cache on failed writes, and serialize cache clear operations against writes with a process-wide lock (`dd30ec677629eba41abde0a4af8b1bfc6cdada52`). Static source checks passed; no Gradle/JUnit/build/CI/runtime verification was run.
 - `f7874567683e3824f15a10e20dbd86a3ad48d19a`: tracker detail fallback now preserves the previous `runCatching` behavior for adapter `Error`/`NotImplementedError` cases while explicitly rethrowing `CancellationException`; `7516d3f6bd7d33848d01ab6fc87c3eb77039d4ae` adds a regression test. Static source checks only; no Gradle/JUnit/build/CI/runtime verification.
 - `3512644734fa76f9e2c70df9d9f708fded9aaee0`: Discover's Airing "My library" ID loader now owns a request generation; stale completions cannot publish IDs, mark the current load successful, or null out a replacement job reference. Static source checks only; no Gradle/JUnit/build/CI/runtime verification.
+- `72abddd0962332e170b3a624909701c678c0fc16` / `93a730191482504c793fdce9ed9977a4e831d223`: Discover full refresh now cancels existing tracker/airing jobs and starts fresh generations after cache preload, including superseding any screen requests that began while preload was suspended. Static source checks only; no Gradle/JUnit/build/CI/runtime verification.

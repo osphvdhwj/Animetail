@@ -1,6 +1,6 @@
 # Resume checkpoint
 
-Completed through backlog item 339. Discord Rich Presence remains explicitly descoped; do not implement or restore any Discord dependencies or integration.
+Completed through backlog item 340. Discord Rich Presence remains explicitly descoped; do not implement or restore any Discord dependencies or integration.
 
 Recent source fixes on master:
 - `80f58e175d8e7dd436a6abe987e43dc0a33977b1`: all five Result-returning provider account-library imports now rethrow `CancellationException` instead of converting cancellation into an empty provider list.
@@ -32,3 +32,4 @@ Current scope limitation: previous audit artifact `.agent/audit-b3ea1a59c441e475
 - `34ed03174e0565262c25967390d241ff2777c27e`: Discover's initial tracker and airing cache loads now carry request generations. Late initial cache reads cannot overwrite a newer tracker selection or airing request, and stale initial misses cannot launch fallback loads. Static source checks passed; no Gradle/JUnit/build/CI/runtime verification was run.
 - `8eeb7130bc2b7f026d79c4c86829a36109a3f3f7` and `7de8ca5edde62bc0b03c4f7a9516e2985f0e96b2`: linked Anime/Manga tracker score/status normalization and catalogue Manga score mapping now use the cancellation-aware detail helper instead of `runCatching`; ordinary adapter failures retain their fallback behavior, but cancellation is propagated. `f303cccfe6ff71119e8299823ac9af22d4bebca2` adds focused helper tests. Static source checks passed; no Gradle/JUnit/build/CI/runtime verification was run.
 - `b13d702f43253afefd77eb00a0ce90f7d15ba36d`: Discover cache writes now use Android `AtomicFile`, fsync before commit, restore the prior cache on failed writes, and serialize cache clear operations against writes with a process-wide lock (`dd30ec677629eba41abde0a4af8b1bfc6cdada52`). Static source checks passed; no Gradle/JUnit/build/CI/runtime verification was run.
+- `f7874567683e3824f15a10e20dbd86a3ad48d19a`: tracker detail fallback now preserves the previous `runCatching` behavior for adapter `Error`/`NotImplementedError` cases while explicitly rethrowing `CancellationException`; `7516d3f6bd7d33848d01ab6fc87c3eb77039d4ae` adds a regression test. Static source checks only; no Gradle/JUnit/build/CI/runtime verification.

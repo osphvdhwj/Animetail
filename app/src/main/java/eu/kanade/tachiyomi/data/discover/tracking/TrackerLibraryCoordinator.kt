@@ -1036,9 +1036,9 @@ class TrackerLibraryCoordinator(
                 adapter.getRereadingStatus() -> "REPEATING"
                 else -> "PLANNING"
             }
-            val score = runCatching {
-                confirmed.toMangaDomainTrack(idRequired = false)?.let(adapter::get10PointScore) ?: 0.0
-            }.getOrDefault(0.0).takeIf { it.isFinite() }?.coerceIn(0.0, 10.0) ?: 0.0
+            val score = (fetchTrackerDetailsOrNull {
+                confirmed.toMangaDomainTrack(idRequired = false)?.let(adapter::get10PointScore)
+            } ?: 0.0).takeIf { it.isFinite() }?.coerceIn(0.0, 10.0) ?: 0.0
             val total = maxOf(item.totalUnits, confirmed.total_chapters).coerceAtLeast(0L)
             val progress = confirmed.last_chapter_read.takeIf { it.isFinite() }?.coerceAtLeast(0.0) ?: 0.0
             val now = System.currentTimeMillis()

@@ -359,17 +359,18 @@ class MainActivity : BaseActivity() {
 
                         // Reset Incognito Mode on relaunch
                         preferences.incognitoMode.set(false)
-
-                        // Hold the splash until the first content frame has been presented.
-                        Trace.beginSection("Animetail.MainActivity.firstContent")
-                        try {
-                            withFrameNanos { }
-                        } finally {
-                            Trace.endSection()
-                        }
-                        ready = true
-                        reportFullyDrawn()
                     }
+
+                    // Hold the splash until the first content frame has been presented and report
+                    // fully drawn for both fresh launches and restored Activity instances.
+                    Trace.beginSection("Animetail.MainActivity.firstContent")
+                    try {
+                        withFrameNanos { }
+                    } finally {
+                        Trace.endSection()
+                    }
+                    ready = true
+                    reportFullyDrawn()
                 }
 
                 val currentRoute = navigator.current

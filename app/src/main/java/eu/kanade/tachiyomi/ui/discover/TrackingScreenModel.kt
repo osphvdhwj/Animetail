@@ -925,22 +925,28 @@ class TrackingScreenModel(
     val deepDetailsState: StateFlow<DeepDetailsState> = _deepDetailsState.asStateFlow()
 
     private var deepDetailsJob: Job? = null
+    private val deepDetailsGeneration = TrackingRequestGeneration()
 
     /**
      * Loads rich media details (characters, staff, relations, reviews) for a media
      * entry, preferring the persistent cache and falling back to the GraphQL API.
      */
     fun loadDeepDetails(mediaId: Long, isAnime: Boolean, fallbackTitle: String? = null, sourceTracker: TrackerSource = _selectedTracker.value) {
+        val generation = deepDetailsGeneration.next()
         deepDetailsJob?.cancel()
         deepDetailsJob = viewModelScope.launch {
-            _deepDetailsState.value = DeepDetailsState.Loading
+            if (deepDetailsGeneration.isCurrent(generation)) {
+                _deepDetailsState.value = DeepDetailsState.Loading
+            }
             try {
                 val resolvedAnilistId = if (sourceTracker == TrackerSource.ANILIST) {
                     mediaId
                 } else {
                     val queryTitle = fallbackTitle?.trim().orEmpty()
                     if (queryTitle.isBlank()) {
-                        _deepDetailsState.value = DeepDetailsState.Idle
+                        if (deepDetailsGeneration.isCurrent(generation)) {
+                            _deepDetailsState.value = DeepDetailsState.Idle
+                        }
                         return@launch
                     }
                     if (isAnime) {
@@ -955,25 +961,35 @@ class TrackingScreenModel(
 
                 val cached = cacheStore.getDeepMediaDetails(resolvedAnilistId)
                 if (cached != null) {
-                    _deepDetailsState.value = DeepDetailsState.Success(cached)
+                    if (deepDetailsGeneration.isCurrent(generation)) {
+                        _deepDetailsState.value = DeepDetailsState.Success(cached)
+                    }
                     return@launch
                 }
 
                 val fresh = trackerManager.aniList.api.getDeepMediaDetails(resolvedAnilistId, isAnime)
                     .getOrElseRethrowingCancellation { e ->
-                        _deepDetailsState.value = DeepDetailsState.Error(e.message ?: "Failed to load details")
+                        if (deepDetailsGeneration.isCurrent(generation)) {
+                            _deepDetailsState.value = DeepDetailsState.Error(e.message ?: "Failed to load details")
+                        }
                         return@launch
                     }
+                if (!deepDetailsGeneration.isCurrent(generation)) return@launch
                 cacheStore.saveDeepMediaDetails(resolvedAnilistId, fresh, fresh.isReleasing)
-                _deepDetailsState.value = DeepDetailsState.Success(fresh)
+                if (deepDetailsGeneration.isCurrent(generation)) {
+                    _deepDetailsState.value = DeepDetailsState.Success(fresh)
+                }
             } catch (e: Throwable) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                _deepDetailsState.value = DeepDetailsState.Error("Failed to load details")
+                if (deepDetailsGeneration.isCurrent(generation)) {
+                    _deepDetailsState.value = DeepDetailsState.Error("Failed to load details")
+                }
             }
         }
     }
 
     fun clearDeepDetails() {
+        deepDetailsGeneration.next()
         deepDetailsJob?.cancel()
         _deepDetailsState.value = DeepDetailsState.Idle
     }

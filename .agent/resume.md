@@ -12,7 +12,7 @@ Files in flight:
 
 Last passing checks:
 - Item 192: MigrationUtils helper/callsites and HorizontalSwipeGestureMigration statically audited; collision, identity mapping, malformed string-set handling and preservation of unrelated volume/brightness preferences covered by source tests. Static proxy 21/21; evidence .agent/preference-migration-static-proxy.md. No BRIGHTNESS→VOLUME migration exists among 53 migration files; item 222 tracks provenance clarification. JUnit not run.
-- Item 221: thumbnail playback ABA race fix committed; per-selection identity token is now captured for seek tile fetches, metadata preloads, cache writes, and UI bitmap publication. Focused test source added; final static verification remains to be recorded.
+- Item 221: thumbnail playback ABA race fixed with a unique token per setCurrentVideo selection; seek fetches, metadata preloads, cache writes, and UI bitmap publication all use the captured token. Static proxy 29/29; evidence .agent/thumbnail-playback-aba-static-proxy.md. JUnit/device tests not run.
 - Items 173, 175, 178, 180, 181, 184, 185, 187, 189, 191, 206, 210, 211, 213 remain as previously checkpointed.
 - Latest audit .agent/audit-15e576b5259c6ab85b30f483a16b0bb8865821bd.md is stale after later code commits; re-audit before any DONE stop.
 - No Gradle/JUnit/Compose/device checks or APK builds were run. GitHub connector has no local command runner.

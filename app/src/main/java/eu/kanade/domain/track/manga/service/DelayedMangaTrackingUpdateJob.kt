@@ -11,6 +11,7 @@ import androidx.work.WorkerParameters
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CancellationException
 import eu.kanade.domain.track.manga.interactor.TrackChapter
+import eu.kanade.domain.track.store.DelayedTrackingQueueMigration
 import eu.kanade.domain.track.manga.store.DelayedMangaTrackingStore
 import eu.kanade.tachiyomi.util.system.workManager
 import logcat.LogPriority
@@ -32,6 +33,8 @@ class DelayedMangaTrackingUpdateJob(private val context: Context, workerParams: 
 
     @Inject lateinit var delayedTrackingStore: DelayedMangaTrackingStore
 
+    @Inject lateinit var delayedTrackingQueueMigration: DelayedTrackingQueueMigration
+
     override suspend fun doWork(): Result {
         graph.inject(this)
 
@@ -40,6 +43,7 @@ class DelayedMangaTrackingUpdateJob(private val context: Context, workerParams: 
         }
         return try {
             withIOContext {
+                delayedTrackingQueueMigration.migrate()
                 delayedTrackingStore.getMangaItems()
                     .mapNotNull {
                         val track = getTracks.awaitOne(it.trackId)

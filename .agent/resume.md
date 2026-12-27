@@ -1,21 +1,21 @@
 # Resume checkpoint
 
-Active item: 300. Audit HomeRoute/HomeViewModel first composition for synchronous database, preference, extension, or file work on Main; defer any synchronous first-frame service initialization while preserving state updates and lifecycle.
+Active item: 301. Audit CheckForUpdates and extension update checks launched from first composition. Ensure network calls do not block first frame, cancellation is propagated, failures are isolated, and extension manager initialization does not compete with Anime/Manga cover readiness.
 
 Files in flight:
-- app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeScreen.kt
-- app/src/main/java/eu/kanade/tachiyomi/ui/player/cast/components/ConnectedCast.kt
-- app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeTab.kt
-- app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeFeedScreenModel.kt
-- app/src/main/java/eu/kanade/tachiyomi/data/discover/cache/DiscoverCacheStore.kt (startup constructor file work identified for separate item)
+- app/src/main/java/eu/kanade/tachiyomi/ui/main/MainActivity.kt
+- app/src/main/java/eu/kanade/tachiyomi/data/updater/AppUpdateChecker.kt
+- app/src/main/java/eu/kanade/tachiyomi/data/anime/extension/AnimeExtensionManager.kt
+- app/src/main/java/eu/kanade/tachiyomi/data/manga/extension/MangaExtensionManager.kt
+- app/src/main/java/eu/kanade/tachiyomi/data/discover/cache/DiscoverCacheStore.kt
 
 Last passing checks:
-- HomeScreen and Google Cast first-frame deferral static proxy: 6/6. CastManager creation and CastContext session lookup now wait until after a frame; listener lifecycle and null-state handling preserved.
-- HomeFeed/MainActivity/widgets/MPV/external-player source audit: 12/12; extension insert cancellation: 11/11; HomeFeed generation declarations: 7/7.
-- Audit artifact .agent/audit-3db0af08912b7a39743752d7c31c6189665df0d0.md is stale due subsequent code commits; current re-audit is pending.
-- The latest build run is 52081030918 for commit 953ab009cdd7bfb7bad4cbd56bdd384b810d7820. The Build release APK step concluded failure, but the workflow job remains in post-cleanup and GitHub does not yet serve its logs. Do not claim build verification. This run predates later [skip ci] HomeFeed changes and current Cast manager follow-up commit 953ab009... was followed by another code commit; a later code push is required to verify the complete tree.
+- Home first-composition static proxy 4/4: Home ViewModel database/remote work is IO-dispatched; Cast manager and CastContext are deferred past the first frame; DiscoverCacheStore constructor is now filesystem-free and all four writes create the directory from IO.
+- Release Kotlin compilation correction proxy: all reported source-level error sites rechecked; follow-up CI run 52087386919 was cancelled during Gradle setup because a newer push superseded it.
+- Latest audit artifact .agent/audit-3db0af08912b7a39743752d7c31c6189665df0d0.md was stale; re-audit of current tree b3ea1a59c441e475c266fd2c67a26a8ba5cf4a34 is committed as .agent/audit-b3ea1a59c441e475c266fd2c67a26a8ba5cf4a34.md (partial, scoped).
+- Latest code commit: b3ea1a59c441e475c266fd2c67a26a8ba5cf4a34.
 
-Pending CI run ID: 52081030918 (Build release APK step failed; overall job still in progress; retrieve logs once completed).
+Pending CI run ID: 52087916062 (push-triggered build for b3ea1a59c441e475c266fd2c67a26a8ba5cf4a34).
 
 Exact next command:
-- Poll workflow run 52081030918 until completed, then fetch job logs for job 161037606964 and inspect the failing Gradle task. If failure is caused by repository code, fix and push a correction (do not edit workflow); if infrastructure/configuration, stop for user decision. After CI diagnosis, finish the HomeRoute audit: confirm no remaining synchronous database/preference/extension/file work in first composition, inspect DiscoverCacheStore startup mkdirs as a separate backlog item, add a source proxy, update CHANGELOG for deferred Cast UI initialization, close item 300, and checkpoint.
+- Poll GET /repos/osphvdhwj/Animetail/actions/runs/52087916062 until completed; if success, record build-verified in the next checkpoint; if failure, fetch job logs and fix the failing repository code without editing workflow files. Then read backlog item 301 and inspect CheckForUpdates/extension manager launch paths.

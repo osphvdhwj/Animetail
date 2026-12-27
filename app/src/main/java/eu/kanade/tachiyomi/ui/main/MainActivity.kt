@@ -219,6 +219,7 @@ class MainActivity : BaseActivity() {
     private val databaseRepository by lazy { graph.databaseRepository }
 
     private val isAppMigrating = MutableStateFlow(Migrator.isRunning)
+    private val isDatabaseReady = MutableStateFlow(false)
     private val didMigration = MutableStateFlow(false)
 
     private val getAnimeIncognitoState by lazy { graph.getAnimeIncognitoState }
@@ -256,7 +257,10 @@ class MainActivity : BaseActivity() {
             // Uncaught on purpose: a failed database migration otherwise leaves the migrating screen up for good,
             // while the crash screen tells what went wrong and lets the logs be shared
             val databaseRepository = traceSection("Animetail.MainActivity.graphAccess") { databaseRepository }
-            lifecycleScope.launch(start = CoroutineStart.UNDISPATCHED) { databaseRepository.awaitOpen() }
+            lifecycleScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                databaseRepository.awaitOpen()
+                isDatabaseReady.value = true
+            }
 
             // Do not let the launcher create a new activity http://stackoverflow.com/questions/16283079
             if (!isTaskRoot) {
@@ -269,6 +273,7 @@ class MainActivity : BaseActivity() {
             setComposeContent {
                 val appMigrating by isAppMigrating.collectAsState()
                 val databaseMigrating by databaseRepository.isMigrating.collectAsState()
+                val databaseReady by isDatabaseReady.collectAsState()
                 val migrating = appMigrating || databaseMigrating
                 var migratingSince by remember { mutableStateOf(if (migrating) TimeSource.Monotonic.markNow() else null) }
                 LaunchedEffect(migrating) {
@@ -285,6 +290,14 @@ class MainActivity : BaseActivity() {
                     AppMigratingScreen()
                     // Release the splash screen so the reason for the wait shows
                     LaunchedEffect(Unit) { ready = true }
+                    return@setComposeContent
+                }
+
+                // Keep the launch splash in place until the database driver has completed open
+                // and any SQLDelight schema migration. Restored Activities have no system splash,
+                // so show the loading screen instead of exposing Home against a closed database.
+                if (!shouldShowMainContent(databaseReady, migrating)) {
+                    if (!isLaunch) AppMigratingScreen()
                     return@setComposeContent
                 }
 

@@ -66,6 +66,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import logcat.LogPriority
 import mihon.app.di.appGraph
@@ -319,7 +320,9 @@ data object SettingsDataScreen : SearchableSettings {
 
         val discoverCacheStore = remember { Injekt.get<DiscoverCacheStore>() }
         var discoverCacheSizeSema by remember { mutableIntStateOf(0) }
-        val discoverCacheSize = remember(discoverCacheSizeSema) { discoverCacheStore.readableSize() }
+        val discoverCacheSize by produceState("", discoverCacheSizeSema) {
+            value = withContext(Dispatchers.IO) { discoverCacheStore.readableSize() }
+        }
 
         // AM (FILE_SIZE) -->
         LaunchedEffect(Unit) {

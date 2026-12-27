@@ -39,3 +39,21 @@ Gradle/JUnit and Compose UI execution were not run. Preference persistence was s
 - Added a regression test proving Last Used and Pinned collapsed-section keys are media-scoped; category and language keys remain distinct.
 - Re-fetched both source ViewModels, both Compose source screens, SourcePreferences, policy, tests, and changelog. Verified both ViewModels observe shared persisted sort/collapse preferences, while all collapse keys are prefixed by media kind and category kind.
 - Static source assertions: 19/19. PreferenceStore persistence across recreated app instances and Compose UI execution remain unrun; see backlog item 238.
+
+
+## Preference persistence follow-up (item 238)
+Added two JUnit Jupiter source tests in `app/src/test/java/eu/kanade/domain/source/service/SourceBrowsePolicyTest.kt` using a persistent fake `PreferenceStore` shared across recreated `SourcePreferences` instances.
+
+Static source proxy: 10/10 assertions found:
+- PASS — `source sort default and selected value survive SourcePreferences recreation`
+- PASS — `collapsed section set persists add remove and media scoped keys`
+- PASS — `pref_browse_source_sort`
+- PASS — `pref_browse_source_collapsed_sections`
+- PASS — `BrowseSourceSort.PINNED_FIRST`
+- PASS — `anime:category`
+- PASS — `anime:language`
+- PASS — `manga:language`
+- PASS — `PersistentFakePreferenceStore`
+- PASS — `getObjectSetFromStringSet`
+
+Coverage now includes NAME as the unset default, PINNED_FIRST serialization/reload, the exact preference keys, collapsed-section set persistence, add/remove behavior, and distinct Anime language/category, Manga language, Last Used and Pinned identifiers. The test source has **not** been executed: no Gradle/JUnit runner is available through the connected GitHub workflow tools, and commits use `[skip ci]` to honor the no-build constraint. Compose behavior and actual Android PreferenceStore restart behavior remain separate verification work.

@@ -1,6 +1,6 @@
 # Resume checkpoint
 
-Completed through backlog item 334. Discord Rich Presence remains explicitly descoped; do not implement or restore any Discord dependencies or integration.
+Completed through backlog item 335. Discord Rich Presence remains explicitly descoped; do not implement or restore any Discord dependencies or integration.
 
 Recent source fixes on master:
 - `80f58e175d8e7dd436a6abe987e43dc0a33977b1`: all five Result-returning provider account-library imports now rethrow `CancellationException` instead of converting cancellation into an empty provider list.
@@ -22,6 +22,7 @@ Recent source fixes on master:
 - `c61542c2f92733f34ac96b6f35d24a7f61ccb0e0`: AniList profile-stat and user-list loads now reject stale responses before publishing or merging them into local tracking.
 - `3978abfab99cfe2396fccd30840393ecdd419dd1`: queued tracker synchronization now runs on Dispatchers.IO before taking the shared process lock.
 - `814de07fc5ed1bdcf61b2e5a82e9362bf6f29a91`: catalogue provider binding and local merge now run on Dispatchers.IO.
+- `c523fc4b7053617fb136083af800e53b7802ca93`: Home feed refresh now waits for its trend and airing requests and protects the spinner from superseded refreshes.
 
 User explicitly requested no CI run. Do not poll, dispatch, rerun, or otherwise interact with CI. Do not edit workflow files. Continue direct source audit and repairs on `master` only; preserve existing app features and do not create/switch branches.
 

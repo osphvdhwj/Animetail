@@ -18,6 +18,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Discover cache size is now calculated on IO instead of during Settings > Data composition, avoiding a recursive filesystem walk on the main thread.
 - TrackingScreenModel now uses the AppGraph-provided Context, and DiscoverCacheStore/DiscoverPreferences are app-scoped Metro bindings so the tracker screen can be constructed.
 - Discover cache directory creation is deferred from service construction to IO-dispatched cache writes, avoiding filesystem work during Home ViewModel creation.
+- Changing the Use MPV user files preference now triggers an IO-backed refresh immediately; a forced refresh requested during an active copy is queued instead of being silently discarded.
 - Fixed release Kotlin compilation blockers in Application startup, Manga screen scope, tracker persistence callback typing, SyncYomi cancellation handling, Simkl parsing, Home feed helper typing, and player integration imports.
 - Manga History reset, restore, cleanup, purge and upsert operations now await their SQLDelight async writes instead of silently dropping unawaited database operations.
 - Completed Anime and Manga downloads no longer expose Resume after a pause/completion race, and downloader entry points reject attempts to requeue completed items.

@@ -1,6 +1,6 @@
 # Resume checkpoint
 
-Active item: - [ ] 248. Re-audit Network Stream Compose form, SAF OpenDocument handoff, URI grants, request validation, headers/subtitles, and SMB/FTP/WebDAV connection paths. Inspect PlayerActivity/PlayerViewModel integration, tests and manifest permissions. Fix concrete defects only; keep Android picker/MPV/device/server verification separate.
+Active item: - [ ] 249. Re-audit PlayerViewModel network-stream playback lifecycle: source selection, content/SMB/FTP/WebDAV URL handling, custom headers, subtitle tracks, playlist navigation, recent history, resume positions, playback identity and cleanup. Trace actual MPV load path and regression tests; fix concrete lifecycle defects only.
 
 Files in flight:
 - app/src/main/java/eu/kanade/tachiyomi/data/preferences/SourcePreferences.kt

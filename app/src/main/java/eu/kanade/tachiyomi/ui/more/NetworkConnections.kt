@@ -168,20 +168,33 @@ private class NetworkConnectionStorage(context: Context) {
             )
         }
         val json = array.toString()
-        runCatching {
+        val primarySaved = runCatching {
             encryptedPreferences.edit().putString(preferenceKey, json).commit()
-        }.onSuccess { saved ->
-            if (saved) {
-                appContext.getSharedPreferences("local_network_connections_fallback", Context.MODE_PRIVATE)
-                    .edit().remove(preferenceKey).apply()
-                return
+        }.getOrDefault(false)
+        if (primarySaved) {
+            appContext.getSharedPreferences("local_network_connections_fallback", Context.MODE_PRIVATE)
+                .edit().remove(preferenceKey).apply()
+            return
+        }
+
+        val fallbackPreferences = appContext.getSharedPreferences(
+            "local_network_connections_fallback",
+            Context.MODE_PRIVATE,
+        )
+        val encrypted = encryptBlob(json)
+        check(fallbackPreferences.edit().putString(preferenceKey, encrypted).commit()) {
+            "Unable to save encrypted network connections."
+        }
+
+        // load() prefers the primary store. Clear a stale primary value after the fallback
+        // has been durably written, otherwise a failed primary commit could make the newer
+        // fallback appear saved while a restart silently reloads the older primary value.
+        val existingPrimary = runCatching { encryptedPreferences.getString(preferenceKey, null) }.getOrNull()
+        if (existingPrimary != null) {
+            check(encryptedPreferences.edit().remove(preferenceKey).commit()) {
+                "Unable to activate encrypted network connection fallback."
             }
         }
-        val encrypted = encryptBlob(json)
-        check(
-            appContext.getSharedPreferences("local_network_connections_fallback", Context.MODE_PRIVATE)
-                .edit().putString(preferenceKey, encrypted).commit(),
-        ) { "Unable to save encrypted network connections." }
     }
 
     fun encryptPassword(password: String): String = encryptBlob(password)
@@ -402,6 +415,10 @@ internal fun LocalNetworkConnectionsSection() {
         Spacer(Modifier.height(8.dp))
 
         if (selected == null) {
+            error?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(6.dp))
+            }
             if (connections.isEmpty()) {
                 Text(
                     text = stringResource(TLMR.strings.local_video_network_empty),
@@ -552,8 +569,13 @@ internal fun LocalNetworkConnectionsSection() {
             storage = storage,
             onDismiss = { showAdd = false; editing = null },
             onSave = { connection ->
-                connections = if (editing == null) connections + connection else connections.map { if (it.id == connection.id) connection else it }
-                storage.save(connections)
+                val updatedConnections = if (editing == null) {
+                    connections + connection
+                } else {
+                    connections.map { if (it.id == connection.id) connection else it }
+                }
+                storage.save(updatedConnections)
+                connections = updatedConnections
                 showAdd = false
                 editing = null
             },
@@ -567,9 +589,17 @@ internal fun LocalNetworkConnectionsSection() {
             text = { Text(stringResource(TLMR.strings.local_video_network_delete_confirm)) },
             confirmButton = {
                 TextButton(onClick = {
-                    connections = connections.filterNot { it.id == target.id }
-                    storage.save(connections)
-                    deleteTarget = null
+                    val updatedConnections = connections.filterNot { it.id == target.id }
+                    runCatching { storage.save(updatedConnections) }
+                        .onSuccess {
+                            connections = updatedConnections
+                            deleteTarget = null
+                            error = null
+                        }
+                        .onFailure {
+                            deleteTarget = null
+                            error = "Unable to save encrypted network connections."
+                        }
                 }) { Text(stringResource(TLMR.strings.local_video_network_delete)) }
             },
             dismissButton = {

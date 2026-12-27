@@ -67,6 +67,7 @@ import androidx.navigation3.runtime.result.ResultEffect
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.NavBarStyle
 import eu.kanade.domain.ui.model.NavPillDensity
+import eu.kanade.domain.ui.model.StartScreen
 import eu.kanade.presentation.components.FloatingIslandNavigationBar
 import eu.kanade.presentation.components.FloatingIslandNavItem
 import eu.kanade.presentation.components.navPillItemWeight
@@ -297,13 +298,26 @@ fun HomeScreen() {
 
     val showHomeTab by uiPreferences.showHomeTab.collectAsState()
     val startScreenPref by uiPreferences.startScreen.collectAsState()
+    val lastUsedTabName by uiPreferences.lastUsedTabName.collectAsState()
 
     val visibleTabs = navStyle.tabs.fastFilter { it.isEnabled(uiPreferences, showHomeTab) }
-    val effectiveStartTab = remember(startScreenPref, visibleTabs) {
-        resolveStartTab(startScreenPref.tab, visibleTabs)
+    val configuredStartTab = remember(startScreenPref, lastUsedTabName) {
+        if (startScreenPref == StartScreen.LAST_USED) {
+            resolveLastUsedStartTab(lastUsedTabName)
+        } else {
+            startScreenPref.tab
+        }
+    }
+    val effectiveStartTab = remember(configuredStartTab, visibleTabs) {
+        resolveStartTab(configuredStartTab, visibleTabs)
     }
 
     val tabNavigator = rememberNavigator(effectiveStartTab)
+    LaunchedEffect(tabNavigator.current) {
+        (tabNavigator.current as? TopLevelRoute)?.let { route ->
+            uiPreferences.lastUsedTabName.set(route.toPreferenceKey())
+        }
+    }
     LaunchedEffect(visibleTabs, tabNavigator.current) {
         if (tabNavigator.current !in visibleTabs) {
             tabNavigator.replaceAll(resolveStartTab(tabNavigator.current as? TopLevelRoute ?: TopLevelRoute.More, visibleTabs))
@@ -482,6 +496,29 @@ fun HomeScreen() {
             navigator.push(payloadRoute)
         }
     }
+}
+
+internal fun resolveLastUsedStartTab(preferenceKey: String): TopLevelRoute = when (preferenceKey) {
+    "HOME" -> TopLevelRoute.Home
+    "ANIME" -> TopLevelRoute.AnimeLibrary
+    "MANGA" -> TopLevelRoute.MangaLibrary
+    "UPDATES" -> TopLevelRoute.Updates
+    "HISTORY" -> TopLevelRoute.History
+    "BROWSE" -> TopLevelRoute.Browse
+    "TRACKER" -> TopLevelRoute.Tracker
+    "MORE" -> TopLevelRoute.More
+    else -> TopLevelRoute.Home
+}
+
+private fun TopLevelRoute.toPreferenceKey(): String = when (this) {
+    TopLevelRoute.Home -> "HOME"
+    TopLevelRoute.AnimeLibrary -> "ANIME"
+    TopLevelRoute.MangaLibrary -> "MANGA"
+    TopLevelRoute.Updates -> "UPDATES"
+    TopLevelRoute.History -> "HISTORY"
+    TopLevelRoute.Browse -> "BROWSE"
+    TopLevelRoute.Tracker -> "TRACKER"
+    TopLevelRoute.More -> "MORE"
 }
 
 internal fun resolveStartTab(

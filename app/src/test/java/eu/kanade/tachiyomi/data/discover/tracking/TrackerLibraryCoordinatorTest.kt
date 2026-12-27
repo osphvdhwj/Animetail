@@ -27,6 +27,27 @@ class TrackerLibraryCoordinatorTest {
     )
 
     @Test
+    fun `provider import fallback rethrows cancellation failures`() {
+        val cancellation = kotlinx.coroutines.CancellationException("import cancelled")
+
+        val thrown = assertThrows(kotlinx.coroutines.CancellationException::class.java) {
+            Result.failure<List<String>>(cancellation).getOrElseRethrowingTrackerCancellation {
+                emptyList()
+            }
+        }
+
+        assertEquals(cancellation, thrown)
+    }
+
+    @Test
+    fun `provider import fallback retains ordinary best effort behavior`() {
+        val result = Result.failure<List<String>>(IllegalStateException("provider unavailable"))
+            .getOrElseRethrowingTrackerCancellation { emptyList() }
+
+        assertTrue(result.isEmpty())
+    }
+
+    @Test
     fun `paused provider keeps queued change without scheduling a retry deadline`() {
         val eligibility = trackerSyncEligibility(
             change = queuedChange,

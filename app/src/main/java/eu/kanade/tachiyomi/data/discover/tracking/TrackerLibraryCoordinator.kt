@@ -1062,9 +1062,14 @@ class TrackerLibraryCoordinator(
                 adapter.getRewatchingStatus() -> "REPEATING"
                 else -> "PLANNING"
             }
-            val score = runCatching {
+            val rawScore = try {
                 confirmed.toAnimeDomainTrack(idRequired = false)?.let(adapter::get10PointScore) ?: 0.0
-            }.getOrDefault(0.0).takeIf { it.isFinite() }?.coerceIn(0.0, 10.0) ?: 0.0
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                0.0
+            }
+            val score = rawScore.takeIf { it.isFinite() }?.coerceIn(0.0, 10.0) ?: 0.0
             val total = maxOf(item.totalUnits, confirmed.total_episodes).coerceAtLeast(0L)
             val progress = confirmed.last_episode_seen.takeIf { it.isFinite() }?.coerceAtLeast(0.0) ?: 0.0
             val now = System.currentTimeMillis()

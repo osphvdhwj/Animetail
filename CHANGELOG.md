@@ -13,6 +13,10 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Fixed
+- Generic linked Anime/Manga tracker updates now map planning, paused, dropped, and repeating states only when the provider exposes those native statuses; unsupported states become permanent sync failures instead of silently retaining the previous provider status.
+
+
+### Fixed
 - Tracker sync conflict detection now includes remote start/finish date edits; keeping local refreshes the date baseline, accepting remote applies dates locally and rebases other provider queues/conflicts, and the conflict card shows differing dates.
 
 

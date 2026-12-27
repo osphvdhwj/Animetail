@@ -15,6 +15,13 @@ import eu.kanade.domain.track.manga.model.toDomainTrack as toMangaDomainTrack
 import eu.kanade.tachiyomi.data.track.AnimeTracker
 import eu.kanade.tachiyomi.data.track.MangaTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
+import eu.kanade.tachiyomi.data.track.comick.Comick
+import eu.kanade.tachiyomi.data.track.jellyfin.Jellyfin
+import eu.kanade.tachiyomi.data.track.kavita.Kavita
+import eu.kanade.tachiyomi.data.track.komga.Komga
+import eu.kanade.tachiyomi.data.track.mangaupdates.MangaUpdates
+import eu.kanade.tachiyomi.data.track.suwayomi.Suwayomi
+import eu.kanade.tachiyomi.data.track.tmdb.Tmdb
 import eu.kanade.tachiyomi.data.track.anilist.AnilistApi
 import eu.kanade.tachiyomi.data.track.hikka.Hikka
 import eu.kanade.tachiyomi.data.track.hikka.stringToNumber
@@ -189,6 +196,42 @@ internal fun trackerSyncEligibility(
         return TrackerSyncEligibility(TrackerSyncBlockReason.BACKOFF)
     }
     return TrackerSyncEligibility(TrackerSyncBlockReason.READY)
+}
+
+internal fun linkedTrackerNativeStatus(
+    mediaType: String,
+    normalizedStatus: String,
+    providerName: String,
+    activeStatus: Long,
+    completionStatus: Long,
+    repeatingStatus: Long,
+    planningStatus: Long?,
+    pausedStatus: Long?,
+    droppedStatus: Long?,
+    availableStatuses: List<Long>,
+): Long {
+    val media = mediaType.uppercase()
+    val status = normalizedStatus.uppercase()
+    val nativeStatus = when {
+        media == "ANIME" && status in setOf("CURRENT", "WATCHING") -> activeStatus
+        media == "MANGA" && status in setOf("CURRENT", "READING") -> activeStatus
+        status == "COMPLETED" -> completionStatus
+        media == "ANIME" && status in setOf("REPEATING", "REWATCHING") -> repeatingStatus
+        media == "MANGA" && status in setOf("REPEATING", "REREADING") -> repeatingStatus
+        status == "PLANNING" -> planningStatus
+        status == "PAUSED" -> pausedStatus
+        status == "DROPPED" -> droppedStatus
+        else -> null
+    } ?: throw UnsupportedOperationException(
+        "$providerName does not support the $normalizedStatus status for $media.",
+    )
+
+    if (nativeStatus !in availableStatuses) {
+        throw UnsupportedOperationException(
+            "$providerName does not expose a native status for $normalizedStatus ($media).",
+        )
+    }
+    return nativeStatus
 }
 
 internal fun shouldRetryTrackerSync(report: TrackerSyncReport): Boolean {
@@ -1705,12 +1748,31 @@ class TrackerLibraryCoordinator(
             score = localScoreToRemote(change.score, service.getScoreList(), service::indexToScore) { nativeScore ->
                 service.get10PointScore(existing.copy(score = nativeScore))
             }
-            status = when (change.status.uppercase()) {
-                "CURRENT", "WATCHING" -> service.getWatchingStatus()
-                "COMPLETED" -> service.getCompletionStatus()
-                "REPEATING", "REWATCHING" -> service.getRewatchingStatus()
-                else -> status
-            }
+            status = linkedTrackerNativeStatus(
+                mediaType = "ANIME",
+                normalizedStatus = change.status,
+                providerName = tracker.name,
+                activeStatus = service.getWatchingStatus(),
+                completionStatus = service.getCompletionStatus(),
+                repeatingStatus = service.getRewatchingStatus(),
+                planningStatus = when (tracker.id) {
+                    trackerManager.jellyfin.id -> Jellyfin.UNSEEN
+                    trackerManager.tmdb.id -> Tmdb.PLAN_TO_WATCH
+                    trackerManager.comick.id -> Comick.PLAN_TO_WATCH
+                    else -> null
+                },
+                pausedStatus = when (tracker.id) {
+                    trackerManager.tmdb.id -> Tmdb.ON_HOLD
+                    trackerManager.comick.id -> Comick.ON_HOLD
+                    else -> null
+                },
+                droppedStatus = when (tracker.id) {
+                    trackerManager.tmdb.id -> Tmdb.DROPPED
+                    trackerManager.comick.id -> Comick.DROPPED
+                    else -> null
+                },
+                availableStatuses = service.getStatusListAnime(),
+            )
             if (change.startedAt > 0L) started_watching_date = change.startedAt
             if (change.finishedAt > 0L) finished_watching_date = change.finishedAt
         }
@@ -1733,12 +1795,33 @@ class TrackerLibraryCoordinator(
             score = localScoreToRemote(change.score, service.getScoreList(), service::indexToScore) { nativeScore ->
                 service.get10PointScore(existing.copy(score = nativeScore))
             }
-            status = when (change.status.uppercase()) {
-                "CURRENT", "READING" -> service.getReadingStatus()
-                "COMPLETED" -> service.getCompletionStatus()
-                "REPEATING", "REREADING" -> service.getRereadingStatus()
-                else -> status
-            }
+            status = linkedTrackerNativeStatus(
+                mediaType = "MANGA",
+                normalizedStatus = change.status,
+                providerName = tracker.name,
+                activeStatus = service.getReadingStatus(),
+                completionStatus = service.getCompletionStatus(),
+                repeatingStatus = service.getRereadingStatus(),
+                planningStatus = when (tracker.id) {
+                    trackerManager.komga.id -> Komga.UNREAD
+                    trackerManager.mangaUpdates.id -> MangaUpdates.WISH_LIST
+                    trackerManager.kavita.id -> Kavita.UNREAD
+                    trackerManager.suwayomi.id -> Suwayomi.UNREAD
+                    trackerManager.comick.id -> Comick.PLAN_TO_READ
+                    else -> null
+                },
+                pausedStatus = when (tracker.id) {
+                    trackerManager.mangaUpdates.id -> MangaUpdates.ON_HOLD_LIST
+                    trackerManager.comick.id -> Comick.ON_HOLD
+                    else -> null
+                },
+                droppedStatus = when (tracker.id) {
+                    trackerManager.mangaUpdates.id -> MangaUpdates.UNFINISHED_LIST
+                    trackerManager.comick.id -> Comick.DROPPED
+                    else -> null
+                },
+                availableStatuses = service.getStatusListManga(),
+            )
             if (change.startedAt > 0L) started_reading_date = change.startedAt
             if (change.finishedAt > 0L) finished_reading_date = change.finishedAt
         }

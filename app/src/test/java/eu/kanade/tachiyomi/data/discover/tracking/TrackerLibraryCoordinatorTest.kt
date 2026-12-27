@@ -306,6 +306,110 @@ class TrackerLibraryCoordinatorTest {
     }
 
     @Test
+    fun `linked Anime status resolver maps every supported normalized state`() {
+        val supported = listOf(1L, 2L, 3L, 4L, 5L, 6L)
+        val cases = listOf(
+            "CURRENT" to 2L,
+            "WATCHING" to 2L,
+            "COMPLETED" to 3L,
+            "REPEATING" to 4L,
+            "REWATCHING" to 4L,
+            "PLANNING" to 1L,
+            "PAUSED" to 5L,
+            "DROPPED" to 6L,
+        )
+
+        cases.forEach { (status, expected) ->
+            assertEquals(
+                expected,
+                linkedTrackerNativeStatus(
+                    mediaType = "ANIME",
+                    normalizedStatus = status,
+                    providerName = "Anime provider",
+                    activeStatus = 2L,
+                    completionStatus = 3L,
+                    repeatingStatus = 4L,
+                    planningStatus = 1L,
+                    pausedStatus = 5L,
+                    droppedStatus = 6L,
+                    availableStatuses = supported,
+                ),
+                status,
+            )
+        }
+    }
+
+    @Test
+    fun `linked Manga status resolver maps every supported normalized state`() {
+        val supported = listOf(1L, 2L, 3L, 4L, 5L, 6L)
+        val cases = listOf(
+            "CURRENT" to 2L,
+            "READING" to 2L,
+            "COMPLETED" to 3L,
+            "REPEATING" to 4L,
+            "REREADING" to 4L,
+            "PLANNING" to 1L,
+            "PAUSED" to 5L,
+            "DROPPED" to 6L,
+        )
+
+        cases.forEach { (status, expected) ->
+            assertEquals(
+                expected,
+                linkedTrackerNativeStatus(
+                    mediaType = "MANGA",
+                    normalizedStatus = status,
+                    providerName = "Manga provider",
+                    activeStatus = 2L,
+                    completionStatus = 3L,
+                    repeatingStatus = 4L,
+                    planningStatus = 1L,
+                    pausedStatus = 5L,
+                    droppedStatus = 6L,
+                    availableStatuses = supported,
+                ),
+                status,
+            )
+        }
+    }
+
+    @Test
+    fun `linked tracker rejects unsupported or unlisted normalized statuses permanently`() {
+        val supported = listOf(1L, 2L, 3L)
+
+        listOf("PLANNING", "PAUSED", "DROPPED", "REPEATING", "UNKNOWN").forEach { status ->
+            assertThrows(UnsupportedOperationException::class.java) {
+                linkedTrackerNativeStatus(
+                    mediaType = "MANGA",
+                    normalizedStatus = status,
+                    providerName = "Read-only provider",
+                    activeStatus = 2L,
+                    completionStatus = 3L,
+                    repeatingStatus = -1L,
+                    planningStatus = null,
+                    pausedStatus = null,
+                    droppedStatus = null,
+                    availableStatuses = supported,
+                )
+            }
+        }
+        assertThrows(UnsupportedOperationException::class.java) {
+            linkedTrackerNativeStatus(
+                mediaType = "ANIME",
+                normalizedStatus = "PLANNING",
+                providerName = "Provider with incomplete status list",
+                activeStatus = 2L,
+                completionStatus = 3L,
+                repeatingStatus = -1L,
+                planningStatus = 9L,
+                pausedStatus = null,
+                droppedStatus = null,
+                availableStatuses = supported,
+            )
+        }
+    }
+
+    @Test
     fun `Trakt watchlist import excludes items already present in watched history`() {
         data class TraktItem(val traktId: Long)
 

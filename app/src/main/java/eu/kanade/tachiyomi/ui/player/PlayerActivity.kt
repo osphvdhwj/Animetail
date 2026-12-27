@@ -1623,7 +1623,13 @@ class PlayerActivity : BaseActivity() {
     }
 
     private fun handleNetworkStreamIntent(request: NetworkStreamRequest) {
+        // A previous Anime episode transition may still be resolving hosters. Cancel it before
+        // replacing the current playback so a late result cannot overwrite this stream request.
         viewModel.saveCurrentEpisodeWatchingProgress()
+        episodeChangeJob?.cancel()
+        episodeChangeJob = null
+        viewModel.cancelHosterVideoLinksJob()
+        viewModel.pause()
         lifecycleScope.launchNonCancellable {
             viewModel.prepareNetworkStream(request)
         }

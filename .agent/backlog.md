@@ -478,3 +478,8 @@ Session setup: checked for .agent/resume.md (absent); reviewed open issues, late
 
 
 279. [ ] Run LocalVideoResumePlaybackPolicyTest and all LocalVideoResumePolicy/LocalVideoResumeProgressPolicy tests on Gradle. Exercise actual content/file URI resume, pause/force-save, seek-back, playlist switching, completion cleanup, disabled preference, remote-stream exclusion, persisted SAF grants and the playback-marker handoff race with MPV/device lifecycle. Verify MPV playback identity and teardown across activity recreation/process death. Do not claim runtime verification until executed.
+
+
+- [x] 281. Fixed LocalVideoScreen recents dropping SAF-only items: recent entries now merge with MediaStore metadata while retaining fallback URI/title/last-played time, RECENT and PLAYLISTS remain visible with empty MediaStore results, and those saved pages do not require MediaStore permission. Added LocalVideoRecentHistoryPolicyMergeTest. Static proxy 16/16: .agent/local-video-recent-history-static-proxy.md. Gradle/SAF/device verification not run; moved to item 282.
+
+282. [ ] Run LocalVideoRecentHistoryPolicyMergeTest and all LocalVideoRecentHistoryPolicy tests on Gradle. Verify SAF-only recent entries after app restart, MediaStore permission denial/regrant, revoked document grants, empty library state, playlist visibility, and recent ordering/metadata against actual providers and Android device lifecycle.

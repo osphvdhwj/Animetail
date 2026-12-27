@@ -52,6 +52,7 @@ dependencies {
     api(libs.bundles.sqldelight)
 
     testImplementation(libs.bundles.test)
+    testImplementation(libs.sqldelight.sqliteDriver)
     testImplementation(libs.kotlinx.coroutines.test)
     testRuntimeOnly(libs.junit.platform.launcher)
 }

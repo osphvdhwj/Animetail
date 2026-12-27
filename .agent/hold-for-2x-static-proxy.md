@@ -23,12 +23,13 @@ The accessible `HoldFor2xButton`, expanded `SpeedControlSlider`, compact `Compac
 3. The expanded/compact preference is now collected by PlayerControls. Expanded mode shows the full read-only speed card using the saved speed presets; compact mode shows the compact pill. The preference copy now calls it an expanded HUD, not an interactive slider.
 4. Added a generic `PlayerUpdates.Speed` state, emitted during hold and rendered through `SpeedPlayerUpdate`. It stays visible while speed lock is active and clears on unlock.
 5. Added transient speed-lock state to PlayerViewModel. Tapping the speed HUD locks/unlocks horizontal speed-swipe changes; the GestureHandler keys and guards its speed pointer input on that state.
-6. Added `validHoldRestoreSpeed` to reject zero, negative, NaN, and infinite restore values. Added unit-test source for 2× target, exact fractional restore values, and invalid values.
+6. Added `validHoldRestoreSpeed` to reject zero, negative, NaN, and infinite restore values. Added `holdRestoreSpeed` to refuse a second pointer/accessibility start while a restore speed is already captured, preventing an overlapping input from replacing the original speed. Added unit-test source for 2× target, exact fractional restore values, invalid values, and duplicate-start rejection.
 7. Updated CHANGELOG.md.
 
 ## Static verification
-16/16 assertions passed:
+19/19 assertions passed:
 - Pointer release/cancel and composition disposal release the temporary speed.
+- A second accessibility/pointer start is rejected while a saved restore speed exists, preserving the original speed for the single release callback.
 - Accessibility start/release action exists.
 - Short tap invokes the existing control visibility event.
 - Restore speed validation accepts only finite positive values.
@@ -40,8 +41,11 @@ The accessible `HoldFor2xButton`, expanded `SpeedControlSlider`, compact `Compac
 - Speed lock toggles, remains visible after release while locked, and clears on unlock.
 - Locked state blocks horizontal speed swipe input.
 - Settings copy accurately describes the expanded HUD.
-- Unit test source covers 2×, exact fractional restoration, and invalid speeds.
+- Unit test source covers 2×, exact fractional restoration, invalid speeds, and overlapping-start rejection.
 - Changelog records the feature.
 
 ## Limitations
 Gradle/JUnit/Compose/device playback tests were not run. The test file is source-added but unexecuted. MPV property timing, pointer cancellation under real Android input dispatch, accessibility-service behavior, and visual layout on small screens remain runtime verification targets.
+
+## Additional finding and correction
+A pointer long-press and accessibility custom action share the same `speedBeforeHold` state. Without a guard, a second start could capture the temporary 2× speed and overwrite the original restore speed. `holdRestoreSpeed(existingRestoreSpeed, currentSpeed)` now returns null while a prior restore value is active; both activation paths therefore reject duplicate starts. Static assertions after the correction: 19/19.

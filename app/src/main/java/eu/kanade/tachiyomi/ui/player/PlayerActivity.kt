@@ -90,6 +90,7 @@ import eu.kanade.tachiyomi.ui.player.settings.AdvancedPlayerPreferences
 import eu.kanade.tachiyomi.ui.player.settings.AudioPreferences
 import eu.kanade.tachiyomi.ui.player.settings.GesturePreferences
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
+import eu.kanade.tachiyomi.ui.player.shaders.Anime4KShaderCatalog
 import eu.kanade.tachiyomi.ui.player.settings.SubtitlePreferences
 import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils
 import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils.Companion.getStringRes
@@ -112,14 +113,18 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import logcat.LogPriority
 import mihon.app.di.AppGraph
@@ -752,6 +757,27 @@ class PlayerActivity : BaseActivity() {
 
         mpv.addLogObserver(playerObserver)
         mpv.addObserver(playerObserver)
+        observeAnime4KPreferences()
+    }
+
+    private fun observeAnime4KPreferences() {
+        val presetPreference = playerPreferences.anime4kPreset()
+        val qualityPreference = playerPreferences.anime4kQuality()
+        lifecycleScope.launch {
+            combine(
+                presetPreference.changes(),
+                qualityPreference.changes(),
+            ) { preset, quality -> preset to quality }
+                .onStart { emit(presetPreference.get() to qualityPreference.get()) }
+                .collectLatest { (preset, quality) ->
+                    val applied = withContext(Dispatchers.IO) {
+                        applicationContext.appGraph.anime4KShaderManager.apply(mpv, preset, quality)
+                    }
+                    if (!applied && preset != Anime4KShaderCatalog.Preset.OFF) {
+                        logcat(LogPriority.WARN) { "Failed to apply Anime4K shader preset ${preset.name}" }
+                    }
+                }
+        }
     }
 
     private fun copyAssets(mpvDir: UniFile) {

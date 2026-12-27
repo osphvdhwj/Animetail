@@ -6,6 +6,7 @@ import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.ui.player.PlayerOrientation
 import eu.kanade.tachiyomi.ui.player.SeekbarStyle
 import eu.kanade.tachiyomi.ui.player.VideoAspect
+import eu.kanade.tachiyomi.ui.player.shaders.Anime4KShaderCatalog
 import eu.kanade.tachiyomi.ui.player.cast.CastBackend
 import eu.kanade.tachiyomi.ui.player.cast.CastControls
 import eu.kanade.tachiyomi.ui.player.cast.CastSendMode
@@ -73,6 +74,8 @@ class PlayerPreferences(
     fun preloadNextEpisode() = preferenceStore.getBoolean("pref_preload_next_episode", true)
     fun clearVideoCacheWhenDone() = preferenceStore.getBoolean("pref_clear_video_cache_when_done", true)
     fun fastVideoStart() = preferenceStore.getBoolean("pref_fast_video_start", true)
+    fun anime4kPreset() = preferenceStore.getEnum("pref_anime4k_preset", Anime4KShaderCatalog.Preset.OFF)
+    fun anime4kQuality() = preferenceStore.getEnum("pref_anime4k_quality", Anime4KShaderCatalog.Quality.BALANCED)
     fun retryFailedVideoParts() = preferenceStore.getBoolean("pref_retry_failed_video_parts", true)
 
     // Display

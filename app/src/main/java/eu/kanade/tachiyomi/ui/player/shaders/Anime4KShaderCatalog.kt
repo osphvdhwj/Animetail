@@ -6,7 +6,7 @@ package eu.kanade.tachiyomi.ui.player.shaders
  * Keep this catalog independent of the player UI so the native MPV session can
  * load the files without adopting mpvRx's application-specific playback stack.
  */
-internal object Anime4KShaderCatalog {
+object Anime4KShaderCatalog {
     const val ASSET_DIRECTORY = "shaders/anime4k"
     const val INSTALL_DIRECTORY = "shaders/anime4k"
 

@@ -10,6 +10,8 @@ import eu.kanade.presentation.more.settings.screen.SearchableSettings
 import eu.kanade.tachiyomi.ui.player.Debanding
 import eu.kanade.tachiyomi.ui.player.Decoder
 import eu.kanade.tachiyomi.ui.player.settings.DecoderPreferences
+import eu.kanade.tachiyomi.ui.player.shaders.Anime4KShaderCatalog
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.serialization.Serializable
@@ -40,6 +42,10 @@ data object PlayerSettingsDecoderScreen : SearchableSettings {
         val debanding = decoderPreferences.videoDebanding()
         val yuv420p = decoderPreferences.useYUV420P()
         val demuxerCacheMb = decoderPreferences.demuxerCacheSizeMb()
+        val playerPreferences = remember { context.appGraph.playerPreferences }
+        val anime4kPreset = playerPreferences.anime4kPreset()
+        val selectedAnime4kPreset by anime4kPreset.collectAsState()
+        val anime4kQuality = playerPreferences.anime4kQuality()
 
         return listOf(
             Preference.PreferenceItem.SwitchPreference(
@@ -88,6 +94,36 @@ data object PlayerSettingsDecoderScreen : SearchableSettings {
                 preference = yuv420p,
                 title = stringResource(AYMR.strings.pref_use_yuv420p_title),
                 subtitle = stringResource(AYMR.strings.pref_use_yuv420p_subtitle),
+            ),
+            Preference.PreferenceGroup(
+                title = "Anime4K",
+                preferenceItems = persistentListOf(
+                    Preference.PreferenceItem.ListPreference(
+                        preference = anime4kPreset,
+                        entries = mapOf(
+                            Anime4KShaderCatalog.Preset.OFF to "Off",
+                            Anime4KShaderCatalog.Preset.A to "A",
+                            Anime4KShaderCatalog.Preset.B to "B",
+                            Anime4KShaderCatalog.Preset.C to "C",
+                            Anime4KShaderCatalog.Preset.A_PLUS to "A+",
+                            Anime4KShaderCatalog.Preset.B_PLUS to "B+",
+                            Anime4KShaderCatalog.Preset.C_PLUS to "C+",
+                        ).toImmutableMap(),
+                        title = "Shader preset",
+                        subtitle = "GPU-based anime upscaling and cleanup. Off preserves your other shaders.",
+                    ),
+                    Preference.PreferenceItem.ListPreference(
+                        preference = anime4kQuality,
+                        entries = mapOf(
+                            Anime4KShaderCatalog.Quality.FAST to "Fast",
+                            Anime4KShaderCatalog.Quality.BALANCED to "Balanced",
+                            Anime4KShaderCatalog.Quality.HIGH to "High",
+                        ).toImmutableMap(),
+                        title = "Quality",
+                        subtitle = "Higher quality can increase GPU load, heat, and battery use.",
+                        enabled = selectedAnime4kPreset != Anime4KShaderCatalog.Preset.OFF,
+                    ),
+                ),
             ),
         )
     }

@@ -2,6 +2,9 @@ package eu.kanade.tachiyomi.ui.player.shaders
 
 import android.content.Context
 import androidx.annotation.WorkerThread
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import java.io.File
 import `is`.xyz.mpv.MPV
 
@@ -9,7 +12,9 @@ import `is`.xyz.mpv.MPV
  * Installs bundled Anime4K shader files and applies their chain to Animetail's
  * existing MPV instance. User-configured shaders are retained when toggling presets.
  */
-internal class Anime4KShaderManager(private val context: Context) {
+@Inject
+@SingleIn(AppScope::class)
+class Anime4KShaderManager(private val context: Context) {
     private val installDirectory = File(context.filesDir, Anime4KShaderCatalog.INSTALL_DIRECTORY)
 
     @Volatile
@@ -54,6 +59,7 @@ internal class Anime4KShaderManager(private val context: Context) {
      * The existing player MPV handle is used; no native engine is constructed here.
      */
     @WorkerThread
+    @Synchronized
     fun apply(
         mpv: MPV,
         preset: Anime4KShaderCatalog.Preset,

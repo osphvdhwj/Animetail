@@ -109,6 +109,7 @@ import eu.kanade.tachiyomi.ui.player.cast.direct.DirectCastController
 import eu.kanade.tachiyomi.ui.player.cast.dlna.DlnaPlayback
 import eu.kanade.tachiyomi.ui.player.settings.AdvancedPlayerPreferences
 import eu.kanade.tachiyomi.ui.player.settings.AudioPreferences
+import eu.kanade.tachiyomi.ui.player.shaders.Anime4KShaderManager
 import eu.kanade.tachiyomi.ui.player.settings.DecoderPreferences
 import eu.kanade.tachiyomi.ui.player.settings.GesturePreferences
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
@@ -374,6 +375,7 @@ interface AppGraph : ViewModelGraph {
     val reorderCustomButton: ReorderCustomButton
     val toggleFavoriteCustomButton: ToggleFavoriteCustomButton
     val mpvConfig: MpvConfig
+    val anime4KShaderManager: Anime4KShaderManager
 
     val getAnimeHistory: GetAnimeHistory
     val getMangaHistory: GetMangaHistory

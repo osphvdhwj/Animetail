@@ -382,9 +382,12 @@ private fun ReorderableCollectionItemScope.DownloadQueueItem(
             val canResume = when (download) {
                 is DownloadQueueEntry.Anime -> canResumeQueuedDownload(
                     isPaused = download.download.isPaused,
-                    isFailed = download.download.failure != null,
+                    isFailed = download.download.failure != null || download.download.status == eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload.State.ERROR,
                 )
-                is DownloadQueueEntry.Manga -> canResumeQueuedDownload(download.download.isPaused)
+                is DownloadQueueEntry.Manga -> canResumeQueuedDownload(
+                    isPaused = download.download.isPaused,
+                    isFailed = download.download.status == eu.kanade.tachiyomi.data.download.manga.model.MangaDownload.State.ERROR,
+                )
             }
             DownloadQueueItemMenu(
                 canMoveToTop = canMoveToTop,

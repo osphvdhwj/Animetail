@@ -88,7 +88,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 
 ### Fixed
-- Anime downloads now remain in QUEUE when pausing the whole queue or the last runnable item; pause no longer marks interrupted transfers as failed, and restored ERROR rows cannot be paused again as if active.
+- Anime downloads now remain in QUEUE when pausing the whole queue or the last runnable item; pause no longer marks interrupted transfers as failed, restored ERROR rows cannot be paused again as if active, and failed Anime/Manga rows cannot be resumed as if paused.
 - Downloads: keep a real Manga transfer failure in ERROR when it races with an item pause; only a canceled paused transfer returns to QUEUE.
 - Network Stream saved-connection fallback writes now clear stale primary values before activation, add/edit/delete UI state changes only after persistence succeeds, and diagnostic URLs redact sensitive query/fragment parameters as well as user-info; FTP credentials, paths, and remote filenames reject control characters before command construction.
 - Player: prevent overlapping pointer/accessibility hold starts from replacing the original playback speed restored when the 2× hold ends.

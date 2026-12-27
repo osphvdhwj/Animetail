@@ -266,7 +266,7 @@ class AnimeDownloader(
     }
 
     fun resumeDownload(download: AnimeDownload) {
-        if (download !in queueState.value || !download.isPaused || download.failure != null) return
+        if (download !in queueState.value || !download.isPaused || download.failure != null || download.status == AnimeDownload.State.ERROR) return
         download.isPaused = false
         if (download.status != AnimeDownload.State.DOWNLOADED) {
             download.status = AnimeDownload.State.QUEUE

@@ -6,6 +6,7 @@ import eu.kanade.domain.track.anime.model.toDbTrack
 import eu.kanade.domain.track.anime.model.toDomainTrack
 import eu.kanade.domain.track.anime.service.DelayedAnimeTrackingUpdateJob
 import eu.kanade.domain.track.anime.store.DelayedAnimeTrackingStore
+import eu.kanade.domain.track.store.withDelayedTrackingRetry
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.util.system.isOnline
 import eu.kanade.tachiyomi.rust.RustCoreEngine
@@ -42,12 +43,19 @@ class TrackEpisode(
                 async {
                     runCatching {
                         if (context.isOnline()) {
-                            val updatedTrack = service.animeService.refresh(track.toDbTrack())
-                                .toDomainTrack(idRequired = true)!!
-                                .copy(lastEpisodeSeen = episodeNumber)
-                            service.animeService.update(updatedTrack.toDbTrack(), true)
-                            insertTrack.await(updatedTrack)
-                            delayedTrackingStore.removeAnimeItem(track.id, episodeNumber)
+                            withDelayedTrackingRetry(
+                                position = episodeNumber,
+                                setupJobOnFailure = setupJobOnFailure,
+                                enqueue = { delayedTrackingStore.addAnime(track.id, it) },
+                                schedule = { DelayedAnimeTrackingUpdateJob.setupTask(context) },
+                            ) {
+                                val updatedTrack = service.animeService.refresh(track.toDbTrack())
+                                    .toDomainTrack(idRequired = true)!!
+                                    .copy(lastEpisodeSeen = episodeNumber)
+                                service.animeService.update(updatedTrack.toDbTrack(), true)
+                                insertTrack.await(updatedTrack)
+                                delayedTrackingStore.removeAnimeItem(track.id, episodeNumber)
+                            }
                         } else {
                             delayedTrackingStore.addAnime(track.id, episodeNumber)
                             if (setupJobOnFailure) {

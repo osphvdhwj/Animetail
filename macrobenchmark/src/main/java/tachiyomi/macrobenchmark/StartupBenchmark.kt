@@ -86,7 +86,6 @@ abstract class AbstractStartupBenchmark(private val startupMode: StartupMode) {
             TraceSectionMetric("Animetail.Database.onConfigure"),
             TraceSectionMetric("Animetail.Database.onOpen"),
             TraceSectionMetric("Animetail.AnimeDatabase.onOpen"),
-            TraceSectionMetric("Animetail.AnimeDatabase.migration143"),
         ),
         compilationMode = compilationMode,
         iterations = 10,

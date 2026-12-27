@@ -1,15 +1,14 @@
 # Resume checkpoint
 
-Active item: - [ ] 207. Run TrackerHomeFeedTest and TrackerProviderStateTest, including the new Home ordering, score/finishedAt, Trakt search-only, login gating, and self-hosted capability cases.
+Active item: - [ ] 208. Verify the new SQLite-backed HistoryQueryRegressionTest compiles and executes for both Anime and Manga using JdbcSqliteDriver, including generated schema creation, FK-safe fixture seeding, source-ID filtering, and first-page limit behavior.
 
 Files in flight:
-- app/src/main/java/eu/kanade/tachiyomi/ui/discover/ProviderMiniApps.kt
-- app/src/main/java/eu/kanade/tachiyomi/ui/discover/TrackingScreenModel.kt
-- app/src/main/java/eu/kanade/tachiyomi/data/discover/tracking/TrackerLibraryCoordinator.kt
-- app/src/test/java/eu/kanade/tachiyomi/ui/discover/TrackerHomeFeedTest.kt
-- app/src/test/java/eu/kanade/tachiyomi/ui/discover/TrackerProviderStateTest.kt
-- app/src/test/java/eu/kanade/tachiyomi/data/discover/tracking/TrackerLibraryCoordinatorTest.kt
-- .agent/tracker-home-catalogue-static-proxy.md
+- data/src/test/java/tachiyomi/data/HistoryQueryRegressionTest.kt
+- data/src/main/sqldelight/view/historyView.sq
+- data/src/main/sqldelightanime/view/animehistoryView.sq
+- data/src/test/java/tachiyomi/data/HistoryRestoreQueryTest.kt
+- data/src/test/java/tachiyomi/data/HistoryRetentionPolicyTest.kt
+- .agent/history-source-id-pagination-static-proxy.md
 
 Last passing checks:
 - Item 192: MigrationUtils helper/callsites and HorizontalSwipeGestureMigration statically audited; collision, identity mapping, malformed string-set handling and preservation of unrelated volume/brightness preferences covered by source tests. Static proxy 21/21; evidence .agent/preference-migration-static-proxy.md. No BRIGHTNESS→VOLUME migration exists among 53 migration files; item 222 tracks provenance clarification. JUnit not run.
@@ -26,8 +25,10 @@ Last passing checks:
 - Item 221: thumbnail playback ABA race fixed with a unique token per setCurrentVideo selection; seek fetches, metadata preloads, cache writes, and UI bitmap publication all use the captured token. Static proxy 29/29; evidence .agent/thumbnail-playback-aba-static-proxy.md. JUnit/device tests not run.
 - Items 173, 175, 178, 180, 181, 184, 185, 187, 189, 191, 206, 210, 211, 213 remain as previously checkpointed.
 - Item 244: failed paused Anime/Manga rows cannot expose Resume or be reset to QUEUE through downloader entry points; static proxy 11/11, evidence .agent/failed-download-resume-static-proxy.md. Gradle/JUnit/device tests not run.
-- Latest audit .agent/audit-beb2fad7a58ae72de3bcd737298296dbc841a2d0.md covers the focused download-resume scope at code HEAD beb2fad7a58ae72de3bcd737298296dbc841a2d0; it is partial and other changed paths remain outside scope.
+- Item 207: provider Home and catalogue behavior re-audited, including the media-type capability gate; static source assertions 24/24, evidence .agent/tracker-home-catalogue-static-proxy.md. Gradle/JUnit/provider/device checks not run; runtime item 246.
+- Item 245: catalogue search/Add/Connect controls now respect the selected Anime/Manga capability; included in the 24/24 source proxy above.
+- Latest audit .agent/audit-5b8a4b64e23334e8fcf51bf8ee6c72aa8f668db3.md covers the focused Tracker Home/catalogue scope at code HEAD 5b8a4b64e23334e8fcf51bf8ee6c72aa8f668db3; it is partial and other changed paths remain outside scope.
 - No Gradle/JUnit/Compose/device checks or APK builds were run. GitHub connector has no local command runner.
 
 Exact next command:
-- Fetch ProviderMiniApps, TrackingScreenModel, TrackerLibraryCoordinator, TrackerHomeFeedTest, TrackerProviderStateTest, TrackerLibraryCoordinatorTest, and the static proxy. Verify Home ordering/filter semantics, Trakt search-only catalogue behavior, self-hosted provider capability gates, account/login checks, duplicate add suppression, and bind-before-merge ordering. Run source assertions; keep Gradle/JUnit/authenticated-provider UI verification separately tracked.
+- Fetch HistoryQueryRegressionTest, both Anime/Manga history SQLDelight views, related schema fixtures/migrations, HistoryRestoreQueryTest, HistoryRetentionPolicyTest, and .agent/history-source-id-pagination-static-proxy.md. Trace source-ID filtering and first-page limit through both query paths, validate FK-safe fixture setup against both schemas, and run static source assertions; do not retry Gradle/JUnit without a local runner.

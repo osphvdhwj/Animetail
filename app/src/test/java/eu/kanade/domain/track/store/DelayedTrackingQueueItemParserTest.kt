@@ -84,8 +84,8 @@ class DelayedTrackingQueueItemParserTest {
     fun `parses pre-v93 id position rows in key and value forms`() {
         assertEquals(
             listOf(
-                DelayedTrackingQueueEntry(trackId = 42L, position = 12.5f),
-                DelayedTrackingQueueEntry(trackId = 43L, position = 8.0f),
+                LegacyDelayedTrackingQueueEntry(trackId = 42L, position = 12.5f, sourceKey = "42"),
+                LegacyDelayedTrackingQueueEntry(trackId = 43L, position = 8.0f, sourceKey = "43:8.0"),
             ),
             parseLegacyDelayedTrackingQueueEntries(
                 linkedMapOf(
@@ -99,7 +99,7 @@ class DelayedTrackingQueueItemParserTest {
     @Test
     fun `legacy parser keeps highest duplicate position and ignores malformed rows`() {
         assertEquals(
-            listOf(DelayedTrackingQueueEntry(trackId = 42L, position = 15f)),
+            listOf(LegacyDelayedTrackingQueueEntry(trackId = 42L, position = 15f, sourceKey = "42:15")),
             parseLegacyDelayedTrackingQueueEntries(
                 linkedMapOf(
                     "42" to 12f,

@@ -17,23 +17,35 @@ class DelayedMangaTrackingStore(context: Context) {
     /**
      * Preference file where queued tracking updates are stored.
      */
-    private val preferences = context.getSharedPreferences("tracking_queue", Context.MODE_PRIVATE)
+    private val preferences = context.getSharedPreferences("tracking_queue_manga", Context.MODE_PRIVATE)
 
     fun addManga(trackId: Long, lastChapterRead: Double) {
         val position = parseDelayedTrackingPosition(lastChapterRead) ?: return
-        val previousLastChapterRead = parseDelayedTrackingPosition(preferences.all[trackId.toString()]) ?: 0f
-        if (position > previousLastChapterRead) {
-            logcat(LogPriority.DEBUG) { "Queuing track item: $trackId, last chapter read: $position" }
-            preferences.edit {
-                putFloat(trackId.toString(), position)
+        synchronized(preferences) {
+            val previousLastChapterRead = parseDelayedTrackingPosition(preferences.all[trackId.toString()]) ?: 0f
+            if (position > previousLastChapterRead) {
+                logcat(LogPriority.DEBUG) { "Queuing track item: $trackId, last chapter read: $position" }
+                preferences.edit {
+                    putFloat(trackId.toString(), position)
+                }
             }
         }
     }
 
     fun removeMangaItem(trackId: Long) {
-        preferences.edit {
-            remove(trackId.toString())
+        synchronized(preferences) {
+            preferences.edit {
+                remove(trackId.toString())
+            }
         }
+    }
+
+    /** Commits legacy queue data before its shared-file entry is deleted. */
+    internal fun importLegacyItem(trackId: Long, position: Float): Boolean = synchronized(preferences) {
+        val key = trackId.toString()
+        val previous = parseDelayedTrackingPosition(preferences.all[key]) ?: 0f
+        if (position <= previous) return@synchronized true
+        preferences.edit().putFloat(key, position).commit()
     }
 
     fun getMangaItems(): List<DelayedTrackingItem> {

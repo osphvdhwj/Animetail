@@ -2,11 +2,13 @@ package eu.kanade.tachiyomi.data.discover.tracking
 
 import android.content.Context
 import android.util.AtomicFile
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -274,7 +276,14 @@ class LocalTrackingStore(context: Context) {
     private val mutableSnapshot = processSnapshot
     val snapshot: StateFlow<LocalTrackerSnapshot> = mutableSnapshot.asStateFlow()
 
-    suspend fun refresh(): LocalTrackerSnapshot = mutex.withLock {
+    // AtomicFile operations must never inherit Main from a ViewModel caller. Keep the
+    // process-wide lock inside IO so every read-modify-write transaction stays serialized.
+    private suspend fun <T> withIoLock(block: () -> T): T =
+        withContext(Dispatchers.IO) {
+            mutex.withLock { block() }
+        }
+
+    suspend fun refresh(): LocalTrackerSnapshot = withIoLock {
         readUnlocked().also { mutableSnapshot.value = it }
     }
 
@@ -616,10 +625,10 @@ class LocalTrackingStore(context: Context) {
     }
 
     suspend fun providerCursor(trackerId: Long): String? =
-        mutex.withLock { readUnlocked().providerCursors[trackerId.toString()] }
+        withIoLock { readUnlocked().providerCursors[trackerId.toString()] }
 
     suspend fun isProviderBootstrapInProgress(trackerId: Long): Boolean =
-        mutex.withLock { readUnlocked().providerBootstrapIds.containsKey(trackerId.toString()) }
+        withIoLock { readUnlocked().providerBootstrapIds.containsKey(trackerId.toString()) }
 
     suspend fun beginProviderBootstrap(trackerId: Long): LocalTrackerSnapshot =
         mutate { current ->
@@ -718,7 +727,7 @@ class LocalTrackingStore(context: Context) {
         }
 
     suspend fun pendingChanges(): List<PendingTrackerChange> =
-        mutex.withLock { pendingTrackerChangesForSync(readUnlocked().pendingChanges) }
+        withIoLock { pendingTrackerChangesForSync(readUnlocked().pendingChanges) }
 
     /** Explicitly reactivates one permanent failure after the user has corrected its cause. */
     suspend fun retryPermanentFailure(changeId: String): LocalTrackerSnapshot = mutate { current ->
@@ -775,7 +784,7 @@ class LocalTrackingStore(context: Context) {
     }
 
     suspend fun findEntry(mediaType: String, trackerId: Long, remoteId: Long): LocalTrackerEntry? =
-        mutex.withLock {
+        withIoLock {
             readUnlocked().entries.firstOrNull { entry ->
                 entry.mediaType.equals(mediaType, ignoreCase = true) &&
                     entry.providers.any { it.trackerId == trackerId && it.remoteId == remoteId }
@@ -912,7 +921,7 @@ class LocalTrackingStore(context: Context) {
     }
 
     private suspend fun mutate(transform: (LocalTrackerSnapshot) -> LocalTrackerSnapshot): LocalTrackerSnapshot =
-        mutex.withLock {
+        withIoLock {
             val updated = transform(readUnlocked())
             if (updated != mutableSnapshot.value || updated.updatedAt != mutableSnapshot.value.updatedAt) {
                 writeUnlocked(updated)

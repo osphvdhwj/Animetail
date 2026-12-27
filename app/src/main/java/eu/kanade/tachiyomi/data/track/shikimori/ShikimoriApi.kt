@@ -324,7 +324,7 @@ class ShikimoriApi(
             var page = 1
             while (true) {
                 val url = "$API_URL/users/$userId/$resource?limit=50&page=$page"
-                val rates = authClient.newCall(GET(url)).awaitSuccess().parseAs<List<ShikimoriUserRate>>()
+                val rates = authClient.newCall(GET(url)).awaitSuccess().parseAs<List<ShikimoriUserRate>>(json)
                 result += rates.mapNotNull { rate ->
                     val media = if (isManga) rate.manga else rate.anime
                     media ?: return@mapNotNull null

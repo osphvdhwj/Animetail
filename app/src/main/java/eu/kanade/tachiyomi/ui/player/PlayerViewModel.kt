@@ -1611,7 +1611,7 @@ class PlayerViewModel(
      * to persist the current progress of the active episode.
      */
     fun onSaveInstanceStateNonConfigurationChange() {
-        if (isNetworkStreamSession) return
+        if (isNetworkStreamSessionInternal) return
         val currentEpisode = currentEpisode.value ?: return
         viewModelScope.launchNonCancellable {
             saveEpisodeProgress(currentEpisode)
@@ -1638,7 +1638,8 @@ class PlayerViewModel(
     )
 
     private var currentHosterList: List<Hoster>? = null
-    private var isNetworkStreamSession: Boolean = false
+    private var isNetworkStreamSessionInternal: Boolean = false
+    val isNetworkStreamSession: Boolean get() = isNetworkStreamSessionInternal
     private var networkStreamRequest: NetworkStreamRequest? = null
 
     class ExceptionWithStringResource(
@@ -1655,7 +1656,7 @@ class PlayerViewModel(
         downloads: List<Pair<Long, Long>> = emptyList(),
     ): Pair<InitResult, Result<Boolean>> {
         val defaultResult = InitResult(currentHosterList, qualityIndex, null)
-        isNetworkStreamSession = false
+        isNetworkStreamSessionInternal = false
         networkStreamRequest = null
         if (!needsInit(animeId, initialEpisodeId) && downloadQueue == downloads) {
             return Pair(defaultResult, Result.success(true))
@@ -1752,7 +1753,7 @@ class PlayerViewModel(
 
     suspend fun prepareNetworkStream(request: NetworkStreamRequest) {
         cancelHosterVideoLinksJob()
-        isNetworkStreamSession = true
+        isNetworkStreamSessionInternal = true
         incognitoMode = false
         downloadQueue = emptyList()
         audioTarget = null
@@ -1839,7 +1840,7 @@ class PlayerViewModel(
      * episode loader. Returns false for regular anime playback.
      */
     fun changeNetworkStreamEpisode(episodeId: Long?): Boolean {
-        if (!isNetworkStreamSession || episodeId == null) return false
+        if (!isNetworkStreamSessionInternal || episodeId == null) return false
         val request = networkStreamRequest ?: return false
         val index = currentPlaylist.value.indexOfFirst { it.id == episodeId }
         if (index < 0) return false
@@ -2776,7 +2777,7 @@ class PlayerViewModel(
         if (seconds >= totalSeconds * progress && shouldTrack && episodeCompletion.complete(currentEp.id)) {
             // Mark it seen now: saveWatchingProgress() below persists the flag from its own
             // coroutine, which can run before updateEpisodeProgressOnComplete() sets it
-            if (!isNetworkStreamSession) currentEp.seen = true
+            if (!isNetworkStreamSessionInternal) currentEp.seen = true
             viewModelScope.launchNonCancellable {
                 updateEpisodeProgressOnComplete(currentEp)
             }
@@ -2815,7 +2816,7 @@ class PlayerViewModel(
     }
 
     private suspend fun updateEpisodeProgressOnComplete(currentEp: Episode) {
-        if (isNetworkStreamSession) return
+        if (isNetworkStreamSessionInternal) return
         currentEp.seen = true
         updateTrackEpisodeSeen(currentEp)
         deleteEpisodeIfNeeded(currentEp)
@@ -2840,7 +2841,7 @@ class PlayerViewModel(
     }
 
     private fun downloadNextEpisodes() {
-        if (isNetworkStreamSession || downloadAheadAmount == 0) return
+        if (isNetworkStreamSessionInternal || downloadAheadAmount == 0) return
         val anime = currentAnime.value ?: return
 
         // Only download ahead if current + next episode is already downloaded too to avoid jank
@@ -2868,7 +2869,7 @@ class PlayerViewModel(
      * @param chosenEpisode current episode, which is going to be marked as seen.
      */
     private fun deleteEpisodeIfNeeded(chosenEpisode: Episode) {
-        if (isNetworkStreamSession) return
+        if (isNetworkStreamSessionInternal) return
         // Determine which episode should be deleted and enqueue
         val currentEpisodePosition = currentPlaylist.value.indexOf(chosenEpisode)
         val removeAfterSeenSlots = downloadPreferences.removeAfterReadSlots.get()
@@ -2913,7 +2914,7 @@ class PlayerViewModel(
      * If incognito mode isn't on or has at least 1 tracker
      */
     private suspend fun saveEpisodeProgress(episode: Episode) {
-        if (isNetworkStreamSession) return
+        if (isNetworkStreamSessionInternal) return
         if (!incognitoMode || hasTrackers) {
             episodeProgressSaver.save(episode)
         }
@@ -2926,7 +2927,7 @@ class PlayerViewModel(
      * Saves this [episode] last seen history if incognito mode isn't on.
      */
     private suspend fun saveEpisodeHistory(episode: Episode) {
-        if (isNetworkStreamSession) return
+        if (isNetworkStreamSessionInternal) return
         if (!incognitoMode) {
             val episodeId = episode.id!!
             val seenAt = Date()
@@ -2940,7 +2941,7 @@ class PlayerViewModel(
      * Bookmarks the currently active episode.
      */
     fun bookmarkEpisode(episodeId: Long?, bookmarked: Boolean) {
-        if (isNetworkStreamSession) return
+        if (isNetworkStreamSessionInternal) return
         viewModelScope.launchNonCancellable {
             updateEpisode.await(
                 EpisodeUpdate(
@@ -2955,7 +2956,7 @@ class PlayerViewModel(
      * Fillermarks the currently active episode.
      */
     fun fillermarkEpisode(episodeId: Long?, fillermarked: Boolean) {
-        if (isNetworkStreamSession) return
+        if (isNetworkStreamSessionInternal) return
         viewModelScope.launchNonCancellable {
             updateEpisode.await(
                 EpisodeUpdate(

@@ -26,7 +26,7 @@ Catalog/manager corrections:
 Added `Anime4KShaderCatalogTest` covering complete/missing asset sets, duplicate names, invalid references, A and C+ CNN/denoise/downscale/upscale ordering, deterministic chains across all presets/qualities, OFF, and unmanaged shader preservation.
 
 ## Static verification
-12/12 assertions passed:
+27/27 assertions passed on the re-audit:
 - 22/22 required catalog assets exist; 23 GLSL assets total.
 - All required assets are non-empty and self-contained.
 - MIT license is present.
@@ -38,3 +38,9 @@ Added `Anime4KShaderCatalogTest` covering complete/missing asset sets, duplicate
 
 ## Limitations
 Gradle/JUnit/GLSL compilation and MPV/device rendering were not run. Anime4K remains a catalog/manager/assets foundation without player settings or playback lifecycle callsites; backlog item 181 tracks that separate integration boundary.
+
+## Re-audit additions
+- Re-fetched catalog, manager, tests, changelog, and the complete recursive GLSL asset tree. All 22 required GLSL assets are present/non-empty, all 23 GLSL files are non-empty, no asset has an unresolved `#include`, and the upstream license is present.
+- The manager's `mpv.getPropertyString("glsl-shaders")` call is now guarded; an unavailable/closed MPV handle returns `false` rather than propagating an exception.
+- No `Anime4KShaderManagerTest` exists yet. Catalog tests cover catalog completeness, preset chains, deterministic output, path preservation, Windows path normalization, and OFF. Manager asset-copy/MPV interaction tests are tracked in backlog item 214.
+- Static source assertions: 27/27. No Gradle/JUnit, GLSL compiler, MPV runtime, or GPU rendering test was run.

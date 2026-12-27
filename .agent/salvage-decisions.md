@@ -546,3 +546,9 @@ These exist in the upstream-integration boundary but not in the restored 4-month
 - Only `master` was changed; no new branches created.
 
 **STOP — USER-DECISION REQUIRED.** Await per-group CONFLICT approval and separate batch approval/rejection for the 299 created files. The 83 upstream-only files are excluded.
+
+
+## Salvage decision round 2 — 2026-12-27
+
+- **Decision 1 — SKIP:** all 163 `.agent/` audit/checkpoint files from the broken-master era are excluded from salvage; none will be ported.
+- **Decision 2 — CONDITIONAL APPROVAL:** approve the 136 non-`.agent/` week-created candidates as a candidate set, conditional on import/reference resolution against restored `master`. Only RESOLVES and SELF-CONTAINED files may be ported; BROKEN-IMP files remain excluded.

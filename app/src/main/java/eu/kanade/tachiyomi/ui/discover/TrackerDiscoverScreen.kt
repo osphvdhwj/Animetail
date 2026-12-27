@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -32,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.ui.discover.components.DailyALAiringRail
 import eu.kanade.tachiyomi.ui.discover.components.DailyALAnimeRail
 import eu.kanade.tachiyomi.ui.discover.components.DailyALMangaRail
+import eu.kanade.tachiyomi.ui.discover.components.DailyALSegmentedPicker
 import eu.kanade.tachiyomi.ui.discover.components.DailyALWebsiteSelector
 
 @Composable
@@ -76,16 +79,18 @@ internal fun TrackerDiscoverScreen(
                 Icon(Icons.Outlined.Refresh, contentDescription = "Refresh recommendations")
             }
         }
+        DailyALSegmentedPicker(
+            selectedTab = if (isManga) 1 else 0,
+            onSelectTab = { isManga = it == 1 },
+            tabs = listOf(
+                Triple(0, "Anime", Icons.Outlined.Movie),
+                Triple(1, "Manga", Icons.Outlined.MenuBook),
+            ),
+        )
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.End,
         ) {
-            TextButton(onClick = { isManga = false }) {
-                Text("Anime", color = if (!isManga) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            TextButton(onClick = { isManga = true }) {
-                Text("Manga", color = if (isManga) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-            }
             TextButton(onClick = { screenModel.loadAiringSchedule(forceRefresh = true) }) {
                 Text("Refresh airing")
             }

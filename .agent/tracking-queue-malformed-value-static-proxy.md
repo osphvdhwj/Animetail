@@ -42,3 +42,10 @@ The Anime and Manga WorkManager jobs consume only typed store entries. They do n
 
 ## Limitations
 GitHub code-search returned zero results with `incomplete_results=true`, so it cannot prove a global text search. The recursive Git tree is complete (`truncated=false`) and contains only the migration, parser, two stores, and two worker files relevant by path; all six production paths were inspected. No Gradle/JUnit execution was available, so tests are source-inspected, not executed.
+
+
+## Store persistence boundary tests (2026-12-27)
+
+Added `DelayedTrackingStoreTest.kt` with eight JUnit Jupiter tests backed by an in-memory implementation of the Android SharedPreferences interface and a mocked Context. Both Anime and Manga stores are covered for invalid incoming NaN/±Infinity/negative positions, replacing malformed prior values with valid progress, refusing progress regression, and preserving valid entries beside malformed neighbors. The fake editor applies putFloat updates on apply(), exercising the same androidx.core.content.edit path used by production stores.
+
+Current source/test re-audit: 15/15 assertions passed. Gradle/JUnit and real Android SharedPreferences/Robolectric execution remain unverified; runtime item 263.

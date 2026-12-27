@@ -148,8 +148,6 @@ class HomeFeedScreenModel(
     private var cachedRemoteMovieSeries: List<HomeItemData> = emptyList()
     private val stateUpdateGeneration = HomeFeedUpdateGeneration()
     private var stateUpdateJob: Job? = null
-    private val stateUpdateGeneration = AtomicLong()
-    private var stateUpdateJob: Job? = null
 
     private val remoteAnimeState = MutableStateFlow<List<HomeItemData>>(emptyList())
     private val remoteMangaState = MutableStateFlow<List<HomeItemData>>(emptyList())

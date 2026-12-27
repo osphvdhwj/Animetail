@@ -239,7 +239,7 @@ class SimklApi internal constructor(
             buildList {
                 for (status in statuses) {
                     val url = "$apiUrl/sync/all-items/$queryType/$status"
-                    val response = authClient.newCall(GET(url)).awaitSuccess().parseAs<SimklSyncResult>()
+                    val response = with(json) { authClient.newCall(GET(url)).awaitSuccess().parseAs<SimklSyncResult>() }
                     response.getFromType(type).orEmpty().forEach { item ->
                         val kind = if (type == "movies") "movie" else "show"
                         val media = item.getFromType(kind)

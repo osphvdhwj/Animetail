@@ -861,6 +861,7 @@ class TrackingScreenModel(
                 try {
                     val fallbackAnime = trackerManager.aniList.getTrendingAnime(1)
                     val fallbackManga = trackerManager.aniList.getTrendingManga(1)
+                    if (!trackingGeneration.isCurrent(generation)) return
                     _state.update {
                         TrackingState.Success(
                             trendingAnime = fallbackAnime,
@@ -876,7 +877,9 @@ class TrackingScreenModel(
                     if (fallbackError is kotlinx.coroutines.CancellationException) throw fallbackError
                 }
             }
-            _state.update { TrackingState.Error(e.message ?: "Failed to load tracking data") }
+            if (trackingGeneration.isCurrent(generation)) {
+                _state.update { TrackingState.Error(e.message ?: "Failed to load tracking data") }
+            }
         }
     }
 

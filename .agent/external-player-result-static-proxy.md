@@ -18,3 +18,26 @@ Static source proxy: 8/8:
 - CHANGELOG records nonblocking restore.
 
 No Gradle/JUnit, Android Activity recreation, external-player round-trip, process-death or playback progress persistence test was run. Static source verification only.
+
+
+## Item 296 — external player state restoration audit
+
+Reviewed MainActivity's ActivityResult registration, onSaveInstanceState, external-player launch path, ExternalIntents.initAnime and onActivityResult.
+
+Findings:
+- onSaveInstanceState persists Anime and Episode IDs independently only when each nullable singleton ID exists; a partial pair is possible and is now explicitly rejected by dispatchExternalPlayerResult.
+- A complete saved pair is reloaded from the Anime/Episode repositories before the result handler can access the singleton fields.
+- A failed reload (deleted Anime/Episode) prevents applying the old external-player progress to whatever episode may remain in singleton state.
+- When neither saved key exists, the existing same-Activity state remains the valid source of identity; this preserves the normal no-recreation return path.
+- onActivityResult itself parses the returned progress payload and schedules repository mutations through the application coroutine scope; it does not perform synchronous database reads on the ActivityResult callback.
+- No additional code change was needed after item 293.
+
+Static source proxy: 6/6:
+- saved Anime/Episode IDs are persisted independently.
+- partial restore state is rejected.
+- complete restore is awaited before result application.
+- deleted target rows skip result application.
+- no-saved-state path remains compatible with same-Activity singleton state.
+- progress writes remain on the application IO scope.
+
+No process-death/Activity-recreation/external-player round-trip/device persistence test was run.

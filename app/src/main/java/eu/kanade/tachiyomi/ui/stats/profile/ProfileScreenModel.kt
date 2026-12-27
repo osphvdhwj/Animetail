@@ -1,12 +1,7 @@
 package eu.kanade.tachiyomi.ui.stats.profile
 
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import dev.zacsweers.metro.AppScope
-import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.binding
-import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import cafe.adriel.voyager.core.model.ScreenModel
+import cafe.adriel.voyager.core.model.screenModelScope
 import eu.kanade.tachiyomi.data.track.BaseTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALUserStats
@@ -24,12 +19,9 @@ data class TrackerAccountInfo(
     val trackerName: String,
 )
 
-@Inject
-@ViewModelKey
-@ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 class ProfileScreenModel(
     private val trackerManager: TrackerManager = Injekt.get()
-) : ViewModel() {
+) : ScreenModel {
 
     private val _state = MutableStateFlow<ProfileState>(ProfileState.Loading)
     val state: StateFlow<ProfileState> = _state.asStateFlow()
@@ -39,7 +31,7 @@ class ProfileScreenModel(
     }
 
     fun loadProfile() {
-        viewModelScope.launch {
+        screenModelScope.launch {
             _state.update { ProfileState.Loading }
             val loggedInTrackers = trackerManager.loggedInTrackers()
 

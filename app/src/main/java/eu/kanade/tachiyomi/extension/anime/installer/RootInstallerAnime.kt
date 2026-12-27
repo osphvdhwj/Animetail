@@ -56,7 +56,7 @@ class RootInstallerAnime(private val service: Service) : InstallerAnime(service)
                 sessionId?.let { sid ->
                     runCatching { execRoot("pm install-abandon $sid") }
                 }
-                continueQueue(InstallStep.Error.from(e))
+                continueQueue(InstallStep.Error)
             }
         }
     }

@@ -1,8 +1,5 @@
 package eu.kanade.domain.discover
 
-import dev.zacsweers.metro.AppScope
-import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.SingleIn
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 
@@ -12,8 +9,6 @@ import tachiyomi.core.common.preference.PreferenceStore
  * Manages configuration for automated background cache preloading, backup inclusion,
  * and discovery modes (Tinder swipe deck, swipe dismissal behavior).
  */
-@Inject
-@SingleIn(AppScope::class)
 class DiscoverPreferences(
     private val preferenceStore: PreferenceStore,
 ) {

@@ -156,11 +156,6 @@ data class KitsuSingleAnime(
 }
 
 @Serializable
-data class KitsuSearchItemCover(
-    val original: String? = null,
-)
-
-@Serializable
 data class KitsuListSearchItemIncluded(
     val id: Long,
     val attributes: KitsuListSearchItemIncludedAttributes,

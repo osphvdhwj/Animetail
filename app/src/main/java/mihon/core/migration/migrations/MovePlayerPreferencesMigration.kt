@@ -20,46 +20,37 @@ class MovePlayerPreferencesMigration(
 ) : Migration {
     override val version = 93f
 
-    // Convert legacy numeric player preferences and tracking-queue positions.
+    // more migrations for player prefs
+    @Suppress("SwallowedException")
     override suspend fun invoke(migrationContext: MigrationContext): Boolean {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        val existingPreferences = prefs.all
-        val preferences = listOf(
+
+        listOf(
             playerPreferences.defaultPlayerOrientationType(),
             gesturePreferences.skipLengthPreference(),
-        )
-
-        prefs.edit(commit = true) {
-            preferences.forEach { preference ->
-                val key = preference.key()
-                val converted = legacyPlayerPreferenceInteger(existingPreferences[key])
-                if (converted != null) putInt(key, converted)
-            }
-        }
-
-        val trackingQueue = context.getSharedPreferences(TRACKING_QUEUE_PREFERENCES, Context.MODE_PRIVATE)
-        val existingQueue = trackingQueue.all
-        trackingQueue.edit(commit = true) {
-            existingQueue.forEach { (key, value) ->
-                val position = migratedTrackingQueuePosition(value)
-                if (position != null) putFloat(key, position)
+        ).forEach { pref ->
+            if (pref.isSet()) {
+                prefs.edit {
+                    val oldString = try {
+                        prefs.getString(pref.key(), null)
+                    } catch (e: ClassCastException) {
+                        null
+                    } ?: return@edit
+                    val newInt = oldString.toIntOrNull() ?: return@edit
+                    putInt(pref.key(), newInt)
+                }
+                val trackingQueuePref =
+                    context.getSharedPreferences("tracking_queue", Context.MODE_PRIVATE)
+                trackingQueuePref.all.forEach {
+                    val (_, lastChapterRead) = it.value.toString().split(":")
+                    trackingQueuePref.edit {
+                        remove(it.key)
+                        putFloat(it.key, lastChapterRead.toFloat())
+                    }
+                }
             }
         }
 
         return true
     }
-
-    private companion object {
-        const val TRACKING_QUEUE_PREFERENCES = "tracking_queue"
-    }
-}
-
-internal fun legacyPlayerPreferenceInteger(value: Any?): Int? = when (value) {
-    is String -> value.toIntOrNull()
-    else -> null
-}
-
-internal fun migratedTrackingQueuePosition(value: Any?): Float? {
-    if (value !is String) return null
-    return value.split(':').getOrNull(1)?.toFloatOrNull()?.takeIf { it.isFinite() && it >= 0f }
 }

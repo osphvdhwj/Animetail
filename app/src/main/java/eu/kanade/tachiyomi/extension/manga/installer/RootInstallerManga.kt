@@ -56,7 +56,7 @@ class RootInstallerManga(private val service: Service) : InstallerManga(service)
                 sessionId?.let { sid ->
                     runCatching { execRoot("pm install-abandon $sid") }
                 }
-                continueQueue(InstallStep.Error.from(e))
+                continueQueue(InstallStep.Error)
             }
         }
     }

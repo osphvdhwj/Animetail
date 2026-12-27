@@ -1,39 +1,61 @@
 package eu.kanade.tachiyomi.ui.stats
 
+import androidx.compose.animation.graphics.res.animatedVectorResource
+import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
+import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
-import dev.zacsweers.metrox.viewmodel.metroViewModel
+import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
+import cafe.adriel.voyager.navigator.tab.TabOptions
 import eu.kanade.presentation.components.TabbedScreen
-import eu.kanade.tachiyomi.ui.browse.feed.FeedScreenModel
+import eu.kanade.presentation.util.Tab
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.stats.anime.animeStatsTab
 import eu.kanade.tachiyomi.ui.stats.manga.mangaStatsTab
+import eu.kanade.tachiyomi.ui.stats.profile.profileStatsTab
 import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.i18n.stringResource
 
-@Composable
-fun StatsTab() {
-    val context = LocalContext.current
+/**
+ * Main Statistics tab with sub-tabs for Anime Stats, Manga Stats, and Profile Tracker Sync.
+ */
+data object StatsTab : Tab {
 
-    val tabs = persistentListOf(
-        animeStatsTab(),
-        mangaStatsTab(),
-    )
-    val state = rememberPagerState { tabs.size }
-    // KMK -->
-    val feedScreenModel = metroViewModel<FeedScreenModel>()
-    // KMK <--
+    override val options: TabOptions
+        @Composable
+        get() {
+            val isSelected = LocalTabNavigator.current.current.key == key
+            val image = AnimatedImageVector.animatedVectorResource(R.drawable.anim_updates_enter)
+            return TabOptions(
+                index = 8u,
+                title = stringResource(MR.strings.label_stats),
+                icon = rememberAnimatedVectorPainter(image, isSelected),
+            )
+        }
 
-    TabbedScreen(
-        titleRes = MR.strings.label_stats,
-        tabs = tabs,
-        state = state,
-        feedScreenModel = feedScreenModel,
-    )
+    @Composable
+    override fun Content() {
+        val context = LocalContext.current
 
-    LaunchedEffect(Unit) {
-        (context as? MainActivity)?.ready = true
+        val tabs = persistentListOf(
+            animeStatsTab(),
+            mangaStatsTab(),
+            profileStatsTab(),
+        )
+        val state = rememberPagerState { tabs.size }
+
+        TabbedScreen(
+            titleRes = MR.strings.label_stats,
+            tabs = tabs,
+            state = state,
+        )
+
+        LaunchedEffect(Unit) {
+            (context as? MainActivity)?.ready = true
+        }
     }
 }

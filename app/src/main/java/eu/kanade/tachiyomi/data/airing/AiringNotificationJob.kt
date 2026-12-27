@@ -2,9 +2,6 @@ package eu.kanade.tachiyomi.data.airing
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
-import android.os.Build
-import androidx.core.app.NotificationManagerCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
@@ -12,7 +9,6 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import eu.kanade.tachiyomi.core.common.Constants
 import eu.kanade.tachiyomi.data.notification.Notifications
-import eu.kanade.tachiyomi.data.notification.notificationPendingIntentData
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import mihon.app.di.appGraph
 import tachiyomi.core.common.i18n.stringResource
@@ -36,8 +32,6 @@ class AiringNotificationJob(private val context: Context, workerParams: WorkerPa
     CoroutineWorker(context, workerParams) {
 
     override suspend fun doWork(): Result = withIOContext {
-        clearLegacyAiringNotifications()
-
         val preferences = context.appGraph.libraryPreferences
         if (!preferences.airingNotificationsEnabled.get()) return@withIOContext Result.success()
 
@@ -56,14 +50,9 @@ class AiringNotificationJob(private val context: Context, workerParams: WorkerPa
                 val key = "${anime.id}_${anime.nextEpisodeToAir}"
                 val inWindow = airingAt <= now && now - airingAt < windowSeconds
                 if (inWindow) {
-                    val alreadyNotified = key in notified
-                    val notificationPosted = if (alreadyNotified) {
-                        false
-                    } else {
+                    stillInWindow.add(key)
+                    if (key !in notified) {
                         notifyAiring(anime, anime.nextEpisodeToAir)
-                    }
-                    if (shouldRememberAiringNotification(alreadyNotified, notificationPosted)) {
-                        stillInWindow.add(key)
                     }
                 }
             }
@@ -72,45 +61,11 @@ class AiringNotificationJob(private val context: Context, workerParams: WorkerPa
         Result.success()
     }
 
-
-    private fun clearLegacyAiringNotifications() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
-
-        val notificationManager = NotificationManagerCompat.from(context)
-        notificationManager.activeNotifications
-            .filter { statusBarNotification ->
-                isLegacyAiringNotification(
-                    tag = statusBarNotification.tag,
-                    id = statusBarNotification.id,
-                    channelId = statusBarNotification.notification.channelId,
-                )
-            }
-            .forEach { statusBarNotification ->
-                notificationManager.cancel(statusBarNotification.tag, statusBarNotification.id)
-            }
-    }
-
-    private fun notifyAiring(anime: Anime, episodeNumber: Int): Boolean {
+    private fun notifyAiring(anime: Anime, episodeNumber: Int) {
         val notificationManager = androidx.core.app.NotificationManagerCompat.from(context)
-        val hasPermission = androidx.core.content.ContextCompat.checkSelfPermission(
-            context,
-            android.Manifest.permission.POST_NOTIFICATIONS,
-        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        val channelEnabled = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            notificationManager.getNotificationChannel(Notifications.CHANNEL_AIRING)
-                ?.importance
-                ?.let { it != NotificationManagerCompat.IMPORTANCE_NONE } == true
-        } else {
-            true
-        }
-        if (!canPostAiringNotification(hasPermission, notificationManager.areNotificationsEnabled(), channelEnabled)) {
-            return false
-        }
-
         val contentIntent = Intent(context, MainActivity::class.java).apply {
             action = Constants.SHORTCUT_ANIME
             putExtra(Constants.ANIME_EXTRA, anime.id)
-            data = Uri.parse(notificationPendingIntentData("anime-airing", anime.id))
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
 
@@ -134,12 +89,12 @@ class AiringNotificationJob(private val context: Context, workerParams: WorkerPa
             .setAutoCancel(true)
             .build()
 
-        return try {
-            notificationManager.notify(airingNotificationTag(anime.id), NOTIFICATION_ID_BASE, notification)
-            true
-        } catch (_: SecurityException) {
-            // Permission can be revoked after the preflight check; leave the key eligible for retry.
-            false
+        if (androidx.core.content.ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.POST_NOTIFICATIONS,
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationManager.notify((NOTIFICATION_ID_BASE + (anime.id % NOTIFICATION_ID_RANGE)).toInt(), notification)
         }
     }
 
@@ -160,6 +115,7 @@ class AiringNotificationJob(private val context: Context, workerParams: WorkerPa
         private const val KEY_NOTIFIED = "notified_keys"
         private const val NOTIFY_WINDOW_HOURS = 12L
         private const val NOTIFICATION_ID_BASE = -5000
+        private const val NOTIFICATION_ID_RANGE = 900
 
         /**
          * Schedules the hourly airing check, replacing any prior schedule.
@@ -180,24 +136,3 @@ class AiringNotificationJob(private val context: Context, workerParams: WorkerPa
         }
     }
 }
-
-
-internal fun canPostAiringNotification(
-    hasPermission: Boolean,
-    notificationsEnabled: Boolean,
-    channelEnabled: Boolean = true,
-): Boolean = hasPermission && notificationsEnabled && channelEnabled
-
-
-internal fun shouldRememberAiringNotification(alreadyNotified: Boolean, notificationPosted: Boolean): Boolean =
-    alreadyNotified || notificationPosted
-
-
-internal fun airingNotificationTag(animeId: Long): String = "airing:$animeId"
-
-internal fun isLegacyAiringNotification(tag: String?, id: Int, channelId: String?): Boolean =
-    tag == null &&
-        channelId == Notifications.CHANNEL_AIRING &&
-        id in LEGACY_AIRING_NOTIFICATION_IDS
-
-private val LEGACY_AIRING_NOTIFICATION_IDS = -5000 until -4100

@@ -1,11 +1,13 @@
 # Resume checkpoint
 
-Active item: - [ ] 232. Fix generic linked Anime/Manga sync status mapping in TrackerLibraryCoordinator.syncLinkedAnime/syncLinkedManga. PLANNING, PAUSED, and DROPPED currently fall through to the existing provider-native status while the queue can be marked synced; map supported provider statuses safely or report an explicit permanent unsupported-status failure, and add provider-adapter tests for every normalized status.
+Active item: - [ ] 231. Add Android instrumentation coverage for LocalTrackingStore AtomicFile persistence: successful write/read round-trip, interrupted startWrite `.bak` recovery, failWrite rollback, corrupt primary recovery from backup, and concurrent separate store instances sharing the process mutex/snapshot. AndroidX test runner/core/JUnit dependencies already exist; use an isolated ContextWrapper filesDir. Then run static source assertions; device execution remains runtime item 270.
 
 Files in flight:
-- app/src/main/java/eu/kanade/tachiyomi/data/discover/tracking/TrackerLibraryCoordinator.kt
-- app/src/test/java/eu/kanade/tachiyomi/data/discover/tracking/TrackerLibraryCoordinatorTest.kt
-- app/src/main/java/eu/kanade/tachiyomi/data/track/
+- app/src/main/java/eu/kanade/tachiyomi/data/discover/tracking/LocalTrackingStore.kt
+- app/src/androidTest/java/eu/kanade/tachiyomi/data/discover/tracking/LocalTrackingStoreAtomicFileTest.kt (new)
+- app/src/test/java/eu/kanade/tachiyomi/data/discover/tracking/LocalTrackingStoreTest.kt
+- app/src/test/java/eu/kanade/tachiyomi/data/discover/tracking/TrackerSyncLockTest.kt
+- app/build.gradle.kts
 - .agent/tracker-offline-sync-static-proxy.md
 
 Last passing checks:
@@ -54,4 +56,4 @@ Last passing checks:
 - No Gradle/JUnit/Compose/device checks or APK builds were run. GitHub connector has no local command runner.
 
 Exact next command:
-- Fetch TrackerLibraryCoordinator.syncLinkedAnime/syncLinkedManga and all provider-native status enum/constants for linked Anime/Manga adapters. Trace the exact normalized status set (PLANNING, CURRENT/WATCHING, COMPLETED, REPEATING, PAUSED, DROPPED), adapter write API capabilities, return values, and queue markSynced behavior. Determine which statuses each provider can represent; map only supported values and throw explicit permanent UnsupportedOperationException for unsupported states. Add table-driven tests for each normalized status and both media types.
+- Add LocalTrackingStoreAtomicFileTest under app/src/androidTest using AndroidJUnit4, ApplicationProvider and an isolated ContextWrapper filesDir. Cover round-trip, interrupted startWrite backup recovery, failWrite rollback, corrupt-primary backup recovery, and concurrent writes from two LocalTrackingStore instances; then statically verify test signatures and production AtomicFile paths. Do not run APK/device builds.

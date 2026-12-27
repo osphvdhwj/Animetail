@@ -1,14 +1,15 @@
 # Resume checkpoint
 
-Active item: - [ ] 214. Add or complete Anime4KShaderManagerTest by inspecting the existing manager/catalogue tests and asset/property boundaries; cover first install, stale asset refresh, partial-copy retry, missing assets, MPV property failures, OFF behavior, and unmanaged shader preservation, then run focused Gradle tests only if a runner is available.
+Active item: - [ ] 215. Run ThumbnailPlaybackGuardTest and exercise storyboard metadata/tile fetch races under video switches, including cached-tile seeks and cancellation. Use the existing static proxy as a source map; no JUnit/runtime concurrency verification without a runner.
 
 Files in flight:
-- app/src/main/java/eu/kanade/tachiyomi/ui/player/shaders/Anime4KShaderManager.kt
-- app/src/main/java/eu/kanade/tachiyomi/ui/player/shaders/Anime4KShaderCatalog.kt
-- app/src/test/java/eu/kanade/tachiyomi/ui/player/shaders/Anime4KShaderManagerTest.kt
-- app/src/test/java/eu/kanade/tachiyomi/ui/player/shaders/Anime4KShaderCatalogTest.kt
-- app/src/main/assets/shaders/
-- .agent/anime4k-catalog-static-proxy.md
+- app/src/main/java/eu/kanade/tachiyomi/ui/player/PlayerViewModel.kt
+- app/src/main/java/eu/kanade/tachiyomi/ui/player/storyboard/ThumbnailPlaybackGuard.kt
+- app/src/main/java/eu/kanade/tachiyomi/ui/player/storyboard/ThumbnailTileCache.kt
+- app/src/test/java/eu/kanade/tachiyomi/ui/player/ThumbnailPlaybackGuardTest.kt
+- app/src/test/java/eu/kanade/tachiyomi/ui/player/ThumbnailTileCacheTest.kt
+- .agent/storyboard-lifecycle-static-proxy.md
+- .agent/storyboard-playback-aba-static-proxy.md
 
 Last passing checks:
 - Item 192: MigrationUtils helper/callsites and HorizontalSwipeGestureMigration statically audited; collision, identity mapping, malformed string-set handling and preservation of unrelated volume/brightness preferences covered by source tests. Static proxy 21/21; evidence .agent/preference-migration-static-proxy.md. No BRIGHTNESS→VOLUME migration exists among 53 migration files; item 222 tracks provenance clarification. JUnit not run.
@@ -30,9 +31,10 @@ Last passing checks:
 - Item 209: NetworkStreamScreen and local SAF picker flow re-audited; OpenDocument uses the selected content URI directly and does not request broad permissions in this path. Static source assertions 20/20, evidence .agent/network-stream-static-proxy.md. Compose/device/remote-server checks not run; runtime item 248.
 - Item 212: Local video resume policy and PlayerViewModel/Activity lifecycle wiring re-audited; static assertions 23/23. Converted 15 policy/progress tests to JUnit Jupiter; import audit 15/15. Evidence .agent/local-video-resume-lifecycle-static-proxy.md and .agent/local-video-resume-junit-import-static-proxy.md. Gradle/JUnit/MPV/device checks not run; runtime item 249.
 - Item 250: all 15 local video resume policy/progress tests now import JUnit Jupiter, matching app/build.gradle.kts and the version catalog; static import audit 15/15.
+- Item 214: expanded Anime4KShaderManagerTest covers first install, stale refresh, missing assets, partial-copy retry, MPV read/write exceptions, OFF, and custom shader preservation. Static manager/catalog/asset assertions 21/21; evidence .agent/anime4k-catalog-static-proxy.md. Gradle/JUnit/MPV/GPU tests not run; runtime item 251.
 - Item 245: catalogue search/Add/Connect controls now respect the selected Anime/Manga capability; included in the 24/24 source proxy above.
-- Latest audit .agent/audit-5b8a4b64e23334e8fcf51bf8ee6c72aa8f668db3.md covers the focused Tracker Home/catalogue scope at code HEAD 5b8a4b64e23334e8fcf51bf8ee6c72aa8f668db3; it is partial and other changed paths remain outside scope.
+- Latest audit .agent/audit-41f5a9aba867d49f5978f51201430bd02865aa79.md covers the focused Anime4K manager/catalogue/asset scope at code HEAD 41f5a9aba867d49f5978f51201430bd02865aa79; it is partial and other changed paths remain outside scope.
 - No Gradle/JUnit/Compose/device checks or APK builds were run. GitHub connector has no local command runner.
 
 Exact next command:
-- Fetch Anime4KShaderManager, Anime4KShaderCatalog, Anime4KShaderManagerTest, Anime4KShaderCatalogTest, the complete Anime4K asset tree, and .agent/anime4k-catalog-static-proxy.md. Confirm whether the requested manager test already exists (item 213 says it was added), inspect every case and injectable boundary, and only add missing coverage; run static source/asset assertions and do not retry Gradle without a local runner.
+- Fetch ThumbnailPlaybackGuardTest, ThumbnailTileCacheTest, ThumbnailPlaybackGuard, ThumbnailTileCache, PlayerViewModel storyboard metadata/tile fetch and cache publication paths, and .agent/storyboard-lifecycle-static-proxy.md. Trace A→B→A identity token behavior, cached tile reads, late metadata/tile results, cancellation, cache eviction and synchronized access; run static source assertions and do not retry Gradle/JUnit without a local runner.

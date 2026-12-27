@@ -331,7 +331,7 @@ Session setup: checked for .agent/resume.md (absent); reviewed open issues, late
 
 - [x] 213. Fixed Anime4KShaderManager asset refresh: first initialization now overwrites all bundled shader files, including stale non-empty files left by an older APK; the in-memory initialized fast path remains. Added Anime4KShaderManagerTest that seeds stale files and asserts every required asset is replaced with bundled content. Static proxy 8/8: .agent/anime4k-integration-boundary-static-proxy.md. Gradle/JUnit not run.
 
-- [ ] 214. Add the currently missing Anime4KShaderManagerTest by extracting injectable asset/file and MPV property boundaries or using Robolectric/fakes. Cover first install, stale non-empty asset refresh, partial-copy retry, missing asset failure, MPV property read/set exceptions, OFF behavior, and unmanaged shader preservation; then run Anime4KShaderCatalogTest and the manager tests on Gradle. Static proxy: .agent/anime4k-catalog-static-proxy.md.
+- [x] 214. Expanded Anime4KShaderManagerTest to cover first install, stale non-empty refresh, missing required asset rejection, partial-copy retry, MPV property-read/write exceptions, OFF without asset initialization while preserving custom shaders, and preset application preserving unmanaged shaders. Existing Anime4KShaderCatalogTest covers catalog completeness, missing/duplicate references, preset chains, OFF, and path preservation. Static proxy 21/21: .agent/anime4k-catalog-static-proxy.md. Gradle/JUnit/GLSL/MPV/GPU execution not run; runtime item 251.
 
 - [ ] 215. Run ThumbnailPlaybackGuardTest and exercise storyboard metadata/tile fetch races under video switches, including cached-tile seeks and cancellation. Static proxy: .agent/storyboard-lifecycle-static-proxy.md. Do not claim JUnit/runtime concurrency verification until executed.
 
@@ -398,3 +398,6 @@ Session setup: checked for .agent/resume.md (absent); reviewed open issues, late
 249. [ ] Run LocalVideoResumePlaybackPolicyTest and all LocalVideoResumePolicy/LocalVideoResumeProgressPolicy tests on Gradle. Exercise actual content/file URI resume, pause/force-save, seek-back, playlist switching, completion cleanup, disabled preference, and remote-stream exclusion with MPV/device lifecycle. Static evidence: .agent/local-video-resume-lifecycle-static-proxy.md and .agent/local-video-resume-junit-import-static-proxy.md. Do not claim runtime verification until executed.
 
 250. [x] Align local video resume policy/progress tests with the configured JUnit Jupiter runtime. Converted all 15 focused tests from JUnit4 to Jupiter; post-commit import audit 15/15, evidence .agent/local-video-resume-junit-import-static-proxy.md. Gradle/JUnit execution not run; runtime item 249.
+
+
+251. [ ] Run Anime4KShaderCatalogTest and Anime4KShaderManagerTest on Gradle. Verify Android AssetManager first install/stale refresh/missing asset/partial-copy retry, MPV shader property read/write failures, OFF behavior, unmanaged shader preservation, and actual preset application on a supported MPV/GPU device. Static proxy: .agent/anime4k-catalog-static-proxy.md. Do not claim runtime/GLSL/GPU verification until actually executed.

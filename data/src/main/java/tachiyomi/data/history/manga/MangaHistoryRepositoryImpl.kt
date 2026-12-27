@@ -1,6 +1,5 @@
 package tachiyomi.data.history.manga
 
-import app.cash.sqldelight.async.coroutines.await
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
@@ -8,7 +7,9 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.data.Database
@@ -177,7 +178,7 @@ class MangaHistoryRepositoryImpl(
 
     override suspend fun resetMangaHistory(historyId: Long) {
         try {
-            database.historyQueries.resetHistoryById(Date(), historyId).await()
+            withContext(Dispatchers.IO) { database.historyQueries.resetHistoryById(Date(), historyId) }
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
         }
@@ -185,7 +186,7 @@ class MangaHistoryRepositoryImpl(
 
     override suspend fun restoreMangaHistory(historyId: Long, readAt: Date) {
         try {
-            database.historyQueries.restoreHistory(readAt, historyId).await()
+            withContext(Dispatchers.IO) { database.historyQueries.restoreHistory(readAt, historyId) }
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
         }
@@ -193,7 +194,7 @@ class MangaHistoryRepositoryImpl(
 
     override suspend fun resetHistoryByMangaId(mangaId: Long) {
         try {
-            database.historyQueries.resetHistoryByMangaId(Date(), mangaId).await()
+            withContext(Dispatchers.IO) { database.historyQueries.resetHistoryByMangaId(Date(), mangaId) }
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
         }
@@ -201,7 +202,7 @@ class MangaHistoryRepositoryImpl(
 
     override suspend fun deleteAllMangaHistory(): Boolean {
         return try {
-            database.historyQueries.removeAllHistory().await()
+            withContext(Dispatchers.IO) { database.historyQueries.removeAllHistory() }
             true
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
@@ -219,7 +220,7 @@ class MangaHistoryRepositoryImpl(
 
     override suspend fun deleteMangaHistoryBefore(cutoff: Date) {
         try {
-            database.historyQueries.removeHistoryBefore(cutoff).await()
+            withContext(Dispatchers.IO) { database.historyQueries.removeHistoryBefore(cutoff) }
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
         }
@@ -227,7 +228,7 @@ class MangaHistoryRepositoryImpl(
 
     override suspend fun purgeDeletedMangaHistoryBefore(cutoff: Date) {
         try {
-            database.historyQueries.purgeDeletedHistoryBefore(cutoff).await()
+            withContext(Dispatchers.IO) { database.historyQueries.purgeDeletedHistoryBefore(cutoff) }
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
         }
@@ -239,7 +240,7 @@ class MangaHistoryRepositoryImpl(
                 chapterId = historyUpdate.chapterId,
                 readAt = historyUpdate.readAt,
                 readDuration = historyUpdate.sessionReadDuration,
-            ).await()
+            )
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
         }

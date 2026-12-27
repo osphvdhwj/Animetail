@@ -16,3 +16,23 @@ Static source proxy: 12/12 applicable assertions passed:
 - Real PlayerActivity teardown invalidates playback and releases the source-server lease.
 
 No MPV, playback lifecycle, local document, URI-grant, device or process-death tests were executed. This is source-level verification only.
+
+
+## Pending episode-transition cancellation follow-up (item 249)
+Inspected PlayerActivity initial-intent dispatch, onNewIntent routing, handleNetworkStreamIntent, episodeChangeJob lifecycle, PlayerViewModel.prepareNetworkStream/changeNetworkStreamEpisode, playbackId guards, local resume persistence, source-server lease comments and existing resume policies/tests.
+
+Found a second transition race: an Anime episode-change job could still be resolving an episode/hoster when a network-stream request arrived. handleNetworkStreamIntent previously launched prepareNetworkStream without cancelling that job. A late episode/hoster result could then replace the newly requested stream. The old playback also remained active during stream preparation.
+
+The shared stream handoff now saves current playback progress, cancels and clears the pending episodeChangeJob, cancels hoster-link resolution, pauses the old playback, then starts network-stream preparation. Both serialized in-app requests and external media intents converge on this helper.
+
+Static source proxy: 8/8:
+- Progress save precedes transition cancellation.
+- Pending episodeChangeJob is cancelled and cleared before stream preparation.
+- Hoster resolution is cancelled before stream preparation.
+- Previous playback is paused before stream preparation.
+- External and internal stream intent branches converge on handleNetworkStreamIntent.
+- Existing playbackId guards remain unchanged.
+- Local resume persistence remains restricted to local content/file URIs and started playback.
+- Changelog records the behavior change.
+
+No Gradle/JUnit, Android lifecycle, MPV, rapid-intent stress, device or source-server runtime tests were run. Static source verification only.

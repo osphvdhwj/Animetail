@@ -18,6 +18,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Superseded tracker feed and detail requests now propagate coroutine cancellation instead of publishing empty or stale fallback results. Tracker API Result fallbacks also rethrow cancellation failures.
 - Anime and Manga History now discard pagination responses from superseded search/sort generations, reset appended pages when the query changes, and rethrow canceled page loads; Anime History repository mutations also preserve coroutine cancellation.
 - The player now handles external VIEW/SEND/SEND_MULTIPLE media intents, retains persistable document read grants, and validates stream URLs, subtitles, playlist entries, and request headers before playback. Stream handoffs also clear the prior playback-start marker before the new URI can receive a saved resume position.
+- Local video Recents now retains SAF-picked files that are not indexed by MediaStore, including when the library is otherwise empty; saved playlists remain accessible with an empty MediaStore result.
 
 ### Fixed
 - Saved network connections now refresh the encrypted backup before primary writes and mark it authoritative during fallback recovery, preventing stale primary or backup snapshots from replacing newer data; malformed primary JSON also falls back while a valid empty primary list preserves intentional deletion.

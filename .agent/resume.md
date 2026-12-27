@@ -1,6 +1,6 @@
 # Resume checkpoint
 
-Active item: 301. Audit CheckForUpdates and extension update checks launched from first composition. Ensure network calls do not block first frame, cancellation is propagated, failures are isolated, and extension manager initialization does not compete with Anime/Manga cover readiness.
+Active item: 302. Audit startup preference/theme/localization reads for repeated SharedPreferences disk loads or redundant graph access. Keep the first theme frame correct and avoid moving required theme selection after content creation.
 
 Files in flight:
 - app/src/main/java/eu/kanade/tachiyomi/ui/main/MainActivity.kt
@@ -15,7 +15,7 @@ Last passing checks:
 - Latest audit artifact .agent/audit-3db0af08912b7a39743752d7c31c6189665df0d0.md was stale; re-audit of current tree b3ea1a59c441e475c266fd2c67a26a8ba5cf4a34 is committed as .agent/audit-b3ea1a59c441e475c266fd2c67a26a8ba5cf4a34.md (partial, scoped).
 - Latest code commit: b3ea1a59c441e475c266fd2c67a26a8ba5cf4a34.
 
-Pending CI run ID: 52087916062 (push-triggered build for b3ea1a59c441e475c266fd2c67a26a8ba5cf4a34; still in progress at this checkpoint).
+Latest code-commit CI: run 52087916062 for b3ea1a59c441e475c266fd2c67a26a8ba5cf4a34 was cancelled after subsequent documentation-only pushes. Agent-only commit run 52088071604 is in progress and does not verify code. A new code push is required to obtain a non-superseded build run.
 
 Exact next command:
-- Poll GET /repos/osphvdhwj/Animetail/actions/runs/52087916062 until completed; if success, record build-verified in the next checkpoint; if failure, fetch job logs and fix the failing repository code without editing workflow files. Then read backlog item 301 and inspect CheckForUpdates/extension manager launch paths.
+- Inspect UiPreferences, AndroidPreferenceStore, AppGraph, BaseActivity theme setup and MainActivity attachBaseContext; trace whether first-frame preference/theme reads hit disk or only the already-loaded in-memory preference map. Then check current workflow run state and continue the backlog.

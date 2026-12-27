@@ -110,15 +110,19 @@ class BrowseSourcesScreensTest {
 
     @Test
     fun mangaLanguageSectionsCollapseIndependently() {
+        val collapsed = mutableStateOf(setOf("manga:language:en"))
         composeRule.setContent {
             MaterialTheme {
                 MangaSourcesScreen(
-                    state = mangaState(setOf("manga:language:en")),
+                    state = mangaState(collapsed.value),
                     contentPadding = PaddingValues(),
                     onClickItem = { _, _ -> },
                     onClickDownloads = {},
                     onClickPin = {},
                     onLongClickItem = {},
+                    onToggleCollapsedSection = { key ->
+                        collapsed.value = if (key in collapsed.value) collapsed.value - key else collapsed.value + key
+                    },
                 )
             }
         }
@@ -126,6 +130,11 @@ class BrowseSourcesScreensTest {
         composeRule.onNodeWithText("Alpha Manga", substring = true).assertDoesNotExist()
         composeRule.onNodeWithText("Japanese Manga", substring = true).assertExists()
         composeRule.onNodeWithTag("manga-source-header-count-manga:language:ja").assertTextContains("(1)")
+        composeRule.onNodeWithTag("manga-source-header-manga:language:ja").performClick()
+        composeRule.onNodeWithText("Japanese Manga", substring = true).assertDoesNotExist()
+        composeRule.runOnIdle {
+            assertEquals(setOf("manga:language:en", "manga:language:ja"), collapsed.value)
+        }
     }
 
     @Test

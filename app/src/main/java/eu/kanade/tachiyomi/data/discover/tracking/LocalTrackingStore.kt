@@ -109,6 +109,10 @@ data class TrackerSyncConflict(
     val remoteScore: Double,
     val localStatus: String = "",
     val remoteStatus: String = "",
+    val localStartedAt: Long = 0L,
+    val remoteStartedAt: Long = 0L,
+    val localFinishedAt: Long = 0L,
+    val remoteFinishedAt: Long = 0L,
     val detectedAt: Long = System.currentTimeMillis(),
 )
 
@@ -189,7 +193,11 @@ internal fun detectTrackerSyncConflict(
         remoteStatus.isNotBlank() &&
         remoteStatus != previousProvider.normalizedStatus
     val statusConflict = remoteStatusChanged && remoteStatus != pendingChange.status
-    if (!progressConflict && !scoreConflict && !statusConflict) return null
+    val startedAtConflict = incomingProvider.startedAt != previousProvider.startedAt &&
+        incomingProvider.startedAt != pendingChange.startedAt
+    val finishedAtConflict = incomingProvider.finishedAt != previousProvider.finishedAt &&
+        incomingProvider.finishedAt != pendingChange.finishedAt
+    if (!progressConflict && !scoreConflict && !statusConflict && !startedAtConflict && !finishedAtConflict) return null
 
     return TrackerSyncConflict(
         id = "$existingEntryId:${incomingProvider.trackerId}",
@@ -202,6 +210,10 @@ internal fun detectTrackerSyncConflict(
         remoteScore = incomingProvider.score,
         localStatus = pendingChange.status,
         remoteStatus = remoteStatus,
+        localStartedAt = pendingChange.startedAt,
+        remoteStartedAt = incomingProvider.startedAt,
+        localFinishedAt = pendingChange.finishedAt,
+        remoteFinishedAt = incomingProvider.finishedAt,
     )
 }
 
@@ -214,10 +226,14 @@ internal fun remoteTrackerStateResolvesConflict(
     val remoteMatchesPending =
         kotlin.math.abs(incomingProvider.progress - pendingChange.progress) <= 0.0001 &&
             kotlin.math.abs(incomingProvider.score - pendingChange.score) <= 0.0001 &&
+            incomingProvider.startedAt == pendingChange.startedAt &&
+            incomingProvider.finishedAt == pendingChange.finishedAt &&
             (remoteStatus.isBlank() || remoteStatus == pendingChange.status)
     val remoteReturnedToBaseline =
         kotlin.math.abs(incomingProvider.progress - previousProvider.progress) <= 0.0001 &&
             kotlin.math.abs(incomingProvider.score - previousProvider.score) <= 0.0001 &&
+            incomingProvider.startedAt == previousProvider.startedAt &&
+            incomingProvider.finishedAt == previousProvider.finishedAt &&
             (previousProvider.normalizedStatus.isBlank() || remoteStatus == previousProvider.normalizedStatus)
     return remoteMatchesPending || remoteReturnedToBaseline
 }
@@ -551,6 +567,8 @@ class LocalTrackingStore(context: Context) {
                         if (provider.trackerId != conflict.trackerId) provider else provider.copy(
                             progress = conflict.remoteProgress,
                             score = conflict.remoteScore,
+                            startedAt = conflict.remoteStartedAt,
+                            finishedAt = conflict.remoteFinishedAt,
                             normalizedStatus = conflict.remoteStatus,
                         )
                     },
@@ -577,10 +595,14 @@ class LocalTrackingStore(context: Context) {
                     progress = conflict.remoteProgress,
                     status = conflict.remoteStatus.ifBlank { entry.status },
                     score = conflict.remoteScore,
+                    startedAt = conflict.remoteStartedAt,
+                    finishedAt = conflict.remoteFinishedAt,
                     providers = entry.providers.map { provider ->
                         if (provider.trackerId != conflict.trackerId) provider else provider.copy(
                             progress = conflict.remoteProgress,
                             score = conflict.remoteScore,
+                            startedAt = conflict.remoteStartedAt,
+                            finishedAt = conflict.remoteFinishedAt,
                             normalizedStatus = conflict.remoteStatus,
                         )
                     },
@@ -996,6 +1018,8 @@ internal fun rebasePendingChangesForAcceptedRemote(
             progress = acceptedConflict.remoteProgress,
             status = acceptedConflict.remoteStatus.ifBlank { change.status },
             score = acceptedConflict.remoteScore,
+            startedAt = acceptedConflict.remoteStartedAt,
+            finishedAt = acceptedConflict.remoteFinishedAt,
         )
     }
 }
@@ -1012,6 +1036,8 @@ internal fun rebaseConflictsForAcceptedRemote(
             localProgress = acceptedConflict.remoteProgress,
             localScore = acceptedConflict.remoteScore,
             localStatus = acceptedConflict.remoteStatus.ifBlank { conflict.localStatus },
+            localStartedAt = acceptedConflict.remoteStartedAt,
+            localFinishedAt = acceptedConflict.remoteFinishedAt,
         )
     }
 }

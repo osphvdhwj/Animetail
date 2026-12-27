@@ -77,6 +77,10 @@ class LocalTrackingStoreTest {
             remoteScore = 7.0,
             localStatus = "CURRENT",
             remoteStatus = "COMPLETED",
+            localStartedAt = 1L,
+            remoteStartedAt = 11L,
+            localFinishedAt = 2L,
+            remoteFinishedAt = 12L,
         )
         val otherConflict = selectedConflict.copy(
             id = "entry:2",
@@ -96,13 +100,27 @@ class LocalTrackingStoreTest {
 
         assertEquals(
             listOf(
-                otherChange.copy(progress = 10.0, status = "COMPLETED", score = 7.0),
+                otherChange.copy(
+                    progress = 10.0,
+                    status = "COMPLETED",
+                    score = 7.0,
+                    startedAt = 11L,
+                    finishedAt = 12L,
+                ),
                 unrelatedChange,
             ),
             rebasedChanges,
         )
         assertEquals(
-            listOf(otherConflict.copy(localProgress = 10.0, localScore = 7.0, localStatus = "COMPLETED")),
+            listOf(
+                otherConflict.copy(
+                    localProgress = 10.0,
+                    localScore = 7.0,
+                    localStatus = "COMPLETED",
+                    localStartedAt = 11L,
+                    localFinishedAt = 12L,
+                ),
+            ),
             rebasedConflicts,
         )
     }

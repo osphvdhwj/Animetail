@@ -12,6 +12,10 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Fixed
+- Tracker sync conflict detection now includes remote start/finish date edits; keeping local refreshes the date baseline, accepting remote applies dates locally and rebases other provider queues/conflicts, and the conflict card shows differing dates.
+
+
 ### Added
 - Tracker provider Home: rename the active-title feed to “In progress” and sort it alphabetically instead of presenting the most recently synced title as a continue-watching/reading recommendation.
 

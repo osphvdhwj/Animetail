@@ -41,6 +41,7 @@ import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerEntry
 import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerSnapshot
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerProviderCapabilities
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerCatalogItem
+import eu.kanade.presentation.components.relativeDateText
 import eu.kanade.presentation.design.DS
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerSyncReport
 
@@ -1117,7 +1118,7 @@ internal fun TrackerSyncScreen(
                     Column(Modifier.fillMaxWidth().padding(vertical = DS.Spacing.xs)) {
                         Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                         Text(
-                            "${conflict.providerName} changed progress or score after the last successful sync.",
+                            "${conflict.providerName} changed progress, score, status, or dates after the last successful sync.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -1135,6 +1136,20 @@ internal fun TrackerSyncScreen(
                         ) {
                             Text(
                                 "Status: ${conflict.localStatus} → ${conflict.remoteStatus}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                        if (conflict.localStartedAt != conflict.remoteStartedAt) {
+                            Text(
+                                "Started: ${relativeDateText(conflict.localStartedAt)} → ${relativeDateText(conflict.remoteStartedAt)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                        if (conflict.localFinishedAt != conflict.remoteFinishedAt) {
+                            Text(
+                                "Finished: ${relativeDateText(conflict.localFinishedAt)} → ${relativeDateText(conflict.remoteFinishedAt)}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.error,
                             )

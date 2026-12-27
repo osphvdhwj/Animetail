@@ -158,6 +158,55 @@ class TrackerLibraryCoordinatorTest {
     }
 
     @Test
+    fun `remote start and finish date divergence creates a conflict`() {
+        val previous = previousProvider().copy(startedAt = 100L, finishedAt = 200L)
+        val incoming = previous.copy(startedAt = 150L, finishedAt = 250L)
+        val conflict = detectTrackerSyncConflict(
+            existingEntryId = "entry",
+            remoteStatus = "CURRENT",
+            incomingProvider = incoming,
+            previousProvider = previous,
+            pendingChange = queuedChange.copy(startedAt = 120L, finishedAt = 220L),
+        )
+
+        assertEquals(120L, conflict?.localStartedAt)
+        assertEquals(150L, conflict?.remoteStartedAt)
+        assertEquals(220L, conflict?.localFinishedAt)
+        assertEquals(250L, conflict?.remoteFinishedAt)
+    }
+
+    @Test
+    fun `remote dates matching pending edit or baseline resolve date-only conflict`() {
+        val previous = previousProvider().copy(startedAt = 100L, finishedAt = 200L)
+        val pending = queuedChange.copy(startedAt = 120L, finishedAt = 220L)
+
+        assertTrue(
+            remoteTrackerStateResolvesConflict(
+                incomingProvider = previous.copy(startedAt = 120L, finishedAt = 220L),
+                previousProvider = previous,
+                pendingChange = pending,
+                remoteStatus = "CURRENT",
+            ),
+        )
+        assertTrue(
+            remoteTrackerStateResolvesConflict(
+                incomingProvider = previous,
+                previousProvider = previous,
+                pendingChange = pending,
+                remoteStatus = "CURRENT",
+            ),
+        )
+        assertFalse(
+            remoteTrackerStateResolvesConflict(
+                incomingProvider = previous.copy(startedAt = 150L, finishedAt = 250L),
+                previousProvider = previous,
+                pendingChange = pending,
+                remoteStatus = "CURRENT",
+            ),
+        )
+    }
+
+    @Test
     fun `remote state matching the pending edit does not create a conflict`() {
         val previous = previousProvider()
         val conflict = detectTrackerSyncConflict(

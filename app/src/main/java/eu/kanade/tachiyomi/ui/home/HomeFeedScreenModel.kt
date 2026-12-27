@@ -65,6 +65,14 @@ enum class HeroSource {
 @Inject
 @ViewModelKey
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
+internal class HomeFeedUpdateGeneration {
+    private val current = AtomicLong()
+
+    fun next(): Long = current.incrementAndGet()
+
+    fun isCurrent(generation: Long): Boolean = current.get() == generation
+}
+
 class HomeFeedScreenModel(
     private val getAnimeHistory: GetAnimeHistory,
     private val getMangaHistory: GetMangaHistory,
@@ -138,6 +146,8 @@ class HomeFeedScreenModel(
     private var cachedRemoteAnime: List<HomeItemData> = emptyList()
     private var cachedRemoteManga: List<HomeItemData> = emptyList()
     private var cachedRemoteMovieSeries: List<HomeItemData> = emptyList()
+    private val stateUpdateGeneration = HomeFeedUpdateGeneration()
+    private var stateUpdateJob: Job? = null
     private val stateUpdateGeneration = AtomicLong()
     private var stateUpdateJob: Job? = null
 
@@ -572,390 +582,404 @@ class HomeFeedScreenModel(
         if (remoteManga != null) cachedRemoteManga = remoteManga
         if (remoteMovieSeries != null) cachedRemoteMovieSeries = remoteMovieSeries
 
-        try {
-            val libraryAnimeList = cachedLibraryAnime
-            val libraryMangaList = cachedLibraryManga
-            val animeHistories = cachedAnimeHistory
-            val mangaHistories = cachedMangaHistory
-            val rawRemoteAnime = cachedRemoteAnime
-            val rawRemoteManga = cachedRemoteManga
-            val movieSeriesList = cachedRemoteMovieSeries
+        val libraryAnimeList = cachedLibraryAnime
+        val libraryMangaList = cachedLibraryManga
+        val animeHistories = cachedAnimeHistory
+        val mangaHistories = cachedMangaHistory
+        val rawRemoteAnime = cachedRemoteAnime
+        val rawRemoteManga = cachedRemoteManga
+        val movieSeriesList = cachedRemoteMovieSeries
+        stateUpdateJob?.cancel()
+        val generation = stateUpdateGeneration.next()
+        stateUpdateJob = viewModelScope.launch(Dispatchers.Default) {
+            try {
+                currentCoroutineContext().ensureActive()
 
-            // Read preferences synchronously
-            val filter = HomeMediaFilter.entries.getOrElse(uiPreferences.homeMediaFilter.get()) { HomeMediaFilter.ALL }
-            val heroSource = HeroSource.entries.getOrElse(uiPreferences.homeHeroSource.get()) { HeroSource.BOTH }
-            val limit = uiPreferences.homeItemsPerSection.get()
-            val hideCompleted = uiPreferences.homeHideCompleted.get()
-            val autoScrollHero = uiPreferences.homeAutoScrollHero.get()
+                // Read preferences synchronously
+                val filter = HomeMediaFilter.entries.getOrElse(uiPreferences.homeMediaFilter.get()) { HomeMediaFilter.ALL }
+                val heroSource = HeroSource.entries.getOrElse(uiPreferences.homeHeroSource.get()) { HeroSource.BOTH }
+                val limit = uiPreferences.homeItemsPerSection.get()
+                val hideCompleted = uiPreferences.homeHideCompleted.get()
+                val autoScrollHero = uiPreferences.homeAutoScrollHero.get()
 
-            val showFeatured = uiPreferences.homeShowFeatured.get()
-            val showContinue = uiPreferences.homeShowContinue.get()
-            val showAiringToday = uiPreferences.homeShowAiringToday.get()
-            val showBecauseYouWatched = uiPreferences.homeShowBecauseYouWatched.get()
-            val showRecommended = uiPreferences.homeShowRecommended.get()
-            val showPopularAnime = uiPreferences.homeShowPopularAnime.get()
-            val showPopularManga = uiPreferences.homeShowPopularManga.get()
-            val showPopularMovies = uiPreferences.homeShowPopularMovies.get()
-            val showPopularSeries = uiPreferences.homeShowPopularSeries.get()
-            val sectionOrder = parseSectionOrder(uiPreferences.homeSectionOrder.get())
+                val showFeatured = uiPreferences.homeShowFeatured.get()
+                val showContinue = uiPreferences.homeShowContinue.get()
+                val showAiringToday = uiPreferences.homeShowAiringToday.get()
+                val showBecauseYouWatched = uiPreferences.homeShowBecauseYouWatched.get()
+                val showRecommended = uiPreferences.homeShowRecommended.get()
+                val showPopularAnime = uiPreferences.homeShowPopularAnime.get()
+                val showPopularManga = uiPreferences.homeShowPopularManga.get()
+                val showPopularMovies = uiPreferences.homeShowPopularMovies.get()
+                val showPopularSeries = uiPreferences.homeShowPopularSeries.get()
+                val sectionOrder = parseSectionOrder(uiPreferences.homeSectionOrder.get())
 
-            val enableTmdb = uiPreferences.homeEnableTmdb.get()
-            val enableAnilist = uiPreferences.homeEnableAnilist.get()
+                val enableTmdb = uiPreferences.homeEnableTmdb.get()
+                val enableAnilist = uiPreferences.homeEnableAnilist.get()
 
-            val pinnedAnimeSources = sourcePreferences.pinnedAnimeSources.get()
-            val pinnedMangaSources = sourcePreferences.pinnedMangaSources.get()
+                val pinnedAnimeSources = sourcePreferences.pinnedAnimeSources.get()
+                val pinnedMangaSources = sourcePreferences.pinnedMangaSources.get()
 
-            val animeMap = libraryAnimeList.associateBy { it.anime.id }
+                val animeMap = libraryAnimeList.associateBy { it.anime.id }
 
-            logcat(LogPriority.DEBUG) {
-                "HomeFeed update: remoteAnime=${rawRemoteAnime.size}, remoteManga=${rawRemoteManga.size}, " +
-                    "remoteMovies=${movieSeriesList.size}, animeHistory=${animeHistories.size}, " +
-                    "mangaHistory=${mangaHistories.size}, libraryAnime=${libraryAnimeList.size}, " +
-                    "libraryManga=${libraryMangaList.size}"
-            }
+                logcat(LogPriority.DEBUG) {
+                    "HomeFeed update: remoteAnime=${rawRemoteAnime.size}, remoteManga=${rawRemoteManga.size}, " +
+                        "remoteMovies=${movieSeriesList.size}, animeHistory=${animeHistories.size}, " +
+                        "mangaHistory=${mangaHistories.size}, libraryAnime=${libraryAnimeList.size}, " +
+                        "libraryManga=${libraryMangaList.size}"
+                }
 
-            // 1. Continue Watching (Anime)
-            val continueAnime = if (filter != HomeMediaFilter.MANGA_ONLY) {
-                animeHistories.map { relation ->
-                    val epNum = if (relation.episodeNumber % 1.0 == 0.0) {
-                        relation.episodeNumber.toInt().toString()
-                    } else {
-                        relation.episodeNumber.toString()
+                // 1. Continue Watching (Anime)
+                val continueAnime = if (filter != HomeMediaFilter.MANGA_ONLY) {
+                    animeHistories.map { relation ->
+                        val epNum = if (relation.episodeNumber % 1.0 == 0.0) {
+                            relation.episodeNumber.toInt().toString()
+                        } else {
+                            relation.episodeNumber.toString()
+                        }
+
+                        val libAnime = animeMap[relation.animeId]?.anime
+                        val realSourceName = libAnime?.source?.let { sourceManager.getOrStub(it).name } ?: ""
+
+                        val classifiedType = classifyMedia(
+                            title = relation.title,
+                            genre = libAnime?.genre,
+                            description = libAnime?.description,
+                            sourceName = realSourceName,
+                        )
+
+                        val subtitleText = when (classifiedType) {
+                            MediaType.MOVIES -> "Película"
+                            MediaType.SERIES -> "Serie • Ep. $epNum"
+                            else -> "Episodio $epNum"
+                        }
+
+                        HomeItemData(
+                            id = relation.animeId,
+                            isAnime = true,
+                            inLibrary = true,
+                            episodeId = relation.episodeId,
+                            title = relation.title,
+                            subtitle = subtitleText,
+                            coverData = relation.coverData,
+                            mediaType = classifiedType,
+                            progress = 0.5f,
+                            remainingInfo = "Ep. $epNum",
+                            synopsis = libAnime?.description ?: relation.title,
+                            genres = libAnime?.genre?.joinToString(", ") ?: "",
+                            lastUpdatedTimestamp = relation.seenAt?.time ?: 0L,
+                        )
                     }
+                } else {
+                    emptyList()
+                }
 
-                    val libAnime = animeMap[relation.animeId]?.anime
-                    val realSourceName = libAnime?.source?.let { sourceManager.getOrStub(it).name } ?: ""
+                // 2. Continue Reading (Manga)
+                val continueManga = if (filter != HomeMediaFilter.VIDEO_ONLY) {
+                    mangaHistories.map { relation ->
+                        val chNum = if (relation.chapterNumber % 1.0 == 0.0) {
+                            relation.chapterNumber.toInt().toString()
+                        } else {
+                            relation.chapterNumber.toString()
+                        }
 
-                    val classifiedType = classifyMedia(
-                        title = relation.title,
-                        genre = libAnime?.genre,
-                        description = libAnime?.description,
+                        val libManga = libraryMangaList.find { it.id == relation.mangaId }?.manga
+                        val genreStr = libManga?.genre?.joinToString(", ") ?: ""
+                        val detectedType = classifyMedia(
+                            title = relation.title,
+                            genre = libManga?.genre,
+                            isAnime = false,
+                        )
+
+                        HomeItemData(
+                            id = relation.mangaId,
+                            isAnime = false,
+                            inLibrary = true,
+                            chapterId = relation.chapterId,
+                            title = relation.title,
+                            subtitle = "Capítulo $chNum",
+                            coverData = relation.coverData,
+                            mediaType = detectedType,
+                            progress = 0.8f,
+                            remainingInfo = "Cap. $chNum",
+                            synopsis = relation.title,
+                            genres = genreStr,
+                            lastUpdatedTimestamp = relation.readAt?.time ?: 0L,
+                        )
+                    }
+                } else {
+                    emptyList()
+                }
+
+                val unifiedContinue = (continueAnime + continueManga)
+                    .sortedByDescending { it.lastUpdatedTimestamp }
+                    .take(20)
+
+                // 3. Library lists
+                val nonLocalAnime = if (filter != HomeMediaFilter.MANGA_ONLY) {
+                    libraryAnimeList.filterNot { it.anime.isLocal() }
+                } else {
+                    emptyList()
+                }
+                val nonLocalManga = if (filter != HomeMediaFilter.VIDEO_ONLY) {
+                    libraryMangaList.filterNot { it.manga.isLocal() }
+                } else {
+                    emptyList()
+                }
+
+                val pinnedAnimeList = nonLocalAnime.filter { "${it.anime.source}" in pinnedAnimeSources }
+                val sourceAnimeList = if (pinnedAnimeList.isNotEmpty()) pinnedAnimeList else nonLocalAnime
+
+                val pinnedMangaList = nonLocalManga.filter { "${it.manga.source}" in pinnedMangaSources }
+                val sourceMangaList = if (pinnedMangaList.isNotEmpty()) pinnedMangaList else nonLocalManga
+
+                val animeItems = sourceAnimeList.map { lib ->
+                    val anime = lib.anime
+                    val realSourceName = sourceManager.getOrStub(anime.source).name
+
+                    val mediaType = classifyMedia(
+                        title = anime.title,
+                        genre = anime.genre,
+                        description = anime.description,
                         sourceName = realSourceName,
                     )
 
-                    val subtitleText = when (classifiedType) {
-                        MediaType.MOVIES -> "Película"
-                        MediaType.SERIES -> "Serie • Ep. $epNum"
-                        else -> "Episodio $epNum"
-                    }
-
                     HomeItemData(
-                        id = relation.animeId,
+                        id = anime.id,
                         isAnime = true,
                         inLibrary = true,
-                        episodeId = relation.episodeId,
-                        title = relation.title,
-                        subtitle = subtitleText,
-                        coverData = relation.coverData,
-                        mediaType = classifiedType,
-                        progress = 0.5f,
-                        remainingInfo = "Ep. $epNum",
-                        synopsis = libAnime?.description ?: relation.title,
-                        genres = libAnime?.genre?.joinToString(", ") ?: "",
-                        lastUpdatedTimestamp = relation.seenAt?.time ?: 0L,
+                        title = anime.title,
+                        subtitle = anime.genre?.firstOrNull() ?: mediaType.name,
+                        coverData = anime.asAnimeCover(),
+                        mediaType = mediaType,
+                        rating = "",
+                        synopsis = anime.description ?: anime.title,
+                        genres = anime.genre?.joinToString(", ") ?: "",
                     )
                 }
-            } else {
-                emptyList()
-            }
 
-            // 2. Continue Reading (Manga)
-            val continueManga = if (filter != HomeMediaFilter.VIDEO_ONLY) {
-                mangaHistories.map { relation ->
-                    val chNum = if (relation.chapterNumber % 1.0 == 0.0) {
-                        relation.chapterNumber.toInt().toString()
-                    } else {
-                        relation.chapterNumber.toString()
+                val mangaItems = sourceMangaList.map { lib ->
+                    val manga = lib.manga
+                    val genreStr = manga.genre?.joinToString(", ") ?: ""
+                    val detectedType = classifyMedia(
+                        title = manga.title,
+                        genre = manga.genre,
+                        isAnime = false,
+                    )
+                    HomeItemData(
+                        id = manga.id,
+                        isAnime = false,
+                        inLibrary = true,
+                        title = manga.title,
+                        subtitle = manga.genre?.firstOrNull() ?: detectedType.name.lowercase().replaceFirstChar { it.uppercase() },
+                        coverData = manga.asMangaCover(),
+                        mediaType = detectedType,
+                        rating = "",
+                        synopsis = manga.description ?: manga.title,
+                        genres = genreStr,
+                    )
+                }
+
+                // Cross-reference remote items with local library using batch Rust canonical title hashing
+                val processedRemoteAnime = crossReferenceWithLibrary(
+                    remoteItems = rawRemoteAnime,
+                    libraryItems = libraryAnimeList,
+                    libraryTitle = { it.anime.title },
+                    applyLibraryMatch = { item, match ->
+                        item.copy(
+                            id = match.anime.id,
+                            inLibrary = true,
+                            coverData = match.anime.asAnimeCover(),
+                            genres = match.anime.genre?.joinToString(", ") ?: item.genres,
+                        )
+                    },
+                )
+                val processedRemoteManga = crossReferenceWithLibrary(
+                    remoteItems = rawRemoteManga,
+                    libraryItems = libraryMangaList,
+                    libraryTitle = { it.manga.title },
+                    applyLibraryMatch = { item, match ->
+                        item.copy(
+                            id = match.manga.id,
+                            inLibrary = true,
+                            coverData = match.manga.asMangaCover(),
+                            genres = match.manga.genre?.joinToString(", ") ?: item.genres,
+                        )
+                    },
+                )
+
+                val finalPopularAnime = selectByHeroSource(
+                    heroSource = heroSource,
+                    libraryItems = animeItems.filter { it.mediaType == MediaType.ANIME },
+                    remoteItems = processedRemoteAnime,
+                )
+                val finalPopularManga = selectByHeroSource(
+                    heroSource = heroSource,
+                    libraryItems = mangaItems,
+                    remoteItems = processedRemoteManga,
+                )
+                val movieItems = selectByHeroSource(
+                    heroSource = heroSource,
+                    libraryItems = animeItems.filter { it.mediaType == MediaType.MOVIES },
+                    remoteItems = movieSeriesList.filter { it.mediaType == MediaType.MOVIES },
+                )
+                val seriesItems = selectByHeroSource(
+                    heroSource = heroSource,
+                    libraryItems = animeItems.filter { it.mediaType == MediaType.SERIES },
+                    remoteItems = movieSeriesList.filter { it.mediaType == MediaType.SERIES },
+                )
+
+                val displayPopularAnime = if (filter != HomeMediaFilter.MANGA_ONLY) finalPopularAnime else emptyList()
+                val displayPopularManga = if (filter != HomeMediaFilter.VIDEO_ONLY) finalPopularManga else emptyList()
+                val displayPopularMovies = if (filter != HomeMediaFilter.MANGA_ONLY) movieItems else emptyList()
+                val displayPopularSeries = if (filter != HomeMediaFilter.MANGA_ONLY) seriesItems else emptyList()
+
+                // 4. "Because you watched" & personalized recommendations via Rust genre affinity
+                val lastInteractedItem = unifiedContinue.firstOrNull()
+                val candidatePool = when (heroSource) {
+                    HeroSource.LIBRARY_ONLY -> (animeItems + mangaItems)
+
+                    HeroSource.TRACKERS_ONLY -> (processedRemoteAnime + processedRemoteManga + movieSeriesList)
+
+                    HeroSource.BOTH -> (
+                        processedRemoteAnime + processedRemoteManga + movieSeriesList + animeItems +
+                            mangaItems
+                        )
+                }
+                    .distinctBy {
+                        "${it.mediaType.name}_${it.id}_${eu.kanade.tachiyomi.rust.RustCoreEngine.canonicalMatchKey(it.title)}"
                     }
 
-                    val libManga = libraryMangaList.find { it.id == relation.mangaId }?.manga
-                    val genreStr = libManga?.genre?.joinToString(", ") ?: ""
-                    val detectedType = classifyMedia(
-                        title = relation.title,
-                        genre = libManga?.genre,
-                        isAnime = false,
+                val becauseYouWatchedList = if (lastInteractedItem != null && lastInteractedItem.genres.isNotBlank()) {
+                    val targetKey = eu.kanade.tachiyomi.rust.RustCoreEngine.canonicalMatchKey(lastInteractedItem.title)
+                    val eligible = candidatePool.filter { item ->
+                        item.id != lastInteractedItem.id &&
+                            eu.kanade.tachiyomi.rust.RustCoreEngine.canonicalMatchKey(item.title) != targetKey &&
+                            (!hideCompleted || item.progress < 1.0f)
+                    }
+                    eu.kanade.tachiyomi.rust.RustCoreEngine.rankByGenreAffinity(
+                        targetGenres = lastInteractedItem.genres,
+                        items = eligible,
+                        genreSelector = { it.genres },
                     )
-
-                    HomeItemData(
-                        id = relation.mangaId,
-                        isAnime = false,
-                        inLibrary = true,
-                        chapterId = relation.chapterId,
-                        title = relation.title,
-                        subtitle = "Capítulo $chNum",
-                        coverData = relation.coverData,
-                        mediaType = detectedType,
-                        progress = 0.8f,
-                        remainingInfo = "Cap. $chNum",
-                        synopsis = relation.title,
-                        genres = genreStr,
-                        lastUpdatedTimestamp = relation.readAt?.time ?: 0L,
-                    )
-                }
-            } else {
-                emptyList()
-            }
-
-            val unifiedContinue = (continueAnime + continueManga)
-                .sortedByDescending { it.lastUpdatedTimestamp }
-                .take(20)
-
-            // 3. Library lists
-            val nonLocalAnime = if (filter != HomeMediaFilter.MANGA_ONLY) {
-                libraryAnimeList.filterNot { it.anime.isLocal() }
-            } else {
-                emptyList()
-            }
-            val nonLocalManga = if (filter != HomeMediaFilter.VIDEO_ONLY) {
-                libraryMangaList.filterNot { it.manga.isLocal() }
-            } else {
-                emptyList()
-            }
-
-            val pinnedAnimeList = nonLocalAnime.filter { "${it.anime.source}" in pinnedAnimeSources }
-            val sourceAnimeList = if (pinnedAnimeList.isNotEmpty()) pinnedAnimeList else nonLocalAnime
-
-            val pinnedMangaList = nonLocalManga.filter { "${it.manga.source}" in pinnedMangaSources }
-            val sourceMangaList = if (pinnedMangaList.isNotEmpty()) pinnedMangaList else nonLocalManga
-
-            val animeItems = sourceAnimeList.map { lib ->
-                val anime = lib.anime
-                val realSourceName = sourceManager.getOrStub(anime.source).name
-
-                val mediaType = classifyMedia(
-                    title = anime.title,
-                    genre = anime.genre,
-                    description = anime.description,
-                    sourceName = realSourceName,
-                )
-
-                HomeItemData(
-                    id = anime.id,
-                    isAnime = true,
-                    inLibrary = true,
-                    title = anime.title,
-                    subtitle = anime.genre?.firstOrNull() ?: mediaType.name,
-                    coverData = anime.asAnimeCover(),
-                    mediaType = mediaType,
-                    rating = "",
-                    synopsis = anime.description ?: anime.title,
-                    genres = anime.genre?.joinToString(", ") ?: "",
-                )
-            }
-
-            val mangaItems = sourceMangaList.map { lib ->
-                val manga = lib.manga
-                val genreStr = manga.genre?.joinToString(", ") ?: ""
-                val detectedType = classifyMedia(
-                    title = manga.title,
-                    genre = manga.genre,
-                    isAnime = false,
-                )
-                HomeItemData(
-                    id = manga.id,
-                    isAnime = false,
-                    inLibrary = true,
-                    title = manga.title,
-                    subtitle = manga.genre?.firstOrNull() ?: detectedType.name.lowercase().replaceFirstChar { it.uppercase() },
-                    coverData = manga.asMangaCover(),
-                    mediaType = detectedType,
-                    rating = "",
-                    synopsis = manga.description ?: manga.title,
-                    genres = genreStr,
-                )
-            }
-
-            // Cross-reference remote items with local library using batch Rust canonical title hashing
-            val processedRemoteAnime = crossReferenceWithLibrary(
-                remoteItems = rawRemoteAnime,
-                libraryItems = libraryAnimeList,
-                libraryTitle = { it.anime.title },
-                applyLibraryMatch = { item, match ->
-                    item.copy(
-                        id = match.anime.id,
-                        inLibrary = true,
-                        coverData = match.anime.asAnimeCover(),
-                        genres = match.anime.genre?.joinToString(", ") ?: item.genres,
-                    )
-                },
-            )
-            val processedRemoteManga = crossReferenceWithLibrary(
-                remoteItems = rawRemoteManga,
-                libraryItems = libraryMangaList,
-                libraryTitle = { it.manga.title },
-                applyLibraryMatch = { item, match ->
-                    item.copy(
-                        id = match.manga.id,
-                        inLibrary = true,
-                        coverData = match.manga.asMangaCover(),
-                        genres = match.manga.genre?.joinToString(", ") ?: item.genres,
-                    )
-                },
-            )
-
-            val finalPopularAnime = selectByHeroSource(
-                heroSource = heroSource,
-                libraryItems = animeItems.filter { it.mediaType == MediaType.ANIME },
-                remoteItems = processedRemoteAnime,
-            )
-            val finalPopularManga = selectByHeroSource(
-                heroSource = heroSource,
-                libraryItems = mangaItems,
-                remoteItems = processedRemoteManga,
-            )
-            val movieItems = selectByHeroSource(
-                heroSource = heroSource,
-                libraryItems = animeItems.filter { it.mediaType == MediaType.MOVIES },
-                remoteItems = movieSeriesList.filter { it.mediaType == MediaType.MOVIES },
-            )
-            val seriesItems = selectByHeroSource(
-                heroSource = heroSource,
-                libraryItems = animeItems.filter { it.mediaType == MediaType.SERIES },
-                remoteItems = movieSeriesList.filter { it.mediaType == MediaType.SERIES },
-            )
-
-            val displayPopularAnime = if (filter != HomeMediaFilter.MANGA_ONLY) finalPopularAnime else emptyList()
-            val displayPopularManga = if (filter != HomeMediaFilter.VIDEO_ONLY) finalPopularManga else emptyList()
-            val displayPopularMovies = if (filter != HomeMediaFilter.MANGA_ONLY) movieItems else emptyList()
-            val displayPopularSeries = if (filter != HomeMediaFilter.MANGA_ONLY) seriesItems else emptyList()
-
-            // 4. "Because you watched" & personalized recommendations via Rust genre affinity
-            val lastInteractedItem = unifiedContinue.firstOrNull()
-            val candidatePool = when (heroSource) {
-                HeroSource.LIBRARY_ONLY -> (animeItems + mangaItems)
-
-                HeroSource.TRACKERS_ONLY -> (processedRemoteAnime + processedRemoteManga + movieSeriesList)
-
-                HeroSource.BOTH -> (
-                    processedRemoteAnime + processedRemoteManga + movieSeriesList + animeItems +
-                        mangaItems
-                    )
-            }
-                .distinctBy {
-                    "${it.mediaType.name}_${it.id}_${eu.kanade.tachiyomi.rust.RustCoreEngine.canonicalMatchKey(it.title)}"
+                } else {
+                    emptyList()
                 }
 
-            val becauseYouWatchedList = if (lastInteractedItem != null && lastInteractedItem.genres.isNotBlank()) {
-                val targetKey = eu.kanade.tachiyomi.rust.RustCoreEngine.canonicalMatchKey(lastInteractedItem.title)
-                val eligible = candidatePool.filter { item ->
-                    item.id != lastInteractedItem.id &&
-                        eu.kanade.tachiyomi.rust.RustCoreEngine.canonicalMatchKey(item.title) != targetKey &&
-                        (!hideCompleted || item.progress < 1.0f)
+                val filteredRecs = candidatePool
+                    .filter { !hideCompleted || it.progress < 1.0f }
+                val libraryTopGenres = (animeItems + mangaItems)
+                    .flatMap { it.genres.split(",") }
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+                    .groupingBy { it.lowercase() }
+                    .eachCount()
+                    .entries
+                    .sortedByDescending { it.value }
+                    .take(6)
+                    .joinToString(",") { it.key }
+                val rankedRecs = if (libraryTopGenres.isNotEmpty()) {
+                    val affinityRanked = eu.kanade.tachiyomi.rust.RustCoreEngine.rankByGenreAffinity(
+                        targetGenres = libraryTopGenres,
+                        items = filteredRecs,
+                        genreSelector = { it.genres },
+                    )
+                    val affinitySet = affinityRanked.toHashSet()
+                    affinityRanked + filteredRecs.filterNot { it in affinitySet }.shuffled()
+                } else {
+                    filteredRecs.shuffled()
                 }
-                eu.kanade.tachiyomi.rust.RustCoreEngine.rankByGenreAffinity(
-                    targetGenres = lastInteractedItem.genres,
-                    items = eligible,
-                    genreSelector = { it.genres },
+                val unifiedRecommended = rankedRecs
+
+                val displayBecauseYouWatched = when (filter) {
+                    HomeMediaFilter.VIDEO_ONLY -> becauseYouWatchedList.filter { it.mediaType.isVideo }
+                    HomeMediaFilter.MANGA_ONLY -> becauseYouWatchedList.filter { it.mediaType.isReading }
+                    HomeMediaFilter.ALL -> becauseYouWatchedList
+                }
+
+                val displayRecommended = when (filter) {
+                    HomeMediaFilter.VIDEO_ONLY -> unifiedRecommended.filter { it.mediaType.isVideo }
+                    HomeMediaFilter.MANGA_ONLY -> unifiedRecommended.filter { it.mediaType.isReading }
+                    HomeMediaFilter.ALL -> unifiedRecommended
+                }
+
+                val allRemoteHeroItems = if (movieSeriesList.isNotEmpty()) {
+                    (
+                        movieSeriesList.shuffled().take(
+                            4,
+                        ) + (processedRemoteAnime + processedRemoteManga).shuffled().take(3)
+                        ).shuffled()
+                } else {
+                    (processedRemoteAnime + processedRemoteManga).shuffled()
+                }
+                val videoItems = animeItems.filter { it.mediaType.isVideo }
+                val fallbackCarousel = if (videoItems.isNotEmpty()) {
+                    videoItems.distinctBy { it.id }.take(7)
+                } else {
+                    animeItems.distinctBy { it.id }.take(7)
+                }
+
+                val currentHeroList = when (heroSource) {
+                    HeroSource.LIBRARY_ONLY -> fallbackCarousel
+                    HeroSource.TRACKERS_ONLY -> allRemoteHeroItems
+                    HeroSource.BOTH -> allRemoteHeroItems.ifEmpty { fallbackCarousel }
+                }
+
+                logcat(LogPriority.DEBUG) {
+                    "HomeFeed State build: heroList=${currentHeroList.size}, " +
+                        "allRemoteHero=${allRemoteHeroItems.size}, fallback=${fallbackCarousel.size}, " +
+                        "remoteAnime=${processedRemoteAnime.size}, remoteManga=${processedRemoteManga.size}, " +
+                        "movies=${movieItems.size}, series=${seriesItems.size}, " +
+                        "heroSource=$heroSource"
+                }
+
+                val nextState = State(
+                    isLoading = false,
+                    isRefreshing = false,
+                    heroList = currentHeroList,
+                    continueList = unifiedContinue,
+                    becauseYouWatchedTitle = lastInteractedItem?.title,
+                    becauseYouWatchedIsAnime = lastInteractedItem?.isAnime ?: true,
+                    becauseYouWatchedList = displayBecauseYouWatched,
+                    recommendedList = displayRecommended,
+                    animeList = displayPopularAnime.take(limit),
+                    mangaList = displayPopularManga.take(limit),
+                    movieList = displayPopularMovies.take(limit),
+                    seriesList = displayPopularSeries.take(limit),
+                    showFeatured = showFeatured,
+                    showContinue = showContinue,
+                    showAiringToday = showAiringToday,
+                    showBecauseYouWatched = showBecauseYouWatched,
+                    showRecommended = showRecommended,
+                    showPopularAnime = showPopularAnime,
+                    showPopularManga = showPopularManga,
+                    showPopularMovies = showPopularMovies,
+                    showPopularSeries = showPopularSeries,
+                    mediaFilter = filter,
+                    autoScrollHero = autoScrollHero,
+                    heroSource = heroSource,
+                    itemsPerSection = limit,
+                    hideCompletedInRecommended = hideCompleted,
+                    enableTmdb = enableTmdb,
+                    enableAnilist = enableAnilist,
+                    sectionOrder = sectionOrder,
+                    // airingToday is loaded asynchronously from the Discover cache; keep the
+                    // latest loaded value instead of resetting it on every state rebuild
                 )
-            } else {
-                emptyList()
+                currentCoroutineContext().ensureActive()
+                _state.update { current ->
+                    if (stateUpdateGeneration.isCurrent(generation)) {
+                        nextState.copy(airingToday = current.airingToday)
+                    } else {
+                        current
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logcat(LogPriority.ERROR, e) { "Error building home feed state" }
             }
-
-            val filteredRecs = candidatePool
-                .filter { !hideCompleted || it.progress < 1.0f }
-            val libraryTopGenres = (animeItems + mangaItems)
-                .flatMap { it.genres.split(",") }
-                .map { it.trim() }
-                .filter { it.isNotEmpty() }
-                .groupingBy { it.lowercase() }
-                .eachCount()
-                .entries
-                .sortedByDescending { it.value }
-                .take(6)
-                .joinToString(",") { it.key }
-            val rankedRecs = if (libraryTopGenres.isNotEmpty()) {
-                val affinityRanked = eu.kanade.tachiyomi.rust.RustCoreEngine.rankByGenreAffinity(
-                    targetGenres = libraryTopGenres,
-                    items = filteredRecs,
-                    genreSelector = { it.genres },
-                )
-                val affinitySet = affinityRanked.toHashSet()
-                affinityRanked + filteredRecs.filterNot { it in affinitySet }.shuffled()
-            } else {
-                filteredRecs.shuffled()
-            }
-            val unifiedRecommended = rankedRecs
-
-            val displayBecauseYouWatched = when (filter) {
-                HomeMediaFilter.VIDEO_ONLY -> becauseYouWatchedList.filter { it.mediaType.isVideo }
-                HomeMediaFilter.MANGA_ONLY -> becauseYouWatchedList.filter { it.mediaType.isReading }
-                HomeMediaFilter.ALL -> becauseYouWatchedList
-            }
-
-            val displayRecommended = when (filter) {
-                HomeMediaFilter.VIDEO_ONLY -> unifiedRecommended.filter { it.mediaType.isVideo }
-                HomeMediaFilter.MANGA_ONLY -> unifiedRecommended.filter { it.mediaType.isReading }
-                HomeMediaFilter.ALL -> unifiedRecommended
-            }
-
-            val allRemoteHeroItems = if (movieSeriesList.isNotEmpty()) {
-                (
-                    movieSeriesList.shuffled().take(
-                        4,
-                    ) + (processedRemoteAnime + processedRemoteManga).shuffled().take(3)
-                    ).shuffled()
-            } else {
-                (processedRemoteAnime + processedRemoteManga).shuffled()
-            }
-            val videoItems = animeItems.filter { it.mediaType.isVideo }
-            val fallbackCarousel = if (videoItems.isNotEmpty()) {
-                videoItems.distinctBy { it.id }.take(7)
-            } else {
-                animeItems.distinctBy { it.id }.take(7)
-            }
-
-            val currentHeroList = when (heroSource) {
-                HeroSource.LIBRARY_ONLY -> fallbackCarousel
-                HeroSource.TRACKERS_ONLY -> allRemoteHeroItems
-                HeroSource.BOTH -> allRemoteHeroItems.ifEmpty { fallbackCarousel }
-            }
-
-            logcat(LogPriority.DEBUG) {
-                "HomeFeed State build: heroList=${currentHeroList.size}, " +
-                    "allRemoteHero=${allRemoteHeroItems.size}, fallback=${fallbackCarousel.size}, " +
-                    "remoteAnime=${processedRemoteAnime.size}, remoteManga=${processedRemoteManga.size}, " +
-                    "movies=${movieItems.size}, series=${seriesItems.size}, " +
-                    "heroSource=$heroSource"
-            }
-
-            _state.value = State(
-                isLoading = false,
-                isRefreshing = false,
-                heroList = currentHeroList,
-                continueList = unifiedContinue,
-                becauseYouWatchedTitle = lastInteractedItem?.title,
-                becauseYouWatchedIsAnime = lastInteractedItem?.isAnime ?: true,
-                becauseYouWatchedList = displayBecauseYouWatched,
-                recommendedList = displayRecommended,
-                animeList = displayPopularAnime.take(limit),
-                mangaList = displayPopularManga.take(limit),
-                movieList = displayPopularMovies.take(limit),
-                seriesList = displayPopularSeries.take(limit),
-                showFeatured = showFeatured,
-                showContinue = showContinue,
-                showAiringToday = showAiringToday,
-                showBecauseYouWatched = showBecauseYouWatched,
-                showRecommended = showRecommended,
-                showPopularAnime = showPopularAnime,
-                showPopularManga = showPopularManga,
-                showPopularMovies = showPopularMovies,
-                showPopularSeries = showPopularSeries,
-                mediaFilter = filter,
-                autoScrollHero = autoScrollHero,
-                heroSource = heroSource,
-                itemsPerSection = limit,
-                hideCompletedInRecommended = hideCompleted,
-                enableTmdb = enableTmdb,
-                enableAnilist = enableAnilist,
-                sectionOrder = sectionOrder,
-                // airingToday is loaded asynchronously from the Discover cache; keep the
-                // latest loaded value instead of resetting it on every state rebuild
-            ).copy(airingToday = _state.value.airingToday)
-        } catch (e: Exception) {
-            logcat(LogPriority.ERROR, e) { "Error building home feed state" }
         }
     }
-
     private fun classifyMedia(
         title: String,
         genre: List<String>? = null,

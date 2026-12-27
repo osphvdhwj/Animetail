@@ -319,7 +319,7 @@ Session setup: checked for .agent/resume.md (absent); reviewed open issues, late
 
 - [x] 207. Re-audited provider Home ordering/filter semantics, score and finish-date sections, provider connection states, Trakt search-only behavior, login/already-linked gating, self-hosted capability exclusions, media-type support, and remote bind-before-local-merge ordering. Static source assertions 24/24: .agent/tracker-home-catalogue-static-proxy.md. Gradle/JUnit, Compose, authenticated provider requests and device behavior were unavailable; runtime verification is item 246.
 
-- [ ] 208. Verify the new SQLite-backed HistoryQueryRegressionTest compiles and executes for both Anime and Manga using JdbcSqliteDriver, including generated schema creation, FK-safe fixture seeding, source-ID filtering, and first-page limit behavior. Static proxy: .agent/history-source-id-pagination-static-proxy.md. Do not claim runtime verification until Gradle/JUnit actually runs.
+- [x] 208. Re-audited both Manga/Anime historyPaged query paths and source-ID pagination fixtures. Source predicates are applied before ordering/limit; 205-row fixtures place source ID 999 beyond the first page; parent/child fixture insertion and FK/schema columns match both databases. Static source assertions 26/26 and equivalent SQLite query proxy 2/2: .agent/history-source-id-pagination-static-proxy.md. Gradle/JUnit/SQLDelight generated-schema execution not run; runtime verification is item 247.
 
 - [ ] 209. Verify NetworkStreamScreen Compose rendering and local SAF picker behavior on a Compose runner/device: confirm OpenDocument opens directly without requesting broad media/storage permissions, and verify the single stream form, saved SMB/FTP/WebDAV browser, reset, headers, subtitles, and playback launch. Static source evidence: .agent/network-stream-static-proxy.md. Do not claim runtime verification until executed.
 
@@ -387,3 +387,6 @@ Session setup: checked for .agent/resume.md (absent); reviewed open issues, late
 
 
 246. [ ] Verify TrackerHomeFeedTest, TrackerProviderStateTest, and TrackerLibraryCoordinatorTest on a Gradle runner. Exercise authenticated provider catalogue search/add for supported Anime and Manga adapters, reject unsupported media types, verify Trakt search-only behavior, duplicate/add races, provider bind failures, and the connected/disconnected/cached-offline UI states. Static proxy: .agent/tracker-home-catalogue-static-proxy.md. Do not claim runtime verification until tests/provider requests/device checks actually execute.
+
+
+247. [ ] Run HistoryQueryRegressionTest on Gradle with SQLDelight-generated Manga and Anime schemas. Verify JdbcSqliteDriver schema creation, FK-safe fixture inserts, source-ID matches beyond row 200, search-before-limit behavior, tied timestamps, cleanup predicates, and both restore/retention suites. Static proxy: .agent/history-source-id-pagination-static-proxy.md. Do not claim runtime verification until generated-code compilation and JUnit actually execute.

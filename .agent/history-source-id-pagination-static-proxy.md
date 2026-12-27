@@ -1,36 +1,45 @@
-# History source-ID pagination SQLite regression static proxy
+# History source-ID search and pagination static proxy
 
-## Inspected
-- `data/src/main/sqldelight/view/historyView.sq`
-- `data/src/main/sqldelightanime/view/animehistoryView.sq`
-- `data/src/test/java/tachiyomi/data/HistoryQueryRegressionTest.kt`
-- `data/src/test/java/tachiyomi/data/HistoryRestoreQueryTest.kt`
-- `data/src/main/sqldelight/data/manga.sq`
-- `data/src/main/sqldelight/data/chapter.sq`
-- `data/src/main/sqldelight/data/history.sq`
-- `data/src/main/sqldelight/view/historyStatsView.sq`
-- `data/src/main/sqldelightanime/dataanime/animes.sq`
-- `data/src/main/sqldelightanime/dataanime/episodes.sq`
-- `data/src/main/sqldelightanime/dataanime/animehistory.sq`
-- `data/src/main/sqldelightanime/view/animehistorystatsView.sq`
-- `data/build.gradle.kts`
-- `gradle/libs.versions.toml`
+Audited tree: 5ad4743c900124c95e243ac7a424e0988ad4b669
 
-## Change
-- Added SQLDelight's JVM `sqlite-driver` as a data-module test-only dependency, using the existing SQLDelight version-catalog version (2.4.1).
-- Added in-memory SQLite tests that create the generated Manga/Anime schemas, insert 205 valid media/history rows, and make the only source-ID match the oldest row (row 205).
-- Each test requests the first page with a 200-row limit and searches only for source ID `999`; the exact expected result is the target history ID, excluding every nonmatching source.
-- The fixture seeds base manga/chapter/history and anime/episode/animehistory tables in FK-safe order and closes the JDBC driver in `finally`.
-- Existing recording-driver tests remain for SQL predicate ordering, search fields, recently-deleted ordering, and cleanup boundaries.
+## Static source assertions
 
-## Static verification
-11/11 assertions passed:
-- Centralized SQLDelight JVM driver dependency is test-only.
-- Both generated schemas are initialized using `JdbcSqliteDriver.IN_MEMORY`.
-- Both fixtures contain 205 records, with source ID 999 placed on the oldest record.
-- Both generated paged query APIs use a 200-row first page and assert the exact single matching ID.
-- Both SQLDelight paged queries include the source-ID text predicate in WHERE before LIMIT/OFFSET.
-- Both drivers are closed in `finally`; no overlong lines or TODO/FIXME markers were introduced in the test file.
+26/26 assertions passed:
+1. Manga historyPaged applies the source-ID CAST/LIKE predicate in WHERE before ORDER BY and LIMIT/OFFSET.
+2. Anime historyPaged applies the source-ID CAST/LIKE predicate in WHERE before ORDER BY and LIMIT/OFFSET.
+3. Manga HistoryQueryRegressionTest has a source-ID result beyond the first 200 rows.
+4. Anime HistoryQueryRegressionTest has the corresponding source-ID result beyond the first 200 rows.
+5. Manga fixture creates 205 records.
+6. Anime fixture creates 205 records.
+7. Manga fixture uses source ID 999 only for record 205.
+8. Anime fixture uses source ID 999 only for record 205.
+9. Manga record 205 has the oldest read timestamp, so it would fall outside the first page absent pre-limit filtering.
+10. Anime record 205 has the oldest seen timestamp, with the same first-page condition.
+11. Manga test asserts that history ID 205 is returned for source query 999.
+12. Anime test asserts that history ID 205 is returned for source query 999.
+13. Both tests use limit 200 and offset 0.
+14. Both tests use JdbcSqliteDriver.IN_MEMORY and call the generated Manga/Anime Schema.create.
+15. Manga fixture inserts manga parent rows before chapter/history child rows.
+16. Anime fixture inserts anime parent rows before episode/history child rows.
+17. Manga chapter/history foreign keys point to the inserted parent tables.
+18. Anime episode/history foreign keys point to the inserted parent tables.
+19. Manga source_id is a required integer without a source-table foreign key.
+20. Anime source is a required integer without a source-table foreign key.
+21. RecordingSqlDriver assertions check source predicates and WHERE-before-ORDER-BY-before-LIMIT ordering.
+22. Data module applies the SQLDelight plugin.
+23. Both Manga and Anime databases configure the SQLite 3.38 dialect and separate schema output directories.
+24. Data module declares the SQLDelight SQLite JDBC test driver.
+25. Data module declares kotlinx-coroutines-test.
+26. Data module declares the JUnit platform launcher.
+
+## SQLite query proxy
+
+Executed equivalent in-memory SQLite view/pagination queries with the same 205-row fixture shape for both media:
+- Manga source ID 999 returned history row 205; unfiltered first page contained 200 rows and excluded row 205.
+- Anime source ID 999 returned history row 205; unfiltered first page contained 200 rows and excluded row 205.
+
+Both proxy cases passed (2/2). This confirms the SQL fragment's source-filter-before-limit behavior in SQLite, not generated SQLDelight compilation or the JdbcSqliteDriver test itself.
 
 ## Limitations
-Gradle/JUnit execution was unavailable through the GitHub connector. The new tests are real SQLite-backed test sources, but their compilation and execution are not claimed. Run `HistoryQueryRegressionTest` and the existing History tests when a Gradle runner is available.
+
+Gradle/JUnit, SQLDelight code generation, and the repository's JdbcSqliteDriver tests were not run because this GitHub-only environment has no local command runner. The standalone SQLite proxy is an equivalent query-fragment check, not a substitute for the repository test suite. Runtime verification is tracked in backlog item 247.

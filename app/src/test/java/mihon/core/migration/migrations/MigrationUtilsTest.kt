@@ -42,6 +42,12 @@ class MigrationUtilsTest {
 
         assertEquals("current", values["private_pref_mangasync_interval"])
         assertFalse("pref_mangasync_interval" in values)
+        replacePreferences(
+            preferenceStore = preferenceStore,
+            filterPredicate = { it.key.startsWith("pref_mangasync_") },
+            newKey = { "private_$it" },
+        )
+        assertEquals("12", values["private_pref_mangasync_interval"])
     }
 
     @Test
@@ -58,6 +64,55 @@ class MigrationUtilsTest {
         assertEquals("legacy", values["pref_mangasync_interval"])
         assertEquals(12, values["private_pref_mangasync_interval"])
         assertTrue("pref_mangasync_interval" in values)
+    }
+
+    @Test
+    fun `colliding source keys preserve the first deterministic destination and unrelated values`() {
+        values["legacy_b"] = "second"
+        values["legacy_a"] = "first"
+        values["unrelated_preference"] = "untouched"
+
+        replacePreferences(
+            preferenceStore = preferenceStore,
+            filterPredicate = { it.key.startsWith("legacy_") },
+            newKey = { "shared_destination" },
+        )
+
+        assertEquals("first", values["shared_destination"])
+        assertFalse("legacy_a" in values)
+        assertFalse("legacy_b" in values)
+        assertEquals("untouched", values["unrelated_preference"])
+    }
+
+    @Test
+    fun `identity destination leaves the source value intact`() {
+        values["unchanged_key"] = "preserve"
+
+        replacePreferences(
+            preferenceStore = preferenceStore,
+            filterPredicate = { it.key == "unchanged_key" },
+            newKey = { it },
+        )
+
+        assertEquals("preserve", values["unchanged_key"])
+    }
+
+    @Test
+    fun `invalid string set values and incompatible string set destinations retain legacy data`() {
+        values["legacy_invalid_set"] = setOf(1, 2)
+        values["legacy_valid_set"] = setOf("valid")
+        values["private_legacy_valid_set"] = setOf(1)
+
+        replacePreferences(
+            preferenceStore = preferenceStore,
+            filterPredicate = { it.key.startsWith("legacy_") },
+            newKey = { "private_$it" },
+        )
+
+        assertEquals(setOf(1, 2), values["legacy_invalid_set"])
+        assertFalse("private_legacy_invalid_set" in values)
+        assertEquals(setOf("valid"), values["legacy_valid_set"])
+        assertEquals(setOf(1), values["private_legacy_valid_set"])
     }
 
     @Test

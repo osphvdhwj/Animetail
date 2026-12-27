@@ -2,7 +2,6 @@ package mihon.core.migration.migrations
 
 import tachiyomi.core.common.preference.PreferenceStore
 
-@Suppress("UNCHECKED_CAST")
 fun replacePreferences(
     preferenceStore: PreferenceStore,
     filterPredicate: (Map.Entry<String, Any?>) -> Boolean,
@@ -11,17 +10,24 @@ fun replacePreferences(
     val existing = preferenceStore.getAll()
     existing.entries
         .filter(filterPredicate)
+        .sortedBy { it.key }
         .forEach { (key, value) ->
             val destinationKey = newKey(key)
-            val destinationExists = destinationKey in existing
-            val destinationValue = existing[destinationKey]
+            // An identity mapping is a no-op, not a request to delete the key.
+            if (destinationKey == key) return@forEach
+
+            // Re-read after each migration so two legacy keys targeting one destination cannot
+            // overwrite the first migrated value using a stale initial snapshot.
+            val currentValues = preferenceStore.getAll()
+            val destinationExists = destinationKey in currentValues
+            val destinationValue = currentValues[destinationKey]
             val destinationTypeMatches = when (value) {
                 is Int -> destinationValue is Int
                 is Long -> destinationValue is Long
                 is Float -> destinationValue is Float
                 is String -> destinationValue is String
                 is Boolean -> destinationValue is Boolean
-                is Set<*> -> destinationValue is Set<*>
+                is Set<*> -> destinationValue is Set<*> && destinationValue.all { it is String }
                 else -> false
             }
 
@@ -55,8 +61,10 @@ fun replacePreferences(
                     preferenceStore.getBoolean(key).delete()
                 }
 
-                is Set<*> -> (value as? Set<String>)?.let {
-                    if (!destinationExists) preferenceStore.getStringSet(destinationKey).set(value)
+                is Set<*> -> {
+                    val stringSet = value.filterIsInstance<String>()
+                    if (stringSet.size != value.size) return@forEach
+                    if (!destinationExists) preferenceStore.getStringSet(destinationKey).set(stringSet.toSet())
                     preferenceStore.getStringSet(key).delete()
                 }
             }

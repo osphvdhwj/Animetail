@@ -60,6 +60,22 @@ class HorizontalSwipeGestureMigrationTest {
         assertFalse(OLD_KEY in values)
     }
 
+    @Test
+    fun `legacy seek migration preserves separate volume brightness settings and unrelated values`() = runTest {
+        values[OLD_KEY] = false
+        values["pref_gesture_volume_brightness"] = false
+        values["pref_swap_volume_and_brightness"] = true
+        values["unrelated_preference"] = "untouched"
+
+        migrate()
+
+        assertEquals(HorizontalSwipeGesture.Off, gesturePreferences.horizontalSwipeGesture().get())
+        assertEquals(false, values["pref_gesture_volume_brightness"])
+        assertEquals(true, values["pref_swap_volume_and_brightness"])
+        assertEquals("untouched", values["unrelated_preference"])
+        assertFalse(OLD_KEY in values)
+    }
+
     private companion object {
         const val OLD_KEY = "pref_gesture_horizontal_seek"
     }

@@ -176,6 +176,21 @@ class NetworkConnectionSecurityTest {
         assertTrue(redacted.contains("ftp://[redacted]@host"))
     }
 
+    @Test
+    fun `query credentials are redacted from stream and diagnostic URLs`() {
+        val url = "https://cdn.example/video.mkv?quality=720&access%5Ftoken=private-token&X-Amz-Signature=private-signature"
+        val request = NetworkStreamRequest(url = url, title = "Video")
+        val redacted = redactUriUserInfo("Failed $url")
+
+        assertFalse(request.toString().contains("private-token"))
+        assertFalse(request.toString().contains("private-signature"))
+        assertFalse(redacted.contains("private-token"))
+        assertFalse(redacted.contains("private-signature"))
+        assertTrue(redacted.contains("quality=720"))
+        assertTrue(redacted.contains("access%5Ftoken=[redacted]"))
+        assertTrue(redacted.contains("X-Amz-Signature=[redacted]"))
+    }
+
     private fun connection(
         protocol: NetworkProtocol,
         host: String,

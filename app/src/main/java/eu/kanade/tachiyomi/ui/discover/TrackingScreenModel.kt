@@ -954,7 +954,9 @@ class TrackingScreenModel(
                     } else {
                         runCatchingTrackerCall { trackerManager.aniList.searchManga(queryTitle).firstOrNull()?.remote_id }.getOrNull()
                     } ?: run {
-                        _deepDetailsState.value = DeepDetailsState.Idle
+                        if (deepDetailsGeneration.isCurrent(generation)) {
+                            _deepDetailsState.value = DeepDetailsState.Idle
+                        }
                         return@launch
                     }
                 }

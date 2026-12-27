@@ -46,7 +46,7 @@ class TrackChapter(
                                 .copy(lastChapterRead = chapterNumber)
                             service.mangaService.update(updatedTrack.toDbTrack(), true)
                             insertTrack.await(updatedTrack)
-                            delayedTrackingStore.removeMangaItem(track.id)
+                            delayedTrackingStore.removeMangaItem(track.id, chapterNumber)
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {

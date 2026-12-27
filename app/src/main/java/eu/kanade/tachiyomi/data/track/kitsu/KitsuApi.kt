@@ -364,7 +364,7 @@ class KitsuApi(
             var offset = 0
             while (true) {
                 val url = "$REST_API_URL/users/$userId/library-entries?filter[kind]=$kind&include=$kind&page[limit]=20&page[offset]=$offset"
-                val response = authClient.newCall(GET(url)).awaitSuccess().parseAs<KitsuListSearchResult>(json)
+                val response = with(json) { authClient.newCall(GET(url)).awaitSuccess().parseAs<KitsuListSearchResult>() }
                 val included = response.included.associateBy { it.id.toString() }
                 val page = response.data.mapNotNull { entry ->
                     val relationship = if (isManga) entry.relationships?.manga?.data else entry.relationships?.anime?.data

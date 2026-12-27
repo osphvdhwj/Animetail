@@ -1,6 +1,6 @@
 # Resume checkpoint
 
-Completed through backlog item 343. Discord Rich Presence remains explicitly descoped; do not implement or restore any Discord dependencies or integration.
+Completed through backlog item 344. Discord Rich Presence remains explicitly descoped; do not implement or restore any Discord dependencies or integration.
 
 Recent source fixes on master:
 - `80f58e175d8e7dd436a6abe987e43dc0a33977b1`: all five Result-returning provider account-library imports now rethrow `CancellationException` instead of converting cancellation into an empty provider list.
@@ -36,3 +36,4 @@ Current scope limitation: previous audit artifact `.agent/audit-b3ea1a59c441e475
 - `3512644734fa76f9e2c70df9d9f708fded9aaee0`: Discover's Airing "My library" ID loader now owns a request generation; stale completions cannot publish IDs, mark the current load successful, or null out a replacement job reference. Static source checks only; no Gradle/JUnit/build/CI/runtime verification.
 - `72abddd0962332e170b3a624909701c678c0fc16` / `93a730191482504c793fdce9ed9977a4e831d223`: Discover full refresh now cancels existing tracker/airing jobs and starts fresh generations after cache preload, including superseding any screen requests that began while preload was suspended. Static source checks only; no Gradle/JUnit/build/CI/runtime verification.
 - `5352706ff0a139ece9aae635f8eb425d9c59b192`: Discover full-refresh tracker/airing child jobs now occupy the ordinary request job slots, allowing later user requests to cancel those provider calls directly rather than only invalidating their publication generations. Static source checks only; no Gradle/JUnit/build/CI/runtime verification.
+- `72ff96f46b3518de6d75ffbcc1d8cf4278f4bff7`: Anime catalogue score normalization now uses the same cancellation-aware, Throwable-compatible best-effort helper as Manga, preserving adapter stub fallbacks without swallowing cancellation. Static source checks only; no Gradle/JUnit/build/CI/runtime verification.

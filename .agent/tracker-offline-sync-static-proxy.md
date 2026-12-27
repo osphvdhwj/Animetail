@@ -67,3 +67,14 @@ Static source assertions: 19/19 passed. Gradle/JUnit and Compose rendering were 
 The prior backlog description was stale: date conflict support is already present. 20/20 assertions passed across PendingTrackerChange/ProviderTrackingState date fields, backward-compatible TrackerSyncConflict defaults, startedAt/finishedAt detection, conflict snapshots, pending/baseline resolution, keep-local baseline refresh, accept-remote local/provider update, cross-provider pending/conflict rebase, TrackerWorkspace date display, zero-date formatting, tests and CHANGELOG entry. No source change was required.
 
 Gradle/JUnit and live provider date mapping remain unexecuted; runtime item 268.
+
+
+## LocalTrackingStore AtomicFile persistence boundary (2026-12-27)
+
+The store uses companion-object `processMutex` and `processSnapshot`, and each instance points its `mutex` and `mutableSnapshot` fields at those shared process-wide objects. `refresh` and all mutations use the same lock. Mutations read the latest disk snapshot under lock, transform it, durably write it, and only then publish the shared StateFlow.
+
+Reads consider both the base file and `.bak` when deciding whether a snapshot exists, then use `AtomicFile.openRead()` for platform backup recovery. Writes use `startWrite()`, serialize the snapshot, call `fd.sync()`, then `finishWrite()`; exceptions call `failWrite()` and rethrow.
+
+Existing `LocalTrackingStoreTest` exercises pure decode/identity/rebase helpers; it does not instantiate the Android AtomicFile-backed store. The app configures AndroidJUnitRunner and AndroidX test core/JUnit/runner dependencies, but no Robolectric dependency or LocalTrackingStore AtomicFile instrumentation test exists in the recursive source tree.
+
+Static assertions: 13/13 passed. No Android test runner/device was available, so .bak restoration, failWrite rollback, actual platform filesystem behavior and process recreation were not executed. Runtime verification is item 270.

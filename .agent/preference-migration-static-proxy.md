@@ -1,32 +1,31 @@
 # Preference migration static proxy
 
-## Inspected source
-- Migration files under `app/src/main/java/mihon/core/migration/migrations/`, with detailed reads of SplitPreferencesMigration, PlayerPreferenceMigration, VideoPlayerPreferenceMigration, MigrateSortingModeMigration, RepairSortingModeMigration, RenameEnumMigration, ResetSortPreferenceRemovedMigration, RelativeTimestampMigration, NavigationOptionsMigration, CategoryPreferencesCleanupMigration, PrivatePreferenceMigration, MigrationUtils, ContentWarningMigration, HorizontalSwipeGestureMigration, MovePlayerPreferencesMigration, MoveChapterPreferencesMigration, MigrateToTriStateMigration, MigrateTriStateMigration, EnumsMigration, MigrateRotationViewerValuesMigration, VideoOrientationMigration, PrefLangMigration, and other migration files.
+## Inspected
+- `app/src/main/java/mihon/core/migration/migrations/MigrationUtils.kt`
+- Production call sites: `PrivatePreferenceMigration.kt` and `NoAppStateMigration.kt`
+- `HorizontalSwipeGestureMigration.kt`
 - `app/src/test/java/mihon/core/migration/migrations/MigrationUtilsTest.kt`
 - `app/src/test/java/mihon/core/migration/migrations/HorizontalSwipeGestureMigrationTest.kt`
-
-## Audit result
-No migration was found that calls a PreferenceStore write from inside a SharedPreferences.Editor block. NavigationOptionsMigration is the only inspected migration with both PreferenceStore access and a direct editor: all PreferenceStore reads happen before the editor is created, and the new values plus legacy-key removals are committed together.
+- `GesturePreferences.kt` and `PlayerEnums.kt`
+- All 53 current files under `app/src/main/java/mihon/core/migration/migrations/` (searched for BRIGHTNESS/VOLUME mapping terms).
 
 ## Findings and corrections
-1. MigrationUtils.replacePreferences previously wrote the new key and deleted the old key in separate PreferenceStore operations, overwriting an existing destination on replay. It now snapshots existing values, preserves same-type destinations, skips incompatible destination types while retaining the legacy source, and deletes the old key only after the destination is safe.
-2. ContentWarningMigration now preserves an already-set enabledContentWarnings preference instead of overwriting it from the legacy boolean.
-3. HorizontalSwipeGestureMigration now preserves an already-set horizontalSwipeGesture preference instead of overwriting it from the legacy boolean.
-4. ResetSortPreferenceRemovedMigration now resets Anime and Manga sort keys in one SharedPreferences editor commit.
+1. `replacePreferences` originally checked destination keys against a single initial snapshot. If multiple legacy keys mapped to the same missing destination, later writes could overwrite the first migrated value. It now processes source keys in deterministic lexical order and refreshes destination state after each write; first mapped value wins, subsequent compatible sources are removed.
+2. An identity mapping previously treated its own source as an existing destination and deleted it. Identity mappings now remain untouched.
+3. String-set destination type checks previously accepted any Set, including malformed non-string sets. Destination sets must contain only strings; malformed source sets are retained rather than silently converted to an empty set or deleted.
+4. Destination writes occur before legacy-source deletion. Incompatible destination types retain both source and destination for recovery. Missing destinations receive a typed value. Replaying after a completed migration leaves the destination unchanged.
+5. Both production call sites use injective prefix mappings: `Preference.privateKey` and `Preference.appStateKey`. Their predicates do not select their own destination prefixes.
+6. `HorizontalSwipeGestureMigration` maps the legacy boolean to Seek/Off only when the new enum preference is unset; an existing new preference wins, and an untouched legacy switch leaves the Seek default unset. Tests now also verify the separate volume/brightness preferences and unrelated values survive.
+7. No BRIGHTNESS→VOLUME migration exists in the current tree. All 53 migration source files were fetched and searched; none contains BRIGHTNESS/VOLUME mapping terms. `GesturePreferences` has separate `pref_gesture_volume_brightness` and `pref_swap_volume_and_brightness` booleans; `VideoFilters.BRIGHTNESS` is a separate filter enum. No conversion was invented. The origin/meaning of the requested mapping is tracked as backlog item 222.
 
-## Verified assertions
-1. replacePreferences snapshots values and detects destination keys.
-2. Same-type destination values are preserved.
-3. Incompatible destination types retain the legacy source.
-4. Legacy deletion occurs only after destination validation.
-5. ContentWarningMigration preserves an already-set destination.
-6. HorizontalSwipeGestureMigration preserves an already-set destination.
-7. Removed-sort resets share one commit.
-8. NavigationOptionsMigration performs PreferenceStore reads before its single editor commit.
-9. MigrationUtilsTest covers missing, existing, and incompatible destinations.
-10. HorizontalSwipeGestureMigrationTest covers existing destination preservation.
-
-Static proxy result: 10/10 assertions passed.
+## Static verification
+21/21 assertions passed:
+- deterministic key order, identity guard, fresh destination snapshot;
+- primitive and string-set destination type checks;
+- source-set validation and destination-before-source removal ordering;
+- collision, identity, malformed-set, replay, and unrelated-value regression test source;
+- HorizontalSwipeGesture legacy true/false/default/existing-destination behavior and unrelated preference preservation;
+- no unsupported BRIGHTNESS→VOLUME mapping inferred.
 
 ## Limitations
-JUnit/Gradle migration tests were added or extended but not executed. No full migration replay/instrumentation run was available.
+No Gradle/JUnit runner is available through the GitHub connector, and the repository is not mounted in a local checkout. Tests were added/extended but not executed. This is a static source proxy, not runtime migration verification.

@@ -1,12 +1,15 @@
 ﻿package eu.kanade.presentation.more.settings.screen.player
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.SearchableSettings
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.drop
 import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
 import tachiyomi.i18n.aniyomi.AYMR
@@ -26,7 +29,12 @@ data object PlayerSettingsAdvancedScreen : SearchableSettings {
         val advancedPlayerPreferences = remember { context.appGraph.advancedPlayerPreferences }
         val scope = rememberCoroutineScope()
 
-        val enableUserFiles = advancedPlayerPreferences.mpvUserFiles()
+        val enableUserFiles = remember { advancedPlayerPreferences.mpvUserFiles() }
+        LaunchedEffect(enableUserFiles) {
+            enableUserFiles.changes().drop(1).collect {
+                context.appGraph.mpvConfig.copyFiles(force = true)
+            }
+        }
         val mpvConf = advancedPlayerPreferences.mpvConf()
         val mpvInput = advancedPlayerPreferences.mpvInput()
         val detectOpeningsEndings = advancedPlayerPreferences.detectOpeningsEndings()

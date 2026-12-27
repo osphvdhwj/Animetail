@@ -347,10 +347,10 @@ class TrackerLibraryCoordinator(
 
         animeTracks.forEach { track ->
             val service = trackerManager.get(track.trackerId)
-            val score = runCatching {
-                service?.animeService?.get10PointScore(track) ?: track.score / 10.0
-            }.getOrDefault(track.score / 10.0).coerceIn(0.0, 10.0)
-            val status = runCatching {
+            val score = (fetchTrackerDetailsOrNull {
+                service?.animeService?.get10PointScore(track)
+            } ?: track.score / 10.0).coerceIn(0.0, 10.0)
+            val status = fetchTrackerDetailsOrNull {
                 val adapter = service?.animeService
                 when {
                     adapter == null -> "UNKNOWN"
@@ -359,7 +359,7 @@ class TrackerLibraryCoordinator(
                     track.status == adapter.getRewatchingStatus() -> "REPEATING"
                     else -> "PLANNING"
                 }
-            }.getOrDefault("UNKNOWN")
+            } ?: "UNKNOWN"
             imported += LocalTrackerEntry(
                 id = "",
                 mediaType = "ANIME",
@@ -392,10 +392,10 @@ class TrackerLibraryCoordinator(
 
         mangaTracks.forEach { track ->
             val service = trackerManager.get(track.trackerId)
-            val score = runCatching {
-                service?.mangaService?.get10PointScore(track) ?: track.score / 10.0
-            }.getOrDefault(track.score / 10.0).coerceIn(0.0, 10.0)
-            val status = runCatching {
+            val score = (fetchTrackerDetailsOrNull {
+                service?.mangaService?.get10PointScore(track)
+            } ?: track.score / 10.0).coerceIn(0.0, 10.0)
+            val status = fetchTrackerDetailsOrNull {
                 val adapter = service?.mangaService
                 when {
                     adapter == null -> "UNKNOWN"
@@ -404,7 +404,7 @@ class TrackerLibraryCoordinator(
                     track.status == adapter.getRereadingStatus() -> "REPEATING"
                     else -> "PLANNING"
                 }
-            }.getOrDefault("UNKNOWN")
+            } ?: "UNKNOWN"
             imported += LocalTrackerEntry(
                 id = "",
                 mediaType = "MANGA",

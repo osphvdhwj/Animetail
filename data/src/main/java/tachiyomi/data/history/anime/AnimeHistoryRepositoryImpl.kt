@@ -206,8 +206,6 @@ class AnimeHistoryRepositoryImpl(
             true
         } catch (e: CancellationException) {
             throw e
-        } catch (e: CancellationException) {
-            throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
             false

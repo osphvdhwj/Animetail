@@ -39,17 +39,30 @@ class MangaWidgetManager(
             }
             .onEach {
                 withContext(Dispatchers.Main) {
-                    try {
+                    updateGlanceWidget(context, "Manga updates") {
                         MangaUpdatesGridGlanceWidget().updateAll(context)
+                    }
+                    updateGlanceWidget(context, "Manga updates cover") {
                         MangaUpdatesGridCoverScreenGlanceWidget().updateAll(context)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        context.logcat(LogPriority.ERROR, e) { "Failed to update widget" }
                     }
                 }
             }
             .flowOn(Dispatchers.IO)
             .launchIn(scope)
+    }
+}
+
+
+private suspend fun updateGlanceWidget(
+    context: Context,
+    name: String,
+    update: suspend () -> Unit,
+) {
+    try {
+        update()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        context.logcat(LogPriority.ERROR, e) { "Failed to update $name widget" }
     }
 }

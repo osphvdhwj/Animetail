@@ -297,26 +297,30 @@ fun NetworkStreamScreen() {
                     .secondaryItemAlpha(),
             )
 
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = MaterialTheme.padding.medium),
-                horizontalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
             ) {
-                TextButton(
-                    onClick = {
-                        url = ""
-                        title = ""
-                        subtitleUrl = ""
-                        subtitleLabel = ""
-                        referer = ""
-                        userAgent = ""
-                        headersRaw = ""
-                    },
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
                 ) {
-                    Text(text = stringResource(TLMR.strings.network_stream_reset))
+                    TextButton(
+                        onClick = {
+                            url = ""
+                            title = ""
+                            subtitleUrl = ""
+                            subtitleLabel = ""
+                            referer = ""
+                            userAgent = ""
+                            headersRaw = ""
+                        },
+                    ) {
+                        Text(text = stringResource(TLMR.strings.network_stream_reset))
+                    }
                 }
-                Spacer(modifier = Modifier.height(MaterialTheme.padding.large))
                 LocalNetworkConnectionsSection()
             }
         }

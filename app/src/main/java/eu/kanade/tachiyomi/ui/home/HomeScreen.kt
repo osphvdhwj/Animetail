@@ -335,8 +335,9 @@ fun HomeScreen() {
             bottomBar = {
                 if (!tabletUi) {
                     Column {
+                        val currentCastManager = castManager
                         val isConnected =
-                            castManager?.castState?.collectAsState()?.value == CastManager.CastState.CONNECTED
+                            currentCastManager?.castState?.collectAsState()?.value == CastManager.CastState.CONNECTED
                         val dlnaConnected = rememberConnectedCast() == ConnectedCast.DLNA
                         val castControls by remember { appGraph.playerPreferences.castControls() }.collectAsState()
                         AnimatedVisibility(
@@ -349,8 +350,8 @@ fun HomeScreen() {
                                 .background(MaterialTheme.colorScheme.surfaceVariant)
                             when {
                                 dlnaConnected -> DlnaMiniController(miniPlayerModifier)
-                                castManager != null -> {
-                                    CastMiniController(castManager = castManager, modifier = miniPlayerModifier)
+                                currentCastManager != null -> {
+                                    CastMiniController(castManager = currentCastManager, modifier = miniPlayerModifier)
                                 }
                             }
                         }

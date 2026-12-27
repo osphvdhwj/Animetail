@@ -266,16 +266,15 @@ internal suspend fun <T> fetchTrackerDetailsOrNull(fetch: suspend () -> T): T? =
         null
     }
 
-private val processTrackerSyncMutex = Mutex()
-private val processTrackerImportMutex = Mutex()
+private val processTrackerOperationsMutex = Mutex()
 
 /** Serializes full account imports so cursor/bootstrap reconciliation cannot interleave. */
 internal suspend fun <T> withTrackerImportLock(block: suspend () -> T): T =
-    processTrackerImportMutex.withLock { block() }
+    processTrackerOperationsMutex.withLock { block() }
 
 /** All coordinator instances in this process share one remote-sync critical section. */
 internal suspend fun <T> withTrackerSyncLock(block: suspend () -> T): T =
-    processTrackerSyncMutex.withLock { block() }
+    processTrackerOperationsMutex.withLock { block() }
 
 class TrackerLibraryCoordinator(
     context: Context,

@@ -95,8 +95,9 @@ class AnimeExtensionStoreService(
 
     suspend fun getExtensions(store: ExtensionStore): Result<List<AnimeExtension.Available>> {
         return try {
-            val extensions = if (store.extensionListUrl != null) {
-                val response = network.client.newCall(GET(store.extensionListUrl)).awaitSuccess()
+            val extensionListUrl = store.extensionListUrl
+            val extensions = if (extensionListUrl != null) {
+                val response = network.client.newCall(GET(extensionListUrl)).awaitSuccess()
                 response.body.source().decompressIfGzipped().use { source ->
                     source.stripBom()
                     val extensionList = when (source.peek().readByte()) {

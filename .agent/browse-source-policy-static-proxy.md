@@ -23,14 +23,19 @@
 7. CHANGELOG.md records the visible sorting/search corrections.
 
 ## Static verification
-13/13 assertions passed:
+19/19 assertions passed on re-audit:
 - Preference keys/defaults and both ViewModel preference flows.
 - Both ViewModels use the same policy functions.
 - All three sort modes produce distinct section ordering.
 - Pinned section exists only for PINNED_FIRST; Last Used remains first.
-- Anime/Manga/category collapse keys are namespaced.
+- Anime/Manga/category collapse keys are namespaced, including Last Used and Pinned section keys.
 - Both screens use trimmed search and shared section keys.
 - Test source and changelog entry are present.
 
 ## Limitations
 Gradle/JUnit and Compose UI execution were not run. Preference persistence was source-inspected (key/default/flows) rather than exercised against a live PreferenceStore. The policy tests are added but unexecuted.
+
+## Re-audit additions
+- Added a regression test proving Last Used and Pinned collapsed-section keys are media-scoped; category and language keys remain distinct.
+- Re-fetched both source ViewModels, both Compose source screens, SourcePreferences, policy, tests, and changelog. Verified both ViewModels observe shared persisted sort/collapse preferences, while all collapse keys are prefixed by media kind and category kind.
+- Static source assertions: 19/19. PreferenceStore persistence across recreated app instances and Compose UI execution remain unrun; see backlog item 238.

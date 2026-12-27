@@ -13,7 +13,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Fixed
-- Saved network connections now fall back to the encrypted backup when the primary store contains malformed JSON, while a valid empty primary list still preserves intentional deletion.\n- Generic linked Anime/Manga tracker updates now map planning, paused, dropped, and repeating states only when the provider exposes those native statuses; unsupported states become permanent sync failures instead of silently retaining the previous provider status.
+- Saved network connections now refresh the encrypted backup before primary writes and mark it authoritative during fallback recovery, preventing stale primary or backup snapshots from replacing newer data; malformed primary JSON also falls back while a valid empty primary list preserves intentional deletion.\n- Generic linked Anime/Manga tracker updates now map planning, paused, dropped, and repeating states only when the provider exposes those native statuses; unsupported states become permanent sync failures instead of silently retaining the previous provider status.
 
 
 ### Fixed

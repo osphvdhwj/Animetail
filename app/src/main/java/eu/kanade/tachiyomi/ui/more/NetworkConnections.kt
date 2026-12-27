@@ -112,6 +112,7 @@ internal data class NetworkRemoteEntry(
 internal fun decodeNetworkConnections(
     primaryRaw: String?,
     fallbackRaw: () -> String?,
+    preferFallback: Boolean = false,
 ): List<NetworkConnection> {
     fun parse(raw: String): List<NetworkConnection>? = runCatching {
         val array = JSONArray(raw)
@@ -133,13 +134,16 @@ internal fun decodeNetworkConnections(
         }
     }.getOrNull()
 
-    return primaryRaw?.let(::parse) ?: fallbackRaw()?.let(::parse).orEmpty()
+    val fallback = lazy { fallbackRaw()?.let(::parse) }
+    if (preferFallback) fallback.value?.let { return it }
+    return primaryRaw?.let(::parse) ?: fallback.value.orEmpty()
 }
 
 private class NetworkConnectionStorage(context: Context) {
     private val appContext = context.applicationContext
     private val keyAlias = "animetail_network_connections_aes"
     private val preferenceKey = "pref_local_video_network_connections"
+    private val fallbackActiveKey = "pref_local_video_network_connections_fallback_active"
     private val encryptedPreferences by lazy {
         val masterKey = MasterKey.Builder(appContext)
             .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
@@ -154,13 +158,23 @@ private class NetworkConnectionStorage(context: Context) {
     }
 
     fun load(): List<NetworkConnection> {
+        val fallbackPreferences = appContext.getSharedPreferences(
+            "local_network_connections_fallback",
+            Context.MODE_PRIVATE,
+        )
+        val fallbackIsAuthoritative = runCatching {
+            fallbackPreferences.getBoolean(fallbackActiveKey, false)
+        }.getOrDefault(false)
         val primaryRaw = runCatching { encryptedPreferences.getString(preferenceKey, null) }.getOrNull()
-        return decodeNetworkConnections(primaryRaw) {
-            runCatching {
-                appContext.getSharedPreferences("local_network_connections_fallback", Context.MODE_PRIVATE)
-                    .getString(preferenceKey, null)?.let(::decryptBlob)
-            }.getOrNull()
-        }
+        return decodeNetworkConnections(
+            primaryRaw = primaryRaw,
+            fallbackRaw = {
+                runCatching {
+                    fallbackPreferences.getString(preferenceKey, null)?.let(::decryptBlob)
+                }.getOrNull()
+            },
+            preferFallback = fallbackIsAuthoritative,
+        )
     }
 
     fun save(connections: List<NetworkConnection>) {
@@ -180,27 +194,32 @@ private class NetworkConnectionStorage(context: Context) {
             )
         }
         val json = array.toString()
-        val primarySaved = runCatching {
-            encryptedPreferences.edit().putString(preferenceKey, json).commit()
-        }.getOrDefault(false)
-        if (primarySaved) {
-            appContext.getSharedPreferences("local_network_connections_fallback", Context.MODE_PRIVATE)
-                .edit().remove(preferenceKey).apply()
-            return
-        }
-
         val fallbackPreferences = appContext.getSharedPreferences(
             "local_network_connections_fallback",
             Context.MODE_PRIVATE,
         )
         val encrypted = encryptBlob(json)
-        check(fallbackPreferences.edit().putString(preferenceKey, encrypted).commit()) {
-            "Unable to save encrypted network connections."
+        check(
+            fallbackPreferences.edit()
+                .putString(preferenceKey, encrypted)
+                .putBoolean(fallbackActiveKey, true)
+                .commit(),
+        ) { "Unable to save encrypted network connections." }
+
+        val primarySaved = runCatching {
+            encryptedPreferences.edit().putString(preferenceKey, json).commit()
+        }.getOrDefault(false)
+        if (primarySaved) {
+            // If cleanup fails, the backup is still current and remains authoritative.
+            fallbackPreferences.edit()
+                .remove(preferenceKey)
+                .remove(fallbackActiveKey)
+                .commit()
+            return
         }
 
-        // load() prefers the primary store. Clear a stale primary value after the fallback
-        // has been durably written, otherwise a failed primary commit could make the newer
-        // fallback appear saved while a restart silently reloads the older primary value.
+        // The backup is written first and marked authoritative before touching the primary.
+        // This also protects recovery if clearing a stale primary value fails.
         val existingPrimary = runCatching { encryptedPreferences.getString(preferenceKey, null) }.getOrNull()
         if (existingPrimary != null) {
             check(encryptedPreferences.edit().remove(preferenceKey).commit()) {

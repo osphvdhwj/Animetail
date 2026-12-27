@@ -215,6 +215,10 @@ class NetworkConnectionSecurityTest {
 
         assertEquals("backup", recovered.single().id)
 
+        val stalePrimary = """[{"id":"stale","name":"Stale","protocol":"FTP","host":"old.example","port":21,"path":"/","username":"","useAnonymous":true,"passwordEncrypted":""}]"""
+        val authoritativeBackup = decodeNetworkConnections(stalePrimary, { fallback }, preferFallback = true)
+        assertEquals("backup", authoritativeBackup.single().id)
+
         var fallbackRead = false
         val intentionallyEmpty = decodeNetworkConnections("[]") {
             fallbackRead = true

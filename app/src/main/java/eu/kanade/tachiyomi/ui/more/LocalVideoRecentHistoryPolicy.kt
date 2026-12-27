@@ -56,4 +56,17 @@ internal object LocalVideoRecentHistoryPolicy {
     fun prune(existing: String, availableEncodedUris: Set<String>, limit: Int = DEFAULT_LIMIT): String =
         parse(existing).filter { it.encodedUri in availableEncodedUris }.take(limit.coerceAtLeast(0))
             .joinToString("\n") { it.encode() }
+
+    /**
+     * Resolves recent entries against indexed media while retaining SAF-only entries that are
+     * not represented in MediaStore. The stored timestamp/title remain the recent-history values.
+     */
+    fun <T> mergeRecentEntries(
+        entries: List<Entry>,
+        availableByEncodedUri: Map<String, T>,
+        fallback: (Entry) -> T?,
+        mergeAvailable: (Entry, T) -> T,
+    ): List<T> = entries.mapNotNull { entry ->
+        availableByEncodedUri[entry.encodedUri]?.let { mergeAvailable(entry, it) } ?: fallback(entry)
+    }
 }

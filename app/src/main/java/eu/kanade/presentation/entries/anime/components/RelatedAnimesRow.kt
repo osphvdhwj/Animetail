@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.entries.anime.components
 
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.entryDetailsSection
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,7 +20,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import tachiyomi.presentation.core.components.material.padding
 import eu.kanade.presentation.browse.GlobalSearchLoadingResultItem
 import eu.kanade.presentation.browse.components.AnimeItem
 import eu.kanade.presentation.browse.components.EmptyResultItem
@@ -33,6 +34,7 @@ fun RelatedAnimesRow(
     onAnimeClick: (Anime) -> Unit,
     onAnimeLongClick: (Anime) -> Unit,
 ) {
+    Box(modifier = Modifier.entryDetailsSection()) {
     when {
         relatedAnimes == null -> {
             GlobalSearchLoadingResultItem()
@@ -51,6 +53,7 @@ fun RelatedAnimesRow(
             EmptyResultItem()
         }
     }
+    }
 }
 
 @Composable
@@ -64,8 +67,8 @@ fun RelatedAnimeCardRow(
     val loading = relatedAnimes.filterIsInstance<RelatedAnime.Loading>().firstOrNull()
 
     LazyRow(
-        contentPadding = PaddingValues(MaterialTheme.padding.small),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+        contentPadding = PaddingValues(DS.Spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
     ) {
         items(mangas, key = { "related-row-${it.url.hashCode()}" }) {
             val manga by getManga(it)
@@ -92,11 +95,11 @@ fun RelatedAnimeLoadingItem() {
         modifier = Modifier
             .width(96.dp)
             .aspectRatio(AnimeCover.Book.ratio)
-            .padding(vertical = MaterialTheme.padding.medium),
+            .padding(vertical = DS.Spacing.lg),
     ) {
         CircularProgressIndicator(
             modifier = Modifier
-                .size(16.dp)
+                .size(DS.Size.iconSmall)
                 .align(Alignment.Center),
             strokeWidth = 2.dp,
         )

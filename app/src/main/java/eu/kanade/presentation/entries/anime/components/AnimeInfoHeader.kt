@@ -125,7 +125,7 @@ fun AnimeInfoBox(
     doSearch: (query: String, global: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier) {
+    Box(modifier = modifier.entryDetailsSection()) {
         // Backdrop
         val backdropGradientColors = listOf(
             Color.Transparent,
@@ -146,7 +146,7 @@ fun AnimeInfoBox(
                         brush = Brush.verticalGradient(colors = backdropGradientColors),
                     )
                 }
-                .blur(4.dp)
+                .blur(DS.Spacing.xs)
                 .alpha(0.2f),
         )
 
@@ -205,8 +205,8 @@ fun AnimeActionRow(
     }
 
     Row(
-        modifier = modifier
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = modifier.entryDetailsSection()
+            .padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.sm),
     ) {
         AnimeActionButton(
             title = if (favorite) {
@@ -254,7 +254,7 @@ fun AnimeActionRow(
             ) {
                 if (isSyncingTrackers) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(DS.Size.iconMedium),
                         strokeWidth = 2.dp,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -263,7 +263,7 @@ fun AnimeActionRow(
                         imageVector = if (trackingCount == 0) Icons.Outlined.Sync else Icons.Outlined.Done,
                         contentDescription = null,
                         tint = if (trackingCount == 0) defaultActionButtonColor else MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(DS.Size.iconMedium),
                     )
                 }
             }
@@ -297,7 +297,7 @@ fun ExpandableAnimeDescription(
     relatedDisplayMode: LibraryDisplayMode,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier) {
+    Column(modifier = modifier.entryDetailsSection()) {
         val (expanded, onExpanded) = rememberSaveable {
             mutableStateOf(defaultExpandState)
         }
@@ -321,16 +321,16 @@ fun ExpandableAnimeDescription(
             onRelatedLongClick = onRelatedLongClick,
             relatedDisplayMode = relatedDisplayMode,
             modifier = Modifier
-                .padding(top = 8.dp)
-                .padding(horizontal = 16.dp)
-                .clickableNoIndication { onExpanded(!expanded) },
+                .padding(top = DS.Spacing.sm)
+                .padding(horizontal = DS.Spacing.lg)
+                .bouncyPress().clickableNoIndication { onExpanded(!expanded) },
         )
         val tags = tagsProvider()
         if (!tags.isNullOrEmpty()) {
             Box(
                 modifier = Modifier
-                    .padding(top = 8.dp)
-                    .padding(vertical = 12.dp)
+                    .padding(top = DS.Spacing.sm)
+                    .padding(vertical = DS.Spacing.md)
                     .animateContentSize(animationSpec = DS.Motion.fold())
                     .fillMaxWidth(),
             ) {
@@ -357,8 +357,8 @@ fun ExpandableAnimeDescription(
                 }
                 if (expanded) {
                     FlowRow(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.padding(horizontal = DS.Spacing.lg),
+                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
                     ) {
                         tags.forEach {
                             TagsChip(
@@ -373,8 +373,8 @@ fun ExpandableAnimeDescription(
                     }
                 } else {
                     LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        contentPadding = PaddingValues(horizontal = DS.Spacing.lg),
+                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
                     ) {
                         items(items = tags) {
                             TagsChip(
@@ -411,7 +411,7 @@ private fun AnimeAndSourceTitlesLarge(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, top = appBarPadding + 16.dp, end = 16.dp),
+            .padding(start = DS.Spacing.lg, top = appBarPadding + DS.Spacing.lg, end = DS.Spacing.lg),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // KMK -->
@@ -437,7 +437,7 @@ private fun AnimeAndSourceTitlesLarge(
                 onClick = onCoverClick,
             )
         }
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(DS.Spacing.lg))
         AnimeContentInfo(
             title = anime.title,
             author = anime.author,
@@ -470,7 +470,7 @@ private fun AnimeAndSourceTitlesSmall(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, top = appBarPadding + 16.dp, end = 16.dp),
+            .padding(start = DS.Spacing.lg, top = appBarPadding + DS.Spacing.lg, end = DS.Spacing.lg),
     ) {
         // KMK -->
         if (usePanoramaCover) {
@@ -485,7 +485,7 @@ private fun AnimeAndSourceTitlesSmall(
                 contentDescription = stringResource(MR.strings.manga_cover),
                 onClick = onCoverClick,
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(DS.Spacing.lg))
         }
         // KMK <--
 
@@ -510,7 +510,7 @@ private fun AnimeAndSourceTitlesSmall(
                 )
             }
             Column(
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs),
             ) {
                 AnimeContentInfo(
                     title = anime.title,
@@ -556,17 +556,17 @@ private fun ColumnScope.AnimeContentInfo(
         
     )
 
-    Spacer(modifier = Modifier.height(2.dp))
+    Spacer(modifier = Modifier.height(DS.Spacing.xxs))
 
     Row(
         modifier = Modifier.secondaryItemAlpha(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             imageVector = Icons.Filled.PersonOutline,
             contentDescription = null,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(DS.Size.iconSmall),
         )
         Text(
             text = author?.takeIf { it.isNotBlank() }
@@ -594,13 +594,13 @@ private fun ColumnScope.AnimeContentInfo(
     if (!artist.isNullOrBlank() && author != artist) {
         Row(
             modifier = Modifier.secondaryItemAlpha(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 imageVector = Icons.Filled.Brush,
                 contentDescription = null,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(DS.Size.iconSmall),
             )
             Text(
                 text = artist,
@@ -615,7 +615,7 @@ private fun ColumnScope.AnimeContentInfo(
         }
     }
 
-    Spacer(modifier = Modifier.height(2.dp))
+    Spacer(modifier = Modifier.height(DS.Spacing.xxs))
 
     Row(
         modifier = Modifier.secondaryItemAlpha(),
@@ -634,7 +634,7 @@ private fun ColumnScope.AnimeContentInfo(
             },
             contentDescription = null,
             modifier = Modifier
-                .padding(end = 4.dp)
+                .padding(end = DS.Spacing.xs)
                 .size(16.dp),
         )
         ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
@@ -658,7 +658,7 @@ private fun ColumnScope.AnimeContentInfo(
                     imageVector = Icons.Filled.Warning,
                     contentDescription = null,
                     modifier = Modifier
-                        .padding(end = 4.dp)
+                        .padding(end = DS.Spacing.xs)
                         .size(16.dp),
                     tint = MaterialTheme.colorScheme.error,
                 )
@@ -776,7 +776,7 @@ private fun AnimeSummary(
             .measure(constraints)
             .height
         val heightDelta = expandedHeight - shrunkHeight
-        val scrimHeight = 24.dp.roundToPx()
+        val scrimHeight = DS.Size.entryHeaderScrimHeight.roundToPx()
 
         val actualPlaceable = actual.single()
             .measure(constraints)
@@ -803,7 +803,7 @@ private fun AnimeSummary(
     }
 }
 
-private val DefaultTagChipModifier = Modifier.padding(vertical = 4.dp)
+private val DefaultTagChipModifier = Modifier.padding(vertical = DS.Spacing.xs)
 
 @Composable
 private fun TagsChip(
@@ -841,7 +841,7 @@ private fun RowScope.AnimeActionButton(
             imageVector = icon,
             contentDescription = null,
             tint = color,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(DS.Size.iconMedium),
         )
     }
 }
@@ -863,11 +863,11 @@ private fun RowScope.AnimeActionButton(
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             content()
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(DS.Spacing.xs))
             Text(
                 text = title,
                 color = color,
-                fontSize = 12.sp,
+                fontSize = DS.TypeScale.compact,
                 textAlign = TextAlign.Center,
             )
         }

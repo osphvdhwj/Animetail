@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.data.discover.cache
 
 import android.content.Context
+import android.util.AtomicFile
 import androidx.annotation.WorkerThread
 import android.text.format.Formatter
 import dev.zacsweers.metro.AppScope
@@ -114,6 +115,8 @@ data class CachedAdvancedFilterAnime(
     val studioNames: List<String> = emptyList(),
 )
 
+private val discoverCacheWriteLock = Any()
+
 internal fun Throwable.rethrowCacheCancellation() {
     if (this is CancellationException) throw this
 }
@@ -138,7 +141,22 @@ class DiscoverCacheStore(
         if (!cacheDir.isDirectory && !cacheDir.mkdirs() && !cacheDir.isDirectory) {
             throw java.io.IOException("Unable to create Discover cache directory")
         }
-        file.writeText(content)
+
+        // Cache files are disposable, but a process death during writeText() can leave
+        // a truncated JSON file. AtomicFile keeps the previous valid cache until the
+        // replacement is fully written and synced. Serialize writers across store instances.
+        synchronized(discoverCacheWriteLock) {
+            val atomicFile = AtomicFile(file)
+            val output = atomicFile.startWrite()
+            try {
+                output.write(content.encodeToByteArray())
+                output.fd.sync()
+                atomicFile.finishWrite(output)
+            } catch (error: Exception) {
+                atomicFile.failWrite(output)
+                throw error
+            }
+        }
     }
 
     private fun getTrackerFile(tracker: TrackerSource): File {

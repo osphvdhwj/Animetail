@@ -14,6 +14,7 @@ class NetworkStreamRequestTest {
         assertTrue(isValidNetworkStreamUrl("https://media.example/video.m3u8"))
         assertTrue(isValidNetworkStreamUrl("rtsp://192.0.2.1/live"))
         assertTrue(isValidNetworkStreamUrl("ftp://media.example/video.mp4"))
+        assertTrue(isValidNetworkStreamUrl("smb://media.example/share/video.mkv"))
         assertTrue(isValidNetworkStreamUrl("magnet:?xt=urn:btih:0123456789"))
         assertTrue(isValidNetworkStreamUrl("file:///storage/emulated/0/video.mp4"))
         assertTrue(isValidNetworkStreamUrl("content://media/external/video/123"))

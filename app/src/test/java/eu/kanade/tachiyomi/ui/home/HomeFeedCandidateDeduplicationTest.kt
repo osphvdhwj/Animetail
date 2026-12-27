@@ -20,4 +20,15 @@ class HomeFeedCandidateDeduplicationTest {
             distinctIndicesByKey(keys.size) { keys[it] },
         )
     }
+    @Test
+    fun `top genres counts in one pass and preserves stable ties`() {
+        assertEquals(
+            "action,drama",
+            topLibraryGenres(
+                sequenceOf("Action, Drama", "action, Comedy", "Drama"),
+                limit = 2,
+            ),
+        )
+    }
+
 }

@@ -135,7 +135,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import logcat.LogPriority
@@ -528,16 +527,26 @@ class MainActivity : BaseActivity() {
                 ActivityResultContracts.StartActivityForResult(),
             ) { result: ActivityResult ->
                 if (result.resultCode == Activity.RESULT_OK) {
-                    val animeId = savedInstanceState?.getLong(SAVED_STATE_ANIME_KEY)
-                    val episodeId = savedInstanceState?.getLong(SAVED_STATE_EPISODE_KEY)
-
-                    if (animeId != null && episodeId != null) {
-                        runBlocking {
-                            ExternalIntents.externalIntents(this@MainActivity).initAnime(animeId, episodeId)
+                    lifecycleScope.launch {
+                        val externalIntents = ExternalIntents.externalIntents(this@MainActivity)
+                        val hasAnimeId = savedInstanceState?.containsKey(SAVED_STATE_ANIME_KEY) == true
+                        val hasEpisodeId = savedInstanceState?.containsKey(SAVED_STATE_EPISODE_KEY) == true
+                        val restoredIds = if (hasAnimeId && hasEpisodeId) {
+                            savedInstanceState?.getLong(SAVED_STATE_ANIME_KEY)!! to
+                                savedInstanceState.getLong(SAVED_STATE_EPISODE_KEY)
+                        } else {
+                            null
                         }
-                    }
 
-                    ExternalIntents.externalIntents(this@MainActivity).onActivityResult(this@MainActivity, result.data)
+                        dispatchExternalPlayerResult(
+                            restoredIds = restoredIds,
+                            hasPartialSavedState = hasAnimeId xor hasEpisodeId,
+                            restore = externalIntents::initAnime,
+                            onResult = {
+                                externalIntents.onActivityResult(this@MainActivity, result.data)
+                            },
+                        )
+                    }
                 }
             }
         } finally {

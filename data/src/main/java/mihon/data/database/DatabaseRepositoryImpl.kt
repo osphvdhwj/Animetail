@@ -7,6 +7,8 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 import mihon.domain.database.repository.DatabaseRepository
@@ -21,9 +23,20 @@ class DatabaseRepositoryImpl(
 
     override val isMigrating = MutableStateFlow(false)
 
-    override suspend fun awaitOpen() {
-        withContext(Dispatchers.IO) {
-            driver.value.executeQuery(null, "SELECT 1", { QueryResult.Value(Unit) }, 0).await()
+    private val openMutex = Mutex()
+    private var isOpen = false
+
+    override suspend fun awaitOpen() = openMutex.withLock {
+        if (isOpen) return@withLock
+
+        isMigrating.value = true
+        try {
+            withContext(Dispatchers.IO) {
+                driver.value.executeQuery(null, "SELECT 1", { QueryResult.Value(Unit) }, 0).await()
+            }
+            isOpen = true
+        } finally {
+            isMigrating.value = false
         }
     }
 }

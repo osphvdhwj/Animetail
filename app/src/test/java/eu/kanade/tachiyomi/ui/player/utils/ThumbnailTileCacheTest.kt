@@ -49,13 +49,13 @@ class ThumbnailTileCacheTest {
                         }
                     }
                 } catch (error: Throwable) {
-                    failures += error
+                    failures.add(error)
                 }
             }.apply { start() }
         }
 
         start.countDown()
-        workers.forEach(Thread::join)
+        workers.forEach { it.join() }
 
         assertTrue(failures.isEmpty(), failures.joinToString { it.toString() })
         assertTrue(cache.size() <= 3)

@@ -88,6 +88,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 
 ### Fixed
+- Downloads: keep a real Manga transfer failure in ERROR when it races with an item pause; only a canceled paused transfer returns to QUEUE.
 - Network Stream saved-connection fallback writes now clear stale primary values before activation, add/edit/delete UI state changes only after persistence succeeds, and diagnostic URLs redact sensitive query/fragment parameters as well as user-info; FTP credentials, paths, and remote filenames reject control characters before command construction.
 - Player: prevent overlapping pointer/accessibility hold starts from replacing the original playback speed restored when the 2× hold ends.
 - Download queue rows now expose per-item Pause/Resume for Anime and Manga; pause state survives app restarts, pausing one item leaves unrelated downloads running, and Manga rows display the paused state.

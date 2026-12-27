@@ -383,9 +383,15 @@ class MangaDownloader(
                 job.cancel()
             }
             // A job canceled before it starts never runs its body, which would leave this source waiting forever.
-            job.invokeOnCompletion {
+            job.invokeOnCompletion { cause ->
                 downloadJobs.remove(download, job)
-                if (download.isPaused && download.status != MangaDownload.State.DOWNLOADED) {
+                if (
+                    shouldRestorePausedDownloadToQueue(
+                        isPaused = download.isPaused,
+                        isDownloaded = download.status == MangaDownload.State.DOWNLOADED,
+                        wasCancelled = cause is CancellationException,
+                    )
+                ) {
                     download.status = MangaDownload.State.QUEUE
                 }
                 pagesStarted.complete(Unit)

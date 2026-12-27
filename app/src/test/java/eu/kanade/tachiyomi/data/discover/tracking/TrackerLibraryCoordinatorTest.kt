@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.data.discover.tracking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
@@ -406,6 +407,246 @@ class TrackerLibraryCoordinatorTest {
                 droppedStatus = null,
                 availableStatuses = supported,
             )
+        }
+    }
+
+    @Test
+    fun `linked tracker provider capability matrix accepts only native statuses`() {
+        data class ProviderCase(
+            val name: String,
+            val mediaType: String,
+            val active: Long,
+            val completed: Long,
+            val repeating: Long,
+            val planning: Long?,
+            val paused: Long?,
+            val dropped: Long?,
+            val available: List<Long>,
+            val expected: Map<String, Long>,
+        )
+
+        val providers = listOf(
+            ProviderCase(
+                name = "Jellyfin",
+                mediaType = "ANIME",
+                active = eu.kanade.tachiyomi.data.track.jellyfin.Jellyfin.WATCHING,
+                completed = eu.kanade.tachiyomi.data.track.jellyfin.Jellyfin.COMPLETED,
+                repeating = -1L,
+                planning = eu.kanade.tachiyomi.data.track.jellyfin.Jellyfin.UNSEEN,
+                paused = null,
+                dropped = null,
+                available = listOf(
+                    eu.kanade.tachiyomi.data.track.jellyfin.Jellyfin.UNSEEN,
+                    eu.kanade.tachiyomi.data.track.jellyfin.Jellyfin.WATCHING,
+                    eu.kanade.tachiyomi.data.track.jellyfin.Jellyfin.COMPLETED,
+                ),
+                expected = mapOf(
+                    "CURRENT" to eu.kanade.tachiyomi.data.track.jellyfin.Jellyfin.WATCHING,
+                    "COMPLETED" to eu.kanade.tachiyomi.data.track.jellyfin.Jellyfin.COMPLETED,
+                    "PLANNING" to eu.kanade.tachiyomi.data.track.jellyfin.Jellyfin.UNSEEN,
+                ),
+            ),
+            ProviderCase(
+                name = "TMDB",
+                mediaType = "ANIME",
+                active = eu.kanade.tachiyomi.data.track.tmdb.Tmdb.WATCHING,
+                completed = eu.kanade.tachiyomi.data.track.tmdb.Tmdb.COMPLETED,
+                repeating = eu.kanade.tachiyomi.data.track.tmdb.Tmdb.REWATCHING,
+                planning = eu.kanade.tachiyomi.data.track.tmdb.Tmdb.PLAN_TO_WATCH,
+                paused = eu.kanade.tachiyomi.data.track.tmdb.Tmdb.ON_HOLD,
+                dropped = eu.kanade.tachiyomi.data.track.tmdb.Tmdb.DROPPED,
+                available = listOf(
+                    eu.kanade.tachiyomi.data.track.tmdb.Tmdb.WATCHING,
+                    eu.kanade.tachiyomi.data.track.tmdb.Tmdb.PLAN_TO_WATCH,
+                    eu.kanade.tachiyomi.data.track.tmdb.Tmdb.COMPLETED,
+                ),
+                expected = mapOf(
+                    "CURRENT" to eu.kanade.tachiyomi.data.track.tmdb.Tmdb.WATCHING,
+                    "COMPLETED" to eu.kanade.tachiyomi.data.track.tmdb.Tmdb.COMPLETED,
+                    "PLANNING" to eu.kanade.tachiyomi.data.track.tmdb.Tmdb.PLAN_TO_WATCH,
+                ),
+            ),
+            ProviderCase(
+                name = "Comick Anime",
+                mediaType = "ANIME",
+                active = eu.kanade.tachiyomi.data.track.comick.Comick.WATCHING,
+                completed = eu.kanade.tachiyomi.data.track.comick.Comick.COMPLETED,
+                repeating = -1L,
+                planning = eu.kanade.tachiyomi.data.track.comick.Comick.PLAN_TO_WATCH,
+                paused = eu.kanade.tachiyomi.data.track.comick.Comick.ON_HOLD,
+                dropped = eu.kanade.tachiyomi.data.track.comick.Comick.DROPPED,
+                available = listOf(
+                    eu.kanade.tachiyomi.data.track.comick.Comick.WATCHING,
+                    eu.kanade.tachiyomi.data.track.comick.Comick.COMPLETED,
+                    eu.kanade.tachiyomi.data.track.comick.Comick.ON_HOLD,
+                    eu.kanade.tachiyomi.data.track.comick.Comick.DROPPED,
+                    eu.kanade.tachiyomi.data.track.comick.Comick.PLAN_TO_WATCH,
+                ),
+                expected = mapOf(
+                    "CURRENT" to eu.kanade.tachiyomi.data.track.comick.Comick.WATCHING,
+                    "COMPLETED" to eu.kanade.tachiyomi.data.track.comick.Comick.COMPLETED,
+                    "PLANNING" to eu.kanade.tachiyomi.data.track.comick.Comick.PLAN_TO_WATCH,
+                    "PAUSED" to eu.kanade.tachiyomi.data.track.comick.Comick.ON_HOLD,
+                    "DROPPED" to eu.kanade.tachiyomi.data.track.comick.Comick.DROPPED,
+                ),
+            ),
+            ProviderCase(
+                name = "Kavita",
+                mediaType = "MANGA",
+                active = eu.kanade.tachiyomi.data.track.kavita.Kavita.READING,
+                completed = eu.kanade.tachiyomi.data.track.kavita.Kavita.COMPLETED,
+                repeating = -1L,
+                planning = eu.kanade.tachiyomi.data.track.kavita.Kavita.UNREAD,
+                paused = null,
+                dropped = null,
+                available = listOf(
+                    eu.kanade.tachiyomi.data.track.kavita.Kavita.UNREAD,
+                    eu.kanade.tachiyomi.data.track.kavita.Kavita.READING,
+                    eu.kanade.tachiyomi.data.track.kavita.Kavita.COMPLETED,
+                ),
+                expected = mapOf(
+                    "CURRENT" to eu.kanade.tachiyomi.data.track.kavita.Kavita.READING,
+                    "COMPLETED" to eu.kanade.tachiyomi.data.track.kavita.Kavita.COMPLETED,
+                    "PLANNING" to eu.kanade.tachiyomi.data.track.kavita.Kavita.UNREAD,
+                ),
+            ),
+            ProviderCase(
+                name = "Komga",
+                mediaType = "MANGA",
+                active = eu.kanade.tachiyomi.data.track.komga.Komga.READING,
+                completed = eu.kanade.tachiyomi.data.track.komga.Komga.COMPLETED,
+                repeating = -1L,
+                planning = eu.kanade.tachiyomi.data.track.komga.Komga.UNREAD,
+                paused = null,
+                dropped = null,
+                available = listOf(
+                    eu.kanade.tachiyomi.data.track.komga.Komga.UNREAD,
+                    eu.kanade.tachiyomi.data.track.komga.Komga.READING,
+                    eu.kanade.tachiyomi.data.track.komga.Komga.COMPLETED,
+                ),
+                expected = mapOf(
+                    "CURRENT" to eu.kanade.tachiyomi.data.track.komga.Komga.READING,
+                    "COMPLETED" to eu.kanade.tachiyomi.data.track.komga.Komga.COMPLETED,
+                    "PLANNING" to eu.kanade.tachiyomi.data.track.komga.Komga.UNREAD,
+                ),
+            ),
+            ProviderCase(
+                name = "Suwayomi",
+                mediaType = "MANGA",
+                active = eu.kanade.tachiyomi.data.track.suwayomi.Suwayomi.READING,
+                completed = eu.kanade.tachiyomi.data.track.suwayomi.Suwayomi.COMPLETED,
+                repeating = -1L,
+                planning = eu.kanade.tachiyomi.data.track.suwayomi.Suwayomi.UNREAD,
+                paused = null,
+                dropped = null,
+                available = listOf(
+                    eu.kanade.tachiyomi.data.track.suwayomi.Suwayomi.UNREAD,
+                    eu.kanade.tachiyomi.data.track.suwayomi.Suwayomi.READING,
+                    eu.kanade.tachiyomi.data.track.suwayomi.Suwayomi.COMPLETED,
+                ),
+                expected = mapOf(
+                    "CURRENT" to eu.kanade.tachiyomi.data.track.suwayomi.Suwayomi.READING,
+                    "COMPLETED" to eu.kanade.tachiyomi.data.track.suwayomi.Suwayomi.COMPLETED,
+                    "PLANNING" to eu.kanade.tachiyomi.data.track.suwayomi.Suwayomi.UNREAD,
+                ),
+            ),
+            ProviderCase(
+                name = "MangaUpdates",
+                mediaType = "MANGA",
+                active = eu.kanade.tachiyomi.data.track.mangaupdates.MangaUpdates.READING_LIST,
+                completed = eu.kanade.tachiyomi.data.track.mangaupdates.MangaUpdates.COMPLETE_LIST,
+                repeating = -1L,
+                planning = eu.kanade.tachiyomi.data.track.mangaupdates.MangaUpdates.WISH_LIST,
+                paused = eu.kanade.tachiyomi.data.track.mangaupdates.MangaUpdates.ON_HOLD_LIST,
+                dropped = eu.kanade.tachiyomi.data.track.mangaupdates.MangaUpdates.UNFINISHED_LIST,
+                available = listOf(
+                    eu.kanade.tachiyomi.data.track.mangaupdates.MangaUpdates.READING_LIST,
+                    eu.kanade.tachiyomi.data.track.mangaupdates.MangaUpdates.COMPLETE_LIST,
+                    eu.kanade.tachiyomi.data.track.mangaupdates.MangaUpdates.ON_HOLD_LIST,
+                    eu.kanade.tachiyomi.data.track.mangaupdates.MangaUpdates.UNFINISHED_LIST,
+                    eu.kanade.tachiyomi.data.track.mangaupdates.MangaUpdates.WISH_LIST,
+                ),
+                expected = mapOf(
+                    "CURRENT" to eu.kanade.tachiyomi.data.track.mangaupdates.MangaUpdates.READING_LIST,
+                    "COMPLETED" to eu.kanade.tachiyomi.data.track.mangaupdates.MangaUpdates.COMPLETE_LIST,
+                    "PLANNING" to eu.kanade.tachiyomi.data.track.mangaupdates.MangaUpdates.WISH_LIST,
+                    "PAUSED" to eu.kanade.tachiyomi.data.track.mangaupdates.MangaUpdates.ON_HOLD_LIST,
+                    "DROPPED" to eu.kanade.tachiyomi.data.track.mangaupdates.MangaUpdates.UNFINISHED_LIST,
+                ),
+            ),
+            ProviderCase(
+                name = "Comick Manga",
+                mediaType = "MANGA",
+                active = eu.kanade.tachiyomi.data.track.comick.Comick.READING,
+                completed = eu.kanade.tachiyomi.data.track.comick.Comick.COMPLETED,
+                repeating = -1L,
+                planning = eu.kanade.tachiyomi.data.track.comick.Comick.PLAN_TO_READ,
+                paused = eu.kanade.tachiyomi.data.track.comick.Comick.ON_HOLD,
+                dropped = eu.kanade.tachiyomi.data.track.comick.Comick.DROPPED,
+                available = listOf(
+                    eu.kanade.tachiyomi.data.track.comick.Comick.READING,
+                    eu.kanade.tachiyomi.data.track.comick.Comick.COMPLETED,
+                    eu.kanade.tachiyomi.data.track.comick.Comick.ON_HOLD,
+                    eu.kanade.tachiyomi.data.track.comick.Comick.DROPPED,
+                    eu.kanade.tachiyomi.data.track.comick.Comick.PLAN_TO_READ,
+                ),
+                expected = mapOf(
+                    "CURRENT" to eu.kanade.tachiyomi.data.track.comick.Comick.READING,
+                    "COMPLETED" to eu.kanade.tachiyomi.data.track.comick.Comick.COMPLETED,
+                    "PLANNING" to eu.kanade.tachiyomi.data.track.comick.Comick.PLAN_TO_READ,
+                    "PAUSED" to eu.kanade.tachiyomi.data.track.comick.Comick.ON_HOLD,
+                    "DROPPED" to eu.kanade.tachiyomi.data.track.comick.Comick.DROPPED,
+                ),
+            ),
+        )
+
+        providers.forEach { provider ->
+            val statuses = listOf(
+                "CURRENT",
+                if (provider.mediaType == "ANIME") "WATCHING" else "READING",
+                "COMPLETED",
+                if (provider.mediaType == "ANIME") "REPEATING" else "REREADING",
+                "PLANNING",
+                "PAUSED",
+                "DROPPED",
+                "UNKNOWN",
+            )
+            statuses.forEach { normalized ->
+                val expected = provider.expected[normalized]
+                if (expected == null) {
+                    assertThrows(UnsupportedOperationException::class.java) {
+                        linkedTrackerNativeStatus(
+                            mediaType = provider.mediaType,
+                            normalizedStatus = normalized,
+                            providerName = provider.name,
+                            activeStatus = provider.active,
+                            completionStatus = provider.completed,
+                            repeatingStatus = provider.repeating,
+                            planningStatus = provider.planning,
+                            pausedStatus = provider.paused,
+                            droppedStatus = provider.dropped,
+                            availableStatuses = provider.available,
+                        )
+                    }
+                } else {
+                    assertEquals(
+                        expected,
+                        linkedTrackerNativeStatus(
+                            mediaType = provider.mediaType,
+                            normalizedStatus = normalized,
+                            providerName = provider.name,
+                            activeStatus = provider.active,
+                            completionStatus = provider.completed,
+                            repeatingStatus = provider.repeating,
+                            planningStatus = provider.planning,
+                            pausedStatus = provider.paused,
+                            droppedStatus = provider.dropped,
+                            availableStatuses = provider.available,
+                        ),
+                        "${provider.name}: $normalized",
+                    )
+                }
+            }
         }
     }
 

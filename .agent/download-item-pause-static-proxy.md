@@ -51,3 +51,19 @@ Gradle/JUnit, real network-transfer cancellation, service lifecycle, and app-res
 - Anime pause semantics: pausing the last runnable item and global pause previously called `stop()`, which marked active items ERROR. Added `pauseAll()` to cancel the worker, restore active rows to QUEUE, notify, and stop the service; both pause entry points use it.
 - Anime failed-row menu: a failed paused item could expose both Resume and Retry, and `resumeDownload` could mutate a failed item. Resume policy and downloader now reject the explicit failure state; restored ERROR rows also cannot be paused again when failure details are absent.
 - Re-audit static source assertions: 28/28. No Gradle/JUnit, actual transfer cancellation, service lifecycle, or app-restart device test was run.
+
+
+## Completed-item resume race follow-up (item 243)
+A paused download can finish just before cancellation is observed, leaving its in-memory `isPaused` flag true while its status has become DOWNLOADED. The prior resume policy checked only paused/failed, so the queue menu could expose Resume for a completed item; Manga's resume entry point then unconditionally changed its status back to QUEUE.
+
+Fixed the policy to reject completed items, wired the completed state into both Anime and Manga menu eligibility, and added defensive DOWNLOADED guards to both downloader resume entry points. Added a regression assertion to `DownloadPausePolicyTest` and documented the behavior in CHANGELOG.md.
+
+Static source proxy: 9/9 assertions passed:
+- The shared policy rejects completed items.
+- Both media menu callsites supply their DOWNLOADED state.
+- Both downloader entry points reject completed items.
+- The regression assertion is present.
+- Both stores serialize and restore the per-item paused flag.
+- CHANGELOG.md documents the user-visible behavior.
+
+No Gradle/JUnit, real transfer cancellation, WorkManager, app-restart, or device tests were executed. Those remain runtime verification, not claimed as passing.

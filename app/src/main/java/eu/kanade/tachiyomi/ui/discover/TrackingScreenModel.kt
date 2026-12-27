@@ -676,17 +676,17 @@ class TrackingScreenModel(
                     val anilist = trackerManager.aniList
                     if (query.isNotBlank()) {
                         kotlinx.coroutines.supervisorScope {
-                            val anime = async { runCatching { anilist.searchAnime(query) }.getOrDefault(emptyList()) }
-                            val manga = async { runCatching { anilist.searchManga(query) }.getOrDefault(emptyList()) }
+                            val anime = async { runCatchingTrackerCall { anilist.searchAnime(query) }.getOrDefault(emptyList()) }
+                            val manga = async { runCatchingTrackerCall { anilist.searchManga(query) }.getOrDefault(emptyList()) }
                             trendingAnime = anime.await()
                             trendingManga = manga.await()
                         }
                     } else {
                         kotlinx.coroutines.supervisorScope {
-                            val trendingAnimeJob = async { runCatching { anilist.getTrendingAnime(1) }.getOrDefault(emptyList()) }
-                            val popularAnimeJob = async { runCatching { anilist.getTrendingAnime(2) }.getOrDefault(emptyList()) }
-                            val trendingMangaJob = async { runCatching { anilist.getTrendingManga(1) }.getOrDefault(emptyList()) }
-                            val popularMangaJob = async { runCatching { anilist.getTrendingManga(2) }.getOrDefault(emptyList()) }
+                            val trendingAnimeJob = async { runCatchingTrackerCall { anilist.getTrendingAnime(1) }.getOrDefault(emptyList()) }
+                            val popularAnimeJob = async { runCatchingTrackerCall { anilist.getTrendingAnime(2) }.getOrDefault(emptyList()) }
+                            val trendingMangaJob = async { runCatchingTrackerCall { anilist.getTrendingManga(1) }.getOrDefault(emptyList()) }
+                            val popularMangaJob = async { runCatchingTrackerCall { anilist.getTrendingManga(2) }.getOrDefault(emptyList()) }
                             trendingAnime = trendingAnimeJob.await()
                             popularAnime = popularAnimeJob.await()
                             trendingManga = trendingMangaJob.await()
@@ -698,12 +698,12 @@ class TrackingScreenModel(
                     val mal = trackerManager.myAnimeList
                     kotlinx.coroutines.supervisorScope {
                         val animeJob = async {
-                            runCatching {
+                            runCatchingTrackerCall {
                                 if (query.isNotBlank()) mal.searchAnime(query) else mal.getPopularAnime()
                             }.getOrDefault(emptyList())
                         }
                         val mangaJob = async {
-                            runCatching {
+                            runCatchingTrackerCall {
                                 if (query.isNotBlank()) mal.searchManga(query) else mal.getPopularManga()
                             }.getOrDefault(emptyList())
                         }
@@ -715,8 +715,8 @@ class TrackingScreenModel(
                     val kitsu = trackerManager.kitsu
                     val q = query.ifBlank { "a" }
                     kotlinx.coroutines.supervisorScope {
-                        val animeJob = async { runCatching { kitsu.searchAnime(q) }.getOrDefault(emptyList()) }
-                        val mangaJob = async { runCatching { kitsu.searchManga(q) }.getOrDefault(emptyList()) }
+                        val animeJob = async { runCatchingTrackerCall { kitsu.searchAnime(q) }.getOrDefault(emptyList()) }
+                        val mangaJob = async { runCatchingTrackerCall { kitsu.searchManga(q) }.getOrDefault(emptyList()) }
                         trendingAnime = animeJob.await()
                         trendingManga = mangaJob.await()
                     }
@@ -725,8 +725,8 @@ class TrackingScreenModel(
                     val shikimori = trackerManager.shikimori
                     val q = query.ifBlank { "" }
                     kotlinx.coroutines.supervisorScope {
-                        val animeJob = async { runCatching { shikimori.searchAnime(q) }.getOrDefault(emptyList()) }
-                        val mangaJob = async { runCatching { shikimori.searchManga(q) }.getOrDefault(emptyList()) }
+                        val animeJob = async { runCatchingTrackerCall { shikimori.searchAnime(q) }.getOrDefault(emptyList()) }
+                        val mangaJob = async { runCatchingTrackerCall { shikimori.searchManga(q) }.getOrDefault(emptyList()) }
                         trendingAnime = animeJob.await()
                         trendingManga = mangaJob.await()
                     }
@@ -735,8 +735,8 @@ class TrackingScreenModel(
                     val bangumi = trackerManager.bangumi
                     val q = query.ifBlank { "2024" }
                     kotlinx.coroutines.supervisorScope {
-                        val animeJob = async { runCatching { bangumi.searchAnime(q) }.getOrDefault(emptyList()) }
-                        val mangaJob = async { runCatching { bangumi.searchManga(q) }.getOrDefault(emptyList()) }
+                        val animeJob = async { runCatchingTrackerCall { bangumi.searchAnime(q) }.getOrDefault(emptyList()) }
+                        val mangaJob = async { runCatchingTrackerCall { bangumi.searchManga(q) }.getOrDefault(emptyList()) }
                         trendingAnime = animeJob.await()
                         trendingManga = mangaJob.await()
                     }
@@ -744,26 +744,26 @@ class TrackingScreenModel(
                 TrackerSource.SIMKL -> {
                     val simkl = trackerManager.simkl
                     val q = query.ifBlank { "a" }
-                    trendingAnime = runCatching { simkl.searchAnime(q) }.getOrDefault(emptyList())
+                    trendingAnime = runCatchingTrackerCall { simkl.searchAnime(q) }.getOrDefault(emptyList())
                 }
                 TrackerSource.MANGAUPDATES -> {
                     val mu = trackerManager.mangaUpdates
                     val q = query.ifBlank { "a" }
-                    trendingManga = runCatching { mu.searchManga(q) }.getOrDefault(emptyList())
+                    trendingManga = runCatchingTrackerCall { mu.searchManga(q) }.getOrDefault(emptyList())
                 }
                 else -> {
                     val anilist = trackerManager.aniList
                     kotlinx.coroutines.supervisorScope {
                         if (query.isNotBlank()) {
-                            val a = async { runCatching { anilist.searchAnime(query) }.getOrDefault(emptyList()) }
-                            val m = async { runCatching { anilist.searchManga(query) }.getOrDefault(emptyList()) }
+                            val a = async { runCatchingTrackerCall { anilist.searchAnime(query) }.getOrDefault(emptyList()) }
+                            val m = async { runCatchingTrackerCall { anilist.searchManga(query) }.getOrDefault(emptyList()) }
                             trendingAnime = a.await()
                             trendingManga = m.await()
                         } else {
-                            val ta = async { runCatching { anilist.getTrendingAnime(1) }.getOrDefault(emptyList()) }
-                            val pa = async { runCatching { anilist.getTrendingAnime(2) }.getOrDefault(emptyList()) }
-                            val tm = async { runCatching { anilist.getTrendingManga(1) }.getOrDefault(emptyList()) }
-                            val pm = async { runCatching { anilist.getTrendingManga(2) }.getOrDefault(emptyList()) }
+                            val ta = async { runCatchingTrackerCall { anilist.getTrendingAnime(1) }.getOrDefault(emptyList()) }
+                            val pa = async { runCatchingTrackerCall { anilist.getTrendingAnime(2) }.getOrDefault(emptyList()) }
+                            val tm = async { runCatchingTrackerCall { anilist.getTrendingManga(1) }.getOrDefault(emptyList()) }
+                            val pm = async { runCatchingTrackerCall { anilist.getTrendingManga(2) }.getOrDefault(emptyList()) }
                             trendingAnime = ta.await()
                             popularAnime = pa.await()
                             trendingManga = tm.await()
@@ -899,9 +899,9 @@ class TrackingScreenModel(
                         return@launch
                     }
                     if (isAnime) {
-                        runCatching { trackerManager.aniList.searchAnime(queryTitle).firstOrNull()?.remote_id }.getOrNull()
+                        runCatchingTrackerCall { trackerManager.aniList.searchAnime(queryTitle).firstOrNull()?.remote_id }.getOrNull()
                     } else {
-                        runCatching { trackerManager.aniList.searchManga(queryTitle).firstOrNull()?.remote_id }.getOrNull()
+                        runCatchingTrackerCall { trackerManager.aniList.searchManga(queryTitle).firstOrNull()?.remote_id }.getOrNull()
                     } ?: run {
                         _deepDetailsState.value = DeepDetailsState.Idle
                         return@launch
@@ -1454,4 +1454,18 @@ sealed interface TrackedRailState {
     data object Idle : TrackedRailState
     data object Loading : TrackedRailState
     data class Success(val items: List<TrackedRailItem>) : TrackedRailState
+}
+
+
+/**
+ * Best-effort provider requests must not turn coroutine cancellation into an empty result.
+ */
+internal suspend fun <T> runCatchingTrackerCall(block: suspend () -> T): Result<T> {
+    return try {
+        Result.success(block())
+    } catch (error: kotlinx.coroutines.CancellationException) {
+        throw error
+    } catch (error: Throwable) {
+        Result.failure(error)
+    }
 }

@@ -281,7 +281,7 @@ class Kitsu(
 
     /** Fetches every personal anime/manga library entry from the authenticated Kitsu account. */
     suspend fun getUserLibraryEntries(isManga: Boolean): Result<List<DailyALUserListEntry>> =
-        api.getUserLibraryEntries(getUserId(), isManga)
+        api.getUserLibraryEntries(api.getUserId(), isManga)
 
     override suspend fun searchManga(query: String): List<MangaTrackSearch> {
         if (query.startsWith(SEARCH_ID_PREFIX)) {

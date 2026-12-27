@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.source.service.SourcePreferences
 import tachiyomi.i18n.MR
@@ -35,27 +36,39 @@ fun BrowseSourcesControls(
         OutlinedTextField(
             value = query,
             onValueChange = onQueryChange,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).testTag("browse-source-search"),
             singleLine = true,
             placeholder = { Text(stringResource(MR.strings.browse_source_search)) },
             leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
         )
-        IconButton(onClick = { expanded = true }) {
+        IconButton(onClick = { expanded = true }, modifier = Modifier.testTag("browse-source-sort")) {
             Icon(Icons.Outlined.Sort, contentDescription = stringResource(MR.strings.browse_source_sort))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(text = { Text(stringResource(MR.strings.browse_source_sort_name)) }, onClick = {
-                onSortChange(SourcePreferences.BrowseSourceSort.NAME)
-                expanded = false
-            })
-            DropdownMenuItem(text = { Text(stringResource(MR.strings.browse_source_sort_language)) }, onClick = {
-                onSortChange(SourcePreferences.BrowseSourceSort.LANGUAGE)
-                expanded = false
-            })
-            DropdownMenuItem(text = { Text(stringResource(MR.strings.browse_source_sort_pinned_first)) }, onClick = {
-                onSortChange(SourcePreferences.BrowseSourceSort.PINNED_FIRST)
-                expanded = false
-            })
+            DropdownMenuItem(
+                modifier = Modifier.testTag("browse-source-sort-name"),
+                text = { Text(stringResource(MR.strings.browse_source_sort_name)) },
+                onClick = {
+                    onSortChange(SourcePreferences.BrowseSourceSort.NAME)
+                    expanded = false
+                },
+            )
+            DropdownMenuItem(
+                modifier = Modifier.testTag("browse-source-sort-language"),
+                text = { Text(stringResource(MR.strings.browse_source_sort_language)) },
+                onClick = {
+                    onSortChange(SourcePreferences.BrowseSourceSort.LANGUAGE)
+                    expanded = false
+                },
+            )
+            DropdownMenuItem(
+                modifier = Modifier.testTag("browse-source-sort-pinned-first"),
+                text = { Text(stringResource(MR.strings.browse_source_sort_pinned_first)) },
+                onClick = {
+                    onSortChange(SourcePreferences.BrowseSourceSort.PINNED_FIRST)
+                    expanded = false
+                },
+            )
         }
     }
 }

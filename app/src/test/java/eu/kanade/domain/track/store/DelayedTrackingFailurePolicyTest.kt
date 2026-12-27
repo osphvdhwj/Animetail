@@ -19,7 +19,7 @@ class DelayedTrackingFailurePolicyTest {
                 withDelayedTrackingRetry(
                     position = 12.5,
                     setupJobOnFailure = true,
-                    enqueue = queued::add,
+                    enqueue = { queued.add(it) },
                     schedule = { scheduled++ },
                 ) {
                     error("provider update failed")
@@ -41,7 +41,7 @@ class DelayedTrackingFailurePolicyTest {
                 withDelayedTrackingRetry(
                     position = 7.0,
                     setupJobOnFailure = false,
-                    enqueue = queued::add,
+                    enqueue = { queued.add(it) },
                     schedule = { scheduled++ },
                 ) {
                     throw IllegalArgumentException("retry failed")
@@ -63,7 +63,7 @@ class DelayedTrackingFailurePolicyTest {
                 withDelayedTrackingRetry(
                     position = 3.0,
                     setupJobOnFailure = true,
-                    enqueue = queued::add,
+                    enqueue = { queued.add(it) },
                     schedule = { scheduled++ },
                 ) {
                     throw CancellationException("cancelled")
@@ -84,7 +84,7 @@ class DelayedTrackingFailurePolicyTest {
             withDelayedTrackingRetry(
                 position = 4.0,
                 setupJobOnFailure = true,
-                enqueue = queued::add,
+                enqueue = { queued.add(it) },
                 schedule = { scheduled++ },
             ) {
                 "synced"

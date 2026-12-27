@@ -17,7 +17,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Completed Anime and Manga downloads no longer expose Resume after a pause/completion race, and downloader entry points reject attempts to requeue completed items.
 - Superseded tracker feed and detail requests now propagate coroutine cancellation instead of publishing empty or stale fallback results. Tracker API Result fallbacks also rethrow cancellation failures.
 - Anime and Manga History now discard pagination responses from superseded search/sort generations, reset appended pages when the query changes, and rethrow canceled page loads; Anime History repository mutations also preserve coroutine cancellation.
-- The player now handles external VIEW/SEND/SEND_MULTIPLE media intents, retains persistable document read grants, and validates stream URLs, subtitles, playlist entries, and request headers before playback. Stream handoffs also clear the prior playback-start marker before the new URI can receive a saved resume position.
+- The player now handles external VIEW/SEND/SEND_MULTIPLE media intents, retains persistable document read grants, and validates stream URLs, subtitles, playlist entries, and request headers before playback. Starting a network stream now cancels pending Anime episode/hoster transitions and pauses the previous item, preventing late hoster results from replacing the requested stream. Stream handoffs also clear the prior playback-start marker before the new URI can receive a saved resume position.
 - Local video Recents now retains SAF-picked files that are not indexed by MediaStore, including when the library is otherwise empty; Recents and saved playlists remain visible without MediaStore permission.
 
 ### Fixed

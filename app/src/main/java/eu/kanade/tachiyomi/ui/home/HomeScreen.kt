@@ -44,6 +44,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
@@ -283,12 +284,20 @@ fun HomeScreen() {
 
     val activity = context as? ComponentActivity
     val preferences = appGraph.preferenceStore
-    val castManager = remember { CastManager(activity!!, preferences) }
+    val castManager by produceState<CastManager?>(initialValue = null, activity, preferences) {
+        if (activity != null) {
+            // Google Play Services probing and CastContext initialization are synchronous. Let the
+            // Home shell present its first frame before creating the cast manager on Main.
+            withFrameNanos { }
+            value = CastManager(activity, preferences)
+        }
+    }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(castManager) {
+        val manager = castManager ?: return@LaunchedEffect
         // The direct backend only scans while the cast sheet is open.
-        if (castManager.backend == CastBackend.GOOGLE_CAST) castManager.startDeviceDiscovery()
-        castManager.reconnect()
+        if (manager.backend == CastBackend.GOOGLE_CAST) manager.startDeviceDiscovery()
+        manager.reconnect()
     }
 
     val showHomeTab by uiPreferences.showHomeTab.collectAsState()
@@ -327,7 +336,7 @@ fun HomeScreen() {
                 if (!tabletUi) {
                     Column {
                         val isConnected =
-                            castManager.castState.collectAsState().value == CastManager.CastState.CONNECTED
+                            castManager?.castState?.collectAsState()?.value == CastManager.CastState.CONNECTED
                         val dlnaConnected = rememberConnectedCast() == ConnectedCast.DLNA
                         val castControls by remember { appGraph.playerPreferences.castControls() }.collectAsState()
                         AnimatedVisibility(
@@ -338,10 +347,11 @@ fun HomeScreen() {
                             val miniPlayerModifier = Modifier
                                 .fillMaxWidth()
                                 .background(MaterialTheme.colorScheme.surfaceVariant)
-                            if (dlnaConnected) {
-                                DlnaMiniController(miniPlayerModifier)
-                            } else {
-                                CastMiniController(castManager = castManager, modifier = miniPlayerModifier)
+                            when {
+                                dlnaConnected -> DlnaMiniController(miniPlayerModifier)
+                                castManager != null -> {
+                                    CastMiniController(castManager = castManager, modifier = miniPlayerModifier)
+                                }
                             }
                         }
 

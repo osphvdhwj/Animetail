@@ -43,3 +43,24 @@ Both proxy cases passed (2/2). This confirms the SQL fragment's source-filter-be
 ## Limitations
 
 Gradle/JUnit, SQLDelight code generation, and the repository's JdbcSqliteDriver tests were not run because this GitHub-only environment has no local command runner. The standalone SQLite proxy is an equivalent query-fragment check, not a substitute for the repository test suite. Runtime verification is tracked in backlog item 247.
+
+
+## History pagination generation and Anime cancellation follow-up (item 247)
+A re-audit found a ViewModel-level pagination defect in both Anime and Manga: `additionalHistory` was combined with the first page but never cleared when the search query, sort mode, grouping or retry generation changed. A page request already in flight could also complete after a new query and append rows from the old query to the new list. The load-more busy flag was set only after dispatch to IO, allowing two rapid load-more events to start the same page.
+
+Added a shared `HistoryPageRequest(query, sortMode, generation)` identity. Each new history flow generation resets appended rows, offsets, has-more and loading state. Load-more captures the active request and offset, claims loading synchronously before dispatch, discards responses from superseded generations, rethrows cancellation, and only mutates loading/error state while its request remains current. Added `HistoryPaginationPolicyTest` for stale query/sort/generation identity.
+
+A separate cancellation audit found that AnimeHistoryRepositoryImpl swallowed CancellationException in all seven mutation catches while Manga's repository already rethrew it. Added explicit cancellation rethrows to the Anime repository.
+
+Static source proxy: 15/15 assertions passed:
+- Manga and Anime latest/search filters precede ordering and pagination limits.
+- Both correlated latest-row views break timestamp ties by highest chapter/episode ID.
+- Active cleanup and deleted-row purge use distinct positive timestamps and strict cutoffs.
+- All seven Anime repository broad exception catches now rethrow CancellationException first.
+- Both History ViewModels reset appended rows and establish a new page request generation.
+- Both load-more paths reject stale responses, claim loading before dispatch, and rethrow cancellation.
+- New policy test covers mismatched query, sort and generation.
+- Existing SQL regression tests cover source matches beyond row 200 and tied timestamps.
+- Retention policy restricts cleanup to 30/60/90-day values.
+
+No Gradle/JUnit, SQLDelight generation, JDBC SQLite, migration, or device execution was run. Runtime verification remains separate and is not claimed.

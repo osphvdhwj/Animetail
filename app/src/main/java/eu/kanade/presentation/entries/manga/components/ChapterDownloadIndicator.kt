@@ -162,9 +162,9 @@ private fun DownloadingIndicator(
                 progress = { animatedProgress },
                 modifier = IndicatorModifier,
                 color = color,
-                strokeWidth = IndicatorSize / 2,
+                stroke = Stroke(width = with(LocalDensity.current) { (IndicatorSize / 2).toPx() }, cap = StrokeCap.Butt),
+                trackStroke = Stroke(width = with(LocalDensity.current) { (IndicatorSize / 2).toPx() }, cap = StrokeCap.Butt),
                 trackColor = Color.Transparent,
-                strokeCap = StrokeCap.Butt,
                 gapSize = DS.Spacing.none,
             )
         }

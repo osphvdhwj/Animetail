@@ -552,3 +552,21 @@ These exist in the upstream-integration boundary but not in the restored 4-month
 
 - **Decision 1 — SKIP:** all 163 `.agent/` audit/checkpoint files from the broken-master era are excluded from salvage; none will be ported.
 - **Decision 2 — CONDITIONAL APPROVAL:** approve the 136 non-`.agent/` week-created candidates as a candidate set, conditional on import/reference resolution against restored `master`. Only RESOLVES and SELF-CONTAINED files may be ported; BROKEN-IMP files remain excluded.
+
+
+## Final salvage tally — 2026-12-27
+
+- **64 files ported** from the week-of-2026-12-22 backup after import audit: 25 source files (24 app + 1 domain), 36 tests (2 Android tests + 34 app unit tests), 1 data-test, and 2 repository docs.
+- Port commits:
+  - `340cc86f3e65c2de45c5194f6a5ac7b68b79087e` — source policies/helpers (12 files)
+  - `3516126d84168954706a83ea2d2a56f7cde2ce19` — source policies/migrations (13 files)
+  - `6d0f0ab6ce19bfb9c949aece684b7134acedc9eb` — Android/unit tests (12 files)
+  - `0f39e1eec5e14ee253d3dded909a0c4cbaeacaa5` — tracking/download tests (12 files)
+  - `7bf2a141cb22442dbed17bf6350de33dc54f5ef7` — playback/migration tests (12 files)
+  - `3aa475df367067df0d0c85cbe90d9a435db42585` — data tests (1 file)
+  - `3756e8d07d76aad00fc9fef3d7b842c9c82030ac` — docs (2 files)
+- **72 files skipped**: 56 BROKEN-IMP (including the Android test manifest), 2 incompatible SQLDelight migrations, and 14 Anime4K shader/license assets that are dead without integration.
+- All remaining CONFLICT groups are **deferred indefinitely**: the week's changes depended on upstream APIs absent from restored master. No CONFLICT group was ported.
+- No workflow files were edited, no workflow reruns were triggered, and no builds were run.
+
+**Salvage complete — STOP for user decision.** Confirm whether to close salvage and move on.

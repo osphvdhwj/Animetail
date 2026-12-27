@@ -192,28 +192,34 @@ class TrackingScreenModel(
 
     private fun loadInitialData() {
         viewModelScope.launch {
+            val trackerGeneration = trackingGeneration.next()
+            val airingRequestGeneration = airingGeneration.next()
             val tracker = _selectedTracker.value
             val cached = cacheStore.loadTrackerCache(tracker)
-            if (cached != null && (cached.trendingAnime.isNotEmpty() || cached.trendingManga.isNotEmpty())) {
-                _state.update {
-                    TrackingState.Success(
-                        trendingAnime = cached.trendingAnime.map { it.toAnimeTrackSearch(tracker.id) },
-                        popularAnime = cached.popularAnime.map { it.toAnimeTrackSearch(tracker.id) },
-                        trendingManga = cached.trendingManga.map { it.toMangaTrackSearch(tracker.id) },
-                        popularManga = cached.popularManga.map { it.toMangaTrackSearch(tracker.id) },
-                        trackerSource = tracker,
-                        isCached = true,
-                    )
+            if (trackingGeneration.isCurrent(trackerGeneration)) {
+                if (cached != null && (cached.trendingAnime.isNotEmpty() || cached.trendingManga.isNotEmpty())) {
+                    _state.update {
+                        TrackingState.Success(
+                            trendingAnime = cached.trendingAnime.map { it.toAnimeTrackSearch(tracker.id) },
+                            popularAnime = cached.popularAnime.map { it.toAnimeTrackSearch(tracker.id) },
+                            trendingManga = cached.trendingManga.map { it.toMangaTrackSearch(tracker.id) },
+                            popularManga = cached.popularManga.map { it.toMangaTrackSearch(tracker.id) },
+                            trackerSource = tracker,
+                            isCached = true,
+                        )
+                    }
+                } else {
+                    loadTracking()
                 }
-            } else {
-                loadTracking()
             }
 
             val cachedAiring = cacheStore.loadAiringCache(maxAgeMs = AIRING_CACHE_TTL_MS, key = "week")
-            if (!cachedAiring.isNullOrEmpty()) {
-                _airingSchedule.value = cachedAiring
-            } else {
-                loadAiringSchedule(AiringDay.WEEK)
+            if (airingGeneration.isCurrent(airingRequestGeneration)) {
+                if (!cachedAiring.isNullOrEmpty()) {
+                    _airingSchedule.value = cachedAiring
+                } else {
+                    loadAiringSchedule(AiringDay.WEEK)
+                }
             }
 
             maybeAutoRefreshCaches()

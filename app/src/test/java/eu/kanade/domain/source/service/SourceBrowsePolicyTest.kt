@@ -2,6 +2,7 @@ package eu.kanade.domain.source.service
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -157,6 +158,17 @@ class SourceBrowsePolicyTest {
         assertEquals("anime:category:en", animeCategory)
         assertEquals("manga:language:en", mangaLanguage)
         assertTrue(setOf(animeLanguage, animeCategory, mangaLanguage).size == 3)
+    }
+
+    @Test
+    fun `Last Used and Pinned collapse keys are namespaced by media kind`() {
+        val animeLastUsed = browseSourceSectionKey(BrowseSourceKind.ANIME, "last_used")
+        val mangaLastUsed = browseSourceSectionKey(BrowseSourceKind.MANGA, "last_used")
+        val animePinned = browseSourceSectionKey(BrowseSourceKind.ANIME, "pinned")
+        val mangaPinned = browseSourceSectionKey(BrowseSourceKind.MANGA, "pinned")
+
+        assertNotEquals(animeLastUsed, mangaLastUsed)
+        assertNotEquals(animePinned, mangaPinned)
     }
 
     @Test

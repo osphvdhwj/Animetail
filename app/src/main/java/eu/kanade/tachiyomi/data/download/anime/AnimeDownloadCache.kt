@@ -354,7 +354,7 @@ class AnimeDownloadCache(
     suspend fun renameAnime(anime: Anime, oldDir: UniFile, newTitle: String) {
         rootDownloadsDirMutex.withLock {
             mutateRootDownloadsDir { _ ->
-            val sourceDir = getRootDownloadsDir().sourceDirs[anime.source] ?: return
+            val sourceDir = getRootDownloadsDir().sourceDirs[anime.source] ?: return@mutateRootDownloadsDir
             val oldName = oldDir.name ?: provider.getAnimeDirName(anime.title)
             val animeDir = sourceDir.animeDirs[oldName] ?: return@mutateRootDownloadsDir
             val newName = provider.getAnimeDirName(newTitle)

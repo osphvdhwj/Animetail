@@ -1120,6 +1120,7 @@ Same as v0.19.6
 ### Known limitations
 - Appearance blur: same-window app overlays (sheets, alert dialogs, dialogs and anchored dropdown menus) sample the activity's Haze source. TooltipBox popups remain separate by design; native reader pages and MPV SurfaceView/video layers are not Compose sources, and third-party/system windows remain outside the app overlay host.
 
+- App and Anime/Manga extension update checks now keep extension-store refresh, network fetch, JSON/Protobuf parsing and database work on IO; cancellation propagates through refresh transactions and the Compose update check.
 - Home feed library/history queries now collect on IO, while expensive media classification, source lookup, title matching and Rust recommendation ranking run on Default with latest-generation state publication; stale calculations are cancelled and cannot overwrite newer results.
 - MainActivity no longer eagerly injects all caches, extension managers and interactors at launch; dependencies resolve from AppGraph on first use while the database open check remains before Compose content.
 - Manga and Anime startup widget subscriptions now query update data on IO and switch to Main only for Glance widget updates, avoiding database query work on the UI thread.

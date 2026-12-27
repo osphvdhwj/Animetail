@@ -9,7 +9,9 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkerParameters
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.CancellationException
 import eu.kanade.domain.track.anime.interactor.TrackEpisode
+import eu.kanade.domain.track.store.DelayedTrackingQueueMigration
 import eu.kanade.domain.track.anime.store.DelayedAnimeTrackingStore
 import eu.kanade.tachiyomi.util.system.workManager
 import logcat.LogPriority
@@ -32,6 +34,8 @@ class DelayedAnimeTrackingUpdateJob(private val context: Context, workerParams: 
 
     @Inject lateinit var delayedTrackingStore: DelayedAnimeTrackingStore
 
+    @Inject lateinit var delayedTrackingQueueMigration: DelayedTrackingQueueMigration
+
     override suspend fun doWork(): Result {
         graph.inject(this)
 
@@ -39,30 +43,38 @@ class DelayedAnimeTrackingUpdateJob(private val context: Context, workerParams: 
             return Result.failure()
         }
 
-        withIOContext {
-            delayedTrackingStore.getAnimeItems()
-                .mapNotNull {
-                    val track = getTracks.awaitOne(it.trackId)
-                    if (track == null) {
-                        delayedTrackingStore.removeAnimeItem(it.trackId)
+        return try {
+            withIOContext {
+                delayedTrackingQueueMigration.migrate()
+                delayedTrackingStore.getAnimeItems()
+                    .mapNotNull {
+                        val track = getTracks.awaitOne(it.trackId)
+                        if (track == null) {
+                            delayedTrackingStore.removeAnimeItem(it.trackId, it.lastEpisodeSeen.toDouble())
+                        }
+                        track?.copy(lastEpisodeSeen = it.lastEpisodeSeen.toDouble())
                     }
-                    track?.copy(lastEpisodeSeen = it.lastEpisodeSeen.toDouble())
-                }
-                .forEach { animeTrack ->
-                    logcat(LogPriority.DEBUG) {
-                        "Updating delayed track item: ${animeTrack.animeId}" +
-                            ", last chapter read: ${animeTrack.lastEpisodeSeen}"
+                    .forEach { animeTrack ->
+                        logcat(LogPriority.DEBUG) {
+                            "Updating delayed track item: ${animeTrack.animeId}" +
+                                ", last chapter read: ${animeTrack.lastEpisodeSeen}"
+                        }
+                        trackEpisode.await(
+                            context,
+                            animeTrack.animeId,
+                            animeTrack.lastEpisodeSeen,
+                            setupJobOnFailure = false,
+                        )
                     }
-                    trackEpisode.await(
-                        context,
-                        animeTrack.animeId,
-                        animeTrack.lastEpisodeSeen,
-                        setupJobOnFailure = false,
-                    )
-                }
-        }
+            }
 
-        return if (delayedTrackingStore.getAnimeItems().isEmpty()) Result.success() else Result.retry()
+            if (delayedTrackingStore.getAnimeItems().isEmpty()) Result.success() else Result.retry()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logcat(LogPriority.WARN, e) { "Delayed Anime tracking update failed; retrying" }
+            Result.retry()
+        }
     }
 
     companion object {

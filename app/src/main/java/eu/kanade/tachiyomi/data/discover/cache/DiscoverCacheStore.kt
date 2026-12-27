@@ -1,7 +1,12 @@
 package eu.kanade.tachiyomi.data.discover.cache
 
 import android.content.Context
+import android.util.AtomicFile
+import androidx.annotation.WorkerThread
 import android.text.format.Formatter
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALAnime
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALStudios
@@ -12,6 +17,7 @@ import eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch
 import eu.kanade.tachiyomi.data.track.model.MangaTrackSearch
 import eu.kanade.tachiyomi.ui.discover.DailyALMediaDetails
 import eu.kanade.tachiyomi.ui.discover.TrackerSource
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -109,6 +115,14 @@ data class CachedAdvancedFilterAnime(
     val studioNames: List<String> = emptyList(),
 )
 
+private val discoverCacheWriteLock = Any()
+
+internal fun Throwable.rethrowCacheCancellation() {
+    if (this is CancellationException) throw this
+}
+
+@Inject
+@SingleIn(AppScope::class)
 class DiscoverCacheStore(
     private val context: Context,
     private val trackerManager: TrackerManager,
@@ -119,8 +133,30 @@ class DiscoverCacheStore(
         prettyPrint = false
     }
 
-    private val cacheDir = File(context.filesDir, "discover_cache").apply {
-        if (!exists()) mkdirs()
+    // Keep construction free of filesystem work: this store can be resolved while Home's
+    // first ViewModel is created on Main. Directory creation belongs to the IO write path.
+    private val cacheDir = File(context.filesDir, "discover_cache")
+
+    private fun writeCacheFile(file: File, content: String) {
+        if (!cacheDir.isDirectory && !cacheDir.mkdirs() && !cacheDir.isDirectory) {
+            throw java.io.IOException("Unable to create Discover cache directory")
+        }
+
+        // Cache files are disposable, but a process death during writeText() can leave
+        // a truncated JSON file. AtomicFile keeps the previous valid cache until the
+        // replacement is fully written and synced. Serialize writers across store instances.
+        synchronized(discoverCacheWriteLock) {
+            val atomicFile = AtomicFile(file)
+            val output = atomicFile.startWrite()
+            try {
+                output.write(content.encodeToByteArray())
+                output.fd.sync()
+                atomicFile.finishWrite(output)
+            } catch (error: Exception) {
+                atomicFile.failWrite(output)
+                throw error
+            }
+        }
     }
 
     private fun getTrackerFile(tracker: TrackerSource): File {
@@ -144,18 +180,22 @@ class DiscoverCacheStore(
     }
 
     /** Total bytes occupied by the Discover cache files. */
+    @WorkerThread
     fun sizeBytes(): Long {
         return cacheDir.walkBottomUp().filter { it.isFile }.sumOf { it.length() }
     }
 
     /** Human-readable total cache size (e.g. "1.2 MB"). */
+    @WorkerThread
     fun readableSize(): String {
         return Formatter.formatShortFileSize(context, sizeBytes())
     }
 
     /** Deletes every Discover cache file, returning how many were removed. */
     suspend fun clearAll(): Int = withContext(Dispatchers.IO) {
-        cacheDir.listFiles().orEmpty().count { it.delete() }
+        synchronized(discoverCacheWriteLock) {
+            cacheDir.listFiles().orEmpty().count { it.delete() }
+        }
     }
 
     suspend fun loadTrackerCache(tracker: TrackerSource): TrackerCacheData? = withContext(Dispatchers.IO) {
@@ -166,7 +206,8 @@ class DiscoverCacheStore(
             } else {
                 null
             }
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            error.rethrowCacheCancellation()
             null
         }
     }
@@ -174,8 +215,9 @@ class DiscoverCacheStore(
     suspend fun saveTrackerCache(data: TrackerCacheData) = withContext(Dispatchers.IO) {
         try {
             val file = File(cacheDir, "tracker_${data.trackerName.lowercase()}.json")
-            file.writeText(json.encodeToString(data))
-        } catch (_: Exception) {
+            writeCacheFile(file, json.encodeToString(data))
+        } catch (error: Exception) {
+            error.rethrowCacheCancellation()
             // Ignored
         }
     }
@@ -204,7 +246,8 @@ class DiscoverCacheStore(
             } else {
                 null
             }
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            error.rethrowCacheCancellation()
             null
         }
     }
@@ -224,16 +267,20 @@ class DiscoverCacheStore(
                     summary = it.summary,
                 )
             }
-            getAiringFile(key).writeText(json.encodeToString(AiringScheduleCacheData(episodes = cached)))
-        } catch (_: Exception) {
+            writeCacheFile(getAiringFile(key), json.encodeToString(AiringScheduleCacheData(episodes = cached)))
+        } catch (error: Exception) {
+            error.rethrowCacheCancellation()
             // Ignored
         }
     }
 
     suspend fun clearCache() = withContext(Dispatchers.IO) {
         try {
-            cacheDir.listFiles()?.forEach { it.delete() }
-        } catch (_: Exception) {
+            synchronized(discoverCacheWriteLock) {
+                cacheDir.listFiles()?.forEach { it.delete() }
+            }
+        } catch (error: Exception) {
+            error.rethrowCacheCancellation()
             // Ignored
         }
     }
@@ -241,7 +288,8 @@ class DiscoverCacheStore(
     suspend fun getCacheSize(): Long = withContext(Dispatchers.IO) {
         try {
             cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            error.rethrowCacheCancellation()
             0L
         }
     }
@@ -267,7 +315,9 @@ class DiscoverCacheStore(
                                 val res = animeService.searchAnime("")
                                 trendingAnime = res.take(15).map { it.toCached() }
                                 popularAnime = res.drop(15).take(15).map { it.toCached() }
-                            } catch (_: Throwable) {}
+                            } catch (error: Exception) {
+                                error.rethrowCacheCancellation()
+                            }
                         }
                     }
 
@@ -278,7 +328,9 @@ class DiscoverCacheStore(
                                 val res = mangaService.searchManga("")
                                 trendingManga = res.take(15).map { it.toCached() }
                                 popularManga = res.drop(15).take(15).map { it.toCached() }
-                            } catch (_: Throwable) {}
+                            } catch (error: Exception) {
+                                error.rethrowCacheCancellation()
+                            }
                         }
                     }
 
@@ -295,7 +347,9 @@ class DiscoverCacheStore(
                             )
                         )
                     }
-                } catch (_: Throwable) {}
+                } catch (error: Exception) {
+                    error.rethrowCacheCancellation()
+                }
             }
         }.awaitAll()
     }
@@ -348,7 +402,8 @@ class DiscoverCacheStore(
             } else {
                 null
             }
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            error.rethrowCacheCancellation()
             null
         }
     }
@@ -368,8 +423,9 @@ class DiscoverCacheStore(
                 isReleasing = isReleasing,
                 details = details,
             )
-            file.writeText(json.encodeToString(data))
-        } catch (_: Exception) {
+            writeCacheFile(file, json.encodeToString(data))
+        } catch (error: Exception) {
+            error.rethrowCacheCancellation()
             // Ignored
         }
     }
@@ -396,7 +452,8 @@ class DiscoverCacheStore(
             } else {
                 null
             }
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            error.rethrowCacheCancellation()
             null
         }
     }
@@ -415,8 +472,9 @@ class DiscoverCacheStore(
                 timestamp = System.currentTimeMillis(),
                 items = cachedItems,
             )
-            file.writeText(json.encodeToString(data))
-        } catch (_: Exception) {
+            writeCacheFile(file, json.encodeToString(data))
+        } catch (error: Exception) {
+            error.rethrowCacheCancellation()
             // Ignored
         }
     }

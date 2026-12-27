@@ -9,7 +9,9 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkerParameters
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.CancellationException
 import eu.kanade.domain.track.manga.interactor.TrackChapter
+import eu.kanade.domain.track.store.DelayedTrackingQueueMigration
 import eu.kanade.domain.track.manga.store.DelayedMangaTrackingStore
 import eu.kanade.tachiyomi.util.system.workManager
 import logcat.LogPriority
@@ -31,30 +33,40 @@ class DelayedMangaTrackingUpdateJob(private val context: Context, workerParams: 
 
     @Inject lateinit var delayedTrackingStore: DelayedMangaTrackingStore
 
+    @Inject lateinit var delayedTrackingQueueMigration: DelayedTrackingQueueMigration
+
     override suspend fun doWork(): Result {
         graph.inject(this)
 
         if (runAttemptCount > 3) {
             return Result.failure()
         }
-        withIOContext {
-            delayedTrackingStore.getMangaItems()
-                .mapNotNull {
-                    val track = getTracks.awaitOne(it.trackId)
-                    if (track == null) {
-                        delayedTrackingStore.removeMangaItem(it.trackId)
+        return try {
+            withIOContext {
+                delayedTrackingQueueMigration.migrate()
+                delayedTrackingStore.getMangaItems()
+                    .mapNotNull {
+                        val track = getTracks.awaitOne(it.trackId)
+                        if (track == null) {
+                            delayedTrackingStore.removeMangaItem(it.trackId, it.lastChapterRead.toDouble())
+                        }
+                        track?.copy(lastChapterRead = it.lastChapterRead.toDouble())
                     }
-                    track?.copy(lastChapterRead = it.lastChapterRead.toDouble())
-                }
-                .forEach { track ->
-                    logcat(LogPriority.DEBUG) {
-                        "Updating delayed track item: ${track.mangaId}, last chapter read: ${track.lastChapterRead}"
+                    .forEach { track ->
+                        logcat(LogPriority.DEBUG) {
+                            "Updating delayed track item: ${track.mangaId}, last chapter read: ${track.lastChapterRead}"
+                        }
+                        trackChapter.await(context, track.mangaId, track.lastChapterRead, setupJobOnFailure = false)
                     }
-                    trackChapter.await(context, track.mangaId, track.lastChapterRead, setupJobOnFailure = false)
-                }
-        }
+            }
 
-        return if (delayedTrackingStore.getMangaItems().isEmpty()) Result.success() else Result.retry()
+            if (delayedTrackingStore.getMangaItems().isEmpty()) Result.success() else Result.retry()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logcat(LogPriority.WARN, e) { "Delayed Manga tracking update failed; retrying" }
+            Result.retry()
+        }
     }
 
     companion object {

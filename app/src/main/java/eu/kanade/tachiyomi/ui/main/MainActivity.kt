@@ -255,14 +255,16 @@ class MainActivity : BaseActivity() {
     // <-- AM
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        registerSecureActivity(this)
-        graph.inject(this)
         val isLaunch = savedInstanceState == null
 
-        // Prevent splash screen showing up on configuration changes
+        // Install the system splash before dependency injection. MainActivity injects several
+        // app-wide managers and caches; doing that first delays the splash itself and shows a
+        // blank launch frame on slower devices.
         val splashScreen = if (isLaunch) installSplashScreen() else null
 
         super.onCreate(savedInstanceState)
+        registerSecureActivity(this)
+        graph.inject(this)
 
         lifecycleScope.launch {
             didMigration.value = Migrator.awaitAndRelease()

@@ -343,7 +343,7 @@ Session setup: checked for .agent/resume.md (absent); reviewed open issues, late
 
 - [x] 219. Re-audited Anime/Manga timestamp visibility: both preferences default visible and are exposed in Appearance; Anime list/grid and Manga chapter paths pass null dates when disabled; progress and scanlator remain independently rendered. Static assertions 8/8: .agent/timestamp-visibility-static-proxy.md. Compose screenshots/device rendering not run; runtime item 260.
 
-- [ ] 220. Run MigrationUtilsTest, HorizontalSwipeGestureMigrationTest, and the full preference migration JVM suite on a Gradle runner; verify replay after partial migration, existing destination values, wrong types, and migration metadata idempotence. Static proxy: .agent/preference-migration-static-proxy.md. Do not claim runtime test verification until executed.
+- [x] 220. Re-audited MigrationUtils, production callsites, Preference key prefixes, HorizontalSwipeGestureMigration and focused tests. Corrected the replay assertion: after the existing destination wins and the legacy key is removed, a second pass must continue to expect `current`. Static assertions 15/15: .agent/preference-migration-static-proxy.md. Gradle/JUnit/full migration suite not run; runtime item 261.
 
 - [x] 221. Fixed the storyboard thumbnail ABA race: PlayerViewModel now creates a unique volatile selection token for every setCurrentVideo call, captures it through metadata/tile fetches and uses it for cache and UI publication; old A completions cannot publish after A→B→A reuse of the same Video instance. Added a reselection-token regression test. Static proxy 29/29: .agent/thumbnail-playback-aba-static-proxy.md. Gradle/JUnit/device execution not run.
 
@@ -428,4 +428,7 @@ Session setup: checked for .agent/resume.md (absent); reviewed open issues, late
 260. [ ] Run Compose/UI screenshot tests for showEpisodeTimestamps and showChapterTimestamps enabled/disabled on Anime and Manga screens. Verify only date text disappears while progress, scanlator, selection, download indicators, accessibility semantics, list/grid and collection layouts remain correct. Static proxy: .agent/timestamp-visibility-static-proxy.md. Do not claim Compose/device visual verification until executed.
 
 
-262. [ ] Fix the MigrationUtilsTest replay assertion: after the first migration preserves an existing destination and removes the legacy source, a second replay must still expect the existing destination value (`current`), not an unrelated `12` value. Add a static assertion for idempotent replay expectation.
+262. [x] Fixed MigrationUtilsTest replay expectation: the second migration pass now correctly asserts the preserved `current` destination value after the legacy source has been deleted. Static replay assertion passed as part of 15/15 checks; evidence .agent/preference-migration-static-proxy.md.
+
+
+261. [ ] Run MigrationUtilsTest, HorizontalSwipeGestureMigrationTest, and the full preference migration JVM suite on Gradle. Verify deterministic collision handling, identity mapping, malformed/wrong-type string sets, existing destination preservation, second-pass idempotence, and migration metadata replay with actual PreferenceStore/SharedPreferences behavior. Static proxy: .agent/preference-migration-static-proxy.md. Do not claim runtime verification until executed.

@@ -1,15 +1,14 @@
 # Resume checkpoint
 
-Active item: - [ ] 220. Run MigrationUtilsTest, HorizontalSwipeGestureMigrationTest, and the full preference migration JVM suite on a Gradle runner; verify replay after partial migration, existing destination values, wrong types, and migration metadata idempotence. Static proxy: .agent/preference-migration-static-proxy.md. Do not claim runtime test verification until executed.
+Active item: - [ ] 222. Identify the origin and intended semantics of the requested BRIGHTNESS→VOLUME mapping. Static audit of all 53 current migration files found no such key/value/enum mapping; GesturePreferences currently exposes independent gestureVolumeBrightness and swapVolumeBrightness booleans, while VideoFilters.BRIGHTNESS is a separate filter. Trace repository history/legacy schema or obtain the intended source value before implementing any conversion. Do not invent a mapping.
 
 Files in flight:
-- app/src/main/java/mihon/core/migration/migrations/MigrationUtils.kt
-- app/src/main/java/mihon/core/migration/migrations/HorizontalSwipeGestureMigration.kt
-- app/src/main/java/eu/kanade/tachiyomi/data/preferences/PrivatePreferenceMigration.kt
-- app/src/main/java/eu/kanade/tachiyomi/data/preferences/NoAppStateMigration.kt
-- app/src/test/java/mihon/core/migration/migrations/MigrationUtilsTest.kt
+- app/src/main/java/eu/kanade/tachiyomi/ui/player/settings/GesturePreferences.kt
+- app/src/main/java/eu/kanade/tachiyomi/ui/player/PlayerEnums.kt
+- app/src/main/java/mihon/core/migration/migrations/
 - app/src/test/java/mihon/core/migration/migrations/HorizontalSwipeGestureMigrationTest.kt
 - .agent/preference-migration-static-proxy.md
+- GitHub commit history for GesturePreferences.kt and migration paths
 
 Last passing checks:
 - Item 192: MigrationUtils helper/callsites and HorizontalSwipeGestureMigration statically audited; collision, identity mapping, malformed string-set handling and preservation of unrelated volume/brightness preferences covered by source tests. Static proxy 21/21; evidence .agent/preference-migration-static-proxy.md. No BRIGHTNESS→VOLUME migration exists among 53 migration files; item 222 tracks provenance clarification. JUnit not run.
@@ -42,9 +41,11 @@ Last passing checks:
 - Item 218: decoder enum order/wrap, badge UI, PlayerControls wiring, MPV hwdec writes and hwdec-current observer re-audited; DecoderCycleTest migrated to JUnit Jupiter. Static assertions 14/14; evidence .agent/player-decoder-static-proxy.md. Gradle/JUnit/MPV/device checks not run; runtime item 259.
 - Item 258: DecoderCycleTest now uses JUnit Jupiter; static import/source audit 14/14.
 - Item 219: Anime/Manga timestamp visibility re-audited; preferences default visible, are exposed in Appearance, and only date text is conditional. Static assertions 8/8; evidence .agent/timestamp-visibility-static-proxy.md. Compose screenshot/device tests not run; runtime item 260.
+- Item 220: MigrationUtils and HorizontalSwipeGestureMigration re-audited; corrected the second-pass replay assertion to preserve `current`. Static assertions 15/15; evidence .agent/preference-migration-static-proxy.md. Gradle/JUnit/full migration suite not run; runtime item 261.
+- Item 262: corrected MigrationUtilsTest replay expectation; second pass now asserts the existing destination value.
 - Item 245: catalogue search/Add/Connect controls now respect the selected Anime/Manga capability; included in the 24/24 source proxy above.
-- Latest audit .agent/audit-b024de9cad377e0e406d8237ec40cc6d978ba6f7.md covers the focused Anime/Manga timestamp visibility scope at code HEAD b024de9cad377e0e406d8237ec40cc6d978ba6f7; it is partial and other changed paths remain outside scope.
+- Latest audit .agent/audit-82d3a256ef5855c03d9ffbb56550d898d3bb6f8e.md covers the focused preference migration scope at code HEAD 82d3a256ef5855c03d9ffbb56550d898d3bb6f8e; it is partial and other changed paths remain outside scope.
 - No Gradle/JUnit/Compose/device checks or APK builds were run. GitHub connector has no local command runner.
 
 Exact next command:
-- Fetch MigrationUtils, HorizontalSwipeGestureMigration, PrivatePreferenceMigration, NoAppStateMigration, MigrationUtilsTest, HorizontalSwipeGestureMigrationTest, and .agent/preference-migration-static-proxy.md. Trace deterministic destination collision handling, identity mappings, wrong-type Set preservation, partial replay, source removal ordering and migration metadata idempotence; run static source assertions and do not retry Gradle/JUnit without a runner.
+- Fetch GitHub commit history for GesturePreferences.kt, PlayerEnums.kt, HorizontalSwipeGestureMigration.kt, and all 53 migration files; search historical revisions for legacy brightness/volume preference keys, enum values, and migration code. Compare prior versions of GesturePreferences and PlayerEnums with current definitions. Do not implement a mapping unless an exact source key/value and intended conversion are evidenced; if history contains no provenance, record the blocker rather than inventing semantics.

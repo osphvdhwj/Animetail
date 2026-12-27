@@ -1,6 +1,6 @@
 # Resume checkpoint
 
-Completed through backlog item 329. Discord Rich Presence remains explicitly descoped; do not implement or restore any Discord dependencies or integration.
+Completed through backlog item 330. Discord Rich Presence remains explicitly descoped; do not implement or restore any Discord dependencies or integration.
 
 Recent source fixes on master:
 - `80f58e175d8e7dd436a6abe987e43dc0a33977b1`: all five Result-returning provider account-library imports now rethrow `CancellationException` instead of converting cancellation into an empty provider list.
@@ -17,6 +17,7 @@ Recent source fixes on master:
 - `bca3a832fb7db54449cef2f80143223f25fe6e84`: Discover cache auto-refresh cooldown now advances only after successful preload; failed attempts remain eligible for retry.
 - `7376c8fa730567206067bee7afe06f2f4f15de14` and `7d4318b2c6b44a3ff241d476db069dc76facd4f3`: Home feed trend requests are cancelled and generation-guarded so stale AniList/TMDB responses cannot overwrite newer provider settings.
 - `016fc24c1f8b3d3b39bc689b48e5fa243326f920`, `7b6a714bbb9b5072d56b0e47013fd67c2845eb13` and `c5e6616b629ebb1471dce52af71abb6ce214292c`: Discover tracker feed loads now use a request generation, including the force-refresh path, to block stale provider/search results and fallback state.
+- `b93300513199b2061c526190c3e698df5b6a2916`: Discover airing schedule loads now use request generations to reject stale API and cached fallback results.
 
 User explicitly requested no CI run. Do not poll, dispatch, rerun, or otherwise interact with CI. Do not edit workflow files. Continue direct source audit and repairs on `master` only; preserve existing app features and do not create/switch branches.
 

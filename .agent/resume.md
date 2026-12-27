@@ -25,7 +25,8 @@ Last passing checks:
 - Item 205: Anime/Manga per-item pause, cancellation, all-paused and global pause re-audited. Manga ERROR-vs-pause race and Anime stop-vs-pause behavior fixed; failed Anime rows now stay on Retry. Static proxy 28/28 plus persistence/resource checks; evidence .agent/download-item-pause-static-proxy.md. Gradle/JUnit/transfer/service/restart device verification not run; runtime item 243.
 - Item 221: thumbnail playback ABA race fixed with a unique token per setCurrentVideo selection; seek fetches, metadata preloads, cache writes, and UI bitmap publication all use the captured token. Static proxy 29/29; evidence .agent/thumbnail-playback-aba-static-proxy.md. JUnit/device tests not run.
 - Items 173, 175, 178, 180, 181, 184, 185, 187, 189, 191, 206, 210, 211, 213 remain as previously checkpointed.
-- Latest audit .agent/audit-fc983b89402f73e9f73b8cccfffed5621b0ee40d.md is stale after subsequent code commits; re-audit before any DONE stop.
+- Item 244: failed paused Anime/Manga rows cannot expose Resume or be reset to QUEUE through downloader entry points; static proxy 11/11, evidence .agent/failed-download-resume-static-proxy.md. Gradle/JUnit/device tests not run.
+- Latest audit .agent/audit-beb2fad7a58ae72de3bcd737298296dbc841a2d0.md covers the focused download-resume scope at code HEAD beb2fad7a58ae72de3bcd737298296dbc841a2d0; it is partial and other changed paths remain outside scope.
 - No Gradle/JUnit/Compose/device checks or APK builds were run. GitHub connector has no local command runner.
 
 Exact next command:

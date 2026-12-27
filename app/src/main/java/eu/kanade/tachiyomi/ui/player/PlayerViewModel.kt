@@ -89,6 +89,8 @@ import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.anilist.Anilist
 import eu.kanade.tachiyomi.data.track.myanimelist.MyAnimeList
 import eu.kanade.tachiyomi.ui.player.cache.VideoCacheProxy
+import eu.kanade.tachiyomi.ui.more.LocalVideoRecentHistoryPolicy
+import eu.kanade.tachiyomi.ui.more.LocalVideoResumePolicy
 import eu.kanade.tachiyomi.ui.player.controls.components.IndexedSegment
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.HosterState
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.PriorityChoice
@@ -847,6 +849,7 @@ class PlayerViewModel(
         if (!earlyEndDetector.onPosition(pos, videoDuration)) return false
         onSecondReached(pos.toInt(), videoDuration.toInt())
         _pos.update { pos }
+        persistLocalVideoResumePosition(pos)
         return true
     }
 
@@ -1641,6 +1644,8 @@ class PlayerViewModel(
     private var isNetworkStreamSessionInternal: Boolean = false
     val isNetworkStreamSession: Boolean get() = isNetworkStreamSessionInternal
     private var networkStreamRequest: NetworkStreamRequest? = null
+    private var lastLocalResumeUri: String? = null
+    private var lastLocalResumePositionSeconds = 0L
 
     class ExceptionWithStringResource(
         message: String,
@@ -1778,6 +1783,31 @@ class PlayerViewModel(
             playlistIndex = playlistIndex,
         )
         networkStreamRequest = activeRequest
+        lastLocalResumeUri = null
+        lastLocalResumePositionSeconds = 0L
+        val localUri = LocalVideoRecentHistoryPolicy.isLocalUri(activeRequest.url)
+        val savedPositionSeconds = if (
+            LocalVideoResumePolicy.shouldRestore(
+                enabled = playerPreferences.localVideoResumePlaybackEnabled().get(),
+                isLocalUri = localUri,
+                savedPositionSeconds = LocalVideoResumePolicy.read(
+                    playerPreferences.localVideoResumePositions().get(),
+                    Uri.encode(activeRequest.url),
+                ),
+            )
+        ) {
+            LocalVideoResumePolicy.read(
+                playerPreferences.localVideoResumePositions().get(),
+                Uri.encode(activeRequest.url),
+            )
+        } else {
+            0L
+        }
+        val resumePositionMillis = if (localUri) {
+            savedPositionSeconds.coerceAtMost(Long.MAX_VALUE / 1_000L) * 1_000L
+        } else {
+            null
+        }
 
         val fallbackTitle = activeItem.title.ifBlank { activeItem.url }
         val anime = Anime.create().copy(
@@ -1832,7 +1862,7 @@ class PlayerViewModel(
         _currentVideo.update { video }
         updateEpisodeNavigation()
 
-        eventChannel.trySend(Event.SetVideo(video))
+        eventChannel.trySend(Event.SetVideo(video, resumePositionMillis))
     }
 
     /**
@@ -1844,6 +1874,7 @@ class PlayerViewModel(
         val request = networkStreamRequest ?: return false
         val index = currentPlaylist.value.indexOfFirst { it.id == episodeId }
         if (index < 0) return false
+        persistLocalVideoResumePosition(_pos.value, force = true)
 
         viewModelScope.launch {
             prepareNetworkStream(request.copy(playlistIndex = index))
@@ -2339,6 +2370,7 @@ class PlayerViewModel(
         lastStartedPlaybackId = playbackId
         stallDetector.onPlaybackRestart(position)
         earlyEndDetector.onPlaybackRestart(position, duration)
+        persistLocalVideoResumePosition(position)
     }
 
     /** The video just handed to mpv starts playing from [seconds]. */
@@ -2885,7 +2917,44 @@ class PlayerViewModel(
         }
     }
 
+    private fun persistLocalVideoResumePosition(positionSeconds: Float, force: Boolean = false) {
+        val uri = networkStreamRequest?.url ?: return
+        val isLocalUri = LocalVideoRecentHistoryPolicy.isLocalUri(uri)
+        val enabled = playerPreferences.localVideoResumePlaybackEnabled().get()
+        val playbackStarted = lastStartedPlaybackId == playbackId
+        val safePosition = LocalVideoResumePolicy.safePosition(positionSeconds, duration.value)
+        if (
+            !LocalVideoResumePolicy.shouldPersist(
+                enabled = enabled,
+                isLocalUri = isLocalUri,
+                playbackStarted = playbackStarted,
+                force = force,
+                previousUri = lastLocalResumeUri,
+                currentUri = uri,
+                previousPositionSeconds = lastLocalResumePositionSeconds,
+                currentPositionSeconds = safePosition,
+            )
+        ) {
+            return
+        }
+
+        val encodedUri = Uri.encode(uri)
+        val preference = playerPreferences.localVideoResumePositions()
+        val existing = preference.get()
+        val updated = if (
+            safePosition <= 0L || LocalVideoResumePolicy.isAtEnd(safePosition, duration.value)
+        ) {
+            LocalVideoResumePolicy.remove(existing, encodedUri)
+        } else {
+            LocalVideoResumePolicy.upsert(existing, encodedUri, safePosition)
+        }
+        preference.set(updated.joinToString("\n"))
+        lastLocalResumeUri = uri
+        lastLocalResumePositionSeconds = safePosition
+    }
+
     fun saveCurrentEpisodeWatchingProgress() {
+        persistLocalVideoResumePosition(_pos.value, force = true)
         currentEpisode.value?.let { saveWatchingProgress(it) }
     }
 

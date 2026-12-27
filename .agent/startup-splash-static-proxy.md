@@ -78,3 +78,27 @@ Static source proxy: 12/12:
 - Unit tests cover all four recreation policy branches.
 
 No Gradle/JUnit, SQLite instrumentation, multi-process race, cold-start benchmark or Android device verification was run. No claim of runtime DB migration verification. Item 291 tracks startup Macrobenchmark.
+
+
+## Item 290 — Coil first-request source readiness
+
+Inspected Application.newImageLoader, AnimeImageFetcher/MangaCoverFetcher, AndroidAnimeSourceManager/AndroidMangaSourceManager and both extension managers.
+
+Findings:
+- ImageLoader construction defers the OkHttp client via `callFactoryLazy`; extension icon fetcher defers extension managers; caches and source managers are now lazy Application properties. Source/extension manager constructors start their extension/database observation on IO.
+- Manga cover fetching already awaits its suspend MangaSourceManager lookup.
+- Anime cover fetching previously read `AnimeSourceManager.get()` synchronously through a Lazy value. AndroidAnimeSourceManager's map starts empty and becomes authoritative only after extensionManager.loadedExtensionsFlow finishes loading. A first network cover request racing that initialization could select the generic client and omit the source's headers.
+- AnimeImageFetcher now awaits `isInitialized.first { it }` in its suspend fetch path, then resolves the source once and reuses it for both source-specific client and request headers. This is on Coil's fetcher dispatcher (configured to limitedParallelism(IO)), not the main thread. If the source is absent after initialization, the existing generic-client fallback remains.
+- Added AnimeImageFetcherSourceTest for wait-before-ready and resolve-after-ready behavior.
+
+Static source proxy: 14/14:
+- Lazy network client and extension icon dependencies retained.
+- Anime source lookup is suspend and readiness-gated.
+- Client and headers use the same resolved source.
+- Source manager marks initialized only after populating its map.
+- Extension manager releases waiters in finally even when extension loading fails.
+- Manga's existing suspend lookup remains unchanged.
+- Test covers waiting and post-initialization lookup.
+- CHANGELOG records the first-request behavior.
+
+No Gradle/JUnit, Coil integration, image request, first-frame trace, network fixture, extension APK load or device test was run. Runtime verification remains item 291 and the Compose/device suites.

@@ -49,3 +49,10 @@ Gradle/JUnit/Compose/device playback tests were not run. The test file is source
 
 ## Additional finding and correction
 A pointer long-press and accessibility custom action share the same `speedBeforeHold` state. Without a guard, a second start could capture the temporary 2× speed and overwrite the original restore speed. `holdRestoreSpeed(existingRestoreSpeed, currentSpeed)` now returns null while a prior restore value is active; both activation paths therefore reject duplicate starts. Static assertions after the correction: 19/19.
+
+
+## Current session re-audit (2026-12-27)
+
+19/19 assertions passed across pointer release/cancel, disposal cleanup, duplicate-start guard, accessibility start/release, short-tap behavior, finite-positive restore validation, bottom-left placement, exact speed restoration, expanded/compact preference, speed preset fallback, Speed HUD emission/rendering, speed lock behavior, settings copy, Jupiter tests and changelog. No source change was required.
+
+Gradle/JUnit/Compose/device playback remains unverified; runtime item 267.

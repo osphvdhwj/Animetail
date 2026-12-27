@@ -260,114 +260,114 @@ class MainActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         Trace.beginSection("Animetail.MainActivity.onCreate")
         try {
-        val isLaunch = savedInstanceState == null
+            val isLaunch = savedInstanceState == null
 
-        // Install the system splash before dependency injection. MainActivity injects several
-        // app-wide managers and caches; doing that first delays the splash itself and shows a
-        // blank launch frame on slower devices.
-        val splashScreen = if (isLaunch) installSplashScreen() else null
+            // Install the system splash before dependency injection. MainActivity injects several
+            // app-wide managers and caches; doing that first delays the splash itself and shows a
+            // blank launch frame on slower devices.
+            val splashScreen = if (isLaunch) installSplashScreen() else null
 
-        super.onCreate(savedInstanceState)
-        registerSecureActivity(this)
-        traceSection("Animetail.MainActivity.graphInjection") { graph.inject(this) }
+            super.onCreate(savedInstanceState)
+            registerSecureActivity(this)
+            traceSection("Animetail.MainActivity.graphInjection") { graph.inject(this) }
 
-        lifecycleScope.launch {
-            didMigration.value = Migrator.awaitAndRelease()
-            isAppMigrating.value = false
-        }
-        // Uncaught on purpose: a failed database migration otherwise leaves the migrating screen up for good,
-        // while the crash screen tells what went wrong and lets the logs be shared
-        lifecycleScope.launch(start = CoroutineStart.UNDISPATCHED) { databaseRepository.awaitOpen() }
-
-        // Do not let the launcher create a new activity http://stackoverflow.com/questions/16283079
-        if (!isTaskRoot) {
-            finish()
-            return
-        }
-
-        if (appGraph.playerPreferences.enableCast().get()) CastProgressSync.start(this)
-
-        setComposeContent {
-            val appMigrating by isAppMigrating.collectAsState()
-            val databaseMigrating by databaseRepository.isMigrating.collectAsState()
-            val migrating = appMigrating || databaseMigrating
-            var migratingSince by remember { mutableStateOf(if (migrating) TimeSource.Monotonic.markNow() else null) }
-            LaunchedEffect(migrating) {
-                val since = migratingSince
-                if (migrating) {
-                    if (since == null) migratingSince = TimeSource.Monotonic.markNow()
-                } else if (since != null) {
-                    // A migration that finishes right away would otherwise only flash the screen
-                    delay(MIGRATING_SCREEN_MIN_DURATION - since.elapsedNow())
-                    migratingSince = null
-                }
+            lifecycleScope.launch {
+                didMigration.value = Migrator.awaitAndRelease()
+                isAppMigrating.value = false
             }
-            if (migrating || migratingSince != null) {
-                AppMigratingScreen()
-                // Release the splash screen so the reason for the wait shows
-                LaunchedEffect(Unit) { ready = true }
-                return@setComposeContent
+            // Uncaught on purpose: a failed database migration otherwise leaves the migrating screen up for good,
+            // while the crash screen tells what went wrong and lets the logs be shared
+            lifecycleScope.launch(start = CoroutineStart.UNDISPATCHED) { databaseRepository.awaitOpen() }
+
+            // Do not let the launcher create a new activity http://stackoverflow.com/questions/16283079
+            if (!isTaskRoot) {
+                finish()
+                return
             }
 
-            val context = LocalContext.current
+            if (appGraph.playerPreferences.enableCast().get()) CastProgressSync.start(this)
 
-            var incognito by remember { mutableStateOf(false) }
-            var incognitoAnime by remember { mutableStateOf(false) }
-            val downloadOnly by preferences.downloadedOnly.collectAsState()
-            val indexing by downloadCache.isInitializing.collectAsState()
-            val indexingAnime by animeDownloadCache.isInitializing.collectAsState()
-            val showProgressBanner by libraryPreferences.showProgressBanner.collectAsState()
-            val progressBannerStyle by libraryPreferences.progressBannerStyle.collectAsState()
-            val progressBannerExpanded by libraryPreferences.progressBannerExpanded.collectAsState()
-            val libraryJobs by libraryJobProgress.state.collectAsState()
-            val progressBannerVisible = showProgressBanner && !libraryJobs.isIdle
-
-            val isSystemInDarkTheme = isSystemInDarkTheme()
-            val statusBarBackgroundColor = when {
-                progressBannerVisible -> LibraryProgressBannerBackgroundColor
-                indexing || indexingAnime -> IndexingBannerBackgroundColor
-                downloadOnly -> DownloadedOnlyBannerBackgroundColor
-                incognito || incognitoAnime -> IncognitoModeBannerBackgroundColor
-                else -> MaterialTheme.colorScheme.surface
-            }
-            LaunchedEffect(isSystemInDarkTheme, statusBarBackgroundColor) {
-                // Draw edge-to-edge and set system bars color to transparent
-                val lightStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.BLACK)
-                val darkStyle = SystemBarStyle.dark(Color.TRANSPARENT)
-                enableEdgeToEdge(
-                    statusBarStyle = if (statusBarBackgroundColor.luminance() > 0.5) lightStyle else darkStyle,
-                    navigationBarStyle = if (isSystemInDarkTheme) darkStyle else lightStyle,
-                )
-            }
-
-            val navigator = rememberNavigator(HomeRoute)
-            val twoPaneStrategy = rememberTwoPaneSettingsSceneStrategy<NavKey>()
-            val overlaySheetSceneStrategy = rememberOverlaySheetSceneStrategy<NavKey>()
-            val resultEventBus = rememberResultEventBus()
-            val resultEventBusNavEntryDecorator = rememberResultEventBusNavEntryDecorator<NavKey>(
-                resultEventBus = resultEventBus,
-            )
-
-            CompositionLocalProvider(
-                LocalNavigator provides navigator,
-                LocalAssistContentManager provides assistContentManager,
-            ) {
-                LaunchedEffect(navigator) {
-                    this@MainActivity.navigator = navigator
-
-                    if (isLaunch) {
-                        // Set start screen
-                        handleIntentAction(intent, navigator, resultEventBus)
-
-                        // Reset Incognito Mode on relaunch
-                        preferences.incognitoMode.set(false)
+            setComposeContent {
+                val appMigrating by isAppMigrating.collectAsState()
+                val databaseMigrating by databaseRepository.isMigrating.collectAsState()
+                val migrating = appMigrating || databaseMigrating
+                var migratingSince by remember { mutableStateOf(if (migrating) TimeSource.Monotonic.markNow() else null) }
+                LaunchedEffect(migrating) {
+                    val since = migratingSince
+                    if (migrating) {
+                        if (since == null) migratingSince = TimeSource.Monotonic.markNow()
+                    } else if (since != null) {
+                        // A migration that finishes right away would otherwise only flash the screen
+                        delay(MIGRATING_SCREEN_MIN_DURATION - since.elapsedNow())
+                        migratingSince = null
                     }
+                }
+                if (migrating || migratingSince != null) {
+                    AppMigratingScreen()
+                    // Release the splash screen so the reason for the wait shows
+                    LaunchedEffect(Unit) { ready = true }
+                    return@setComposeContent
+                }
 
-                    // Hold the splash until the first content frame has been presented and report
-                    // fully drawn for both fresh launches and restored Activity instances.
-                    Trace.beginSection("Animetail.MainActivity.firstContent")
-                    try {
-                        withFrameNanos { }
+                val context = LocalContext.current
+
+                var incognito by remember { mutableStateOf(false) }
+                var incognitoAnime by remember { mutableStateOf(false) }
+                val downloadOnly by preferences.downloadedOnly.collectAsState()
+                val indexing by downloadCache.isInitializing.collectAsState()
+                val indexingAnime by animeDownloadCache.isInitializing.collectAsState()
+                val showProgressBanner by libraryPreferences.showProgressBanner.collectAsState()
+                val progressBannerStyle by libraryPreferences.progressBannerStyle.collectAsState()
+                val progressBannerExpanded by libraryPreferences.progressBannerExpanded.collectAsState()
+                val libraryJobs by libraryJobProgress.state.collectAsState()
+                val progressBannerVisible = showProgressBanner && !libraryJobs.isIdle
+
+                val isSystemInDarkTheme = isSystemInDarkTheme()
+                val statusBarBackgroundColor = when {
+                    progressBannerVisible -> LibraryProgressBannerBackgroundColor
+                    indexing || indexingAnime -> IndexingBannerBackgroundColor
+                    downloadOnly -> DownloadedOnlyBannerBackgroundColor
+                    incognito || incognitoAnime -> IncognitoModeBannerBackgroundColor
+                    else -> MaterialTheme.colorScheme.surface
+                }
+                LaunchedEffect(isSystemInDarkTheme, statusBarBackgroundColor) {
+                    // Draw edge-to-edge and set system bars color to transparent
+                    val lightStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.BLACK)
+                    val darkStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+                    enableEdgeToEdge(
+                        statusBarStyle = if (statusBarBackgroundColor.luminance() > 0.5) lightStyle else darkStyle,
+                        navigationBarStyle = if (isSystemInDarkTheme) darkStyle else lightStyle,
+                    )
+                }
+
+                val navigator = rememberNavigator(HomeRoute)
+                val twoPaneStrategy = rememberTwoPaneSettingsSceneStrategy<NavKey>()
+                val overlaySheetSceneStrategy = rememberOverlaySheetSceneStrategy<NavKey>()
+                val resultEventBus = rememberResultEventBus()
+                val resultEventBusNavEntryDecorator = rememberResultEventBusNavEntryDecorator<NavKey>(
+                    resultEventBus = resultEventBus,
+                )
+
+                CompositionLocalProvider(
+                    LocalNavigator provides navigator,
+                    LocalAssistContentManager provides assistContentManager,
+                ) {
+                    LaunchedEffect(navigator) {
+                        this@MainActivity.navigator = navigator
+
+                        if (isLaunch) {
+                            // Set start screen
+                            handleIntentAction(intent, navigator, resultEventBus)
+
+                            // Reset Incognito Mode on relaunch
+                            preferences.incognitoMode.set(false)
+                        }
+
+                        // Hold the splash until the first content frame has been presented and report
+                        // fully drawn for both fresh launches and restored Activity instances.
+                        Trace.beginSection("Animetail.MainActivity.firstContent")
+                        try {
+                            withFrameNanos { }
                     } finally {
                         Trace.endSection()
                     }

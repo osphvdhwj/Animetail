@@ -1788,6 +1788,9 @@ class PlayerViewModel(
 
     suspend fun prepareNetworkStream(request: NetworkStreamRequest) {
         cancelHosterVideoLinksJob()
+        // Do not attribute the previous video's last position to this URI while the new
+        // SetVideo event is still waiting to reach MPV.
+        lastStartedPlaybackId = null
         isNetworkStreamSessionInternal = true
         incognitoMode = false
         downloadQueue = emptyList()

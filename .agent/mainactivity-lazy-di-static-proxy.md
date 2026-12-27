@@ -19,3 +19,24 @@ Static source proxy: 10/10:
 - Extension managers remain lazy until update checks.
 
 No Gradle/Kotlin compile, DI graph generation, cold/warm launch, MainActivity recreation, or device benchmark was run. Static source verification only; Macrobenchmark execution remains item 292.
+
+
+## Item 299 — secure Activity registration ordering
+
+Reviewed SecureActivityDelegate, SecureActivityDelegateImpl, BaseActivity and MainActivity lifecycle order.
+
+Findings:
+- MainActivity calls super.onCreate, then immediately registerSecureActivity, before graph access, database open, setContent and any sensitive Compose content.
+- SecureActivityDelegateImpl adds itself as a DefaultLifecycleObserver. When registered after super.onCreate has moved the LifecycleRegistry to CREATED, LifecycleRegistry synchronously dispatches the observer's missed ON_CREATE event; setSecureScreen is therefore started before content is installed.
+- The delegate injects only BasePreferences and SecurityPreferences, not the full Activity graph. Its preference flows use the Activity lifecycle scope and update Window secure flags; onResume still enforces the app lock.
+- Moving registration after super does not miss ON_CREATE and leaves no content-rendering window before registration. No code change was needed.
+
+Static source proxy: 6/6:
+- super.onCreate precedes secure registration.
+- secure registration precedes graph access and Compose content.
+- delegate adds a DefaultLifecycleObserver.
+- registration injects only the two preference dependencies.
+- onCreate observer applies secure-screen preference flow.
+- onResume observer preserves app-lock enforcement.
+
+No Android LifecycleRegistry instrumentation, secure-window screenshot test, authentication flow or device verification was run.

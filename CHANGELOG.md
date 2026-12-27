@@ -15,6 +15,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ### Fixed
 - Manga History reset, restore, cleanup, purge and upsert operations now await their SQLDelight async writes instead of silently dropping unawaited database operations.
 - Completed Anime and Manga downloads no longer expose Resume after a pause/completion race, and downloader entry points reject attempts to requeue completed items.
+- Superseded tracker feed and detail requests now propagate coroutine cancellation instead of publishing empty or stale fallback results.
 
 ### Fixed
 - Saved network connections now refresh the encrypted backup before primary writes and mark it authoritative during fallback recovery, preventing stale primary or backup snapshots from replacing newer data; malformed primary JSON also falls back while a valid empty primary list preserves intentional deletion.

@@ -1,19 +1,19 @@
 # Resume checkpoint
 
-Active item: 298. Audit Anime/Manga Glance widget update failure isolation. Ensure one updateAll failure does not prevent the sibling widget from refreshing; preserve cancellation propagation and independent retries.
+Active item: 300. Audit HomeRoute/HomeViewModel first composition for synchronous database, preference, extension, or file work on Main. Trace first-frame flows and move only blocking upstream work to IO while keeping Compose state publication on Main.
 
 Files in flight:
-- presentation-widget/src/main/java/tachiyomi/presentation/widget/entries/anime/AnimeWidgetManager.kt
-- presentation-widget/src/main/java/tachiyomi/presentation/widget/entries/manga/MangaWidgetManager.kt
-- corresponding widget tests, if present
+- app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeScreen.kt and related HomeRoute composables
+- app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeViewModel.kt or current HomeFeedScreenModel callsites
+- relevant Home screen ViewModel tests
 
 Last passing checks:
-- Scoped re-audit of MainActivity external-player restoration, MPV copy scheduling, Anime/Manga widget IO dispatcher changes and startup task ordering: 11/11 MPV/external-player source assertions and 6/6 widget dispatcher assertions. Evidence: .agent/mpv-config-external-player-static-proxy.md, .agent/widget-flow-dispatcher-static-proxy.md, .agent/startup-task-order-static-proxy.md.
-- Latest audit artifact: .agent/audit-11cbf75305a96643e263195de5583065f712876c.md; audited tree 11cbf75305a96643e263195de5583065f712876c. Audit commit: 228dcbe203632e4d9c572e0614e4db507e5bd433.
-- MPV copy scheduler and regression test were added; static source checks passed. The code-commit CI runs 52078755759 and 52078764865 were cancelled by subsequent pushes. No green CI run covers the latest code tree. No build-verified or runtime-verified claim.
-- Widget startup task ordering item 297 was completed with static proxy 12/12; Gradle/WorkManager/widget-host/device runtime not run.
+- Current scoped re-audit: HomeFeed/MainActivity/widgets/MPV/external-player 12/12; extension-store insert cancellation 11/11; HomeFeed generation declaration uniqueness 7/7.
+- Audit artifact: .agent/audit-3db0af08912b7a39743752d7c31c6189665df0d0.md; audited tree 3db0af08912b7a39743752d7c31c6189665df0d0; audit commit d82e204604a5194fe579efc1632e0182f115ea2e.
+- HomeFeed off-main work and latest-generation publication source proxy 15/15; widget dispatcher 6/6 and independent failure isolation 11/11; lazy MainActivity dependency resolution 10/10; extension insert cancellation 11/11.
+- Latest code commit 2e8cc29575a7839e6bf30f257cac89f626429e49 adds CancellationException propagation to the Compose app-update check and carries [skip ci]. The most recent non-skipped code run 52080153490 (commit 4152e5f25046d8a800e78858191cb2b1f906c57d) concluded cancelled. No green CI run covers the latest code tree.
 
-Pending CI run ID: none. Latest relevant CI run 52078818157 (descendant agent-only commit 36f91d16441d430dc91d3a79faec46eefe9eced2) concluded cancelled; it is not build verification.
+Pending CI run ID: none.
 
 Exact next command:
-- Fetch the current AnimeWidgetManager and MangaWidgetManager, inspect each updateAll call's failure boundary and existing widget tests. Add independent failure handling so failure of one Glance widget update does not skip the sibling update, while CancellationException still propagates. Add focused tests/static proxy, update CHANGELOG.md only if user-visible behavior changes, run all available source checks, commit the coherent fix, then inspect the triggered CI run.
+- Locate and fetch HomeRoute/HomeScreen and HomeViewModel or current screen model callsites, plus their database/preferences/extension/file dependencies. Trace every first-composition path and identify only synchronous/blocking upstream work on Main. Preserve initial state, ordering, cancellation, and Compose StateFlow publication context. Fix only demonstrated defects, add focused tests or a static proxy, update CHANGELOG only for user-visible behavior, run available checks, commit the coherent fix, and inspect the triggered CI run.

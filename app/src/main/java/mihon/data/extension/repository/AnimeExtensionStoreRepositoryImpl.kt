@@ -52,23 +52,32 @@ class AnimeExtensionStoreRepositoryImpl(
             getAll()
                 .filter { it.indexUrl !in disabledRepos }
                 .forEach { store ->
-                    service.fetch(store.indexUrl)
-                        .mapCatching {
-                            handler.await(inTransaction = true) {
-                                if (!extension_storeQueries.contains(store.indexUrl).awaitAsOne()) {
-                                    return@await
+                    service.fetch(store.indexUrl).fold(
+                        onSuccess = { refreshedStore ->
+                            try {
+                                handler.await(inTransaction = true) {
+                                    if (!extension_storeQueries.contains(store.indexUrl).awaitAsOne()) {
+                                        return@await
+                                    }
+                                    upsert(refreshedStore)
+                                    if (store.indexUrl != refreshedStore.indexUrl) {
+                                        extension_storeQueries.delete(store.indexUrl)
+                                    }
                                 }
-                                upsert(it)
-                                if (store.indexUrl != it.indexUrl) {
-                                    extension_storeQueries.delete(store.indexUrl)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                logcat(LogPriority.ERROR, e) {
+                                    "Failed to refresh extension store '${store.name} (${store.indexUrl})'"
                                 }
                             }
-                        }
-                        .onFailure {
-                            logcat(LogPriority.ERROR, it) {
+                        },
+                        onFailure = { error ->
+                            logcat(LogPriority.ERROR, error) {
                                 "Failed to refresh extension store '${store.name} (${store.indexUrl})'"
                             }
-                        }
+                        },
+                    )
                 }
         } catch (e: CancellationException) {
             throw e

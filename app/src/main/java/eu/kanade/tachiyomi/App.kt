@@ -317,119 +317,119 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
     override fun onCreate() {
         Trace.beginSection("Animetail.App.onCreate")
         try {
-        super<Application>.onCreate()
+            super<Application>.onCreate()
 
-        // The Android application is Rust-first: fail immediately rather than silently
-        // executing Kotlin parity implementations when the native engine is unavailable.
-        eu.kanade.tachiyomi.rust.RustCoreEngine.requireNative()
-        eu.kanade.tachiyomi.source.EpubMetadataParserBridge.install { xml ->
-            eu.kanade.tachiyomi.rust.RustCoreEngine.parseEpubMetadata(xml)
-        }
-        eu.kanade.tachiyomi.source.LocalFormatClassifierBridge.install { isDirectory, extension, magicPrefix ->
-            eu.kanade.tachiyomi.rust.RustCoreEngine.classifyLocalFormat(isDirectory, extension, magicPrefix)
-        }
-
-        // Must run before the graph is built, since injecting dependencies initializes WebView and the
-        // suffix can't be set once a provider exists in the process. Secondary processes die otherwise.
-        val currentProcessName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) getProcessName() else ""
-        val preInitPlan = eu.kanade.tachiyomi.rust.RustCoreEngine.evaluateStartupPlan(
-            sdkInt = Build.VERSION.SDK_INT,
-            packageName = packageName,
-            processName = currentProcessName,
-            isDebugBuild = isDebugBuildType,
-            verboseLogging = false,
-            syncEnabled = false,
-            syncOnAppStart = false,
-        )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && preInitPlan.useWebviewSuffix) {
-            WebView.setDataDirectorySuffix(currentProcessName)
-        }
-
-        Injekt = InjektScope(MetroInjektRegistrar(application = this, graphProvider = this))
-        // Resolve the Migration set directly; noncritical managers remain lazy until first use.
-        Anime.getCustomAnimeInfo = graph.getCustomAnimeInfo
-        Manga.getCustomMangaInfo = graph.getCustomMangaInfo
-
-        val syncTriggerOpt = syncPreferences.getSyncTriggerOptions()
-        val startupPlan = eu.kanade.tachiyomi.rust.RustCoreEngine.evaluateStartupPlan(
-            sdkInt = Build.VERSION.SDK_INT,
-            packageName = packageName,
-            processName = currentProcessName,
-            isDebugBuild = isDebugBuildType,
-            verboseLogging = networkPreferences.verboseLogging().get(),
-            syncEnabled = syncPreferences.isSyncEnabled(),
-            syncOnAppStart = syncTriggerOpt.syncOnAppStart,
-        )
-
-        GlobalExceptionHandler.initialize(applicationContext, CrashActivity::class.java)
-
-        setupNotificationChannels()
-
-        ProcessLifecycleOwner.get().lifecycle.addObserver(this)
-
-        val scope = ProcessLifecycleOwner.get().lifecycleScope
-
-        // Show notification to disable Incognito Mode when it's enabled
-        basePreferences.incognitoMode.changes()
-            .onEach { enabled ->
-                if (enabled) {
-                    disableIncognitoReceiver.register()
-                    notify(
-                        Notifications.ID_INCOGNITO_MODE,
-                        Notifications.CHANNEL_INCOGNITO_MODE,
-                    ) {
-                        setContentTitle(stringResource(MR.strings.pref_incognito_mode))
-                        setContentText(stringResource(MR.strings.notification_incognito_text))
-                        setSmallIcon(R.drawable.ic_glasses_24dp)
-                        setOngoing(true)
-
-                        val pendingIntent = PendingIntent.getBroadcast(
-                            this@App,
-                            0,
-                            Intent(ACTION_DISABLE_INCOGNITO_MODE),
-                            PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE,
-                        )
-                        setContentIntent(pendingIntent)
-                    }
-                } else {
-                    disableIncognitoReceiver.unregister()
-                    cancelNotification(Notifications.ID_INCOGNITO_MODE)
-                }
+            // The Android application is Rust-first: fail immediately rather than silently
+            // executing Kotlin parity implementations when the native engine is unavailable.
+            eu.kanade.tachiyomi.rust.RustCoreEngine.requireNative()
+            eu.kanade.tachiyomi.source.EpubMetadataParserBridge.install { xml ->
+                eu.kanade.tachiyomi.rust.RustCoreEngine.parseEpubMetadata(xml)
             }
-            .launchIn(ProcessLifecycleOwner.get().lifecycleScope)
-
-        setAppCompatDelegateThemeMode(uiPreferences.themeMode.get())
-
-        if (!LogcatLogger.isInstalled) {
-            val minLogPriority = when (startupPlan.logPriorityCode) {
-                0 -> LogPriority.VERBOSE
-                1 -> LogPriority.DEBUG
-                else -> LogPriority.INFO
+            eu.kanade.tachiyomi.source.LocalFormatClassifierBridge.install { isDirectory, extension, magicPrefix ->
+                eu.kanade.tachiyomi.rust.RustCoreEngine.classifyLocalFormat(isDirectory, extension, magicPrefix)
             }
-            LogcatLogger.install()
-            LogcatLogger.loggers += AndroidLogcatLogger(minLogPriority)
-            LogcatLogger.loggers += FileLogcatLogger(FileLogcatLogger.currentFile(this), minLogPriority)
-        }
 
-        initializeMigrator()
-
-        scope.launch(Dispatchers.Default) {
-            runStartupTasks(
-                tasks = listOf(
-                    "Manga widget initialization" to { with(mangaWidgetManager) { init(scope) } },
-                    "Anime widget initialization" to { with(animeWidgetManager) { init(scope) } },
-                    "Sync on app start" to {
-                        if (startupPlan.shouldSyncOnStart) SyncDataJob.startNow(this@App)
-                    },
-                    // Keep the airing-episode check scheduled (worker no-ops when disabled).
-                    "airing notifications" to {
-                        eu.kanade.tachiyomi.data.airing.AiringNotificationJob.setupTask(this@App)
-                    },
-                ),
-                onFailure = { task, error ->
-                    logcat(LogPriority.WARN, error) { "Failed to run startup task: $task" }
-                },
+            // Must run before the graph is built, since injecting dependencies initializes WebView and the
+            // suffix can't be set once a provider exists in the process. Secondary processes die otherwise.
+            val currentProcessName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) getProcessName() else ""
+            val preInitPlan = eu.kanade.tachiyomi.rust.RustCoreEngine.evaluateStartupPlan(
+                sdkInt = Build.VERSION.SDK_INT,
+                packageName = packageName,
+                processName = currentProcessName,
+                isDebugBuild = isDebugBuildType,
+                verboseLogging = false,
+                syncEnabled = false,
+                syncOnAppStart = false,
             )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && preInitPlan.useWebviewSuffix) {
+                WebView.setDataDirectorySuffix(currentProcessName)
+            }
+
+            Injekt = InjektScope(MetroInjektRegistrar(application = this, graphProvider = this))
+            // Resolve the Migration set directly; noncritical managers remain lazy until first use.
+            Anime.getCustomAnimeInfo = graph.getCustomAnimeInfo
+            Manga.getCustomMangaInfo = graph.getCustomMangaInfo
+
+            val syncTriggerOpt = syncPreferences.getSyncTriggerOptions()
+            val startupPlan = eu.kanade.tachiyomi.rust.RustCoreEngine.evaluateStartupPlan(
+                sdkInt = Build.VERSION.SDK_INT,
+                packageName = packageName,
+                processName = currentProcessName,
+                isDebugBuild = isDebugBuildType,
+                verboseLogging = networkPreferences.verboseLogging().get(),
+                syncEnabled = syncPreferences.isSyncEnabled(),
+                syncOnAppStart = syncTriggerOpt.syncOnAppStart,
+            )
+
+            GlobalExceptionHandler.initialize(applicationContext, CrashActivity::class.java)
+
+            setupNotificationChannels()
+
+            ProcessLifecycleOwner.get().lifecycle.addObserver(this)
+
+            val scope = ProcessLifecycleOwner.get().lifecycleScope
+
+            // Show notification to disable Incognito Mode when it's enabled
+            basePreferences.incognitoMode.changes()
+                .onEach { enabled ->
+                    if (enabled) {
+                        disableIncognitoReceiver.register()
+                        notify(
+                            Notifications.ID_INCOGNITO_MODE,
+                            Notifications.CHANNEL_INCOGNITO_MODE,
+                        ) {
+                            setContentTitle(stringResource(MR.strings.pref_incognito_mode))
+                            setContentText(stringResource(MR.strings.notification_incognito_text))
+                            setSmallIcon(R.drawable.ic_glasses_24dp)
+                            setOngoing(true)
+
+                            val pendingIntent = PendingIntent.getBroadcast(
+                                this@App,
+                                0,
+                                Intent(ACTION_DISABLE_INCOGNITO_MODE),
+                                PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE,
+                            )
+                            setContentIntent(pendingIntent)
+                        }
+                    } else {
+                        disableIncognitoReceiver.unregister()
+                        cancelNotification(Notifications.ID_INCOGNITO_MODE)
+                    }
+                }
+                .launchIn(ProcessLifecycleOwner.get().lifecycleScope)
+
+            setAppCompatDelegateThemeMode(uiPreferences.themeMode.get())
+
+            if (!LogcatLogger.isInstalled) {
+                val minLogPriority = when (startupPlan.logPriorityCode) {
+                    0 -> LogPriority.VERBOSE
+                    1 -> LogPriority.DEBUG
+                    else -> LogPriority.INFO
+                }
+                LogcatLogger.install()
+                LogcatLogger.loggers += AndroidLogcatLogger(minLogPriority)
+                LogcatLogger.loggers += FileLogcatLogger(FileLogcatLogger.currentFile(this), minLogPriority)
+            }
+
+            initializeMigrator()
+
+            scope.launch(Dispatchers.Default) {
+                runStartupTasks(
+                    tasks = listOf(
+                        "Manga widget initialization" to { with(mangaWidgetManager) { init(scope) } },
+                        "Anime widget initialization" to { with(animeWidgetManager) { init(scope) } },
+                        "Sync on app start" to {
+                            if (startupPlan.shouldSyncOnStart) SyncDataJob.startNow(this@App)
+                        },
+                        // Keep the airing-episode check scheduled (worker no-ops when disabled).
+                        "airing notifications" to {
+                            eu.kanade.tachiyomi.data.airing.AiringNotificationJob.setupTask(this@App)
+                        },
+                    ),
+                    onFailure = { task, error ->
+                        logcat(LogPriority.WARN, error) { "Failed to run startup task: $task" }
+                    },
+                )
         } finally {
             Trace.endSection()
         }

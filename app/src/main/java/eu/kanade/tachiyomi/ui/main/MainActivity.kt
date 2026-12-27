@@ -297,7 +297,7 @@ class MainActivity : BaseActivity() {
                 // and any SQLDelight schema migration. Restored Activities have no system splash,
                 // so show the loading screen instead of exposing Home against a closed database.
                 if (!shouldShowMainContent(databaseReady, migrating)) {
-                    if (!isLaunch) AppMigratingScreen()
+                    AppMigratingScreen()
                     return@setComposeContent
                 }
 

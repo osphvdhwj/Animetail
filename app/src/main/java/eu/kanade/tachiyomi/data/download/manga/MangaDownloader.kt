@@ -222,7 +222,7 @@ class MangaDownloader(
 
     fun resumeDownload(download: MangaDownload) {
         val queuedDownload = queueState.value.firstOrNull { it === download } ?: return
-        if (!queuedDownload.isPaused || queuedDownload.status == MangaDownload.State.ERROR) return
+        if (!queuedDownload.isPaused || queuedDownload.status == MangaDownload.State.ERROR || queuedDownload.status == MangaDownload.State.DOWNLOADED) return
         queuedDownload.isPaused = false
         queuedDownload.status = MangaDownload.State.QUEUE
         selectionRevision.update { it + 1 }

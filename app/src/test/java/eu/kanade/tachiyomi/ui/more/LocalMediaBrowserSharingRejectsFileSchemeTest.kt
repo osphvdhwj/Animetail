@@ -1,8 +1,8 @@
 package eu.kanade.tachiyomi.ui.more
 
 import android.net.Uri
-import org.junit.Assert.assertThrows
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Test
 
 class LocalMediaBrowserSharingRejectsFileSchemeTest {
     @Test fun verifiesPolicy() {

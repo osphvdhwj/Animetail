@@ -1,7 +1,7 @@
 package eu.kanade.tachiyomi.ui.more
 
 import android.net.Uri
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 class LocalMediaBrowserSharingAcceptsUniqueUrisTest {
     @Test fun verifiesPolicy() {

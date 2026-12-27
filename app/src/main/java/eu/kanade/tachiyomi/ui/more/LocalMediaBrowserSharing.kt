@@ -19,9 +19,16 @@ internal object LocalMediaBrowserSharing {
         return concreteTypes.singleOrNull() ?: "*/*"
     }
 
-    fun createChooserIntent(resolver: ContentResolver, sources: List<Uri>): Intent {
+    fun resolveMimeType(resolver: ContentResolver, sources: List<Uri>): String =
+        resolveMimeType(sources.map { source -> runCatching { resolver.getType(source) }.getOrNull() })
+
+    fun createChooserIntent(
+        resolver: ContentResolver,
+        sources: List<Uri>,
+        chooserTitle: CharSequence? = null,
+    ): Intent {
         validateSources(sources)
-        val mimeType = resolveMimeType(sources.map { runCatching { resolver.getType(it) }.getOrNull() })
+        val mimeType = resolveMimeType(resolver, sources)
         val shareIntent = if (sources.size == 1) {
             Intent(Intent.ACTION_SEND).apply {
                 type = mimeType
@@ -33,10 +40,15 @@ internal object LocalMediaBrowserSharing {
                 putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(sources))
             }
         }
-        val clip = ClipData.newUri(resolver, "Shared files", sources.first())
+        // ClipData.newUri queries the provider again for its MIME type. Reuse the resolved
+        // type so a provider failure cannot undo the wildcard fallback above.
+        val clip = ClipData("Shared files", arrayOf(mimeType), ClipData.Item(sources.first()))
         sources.drop(1).forEach { clip.addItem(ClipData.Item(it)) }
         shareIntent.clipData = clip
         shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        return Intent.createChooser(shareIntent, if (sources.size == 1) "Share file" else "Share ${sources.size} files")
+        return Intent.createChooser(
+            shareIntent,
+            chooserTitle ?: if (sources.size == 1) "Share file" else "Share ${sources.size} files",
+        )
     }
 }

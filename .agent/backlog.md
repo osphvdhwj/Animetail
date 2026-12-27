@@ -407,3 +407,10 @@ Session setup: checked for .agent/resume.md (absent); reviewed open issues, late
 
 
 253. [ ] Run ThumbnailPlaybackGuardTest and ThumbnailTileCacheTest on Gradle; stress repeated A→B→A selection while metadata preload is suspended on player readiness, cancellation races, cached-tile seeks, late network tile results, and six-thread cache read/write/clear/eviction. Verify actual Compose/MPV preview behavior on device. Static evidence: .agent/storyboard-lifecycle-static-proxy.md, .agent/thumbnail-playback-aba-static-proxy.md, and .agent/storyboard-lru-cache-static-proxy.md. Do not claim runtime/concurrency/device verification until executed.
+
+
+254. [ ] Convert all eight LocalMediaBrowserSharing tests from JUnit4 imports to the configured JUnit Jupiter test runtime; verify all eight use org.junit.jupiter.api.Test/Assertions and no org.junit.Test/Assert imports remain.
+
+255. [ ] Make SAF MIME fallback resilient when a content provider throws: avoid ClipData.newUri's second provider MIME query by constructing ClipData with the already-resolved MIME type; add a regression test for resolver.getType throwing and verify wildcard fallback.
+
+256. [ ] Route MediaStore multi-select video sharing through LocalMediaBrowserSharing so it uses the same ClipData/read-grant handling and safe provider MIME resolution as SAF tree browsing; preserve chooser title and user-visible failure feedback.

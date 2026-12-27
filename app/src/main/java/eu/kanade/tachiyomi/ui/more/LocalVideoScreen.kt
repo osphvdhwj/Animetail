@@ -1725,20 +1725,17 @@ data object LocalVideoScreen : NavKey {
                                         ?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
                                 }
                                 if (shareUris.isNotEmpty()) {
-                                    val shareIntent = if (shareUris.size == 1) {
-                                        Intent(Intent.ACTION_SEND).apply {
-                                            type = "video/*"
-                                            putExtra(Intent.EXTRA_STREAM, shareUris.single())
-                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                        }
-                                    } else {
-                                        Intent(Intent.ACTION_SEND_MULTIPLE).apply {
-                                            type = "video/*"
-                                            putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(shareUris))
-                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                        }
+                                    runCatching {
+                                        context.startActivity(
+                                            LocalMediaBrowserSharing.createChooserIntent(
+                                                context.contentResolver,
+                                                shareUris,
+                                                shareTitle,
+                                            ),
+                                        )
+                                    }.onFailure { error ->
+                                        context.toast("Could not share selected videos: ${error.message ?: "no compatible app"}")
                                     }
-                                    context.startActivity(Intent.createChooser(shareIntent, shareTitle))
                                 }
                             }) { Icon(Icons.Outlined.Share, contentDescription = stringResource(MR.strings.action_share)) }
                             IconButton(onClick = {

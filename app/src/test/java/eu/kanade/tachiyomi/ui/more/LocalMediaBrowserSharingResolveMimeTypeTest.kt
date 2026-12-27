@@ -1,7 +1,11 @@
 package eu.kanade.tachiyomi.ui.more
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import android.content.ContentResolver
+import android.net.Uri
+import io.mockk.every
+import io.mockk.mockk
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 
 class LocalMediaBrowserSharingResolveMimeTypeTest {
     @Test
@@ -28,4 +32,13 @@ class LocalMediaBrowserSharingResolveMimeTypeTest {
     fun emptySelectionUsesWildcard() {
         assertEquals("*/*", LocalMediaBrowserSharing.resolveMimeType(emptyList()))
     }
+    @Test
+    fun providerMimeLookupExceptionUsesWildcard() {
+        val resolver = mockk<ContentResolver>()
+        val uri = mockk<Uri>()
+        every { resolver.getType(uri) } throws IllegalStateException("provider unavailable")
+
+        assertEquals("*/*", LocalMediaBrowserSharing.resolveMimeType(resolver, listOf(uri)))
+    }
+
 }

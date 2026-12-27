@@ -109,6 +109,33 @@ internal data class NetworkRemoteEntry(
     val size: Long? = null,
 )
 
+internal fun decodeNetworkConnections(
+    primaryRaw: String?,
+    fallbackRaw: () -> String?,
+): List<NetworkConnection> {
+    fun parse(raw: String): List<NetworkConnection>? = runCatching {
+        val array = JSONArray(raw)
+        (0 until array.length()).mapNotNull { index ->
+            val item = array.optJSONObject(index) ?: return@mapNotNull null
+            val protocol = runCatching { NetworkProtocol.valueOf(item.optString("protocol")) }.getOrNull()
+                ?: return@mapNotNull null
+            NetworkConnection(
+                id = item.optString("id"),
+                name = item.optString("name"),
+                protocol = protocol,
+                host = item.optString("host"),
+                port = item.optInt("port", protocol.defaultPort),
+                path = item.optString("path", "/"),
+                username = item.optString("username"),
+                useAnonymous = item.optBoolean("useAnonymous"),
+                passwordEncrypted = item.optString("passwordEncrypted"),
+            )
+        }
+    }.getOrNull()
+
+    return primaryRaw?.let(::parse) ?: fallbackRaw()?.let(::parse).orEmpty()
+}
+
 private class NetworkConnectionStorage(context: Context) {
     private val appContext = context.applicationContext
     private val keyAlias = "animetail_network_connections_aes"
@@ -127,31 +154,13 @@ private class NetworkConnectionStorage(context: Context) {
     }
 
     fun load(): List<NetworkConnection> {
-        val raw = runCatching { encryptedPreferences.getString(preferenceKey, null) }.getOrNull()
-            ?: runCatching {
+        val primaryRaw = runCatching { encryptedPreferences.getString(preferenceKey, null) }.getOrNull()
+        return decodeNetworkConnections(primaryRaw) {
+            runCatching {
                 appContext.getSharedPreferences("local_network_connections_fallback", Context.MODE_PRIVATE)
                     .getString(preferenceKey, null)?.let(::decryptBlob)
             }.getOrNull()
-            ?: return emptyList()
-        return runCatching {
-            val array = JSONArray(raw)
-            (0 until array.length()).mapNotNull { index ->
-                val item = array.optJSONObject(index) ?: return@mapNotNull null
-                val protocol = runCatching { NetworkProtocol.valueOf(item.optString("protocol")) }.getOrNull()
-                    ?: return@mapNotNull null
-                NetworkConnection(
-                    id = item.optString("id"),
-                    name = item.optString("name"),
-                    protocol = protocol,
-                    host = item.optString("host"),
-                    port = item.optInt("port", protocol.defaultPort),
-                    path = item.optString("path", "/"),
-                    username = item.optString("username"),
-                    useAnonymous = item.optBoolean("useAnonymous"),
-                    passwordEncrypted = item.optString("passwordEncrypted"),
-                )
-            }
-        }.getOrDefault(emptyList())
+        }
     }
 
     fun save(connections: List<NetworkConnection>) {

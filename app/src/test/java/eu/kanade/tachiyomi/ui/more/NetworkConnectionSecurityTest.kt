@@ -208,6 +208,22 @@ class NetworkConnectionSecurityTest {
         assertFalse(containsNetworkControlCharacters("media/Season 1"))
     }
 
+    @Test
+    fun `malformed primary connection data falls back but an empty primary remains authoritative`() {
+        val fallback = """[{"id":"backup","name":"Backup","protocol":"FTP","host":"backup.example","port":21,"path":"/","username":"","useAnonymous":true,"passwordEncrypted":""}]"""
+        val recovered = decodeNetworkConnections("not-json") { fallback }
+
+        assertEquals("backup", recovered.single().id)
+
+        var fallbackRead = false
+        val intentionallyEmpty = decodeNetworkConnections("[]") {
+            fallbackRead = true
+            fallback
+        }
+        assertTrue(intentionallyEmpty.isEmpty())
+        assertFalse(fallbackRead)
+    }
+
     private fun connection(
         protocol: NetworkProtocol,
         host: String,

@@ -92,3 +92,12 @@ Added `app/src/androidTest/java/eu/kanade/tachiyomi/data/discover/tracking/Local
 Each test uses ApplicationProvider and a unique ContextWrapper filesDir, removed in finally. AndroidJUnitRunner/core/JUnit/runner dependencies already exist; no build configuration changed.
 
 Static assertions: 12/12 passed. The instrumentation suite is source-added but was not run; actual platform behavior remains runtime item 270.
+
+
+## Linked provider status mapping (2026-12-27)
+
+Added a table-driven provider capability test to `TrackerLibraryCoordinatorTest` covering Jellyfin, TMDB, Comick Anime, Kavita, Komga, Suwayomi, MangaUpdates, and Comick Manga. It verifies CURRENT plus WATCHING/READING aliases, COMPLETED, REPEATING/REREADING, PLANNING, PAUSED, DROPPED, and UNKNOWN against each adapter's actual native constants and exposed status list. Unsupported states must throw `UnsupportedOperationException`; `syncPending` classifies that exception as permanent so the queue cannot be marked synced or retry forever with an unchanged unsupported status.
+
+Provider behavior checked from adapter sources: Jellyfin exposes unseen/watching/completed; TMDB exposes watching/plan-to-watch/completed (its update API only synchronizes watchlist membership); Comick exposes planning/active/completed/on-hold/dropped for both media; Kavita, Komga and Suwayomi expose unread/reading/completed; MangaUpdates exposes reading/wish/complete/on-hold/unfinished. Repeating is rejected where adapters return -1 or omit it from their exposed list.
+
+Static assertions: 17/17 passed. Test suite source now has 21 JUnit tests; Gradle/JUnit compilation and execution remain unverified because no local runner is available. Evidence: .agent/audit-12d268f7b8cc5b6b806ca9bd5c61c6d3d4ac0b6e.md.

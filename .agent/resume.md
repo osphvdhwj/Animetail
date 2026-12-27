@@ -1,14 +1,12 @@
 # Resume checkpoint
 
-Active item: - [ ] 232. Fix generic linked Anime/Manga sync status mapping in TrackerLibraryCoordinator.syncLinkedAnime/syncLinkedManga. PLANNING, PAUSED, and DROPPED currently fall through to the existing provider-native status while the queue can be marked synced; map supported provider statuses safely or report an explicit permanent unsupported-status failure, and add provider-adapter tests for every normalized status.
+Active item: - [ ] 235. Run a source-level security audit of NetworkConnectionSecurityTest, encrypted preference storage/fallback, SMB/FTP/WebDAV URI validation and diagnostic redaction. Because no Gradle runner or Android device is available, convert unavailable runtime checks into explicit static-proxy coverage rather than retrying them.
 
 Files in flight:
-- app/src/main/java/eu/kanade/tachiyomi/data/discover/tracking/TrackerLibraryCoordinator.kt
-- app/src/test/java/eu/kanade/tachiyomi/data/discover/tracking/TrackerLibraryCoordinatorTest.kt
-- app/src/main/java/eu/kanade/tachiyomi/data/track/TrackStatus.kt
-- app/src/main/java/eu/kanade/tachiyomi/data/track/{kavita,komga,suwayomi,jellyfin,tmdb,comick,mangaupdates}/
-- rust/animetail_core/src/track_status.rs
-- app/src/main/java/eu/kanade/tachiyomi/rust/RustTrackerFallback.kt
+- app/src/test/java/eu/kanade/tachiyomi/data/network/NetworkConnectionSecurityTest.kt
+- app/src/main/java/eu/kanade/tachiyomi/data/network/
+- app/src/main/java/eu/kanade/tachiyomi/ui/player/
+- .agent/network-stream-security-static-proxy.md
 - CHANGELOG.md
 
 Last passing checks:
@@ -52,9 +50,10 @@ Last passing checks:
 - Item 230: tracker conflict detection/resolution now includes start/finish dates, keep-local baseline updates, accept-remote application and cross-provider rebase; conflict UI shows localized dates. Static assertions 19/19; evidence .agent/tracker-offline-sync-static-proxy.md. Gradle/JUnit/Compose/device not run; runtime item 269.
 - Item 262: corrected MigrationUtilsTest replay expectation; second pass now asserts the existing destination value.
 - Item 245: catalogue search/Add/Connect controls now respect the selected Anime/Manga capability; included in the 24/24 source proxy above.
-- Latest audit .agent/audit-0642d86239aa39d3ac40591de2a59cb90d98a4c9.md covers the focused LocalTrackingStore AtomicFile instrumentation scope at code HEAD 0642d86239aa39d3ac40591de2a59cb90d98a4c9; it is partial and other changed paths remain outside scope. Tracking queue namespace/concurrency fix remains item 264.
+- Item 232: linked Anime/Manga tracker status conversion now uses provider-native capability lists; unsupported statuses fail permanently. Provider matrix covers 8 provider/media combinations and normalized aliases. Static assertions 17/17; audit .agent/audit-12d268f7b8cc5b6b806ca9bd5c61c6d3d4ac0b6e.md. Gradle/JUnit/provider API runtime remains unverified (items 246 and 268).
+- Latest audit .agent/audit-12d268f7b8cc5b6b806ca9bd5c61c6d3d4ac0b6e.md covers linked tracker provider status mapping at code HEAD 12d268f7b8cc5b6b806ca9bd5c61c6d3d4ac0b6e; it is partial and all other changed paths remain outside scope.
 - Item 231: Added LocalTrackingStoreAtomicFileTest Android instrumentation coverage for separate-instance round trip, interrupted-write backup recovery, failWrite rollback, corrupt-primary recovery, and concurrent writes/shared snapshot. Static assertions 12/12; evidence .agent/tracker-offline-sync-static-proxy.md. Instrumentation/device execution not run; runtime item 270.
 - No Gradle/JUnit/Compose/device checks or APK builds were run. GitHub connector has no local command runner.
 
 Exact next command:
-- Fetch TrackerLibraryCoordinator.syncLinkedAnime/syncLinkedManga and provider-native status definitions for all linked adapters. Trace normalized PLANNING/CURRENT-or-WATCHING-or-READING/COMPLETED/REPEATING/PAUSED/DROPPED states against each adapter's status list and update API. Implement a pure status resolver that maps only explicitly supported values and throws UnsupportedOperationException for unsupported states (so sync marks permanent failure rather than falsely succeeding). Add table-driven Anime/Manga tests for every status and provider capability; update CHANGELOG.
+- Fetch NetworkConnectionSecurityTest, encrypted credential store/fallback implementation, stream URI parser/validators, and MPV diagnostic/error/toast paths. Trace key invalidation, corrupt ciphertext, primary/fallback read precedence, failed commits/removals, URI credentials/query/fragment/header redaction, and actual SMB/FTP/WebDAV URL construction. Run focused static source assertions; rewrite unavailable Gradle, AndroidKeyStore, UI and live-server checks into a clearly scoped static-proxy item with a separate runtime verification backlog item. Update CHANGELOG only if behavior changes.

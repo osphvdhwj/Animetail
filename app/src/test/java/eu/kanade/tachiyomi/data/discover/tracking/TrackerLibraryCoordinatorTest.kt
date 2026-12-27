@@ -54,6 +54,28 @@ class TrackerLibraryCoordinatorTest {
     }
 
     @Test
+    fun `linked tracker detail reads rethrow cancellation`() = runTest {
+        val cancellation = kotlinx.coroutines.CancellationException("detail read cancelled")
+        val thrown = try {
+            fetchTrackerDetailsOrNull<String> { throw cancellation }
+            null
+        } catch (error: kotlinx.coroutines.CancellationException) {
+            error
+        }
+
+        assertEquals(cancellation, thrown)
+    }
+
+    @Test
+    fun `linked tracker detail reads keep ordinary failures best effort`() = runTest {
+        val result = fetchTrackerDetailsOrNull<String> {
+            throw IllegalStateException("adapter detail unavailable")
+        }
+
+        assertNull(result)
+    }
+
+    @Test
     fun `account imports share one process wide critical section`() = runTest {
         var activeImports = 0
         var maximumConcurrentImports = 0

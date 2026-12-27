@@ -10,9 +10,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.updates.manga.interactor.GetMangaUpdates
@@ -40,12 +40,12 @@ class MangaWidgetManager(
             .onEach {
                 withContext(Dispatchers.Main) {
                     try {
-                    MangaUpdatesGridGlanceWidget().updateAll(context)
+                        MangaUpdatesGridGlanceWidget().updateAll(context)
                     MangaUpdatesGridCoverScreenGlanceWidget().updateAll(context)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    context.logcat(LogPriority.ERROR, e) { "Failed to update widget" }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        context.logcat(LogPriority.ERROR, e) { "Failed to update widget" }
                     }
                 }
             }

@@ -278,7 +278,7 @@ data object SettingsAppearanceScreen : SearchableSettings {
                 Preference.PreferenceItem.ListPreference(
                     preference = uiPreferences.tabletUiMode,
                     entries = TabletUiMode.entries
-                        .associateWith { startScreen -> startScreen.titleRes?.let { resource -> stringResource(resource) } ?: startScreen.fallbackTitle },
+                        .associateWith { stringResource(it.titleRes) },
                     title = stringResource(MR.strings.pref_tablet_ui_mode),
                     onValueChanged = {
                         context.toast(MR.strings.requires_app_restart)
@@ -288,7 +288,9 @@ data object SettingsAppearanceScreen : SearchableSettings {
                 Preference.PreferenceItem.ListPreference(
                     preference = uiPreferences.startScreen,
                     entries = StartScreen.entries
-                        .associateWith { stringResource(it.titleRes) }
+                        .associateWith { startScreen ->
+                            startScreen.titleRes?.let { resource -> stringResource(resource) } ?: startScreen.fallbackTitle
+                        }
                         .toMap(),
                     title = stringResource(AYMR.strings.pref_start_screen),
                     onValueChanged = {

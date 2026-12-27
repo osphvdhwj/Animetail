@@ -241,14 +241,12 @@ class MainActivity : BaseActivity() {
         try {
             val isLaunch = savedInstanceState == null
 
-            // Install the system splash before dependency injection. MainActivity injects several
-            // app-wide managers and caches; doing that first delays the splash itself and shows a
-            // blank launch frame on slower devices.
+            // Install the system splash before resolving AppGraph dependencies. The graph and its
+            // managers are lazy; resolving them before this point can delay the splash itself.
             val splashScreen = if (isLaunch) installSplashScreen() else null
 
             super.onCreate(savedInstanceState)
             registerSecureActivity(this)
-            // Dependencies are lazy AppGraph accessors; no eager field injection on the launch path.
 
             lifecycleScope.launch {
                 didMigration.value = Migrator.awaitAndRelease()
@@ -256,6 +254,7 @@ class MainActivity : BaseActivity() {
             }
             // Uncaught on purpose: a failed database migration otherwise leaves the migrating screen up for good,
             // while the crash screen tells what went wrong and lets the logs be shared
+            val databaseRepository = traceSection("Animetail.MainActivity.graphAccess") { databaseRepository }
             lifecycleScope.launch(start = CoroutineStart.UNDISPATCHED) { databaseRepository.awaitOpen() }
 
             // Do not let the launcher create a new activity http://stackoverflow.com/questions/16283079

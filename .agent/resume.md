@@ -1,14 +1,20 @@
 # Resume checkpoint
 
-Active item: - [ ] 225. Run NotificationsTest on a Gradle runner and instrument grouped-notification auto-cancel behavior on Android: tap one child while another remains, tap the final child, and race a new Anime/Manga library update against child dismissal. Verify summary retention/removal and that no active child is left without the expected summary. Static proxy: .agent/grouped-notification-auto-cancel-static-proxy.md. Do not claim platform timing verified until device instrumentation runs.
+Active item: - [ ] 227. Run HoldFor2xSpeedPolicyTest on a Gradle runner and add Compose/device lifecycle tests for pointer release/cancellation, accessibility start/release, disposal while held, overlapping input starts, exact MPV speed restoration, expanded/compact HUD persistence, and speed-lock/unlock while held. Static proxy: .agent/hold-for-2x-static-proxy.md. Do not claim runtime verification until tests/device scenarios execute.
 
 Files in flight:
-- app/src/main/java/eu/kanade/tachiyomi/notifications/NotificationReceiver.kt
-- app/src/main/java/eu/kanade/tachiyomi/notifications/Notifications.kt
-- app/src/test/java/eu/kanade/tachiyomi/notifications/NotificationsTest.kt
-- app/src/main/java/eu/kanade/domain/library/anime/service/AnimeLibraryUpdateJob.kt
-- app/src/main/java/eu/kanade/domain/library/manga/service/MangaLibraryUpdateJob.kt
-- .agent/grouped-notification-auto-cancel-static-proxy.md
+- app/src/main/java/eu/kanade/tachiyomi/ui/player/controls/HoldFor2xButton.kt
+- app/src/main/java/eu/kanade/tachiyomi/ui/player/controls/BottomLeftPlayerControls.kt
+- app/src/main/java/eu/kanade/tachiyomi/ui/player/controls/PlayerControls.kt
+- app/src/main/java/eu/kanade/tachiyomi/ui/player/controls/components/SpeedControlSlider.kt
+- app/src/main/java/eu/kanade/tachiyomi/ui/player/controls/components/PlayerUpdates.kt
+- app/src/main/java/eu/kanade/tachiyomi/ui/player/controls/GestureHandler.kt
+- app/src/main/java/eu/kanade/tachiyomi/ui/player/PlayerViewModel.kt
+- app/src/main/java/eu/kanade/tachiyomi/ui/player/PlayerEnums.kt
+- app/src/main/java/eu/kanade/tachiyomi/ui/player/settings/PlayerPreferences.kt
+- app/src/main/java/eu/kanade/presentation/more/settings/screen/player/PlayerSettingsPlayerScreen.kt
+- app/src/test/java/eu/kanade/tachiyomi/ui/player/controls/HoldFor2xSpeedPolicyTest.kt
+- .agent/hold-for-2x-static-proxy.md
 
 Last passing checks:
 - Item 192: MigrationUtils helper/callsites and HorizontalSwipeGestureMigration statically audited; collision, identity mapping, malformed string-set handling and preservation of unrelated volume/brightness preferences covered by source tests. Static proxy 21/21; evidence .agent/preference-migration-static-proxy.md. No BRIGHTNESS→VOLUME migration exists among 53 migration files; item 222 tracks provenance clarification. JUnit not run.
@@ -45,9 +51,10 @@ Last passing checks:
 - Item 222: repository history confirms the existing volume/brightness gesture preference keys were moved unchanged into GesturePreferences in 2024; VideoFilters.BRIGHTNESS is separate. No BRIGHTNESS→VOLUME migration exists in current or inspected historical source; no conversion made. Evidence .agent/preference-migration-static-proxy.md and .agent/audit-d423769c38250948a14154f8937362312284524f.md.
 - Item 223: added eight fake-SharedPreferences regression tests for Anime/Manga stores covering invalid values, malformed prior replacement, monotonic progress and valid neighbors. Static assertions 15/15; evidence .agent/tracking-queue-malformed-value-static-proxy.md. Gradle/JUnit/Android SharedPreferences/WorkManager not run; runtime item 263.
 - Item 224: confirmed separate Anime/Manga SQLDelight primary-key spaces collide in the shared raw-ID preference file; identified non-atomic max writes and unconditional stale removal. Evidence in schemas, repositories, stores, callsites and workers; implementation item 264; TrackEpisode failure asymmetry item 265.
+- Item 225: re-audited grouped notification lock, pending-post accounting, fresh active-notification snapshot and Anime/Manga posting brackets. Static assertions 11/11; evidence .agent/grouped-notification-auto-cancel-static-proxy.md. Gradle/JUnit/Android timing not run; runtime item 266.
 - Item 262: corrected MigrationUtilsTest replay expectation; second pass now asserts the existing destination value.
 - Item 245: catalogue search/Add/Connect controls now respect the selected Anime/Manga capability; included in the 24/24 source proxy above.
-- Latest audit .agent/audit-2605fa2ae4affe4de8c21e3567d008ca4be500a3.md covers the focused delayed tracking queue parser/store/migration scope at code HEAD 2605fa2ae4affe4de8c21e3567d008ca4be500a3; it is partial and other changed paths remain outside scope. The later namespace/concurrency investigation identified findings; implementation item 264 is pending before a clean audit artifact.
+- Latest audit .agent/audit-4bfd075efbf5b9d5d794a3f4f41afa0961ffa7cd.md covers the focused grouped notification auto-cancel scope at code HEAD 4bfd075efbf5b9d5d794a3f4f41afa0961ffa7cd; it is partial and other changed paths remain outside scope. The later tracking namespace/concurrency investigation identified findings; implementation item 264 is pending before a clean tracking audit artifact.
 - No Gradle/JUnit/Compose/device checks or APK builds were run. GitHub connector has no local command runner.
 
 Exact next command:

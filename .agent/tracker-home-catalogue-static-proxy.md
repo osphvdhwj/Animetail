@@ -32,3 +32,19 @@ Static source assertions: 24/24 passed after fetching the committed files from m
 ## Limitations
 
 No Gradle/JUnit execution, Compose UI test, authenticated provider request, or device validation was available through the GitHub connector. This is source-level verification only; no test/build pass is claimed. Runtime verification remains backlog item 246.
+
+
+## Superseded tracker request cancellation follow-up (item 246)
+Audit found that `TrackingScreenModel.refreshTracking` wrapped many suspend provider requests in Kotlin `runCatching`. That helper catches `CancellationException`, so switching tracker/search queries could turn canceled requests into empty results and allow stale refresh work to continue. Several AniList `Result.getOrElse` fallback handlers also consumed a cancellation exception returned as a failed Result.
+
+Replaced those request wrappers with `runCatchingTrackerCall`, which returns ordinary provider failures as `Result.failure` but rethrows coroutine cancellation. Replaced suspend API Result fallbacks with `getOrElseRethrowingCancellation`. Added regression tests for cancellation propagation and ordinary provider failure fallback. CHANGELOG.md updated.
+
+Static source proxy: 8/8 assertions passed:
+- Suspend helper explicitly rethrows CancellationException.
+- Ordinary provider failures remain Result failures.
+- No Kotlin `runCatching { }` remains in TrackingScreenModel.
+- All seven API Result fallback sites use the cancellation-safe extension.
+- Tests cover cancellation, ordinary failure, and cancellation carried by Result.
+- Changelog records the behavior.
+
+Gradle/JUnit and live provider/search switching were not executed. The audit does not claim network/runtime verification.

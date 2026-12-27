@@ -191,6 +191,23 @@ class NetworkConnectionSecurityTest {
         assertTrue(redacted.contains("X-Amz-Signature=[redacted]"))
     }
 
+    @Test
+    fun `query redaction covers signed URL fragments without hiding ordinary parameters`() {
+        val redacted = redactUriUserInfo("https://cdn.example/video?quality=1080&sig=secret#sid=session-secret")
+
+        assertFalse(redacted.contains("secret"))
+        assertTrue(redacted.contains("quality=1080"))
+        assertTrue(redacted.contains("sig=[redacted]"))
+        assertTrue(redacted.contains("sid=[redacted]"))
+    }
+
+    @Test
+    fun `FTP command arguments reject control characters`() {
+        assertTrue(containsNetworkControlCharacters("folder\\r\\nQUIT"))
+        assertTrue(containsNetworkControlCharacters("user\\u0000name"))
+        assertFalse(containsNetworkControlCharacters("media/Season 1"))
+    }
+
     private fun connection(
         protocol: NetworkProtocol,
         host: String,

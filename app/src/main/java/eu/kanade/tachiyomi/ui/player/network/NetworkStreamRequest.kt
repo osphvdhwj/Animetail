@@ -7,11 +7,11 @@ import kotlinx.serialization.Serializable
 import okhttp3.Headers
 
 private val uriUserInfoPattern = Regex("""(?i)(\b[a-z][a-z0-9+.-]*://)([^/\s?#@]+)@""")
-private val queryParameterPattern = Regex("""([?&;])([^=&#;\s]+)=([^&#;\s]*)""")
+private val queryParameterPattern = Regex("""([?&;#])([^=&#;\s]+)=([^&#;\s]*)""")
 private val sensitiveQueryParameterNames = setOf(
     "access_token", "refresh_token", "id_token", "token", "api_key", "apikey", "key", "secret",
     "client_secret", "password", "passwd", "auth", "authorization", "signature", "sig",
-    "credential", "credentials", "session", "sessionid", "jwt", "awsaccesskeyid", "googleaccessid", "policy",
+    "credential", "credentials", "session", "sessionid", "session_id", "sid", "jwt", "hmac", "ticket", "authkey", "oauth_code", "awsaccesskeyid", "googleaccessid", "policy",
 )
 private val sensitiveHeaderPattern = Regex(
     """(?i)\b([^:\r\n]*(?:authorization|proxy-authorization|cookie|token|secret|api[-_]?key|password|auth)[^:\r\n]*)\s*:\s*[^\r\n]*""",

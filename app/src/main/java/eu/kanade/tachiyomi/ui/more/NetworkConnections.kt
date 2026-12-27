@@ -77,6 +77,9 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 
+internal fun containsNetworkControlCharacters(value: String): Boolean =
+    value.any { it.code < 0x20 || it.code == 0x7F }
+
 internal enum class NetworkProtocol(val defaultPort: Int, val label: String) {
     SMB(445, "SMB"),
     FTP(21, "FTP"),
@@ -293,6 +296,15 @@ private object NetworkRemoteBrowser {
     }
 
     private fun listFtp(connection: NetworkConnection, password: String, path: String): List<NetworkRemoteEntry> {
+        require(!containsNetworkControlCharacters(path)) { "FTP path contains unsupported control characters." }
+        if (!connection.useAnonymous && connection.username.isNotBlank()) {
+            require(!containsNetworkControlCharacters(connection.username)) {
+                "FTP username contains unsupported control characters."
+            }
+            require(!containsNetworkControlCharacters(password)) {
+                "FTP password contains unsupported control characters."
+            }
+        }
         val client = FTPClient()
         try {
             client.connect(normalizeNetworkHost(connection.host), connection.port)
@@ -306,7 +318,9 @@ private object NetworkRemoteBrowser {
             client.setFileType(FTP.BINARY_FILE_TYPE)
             val directory = path.ifBlank { "/" }
             val files = client.listFiles(directory)
-            return files.filter { it.name != "." && it.name != ".." }.map { file ->
+            return files.filter {
+                it.name != "." && it.name != ".." && !containsNetworkControlCharacters(it.name)
+            }.map { file ->
                 NetworkRemoteEntry(
                     name = file.name,
                     path = (directory.trimEnd('/') + "/" + file.name).ifBlank { "/" },

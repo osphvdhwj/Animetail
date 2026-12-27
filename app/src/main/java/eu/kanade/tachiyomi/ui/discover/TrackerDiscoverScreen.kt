@@ -51,8 +51,8 @@ internal fun TrackerDiscoverScreen(
     var isManga by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        screenModel.loadTracking()
-        screenModel.loadAiringSchedule()
+        // TrackingScreenModel loads the cache-first recommendations and airing schedule in init.
+        // Only the personalized rail needs an explicit screen-entry load.
         screenModel.loadTrackedRail()
     }
 

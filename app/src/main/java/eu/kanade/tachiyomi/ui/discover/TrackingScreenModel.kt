@@ -1238,11 +1238,11 @@ class TrackingScreenModel(
      */
     fun loadTrackedRail(forceRefresh: Boolean = false) {
         if (trackedRailLoaded && !forceRefresh) return
-        val generation = ++trackedRailGeneration
         if (trackedRailJob?.isActive == true) {
             if (!forceRefresh) return
             trackedRailJob?.cancel()
         }
+        val generation = ++trackedRailGeneration
         trackedRailJob = viewModelScope.launch {
             val aniList = trackerManager.aniList
             if (!aniList.isLoggedIn) {
@@ -1307,11 +1307,11 @@ class TrackingScreenModel(
      */
     fun loadActivityFeed(forceRefresh: Boolean = false) {
         if (activityLoaded && !forceRefresh) return
-        val generation = ++activityGeneration
         if (activityJob?.isActive == true) {
             if (!forceRefresh) return
             activityJob?.cancel()
         }
+        val generation = ++activityGeneration
         activityJob = viewModelScope.launch {
             val aniList = trackerManager.aniList
             if (!aniList.isLoggedIn) {

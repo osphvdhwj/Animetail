@@ -1,6 +1,6 @@
 # Resume checkpoint
 
-Active item: - [ ] 247. Re-audit Anime/Manga History pagination and retention SQL against generated schema/query sources and tests. Trace source-ID predicates, ordering/limit, tied timestamps, restore/cleanup cutoffs, fixture schema/FK ordering and query callsites. Fix only concrete query or test defects; keep SQLite/Gradle execution limitations explicit.
+Active item: - [ ] 248. Re-audit Network Stream Compose form, SAF OpenDocument handoff, URI grants, request validation, headers/subtitles, and SMB/FTP/WebDAV connection paths. Inspect PlayerActivity/PlayerViewModel integration, tests and manifest permissions. Fix concrete defects only; keep Android picker/MPV/device/server verification separate.
 
 Files in flight:
 - app/src/main/java/eu/kanade/tachiyomi/data/preferences/SourcePreferences.kt
@@ -62,6 +62,7 @@ Last passing checks:
 Item 238 checkpoint: Added persistent-fake-PreferenceStore JUnit source coverage for default NAME, PINNED_FIRST reload, collapsed-section add/remove, and distinct Anime/Manga/category/Last Used/Pinned keys. Static proxy 10/10; evidence .agent/browse-source-policy-static-proxy.md. Test source was not executed. AndroidPreferenceStore process-restart verification is backlog item 273; Compose interaction/recreation tests are item 274.
 - Item 243 checkpoint: fixed completed-item Resume eligibility after a pause/completion race. Both queue menu callsites now pass completed state; both downloader resume methods reject DOWNLOADED; added policy regression assertion and changelog entry. Static proxy 9/9; evidence .agent/download-item-pause-static-proxy.md. Runtime tests moved to item 275.
 - Item 246 checkpoint: fixed tracker feed/detail cancellation swallowing in suspend `runCatching` and AniList Result fallback handlers. Added cancellation/failure regression tests and changelog. Static proxy 8/8; evidence .agent/tracker-home-catalogue-static-proxy.md. Runtime provider/JUnit verification moved to item 276.
+- Item 247 checkpoint: fixed stale Anime/Manga History pagination mixing across query/sort generations, synchronous load-more claiming, cancellation handling, and Anime repository cancellation swallowing. Added HistoryPaginationPolicyTest and changelog. Static proxy 15/15; evidence .agent/history-source-id-pagination-static-proxy.md. SQLDelight/JDBC/Gradle runtime moved to item 277.
 
 Exact next command:
-- Fetch Manga/Anime history SQLDelight queries, generated schema/version files, query/repository callsites, and HistoryQueryRegressionTest/HistoryRestoreQueryTest/HistoryRetentionPolicyTest. Verify source filtering precedes limit, latest-row tie ordering, cutoff boundaries and schema fixture parity. Add/fix focused source tests only for demonstrated issues; no Gradle/SQLite driver run or APK build.
+- Fetch NetworkStreamScreen and form components, PlayerActivity/PlayerViewModel stream request paths, NetworkStreamRequest validation, URI redaction, local OpenDocument contract, stream preferences/storage, and tests. Trace selected content URI handoff and read grant retention, malformed URI/host/path handling, protocol-specific auth, headers/subtitles and error redaction. Fix only demonstrated defects; no Android/MPV/server tests or APK build.

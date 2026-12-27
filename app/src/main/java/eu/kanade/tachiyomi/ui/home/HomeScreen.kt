@@ -302,7 +302,7 @@ fun HomeScreen() {
     val tabNavigator = rememberNavigator(effectiveStartTab)
     LaunchedEffect(visibleTabs, tabNavigator.current) {
         if (tabNavigator.current !in visibleTabs) {
-            tabNavigator.replaceAll(resolveStartTab(tabNavigator.current, visibleTabs))
+            tabNavigator.replaceAll(resolveStartTab(tabNavigator.current as? TopLevelRoute ?: TopLevelRoute.More, visibleTabs))
         }
     }
     var bottomNavVisible by remember { mutableStateOf(true) }
@@ -512,7 +512,7 @@ internal fun navigateToStandaloneExtensions(navigator: Navigator, route: Extensi
 internal fun tabEventStandaloneRoute(
     event: TabEvent,
     visibleTabs: List<TopLevelRoute>,
-): NavKey? = (event as? TabEvent.Browse)
+): ExtensionListRoute? = (event as? TabEvent.Browse)
     ?.takeIf { it.toExtensions && TopLevelRoute.Browse !in visibleTabs }
     ?.let { ExtensionListRoute(isAnime = it.anime) }
 

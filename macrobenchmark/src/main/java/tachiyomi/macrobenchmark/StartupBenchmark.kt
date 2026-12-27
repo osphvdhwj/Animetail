@@ -20,6 +20,7 @@ import androidx.benchmark.macro.BaselineProfileMode
 import androidx.benchmark.macro.CompilationMode
 import androidx.benchmark.macro.StartupMode
 import androidx.benchmark.macro.StartupTimingMetric
+import androidx.benchmark.macro.TraceSectionMetric
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.internal.runner.junit4.AndroidJUnit4ClassRunner
 import org.junit.Rule
@@ -75,8 +76,18 @@ abstract class AbstractStartupBenchmark(private val startupMode: StartupMode) {
     fun startupFullCompilation() = startup(CompilationMode.Full())
 
     private fun startup(compilationMode: CompilationMode) = benchmarkRule.measureRepeated(
-        packageName = "com.dark.animetailv2.custom.benchmark",
-        metrics = listOf(StartupTimingMetric()),
+        packageName = "com.harry.aniyomiplus.custom.benchmark",
+        metrics = listOf(
+            StartupTimingMetric(),
+            TraceSectionMetric("Animetail.App.onCreate"),
+            TraceSectionMetric("Animetail.MainActivity.onCreate"),
+            TraceSectionMetric("Animetail.MainActivity.graphInjection"),
+            TraceSectionMetric("Animetail.MainActivity.firstContent"),
+            TraceSectionMetric("Animetail.Database.onConfigure"),
+            TraceSectionMetric("Animetail.Database.onOpen"),
+            TraceSectionMetric("Animetail.AnimeDatabase.onOpen"),
+            TraceSectionMetric("Animetail.AnimeDatabase.migration143"),
+        ),
         compilationMode = compilationMode,
         iterations = 10,
         startupMode = startupMode,

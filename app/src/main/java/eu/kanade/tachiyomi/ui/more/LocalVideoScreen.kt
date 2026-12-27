@@ -2157,6 +2157,7 @@ data object LocalVideoScreen : NavKey {
                     isRecentPage = selectedPage == LocalVideoPage.RECENT,
                     isRecentFolder = selectedFolder == RECENT_FOLDER_FILTER,
                     isFilesPage = selectedPage == LocalVideoPage.FILES,
+                    isPlaylistsPage = selectedPage == LocalVideoPage.PLAYLISTS,
                 ) -> {
                     Column(
                         modifier = Modifier

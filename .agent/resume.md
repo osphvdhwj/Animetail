@@ -1,14 +1,14 @@
 # Resume checkpoint
 
-Active item: - [ ] 212. Verify PlayerViewModel/PlayerActivity compile and run LocalVideoResumePlaybackPolicyTest; then exercise local content/file URI resume, pause/force-save, seek-back, playlist transition, completion removal, disabled preference, and remote-stream exclusion on device/MPV.
+Active item: - [ ] 214. Add or complete Anime4KShaderManagerTest by inspecting the existing manager/catalogue tests and asset/property boundaries; cover first install, stale asset refresh, partial-copy retry, missing assets, MPV property failures, OFF behavior, and unmanaged shader preservation, then run focused Gradle tests only if a runner is available.
 
 Files in flight:
-- app/src/main/java/eu/kanade/tachiyomi/ui/more/LocalVideoResumePolicy.kt
-- app/src/main/java/eu/kanade/tachiyomi/ui/more/LocalVideoResumeProgressPolicy.kt
-- app/src/main/java/eu/kanade/tachiyomi/ui/player/PlayerViewModel.kt
-- app/src/main/java/eu/kanade/tachiyomi/ui/player/PlayerActivity.kt
-- app/src/test/java/eu/kanade/tachiyomi/ui/more/LocalVideoResumePlaybackPolicyTest.kt
-- .agent/local-video-resume-lifecycle-static-proxy.md
+- app/src/main/java/eu/kanade/tachiyomi/ui/player/shaders/Anime4KShaderManager.kt
+- app/src/main/java/eu/kanade/tachiyomi/ui/player/shaders/Anime4KShaderCatalog.kt
+- app/src/test/java/eu/kanade/tachiyomi/ui/player/shaders/Anime4KShaderManagerTest.kt
+- app/src/test/java/eu/kanade/tachiyomi/ui/player/shaders/Anime4KShaderCatalogTest.kt
+- app/src/main/assets/shaders/
+- .agent/anime4k-catalog-static-proxy.md
 
 Last passing checks:
 - Item 192: MigrationUtils helper/callsites and HorizontalSwipeGestureMigration statically audited; collision, identity mapping, malformed string-set handling and preservation of unrelated volume/brightness preferences covered by source tests. Static proxy 21/21; evidence .agent/preference-migration-static-proxy.md. No BRIGHTNESS→VOLUME migration exists among 53 migration files; item 222 tracks provenance clarification. JUnit not run.
@@ -28,9 +28,11 @@ Last passing checks:
 - Item 207: provider Home and catalogue behavior re-audited, including the media-type capability gate; static source assertions 24/24, evidence .agent/tracker-home-catalogue-static-proxy.md. Gradle/JUnit/provider/device checks not run; runtime item 246.
 - Item 208: Manga/Anime source-ID pagination queries, 205-row fixtures, schema/FK ordering and test dependencies re-audited; static assertions 26/26 and equivalent SQLite query proxy 2/2, evidence .agent/history-source-id-pagination-static-proxy.md. Gradle/JUnit/SQLDelight codegen not run; runtime item 247.
 - Item 209: NetworkStreamScreen and local SAF picker flow re-audited; OpenDocument uses the selected content URI directly and does not request broad permissions in this path. Static source assertions 20/20, evidence .agent/network-stream-static-proxy.md. Compose/device/remote-server checks not run; runtime item 248.
+- Item 212: Local video resume policy and PlayerViewModel/Activity lifecycle wiring re-audited; static assertions 23/23. Converted 15 policy/progress tests to JUnit Jupiter; import audit 15/15. Evidence .agent/local-video-resume-lifecycle-static-proxy.md and .agent/local-video-resume-junit-import-static-proxy.md. Gradle/JUnit/MPV/device checks not run; runtime item 249.
+- Item 250: all 15 local video resume policy/progress tests now import JUnit Jupiter, matching app/build.gradle.kts and the version catalog; static import audit 15/15.
 - Item 245: catalogue search/Add/Connect controls now respect the selected Anime/Manga capability; included in the 24/24 source proxy above.
 - Latest audit .agent/audit-5b8a4b64e23334e8fcf51bf8ee6c72aa8f668db3.md covers the focused Tracker Home/catalogue scope at code HEAD 5b8a4b64e23334e8fcf51bf8ee6c72aa8f668db3; it is partial and other changed paths remain outside scope.
 - No Gradle/JUnit/Compose/device checks or APK builds were run. GitHub connector has no local command runner.
 
 Exact next command:
-- Fetch LocalVideoResumePlaybackPolicyTest, LocalVideoResumePolicy, LocalVideoResumeProgressPolicy, PlayerViewModel, PlayerActivity, and .agent/local-video-resume-lifecycle-static-proxy.md. Trace URI classification, saved-position read/write/clamping, pause/force-save, seek-back, playlist transitions, completion removal, disabled-preference and remote-stream paths. Run static assertions; keep Gradle/JUnit/device/MPV behavior as runtime-only verification.
+- Fetch Anime4KShaderManager, Anime4KShaderCatalog, Anime4KShaderManagerTest, Anime4KShaderCatalogTest, the complete Anime4K asset tree, and .agent/anime4k-catalog-static-proxy.md. Confirm whether the requested manager test already exists (item 213 says it was added), inspect every case and injectable boundary, and only add missing coverage; run static source/asset assertions and do not retry Gradle without a local runner.

@@ -42,5 +42,6 @@ Gradle/JUnit/GLSL compilation and MPV/device rendering were not run. Anime4K rem
 ## Re-audit additions
 - Re-fetched catalog, manager, tests, changelog, and the complete recursive GLSL asset tree. All 22 required GLSL assets are present/non-empty, all 23 GLSL files are non-empty, no asset has an unresolved `#include`, and the upstream license is present.
 - The manager's `mpv.getPropertyString("glsl-shaders")` call is now guarded; an unavailable/closed MPV handle returns `false` rather than propagating an exception.
-- No `Anime4KShaderManagerTest` exists yet. Catalog tests cover catalog completeness, preset chains, deterministic output, path preservation, Windows path normalization, and OFF. Manager asset-copy/MPV interaction tests are tracked in backlog item 214.
+- `Anime4KShaderManagerTest` now covers first-install copy, stale non-empty refresh, missing asset rejection, partial-copy retry, MPV property-read/write exceptions, OFF without asset initialization while preserving custom shaders, and preset application preserving unmanaged shaders. The manager/catalog/asset re-audit passed 21/21 static assertions; all 22 required files exist/non-empty, with 23 GLSL files total and the upstream license present.
+- Gradle/JUnit, GLSL compilation, MPV runtime, and GPU rendering were not run; backlog item 251 tracks runtime verification.
 - Static source assertions: 27/27. No Gradle/JUnit, GLSL compiler, MPV runtime, or GPU rendering test was run.

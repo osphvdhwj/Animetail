@@ -308,7 +308,13 @@ class PlayerActivity : BaseActivity() {
             return
         }
 
-        val externalStream = externalNetworkStreamRequest(intent)
+        val externalStream = try {
+            externalNetworkStreamRequest(intent)
+        } catch (error: Exception) {
+            logcat(LogPriority.WARN, error) { "Ignoring malformed external media intent" }
+            toast(MR.strings.internal_error)
+            return
+        }
         if (externalStream != null) {
             retainPersistableReadPermissions(intent, externalStream.uris)
             val sanitizedIntent = Intent(intent).apply {

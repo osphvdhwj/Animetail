@@ -77,7 +77,7 @@ class BrowseSourcesScreensTest {
         composeRule.onNodeWithTag("browse-source-search").performTextInput("Alpha")
         composeRule.onNodeWithTag("anime-source-header-count-anime:language:en")
             .assertTextContains("(1)")
-        composeRule.onNodeWithText("Alpha Anime").assertDoesNotExist()
+        composeRule.onNodeWithText("Alpha Anime", substring = true).assertDoesNotExist()
         composeRule.onNodeWithTag("anime-source-header-anime:category:Drama").assertDoesNotExist()
     }
 
@@ -100,11 +100,11 @@ class BrowseSourcesScreensTest {
             }
         }
 
-        composeRule.onNodeWithText("Alpha Anime").assertExists()
-        composeRule.onNodeWithText("Drama Anime").assertDoesNotExist()
+        composeRule.onNodeWithText("Alpha Anime", substring = true).assertExists()
+        composeRule.onNodeWithText("Drama Anime", substring = true).assertDoesNotExist()
         composeRule.onNodeWithTag("anime-source-header-anime:language:en").performClick()
-        composeRule.onNodeWithText("Alpha Anime").assertDoesNotExist()
-        composeRule.onNodeWithText("Drama Anime").assertDoesNotExist()
+        composeRule.onNodeWithText("Alpha Anime", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("Drama Anime", substring = true).assertDoesNotExist()
         composeRule.runOnIdle {
             assertEquals(setOf("anime:category:Drama", "anime:language:en"), collapsed.value)
         }
@@ -125,8 +125,8 @@ class BrowseSourcesScreensTest {
             }
         }
 
-        composeRule.onNodeWithText("Alpha Manga").assertDoesNotExist()
-        composeRule.onNodeWithText("Japanese Manga").assertExists()
+        composeRule.onNodeWithText("Alpha Manga", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("Japanese Manga", substring = true).assertExists()
         composeRule.onNodeWithTag("manga-source-header-count-manga:language:ja").assertTextContains("(1)")
     }
 
@@ -149,7 +149,7 @@ class BrowseSourcesScreensTest {
         composeRule.onNodeWithTag("browse-source-search").performTextInput("Beta")
         restorationTester.emulateSavedInstanceStateRestore()
         composeRule.onNodeWithTag("browse-source-search").assertTextContains("Beta")
-        composeRule.onNodeWithText("Beta Anime").assertExists()
-        composeRule.onNodeWithText("Alpha Anime").assertDoesNotExist()
+        composeRule.onNodeWithText("Beta Anime", substring = true).assertExists()
+        composeRule.onNodeWithText("Alpha Anime", substring = true).assertDoesNotExist()
     }
 }

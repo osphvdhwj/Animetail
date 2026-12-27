@@ -1,6 +1,6 @@
 # Resume checkpoint
 
-Active item: - [ ] 249. Re-audit PlayerViewModel network-stream playback lifecycle: source selection, content/SMB/FTP/WebDAV URL handling, custom headers, subtitle tracks, playlist navigation, recent history, resume positions, playback identity and cleanup. Trace actual MPV load path and regression tests; fix concrete lifecycle defects only.
+Active item: - [ ] 250. Re-audit local video recent-history, playlist, resume-position and SAF grant persistence end-to-end. Trace recents read/write/prune, playlist serialization/mutations, document permission retention/release, and URI restoration; check for leaks, stale entries and inaccessible records. Fix only concrete persistence defects.
 
 Files in flight:
 - app/src/main/java/eu/kanade/tachiyomi/data/preferences/SourcePreferences.kt

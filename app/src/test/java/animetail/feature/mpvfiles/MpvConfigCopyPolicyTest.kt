@@ -23,6 +23,17 @@ class MpvConfigCopyPolicyTest {
     }
 
     @Test
+    fun `forced refresh is queued behind an active copy`() {
+        assertTrue(shouldQueueMpvConfigCopy(force = true, copyActive = true))
+    }
+
+    @Test
+    fun `ordinary duplicate request does not queue another copy`() {
+        assertFalse(shouldQueueMpvConfigCopy(force = false, copyActive = true))
+    }
+
+
+    @Test
     fun `copy scheduling entry point is synchronized across callers`() {
         val method = MpvConfig::class.java.getDeclaredMethod("copyFiles", Boolean::class.javaPrimitiveType!!)
         assertTrue(Modifier.isSynchronized(method.modifiers))

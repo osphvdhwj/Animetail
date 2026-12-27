@@ -1,10 +1,38 @@
 ﻿package eu.kanade.tachiyomi.ui.player.network
 
 import eu.kanade.tachiyomi.animesource.model.Track
-import java.net.URLDecoder
 import eu.kanade.tachiyomi.animesource.model.Video
+import java.net.URI
+import java.net.URLDecoder
 import kotlinx.serialization.Serializable
 import okhttp3.Headers
+
+internal fun isValidNetworkStreamUrl(value: String): Boolean {
+    if (value.isBlank()) return false
+    return runCatching {
+        val uri = URI(value.trim())
+        when (uri.scheme?.lowercase()) {
+            "http", "https", "rtmp", "rtsp", "ftp" -> !uri.host.isNullOrBlank()
+            "magnet" -> !uri.rawSchemeSpecificPart.isNullOrBlank()
+            "file" -> !uri.path.isNullOrBlank()
+            "content" -> !uri.authority.isNullOrBlank()
+            else -> false
+        }
+    }.getOrDefault(false)
+}
+
+internal fun createNetworkStreamRequest(
+    items: List<NetworkStreamRequest.NetworkStreamItem>,
+): NetworkStreamRequest? {
+    val playlist = items.filter { it.url.isNotBlank() }.distinctBy { it.url }
+    val first = playlist.firstOrNull() ?: return null
+    return NetworkStreamRequest(
+        url = first.url,
+        title = first.title.ifBlank { first.url },
+        playlist = playlist,
+        playlistIndex = 0,
+    )
+}
 
 private val uriUserInfoPattern = Regex("""(?i)(\b[a-z][a-z0-9+.-]*://)([^/\s?#@]+)@""")
 private val queryParameterPattern = Regex("""([?&;#])([^=&#;\s]+)=([^&#;\s]*)""")
@@ -61,6 +89,18 @@ data class NetworkStreamRequest(
         return "NetworkStreamRequest(url=${redactUriUserInfo(url)}, title=$title, " +
             "subtitleUrl=${subtitleUrl?.let(::redactUriUserInfo)}, subtitleLabel=$subtitleLabel, " +
             "headers=$headers, playlistTitles=[$safePlaylistTitles], playlistIndex=$playlistIndex)"
+    }
+
+    fun validationError(): String? {
+        if (!isValidNetworkStreamUrl(url)) return "Invalid stream URL."
+        if (subtitleUrl != null && !isValidNetworkStreamUrl(subtitleUrl)) return "Invalid subtitle URL."
+        if (playlist.any { !isValidNetworkStreamUrl(it.url) }) return "Invalid playlist URL."
+        return try {
+            toHeaders()
+            null
+        } catch (_: IllegalArgumentException) {
+            "Invalid request header."
+        }
     }
 
     fun toHeaders(): Headers? {

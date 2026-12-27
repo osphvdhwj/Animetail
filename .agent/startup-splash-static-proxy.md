@@ -33,3 +33,25 @@ Static source proxy: 12/12:
 - Migration work remains on Migrator's IO scope.
 
 No cold/warm launch benchmark, StrictMode trace, constructor timing, Android process startup, image first-use, widget update or emulator/device test was run. This change defers noncritical manager construction; it does not claim AppGraph factory creation itself is free or measured. Item 291 tracks startup Macrobenchmark.
+
+
+## Item 288 — attachBaseContext and theme preference access
+
+Inspected BaseActivity.attachBaseContext, BaseActivity.onCreate, ThemingDelegateImpl.applyAppTheme, Context.appGraph, App.graph initialization and AndroidPreferenceStore.
+
+Findings:
+- Application.onCreate has already created AppGraph before Activity attachment because the migration set and startup preferences are resolved there. BaseActivity.attachBaseContext therefore reuses the existing graph rather than triggering a second graph factory creation.
+- attachBaseContext reads only UiPreferences and passes them into the tablet-context preparation helper; it does not inject MainActivity's caches, source managers, extension managers, network clients or database repositories.
+- BaseActivity.onCreate applies theme resources from two UiPreferences values and then calls super. These are preference/configuration reads, not library scans or network/database work.
+- No additional expensive main-thread work was proven in this path, so no code change was made.
+
+Static source proxy: 7/7:
+- Application graph is established before Activity creation.
+- attachBaseContext accesses only UiPreferences.
+- BaseActivity onCreate applies theme from UiPreferences and delegates to super.
+- Theme selection maps preferences to resource IDs.
+- No cache/source/extension/network/database field injection occurs in BaseActivity.
+- MainActivity splash-first ordering remains in place.
+- AndroidPreferenceStore wraps SharedPreferences and exposes lazy Preference wrappers; this path does not enumerate all preference keys.
+
+No StrictMode trace, cold-start timing, OEM-specific context recreation, or emulator/device launch test was run. The tablet-context helper implementation was not located in the current repository tree, so no claims are made about its internal work beyond its call contract. 

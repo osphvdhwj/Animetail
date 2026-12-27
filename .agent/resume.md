@@ -1,6 +1,6 @@
 # Resume checkpoint
 
-Active item: 311. Finish the DiscoverCacheStore synchronous size/read API call-site audit. Keep the API unchanged until all callers are identified; the inspected TrackingScreenModel uses only suspend IO methods.
+Completed item 311. Active item: 318 (Discord Rich Presence restoration audit/port).
 
 Files in flight:
 - app/src/main/java/eu/kanade/tachiyomi/data/discover/cache/DiscoverCacheStore.kt
@@ -14,7 +14,7 @@ Last passing checks:
 - Latest audit artifact .agent/audit-3db0af08912b7a39743752d7c31c6189665df0d0.md was stale; re-audit of current tree b3ea1a59c441e475c266fd2c67a26a8ba5cf4a34 is committed as .agent/audit-b3ea1a59c441e475c266fd2c67a26a8ba5cf4a34.md (partial, scoped).
 - Latest code commit: 5e16991d454f03990ced4896cf8792dd8fc4676c (Home feed Manga history indexing optimization).
 
-Pending CI: run 52088691464 (master commit 17560731928ac610f25c5e8e80b3083b16761e4a) failed during release Kotlin compilation with Metro missing bindings for Application, DiscoverCacheStore, and DiscoverPreferences. The next master push will trigger the follow-up arm64-v8a release build; do not manually dispatch or rerun.
+Pending CI: run 52096198974 for master commit 973484565b30b7035670cc52d17e1224e14085c9 is in progress. Do not manually dispatch or rerun; inspect the push-triggered run and repair only source-level failures.
 
 Exact next command:
-- Poll the latest push-triggered run for current master. If completed, record its conclusion; on failure fetch job logs and repair source-level failures without modifying workflow files. Then continue item 311 by locating every callsite of DiscoverCacheStore.sizeBytes() and readableSize(); do not change their signatures until all callers are known.
+- Poll push-triggered CI run 52096198974 for commit 973484565b30b7035670cc52d17e1224e14085c9. If completed, record the conclusion; on failure inspect logs and fix source-level errors without editing workflow files. Then continue item 318 by porting the legacy Discord Rich Presence integration onto current Metro/Navigation3 architecture, beginning with SDK/native packaging and connection lifecycle dependencies.

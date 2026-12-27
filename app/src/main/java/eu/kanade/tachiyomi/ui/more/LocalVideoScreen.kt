@@ -2152,7 +2152,12 @@ data object LocalVideoScreen : NavKey {
                     LoadingScreen()
                 }
 
-                videos!!.isEmpty() && selectedFolder != RECENT_FOLDER_FILTER && selectedPage != LocalVideoPage.FILES -> {
+                LocalVideoRecentHistoryPolicy.shouldShowMediaStoreEmptyState(
+                    videosEmpty = videos!!.isEmpty(),
+                    isRecentPage = selectedPage == LocalVideoPage.RECENT,
+                    isRecentFolder = selectedFolder == RECENT_FOLDER_FILTER,
+                    isFilesPage = selectedPage == LocalVideoPage.FILES,
+                ) -> {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()

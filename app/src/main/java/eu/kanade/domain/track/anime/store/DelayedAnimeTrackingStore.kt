@@ -17,23 +17,35 @@ class DelayedAnimeTrackingStore(context: Context) {
     /**
      * Preference file where queued tracking updates are stored.
      */
-    private val preferences = context.getSharedPreferences("tracking_queue", Context.MODE_PRIVATE)
+    private val preferences = context.getSharedPreferences("tracking_queue_anime", Context.MODE_PRIVATE)
 
     fun addAnime(trackId: Long, lastEpisodeSeen: Double) {
         val position = parseDelayedTrackingPosition(lastEpisodeSeen) ?: return
-        val previousLastEpisodeSeen = parseDelayedTrackingPosition(preferences.all[trackId.toString()]) ?: 0f
-        if (position > previousLastEpisodeSeen) {
-            logcat(LogPriority.DEBUG) { "Queuing track item: $trackId, last episode seen: $position" }
-            preferences.edit {
-                putFloat(trackId.toString(), position)
+        synchronized(preferences) {
+            val previousLastEpisodeSeen = parseDelayedTrackingPosition(preferences.all[trackId.toString()]) ?: 0f
+            if (position > previousLastEpisodeSeen) {
+                logcat(LogPriority.DEBUG) { "Queuing track item: $trackId, last episode seen: $position" }
+                preferences.edit {
+                    putFloat(trackId.toString(), position)
+                }
             }
         }
     }
 
     fun removeAnimeItem(trackId: Long) {
-        preferences.edit {
-            remove(trackId.toString())
+        synchronized(preferences) {
+            preferences.edit {
+                remove(trackId.toString())
+            }
         }
+    }
+
+    /** Commits legacy queue data before its shared-file entry is deleted. */
+    internal fun importLegacyItem(trackId: Long, position: Float): Boolean = synchronized(preferences) {
+        val key = trackId.toString()
+        val previous = parseDelayedTrackingPosition(preferences.all[key]) ?: 0f
+        if (position <= previous) return@synchronized true
+        preferences.edit().putFloat(key, position).commit()
     }
 
     fun getAnimeItems(): List<DelayedAnimeTrackingItem> {

@@ -176,6 +176,30 @@ class TrackerLibraryCoordinatorTest {
     }
 
     @Test
+    fun `start and finish dates independently create conflicts`() {
+        val previous = previousProvider().copy(startedAt = 100L, finishedAt = 200L)
+        val pending = queuedChange.copy(startedAt = 120L, finishedAt = 220L)
+
+        val startOnly = detectTrackerSyncConflict(
+            existingEntryId = "entry",
+            remoteStatus = "CURRENT",
+            incomingProvider = previous.copy(startedAt = 150L),
+            previousProvider = previous,
+            pendingChange = pending,
+        )
+        val finishOnly = detectTrackerSyncConflict(
+            existingEntryId = "entry",
+            remoteStatus = "CURRENT",
+            incomingProvider = previous.copy(finishedAt = 250L),
+            previousProvider = previous,
+            pendingChange = pending,
+        )
+
+        assertEquals(150L, startOnly?.remoteStartedAt)
+        assertEquals(250L, finishOnly?.remoteFinishedAt)
+    }
+
+    @Test
     fun `remote dates matching pending edit or baseline resolve date-only conflict`() {
         val previous = previousProvider().copy(startedAt = 100L, finishedAt = 200L)
         val pending = queuedChange.copy(startedAt = 120L, finishedAt = 220L)
@@ -198,7 +222,15 @@ class TrackerLibraryCoordinatorTest {
         )
         assertFalse(
             remoteTrackerStateResolvesConflict(
-                incomingProvider = previous.copy(startedAt = 150L, finishedAt = 250L),
+                incomingProvider = previous.copy(startedAt = 150L, finishedAt = 220L),
+                previousProvider = previous,
+                pendingChange = pending,
+                remoteStatus = "CURRENT",
+            ),
+        )
+        assertFalse(
+            remoteTrackerStateResolvesConflict(
+                incomingProvider = previous.copy(startedAt = 120L, finishedAt = 250L),
                 previousProvider = previous,
                 pendingChange = pending,
                 remoteStatus = "CURRENT",

@@ -1,6 +1,6 @@
 # Resume checkpoint
 
-Active item: - [ ] 238. Add and verify Browse SourcePreferences persistence: NAME default, sort selection, collapsed-section Set add/remove, and isolation of Anime/Manga language, Anime category, Last Used and Pinned keys. Trace PreferenceStore implementation, screen wiring and current tests; add focused persistence tests where practical and static proxy for Compose behavior if UI runner is unavailable.
+Active item: - [ ] 243. Re-audit Anime/Manga download pause, queue persistence, worker cancellation and failure-vs-pause races. Fetch current Anime/Manga downloader, manager, cache/store, pause policy, overflow-menu callsites, tests and the latest CI diagnostics. Add the smallest missing regression coverage/fix; use static source assertions where Gradle/device execution is unavailable.
 
 Files in flight:
 - app/src/main/java/eu/kanade/tachiyomi/data/preferences/SourcePreferences.kt
@@ -59,5 +59,7 @@ Last passing checks:
 - Item 231: Added LocalTrackingStoreAtomicFileTest Android instrumentation coverage for separate-instance round trip, interrupted-write backup recovery, failWrite rollback, corrupt-primary recovery, and concurrent writes/shared snapshot. Static assertions 12/12; evidence .agent/tracker-offline-sync-static-proxy.md. Instrumentation/device execution not run; runtime item 270.
 - No Gradle/JUnit/Compose/device checks or APK builds were run. GitHub connector has no local command runner.
 
+Item 238 checkpoint: Added persistent-fake-PreferenceStore JUnit source coverage for default NAME, PINNED_FIRST reload, collapsed-section add/remove, and distinct Anime/Manga/category/Last Used/Pinned keys. Static proxy 10/10; evidence .agent/browse-source-policy-static-proxy.md. Test source was not executed. AndroidPreferenceStore process-restart verification is backlog item 273; Compose interaction/recreation tests are item 274.
+
 Exact next command:
-- Fetch SourcePreferences, AnimeSourcesScreen, MangaSourcesScreen, SourcePreferencesTest and related preference definitions/storage. Trace key names/defaults, Set serialization/copy-on-write, screen sort/filter/collapse state, Anime/Manga key separation and migration/default behavior. Add PreferenceStore persistence tests if no coverage; run static source assertions and convert Compose/app-restart runtime checks into a separate verification backlog item.
+- Fetch Anime/Manga Downloader, DownloadManager, DownloadCache, download store, DownloadPausePolicyTest and overflow-menu screens. Trace one-item pause through cancellation/finally/queue-state transitions, global pause/resume, retry eligibility, source serialization, and persistence. Compare actual current source against items 205/243 and add focused source tests or fixes only where a concrete gap is demonstrated. Do not run Gradle or trigger APK builds.

@@ -7,6 +7,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.extension.anime.model.AnimeExtension
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.Flow
@@ -16,6 +17,7 @@ import mihon.data.extension.service.AnimeExtensionStoreService
 import mihon.domain.extension.anime.repository.AnimeExtensionStoreRepository
 import mihon.domain.extension.model.ExtensionStore
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.data.handlers.anime.AnimeDatabaseHandler
 
 @Inject
@@ -44,7 +46,7 @@ class AnimeExtensionStoreRepositoryImpl(
         }
     }
 
-    override suspend fun refreshAll() {
+    override suspend fun refreshAll() = withIOContext {
         try {
             val disabledRepos = preferences.disabledRepos.get()
             getAll()
@@ -68,6 +70,8 @@ class AnimeExtensionStoreRepositoryImpl(
                             }
                         }
                 }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
         }
@@ -87,8 +91,8 @@ class AnimeExtensionStoreRepositoryImpl(
         }
     }
 
-    override suspend fun fetchExtensions(): List<AnimeExtension.Available> {
-        return try {
+    override suspend fun fetchExtensions(): List<AnimeExtension.Available> = withIOContext {
+        try {
             val disabledRepos = preferences.disabledRepos.get()
             supervisorScope {
                 getAll()
@@ -105,6 +109,8 @@ class AnimeExtensionStoreRepositoryImpl(
                     .awaitAll()
                     .flatMap { it.getOrDefault(emptyList()) }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
             emptyList()

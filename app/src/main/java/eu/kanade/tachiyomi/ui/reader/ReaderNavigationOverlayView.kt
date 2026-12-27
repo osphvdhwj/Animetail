@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import androidx.compose.ui.graphics.toArgb
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
@@ -66,12 +67,12 @@ class ReaderNavigationOverlayView(context: Context, attributeSet: AttributeSet) 
         if (navigation == null) return
 
         navigation?.getRegions()?.forEach { region ->
-            val rect = region.rectF
+            val rect = region.rect
 
             // Scale rect from 1f,1f to screen width and height
             canvas.withScale(width.toFloat(), height.toFloat()) {
-                regionPaint.color = region.type.color
-                drawRect(rect, regionPaint)
+                regionPaint.color = region.type.color.toArgb()
+                drawRect(rect.left, rect.top, rect.right, rect.bottom, regionPaint)
             }
 
             // Don't want scale anymore because it messes with drawText

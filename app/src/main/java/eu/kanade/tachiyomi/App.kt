@@ -81,7 +81,6 @@ import eu.kanade.domain.track.manga.store.DelayedMangaTrackingStore
 import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.setAppCompatDelegateThemeMode
-import eu.kanade.tachiyomi.core.security.PrivacyPreferences
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.crash.CrashActivity
 import eu.kanade.tachiyomi.crash.GlobalExceptionHandler
@@ -281,37 +280,29 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         createGraphFactory<AppGraph.Factory>().create(context = this, isDebugBuild = isDebugBuildType)
     }
 
-    @Inject lateinit var preferenceStore: PreferenceStore
+    // Resolve only what Application startup actually needs. Caches, source/extension managers and
+    // image networking are created on first use instead of during the main-thread graph injection.
+    private val preferenceStore by lazy { graph.preferenceStore }
+    private val basePreferences by lazy { graph.basePreferences }
+    private val networkPreferences by lazy { graph.networkPreferences }
+    private val uiPreferences by lazy { graph.uiPreferences }
+    private val syncPreferences by lazy { graph.syncPreferences }
 
-    @Inject lateinit var basePreferences: BasePreferences
+    private val coverCache by lazy { graph.mangaCoverCache }
+    private val animeCoverCache by lazy { graph.animeCoverCache }
+    private val animeBackgroundCache by lazy { graph.animeBackgroundCache }
+    private val networkHelper by lazy { graph.networkHelper }
+    private val sourceManager by lazy { graph.mangaSourceManager }
+    private val animeSourceManager by lazy { graph.animeSourceManager }
+    private val mangaExtensionManager by lazy { graph.mangaExtensionManager }
+    private val animeExtensionManager by lazy { graph.animeExtensionManager }
 
-    @Inject lateinit var privacyPreferences: PrivacyPreferences
-
-    @Inject lateinit var networkPreferences: NetworkPreferences
-
-    @Inject lateinit var uiPreferences: UiPreferences
-
-    @Inject lateinit var syncPreferences: SyncPreferences
-
-    @Inject lateinit var coverCache: MangaCoverCache
-
-    @Inject lateinit var animeCoverCache: AnimeCoverCache
-
-    @Inject lateinit var animeBackgroundCache: AnimeBackgroundCache
-
-    @Inject lateinit var networkHelper: NetworkHelper
-
-    @Inject lateinit var sourceManager: MangaSourceManager
-
-    @Inject lateinit var animeSourceManager: AnimeSourceManager
-
-    @Inject lateinit var mangaExtensionManager: MangaExtensionManager
-
-    @Inject lateinit var animeExtensionManager: AnimeExtensionManager
-
-    @Inject lateinit var mangaWidgetManager: MangaWidgetManager
-
-    @Inject lateinit var animeWidgetManager: AnimeWidgetManager
+    private val mangaWidgetManager by lazy {
+        MangaWidgetManager(graph.getMangaUpdates, graph.securityPreferences)
+    }
+    private val animeWidgetManager by lazy {
+        AnimeWidgetManager(graph.getAnimeUpdates, graph.securityPreferences)
+    }
 
     @Inject lateinit var migrations: Set<Migration>
 

@@ -2746,7 +2746,7 @@ class PlayerViewModel(
                         if (!thumbnailPlaybackGuard.isCurrent(playbackIdentity)) return
                         val bitmap = source.getImageTile(tileUrl)
                         if (bitmap != null) {
-                            thumbnailPlaybackGuard.publishIfCurrent(video) {
+                            thumbnailPlaybackGuard.publishIfCurrent(playbackIdentity) {
                                 thumbnailTileCache.put(index, bitmap)
                             }
                         }
@@ -2757,7 +2757,7 @@ class PlayerViewModel(
                 logcat(LogPriority.ERROR, e) { "Failed to fetch thumbnails" }
             }
         } else {
-            thumbnailPlaybackGuard.publishIfCurrent(video) { thumbnailInfo.value = null }
+            thumbnailPlaybackGuard.publishIfCurrent(playbackIdentity) { thumbnailInfo.value = null }
         }
     }
 

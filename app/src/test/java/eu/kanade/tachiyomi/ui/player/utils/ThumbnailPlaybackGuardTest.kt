@@ -55,10 +55,10 @@ class ThumbnailPlaybackGuardTest {
         assertFalse(guard.isCurrent(previousVideo))
         assertFalse(guard.publishIfCurrent(previousVideo) { error("cleared video must not publish") })
     }
+
     @Test
     fun `reselecting the same video uses a new token and rejects old completions`() {
         val guard = ThumbnailPlaybackGuard()
-        val sameVideo = Any()
         val firstSelection = Any()
         val secondSelection = Any()
         var published = "unset"
@@ -70,7 +70,6 @@ class ThumbnailPlaybackGuardTest {
         assertFalse(guard.publishIfCurrent(firstSelection) { published = "stale first" })
         assertTrue(guard.publishIfCurrent(secondSelection) { published = "second" })
         assertEquals("second", published)
-        assertEquals(sameVideo, sameVideo)
     }
 
 }

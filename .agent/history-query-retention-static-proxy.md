@@ -17,7 +17,7 @@
 - `domain/src/test/java/tachiyomi/domain/history/HistoryRetentionPolicyTest.kt`
 
 ## Findings and corrections
-1. Manga and Anime paged History queries apply positive-read/seen and latest-entry filters plus title/name/number/source search predicates before LIMIT/OFFSET. Added deterministic ID tie-breakers after the selected timestamp sort so equal timestamps do not cause unstable page boundaries.
+1. Manga and Anime paged History queries apply positive-read/seen and latest-entry filters plus title/name/number/source search predicates before LIMIT/OFFSET. Replaced bare-column GROUP BY/MAX subqueries with correlated NOT EXISTS selection: highest positive timestamp wins, then highest chapter/episode ID. The outer view joins both entity ID and selected row ID, so equal timestamps cannot select an arbitrary row.
 2. Recently deleted lists already filtered on deleted_at and were capped at 100, but equal deletion timestamps lacked a stable order. Added descending history row ID tie-breakers for Manga and Anime.
 3. SQL already contained `purgeDeletedHistoryBefore` queries, but cleanup interactors and repository contracts never called them. Added Manga/Anime repository methods and wired both cleanup interactors to purge deleted rows older than the selected retention cutoff, alongside old active read/watch history.
 4. Extracted `historyRetentionCutoff`; only the supported 30/60/90-day options produce a cutoff. Added exact cutoff and invalid-value tests.
@@ -26,9 +26,11 @@
 7. CHANGELOG.md records stable ordering and deleted-history retention behavior.
 
 ## Static verification
-16/16 source assertions passed:
+21/21 source assertions passed:
 - Manga/Anime pagination filters and search precede LIMIT/OFFSET.
-- Both paged queries have stable ID tie-breakers.
+- Both latest-per-entity subqueries use deterministic timestamp/ID comparison and join on the selected row ID.
+- Query regression tests insert tied timestamps with history row IDs intentionally opposite to chapter/episode IDs and assert the highest entity row ID wins.
+- Both paged queries retain stable top-level ID tie-breakers.
 - Recently deleted queries filter deleted_at, sort deterministically, and cap at 100.
 - Active cleanup targets positive read/seen timestamps; deleted cleanup targets deleted_at.
 - 30/60/90-day retention cutoff is shared by both cleanup interactors.
@@ -40,3 +42,6 @@
 
 ## Limitations
 The new query tests capture SQLDelight-generated SQL through a fake SqlDriver; they do not execute against SQLite. JUnit/Gradle, generated SQLDelight compilation, and Android database runtime checks were not run. A separate gap remains: the view-level GROUP BY/MAX subqueries select a non-aggregated chapter/episode ID when timestamps tie, which SQLite may choose arbitrarily; backlog item 200 tracks deterministic latest-row selection.
+
+## SQLite tie-selection proxy
+Executed the correlated selection logic against in-memory SQLite for both schemas with two equal-timestamp rows and inverse history-row/entity IDs. Manga selected chapter ID 20; Anime selected episode ID 20. This validates SQLite syntax and the tie-break result for the query fragment, but is not a Gradle/SQLDelight-generated-query run.

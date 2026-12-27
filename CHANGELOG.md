@@ -15,7 +15,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ### Fixed
 - Home-screen CastManager instances now release discovery callbacks, session listeners, jobs, and multicast locks when their Compose owner is disposed.
 - Discover cache files now use crash-safe atomic replacement, and cache clearing is serialized with writes so interrupted saves cannot leave truncated JSON behind.
-- Linked tracker metadata fallbacks continue to tolerate adapter stub errors while propagating coroutine cancellation correctly.
+- Linked tracker metadata and Anime/Manga catalogue score fallbacks continue to tolerate adapter stub errors while propagating coroutine cancellation correctly.
 - Discover's Airing "My library" loader now ignores stale completions and cannot clear a replacement request's job state.
 - Discover's full refresh now cancels superseded feed and airing requests and starts fresh requests after cache preload completes.
 - Home and Discover refreshes now reject stale airing/tracker cache completions, and tracker-library imports propagate cancellation through best-effort status/score mapping.

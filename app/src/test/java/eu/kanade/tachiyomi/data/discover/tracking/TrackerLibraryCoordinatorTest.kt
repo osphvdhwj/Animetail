@@ -612,7 +612,10 @@ class TrackerLibraryCoordinatorTest {
                 "UNKNOWN",
             )
             statuses.forEach { normalized ->
-                val expected = provider.expected[normalized]
+                val expected = when (normalized) {
+                    "WATCHING", "READING" -> provider.expected["CURRENT"]
+                    else -> provider.expected[normalized]
+                }
                 if (expected == null) {
                     assertThrows(UnsupportedOperationException::class.java) {
                         linkedTrackerNativeStatus(

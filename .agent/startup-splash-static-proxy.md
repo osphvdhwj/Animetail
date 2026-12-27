@@ -126,3 +126,16 @@ Static source proxy: 15/15:
 - Trace helper closes sections in finally.
 
 No Macrobenchmark APK build, Gradle task, emulator/device launch, baseline-profile run or cold/warm/hot timing capture was executed. No workflow was changed or build triggered. Runtime metrics and thresholds remain open in item 292.
+
+
+### Crash-atomic Anime schema repair follow-up
+A subsequent source audit found that conditional column/view checks must share the same serialized transaction. Otherwise a process death after ALTER TABLE but before view recreation could leave columns and old views both present; the next open would incorrectly skip repair. The final implementation now runs PRAGMA column checks, both conditional ALTERs, sqlite_master view checks, and dependent view recreation inside one SQLDelight transaction. The version-143 callback still forces the view refresh. SQL failures propagate and abort the transaction; duplicate-column races are serialized by the transaction instead of swallowed outside it.
+
+Additional static proxy: 5/5:
+- transaction begins before column inspection;
+- both ALTERs execute inside the transaction;
+- view existence checks execute inside the transaction;
+- dependent views recreate inside the same transaction;
+- SQL exceptions propagate, preserving rollback on failure.
+
+See `.agent/anime-database-schema-atomic-static-proxy.md`. No Android SQLite or multi-process runtime test was run.

@@ -47,7 +47,7 @@ class TrackEpisode(
                                 .copy(lastEpisodeSeen = episodeNumber)
                             service.animeService.update(updatedTrack.toDbTrack(), true)
                             insertTrack.await(updatedTrack)
-                            delayedTrackingStore.removeAnimeItem(track.id)
+                            delayedTrackingStore.removeAnimeItem(track.id, episodeNumber)
                         } else {
                             delayedTrackingStore.addAnime(track.id, episodeNumber)
                             if (setupJobOnFailure) {

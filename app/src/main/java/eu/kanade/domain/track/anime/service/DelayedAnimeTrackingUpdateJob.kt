@@ -50,7 +50,7 @@ class DelayedAnimeTrackingUpdateJob(private val context: Context, workerParams: 
                     .mapNotNull {
                         val track = getTracks.awaitOne(it.trackId)
                         if (track == null) {
-                            delayedTrackingStore.removeAnimeItem(it.trackId)
+                            delayedTrackingStore.removeAnimeItem(it.trackId, it.lastEpisodeSeen.toDouble())
                         }
                         track?.copy(lastEpisodeSeen = it.lastEpisodeSeen.toDouble())
                     }

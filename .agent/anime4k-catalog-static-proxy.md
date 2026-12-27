@@ -37,7 +37,7 @@ Added `Anime4KShaderCatalogTest` covering complete/missing asset sets, duplicate
 - Test source and CHANGELOG entry are present.
 
 ## Limitations
-Gradle/JUnit/GLSL compilation and MPV/device rendering were not run. Anime4K remains a catalog/manager/assets foundation without player settings or playback lifecycle callsites; backlog item 181 tracks that separate integration boundary.
+Gradle/JUnit/GLSL compilation and MPV/device rendering were not run. Anime4K remains a catalog/manager/assets foundation without player settings or playback lifecycle callsites; the boundary is documented in `.agent/anime4k-integration-boundary-static-proxy.md`; runtime renderer verification is tracked by backlog item 251.
 
 ## Re-audit additions
 - Re-fetched catalog, manager, tests, changelog, and the complete recursive GLSL asset tree. All 22 required GLSL assets are present/non-empty, all 23 GLSL files are non-empty, no asset has an unresolved `#include`, and the upstream license is present.
@@ -45,3 +45,8 @@ Gradle/JUnit/GLSL compilation and MPV/device rendering were not run. Anime4K rem
 - `Anime4KShaderManagerTest` now covers first-install copy, stale non-empty refresh, missing asset rejection, partial-copy retry, MPV property-read/write exceptions, OFF without asset initialization while preserving custom shaders, and preset application preserving unmanaged shaders. The manager/catalog/asset re-audit passed 21/21 static assertions; all 22 required files exist/non-empty, with 23 GLSL files total and the upstream license present.
 - Gradle/JUnit, GLSL compilation, MPV runtime, and GPU rendering were not run; backlog item 251 tracks runtime verification.
 - Static source assertions: 27/27. No Gradle/JUnit, GLSL compiler, MPV runtime, or GPU rendering test was run.
+
+
+## 2026-12-27 catalog/manager re-audit
+
+Re-read the catalog, manager, both test files, all player integration boundary files, CHANGELOG and the full asset tree. Correctly scoped the required list to its declaration: 22/22 required GLSL filenames are present and have nonzero blob sizes; the directory contains 23 GLSL assets plus LICENSE.txt. Static assertions 17/17 passed for quality/preset coverage, deterministic chain tests, invalid catalog rejection, OFF behavior, managed/unmanaged path preservation, AssetManager completeness checks, stale-file refresh/partial-copy retry, MPV property read/write failures, and absence of player preference/lifecycle callsites. The internal-only boundary remains intentional and is documented in `.agent/anime4k-integration-boundary-static-proxy.md` and CHANGELOG. Gradle/JUnit, GLSL compiler, MPV runtime, GPU and device rendering remain unverified; runtime item 251. Evidence: .agent/audit-2f8ceadc0a7af722fd97df304e63c8b8daa6fb30.md.

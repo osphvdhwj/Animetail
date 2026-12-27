@@ -338,6 +338,8 @@ class HomeFeedScreenModel(
                 }
                 remoteMangaState.value = mangaItems
                 logcat(LogPriority.DEBUG) { "remoteMangaState updated with ${mangaItems.size} items" }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e) { "Failed to fetch AniList popular manga" }
             }
@@ -374,6 +376,8 @@ class HomeFeedScreenModel(
                                 genres = "Película, Cine, Movie",
                             )
                         }
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         logcat(LogPriority.ERROR, e) { "Failed to fetch TMDB movies" }
                         emptyList()
@@ -397,6 +401,8 @@ class HomeFeedScreenModel(
                                 genres = "Serie, TV, Show",
                             )
                         }
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         logcat(LogPriority.ERROR, e) { "Failed to fetch TMDB series" }
                         emptyList()
@@ -409,6 +415,8 @@ class HomeFeedScreenModel(
                 } else {
                     logcat(LogPriority.WARN) { "TMDB skipped: not logged in and not available for use" }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e) { "Critical error in TMDB fetch coroutine" }
             }
@@ -447,6 +455,8 @@ class HomeFeedScreenModel(
                         logcat(LogPriority.DEBUG) { "uiPreferences changed, updating state" }
                         updateStateWithData()
                     }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e) { "Fatal error in uiPreferences observer" }
             }
@@ -461,6 +471,8 @@ class HomeFeedScreenModel(
                         logcat(LogPriority.DEBUG) { "TMDB key changed, refetching trends" }
                         fetchRemoteTrendsAsync()
                     }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e) { "Fatal error observing TMDB API key" }
             }
@@ -476,6 +488,8 @@ class HomeFeedScreenModel(
                         logcat(LogPriority.DEBUG) { "Library anime collected: size=${libraryAnimeList.size}" }
                         updateStateWithData(libraryAnime = libraryAnimeList)
                     }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e) { "Fatal error in library anime observer" }
             }
@@ -491,6 +505,8 @@ class HomeFeedScreenModel(
                         logcat(LogPriority.DEBUG) { "Library manga collected: size=${libraryMangaList.size}" }
                         updateStateWithData(libraryManga = libraryMangaList)
                     }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e) { "Fatal error in library manga observer" }
             }
@@ -506,6 +522,8 @@ class HomeFeedScreenModel(
                         logcat(LogPriority.DEBUG) { "Anime history collected: size=${histories.size}" }
                         updateStateWithData(animeHistory = histories)
                     }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e) { "Fatal error in anime history observer" }
             }
@@ -521,6 +539,8 @@ class HomeFeedScreenModel(
                         logcat(LogPriority.DEBUG) { "Manga history collected: size=${histories.size}" }
                         updateStateWithData(mangaHistory = histories)
                     }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e) { "Fatal error in manga history observer" }
             }
@@ -533,6 +553,8 @@ class HomeFeedScreenModel(
                     logcat(LogPriority.DEBUG) { "remoteAnimeState collected: size=${items.size}" }
                     updateStateWithData(remoteAnime = items)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e) { "Error observing remote anime" }
             }
@@ -545,6 +567,8 @@ class HomeFeedScreenModel(
                     logcat(LogPriority.DEBUG) { "remoteMangaState collected: size=${items.size}" }
                     updateStateWithData(remoteManga = items)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e) { "Error observing remote manga" }
             }
@@ -557,6 +581,8 @@ class HomeFeedScreenModel(
                     logcat(LogPriority.DEBUG) { "remoteMovieSeriesState collected: size=${items.size}" }
                     updateStateWithData(remoteMovieSeries = items)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e) { "Error observing remote movie series" }
             }

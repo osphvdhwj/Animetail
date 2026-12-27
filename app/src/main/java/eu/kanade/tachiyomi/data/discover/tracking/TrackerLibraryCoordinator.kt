@@ -1190,7 +1190,14 @@ class TrackerLibraryCoordinator(
         enqueueSync()
     }
 
-    suspend fun syncPending(): TrackerSyncReport = withTrackerSyncLock {
+    suspend fun syncPending(): TrackerSyncReport =
+        withContext(Dispatchers.IO) {
+            withTrackerSyncLock {
+                syncPendingOnIo()
+            }
+        }
+
+    private suspend fun syncPendingOnIo(): TrackerSyncReport {
         var synced = 0
         var failed = 0
         var waiting = 0
@@ -1295,7 +1302,6 @@ class TrackerLibraryCoordinator(
             paused = paused,
         )
     }
-
 
     /** Hikka account entries can be updated by their stable content slug. */
     private suspend fun syncHikka(

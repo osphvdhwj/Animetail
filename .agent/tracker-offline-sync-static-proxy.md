@@ -60,3 +60,10 @@ Keep local refreshes the provider date baseline and clears the conflict. Accept 
 Added tests for date-only conflicts, start-only and finish-only divergence, matching-pending/baseline resolution, and accepted-remote date rebasing of pending changes and other conflicts.
 
 Static source assertions: 19/19 passed. Gradle/JUnit and Compose rendering were not run; runtime verification is tracked separately. This proxy is source-level evidence, not test execution.
+
+
+## Tracker date-conflict path re-audit (2026-12-27)
+
+The prior backlog description was stale: date conflict support is already present. 20/20 assertions passed across PendingTrackerChange/ProviderTrackingState date fields, backward-compatible TrackerSyncConflict defaults, startedAt/finishedAt detection, conflict snapshots, pending/baseline resolution, keep-local baseline refresh, accept-remote local/provider update, cross-provider pending/conflict rebase, TrackerWorkspace date display, zero-date formatting, tests and CHANGELOG entry. No source change was required.
+
+Gradle/JUnit and live provider date mapping remain unexecuted; runtime item 268.

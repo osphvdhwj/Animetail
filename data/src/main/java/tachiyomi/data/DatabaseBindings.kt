@@ -3,7 +3,6 @@ package tachiyomi.data
 import android.app.ActivityManager
 import android.content.Context
 import android.os.Trace
-import android.database.SQLException
 import androidx.core.content.getSystemService
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteDriver
@@ -176,36 +175,31 @@ object DatabaseBindings {
 }
 
 internal suspend fun SqlDriver.ensureAnimeMemoColumnsAndViews(forceRecreateViews: Boolean = false) {
-    var columnsChanged = false
-    if (!hasColumn("animes", "memo")) {
-        try {
+    // Keep schema inspection, column additions, and dependent view replacement atomic. If the
+    // process dies after an ALTER but before the views are refreshed, a later open would otherwise
+    // see the columns and old views as present and incorrectly skip the repair.
+    object : SuspendingTransacterImpl(this) {}.transaction {
+        var columnsChanged = false
+        if (!hasColumn("animes", "memo")) {
             execute(null, "ALTER TABLE animes ADD COLUMN memo BLOB NOT NULL DEFAULT x'7b7d'", 0).await()
             columnsChanged = true
-        } catch (_: SQLException) {
-            // Another process may have added the column after our PRAGMA check.
         }
-    }
-    if (!hasColumn("episodes", "memo")) {
-        try {
+        if (!hasColumn("episodes", "memo")) {
             execute(null, "ALTER TABLE episodes ADD COLUMN memo BLOB NOT NULL DEFAULT x'7b7d'", 0).await()
             columnsChanged = true
-        } catch (_: SQLException) {
-            // Another process may have added the column after our PRAGMA check.
         }
-    }
 
-    val libraryViewExists = hasView("animelibView")
-    val seasonsViewExists = hasView("animeseasonsView")
-    if (shouldRecreateAnimeLibraryViews(
-            force = forceRecreateViews,
-            columnsChanged = columnsChanged,
-            libraryViewExists = libraryViewExists,
-            seasonsViewExists = seasonsViewExists,
-        )
-    ) {
-        // Every process of the app (main, :error_handler) can open this database. Recreating
-        // both views in one BEGIN IMMEDIATE transaction makes concurrent processes serialize.
-        object : SuspendingTransacterImpl(this) {}.transaction {
+        val libraryViewExists = hasView("animelibView")
+        val seasonsViewExists = hasView("animeseasonsView")
+        if (shouldRecreateAnimeLibraryViews(
+                force = forceRecreateViews,
+                columnsChanged = columnsChanged,
+                libraryViewExists = libraryViewExists,
+                seasonsViewExists = seasonsViewExists,
+            )
+        ) {
+            // Every process of the app (main, :error_handler) can open this database. The same
+            // transaction serializes the checks, ALTERs, and view replacement across processes.
             recreateAnimeLibraryViews()
         }
     }

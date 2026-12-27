@@ -177,6 +177,7 @@ class TrackingScreenModel(
     val isSwipeMode: StateFlow<Boolean> = _isSwipeMode.asStateFlow()
 
     private var currentJob: Job? = null
+    private val trackingGeneration = TrackingRequestGeneration()
     private var airingJob: Job? = null
     private var searchDebounceJob: Job? = null
     private var refreshJob: Job? = null
@@ -653,33 +654,37 @@ class TrackingScreenModel(
     }
 
     fun loadTracking(query: String = _searchQuery.value.orEmpty(), forceRefresh: Boolean = false): Job {
+        val generation = trackingGeneration.next()
         currentJob?.cancel()
         val job = viewModelScope.launch {
-            refreshTracking(query, forceRefresh)
+            refreshTracking(query, forceRefresh, generation)
         }
         currentJob = job
         return job
     }
 
-    private suspend fun refreshTracking(query: String, forceRefresh: Boolean) {
+    private suspend fun refreshTracking(query: String, forceRefresh: Boolean, generation: Long) {
         val tracker = _selectedTracker.value
         if (!forceRefresh && query.isBlank()) {
             val cached = cacheStore.loadTrackerCache(tracker)
             if (cached != null && (cached.trendingAnime.isNotEmpty() || cached.trendingManga.isNotEmpty())) {
-                _state.update {
-                    TrackingState.Success(
-                        trendingAnime = cached.trendingAnime.map { it.toAnimeTrackSearch(tracker.id) },
-                        popularAnime = cached.popularAnime.map { it.toAnimeTrackSearch(tracker.id) },
-                        trendingManga = cached.trendingManga.map { it.toMangaTrackSearch(tracker.id) },
-                        popularManga = cached.popularManga.map { it.toMangaTrackSearch(tracker.id) },
-                        trackerSource = tracker,
-                        isCached = true,
-                    )
+                if (trackingGeneration.isCurrent(generation)) {
+                    _state.update {
+                        TrackingState.Success(
+                            trendingAnime = cached.trendingAnime.map { it.toAnimeTrackSearch(tracker.id) },
+                            popularAnime = cached.popularAnime.map { it.toAnimeTrackSearch(tracker.id) },
+                            trendingManga = cached.trendingManga.map { it.toMangaTrackSearch(tracker.id) },
+                            popularManga = cached.popularManga.map { it.toMangaTrackSearch(tracker.id) },
+                            trackerSource = tracker,
+                            isCached = true,
+                        )
+                    }
                 }
                 return
             }
         }
 
+        if (!trackingGeneration.isCurrent(generation)) return
         _state.update { TrackingState.Loading }
         try {
             var trendingAnime: List<AnimeTrackSearch> = emptyList()
@@ -792,19 +797,23 @@ class TrackingScreenModel(
             if (trendingAnime.isEmpty() && trendingManga.isEmpty() && popularAnime.isEmpty() && popularManga.isEmpty()) {
                 val cachedFallback = if (query.isBlank()) cacheStore.loadTrackerCache(tracker) else null
                 if (cachedFallback != null && (cachedFallback.trendingAnime.isNotEmpty() || cachedFallback.trendingManga.isNotEmpty())) {
-                    _state.update {
-                        TrackingState.Success(
-                            trendingAnime = cachedFallback.trendingAnime.map { it.toAnimeTrackSearch(tracker.id) },
-                            popularAnime = cachedFallback.popularAnime.map { it.toAnimeTrackSearch(tracker.id) },
-                            trendingManga = cachedFallback.trendingManga.map { it.toMangaTrackSearch(tracker.id) },
-                            popularManga = cachedFallback.popularManga.map { it.toMangaTrackSearch(tracker.id) },
-                            trackerSource = tracker,
-                            isCached = true,
-                        )
+                    if (trackingGeneration.isCurrent(generation)) {
+                        _state.update {
+                            TrackingState.Success(
+                                trendingAnime = cachedFallback.trendingAnime.map { it.toAnimeTrackSearch(tracker.id) },
+                                popularAnime = cachedFallback.popularAnime.map { it.toAnimeTrackSearch(tracker.id) },
+                                trendingManga = cachedFallback.trendingManga.map { it.toMangaTrackSearch(tracker.id) },
+                                popularManga = cachedFallback.popularManga.map { it.toMangaTrackSearch(tracker.id) },
+                                trackerSource = tracker,
+                                isCached = true,
+                            )
+                        }
                     }
                     return
                 }
             }
+
+            if (!trackingGeneration.isCurrent(generation)) return
 
             if (query.isBlank()) {
                 cacheStore.saveTrackerCache(
@@ -833,7 +842,7 @@ class TrackingScreenModel(
                 titleSelector = { it.title },
             )
 
-            _state.update {
+            if (trackingGeneration.isCurrent(generation)) _state.update {
                 TrackingState.Success(
                     trendingAnime = rankedTrendingAnime,
                     popularAnime = popularAnime,
@@ -845,6 +854,7 @@ class TrackingScreenModel(
             }
         } catch (e: Throwable) {
             if (e is kotlinx.coroutines.CancellationException) throw e
+            if (!trackingGeneration.isCurrent(generation)) return
             // Trackers may also throw fatal stub errors (TODO/NotImplementedError), so
             // best-effort loads must catch Throwable, not just Exception.
             if (tracker != TrackerSource.ANILIST) {

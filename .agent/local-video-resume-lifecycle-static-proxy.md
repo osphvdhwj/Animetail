@@ -32,3 +32,12 @@
 
 ## Limitations
 No Gradle compilation, JUnit execution, MPV integration, Compose UI test, or device playback was run. Static source assertions do not establish compilation or runtime correctness. Runtime verification is tracked separately in backlog item 212.
+
+
+## Current session re-audit (2026-12-27)
+
+23/23 additional source assertions passed for URI classification, restore gates, malformed/negative saved positions, started-playback guards, forced saves, five-second and backward-seek behavior, finite/duration clamping, completion removal, bounded upsert, playlist switching, PlayerActivity pause lifecycle, and policy test coverage. The checks also confirmed that only local content/file URIs receive a resume seek position and remote streams are excluded.
+
+The 15 local video resume policy/progress tests were migrated from JUnit4 imports to JUnit Jupiter because the app unit-test bundle declares JUnit Jupiter plus the JUnit platform launcher, not JUnit4. Post-commit import assertions passed 15/15; details: .agent/local-video-resume-junit-import-static-proxy.md.
+
+Gradle/JUnit/MPV/Compose/device execution remains unavailable. Runtime verification remains tracked separately in backlog item 249.

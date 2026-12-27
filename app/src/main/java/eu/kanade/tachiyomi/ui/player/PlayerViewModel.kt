@@ -106,6 +106,7 @@ import eu.kanade.tachiyomi.ui.player.loader.NextEpisodePreloader
 import eu.kanade.tachiyomi.ui.player.loader.PendingHosters
 import eu.kanade.tachiyomi.ui.player.loader.RememberedTracks
 import eu.kanade.tachiyomi.ui.player.loader.RememberedTracksStore
+import eu.kanade.tachiyomi.data.player.service.SourceServerLeases
 import eu.kanade.tachiyomi.ui.player.network.NetworkStreamRequest
 import eu.kanade.tachiyomi.ui.player.network.NetworkStreamSource
 import eu.kanade.tachiyomi.ui.player.settings.GesturePreferences
@@ -120,6 +121,7 @@ import eu.kanade.tachiyomi.ui.player.utils.EpisodeProgressSaver
 import eu.kanade.tachiyomi.ui.player.utils.LanguageTags
 import eu.kanade.tachiyomi.ui.player.utils.PartialSubtitles
 import eu.kanade.tachiyomi.ui.player.utils.PlaybackEarlyEndDetector
+import eu.kanade.tachiyomi.ui.player.utils.hasPlaybackStartedForPlayback
 import eu.kanade.tachiyomi.ui.player.utils.ThumbnailPlaybackGuard
 import eu.kanade.tachiyomi.ui.player.utils.ThumbnailTileCache
 import eu.kanade.tachiyomi.ui.player.utils.PlaybackStallDetector
@@ -2296,7 +2298,6 @@ class PlayerViewModel(
      * segment as a separate file, so a single failure arrives as a burst of errors that may still
      * be delivered after the next video was loaded.
      */
-    @Volatile
     @Volatile
     var playbackId = 0
         private set

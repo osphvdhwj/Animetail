@@ -417,3 +417,6 @@ Session setup: checked for .agent/resume.md (absent); reviewed open issues, late
 
 
 257. [ ] Run all eight LocalMediaBrowserSharing tests on Gradle and verify Android Sharesheet handoff on device for single/multiple content URIs, provider getType returning null/blank/heterogeneous values or throwing, ClipData MIME consistency, and recipient read access to every URI. Verify both SAF tree and MediaStore multi-select paths and chooser failure feedback. Static proxy: .agent/saf-sharing-static-proxy.md. Do not claim runtime/JUnit/device verification until executed.
+
+
+258. [ ] Align DecoderCycleTest with the app module's JUnit Jupiter runtime; migrate its JUnit4 imports and verify the declared order/wrap assertions remain intact.

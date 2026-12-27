@@ -1229,6 +1229,7 @@ class TrackingScreenModel(
 
     private var trackedRailLoaded = false
     private var trackedRailJob: Job? = null
+    private var trackedRailGeneration = 0L
 
     /**
      * Builds "continue from your AniList" rail items from the user's CURRENT
@@ -1237,6 +1238,7 @@ class TrackingScreenModel(
      */
     fun loadTrackedRail(forceRefresh: Boolean = false) {
         if (trackedRailLoaded && !forceRefresh) return
+        val generation = ++trackedRailGeneration
         if (trackedRailJob?.isActive == true) {
             if (!forceRefresh) return
             trackedRailJob?.cancel()
@@ -1244,16 +1246,22 @@ class TrackingScreenModel(
         trackedRailJob = viewModelScope.launch {
             val aniList = trackerManager.aniList
             if (!aniList.isLoggedIn) {
-                trackedRailLoaded = false
-                _trackedRailState.value = TrackedRailState.Idle
+                if (trackedRailGeneration == generation) {
+                    trackedRailLoaded = false
+                    _trackedRailState.value = TrackedRailState.Idle
+                }
                 return@launch
             }
-            _trackedRailState.value = TrackedRailState.Loading
+            if (trackedRailGeneration == generation) {
+                _trackedRailState.value = TrackedRailState.Loading
+            }
             try {
                 val entries = aniList.api.getUserAnimeList("CURRENT")
                     .getOrElseRethrowingCancellation {
-                        trackedRailLoaded = false
-                        _trackedRailState.value = TrackedRailState.Idle
+                        if (trackedRailGeneration == generation) {
+                            trackedRailLoaded = false
+                            _trackedRailState.value = TrackedRailState.Idle
+                        }
                         return@launch
                     }
 
@@ -1273,20 +1281,25 @@ class TrackingScreenModel(
                         libraryAnimeId = libraryIdsByRemoteId[entry.mediaId],
                     )
                 }
-                _trackedRailState.value = TrackedRailState.Success(items)
-                trackedRailLoaded = true
+                if (trackedRailGeneration == generation) {
+                    _trackedRailState.value = TrackedRailState.Success(items)
+                    trackedRailLoaded = true
+                }
             } catch (error: Throwable) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
-                trackedRailLoaded = false
-                _trackedRailState.value = TrackedRailState.Idle
+                if (trackedRailGeneration == generation) {
+                    trackedRailLoaded = false
+                    _trackedRailState.value = TrackedRailState.Idle
+                }
             } finally {
-                trackedRailJob = null
+                if (trackedRailGeneration == generation) trackedRailJob = null
             }
         }
     }
 
     private var activityLoaded = false
     private var activityJob: Job? = null
+    private var activityGeneration = 0L
 
     /**
      * Loads the user's recent AniList activity feed once per successful session load.
@@ -1294,6 +1307,7 @@ class TrackingScreenModel(
      */
     fun loadActivityFeed(forceRefresh: Boolean = false) {
         if (activityLoaded && !forceRefresh) return
+        val generation = ++activityGeneration
         if (activityJob?.isActive == true) {
             if (!forceRefresh) return
             activityJob?.cancel()
@@ -1301,26 +1315,36 @@ class TrackingScreenModel(
         activityJob = viewModelScope.launch {
             val aniList = trackerManager.aniList
             if (!aniList.isLoggedIn) {
-                activityLoaded = false
-                _activityState.value = ActivityState.NotLoggedIn
+                if (activityGeneration == generation) {
+                    activityLoaded = false
+                    _activityState.value = ActivityState.NotLoggedIn
+                }
                 return@launch
             }
-            _activityState.value = ActivityState.Loading
+            if (activityGeneration == generation) {
+                _activityState.value = ActivityState.Loading
+            }
             try {
                 val entries = aniList.api.getUserActivityFeed()
                     .getOrElseRethrowingCancellation { e ->
-                        activityLoaded = false
-                        _activityState.value = ActivityState.Error(e.message ?: "Failed to load activity")
+                        if (activityGeneration == generation) {
+                            activityLoaded = false
+                            _activityState.value = ActivityState.Error(e.message ?: "Failed to load activity")
+                        }
                         return@launch
                     }
-                _activityState.value = ActivityState.Success(entries)
-                activityLoaded = true
+                if (activityGeneration == generation) {
+                    _activityState.value = ActivityState.Success(entries)
+                    activityLoaded = true
+                }
             } catch (error: Throwable) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
-                activityLoaded = false
-                _activityState.value = ActivityState.Error("Failed to load activity")
+                if (activityGeneration == generation) {
+                    activityLoaded = false
+                    _activityState.value = ActivityState.Error("Failed to load activity")
+                }
             } finally {
-                activityJob = null
+                if (activityGeneration == generation) activityJob = null
             }
         }
     }

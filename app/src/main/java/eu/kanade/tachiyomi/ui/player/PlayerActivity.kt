@@ -48,6 +48,7 @@ import androidx.activity.viewModels
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -296,8 +297,33 @@ class PlayerActivity : BaseActivity() {
             setIntent(intent)
 
             if (request != null) {
+                val validationError = request.validationError()
+                if (validationError != null) {
+                    logcat(LogPriority.WARN) { "Rejected network stream request: $validationError" }
+                    toast(MR.strings.internal_error)
+                    return
+                }
                 handleNetworkStreamIntent(request)
             }
+            return
+        }
+
+        val externalStream = externalNetworkStreamRequest(intent)
+        if (externalStream != null) {
+            retainPersistableReadPermissions(intent, externalStream.uris)
+            val sanitizedIntent = Intent(intent).apply {
+                data = null
+                clipData = null
+                removeExtra(Intent.EXTRA_STREAM)
+            }
+            setIntent(sanitizedIntent)
+            val validationError = externalStream.request.validationError()
+            if (validationError != null) {
+                logcat(LogPriority.WARN) { "Rejected external media request: $validationError" }
+                toast(MR.strings.internal_error)
+                return
+            }
+            handleNetworkStreamIntent(externalStream.request)
             return
         }
 
@@ -1543,6 +1569,51 @@ class PlayerActivity : BaseActivity() {
         }
         logcat(LogPriority.ERROR) { redactUriUserInfo(error.stackTraceToString()) }
         finish()
+    }
+
+    private data class ExternalNetworkStreamRequest(
+        val request: NetworkStreamRequest,
+        val uris: List<Uri>,
+    )
+
+    private fun externalNetworkStreamRequest(intent: Intent): ExternalNetworkStreamRequest? {
+        val clipUris = intent.clipData?.let { clip ->
+            (0 until clip.itemCount).mapNotNull { index -> clip.getItemAt(index).uri }
+        }.orEmpty()
+        val sharedUris = when (intent.action) {
+            Intent.ACTION_VIEW -> listOfNotNull(intent.data) + clipUris
+            Intent.ACTION_SEND -> listOfNotNull(
+                IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java),
+            ) + clipUris
+            Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(
+                intent,
+                Intent.EXTRA_STREAM,
+                Uri::class.java,
+            ).orEmpty() + clipUris
+            else -> emptyList()
+        }.distinctBy(Uri::toString)
+
+        if (sharedUris.isEmpty()) return null
+        val items = sharedUris.map { uri ->
+            NetworkStreamRequest.NetworkStreamItem(
+                url = uri.toString(),
+                title = uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() } ?: "Local media",
+            )
+        }
+        val request = createNetworkStreamRequest(items) ?: return null
+        return ExternalNetworkStreamRequest(request, sharedUris)
+    }
+
+    private fun retainPersistableReadPermissions(intent: Intent, uris: List<Uri>) {
+        val hasPersistableGrant = intent.flags and Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION != 0
+        val readGrant = intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+        if (!hasPersistableGrant || readGrant == 0) return
+        uris.forEach { uri ->
+            runCatching { contentResolver.takePersistableUriPermission(uri, readGrant) }
+                .onFailure { error ->
+                    logcat(LogPriority.WARN, error) { "Could not retain media URI permission" }
+                }
+        }
     }
 
     private fun handleNetworkStreamIntent(request: NetworkStreamRequest) {

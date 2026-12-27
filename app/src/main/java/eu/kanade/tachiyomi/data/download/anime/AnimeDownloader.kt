@@ -261,7 +261,7 @@ class AnimeDownloader(
         if (download.isPaused) return
         download.isPaused = true
         retries.update { it + 1 }
-        if (pendingDownloads().isEmpty()) stop()
+        if (pendingDownloads().isEmpty()) pauseAll()
         store.replaceAll(queueState.value)
     }
 
@@ -311,7 +311,20 @@ class AnimeDownloader(
     }
 
     /**
-     * Pauses the downloader
+     * Pauses the downloader without marking interrupted queue items as failed.
+     */
+    fun pauseAll() {
+        pause()
+        if (queueState.value.isNotEmpty()) {
+            notifier.onPaused()
+        } else {
+            notifier.onComplete()
+        }
+        AnimeDownloadJob.stop(context)
+    }
+
+    /**
+     * Cancels the worker and returns in-flight items to the queue.
      */
     fun pause() {
         cancelDownloaderJob()

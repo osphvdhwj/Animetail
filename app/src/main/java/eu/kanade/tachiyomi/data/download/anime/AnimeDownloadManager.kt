@@ -120,7 +120,7 @@ class AnimeDownloadManager(
      * Tells the downloader to pause downloads.
      */
     fun pauseDownloads() {
-        downloader.stop()
+        downloader.pauseAll()
     }
 
     fun pauseDownload(download: AnimeDownload) = downloader.pauseDownload(download)

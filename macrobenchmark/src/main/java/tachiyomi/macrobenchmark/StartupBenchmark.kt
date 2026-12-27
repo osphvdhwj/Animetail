@@ -81,7 +81,7 @@ abstract class AbstractStartupBenchmark(private val startupMode: StartupMode) {
             StartupTimingMetric(),
             TraceSectionMetric("Animetail.App.onCreate"),
             TraceSectionMetric("Animetail.MainActivity.onCreate"),
-            TraceSectionMetric("Animetail.MainActivity.graphInjection"),
+            TraceSectionMetric("Animetail.MainActivity.graphAccess"),
             TraceSectionMetric("Animetail.MainActivity.firstContent"),
             TraceSectionMetric("Animetail.Database.onConfigure"),
             TraceSectionMetric("Animetail.Database.onOpen"),

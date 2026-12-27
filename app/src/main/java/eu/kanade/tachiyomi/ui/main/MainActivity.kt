@@ -79,7 +79,6 @@ import androidx.navigation3.runtime.result.ResultEventBus
 import androidx.navigation3.runtime.result.rememberResultEventBus
 import androidx.navigation3.runtime.result.rememberResultEventBusNavEntryDecorator
 import animetail.feature.mpvfiles.MpvConfig
-import dev.zacsweers.metro.Inject
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.source.anime.interactor.GetAnimeIncognitoState
 import eu.kanade.domain.source.manga.interactor.GetMangaIncognitoState
@@ -220,30 +219,23 @@ class MainActivity : BaseActivity() {
         }
     }
 
-    @Inject lateinit var libraryPreferences: LibraryPreferences
-
-    @Inject lateinit var libraryJobProgress: LibraryJobProgress
-
-    @Inject lateinit var preferences: BasePreferences
-
-    @Inject lateinit var animeDownloadCache: AnimeDownloadCache
-
-    @Inject lateinit var downloadCache: MangaDownloadCache
-
-    @Inject lateinit var chapterCache: ChapterCache
-
-    @Inject lateinit var databaseRepository: DatabaseRepository
+    // Resolve Activity dependencies at their first use instead of eagerly constructing every
+    // cache, manager and interactor during the launch-critical onCreate path.
+    private val libraryPreferences by lazy { graph.libraryPreferences }
+    private val libraryJobProgress by lazy { graph.libraryJobProgress }
+    private val preferences by lazy { graph.basePreferences }
+    private val animeDownloadCache by lazy { graph.animeDownloadCache }
+    private val downloadCache by lazy { graph.mangaDownloadCache }
+    private val chapterCache by lazy { graph.chapterCache }
+    private val databaseRepository by lazy { graph.databaseRepository }
 
     private val isAppMigrating = MutableStateFlow(Migrator.isRunning)
     private val didMigration = MutableStateFlow(false)
 
-    @Inject lateinit var getAnimeIncognitoState: GetAnimeIncognitoState
-
-    @Inject lateinit var getMangaIncognitoState: GetMangaIncognitoState
-
-    @Inject lateinit var animeExtensionManager: AnimeExtensionManager
-
-    @Inject lateinit var mangaExtensionManager: MangaExtensionManager
+    private val getAnimeIncognitoState by lazy { graph.getAnimeIncognitoState }
+    private val getMangaIncognitoState by lazy { graph.getMangaIncognitoState }
+    private val animeExtensionManager by lazy { graph.animeExtensionManager }
+    private val mangaExtensionManager by lazy { graph.mangaExtensionManager }
 
     // To be checked by splash screen. If true then splash screen will be removed.
     var ready = false
@@ -253,7 +245,7 @@ class MainActivity : BaseActivity() {
     private val assistContentManager = AssistContentManager()
 
     // AM -->
-    @Inject lateinit var mpvConfig: MpvConfig
+    private val mpvConfig by lazy { graph.mpvConfig }
     // <-- AM
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -268,7 +260,7 @@ class MainActivity : BaseActivity() {
 
             super.onCreate(savedInstanceState)
             registerSecureActivity(this)
-            traceSection("Animetail.MainActivity.graphInjection") { graph.inject(this) }
+            // Dependencies are lazy AppGraph accessors; no eager field injection on the launch path.
 
             lifecycleScope.launch {
                 didMigration.value = Migrator.awaitAndRelease()

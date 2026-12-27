@@ -66,6 +66,37 @@ class TrackerHomeFeedTest {
         )
     }
 
+    @Test
+    fun `top rated excludes zero and negative scores`() {
+        val feed = buildProviderHomeFeed(
+            TrackerManager.ANILIST,
+            listOf(
+                linked("Positive", "COMPLETED", modifiedAt = 1L, lastSyncedAt = 1L, score = 7.0),
+                linked("Unscored", "COMPLETED", modifiedAt = 2L, lastSyncedAt = 2L, score = 0.0),
+                linked("Invalid", "COMPLETED", modifiedAt = 3L, lastSyncedAt = 3L, score = -1.0),
+            ),
+        )
+
+        assertEquals(listOf("Positive"), feed.topRated.map { it.first.title })
+    }
+
+    @Test
+    fun `recently completed orders by finish time and ignores missing finish dates`() {
+        val feed = buildProviderHomeFeed(
+            TrackerManager.ANILIST,
+            listOf(
+                linked("Older finish", "COMPLETED", modifiedAt = 10L, lastSyncedAt = 10L, finishedAt = 100L),
+                linked("Newest finish", "COMPLETED", modifiedAt = 1L, lastSyncedAt = 1L, finishedAt = 300L),
+                linked("No finish date", "COMPLETED", modifiedAt = 20L, lastSyncedAt = 20L, finishedAt = 0L),
+            ),
+        )
+
+        assertEquals(
+            listOf("Newest finish", "Older finish"),
+            feed.recentlyCompleted.map { it.first.title },
+        )
+    }
+
     private fun linked(
         title: String,
         status: String,

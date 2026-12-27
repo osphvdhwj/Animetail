@@ -433,7 +433,11 @@ class PlayerViewModel(
     val thumbnailImage = _thumbnailImage.asStateFlow()
 
     private val thumbnailInfo = MutableStateFlow<ThumbnailInfo?>(null)
-    private val thumbnailPlaybackGuard = ThumbnailPlaybackGuard()
+    @Volatile
+    private var thumbnailPlaybackIdentity: Any = Any()
+    private val thumbnailPlaybackGuard = ThumbnailPlaybackGuard().apply {
+        select(thumbnailPlaybackIdentity)
+    }
     private val thumbnailTileCache = ThumbnailTileCache<Int, Bitmap>(maxEntries = 3)
     private var thumbnailFetchJob: Job? = null
 
@@ -862,9 +866,10 @@ class PlayerViewModel(
         val video = currentVideo.value ?: return
         val info = thumbInfo.tileInfo.lastOrNull { it.timeMs <= pos * 1000L }
         if (info != null) {
+            val playbackIdentity = thumbnailPlaybackIdentity
             val tileBitmap = thumbnailTileCache.get(info.imageIndex)
             if (tileBitmap != null) {
-                createThumbnail(video, thumbInfo, tileBitmap, info)
+                createThumbnail(playbackIdentity, thumbInfo, tileBitmap, info)
             } else {
                 val now = System.currentTimeMillis()
                 if (now - lastThumbnailFetch < 2.seconds.inWholeMilliseconds) return
@@ -872,21 +877,21 @@ class PlayerViewModel(
 
                 thumbnailFetchJob?.cancel()
                 thumbnailFetchJob = viewModelScope.launchIO {
-                    if (!thumbnailPlaybackGuard.isCurrent(video) || thumbnailInfo.value !== thumbInfo) return@launchIO
+                    if (!thumbnailPlaybackGuard.isCurrent(playbackIdentity) || thumbnailInfo.value !== thumbInfo) return@launchIO
                     val source = currentSource.value as? AnimeHttpSource ?: return@launchIO
 
                     try {
                         val tileUrl = thumbInfo.imageTileUrls.getOrNull(info.imageIndex) ?: return@launchIO
                         val bitmap = source.getImageTile(tileUrl)
                         if (bitmap != null) {
-                            val cached = thumbnailPlaybackGuard.publishIfCurrent(video) {
+                            val cached = thumbnailPlaybackGuard.publishIfCurrent(playbackIdentity) {
                                 if (thumbnailInfo.value === thumbInfo) {
                                     thumbnailTileCache.put(info.imageIndex, bitmap)
                                 }
                             }
                             if (cached && thumbnailInfo.value === thumbInfo) {
                                 withUIContext {
-                                    createThumbnail(video, thumbInfo, bitmap, info)
+                                    createThumbnail(playbackIdentity, thumbInfo, bitmap, info)
                                 }
                             }
                         }
@@ -900,7 +905,9 @@ class PlayerViewModel(
     }
 
     private fun setCurrentVideo(video: Video?) {
-        thumbnailPlaybackGuard.select(video)
+        val playbackIdentity = Any()
+        thumbnailPlaybackIdentity = playbackIdentity
+        thumbnailPlaybackGuard.select(playbackIdentity)
         thumbnailJob?.cancel()
         thumbnailJob = null
         clearThumbnailState()
@@ -917,13 +924,13 @@ class PlayerViewModel(
     }
 
     private fun createThumbnail(
-        video: Video,
+        playbackIdentity: Any,
         expectedInfo: ThumbnailInfo,
         tileBitmap: Bitmap,
         tileInfo: TileInfo,
     ) {
         val thumbnail = Bitmap.createBitmap(tileBitmap, tileInfo.x, tileInfo.y, tileInfo.width, tileInfo.height)
-        thumbnailPlaybackGuard.publishIfCurrent(video) {
+        thumbnailPlaybackGuard.publishIfCurrent(playbackIdentity) {
             if (thumbnailInfo.value === expectedInfo) {
                 _thumbnailImage.update { _ -> thumbnail.asImageBitmap() }
             }
@@ -2213,7 +2220,10 @@ class PlayerViewModel(
             // Seek previews often come from the video's host, which may rate limit the video itself
             // if both are asked for while it opens.
             isLoadingEpisode.first { !it }
-            if (currentVideo.value === resolvedVideo) loadThumbnails(resolvedVideo, source)
+            val playbackIdentity = thumbnailPlaybackIdentity
+            if (thumbnailPlaybackGuard.isCurrent(playbackIdentity)) {
+                loadThumbnails(resolvedVideo, source, playbackIdentity)
+            }
         }
 
         eventChannel.trySend(Event.SetVideo(resolvedVideo, startPositionOverride))
@@ -2713,7 +2723,7 @@ class PlayerViewModel(
         }
     }
 
-    suspend fun loadThumbnails(video: Video, source: AnimeSource?) {
+    suspend fun loadThumbnails(video: Video, source: AnimeSource?, playbackIdentity: Any) {
         if (source is AnimeHttpSource) {
             try {
                 val fetchedInfo = source.getVideoThumbnails(video)
@@ -2723,7 +2733,7 @@ class PlayerViewModel(
                         imageTileUrls = it.imageTileUrls,
                     )
                 }
-                if (!thumbnailPlaybackGuard.publishIfCurrent(video) {
+                if (!thumbnailPlaybackGuard.publishIfCurrent(playbackIdentity) {
                         thumbnailInfo.value = preparedInfo
                     }
                 ) {
@@ -2733,7 +2743,7 @@ class PlayerViewModel(
                 // Preload first 2 tilemaps, discarding late results from a superseded video.
                 if (fetchedInfo != null) {
                     fetchedInfo.imageTileUrls.take(2).forEachIndexed { index, tileUrl ->
-                        if (!thumbnailPlaybackGuard.isCurrent(video)) return
+                        if (!thumbnailPlaybackGuard.isCurrent(playbackIdentity)) return
                         val bitmap = source.getImageTile(tileUrl)
                         if (bitmap != null) {
                             thumbnailPlaybackGuard.publishIfCurrent(video) {

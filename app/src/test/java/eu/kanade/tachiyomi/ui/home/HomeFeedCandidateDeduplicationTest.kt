@@ -21,6 +21,23 @@ class HomeFeedCandidateDeduplicationTest {
         )
     }
     @Test
+    fun `manga history index preserves first match and supports constant-time lookup`() {
+        data class Entry(val id: Long, val title: String)
+
+        val indexed = indexFirstByKey(
+            listOf(
+                Entry(1L, "first"),
+                Entry(2L, "second"),
+                Entry(1L, "duplicate"),
+            ),
+        ) { it.id }
+
+        assertEquals(2, indexed.size)
+        assertEquals("first", indexed[1L]?.title)
+        assertEquals("second", indexed[2L]?.title)
+    }
+
+    @Test
     fun `top genres counts in one pass and preserves stable ties`() {
         assertEquals(
             "action,drama",

@@ -110,6 +110,19 @@ internal fun <K> distinctIndicesByKey(
     return indices
 }
 
+/** Builds a first-wins index so repeated history lookups stay O(1) without changing find() semantics. */
+internal fun <K : Any, V> indexFirstByKey(
+    items: Iterable<V>,
+    keyOf: (V) -> K,
+): Map<K, V> {
+    val indexed = HashMap<K, V>()
+    for (item in items) {
+        val key = keyOf(item)
+        if (key !in indexed) indexed[key] = item
+    }
+    return indexed
+}
+
 class HomeFeedScreenModel(
     private val getAnimeHistory: GetAnimeHistory,
     private val getMangaHistory: GetMangaHistory,
@@ -682,6 +695,7 @@ class HomeFeedScreenModel(
                 val pinnedMangaSources = sourcePreferences.pinnedMangaSources.get()
 
                 val animeMap = libraryAnimeList.associateBy { it.anime.id }
+                val mangaMap = indexFirstByKey(libraryMangaList) { it.id }
 
                 logcat(LogPriority.DEBUG) {
                     "HomeFeed update: remoteAnime=${rawRemoteAnime.size}, remoteManga=${rawRemoteManga.size}, " +
@@ -746,7 +760,7 @@ class HomeFeedScreenModel(
                             relation.chapterNumber.toString()
                         }
 
-                        val libManga = libraryMangaList.find { it.id == relation.mangaId }?.manga
+                        val libManga = mangaMap[relation.mangaId]?.manga
                         val genreStr = libManga?.genre?.joinToString(", ") ?: ""
                         val detectedType = classifyMedia(
                             title = relation.title,

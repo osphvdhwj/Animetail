@@ -49,6 +49,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -255,7 +256,7 @@ class MainActivity : BaseActivity() {
     @Inject lateinit var mpvConfig: MpvConfig
     // <-- AM
 
-    override fun onCreate(savedInstanceState: Bundle?) {
+    override fun onCreate(savedInstanceState: Bundle?) = traceSection("Animetail.MainActivity.onCreate") {
         val isLaunch = savedInstanceState == null
 
         // Install the system splash before dependency injection. MainActivity injects several
@@ -265,7 +266,7 @@ class MainActivity : BaseActivity() {
 
         super.onCreate(savedInstanceState)
         registerSecureActivity(this)
-        graph.inject(this)
+        traceSection("Animetail.MainActivity.graphInjection") { graph.inject(this) }
 
         lifecycleScope.launch {
             didMigration.value = Migrator.awaitAndRelease()
@@ -357,6 +358,16 @@ class MainActivity : BaseActivity() {
 
                         // Reset Incognito Mode on relaunch
                         preferences.incognitoMode.set(false)
+
+                        // Hold the splash until the first content frame has been presented.
+                        Trace.beginSection("Animetail.MainActivity.firstContent")
+                        try {
+                            withFrameNanos { }
+                        } finally {
+                            Trace.endSection()
+                        }
+                        ready = true
+                        reportFullyDrawn()
                     }
                 }
 
@@ -915,9 +926,7 @@ class MainActivity : BaseActivity() {
             }
 
             else -> {
-                // Normal launcher intents (ACTION_MAIN) are not navigation intents. They still
-                // complete startup, so release the splash screen instead of waiting for its timeout.
-                ready = true
+                // Normal launcher intents (ACTION_MAIN) are not navigation intents.
                 return false
             }
         }
@@ -926,7 +935,6 @@ class MainActivity : BaseActivity() {
             resultEventBus.sendResult<TabEvent>(tabToOpen)
         }
 
-        ready = true
         return true
     }
 

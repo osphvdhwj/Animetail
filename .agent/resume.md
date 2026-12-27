@@ -15,7 +15,7 @@ Last passing checks:
 - Latest audit artifact .agent/audit-3db0af08912b7a39743752d7c31c6189665df0d0.md was stale; re-audit of current tree b3ea1a59c441e475c266fd2c67a26a8ba5cf4a34 is committed as .agent/audit-b3ea1a59c441e475c266fd2c67a26a8ba5cf4a34.md (partial, scoped).
 - Latest code commit: b3ea1a59c441e475c266fd2c67a26a8ba5cf4a34.
 
-Pending CI run ID: 52087916062 (push-triggered build for b3ea1a59c441e475c266fd2c67a26a8ba5cf4a34).
+Pending CI run ID: 52087916062 (push-triggered build for b3ea1a59c441e475c266fd2c67a26a8ba5cf4a34; still in progress at this checkpoint).
 
 Exact next command:
 - Poll GET /repos/osphvdhwj/Animetail/actions/runs/52087916062 until completed; if success, record build-verified in the next checkpoint; if failure, fetch job logs and fix the failing repository code without editing workflow files. Then read backlog item 301 and inspect CheckForUpdates/extension manager launch paths.

@@ -79,4 +79,36 @@ class DelayedTrackingQueueItemParserTest {
             ),
         )
     }
+
+    @Test
+    fun `parses pre-v93 id position rows in key and value forms`() {
+        assertEquals(
+            listOf(
+                DelayedTrackingQueueEntry(trackId = 42L, position = 12.5f),
+                DelayedTrackingQueueEntry(trackId = 43L, position = 8.0f),
+            ),
+            parseLegacyDelayedTrackingQueueEntries(
+                linkedMapOf(
+                    "42" to "42:12.5",
+                    "43:8.0" to true,
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun `legacy parser keeps highest duplicate position and ignores malformed rows`() {
+        assertEquals(
+            listOf(DelayedTrackingQueueEntry(trackId = 42L, position = 15f)),
+            parseLegacyDelayedTrackingQueueEntries(
+                linkedMapOf(
+                    "42" to 12f,
+                    "42:15" to true,
+                    "bad:20" to true,
+                    "43" to "42:99",
+                    "44" to "NaN",
+                ),
+            ),
+        )
+    }
 }

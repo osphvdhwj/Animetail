@@ -587,6 +587,7 @@ private fun MangaScreenSmallImpl(
 
                     sharedChapterItems(
                         manga = state.manga,
+                        showChapterTimestamps = showChapterTimestamps,
                         chapters = listItem,
                         isAnyChapterSelected = chapters.fastAny { it.selected },
                         chapterSwipeStartAction = chapterSwipeStartAction,
@@ -668,6 +669,10 @@ fun MangaScreenLargeImpl(
 
     downloadProgressProvider: (Long) -> Int = { 0 },
 ) {
+    val context = LocalContext.current
+    val uiPreferences = remember { context.appGraph.uiPreferences }
+    val showChapterTimestamps by uiPreferences.showChapterTimestamps.collectAsState()
+
     val layoutDirection = LocalLayoutDirection.current
     val density = LocalDensity.current
 
@@ -965,6 +970,7 @@ private fun SharedMangaBottomActionMenu(
 
 private fun LazyListScope.sharedChapterItems(
     manga: Manga,
+    showChapterTimestamps: Boolean,
     chapters: List<ChapterList>,
     isAnyChapterSelected: Boolean,
     chapterSwipeStartAction: LibraryPreferences.ChapterSwipeAction,

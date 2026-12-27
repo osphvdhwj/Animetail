@@ -2370,7 +2370,7 @@ class PlayerViewModel(
         lastStartedPlaybackId = playbackId
         stallDetector.onPlaybackRestart(position)
         earlyEndDetector.onPlaybackRestart(position, duration)
-        persistLocalVideoResumePosition(position)
+        persistLocalVideoResumePosition(position, durationSeconds = duration)
     }
 
     /** The video just handed to mpv starts playing from [seconds]. */
@@ -2917,12 +2917,16 @@ class PlayerViewModel(
         }
     }
 
-    private fun persistLocalVideoResumePosition(positionSeconds: Float, force: Boolean = false) {
+    private fun persistLocalVideoResumePosition(
+        positionSeconds: Float,
+        durationSeconds: Float = duration.value,
+        force: Boolean = false,
+    ) {
         val uri = networkStreamRequest?.url ?: return
         val isLocalUri = LocalVideoRecentHistoryPolicy.isLocalUri(uri)
         val enabled = playerPreferences.localVideoResumePlaybackEnabled().get()
         val playbackStarted = lastStartedPlaybackId == playbackId
-        val safePosition = LocalVideoResumePolicy.safePosition(positionSeconds, duration.value)
+        val safePosition = LocalVideoResumePolicy.safePosition(positionSeconds, durationSeconds)
         if (
             !LocalVideoResumePolicy.shouldPersist(
                 enabled = enabled,
@@ -2942,7 +2946,7 @@ class PlayerViewModel(
         val preference = playerPreferences.localVideoResumePositions()
         val existing = preference.get()
         val updated = if (
-            safePosition <= 0L || LocalVideoResumePolicy.isAtEnd(safePosition, duration.value)
+            safePosition <= 0L || LocalVideoResumePolicy.isAtEnd(safePosition, durationSeconds)
         ) {
             LocalVideoResumePolicy.remove(existing, encodedUri)
         } else {

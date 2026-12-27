@@ -36,6 +36,7 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -63,6 +64,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.result.LocalResultEventBus
 import androidx.navigation3.runtime.result.ResultEffect
+import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.NavBarStyle
 import eu.kanade.domain.ui.model.NavPillDensity
 import eu.kanade.presentation.components.FloatingIslandNavigationBar
@@ -119,7 +121,7 @@ sealed interface TopLevelRoute : NavKey {
         get() = "TabReselectEvent:$this"
 
     @Composable
-    fun isEnabled(): Boolean = true
+    fun isEnabled(uiPreferences: UiPreferences, showHomeTab: Boolean): Boolean = true
 
     @Composable
     fun options(isSelected: Boolean): TabOptions
@@ -127,12 +129,7 @@ sealed interface TopLevelRoute : NavKey {
     @Serializable
     data object Home : TopLevelRoute {
         @Composable
-        override fun isEnabled(): Boolean {
-            val context = LocalContext.current
-            val uiPreferences = remember { context.appGraph.uiPreferences }
-            val showHomeTab by uiPreferences.showHomeTab.collectAsState()
-            return showHomeTab
-        }
+        override fun isEnabled(uiPreferences: UiPreferences, showHomeTab: Boolean): Boolean = showHomeTab
 
         @Composable
         override fun options(isSelected: Boolean): TabOptions {
@@ -146,9 +143,8 @@ sealed interface TopLevelRoute : NavKey {
     @Serializable
     data object AnimeLibrary : TopLevelRoute {
         @Composable
-        override fun isEnabled(): Boolean {
-            val context = LocalContext.current
-            val showNavAnime by remember { context.appGraph.uiPreferences.showNavAnime }.collectAsState()
+        override fun isEnabled(uiPreferences: UiPreferences, showHomeTab: Boolean): Boolean {
+            val showNavAnime by uiPreferences.showNavAnime.collectAsState()
             return showNavAnime
         }
 
@@ -166,9 +162,8 @@ sealed interface TopLevelRoute : NavKey {
     @Serializable
     data object MangaLibrary : TopLevelRoute {
         @Composable
-        override fun isEnabled(): Boolean {
-            val context = LocalContext.current
-            val showNavManga by remember { context.appGraph.uiPreferences.showNavManga }.collectAsState()
+        override fun isEnabled(uiPreferences: UiPreferences, showHomeTab: Boolean): Boolean {
+            val showNavManga by uiPreferences.showNavManga.collectAsState()
             return showNavManga
         }
 
@@ -186,9 +181,8 @@ sealed interface TopLevelRoute : NavKey {
     @Serializable
     data object Updates : TopLevelRoute {
         @Composable
-        override fun isEnabled(): Boolean {
-            val context = LocalContext.current
-            val showNavUpdates by remember { context.appGraph.uiPreferences.showNavUpdates }.collectAsState()
+        override fun isEnabled(uiPreferences: UiPreferences, showHomeTab: Boolean): Boolean {
+            val showNavUpdates by uiPreferences.showNavUpdates.collectAsState()
             return showNavUpdates
         }
 
@@ -205,9 +199,8 @@ sealed interface TopLevelRoute : NavKey {
     @Serializable
     data object History : TopLevelRoute {
         @Composable
-        override fun isEnabled(): Boolean {
-            val context = LocalContext.current
-            val showNavHistory by remember { context.appGraph.uiPreferences.showNavHistory }.collectAsState()
+        override fun isEnabled(uiPreferences: UiPreferences, showHomeTab: Boolean): Boolean {
+            val showNavHistory by uiPreferences.showNavHistory.collectAsState()
             return showNavHistory
         }
 
@@ -224,9 +217,8 @@ sealed interface TopLevelRoute : NavKey {
     @Serializable
     data object Browse : TopLevelRoute {
         @Composable
-        override fun isEnabled(): Boolean {
-            val context = LocalContext.current
-            val showNavBrowse by remember { context.appGraph.uiPreferences.showNavBrowse }.collectAsState()
+        override fun isEnabled(uiPreferences: UiPreferences, showHomeTab: Boolean): Boolean {
+            val showNavBrowse by uiPreferences.showNavBrowse.collectAsState()
             return showNavBrowse
         }
 
@@ -243,9 +235,8 @@ sealed interface TopLevelRoute : NavKey {
     @Serializable
     data object Tracker : TopLevelRoute {
         @Composable
-        override fun isEnabled(): Boolean {
-            val context = LocalContext.current
-            val showNavDiscover by remember { context.appGraph.uiPreferences.showNavDiscover }.collectAsState()
+        override fun isEnabled(uiPreferences: UiPreferences, showHomeTab: Boolean): Boolean {
+            val showNavDiscover by uiPreferences.showNavDiscover.collectAsState()
             return showNavDiscover
         }
 
@@ -293,6 +284,10 @@ fun HomeScreen() {
         }
     }
 
+    DisposableEffect(castManager) {
+        onDispose { castManager?.cleanup() }
+    }
+
     LaunchedEffect(castManager) {
         val manager = castManager ?: return@LaunchedEffect
         // The direct backend only scans while the cast sheet is open.
@@ -303,7 +298,7 @@ fun HomeScreen() {
     val showHomeTab by uiPreferences.showHomeTab.collectAsState()
     val startScreenPref by uiPreferences.startScreen.collectAsState()
 
-    val visibleTabs = navStyle.tabs.fastFilter { it.isEnabled() }
+    val visibleTabs = navStyle.tabs.fastFilter { it.isEnabled(uiPreferences, showHomeTab) }
     val effectiveStartTab = remember(startScreenPref, visibleTabs) {
         resolveStartTab(startScreenPref.tab, visibleTabs)
     }
@@ -324,9 +319,7 @@ fun HomeScreen() {
     Row(modifier = Modifier.fillMaxSize()) {
         if (tabletUi) {
             NavigationRail {
-                navStyle.tabs
-                    .fastFilter { it.isEnabled() }
-                    .fastForEach {
+                visibleTabs.fastForEach {
                         NavigationRailItem(it, tabNavigator, alwaysShowLabel)
                     }
             }

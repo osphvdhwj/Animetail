@@ -1,6 +1,6 @@
 package eu.kanade.tachiyomi.ui.discover
 
-import android.app.Application
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.zacsweers.metro.AppScope
@@ -100,7 +100,7 @@ enum class TrackerSource(
 @ViewModelKey
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 class TrackingScreenModel(
-    private val application: Application,
+    private val context: Context,
     private val trackerManager: TrackerManager,
     private val cacheStore: DiscoverCacheStore,
     private val getAnimeTracks: GetAnimeTracks,
@@ -110,7 +110,7 @@ class TrackingScreenModel(
 
     private val trackerLibrary by lazy {
         TrackerLibraryCoordinator(
-            context = application,
+            context = context.applicationContext,
             trackerManager = trackerManager,
             getAnimeTracks = getAnimeTracks,
             getMangaTracks = getMangaTracks,

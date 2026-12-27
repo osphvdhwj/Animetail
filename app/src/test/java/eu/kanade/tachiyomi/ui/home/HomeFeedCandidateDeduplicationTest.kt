@@ -38,6 +38,28 @@ class HomeFeedCandidateDeduplicationTest {
     }
 
     @Test
+    fun `candidate pools preserve source ordering without truncating entries`() {
+        val remoteAnime = listOf("remote-anime")
+        val remoteManga = listOf("remote-manga")
+        val remoteMovies = listOf("remote-movie")
+        val libraryAnime = listOf("library-anime")
+        val libraryManga = listOf("library-manga")
+
+        assertEquals(
+            listOf("library-anime", "library-manga"),
+            buildHomeCandidatePool(HeroSource.LIBRARY_ONLY, remoteAnime, remoteManga, remoteMovies, libraryAnime, libraryManga),
+        )
+        assertEquals(
+            listOf("remote-anime", "remote-manga", "remote-movie"),
+            buildHomeCandidatePool(HeroSource.TRACKERS_ONLY, remoteAnime, remoteManga, remoteMovies, libraryAnime, libraryManga),
+        )
+        assertEquals(
+            listOf("remote-anime", "remote-manga", "remote-movie", "library-anime", "library-manga"),
+            buildHomeCandidatePool(HeroSource.BOTH, remoteAnime, remoteManga, remoteMovies, libraryAnime, libraryManga),
+        )
+    }
+
+    @Test
     fun `top genres counts in one pass and preserves stable ties`() {
         assertEquals(
             "action,drama",

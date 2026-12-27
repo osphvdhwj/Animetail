@@ -2,6 +2,9 @@ package eu.kanade.tachiyomi.data.discover.cache
 
 import android.content.Context
 import android.text.format.Formatter
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALAnime
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALStudios
@@ -12,6 +15,7 @@ import eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch
 import eu.kanade.tachiyomi.data.track.model.MangaTrackSearch
 import eu.kanade.tachiyomi.ui.discover.DailyALMediaDetails
 import eu.kanade.tachiyomi.ui.discover.TrackerSource
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -109,6 +113,12 @@ data class CachedAdvancedFilterAnime(
     val studioNames: List<String> = emptyList(),
 )
 
+internal fun Throwable.rethrowCacheCancellation() {
+    if (this is CancellationException) throw this
+}
+
+@Inject
+@SingleIn(AppScope::class)
 class DiscoverCacheStore(
     private val context: Context,
     private val trackerManager: TrackerManager,
@@ -173,7 +183,8 @@ class DiscoverCacheStore(
             } else {
                 null
             }
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            error.rethrowCacheCancellation()
             null
         }
     }
@@ -182,7 +193,8 @@ class DiscoverCacheStore(
         try {
             val file = File(cacheDir, "tracker_${data.trackerName.lowercase()}.json")
             writeCacheFile(file, json.encodeToString(data))
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            error.rethrowCacheCancellation()
             // Ignored
         }
     }
@@ -211,7 +223,8 @@ class DiscoverCacheStore(
             } else {
                 null
             }
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            error.rethrowCacheCancellation()
             null
         }
     }
@@ -232,7 +245,8 @@ class DiscoverCacheStore(
                 )
             }
             writeCacheFile(getAiringFile(key), json.encodeToString(AiringScheduleCacheData(episodes = cached)))
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            error.rethrowCacheCancellation()
             // Ignored
         }
     }
@@ -240,7 +254,8 @@ class DiscoverCacheStore(
     suspend fun clearCache() = withContext(Dispatchers.IO) {
         try {
             cacheDir.listFiles()?.forEach { it.delete() }
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            error.rethrowCacheCancellation()
             // Ignored
         }
     }
@@ -248,7 +263,8 @@ class DiscoverCacheStore(
     suspend fun getCacheSize(): Long = withContext(Dispatchers.IO) {
         try {
             cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            error.rethrowCacheCancellation()
             0L
         }
     }
@@ -274,7 +290,9 @@ class DiscoverCacheStore(
                                 val res = animeService.searchAnime("")
                                 trendingAnime = res.take(15).map { it.toCached() }
                                 popularAnime = res.drop(15).take(15).map { it.toCached() }
-                            } catch (_: Throwable) {}
+                            } catch (error: Exception) {
+                                error.rethrowCacheCancellation()
+                            }
                         }
                     }
 
@@ -285,7 +303,9 @@ class DiscoverCacheStore(
                                 val res = mangaService.searchManga("")
                                 trendingManga = res.take(15).map { it.toCached() }
                                 popularManga = res.drop(15).take(15).map { it.toCached() }
-                            } catch (_: Throwable) {}
+                            } catch (error: Exception) {
+                                error.rethrowCacheCancellation()
+                            }
                         }
                     }
 
@@ -302,7 +322,9 @@ class DiscoverCacheStore(
                             )
                         )
                     }
-                } catch (_: Throwable) {}
+                } catch (error: Exception) {
+                    error.rethrowCacheCancellation()
+                }
             }
         }.awaitAll()
     }
@@ -355,7 +377,8 @@ class DiscoverCacheStore(
             } else {
                 null
             }
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            error.rethrowCacheCancellation()
             null
         }
     }
@@ -376,7 +399,8 @@ class DiscoverCacheStore(
                 details = details,
             )
             writeCacheFile(file, json.encodeToString(data))
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            error.rethrowCacheCancellation()
             // Ignored
         }
     }
@@ -403,7 +427,8 @@ class DiscoverCacheStore(
             } else {
                 null
             }
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            error.rethrowCacheCancellation()
             null
         }
     }
@@ -423,7 +448,8 @@ class DiscoverCacheStore(
                 items = cachedItems,
             )
             writeCacheFile(file, json.encodeToString(data))
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            error.rethrowCacheCancellation()
             // Ignored
         }
     }

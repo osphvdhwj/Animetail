@@ -13,6 +13,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Fixed
+- Home-screen CastManager instances now release discovery callbacks, session listeners, jobs, and multicast locks when their Compose owner is disposed.
+- Discover cache operations now propagate coroutine cancellation instead of swallowing it as a cache miss or best-effort failure.
+- TrackingScreenModel now uses the AppGraph-provided Context, and DiscoverCacheStore/DiscoverPreferences are app-scoped Metro bindings so the tracker screen can be constructed.
 - Discover cache directory creation is deferred from service construction to IO-dispatched cache writes, avoiding filesystem work during Home ViewModel creation.
 - Fixed release Kotlin compilation blockers in Application startup, Manga screen scope, tracker persistence callback typing, SyncYomi cancellation handling, Simkl parsing, Home feed helper typing, and player integration imports.
 - Manga History reset, restore, cleanup, purge and upsert operations now await their SQLDelight async writes instead of silently dropping unawaited database operations.
@@ -167,6 +170,142 @@ Imported upstream and prior-fork history (19 upstream-attributed entries plus on
 - Add support for new parameters from ext lib 16 ([@quickdesh](https://github.com/quickdesh)) ([#1982](https://github.com/aniyomiorg/aniyomi/pull/1982))
 - Add player settings to the main settings screen ([@jmir1](https://github.com/jmir1)) ([#2081](https://github.com/aniyomiorg/aniyomi/pull/2081))
 - Add seasons support ([@Secozzi](https://github.com/Secozzi)) ([#2095](https://github.com/aniyomiorg/aniyomi/pull/2095))
+
+
+### Improved
+- Home navigation reuses its resolved preferences and visible-tab list, avoiding duplicate preference collection and tab filtering.
+- Home feed candidate assembly now uses one capacity-sized list while preserving source order and the full recommendation pool.
+- Home feed Manga history mapping now indexes library entries once instead of scanning the full library for every history row, keeping large-library refresh work linear.
+- Anime and Manga entry details: restore the original Animetail information-header layout, spacing, typography, cover backdrop, metadata density, tag presentation, and unclipped title/metadata while retaining Aniyomi Plus source, notes, tracking, playback, and chapter/episode actions.
+- Anime and Manga detail supporting components: restore original section-header insets, cover corner shape and click treatment, missing-item spacing, and related-title row density. Keep Aniyomi Plus artwork callbacks, source-specific actions, and related-item enhancements.
+- Anime episode and Manga chapter rows: restore original list-row insets, interaction treatment, metadata spacing and typography while retaining Aniyomi Plus watch-progress, download indicators, swipe actions, selection, filler/bookmark and file-size features.
+
+- Anime and Manga entry details: restore the original 128 dp adaptive episode grid, source-page description collapse default, and detail content spacing without changing existing list, download, progress, or selection behavior.
+
+- Library: restore the original Animetail Anime/Manga card presentation, including cover proportions, title overlays, badges, grid spacing, and list rows while retaining cover-derived Play/Read action colors.
+- Library: restore the original three-dot overflow dropdown with clearly separated library/category refresh, sync, and random-entry actions.
+- Library: keep the original filter/sort/display/group settings workflow; category tabs retain drag reordering with the original full-width selected indicator.
+- Library: restore the original full-width top app bar layout on Anime and Manga screens instead of the fork's extra header wrapper and unused folding-header logic.
+- Library: standardize the Anime/Manga mode pill with white icons and labels in both states; the active option retains its animated selected surface and stronger typography.
+- Navigation: FloatingIslandNavigationBar uses white icon/label content in both states and a restrained translucent white selected indicator; the Home screen's Material 3 standard bar retains theme-derived content colors.
+
+- **Local media format detection**: Move deterministic directory, ZIP/CBZ, RAR/CBR, and EPUB classification into the Rust core. Kotlin retains filesystem probing and archive access; legacy 7z/CB7/TAR/CBT archive support remains intact, and unknown extensions gain ZIP/RAR signature detection. Kotlin compile coverage is tracked in [Issue #11](https://github.com/osphvdhwj/Animetail/issues/11).
+- **EPUB metadata extraction**: Move package XML metadata selection and ISO-8601 date normalization into the Rust core. Kotlin retains EPUB package discovery/XML serialization and applies the returned fields; absent optional metadata no longer interrupts import.
+
+- **SAF file browser rows**: Port MPV Extended's compact, wrapping metadata-chip treatment to document-tree list rows and extract a shared file-row component. Valid zero-byte files retain their size label; unavailable sizes remain omitted.
+
+- **Local media sort menu**: Extract the browser sort control and visibly mark the currently active ordering, following MPV Extended's explicit active-choice treatment while retaining Animetail's persisted sort preference.
+
+- **Recently played video cards**: Port MPV Extended's italic, tertiary-colored title treatment to local video list and grid cards, driven by Animetail's existing playback history without introducing a second tracking store.
+
+- **Local media browser app bar**: Centralize title resolution for selection, nested folders, playlists, and primary destinations so the header always reflects the active browser context.
+
+- **Local media folder cards**: Add compact duration badges over folder preview thumbnails in grid and list modes, following MPV Extended's folder-card information hierarchy.
+
+- **Local media playback progress**: Move resume progress from card footers onto thumbnail edges, matching MPV Extended's compact preview treatment. Apply the shared selection marker to MediaStore and SAF list thumbnails as well as grid cards.
+
+- **Local media card selection feedback**: Add a subtle primary-color preview scrim and outline when a video or SAF item is selected, with shared sizing and spacing tokens for status markers.
+
+- **Local media grid cards**: Use wrapping metadata chips in video tiles and a shared status-marker component across video and SAF cards; selection consistently takes priority over folder decoration.
+
+- **Local media browser metadata presentation**: Replace dense inline metadata strings with compact, wrapping chips across MediaStore list/grid cards and SAF file cards. Remove a duplicated date-added label from list rows.
+
+- **Video browser metadata**: Port MPV Extended-style optional date-added metadata into Animetail list and grid cards, controlled by a persisted local-media setting. Missing or invalid MediaStore timestamps are omitted.
+
+- **SAF grid density**: Add an in-browser column-count control for grid mode, cycling through one to five columns and persisting the choice through the existing local-media preference. Apply the same density to Files, Home folders, and the video library.
+
+- **SAF file details**: Show aggregate file/folder counts, known total size, unavailable size count, combined MIME types, and latest modification time alongside the selected item details.
+
+- **SAF folder creation and rename**: Route document-tree mutations through the dedicated operations layer and validate trimmed display names, reserved dot names, path separators, control characters, and content-provider URIs before requesting provider changes.
+
+- **MPV Extended-style browser sorting**: Added A–Z/Z–A name ordering and both date directions to the MediaStore library and SAF document listings. Unknown timestamps remain last in reverse date modes, folders stay grouped ahead of files, and the selected order persists through the existing local-media sort preference.
+
+- **MPV Extended-style browser navigation**: Rounded the primary Home/Recents/Playlists/Files navigation surface and added hierarchical system-back handling. Back now clears active selection first, then unwinds folder, playlist, or SAF directory navigation before leaving the browser.
+
+- **MPV Extended-style bulk selection**: Added select-all and invert-selection actions to the local media selection toolbar. Both operate on the currently visible folder/search scope while preserving selections outside that scope; select-all is disabled when the visible set is already selected.
+
+- **SAF breadcrumb navigation**: Replaced plain-text path links with compact selected chips and middle-path collapsing, keeping the storage root and current folder reachable on deep paths.
+
+- **Local video list redesign**: Reworked list entries into compact, landscape-thumbnail rows with clearer selection feedback and consolidated duration, size, resolution, folder, and resume metadata.
+
+- **Local video grid redesign**: Replaced oversized poster cards with compact, density-aware tiles; moved duration onto the preview, tightened metadata, and clarified selection feedback.
+
+- **SAF file-type filtering**: Replaced the hidden type dropdown with persistent, horizontally scrollable filter chips; changing a filter still clears stale selections and respects operation locking.
+
+- **Local media folder browsing**: Unified folder grid/list rows and added aggregate video count, total size, and combined duration metadata with overflow-safe totals.
+
+- **Local media frontend polish**: Added a one-tap clear-selection action, actionable search-empty state, filled selected navigation icons, clearer playlist availability, and compact playlist rows with dedicated play and overflow actions.
+
+- **Local media browser frontend foundation**: Replaced the icon-only bulk toolbar with labelled, horizontally scrollable actions; centralized the Home/Recents/Playlists/Files navigation; standardized the library empty state and added a playlist section header. Rename is shown only for a single MediaStore item.
+
+- **SAF partial delete recovery**: Keep items that the storage provider failed to delete selected after refresh, making failed deletions easy to identify and retry without reselecting the entire batch.
+
+- **SAF folder destination validation**: Use the document provider's child-document relationship check to block copying or moving a folder into its own descendant, retaining a document-ID fallback for providers that do not implement the check.
+- **SAF folder copy/move selection**: Folder entries can now be selected as operation sources alongside files when a separate destination folder is selected; provider support determines whether folder copying is available.
+- **SAF file details**: The details dialog now scrolls for large selections and shows the containing folder, URI, unavailable metadata states, and an explicit notice when a selection exceeds the 20-item display limit.
+- **SAF browser filtered empty states**: Explain whether search, type filtering, or both removed all visible results, and provide a one-tap clear-filters action.
+- **SAF operation state consistency**: Disable folder navigation, type-filter changes, storage-root switching, and refresh while a document-provider mutation is active; keep active rename/create dialogs from being dismissed mid-operation.
+- **SAF single-item operations responsiveness**: Run folder creation and item renaming through the IO dispatcher, prevent overlapping document-provider mutations, and keep playback/navigation blocked only while the operation is active.
+- **SAF file operations responsiveness**: Run document-provider copy and move batches on the IO dispatcher, check cancellation between items, reject self/descendant destinations, and show in-progress feedback without blocking browser navigation.
+- **SAF operation exclusivity**: Prevent overlapping copy/move batches and block file selection or playback while a batch is running, avoiding stale selections and competing document-provider mutations.
+- **SAF bulk deletion responsiveness**: Execute multi-item document-provider deletion on the IO dispatcher, check cancellation between items, and report partial success without blocking the browser.
+
+- **SAF file sorting and metadata**: Keep folders alphabetically grouped before files, place entries with unavailable size/date metadata after known values, and show consistent file type and modified-date details in Grid and List views.
+
+- **Local media browser SAF thumbnails**: Respect the existing thumbnail-display preference in SAF Grid/List, propagate coroutine cancellation during thumbnail decoding, and reject recycled bitmap cache entries to prevent stale previews.
+
+- **Whole-App UI Consistency Overhaul**:
+  - Updated `AdaptiveSheet` (mobile top-24dp sheet with drag handle and internal navigation-bar padding), `TabbedDialog`, `TabbedScreen`, `AppBar`, `DropdownMenu`, `Chip`, `SectionCard`, `Pill`, `CollapsibleBox`, `ActionButton`, `Button`, `AppFloatingActionButton`, `SpeedDialFab`, and `EntryBottomActionMenu`.
+  - Redesigned the morphing `FloatingIslandNavigationBar`, streamlined `MoreScreen`, cleaned up `AnimeHistoryItem` / `MangaHistoryItem`, and refreshed `LibraryMediaSwitcher`, `LibraryTabs`, `LibraryBadges`, `ItemCover`, and `AnimeCover`.
+  - Overhauled **Discover** (`TrackingTab`, `DailyALDiscoverComponents`), **Video Player HUD** (`PlayerControls`, `TopLeft/TopRight/Middle/BottomLeft/BottomRightPlayerControls`, `SeekBar`, `CurrentChapter`, `ExpandableCard`, `OutlinedNumericChooser`), and **Manga Reader** (`ReaderAppBars`, `BottomReaderBar`, `ChapterNavigator`, `GeneralSettingsPage`, `ColorFilterPage`) with frosted surfaces and spring motion.
+  - Grouped Settings items visually per `PreferenceGroup` while preserving flat `LazyColumn` virtualization and search highlight scrolling; unified Bento Stats margins/cards, `StorageScreenContent`, `OnboardingScreen`, `UniversalTrackerSyncDashboard`, `AnimeInfoHeader`/`MangaInfoHeader`, and `download_item.xml`.
+  - Enabled scrollable Browse tabs (`Sources` / `Extensions`) with full non-truncated labels.
+
+- Show updates and upcoming filter icon as active for categories ([@Secozzi](https://github.com/Secozzi)) ([#3772](https://github.com/mihonapp/mihon/pull/3772))
+- Show scores in MangaUpdates search results (and authors for `id:` prefix searches) ([@MajorTanya](https://github.com/MajorTanya)) ([#3795](https://github.com/mihonapp/mihon/pull/3795))
+- Remove whitespace from MAL and MB `id:` prefix search inputs before searching ([@MajorTanya](https://github.com/MajorTanya)) ([#3793](https://github.com/mihonapp/mihon/pull/3793))
+- Show a helpful error message for expired AniList credentials ([@MajorTanya](https://github.com/MajorTanya)) ([#3888](https://github.com/mihonapp/mihon/pull/3888))
+
+- Spoof `Sec-CH-UA` client hints in WebView to match the user agent ([@AntsyLich](https://github.com/AntsyLich)) ([#3678](https://github.com/mihonapp/mihon/pull/3678))
+
+- Library search ([@NGB-Was-Taken](https://github.com/NGB-Was-Taken)) ([#3554](https://github.com/mihonapp/mihon/pull/3554))
+  - Support logical operators (`&&`, `||`, `-`), implicit `AND` separators, and nested expressions with `()`
+  - Add comparison operators (`>`, `>=`, `<`, `<=`, `=`) for `id`, `added`, `fetchinterval` / `fi`, `nextupdate` / `nu`, `unread`, `read`, and `total` (Uses `yyyy-MM-dd` dates for `added` and `nextupdate`)
+  - Support field-specific prefixes (`title`, `author`, `artist`, `description` / `desc`, `genre` / `tag`, `source` / `src`, `source_id` / `src_id`, `notes` / `note`, `language` / `lang`) and empty field matching (`""`, `''`)
+- Always use Private installer to update privately installed extensions ([@MajorTanya](https://github.com/MajorTanya)) ([#3614](https://github.com/mihonapp/mihon/pull/3614))
+
+- Show usernames in Tracking settings ([@MajorTanya](https://github.com/MajorTanya)) ([#3533](https://github.com/mihonapp/mihon/pull/3533))
+
+- Batch database operations during backup restore for improved performance ([@Lolle2000la](https://github.com/Lolle2000la)) ([#3267](https://github.com/mihonapp/mihon/pull/3267))
+
+- Allow options in mpv.conf to override options set by `AniyomiMPVView` ([@Secozzi](https://github.com/Secozzi)) ([#151](https://github.com/quickdesh/Animiru/pull/151))
+
+## [v0.16.2] - 2024-01-28
+
+- Make `last_modified_at` field in database be `0` on insert ([@kaiserbh](https://github.com/kaiserbh)) ([#113](https://github.com/mihonapp/mihon/pull/113))
+- Remove usage of `.not()` where possible in code ([@AntsyLich](https://github.com/AntsyLich)) ([`3940740`](https://github.com/mihonapp/mihon/commit/39407407f282dbb7fa972b12053c26b3e3bd66d8))
+- Use type-safe project accessors ([@theolm](https://github.com/theolm)) ([#194](https://github.com/mihonapp/mihon/pull/194))
+- Legacy tracker model properties now has the same type as the domain ones ([@AntsyLich](https://github.com/AntsyLich)) ([#245](https://github.com/mihonapp/mihon/pull/245))
+
+## [v0.16.1] - 2024-01-18
+
+### Known limitations
+- Appearance blur: same-window app overlays (sheets, alert dialogs, dialogs and anchored dropdown menus) sample the activity's Haze source. TooltipBox popups remain separate by design; native reader pages and MPV SurfaceView/video layers are not Compose sources, and third-party/system windows remain outside the app overlay host.
+
+- MainActivity now keeps Home content behind the splash/loading screen until the SQLDelight database driver has fully opened and completed any schema migration, preventing a first-frame race against a still-opening database.
+- App and Anime/Manga extension update checks now keep extension-store refresh, network fetch, JSON/Protobuf parsing and database work on IO; cancellation propagates through refresh transactions and the Compose update check.
+- Home feed library/history queries now collect on IO, while expensive media classification, source lookup, title matching and Rust recommendation ranking run on Default with latest-generation state publication; stale calculations are cancelled and cannot overwrite newer results.
+- MainActivity no longer eagerly injects all caches, extension managers and interactors at launch; dependencies resolve from AppGraph on first use while the database open check remains before Compose content.
+- Manga and Anime startup widget subscriptions now query update data on IO and switch to Main only for Glance widget updates, avoiding database query work on the UI thread.
+- Anime and Manga update widgets now refresh independently; a failure in one Glance layout no longer prevents its sibling layout from updating.
+- MPV configuration copying now marks the session complete only after all files are copied successfully; failures are logged and remain retryable without cancelling the long-lived copy scope.
+- Returning from an external player no longer blocks MainActivity with runBlocking; saved Anime/Episode identity is restored asynchronously before progress is applied, and partial or invalid saved state cannot update a stale episode.
+- MPV configuration copies now serialize scheduling across concurrent Activity/settings callers, preventing overlapping forced and automatic copies; failed or cancelled copies remain eligible for retry.
+- Startup now reports fully drawn after the first Compose content frame; the Macrobenchmark target package was corrected and named App, Activity, graph-injection, database and first-content trace spans were added for cold/warm/hot profiling.
+- MainActivity now installs the system splash before injecting its app-wide managers and caches, avoiding a blank launch frame while startup dependencies initialize.
+- Anime cover fetches now wait off the main thread for source-manager initialization before selecting source-specific clients and headers, preventing early cover requests from falling back to the generic client while extensions are still loading.
+- Anime database startup now checks for missing memo columns and library views before repairing them; schema upgrades still force-refresh view definitions, while normal opens skip redundant DDL. Column additions and dependent view replacement now share one transaction, so an interrupted repair cannot leave stale views that future opens mistake for a completed migration.
+- Application startup now resolves caches, source/extension managers, image networking and widget managers lazily; widget managers are first constructed in the background startup task instead of eager main-thread field injection.
 
 ## [v0.20.4] - 2026-08-05
 
@@ -1004,136 +1143,3 @@ Same as v0.19.6
 [v0.16.2]: https://github.com/mihonapp/mihon/compare/v0.16.1...v0.16.2
 [v0.16.1]: https://github.com/mihonapp/mihon/compare/v0.16.0...v0.16.1
 [v0.16.0]: https://github.com/mihonapp/mihon/compare/a9c7cbf...v0.16.0
-
-### Improved
-- Home feed Manga history mapping now indexes library entries once instead of scanning the full library for every history row, keeping large-library refresh work linear.
-- Anime and Manga entry details: restore the original Animetail information-header layout, spacing, typography, cover backdrop, metadata density, tag presentation, and unclipped title/metadata while retaining Aniyomi Plus source, notes, tracking, playback, and chapter/episode actions.
-- Anime and Manga detail supporting components: restore original section-header insets, cover corner shape and click treatment, missing-item spacing, and related-title row density. Keep Aniyomi Plus artwork callbacks, source-specific actions, and related-item enhancements.
-- Anime episode and Manga chapter rows: restore original list-row insets, interaction treatment, metadata spacing and typography while retaining Aniyomi Plus watch-progress, download indicators, swipe actions, selection, filler/bookmark and file-size features.
-
-- Anime and Manga entry details: restore the original 128 dp adaptive episode grid, source-page description collapse default, and detail content spacing without changing existing list, download, progress, or selection behavior.
-
-- Library: restore the original Animetail Anime/Manga card presentation, including cover proportions, title overlays, badges, grid spacing, and list rows while retaining cover-derived Play/Read action colors.
-- Library: restore the original three-dot overflow dropdown with clearly separated library/category refresh, sync, and random-entry actions.
-- Library: keep the original filter/sort/display/group settings workflow; category tabs retain drag reordering with the original full-width selected indicator.
-- Library: restore the original full-width top app bar layout on Anime and Manga screens instead of the fork's extra header wrapper and unused folding-header logic.
-- Library: standardize the Anime/Manga mode pill with white icons and labels in both states; the active option retains its animated selected surface and stronger typography.
-- Navigation: FloatingIslandNavigationBar uses white icon/label content in both states and a restrained translucent white selected indicator; the Home screen's Material 3 standard bar retains theme-derived content colors.
-
-- **Local media format detection**: Move deterministic directory, ZIP/CBZ, RAR/CBR, and EPUB classification into the Rust core. Kotlin retains filesystem probing and archive access; legacy 7z/CB7/TAR/CBT archive support remains intact, and unknown extensions gain ZIP/RAR signature detection. Kotlin compile coverage is tracked in [Issue #11](https://github.com/osphvdhwj/Animetail/issues/11).
-- **EPUB metadata extraction**: Move package XML metadata selection and ISO-8601 date normalization into the Rust core. Kotlin retains EPUB package discovery/XML serialization and applies the returned fields; absent optional metadata no longer interrupts import.
-
-- **SAF file browser rows**: Port MPV Extended's compact, wrapping metadata-chip treatment to document-tree list rows and extract a shared file-row component. Valid zero-byte files retain their size label; unavailable sizes remain omitted.
-
-- **Local media sort menu**: Extract the browser sort control and visibly mark the currently active ordering, following MPV Extended's explicit active-choice treatment while retaining Animetail's persisted sort preference.
-
-- **Recently played video cards**: Port MPV Extended's italic, tertiary-colored title treatment to local video list and grid cards, driven by Animetail's existing playback history without introducing a second tracking store.
-
-- **Local media browser app bar**: Centralize title resolution for selection, nested folders, playlists, and primary destinations so the header always reflects the active browser context.
-
-- **Local media folder cards**: Add compact duration badges over folder preview thumbnails in grid and list modes, following MPV Extended's folder-card information hierarchy.
-
-- **Local media playback progress**: Move resume progress from card footers onto thumbnail edges, matching MPV Extended's compact preview treatment. Apply the shared selection marker to MediaStore and SAF list thumbnails as well as grid cards.
-
-- **Local media card selection feedback**: Add a subtle primary-color preview scrim and outline when a video or SAF item is selected, with shared sizing and spacing tokens for status markers.
-
-- **Local media grid cards**: Use wrapping metadata chips in video tiles and a shared status-marker component across video and SAF cards; selection consistently takes priority over folder decoration.
-
-- **Local media browser metadata presentation**: Replace dense inline metadata strings with compact, wrapping chips across MediaStore list/grid cards and SAF file cards. Remove a duplicated date-added label from list rows.
-
-- **Video browser metadata**: Port MPV Extended-style optional date-added metadata into Animetail list and grid cards, controlled by a persisted local-media setting. Missing or invalid MediaStore timestamps are omitted.
-
-- **SAF grid density**: Add an in-browser column-count control for grid mode, cycling through one to five columns and persisting the choice through the existing local-media preference. Apply the same density to Files, Home folders, and the video library.
-
-- **SAF file details**: Show aggregate file/folder counts, known total size, unavailable size count, combined MIME types, and latest modification time alongside the selected item details.
-
-- **SAF folder creation and rename**: Route document-tree mutations through the dedicated operations layer and validate trimmed display names, reserved dot names, path separators, control characters, and content-provider URIs before requesting provider changes.
-
-- **MPV Extended-style browser sorting**: Added A–Z/Z–A name ordering and both date directions to the MediaStore library and SAF document listings. Unknown timestamps remain last in reverse date modes, folders stay grouped ahead of files, and the selected order persists through the existing local-media sort preference.
-
-- **MPV Extended-style browser navigation**: Rounded the primary Home/Recents/Playlists/Files navigation surface and added hierarchical system-back handling. Back now clears active selection first, then unwinds folder, playlist, or SAF directory navigation before leaving the browser.
-
-- **MPV Extended-style bulk selection**: Added select-all and invert-selection actions to the local media selection toolbar. Both operate on the currently visible folder/search scope while preserving selections outside that scope; select-all is disabled when the visible set is already selected.
-
-- **SAF breadcrumb navigation**: Replaced plain-text path links with compact selected chips and middle-path collapsing, keeping the storage root and current folder reachable on deep paths.
-
-- **Local video list redesign**: Reworked list entries into compact, landscape-thumbnail rows with clearer selection feedback and consolidated duration, size, resolution, folder, and resume metadata.
-
-- **Local video grid redesign**: Replaced oversized poster cards with compact, density-aware tiles; moved duration onto the preview, tightened metadata, and clarified selection feedback.
-
-- **SAF file-type filtering**: Replaced the hidden type dropdown with persistent, horizontally scrollable filter chips; changing a filter still clears stale selections and respects operation locking.
-
-- **Local media folder browsing**: Unified folder grid/list rows and added aggregate video count, total size, and combined duration metadata with overflow-safe totals.
-
-- **Local media frontend polish**: Added a one-tap clear-selection action, actionable search-empty state, filled selected navigation icons, clearer playlist availability, and compact playlist rows with dedicated play and overflow actions.
-
-- **Local media browser frontend foundation**: Replaced the icon-only bulk toolbar with labelled, horizontally scrollable actions; centralized the Home/Recents/Playlists/Files navigation; standardized the library empty state and added a playlist section header. Rename is shown only for a single MediaStore item.
-
-- **SAF partial delete recovery**: Keep items that the storage provider failed to delete selected after refresh, making failed deletions easy to identify and retry without reselecting the entire batch.
-
-- **SAF folder destination validation**: Use the document provider's child-document relationship check to block copying or moving a folder into its own descendant, retaining a document-ID fallback for providers that do not implement the check.
-- **SAF folder copy/move selection**: Folder entries can now be selected as operation sources alongside files when a separate destination folder is selected; provider support determines whether folder copying is available.
-- **SAF file details**: The details dialog now scrolls for large selections and shows the containing folder, URI, unavailable metadata states, and an explicit notice when a selection exceeds the 20-item display limit.
-- **SAF browser filtered empty states**: Explain whether search, type filtering, or both removed all visible results, and provide a one-tap clear-filters action.
-- **SAF operation state consistency**: Disable folder navigation, type-filter changes, storage-root switching, and refresh while a document-provider mutation is active; keep active rename/create dialogs from being dismissed mid-operation.
-- **SAF single-item operations responsiveness**: Run folder creation and item renaming through the IO dispatcher, prevent overlapping document-provider mutations, and keep playback/navigation blocked only while the operation is active.
-- **SAF file operations responsiveness**: Run document-provider copy and move batches on the IO dispatcher, check cancellation between items, reject self/descendant destinations, and show in-progress feedback without blocking browser navigation.
-- **SAF operation exclusivity**: Prevent overlapping copy/move batches and block file selection or playback while a batch is running, avoiding stale selections and competing document-provider mutations.
-- **SAF bulk deletion responsiveness**: Execute multi-item document-provider deletion on the IO dispatcher, check cancellation between items, and report partial success without blocking the browser.
-
-- **SAF file sorting and metadata**: Keep folders alphabetically grouped before files, place entries with unavailable size/date metadata after known values, and show consistent file type and modified-date details in Grid and List views.
-
-- **Local media browser SAF thumbnails**: Respect the existing thumbnail-display preference in SAF Grid/List, propagate coroutine cancellation during thumbnail decoding, and reject recycled bitmap cache entries to prevent stale previews.
-
-- **Whole-App UI Consistency Overhaul**:
-  - Updated `AdaptiveSheet` (mobile top-24dp sheet with drag handle and internal navigation-bar padding), `TabbedDialog`, `TabbedScreen`, `AppBar`, `DropdownMenu`, `Chip`, `SectionCard`, `Pill`, `CollapsibleBox`, `ActionButton`, `Button`, `AppFloatingActionButton`, `SpeedDialFab`, and `EntryBottomActionMenu`.
-  - Redesigned the morphing `FloatingIslandNavigationBar`, streamlined `MoreScreen`, cleaned up `AnimeHistoryItem` / `MangaHistoryItem`, and refreshed `LibraryMediaSwitcher`, `LibraryTabs`, `LibraryBadges`, `ItemCover`, and `AnimeCover`.
-  - Overhauled **Discover** (`TrackingTab`, `DailyALDiscoverComponents`), **Video Player HUD** (`PlayerControls`, `TopLeft/TopRight/Middle/BottomLeft/BottomRightPlayerControls`, `SeekBar`, `CurrentChapter`, `ExpandableCard`, `OutlinedNumericChooser`), and **Manga Reader** (`ReaderAppBars`, `BottomReaderBar`, `ChapterNavigator`, `GeneralSettingsPage`, `ColorFilterPage`) with frosted surfaces and spring motion.
-  - Grouped Settings items visually per `PreferenceGroup` while preserving flat `LazyColumn` virtualization and search highlight scrolling; unified Bento Stats margins/cards, `StorageScreenContent`, `OnboardingScreen`, `UniversalTrackerSyncDashboard`, `AnimeInfoHeader`/`MangaInfoHeader`, and `download_item.xml`.
-  - Enabled scrollable Browse tabs (`Sources` / `Extensions`) with full non-truncated labels.
-
-- Show updates and upcoming filter icon as active for categories ([@Secozzi](https://github.com/Secozzi)) ([#3772](https://github.com/mihonapp/mihon/pull/3772))
-- Show scores in MangaUpdates search results (and authors for `id:` prefix searches) ([@MajorTanya](https://github.com/MajorTanya)) ([#3795](https://github.com/mihonapp/mihon/pull/3795))
-- Remove whitespace from MAL and MB `id:` prefix search inputs before searching ([@MajorTanya](https://github.com/MajorTanya)) ([#3793](https://github.com/mihonapp/mihon/pull/3793))
-- Show a helpful error message for expired AniList credentials ([@MajorTanya](https://github.com/MajorTanya)) ([#3888](https://github.com/mihonapp/mihon/pull/3888))
-
-- Spoof `Sec-CH-UA` client hints in WebView to match the user agent ([@AntsyLich](https://github.com/AntsyLich)) ([#3678](https://github.com/mihonapp/mihon/pull/3678))
-
-- Library search ([@NGB-Was-Taken](https://github.com/NGB-Was-Taken)) ([#3554](https://github.com/mihonapp/mihon/pull/3554))
-  - Support logical operators (`&&`, `||`, `-`), implicit `AND` separators, and nested expressions with `()`
-  - Add comparison operators (`>`, `>=`, `<`, `<=`, `=`) for `id`, `added`, `fetchinterval` / `fi`, `nextupdate` / `nu`, `unread`, `read`, and `total` (Uses `yyyy-MM-dd` dates for `added` and `nextupdate`)
-  - Support field-specific prefixes (`title`, `author`, `artist`, `description` / `desc`, `genre` / `tag`, `source` / `src`, `source_id` / `src_id`, `notes` / `note`, `language` / `lang`) and empty field matching (`""`, `''`)
-- Always use Private installer to update privately installed extensions ([@MajorTanya](https://github.com/MajorTanya)) ([#3614](https://github.com/mihonapp/mihon/pull/3614))
-
-- Show usernames in Tracking settings ([@MajorTanya](https://github.com/MajorTanya)) ([#3533](https://github.com/mihonapp/mihon/pull/3533))
-
-- Batch database operations during backup restore for improved performance ([@Lolle2000la](https://github.com/Lolle2000la)) ([#3267](https://github.com/mihonapp/mihon/pull/3267))
-
-- Allow options in mpv.conf to override options set by `AniyomiMPVView` ([@Secozzi](https://github.com/Secozzi)) ([#151](https://github.com/quickdesh/Animiru/pull/151))
-
-## [v0.16.2] - 2024-01-28
-
-- Make `last_modified_at` field in database be `0` on insert ([@kaiserbh](https://github.com/kaiserbh)) ([#113](https://github.com/mihonapp/mihon/pull/113))
-- Remove usage of `.not()` where possible in code ([@AntsyLich](https://github.com/AntsyLich)) ([`3940740`](https://github.com/mihonapp/mihon/commit/39407407f282dbb7fa972b12053c26b3e3bd66d8))
-- Use type-safe project accessors ([@theolm](https://github.com/theolm)) ([#194](https://github.com/mihonapp/mihon/pull/194))
-- Legacy tracker model properties now has the same type as the domain ones ([@AntsyLich](https://github.com/AntsyLich)) ([#245](https://github.com/mihonapp/mihon/pull/245))
-
-## [v0.16.1] - 2024-01-18
-
-### Known limitations
-- Appearance blur: same-window app overlays (sheets, alert dialogs, dialogs and anchored dropdown menus) sample the activity's Haze source. TooltipBox popups remain separate by design; native reader pages and MPV SurfaceView/video layers are not Compose sources, and third-party/system windows remain outside the app overlay host.
-
-- MainActivity now keeps Home content behind the splash/loading screen until the SQLDelight database driver has fully opened and completed any schema migration, preventing a first-frame race against a still-opening database.
-- App and Anime/Manga extension update checks now keep extension-store refresh, network fetch, JSON/Protobuf parsing and database work on IO; cancellation propagates through refresh transactions and the Compose update check.
-- Home feed library/history queries now collect on IO, while expensive media classification, source lookup, title matching and Rust recommendation ranking run on Default with latest-generation state publication; stale calculations are cancelled and cannot overwrite newer results.
-- MainActivity no longer eagerly injects all caches, extension managers and interactors at launch; dependencies resolve from AppGraph on first use while the database open check remains before Compose content.
-- Manga and Anime startup widget subscriptions now query update data on IO and switch to Main only for Glance widget updates, avoiding database query work on the UI thread.
-- Anime and Manga update widgets now refresh independently; a failure in one Glance layout no longer prevents its sibling layout from updating.
-- MPV configuration copying now marks the session complete only after all files are copied successfully; failures are logged and remain retryable without cancelling the long-lived copy scope.
-- Returning from an external player no longer blocks MainActivity with runBlocking; saved Anime/Episode identity is restored asynchronously before progress is applied, and partial or invalid saved state cannot update a stale episode.
-- MPV configuration copies now serialize scheduling across concurrent Activity/settings callers, preventing overlapping forced and automatic copies; failed or cancelled copies remain eligible for retry.
-- Startup now reports fully drawn after the first Compose content frame; the Macrobenchmark target package was corrected and named App, Activity, graph-injection, database and first-content trace spans were added for cold/warm/hot profiling.
-- MainActivity now installs the system splash before injecting its app-wide managers and caches, avoiding a blank launch frame while startup dependencies initialize.
-- Anime cover fetches now wait off the main thread for source-manager initialization before selecting source-specific clients and headers, preventing early cover requests from falling back to the generic client while extensions are still loading.
-- Anime database startup now checks for missing memo columns and library views before repairing them; schema upgrades still force-refresh view definitions, while normal opens skip redundant DDL. Column additions and dependent view replacement now share one transaction, so an interrupted repair cannot leave stale views that future opens mistake for a completed migration.
-- Application startup now resolves caches, source/extension managers, image networking and widget managers lazily; widget managers are first constructed in the background startup task instead of eager main-thread field injection.

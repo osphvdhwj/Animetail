@@ -123,6 +123,43 @@ internal fun <K : Any, V> indexFirstByKey(
     return indexed
 }
 
+
+internal fun <T> buildHomeCandidatePool(
+    heroSource: HeroSource,
+    processedRemoteAnime: List<T>,
+    processedRemoteManga: List<T>,
+    movieSeriesList: List<T>,
+    animeItems: List<T>,
+    mangaItems: List<T>,
+): List<T> {
+    val capacity = when (heroSource) {
+        HeroSource.LIBRARY_ONLY -> animeItems.size + mangaItems.size
+        HeroSource.TRACKERS_ONLY -> processedRemoteAnime.size + processedRemoteManga.size + movieSeriesList.size
+        HeroSource.BOTH -> processedRemoteAnime.size + processedRemoteManga.size + movieSeriesList.size +
+            animeItems.size + mangaItems.size
+    }
+    return ArrayList<T>(capacity).apply {
+        when (heroSource) {
+            HeroSource.LIBRARY_ONLY -> {
+                addAll(animeItems)
+                addAll(mangaItems)
+            }
+            HeroSource.TRACKERS_ONLY -> {
+                addAll(processedRemoteAnime)
+                addAll(processedRemoteManga)
+                addAll(movieSeriesList)
+            }
+            HeroSource.BOTH -> {
+                addAll(processedRemoteAnime)
+                addAll(processedRemoteManga)
+                addAll(movieSeriesList)
+                addAll(animeItems)
+                addAll(mangaItems)
+            }
+        }
+    }
+}
+
 class HomeFeedScreenModel(
     private val getAnimeHistory: GetAnimeHistory,
     private val getMangaHistory: GetMangaHistory,
@@ -919,16 +956,14 @@ class HomeFeedScreenModel(
 
                 // 4. "Because you watched" & personalized recommendations via Rust genre affinity
                 val lastInteractedItem = unifiedContinue.firstOrNull()
-                val candidateItems = when (heroSource) {
-                    HeroSource.LIBRARY_ONLY -> (animeItems + mangaItems)
-
-                    HeroSource.TRACKERS_ONLY -> (processedRemoteAnime + processedRemoteManga + movieSeriesList)
-
-                    HeroSource.BOTH -> (
-                        processedRemoteAnime + processedRemoteManga + movieSeriesList + animeItems +
-                            mangaItems
-                        )
-                }
+                val candidateItems = buildHomeCandidatePool(
+                    heroSource = heroSource,
+                    processedRemoteAnime = processedRemoteAnime,
+                    processedRemoteManga = processedRemoteManga,
+                    movieSeriesList = movieSeriesList,
+                    animeItems = animeItems,
+                    mangaItems = mangaItems,
+                )
                 // One JNI crossing for all candidate titles instead of canonicalMatchKey per item.
                 val candidateHashes = if (candidateItems.isEmpty()) {
                     LongArray(0)

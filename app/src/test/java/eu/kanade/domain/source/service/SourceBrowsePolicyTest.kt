@@ -186,8 +186,6 @@ class SourceBrowsePolicyTest {
         assertTrue(matchesBrowseSourceSearch("   ", "Manga", "en", "English"))
         assertFalse(matchesBrowseSourceSearch("drama", "Manga", "en", "English"))
     }
-}
-
 
     @Test
     fun `source sort default and selected value survive SourcePreferences recreation`() {

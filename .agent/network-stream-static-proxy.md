@@ -30,3 +30,21 @@ The Android manifest still declares broad media/storage permissions for other lo
 ## Limitations
 
 No Gradle compilation, Compose UI test, Android instrumentation, SMB/FTP/WebDAV server integration, or device playback was run. Source assertions do not establish MPV/content-provider runtime compatibility. Runtime verification is backlog item 248.
+
+
+## External media handoff and request validation follow-up (item 248)
+The manifest advertised PlayerActivity for ACTION_VIEW, ACTION_SEND and ACTION_SEND_MULTIPLE, but onNewIntent previously handled only the app's serialized NetworkStreamRequest extra and Anime episode IDs. External file-manager/gallery share intents therefore reached the activity but were not converted into a playable request. The OpenDocument picker also did not retain its persistable read grant, so a local URI stored for resume/recent-history could become inaccessible after process restart.
+
+Added external URI extraction for VIEW/SEND/SEND_MULTIPLE plus ClipData fallback, stable ordered playlist construction/deduplication, persistable read-grant retention when supplied by the sender, and safe rejection of malformed parcelable payloads. The OpenDocument callback now calls takePersistableUriPermission while keeping immediate playback available if a provider refuses persistence.
+
+Added shared URL validation for HTTP/HTTPS, RTMP/RTSP, FTP, SMB, magnet, file and content schemes; authority/path requirements are checked, and NetworkStreamRequest validates main URL, subtitle URL, every playlist item and OkHttp request headers before playback. SMB remains supported because the SMB browser constructs smb:// playback URIs. Added NetworkStreamRequestTest for supported/invalid schemes, SMB, playlist ordering/deduplication, fallback titles and malformed headers/subtitles.
+
+Static source proxy: 15/15 assertions passed:
+- Manifest's VIEW/SEND_MULTIPLE routes now have matching PlayerActivity extraction paths.
+- Intent EXTRA_STREAM and ClipData are supported for shared URIs.
+- Persistable read grants are retained when the incoming Intent actually grants them; OpenDocument requests a persistent grant for selected documents.
+- Request validation runs before PlayerActivity hands the stream to the ViewModel.
+- SMB/FTP/WebDAV URI generation remains supported by the network browser.
+- Tests cover URI validation, SMB, playlist normalization and header/subtitle rejection.
+
+No Compose/UI, Android picker/grant, MPV, live SMB/FTP/WebDAV server, API-level or device tests were executed. Static proxy only; no runtime verification claimed.

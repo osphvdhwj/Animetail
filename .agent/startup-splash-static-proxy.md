@@ -139,3 +139,22 @@ Additional static proxy: 5/5:
 - SQL exceptions propagate, preserving rollback on failure.
 
 See `.agent/anime-database-schema-atomic-static-proxy.md`. No Android SQLite or multi-process runtime test was run.
+
+
+## Item 294 — duplicate native startup-plan evaluation
+
+Inspected App.onCreate, RustCoreEngine.evaluateStartupPlan, the JNI bridge and Rust `startup::evaluate_startup_plan`.
+
+Findings:
+- The pre-graph evaluation uses only SDK, package/process identity and build type; it is intentionally executed before AppGraph/provider construction so WebView.setDataDirectorySuffix can run before any WebView provider exists.
+- The post-graph evaluation supplies user preference values (verbose logging, sync enabled, sync-on-app-start) and produces log priority and sync scheduling decisions.
+- The Rust function is pure deterministic branching over scalar arguments. It performs no disk, network, database or filesystem work. The duplicated JNI call is two small, distinct phase evaluations; reusing the first result would require reading graph-backed preferences before the WebView suffix is fixed or duplicating the Rust policy in Kotlin.
+- No code change was justified.
+
+Static source proxy: 6/6:
+- Pre-init call precedes graph provider creation.
+- Only process/build inputs are passed to the pre-init call.
+- WebView suffix is set before graph-dependent work.
+- Post-init call receives actual preference values.
+- Rust startup evaluator is pure boolean/integer logic with no I/O.
+- Log priority and sync scheduling consume the post-init result.

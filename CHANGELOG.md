@@ -1122,5 +1122,5 @@ Same as v0.19.6
 
 - MainActivity now installs the system splash before injecting its app-wide managers and caches, avoiding a blank launch frame while startup dependencies initialize.
 - Anime cover fetches now wait off the main thread for source-manager initialization before selecting source-specific clients and headers, preventing early cover requests from falling back to the generic client while extensions are still loading.
-- Anime database startup now checks for missing memo columns and library views before repairing them; schema upgrades still force-refresh view definitions, while normal opens skip redundant ALTER attempts and full view rebuild transactions.
+- Anime database startup now checks for missing memo columns and library views before repairing them; schema upgrades still force-refresh view definitions, while normal opens skip redundant DDL. Column additions and dependent view replacement now share one transaction, so an interrupted repair cannot leave stale views that future opens mistake for a completed migration.
 - Application startup now resolves caches, source/extension managers, image networking and widget managers lazily; widget managers are first constructed in the background startup task instead of eager main-thread field injection.

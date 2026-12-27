@@ -205,7 +205,7 @@ class SimklApi internal constructor(
             val listAnime = with(json) {
                 authClient.newCall(GET(url.toString()))
                     .awaitSuccess()
-                    .parseAs<SimklSyncResult>(json)
+                    .parseAs<SimklSyncResult>()
                     .getFromType(queryType)
                     ?.firstOrNull { item ->
                         item.getFromType(typeName).ids.simkl == track.remote_id

@@ -2,11 +2,6 @@ package eu.kanade.tachiyomi.ui.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.zacsweers.metro.AppScope
-import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.binding
-import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.domain.ui.UiPreferences
@@ -61,9 +56,6 @@ enum class HeroSource {
     TRACKERS_ONLY,
 }
 
-@Inject
-@ViewModelKey
-@ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 internal class HomeFeedUpdateGeneration {
     private var current = 0L
 
@@ -234,7 +226,7 @@ class HomeFeedScreenModel(
                 logcat(LogPriority.WARN, e) { "Failed to load cached airing episodes" }
                 emptyList()
             }
-            _state.update { it.copy(airingToday = airing.take(15)) }
+            _state.update { it.copy(airingToday = airing.orEmpty().take(15)) }
         }
     }
 
@@ -925,7 +917,7 @@ class HomeFeedScreenModel(
                 }
                 // One JNI crossing for all candidate titles instead of canonicalMatchKey per item.
                 val candidateHashes = if (candidateItems.isEmpty()) {
-                    emptyList()
+                    LongArray(0)
                 } else {
                     eu.kanade.tachiyomi.rust.RustCoreEngine.batchCanonicalHashes(candidateItems.map { it.title })
                 }

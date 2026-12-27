@@ -103,7 +103,7 @@ internal fun trackerCatalogUiPolicy(
 
 internal suspend fun <T> bindThenMerge(
     bind: suspend () -> T,
-    merge: (T) -> Unit,
+    merge: suspend (T) -> Unit,
 ): T {
     val confirmed = bind()
     merge(confirmed)

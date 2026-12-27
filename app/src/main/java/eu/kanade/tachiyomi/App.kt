@@ -429,6 +429,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
                         logcat(LogPriority.WARN, error) { "Failed to run startup task: $task" }
                     },
                 )
+            }
         } finally {
             Trace.endSection()
         }

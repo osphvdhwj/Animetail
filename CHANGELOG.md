@@ -13,6 +13,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Fixed
+- Fixed release Kotlin compilation blockers in Application startup, Manga screen scope, tracker persistence callback typing, SyncYomi cancellation handling, Simkl parsing, Home feed helper typing, and player integration imports.
 - Manga History reset, restore, cleanup, purge and upsert operations now await their SQLDelight async writes instead of silently dropping unawaited database operations.
 - Completed Anime and Manga downloads no longer expose Resume after a pause/completion race, and downloader entry points reject attempts to requeue completed items.
 - Superseded tracker feed and detail requests now propagate coroutine cancellation instead of publishing empty or stale fallback results. Tracker API Result fallbacks also rethrow cancellation failures.

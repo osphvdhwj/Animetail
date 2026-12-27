@@ -102,6 +102,7 @@ import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
 import eu.kanade.tachiyomi.ui.deeplink.DeepLinkScreenType
 import eu.kanade.tachiyomi.ui.home.TabEvent
 import eu.kanade.tachiyomi.ui.player.ExternalIntents
+import eu.kanade.tachiyomi.ui.player.dispatchExternalPlayerResult
 import eu.kanade.tachiyomi.ui.player.PlayerActivity
 import eu.kanade.tachiyomi.ui.player.cast.CastProgressSync
 import eu.kanade.tachiyomi.ui.player.cast.components.CastBubble
@@ -256,7 +257,12 @@ class MainActivity : BaseActivity() {
             }
             // Uncaught on purpose: a failed database migration otherwise leaves the migrating screen up for good,
             // while the crash screen tells what went wrong and lets the logs be shared
-            val databaseRepository = traceSection("Animetail.MainActivity.graphAccess") { databaseRepository }
+            Trace.beginSection("Animetail.MainActivity.graphAccess")
+            val databaseRepository = try {
+                databaseRepository
+            } finally {
+                Trace.endSection()
+            }
             lifecycleScope.launch(start = CoroutineStart.UNDISPATCHED) {
                 databaseRepository.awaitOpen()
                 isDatabaseReady.value = true

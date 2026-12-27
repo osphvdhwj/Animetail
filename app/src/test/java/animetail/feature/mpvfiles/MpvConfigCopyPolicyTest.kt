@@ -1,6 +1,7 @@
 package animetail.feature.mpvfiles
 
 import org.junit.jupiter.api.Assertions.assertFalse
+import java.lang.reflect.Modifier
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -19,6 +20,12 @@ class MpvConfigCopyPolicyTest {
     @Test
     fun `active copy is never started a second time`() {
         assertTrue(shouldSkipMpvConfigCopy(force = true, copiedThisSession = false, copyActive = true))
+    }
+
+    @Test
+    fun `copy scheduling entry point is synchronized across callers`() {
+        val method = MpvConfig::class.java.getDeclaredMethod("copyFiles", Boolean::class.javaPrimitiveType!!)
+        assertTrue(Modifier.isSynchronized(method.modifiers))
     }
 
     @Test

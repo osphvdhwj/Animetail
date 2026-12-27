@@ -31,7 +31,6 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.util.concurrent.atomic.AtomicLong
 import tachiyomi.domain.entries.anime.interactor.GetLibraryAnime
 import tachiyomi.domain.entries.manga.interactor.GetLibraryManga
 import tachiyomi.domain.history.anime.interactor.GetAnimeHistory
@@ -66,11 +65,20 @@ enum class HeroSource {
 @ViewModelKey
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 internal class HomeFeedUpdateGeneration {
-    private val current = AtomicLong()
+    private var current = 0L
 
-    fun next(): Long = current.incrementAndGet()
+    @Synchronized
+    fun next(): Long = ++current
 
-    fun isCurrent(generation: Long): Boolean = current.get() == generation
+    @Synchronized
+    fun isCurrent(generation: Long): Boolean = current == generation
+
+    @Synchronized
+    fun publishIfCurrent(generation: Long, publish: () -> Unit): Boolean {
+        if (current != generation) return false
+        publish()
+        return true
+    }
 }
 
 class HomeFeedScreenModel(
@@ -597,6 +605,9 @@ class HomeFeedScreenModel(
         remoteManga: List<HomeItemData>? = null,
         remoteMovieSeries: List<HomeItemData>? = null,
     ) {
+        val generation = stateUpdateGeneration.next()
+        stateUpdateJob?.cancel()
+
         // Update caches with new data
         if (libraryAnime != null) cachedLibraryAnime = libraryAnime
         if (libraryManga != null) cachedLibraryManga = libraryManga
@@ -613,8 +624,6 @@ class HomeFeedScreenModel(
         val rawRemoteAnime = cachedRemoteAnime
         val rawRemoteManga = cachedRemoteManga
         val movieSeriesList = cachedRemoteMovieSeries
-        stateUpdateJob?.cancel()
-        val generation = stateUpdateGeneration.next()
         stateUpdateJob = viewModelScope.launch(Dispatchers.Default) {
             try {
                 currentCoroutineContext().ensureActive()
@@ -998,11 +1007,9 @@ class HomeFeedScreenModel(
                     // latest loaded value instead of resetting it on every state rebuild
                 )
                 currentCoroutineContext().ensureActive()
-                _state.update { current ->
-                    if (stateUpdateGeneration.isCurrent(generation)) {
+                stateUpdateGeneration.publishIfCurrent(generation) {
+                    _state.update { current ->
                         nextState.copy(airingToday = current.airingToday)
-                    } else {
-                        current
                     }
                 }
             } catch (e: CancellationException) {

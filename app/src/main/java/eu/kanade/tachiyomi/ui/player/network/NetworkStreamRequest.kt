@@ -12,7 +12,7 @@ internal fun isValidNetworkStreamUrl(value: String): Boolean {
     return runCatching {
         val uri = URI(value.trim())
         when (uri.scheme?.lowercase()) {
-            "http", "https", "rtmp", "rtsp", "ftp" -> !uri.host.isNullOrBlank()
+            "http", "https", "rtmp", "rtsp", "ftp", "smb" -> !uri.host.isNullOrBlank()
             "magnet" -> !uri.rawSchemeSpecificPart.isNullOrBlank()
             "file" -> !uri.path.isNullOrBlank()
             "content" -> !uri.authority.isNullOrBlank()

@@ -1,14 +1,12 @@
 # Resume checkpoint
 
-Active item: - [ ] 230. Extend tracker conflict detection/resolution to startedAt and finishedAt. PendingTrackerChange and ProviderTrackingState carry both dates, but detectTrackerSyncConflict, TrackerSyncConflict, remoteTrackerStateResolvesConflict, accepted-remote rebasing, and conflict UI currently omit them; remote date edits can silently diverge from unsent local date changes. Add model/UI handling and baseline/rebase tests.
+Active item: - [ ] 231. Add Android/Robolectric AtomicFile persistence tests for LocalTrackingStore: successful write/read round-trip, interrupted startWrite with .bak recovery, failWrite rollback, corrupt primary with recoverable backup, and concurrent separate store instances sharing the process mutex/snapshot. Existing LocalTrackingStoreTest only tests pure decode/identity/coalescing helpers; static proxy: .agent/tracker-offline-sync-static-proxy.md.
 
 Files in flight:
 - app/src/main/java/eu/kanade/tachiyomi/data/discover/tracking/LocalTrackingStore.kt
-- app/src/main/java/eu/kanade/tachiyomi/data/discover/tracking/TrackerLibraryCoordinator.kt
-- app/src/main/java/eu/kanade/tachiyomi/ui/discover/TrackingScreenModel.kt
-- app/src/main/java/eu/kanade/tachiyomi/ui/discover/TrackerProviderState.kt
-- app/src/test/java/eu/kanade/tachiyomi/data/discover/tracking/TrackerLibraryCoordinatorTest.kt
-- app/src/test/java/eu/kanade/tachiyomi/ui/discover/TrackerProviderStateTest.kt
+- app/src/test/java/eu/kanade/tachiyomi/data/discover/tracking/LocalTrackingStoreTest.kt
+- app/src/test/java/eu/kanade/tachiyomi/data/discover/tracking/TrackerSyncLockTest.kt
+- app/build.gradle.kts
 - .agent/tracker-offline-sync-static-proxy.md
 
 Last passing checks:
@@ -48,10 +46,11 @@ Last passing checks:
 - Item 224: confirmed separate Anime/Manga SQLDelight primary-key spaces collide in the shared raw-ID preference file; identified non-atomic max writes and unconditional stale removal. Evidence in schemas, repositories, stores, callsites and workers; implementation item 264; TrackEpisode failure asymmetry item 265.
 - Item 225: re-audited grouped notification lock, pending-post accounting, fresh active-notification snapshot and Anime/Manga posting brackets. Static assertions 11/11; evidence .agent/grouped-notification-auto-cancel-static-proxy.md. Gradle/JUnit/Android timing not run; runtime item 266.
 - Item 227: re-audited HoldFor2xButton pointer/accessibility/disposal handling, duplicate-start guard, exact speed capture/restore, HUD preference, speed lock and tests. Static assertions 19/19; evidence .agent/hold-for-2x-static-proxy.md. Gradle/JUnit/Compose/device playback not run; runtime item 267.
-- Item 229: re-audited tracker sync eligibility/retry, queue/permanent-failure policies, progress/score/status conflict handling, Trakt filtering, process lock and AtomicFile lifecycle. Static assertions 23/23; evidence .agent/tracker-offline-sync-static-proxy.md. Gradle/JUnit/WorkManager/provider/real AtomicFile not run; runtime item 268. Date conflicts remain item 230.
+- Item 229: re-audited tracker sync eligibility/retry, queue/permanent-failure policies, progress/score/status conflict handling, Trakt filtering, process lock and AtomicFile lifecycle. Static assertions 23/23; evidence .agent/tracker-offline-sync-static-proxy.md. Gradle/JUnit/WorkManager/provider/real AtomicFile not run; runtime item 268.
+- Item 230: date conflicts were already implemented; re-audited full detection, resolution, rebase, UI, formatting, tests and changelog. Static assertions 20/20; evidence .agent/audit-48ffe5314fac4e656337a1b55f2b64a1a975ec5a.md.
 - Item 262: corrected MigrationUtilsTest replay expectation; second pass now asserts the existing destination value.
 - Item 245: catalogue search/Add/Connect controls now respect the selected Anime/Manga capability; included in the 24/24 source proxy above.
-- Latest audit .agent/audit-10ae44f149ff0544bdd31cba144d42b557e26adb.md covers the focused tracker offline-sync/retry/AtomicFile lifecycle scope at code HEAD 10ae44f149ff0544bdd31cba144d42b557e26adb; it is partial and other changed paths remain outside scope. startedAt/finishedAt conflict semantics are excluded and active in item 230; tracking queue namespace/concurrency fix remains item 264.
+- Latest audit .agent/audit-48ffe5314fac4e656337a1b55f2b64a1a975ec5a.md covers the focused tracker date-conflict scope at code HEAD 48ffe5314fac4e656337a1b55f2b64a1a975ec5a; it is partial and other changed paths remain outside scope. Tracking queue namespace/concurrency fix remains item 264.
 - No Gradle/JUnit/Compose/device checks or APK builds were run. GitHub connector has no local command runner.
 
 Exact next command:
